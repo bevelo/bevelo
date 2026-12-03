@@ -495,19 +495,7 @@ export type {
   ObserveSource,
 } from "./agent";
 
-export {
-  clonePreview,
-  createDragDrop,
-  createDragItem,
-  createDragOverlay,
-  createDragState,
-  createDropZone,
-  expandAfter,
-  flipSettle,
-  inPlacePreview,
-  keyboardInstructions,
-  overlayPreview,
-} from "./dnd";
+export { createDragDrop, createDragItem, createDragOverlay, createDragState, createDropZone } from "./dnd";
 export type {
   Dnd,
   DndOptions,
@@ -534,7 +522,7 @@ export type {
   VirtualizerOptions,
   VirtualSnapshot,
 } from "./virtual";
-export { createPresenceGroupSignal, createPresenceSignal, cssRunner } from "./presence";
+export { createPresenceGroupSignal, createPresenceSignal } from "./presence";
 export type {
   PresenceGroupOptions,
   PresenceItem,

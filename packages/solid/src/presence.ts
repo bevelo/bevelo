@@ -14,7 +14,6 @@ import { createEffect, createMemo, createRenderEffect, createSignal, onCleanup, 
 import type { Accessor, Setter } from "solid-js";
 import { storeSignal } from "./engine-signal";
 
-export { cssRunner } from "@bevelo/motion/presence";
 export type { PresenceGroupOptions, PresenceMode, PresenceOptions, PresenceRunner, PresenceState } from "@bevelo/motion/presence";
 
 /** What {@link createPresenceSignal} gives its template. */

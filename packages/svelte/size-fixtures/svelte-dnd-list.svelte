@@ -1,34 +1,28 @@
 <!--
-  Size fixture and example: a sortable list. Rows reorder by pointer and keyboard; the drop is
-  applied to the app's state by key, and the engine settles once the new order renders.
+  Size fixture: a sortable list on the Svelte dnd helpers, what an app ships for pointer and
+  keyboard reorder. The same scope as the React list and the dnd-kit list it is compared with.
 -->
 <script lang="ts">
-  import { animateSettle } from "@bevelo/dnd/animate-settle";
   import { applyListDrop } from "@bevelo/dnd/apply";
   import { useDnd, useDropZone } from "../src/dnd.svelte.js";
-  import SortableRow from "./svelte-dnd-list-row.svelte";
+  import SortableItem from "./svelte-dnd-list-item.svelte";
 
-  type Task = { readonly id: string; readonly title: string };
+  let { initial }: { initial: string[] } = $props();
 
-  let tasks = $state.raw<Task[]>([
-    { id: "a", title: "Write the brief" },
-    { id: "b", title: "Review the design" },
-    { id: "c", title: "Ship it" },
-  ]);
+  // svelte-ignore state_referenced_locally
+  let items = $state.raw<string[]>([...initial]);
 
   const dnd = useDnd(() => ({
     operations: ["move"],
-    settle: animateSettle(),
-    label: (id: string) => tasks.find((task) => task.id === id)?.title ?? id,
     onDrop(result) {
-      tasks = applyListDrop(tasks, result, { key: (task) => task.id });
+      items = applyListDrop(items, result, { key: (id) => id });
     },
   }));
-  const zone = useDropZone(dnd, () => ({ id: "tasks", items: tasks.map((task) => task.id) }));
+  const zone = useDropZone(dnd, () => ({ id: "list", items }));
 </script>
 
-<ul {@attach zone.attach} class="tasks" data-over={zone.over || undefined}>
-  {#each tasks as task (task.id)}
-    <SortableRow {dnd} id={task.id} title={task.title} />
+<ul {@attach zone.attach}>
+  {#each items as id (id)}
+    <SortableItem {dnd} {id} />
   {/each}
 </ul>

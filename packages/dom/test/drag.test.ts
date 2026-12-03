@@ -1,42 +1,6 @@
 /** @vitest-environment jsdom */
-import { describe, expect, it, vi } from "vite-plus/test";
-import { createDragGroupOverlay, createDragOverlay, trackPointerGesture } from "../src/drag";
-
-describe("trackPointerGesture", () => {
-  const pointer = (type: string, pointerId: number): PointerEvent => {
-    const event = new Event(type, { bubbles: true, cancelable: true }) as PointerEvent;
-    Object.defineProperty(event, "pointerId", { value: pointerId });
-    return event;
-  };
-
-  it("still sees the release after the pressed element left the DOM", () => {
-    const row = document.createElement("div");
-    document.body.append(row);
-    const handlers = { move: vi.fn(), up: vi.fn(), cancel: vi.fn() };
-    trackPointerGesture(document, 1, handlers);
-    row.dispatchEvent(pointer("pointermove", 1));
-    row.remove();
-    document.body.dispatchEvent(pointer("pointermove", 2));
-    document.body.dispatchEvent(pointer("pointerup", 1));
-    document.body.dispatchEvent(pointer("pointerup", 1));
-    expect(handlers.move).toHaveBeenCalledTimes(1);
-    expect(handlers.up).toHaveBeenCalledTimes(1);
-    expect(handlers.cancel).not.toHaveBeenCalled();
-  });
-
-  it("cancels on Escape and on window blur, once", () => {
-    const handlers = { move: vi.fn(), up: vi.fn(), cancel: vi.fn() };
-    trackPointerGesture(document, 1, handlers);
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    window.dispatchEvent(new Event("blur"));
-    expect(handlers.cancel).toHaveBeenCalledTimes(1);
-    const again = { move: vi.fn(), up: vi.fn(), cancel: vi.fn() };
-    trackPointerGesture(document, 2, again);
-    window.dispatchEvent(new Event("blur"));
-    expect(again.cancel).toHaveBeenCalledWith(undefined);
-  });
-});
-
+import { describe, expect, it } from "vite-plus/test";
+import { createDragGroupOverlay, createDragOverlay } from "../src/drag";
 
 describe("drag overlays", () => {
   it("clones a row without reusable identity and moves the fixed copy declaratively", () => {

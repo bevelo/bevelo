@@ -40,7 +40,8 @@ export interface TreeRules {
   canNest?(parentId: string | null, ids: readonly string[]): boolean;
 }
 
-interface ZoneBase {
+/** What every zone has: its id, axis, hit frame, content origin and track. */
+export interface ZoneBase {
   readonly id: string;
   readonly axis: Axis;
   /** Where hits count: the zone box clipped by its scrollers, in viewport coordinates. */
@@ -60,6 +61,8 @@ export interface TreeZone extends ZoneBase, TreeRules {
 
 /** Tree maths behind a tree zone; `outline` from `@bevelo/dnd/tree` implements it. */
 export interface Outline {
+  /** The tree zone over `base`. `rules` reads the host's latest rules on every call. */
+  zone(base: ZoneBase, rules: () => TreeRules): TreeZone;
   /** The row at `index` with its visible descendants: one past the last of them, and how many levels they span below it. */
   subtree(zone: TreeZone, index: number): { readonly end: number; readonly height: number };
   /** Where the row at `index` sits by key, skipping carried keys. */

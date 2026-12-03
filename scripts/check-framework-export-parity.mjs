@@ -105,6 +105,93 @@ for (const { packageName, locations } of ADAPTERS) {
   }
 }
 
+// Engine subpaths: every adapter exposes ./dnd, ./virtual and ./presence with the same
+// runtime names per family, and re-exports them from its root. Web is exempt: it has no
+// hooks. Names follow each framework's convention for one role:
+//   React, Vue and Svelte use the hook form, `use` + role (useDropZone).
+//   Solid uses `create` + role (createDropZone), with four deliberate exceptions where
+//   `create<Role>` would shadow the engine's own factory or misname what it returns:
+//   createDragDrop (createDnd is @bevelo/dnd/dom's), createVirtualItems (it returns the
+//   rendered items, not a virtualizer), createPresenceSignal and createPresenceGroupSignal
+//   (they return signals, not the presence engine).
+// An adapter may export nothing else at runtime from these modules (types are free), so a
+// convenience re-export in one adapter is a gap in the other three.
+const ENGINE_SUBPATHS = ["dnd", "virtual", "presence"];
+const ENGINE_ROLES = {
+  dnd: ["Dnd", "DropZone", "DragItem", "DragOverlay", "DragState"],
+  virtual: ["Virtualizer"],
+  presence: ["Presence", "PresenceGroup"],
+};
+const SOLID_NAMES = {
+  Dnd: "createDragDrop",
+  Virtualizer: "createVirtualItems",
+  Presence: "createPresenceSignal",
+  PresenceGroup: "createPresenceGroupSignal",
+};
+const ENGINE_ADAPTERS = {
+  react: { file: (subpath) => subpath + ".ts", name: (role) => "use" + role },
+  vue: { file: (subpath) => subpath + ".ts", name: (role) => "use" + role },
+  svelte: { file: (subpath) => subpath + ".svelte.ts", name: (role) => "use" + role },
+  solid: { file: (subpath) => subpath + ".ts", name: (role) => SOLID_NAMES[role] ?? "create" + role },
+};
+
+/** The runtime names a module exports: functions, consts, classes and value re-exports. */
+function valueExports(source) {
+  const names = new Set();
+  for (const match of source.matchAll(/^export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([A-Za-z_$][\w$]*)/gm)) {
+    names.add(match[1]);
+  }
+  for (const match of source.matchAll(/^export\s*\{([^}]*)\}/gm)) {
+    for (const part of match[1].split(",")) {
+      const name = part.trim().split(/\s+as\s+/).pop()?.replace(/^type\s+/, "");
+      if (name && !part.trim().startsWith("type ")) names.add(name);
+    }
+  }
+  return names;
+}
+
+/** The runtime names a root entry re-exports from `./<module>`. */
+function rootReExports(source, module) {
+  const names = new Set();
+  const escaped = module.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
+  for (const match of source.matchAll(new RegExp("^export\\s*\\{([^}]*)\\}\\s*from\\s*\"\\./" + escaped + "(?:\\.js)?\"", "gm"))) {
+    for (const part of match[1].split(",")) {
+      const name = part.trim();
+      if (name && !name.startsWith("type ")) names.add(name.split(/\s+as\s+/).pop());
+    }
+  }
+  return names;
+}
+
+let engineChecks = 0;
+for (const [adapter, convention] of Object.entries(ENGINE_ADAPTERS)) {
+  const manifest = JSON.parse(readFileSync(join(root, "packages", adapter, "package.json"), "utf8"));
+  const entry = readFileSync(join(root, "packages", adapter, "src", "index.ts"), "utf8");
+  for (const subpath of ENGINE_SUBPATHS) {
+    engineChecks += 1;
+    const file = convention.file(subpath);
+    const path = join(root, "packages", adapter, "src", file);
+    if (manifest.exports?.["./" + subpath] === undefined) problems.push(`${adapter}: no ./${subpath} package export`);
+    if (manifest.publishConfig?.exports?.["./" + subpath] === undefined) problems.push(`${adapter}: no ./${subpath} in publishConfig.exports`);
+    if (!existsSync(path)) {
+      problems.push(`${adapter}: ./${subpath} has no src/${file}`);
+      continue;
+    }
+    const expected = ENGINE_ROLES[subpath].map(convention.name);
+    const actual = valueExports(readFileSync(path, "utf8"));
+    const rooted = rootReExports(entry, file.replace(/\.ts$/, ""));
+    for (const name of expected) {
+      if (!actual.has(name)) problems.push(`${adapter}: ./${subpath} does not export ${name}`);
+      if (!rooted.has(name)) problems.push(`${adapter}: the root entry does not re-export ${name} from ./${subpath}`);
+    }
+    for (const name of actual) {
+      if (!expected.includes(name)) {
+        problems.push(`${adapter}: ./${subpath} exports ${name}, which is not a ${subpath} role (${expected.join(", ")}); add the role to every adapter or drop the export`);
+      }
+    }
+  }
+}
+
 if (problems.length > 0) {
   console.error("framework export parity:");
   for (const problem of problems) console.error("  - " + problem);
@@ -112,5 +199,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `framework export parity: ${reference.length} reference component surfaces checked (${allowlistedGaps.length} allowlisted missing across vue/svelte/web)`,
+  `framework export parity: ${reference.length} reference component surfaces checked (${allowlistedGaps.length} allowlisted missing across vue/svelte/web); ${engineChecks} engine subpaths agree across react/vue/solid/svelte`,
 );

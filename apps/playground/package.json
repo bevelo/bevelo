@@ -17,6 +17,7 @@
     "@bevelo/examples": "workspace:*",
     "@bevelo/motion": "workspace:*",
     "@bevelo/react": "workspace:*",
+    "@bevelo/runtime": "workspace:*",
     "@bevelo/shortcuts": "workspace:*",
     "@bevelo/styles": "workspace:*",
     "@bevelo/virtual": "workspace:*",

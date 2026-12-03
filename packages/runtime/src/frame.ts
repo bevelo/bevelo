@@ -50,15 +50,11 @@ const NOOP = (): void => {};
  * Assertions run while developing and in tests, and are dropped from a production
  * build. Rejected alternative: always assert -- the checks are two integer compares
  * per job, but a shipped page should not pay even that for a bug its own build cannot
- * contain.
+ * contain. The property is read in place, not through an alias or a function: a bundler
+ * rewrites `import.meta.env` statically, so only an inline read folds to a constant that
+ * minification removes along with the assertion.
  */
-function isDevelopment(): boolean {
-  // The property is read in place, not through an alias: a bundler rewrites `import.meta.env`
-  // statically, and an alias makes it a dynamic access that the dev runner rejects outright.
-  return (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD !== true;
-}
-
-const DEV = isDevelopment();
+const DEV = (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD !== true;
 
 /** One registered job. The beat rank is resolved at registration so the frame path does no string work. */
 interface JobRecord {

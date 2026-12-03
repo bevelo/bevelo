@@ -280,10 +280,37 @@
       "members": []
     },
     {
+      "name": "autocompleteItemValues",
+      "layer": "kernel",
+      "signature": "autocompleteItemValues(items)",
+      "text": "The suggestions `items` holds, flattened in order: what the primitive's `options` receives.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "autocompleteLoopStep",
+      "layer": "kernel",
+      "signature": "autocompleteLoopStep(key, visible, active)",
+      "text": "The wrap a looping list adds to the field's arrow keys: ArrowDown on the last visible suggestion goes to the first, ArrowUp on the first goes to the last. Undefined when the primitive's own step applies.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "autocompletePrimitive",
       "layer": "kernel",
       "signature": "autocompletePrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "autocompleteSections",
+      "layer": "kernel",
+      "signature": "autocompleteSections(items, visible)",
+      "text": "Lays the visible suggestions out in `items`' structure. A group whose suggestions are all filtered out is dropped, and so is a separator without a rendered section on both sides.",
       "type": false,
       "experimental": false,
       "members": []
@@ -559,12 +586,30 @@
       "members": []
     },
     {
+      "name": "bindNumberScrub",
+      "layer": "kernel",
+      "signature": "bindNumberScrub(element, options)",
+      "text": "Binds a scrub area to `element`; the return detaches it.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "bindObservation",
       "layer": "kernel",
       "signature": "bindObservation(view, plan, resolve, onChange, options?)",
       "text": "Start watching a plan: one resize observer, one intersection observer and one capture-phase scroll listener for the whole plan. One observer per kind rather than one per element, because the browser delivers a batch to a single callback: a page that observes twelve boxes gets one callback per frame instead of twelve, and the pure layer turns that batch into one answer. The scroll listener is on the document and in the capture phase because a scroll does not bubble, and a capture listener on the document is the only way to hear a container's scroll without adding one listener per container. `resolve` maps a plan key to the element it names. A key that resolves to nothing is skipped rather than throwing: a box that has not rendered yet is the ordinary first frame, and the caller binds again when it does. An environment without the observer constructors keeps the initial measurement and gets no updates — the adapter does not fake a resize loop.",
       "type": false,
       "experimental": true,
+      "members": []
+    },
+    {
+      "name": "bindOverlayTrigger",
+      "layer": "kernel",
+      "signature": "bindOverlayTrigger(element, initial)",
+      "text": "Makes a host element a trigger of a controller's overlay: it opens the overlay against itself with its payload, and reflects whether the overlay is open for it in `aria-expanded` and `data-state`.",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -599,6 +644,15 @@
       "layer": "kernel",
       "signature": "bindScrollPicker(container, options)",
       "text": "Binds one host-owned container to the scroll-picker gesture. Wheel input is consumed even at a non-wrapping end: the container is a value control, not a nested scroller, so there is no honest scroll chain for the page to continue. Pointer input follows the finger on the picker's axis and settles immediately on release; a wheel has no release event, so only quiet for `settle` milliseconds proves that gesture is over.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindSegmentedIndicator",
+      "layer": "kernel",
+      "signature": "bindSegmentedIndicator(indicator)",
+      "text": "Binds an indicator element inside a segmented control: it measures the checked segment now, again whenever a segment's `aria-checked` changes or the group or the segment resizes, and returns the teardown.",
       "type": false,
       "experimental": false,
       "members": []
@@ -739,6 +793,15 @@
       "members": []
     },
     {
+      "name": "bindTriggerField",
+      "layer": "kernel",
+      "signature": "bindTriggerField(editor, options)",
+      "text": "Listens to the editor's field and reports trigger sessions. A loader's answer is kept only while its request is the latest; a newer keystroke aborts the one in flight. Returns the unbind.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "bindTypeahead",
       "layer": "kernel",
       "signature": "bindTypeahead(container, options?)",
@@ -829,6 +892,15 @@
       "members": []
     },
     {
+      "name": "calendarDayMarks",
+      "layer": "kernel",
+      "signature": "calendarDayMarks(iso, selection, mode, hovered?)",
+      "text": "The marks one day carries. In range mode with only a start chosen, `hovered` (the ISO day under the pointer or focus) previews the range's end.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "calendarGrid",
       "layer": "kernel",
       "signature": "calendarGrid(options)",
@@ -838,10 +910,64 @@
       "members": []
     },
     {
+      "name": "calendarHeadingText",
+      "layer": "kernel",
+      "signature": "calendarHeadingText(month, months, locale, monthFormat?)",
+      "text": "The heading of `months` consecutive months from `month`, e.g. \"Oct 2026 – Nov 2026\".",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "calendarMonthText",
+      "layer": "kernel",
+      "signature": "calendarMonthText(month)",
+      "text": "A month as `YYYY-MM` text, the shape a string-mode calendar reports.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "calendarMonthWeeks",
+      "layer": "kernel",
+      "signature": "calendarMonthWeeks(month, weekStartsOn, fixedWeeks?)",
+      "text": "The week rows of any month, padded to six rows when `fixedWeeks` is on.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "calendarPrimitive",
       "layer": "kernel",
       "signature": "calendarPrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "calendarSelection",
+      "layer": "kernel",
+      "signature": "calendarSelection(value, mode)",
+      "text": "Reads any accepted value shape as a selection in the given mode.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "calendarStepBounds",
+      "layer": "kernel",
+      "signature": "calendarStepBounds(options)",
+      "text": "Whether the previous and next buttons of a `months`-wide view may step.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "calendarWeekdayLabels",
+      "layer": "kernel",
+      "signature": "calendarWeekdayLabels(locale, weekStartsOn, format?)",
+      "text": "The seven weekday headers from `weekStartsOn`, in the locale's words.",
       "type": false,
       "experimental": false,
       "members": []
@@ -901,6 +1027,33 @@
       "members": []
     },
     {
+      "name": "carouselAutoplayMs",
+      "layer": "kernel",
+      "signature": "carouselAutoplayMs(autoplayMs, playing, defaultPlaying)",
+      "text": "The autoplay interval a carousel runs with: the host's `autoplayMs`, else three seconds when the host controls or seeds playing, else none.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "carouselControllerMethods",
+      "layer": "kernel",
+      "signature": "carouselControllerMethods(api)",
+      "text": "The controller methods over a carousel's api.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "carouselPlayingReason",
+      "layer": "kernel",
+      "signature": "carouselPlayingReason(previous, next)",
+      "text": "The reason autoplay started or stopped between two snapshots: the pause reason that was added or removed (`manual`, `hover`, `focus`...), or `options` when none changed (an `autoplayMs` or reduced-motion change). Undefined while the running flag is unchanged, so nothing is reported.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "carouselPrimitive",
       "layer": "kernel",
       "signature": "carouselPrimitive(options?)",
@@ -941,6 +1094,15 @@
       "layer": "direct-manipulation",
       "signature": "centreOf(rect)",
       "text": "The point at the middle of a box — the pivot a pinch or a rotation turns around.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "checkboxGroupParentState",
+      "layer": "kernel",
+      "signature": "checkboxGroupParentState(chosen, all)",
+      "text": "The select-all box's look: checked when every id in `all` is chosen, indeterminate when some are, unchecked when none are or `all` is empty.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1162,10 +1324,46 @@
       "members": []
     },
     {
+      "name": "comboboxLimitReached",
+      "layer": "kernel",
+      "signature": "comboboxLimitReached(values, value, policy)",
+      "text": "Whether `value` is unselected and the selection is already full.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "comboboxMatcher",
+      "layer": "kernel",
+      "signature": "comboboxMatcher(filter)",
+      "text": "The predicate a filter spec means. `\"fuzzy\"` matches as `\"contains\"` does.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "comboboxMatchSegments",
+      "layer": "kernel",
+      "signature": "comboboxMatchSegments(text, query)",
+      "text": "Splits a label around the first case-insensitive occurrence of the query.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "comboboxPrimitive",
       "layer": "kernel",
       "signature": "comboboxPrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "comboboxSelectAllState",
+      "layer": "kernel",
+      "signature": "comboboxSelectAllState(selected, matching)",
+      "text": "The select-all row's mark for a selection against the rows that match.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1180,10 +1378,82 @@
       "members": []
     },
     {
+      "name": "comboboxStep",
+      "layer": "kernel",
+      "signature": "comboboxStep(state, command, policy)",
+      "text": "What a gesture or call on a composed combobox reports, in the order to apply it.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "comboboxValueList",
+      "layer": "kernel",
+      "signature": "comboboxValueList(value)",
+      "text": "A value prop as the list of values it means; `null` and `\"\"` mean none.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "comboboxValueText",
+      "layer": "kernel",
+      "signature": "comboboxValueText(labels, maxLabels?, moreLabel?)",
+      "text": "The selected labels as one string, the tail beyond `maxLabels` folded into a count.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "commandEntryMatches",
+      "layer": "kernel",
+      "signature": "commandEntryMatches(entry, query, filter)",
+      "text": "Whether a row survives the query; an empty query keeps every row.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "commandHighlighted",
+      "layer": "kernel",
+      "signature": "commandHighlighted(runnable, requested)",
+      "text": "The highlighted row: the requested value while it is runnable, else the first runnable row.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "commandKeyAction",
+      "layer": "kernel",
+      "signature": "commandKeyAction(runnable, highlighted, key)",
+      "text": "The step a key takes from the highlighted row. ArrowDown and ArrowUp wrap, Home and End jump, Enter runs the highlighted row (the first when none is). Any other key, or an empty list, does nothing and the caller lets the event through.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "commandPrimitive",
       "layer": "kernel",
       "signature": "commandPrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "commandRunnable",
+      "layer": "kernel",
+      "signature": "commandRunnable(entries, query, filter)",
+      "text": "The rows the highlight can land on: enabled and matching, in the host's order.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "commandTextSegments",
+      "layer": "kernel",
+      "signature": "commandTextSegments(text, query)",
+      "text": "A label split around the first case-insensitive occurrence of the trimmed query, for a host that bolds what matched. No occurrence, or no query, is one unmarked segment.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1229,6 +1499,15 @@
       "layer": "engines",
       "signature": "computePosition(input)",
       "text": "The placement and viewport position of a floating element. The answer is `solvePosition`'s; this shape only restates it in the three fields the package's public surface publishes. The viewport is the boundary, so the origin is the origin.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "connectOverlay",
+      "layer": "kernel",
+      "signature": "connectOverlay(controller, host)",
+      "text": "Connects an overlay to a controller, or to nothing: without one, the connection still carries `close(returnValue)` for the content.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1405,6 +1684,15 @@
       "members": []
     },
     {
+      "name": "createComboboxCompound",
+      "layer": "kernel",
+      "signature": "createComboboxCompound(options)",
+      "text": "Creates the behavior for one composed combobox. `read` returns the host's current props; `onReport` hears every report after the field it names is written, in `comboboxStep`'s order.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createDetails",
       "layer": "kernel",
       "signature": "createDetails(given)",
@@ -1567,6 +1855,15 @@
       "members": []
     },
     {
+      "name": "createOverlayController",
+      "layer": "kernel",
+      "signature": "createOverlayController()",
+      "text": "Creates a controller for an overlay's `controller` prop and its detached triggers.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createPanelHandlers",
       "layer": "kernel",
       "signature": "createPanelHandlers(get)",
@@ -1666,6 +1963,24 @@
       "members": []
     },
     {
+      "name": "createToaster",
+      "layer": "kernel",
+      "signature": "createToaster(options?)",
+      "text": "Creates a message store a toast region renders.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "createTokenSegments",
+      "layer": "kernel",
+      "signature": "createTokenSegments(options)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createUndoStack",
       "layer": "foundation",
       "signature": "createUndoStack(options?)",
@@ -1751,6 +2066,60 @@
       "layer": "kernel",
       "signature": "datePickerPrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "datePlaceholder",
+      "layer": "kernel",
+      "signature": "datePlaceholder(locale)",
+      "text": "The field placeholder for a locale's date order: \"MM/DD/YYYY\" for en-US.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "dateSegmentKey",
+      "layer": "kernel",
+      "signature": "dateSegmentKey(values, type, key, buffer, hour12)",
+      "text": "The keyboard contract of one segment: ArrowLeft/ArrowRight move between segments, ArrowUp/ArrowDown step with wrapping (the day period flips AM/PM), Backspace/Delete empty the segment, and digits type into it, advancing once the segment cannot take another digit. Returns `undefined` for a key the segment leaves alone; the adapter prevents the default for any other key.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "dateSegmentList",
+      "layer": "kernel",
+      "signature": "dateSegmentList(values, options)",
+      "text": "The segments of a locale's format, filled from the values.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "dateSegmentsHour12",
+      "layer": "kernel",
+      "signature": "dateSegmentsHour12(hourCycle, locale)",
+      "text": "Whether the hour shows 1..12 with a day period: the explicit cycle, else en-US.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "dateSegmentsInvalid",
+      "layer": "kernel",
+      "signature": "dateSegmentsInvalid(iso, options)",
+      "text": "Whether a segmented field's value is out of bounds or unavailable.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "dateSegmentsIso",
+      "layer": "kernel",
+      "signature": "dateSegmentsIso(values, granularity)",
+      "text": "The ISO text the values spell at a granularity, or `null` until the date is complete.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1928,9 +2297,9 @@
     },
     {
       "name": "DEFAULT_OVERSCAN",
-      "layer": "lists",
+      "layer": "kernel",
       "signature": "DEFAULT_OVERSCAN",
-      "text": "Extra rows above and below the viewport, so a fast scroll or a Tab press does not show a gap. One by default: enough for a row that scrolls in mid-frame, not enough to defeat the point of windowing.",
+      "text": "How many extra items to render on each side of the viewport.",
       "type": false,
       "experimental": false,
       "members": []
@@ -2233,6 +2602,24 @@
       "members": []
     },
     {
+      "name": "EMPTY_DATE_SEGMENTS",
+      "layer": "kernel",
+      "signature": "EMPTY_DATE_SEGMENTS",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "EMPTY_SEGMENT_BUFFER",
+      "layer": "kernel",
+      "signature": "EMPTY_SEGMENT_BUFFER",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "emptySelection",
       "layer": "lists",
       "signature": "emptySelection",
@@ -2480,6 +2867,15 @@
       "layer": "kernel",
       "signature": "filterSuggestions(suggestions, query)",
       "text": "The suggestions matching what has been typed, in order. A case-insensitive substring match, not a prefix one: people type the middle of a label when they are searching, and a list that hides those results reads as broken. An empty query matches nothing, so an untouched field does not open a list.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "filterTriggerItems",
+      "layer": "kernel",
+      "signature": "filterTriggerItems(items, query, filter?)",
+      "text": "The items of a fixed list that survive a query under the trigger's filter.",
       "type": false,
       "experimental": false,
       "members": []
@@ -2908,6 +3304,15 @@
       "members": []
     },
     {
+      "name": "gaugeValueText",
+      "layer": "foundation",
+      "signature": "gaugeValueText(value, options)",
+      "text": "The value text a progress bar or meter hands its primitive, so every adapter reads `format`, `locale` and `getValueLabel` the same way. Undefined when the host asked for nothing custom (or the bar is indeterminate and has no fixed text): the primitive's own percentage answers then. `locale` alone changes nothing, because the default readout is the primitive's rounded percentage, not a formatted number.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "generateId",
       "layer": "kernel",
       "signature": "generateId(component, seed?)",
@@ -3241,15 +3646,6 @@
       "members": []
     },
     {
-      "name": "indexAtOffset",
-      "layer": "lists",
-      "signature": "indexAtOffset(input, offset)",
-      "text": "The row under a pixel position, for a pointer or a scroll event that reports a position rather than an index. A position past the end answers the last row; one before the start answers the first.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "indexOptions",
       "layer": "kernel",
       "signature": "indexOptions(options)",
@@ -3299,6 +3695,15 @@
       "layer": "kernel",
       "signature": "initialTreeExpanded(items, defaults)",
       "text": "The ids a tree starts expanded: the prop defaults plus each item's own flag. Exported because tree-grid seeds its uncontrolled copy the same way; one implementation means the two cannot start in different shapes.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "initialTriggerFieldState",
+      "layer": "kernel",
+      "signature": "initialTriggerFieldState(triggers)",
+      "text": "The closed state a field starts in: the first trigger's fixed items, so a host can show them.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3394,6 +3799,24 @@
       "members": []
     },
     {
+      "name": "insertSegment",
+      "layer": "kernel",
+      "signature": "insertSegment(value, segment, at?, editor?)",
+      "text": "Inserts text or a token. At the caret, the draft before the caret joins the value ahead of the segment and the draft after it stays in the editor; an index counts segments. A token without an id gets one.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "insertTriggerItem",
+      "layer": "kernel",
+      "signature": "insertTriggerItem(editor, state, item)",
+      "text": "Writes a chosen item over the active trigger and its query, the trigger's `insert` deciding the text, and puts focus back in the field.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "insetRect",
       "layer": "direct-manipulation",
       "signature": "insetRect(area, size)",
@@ -3434,6 +3857,15 @@
       "layer": "kernel",
       "signature": "isDateInRange(date, min?, max?)",
       "text": "Whether a date is inside the optional bounds.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "isDateUnavailable",
+      "layer": "kernel",
+      "signature": "isDateUnavailable(iso, unavailable)",
+      "text": "Whether a day (the date part of ISO text) is unavailable.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3745,6 +4177,15 @@
       "members": []
     },
     {
+      "name": "isWaterfallTrace",
+      "layer": "kernel",
+      "signature": "isWaterfallTrace(items, hasContent)",
+      "text": "Whether a waterfall renders a trace rather than a masonry grid: span data (items with a start, a duration or a value) is a trace, and so is host content with no items to place.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "isWeekend",
       "layer": "date",
       "signature": "isWeekend(day, weekend?)",
@@ -3794,6 +4235,15 @@
       "layer": "popups",
       "signature": "joinPlacement(side, alignment)",
       "text": "The placement a side and alignment make. Centre drops the suffix.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "joinSegmentText",
+      "layer": "kernel",
+      "signature": "joinSegmentText(value)",
+      "text": "Merges neighbouring text segments and drops empty ones.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4006,15 +4456,6 @@
       "members": []
     },
     {
-      "name": "listWindow",
-      "layer": "lists",
-      "signature": "listWindow(input)",
-      "text": "The rows to render for a scroll position, with overscan. A window always holds at least one row when the list has one, even with a viewport of zero: the first frame happens before the element has a box, and rendering nothing there makes the first paint flash empty. A scroll past the end is clamped to the end rather than rendering nothing, which is the same first frame arriving after a filter shrank the data.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "LOADER_SIZES",
       "layer": "kernel",
       "signature": "LOADER_SIZES",
@@ -4069,6 +4510,15 @@
       "members": []
     },
     {
+      "name": "longDateText",
+      "layer": "kernel",
+      "signature": "longDateText(date, locale)",
+      "text": "A day spelled out for a hint: \"Friday, October 16, 2026\".",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "mapPoint",
       "layer": "direct-manipulation",
       "signature": "mapPoint(transform, point)",
@@ -4087,6 +4537,15 @@
       "members": []
     },
     {
+      "name": "matchesDate",
+      "layer": "kernel",
+      "signature": "matchesDate(date, matcher)",
+      "text": "Whether a day matches a matcher, or any matcher of a list.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "matchesQuery",
       "layer": "lists",
       "signature": "matchesQuery(text, query)",
@@ -4100,6 +4559,24 @@
       "layer": "lists",
       "signature": "matchScore(text, query)",
       "text": "How well one piece of text matches: 0 for no match, then 1 for a substring, 2 for a word start, 3 for a prefix and 4 for the whole text. An empty query scores everything the same, so a caller that ranks with it gets the list back in its own order. A word start is what makes typing \"but\" find \"Save and continue button\" as a better match than \"contribute\", which contains the letters in the middle.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "matchSegments",
+      "layer": "kernel",
+      "signature": "matchSegments(text, query)",
+      "text": "Splits a suggestion's text around the first case-insensitive occurrence of the query, so a host can emphasize the part the reader typed. An empty query or no occurrence is one unmatched segment.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "matchTrigger",
+      "layer": "kernel",
+      "signature": "matchTrigger(text, caret, triggers)",
+      "text": "The trigger the caret is inside, if any. The text before the caret is read back to the trigger's last occurrence; the first trigger, in the host's order, whose boundary, space and length rules hold wins.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4235,6 +4712,15 @@
       "layer": "kernel",
       "signature": "menubarPrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "menuCheckChange",
+      "layer": "kernel",
+      "signature": "menuCheckChange(items, id, isChecked)",
+      "text": "Turns an `onSelect` id into the checked-state change it made, for the adapters' `onCheckedChange`/`onChange` reports. Called after the kernel applied the selection: an uncontrolled checkbox reads its new state through `isChecked`, and a controlled one (its `checked` is the host's) reports the opposite of the host's value, which the host may or may not write back. Undefined for a plain command, a submenu or an unknown id.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4609,6 +5095,15 @@
       "members": []
     },
     {
+      "name": "normalizeTriggerItems",
+      "layer": "kernel",
+      "signature": "normalizeTriggerItems(raw)",
+      "text": "Strings become `{ value, label }` items; objects pass through.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "normalizeValues",
       "layer": "kernel",
       "signature": "normalizeValues(values, type)",
@@ -4667,15 +5162,6 @@
       "layer": "foundation",
       "signature": "offsetAtLineColumn(text, line, column)",
       "text": "The offset a line and column name, clamped to the line: a column past its end is the end of the line, not the start of the next one. That clamp is the whole point — End then a Down key that overshoots must not land on another line. The column is code units and is *not* snapped to a cluster boundary: this is the inverse of `lineColumnAt` and has to round-trip. A caller that derived the column from a visual measurement passes it through `snapToGrapheme` first.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "offsetOfIndex",
-      "layer": "lists",
-      "signature": "offsetOfIndex(input, index)",
-      "text": "The pixel position where a row starts, from the top of the whole list. Clamped to the data: an index past the end answers the list's height, which is where a \"scroll to the row that was just appended\" ends up.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4834,10 +5320,28 @@
       "members": []
     },
     {
+      "name": "parseDateSegments",
+      "layer": "kernel",
+      "signature": "parseDateSegments(raw)",
+      "text": "Reads a civil date or `YYYY-MM-DD[THH:MM[:SS]]` text; anything else is empty.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "parseNumber",
       "layer": "foundation",
       "signature": "parseNumber(text, options?)",
       "text": "Reads a number out of typed text: empty or unreadable input is undefined (or the fallback), and the result is clamped to the bounds that exist. `Number` is tried first so exponent forms and the runtime's own grammar keep working exactly as they did; the localised pass only handles text `Number` rejects, such as \"1 234,5\". A custom parser stays the host's job — this is the default, not the only reading.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "parseTimeText",
+      "layer": "kernel",
+      "signature": "parseTimeText(text)",
+      "text": "Reads `H:MM` or `HH:MM[:SS]` text as a time, clamping each field; anything else is undefined.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5230,6 +5734,15 @@
       "members": []
     },
     {
+      "name": "pushSegmentsHistory",
+      "layer": "kernel",
+      "signature": "pushSegmentsHistory(history, value, limit?)",
+      "text": "The undo stack after recording `value`, holding at most `limit` steps.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "query",
       "layer": "kernel",
       "signature": "query(options?)",
@@ -5261,6 +5774,15 @@
       "layer": "date",
       "signature": "rangeHas(range, day)",
       "text": "Whether a day is inside the range, endpoints included.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "rangeHasBlockedDay",
+      "layer": "kernel",
+      "signature": "rangeHasBlockedDay(start, end, blocked)",
+      "text": "Whether any day from `start` to `end` (either order, inclusive) is blocked.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5536,6 +6058,24 @@
       "members": []
     },
     {
+      "name": "removedSegmentTokens",
+      "layer": "kernel",
+      "signature": "removedSegmentTokens(previous, next)",
+      "text": "The tokens in `previous` that `next` no longer has.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "removeSegmentToken",
+      "layer": "kernel",
+      "signature": "removeSegmentToken(value, id)",
+      "text": "Takes one token out; the text around it joins.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "removesInvalid",
       "layer": "preferences",
       "signature": "removesInvalid(policy, resolution)",
@@ -5590,6 +6130,24 @@
       "members": []
     },
     {
+      "name": "RESIZABLE_COLLAPSED_AT",
+      "layer": "kernel",
+      "signature": "RESIZABLE_COLLAPSED_AT",
+      "text": "A panel at or under this size, in percent, counts as collapsed.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "resizableController",
+      "layer": "kernel",
+      "signature": "resizableController(api, panels)",
+      "text": "The controller over a group's api: the primitive owns the sizes and their limits and moves one separator at a time; this maps panel ids to indexes and walks a whole target layout one separator at a time, so every move keeps the primitive's limits and reports through its `onResize`. `panels` is read on every call so the controller follows the host's current list.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "resizablePrimitive",
       "layer": "kernel",
       "signature": "resizablePrimitive(options?)",
@@ -5617,6 +6175,15 @@
       "members": []
     },
     {
+      "name": "resizePanelIn",
+      "layer": "kernel",
+      "signature": "resizePanelIn(sizes, index, size)",
+      "text": "The layout after one panel takes `size`: its following neighbour (the preceding one for the last panel) absorbs the difference, never going below zero. An index outside the list or a group of one leaves the layout as it is.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "resizeRect",
       "layer": "direct-manipulation",
       "signature": "resizeRect(start, handle, delta, limits?)",
@@ -5630,6 +6197,15 @@
       "layer": "kernel",
       "signature": "resolveActive(entries, value)",
       "text": "The position currently described by aria-activedescendant, if it still exists in the rows being rendered and is not disabled.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "resolveCommandFilter",
+      "layer": "kernel",
+      "signature": "resolveCommandFilter(mode)",
+      "text": "The predicate a filter mode stands for.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5977,6 +6553,24 @@
       "members": []
     },
     {
+      "name": "scrollAreaControllerMethods",
+      "layer": "kernel",
+      "signature": "scrollAreaControllerMethods(api, extent)",
+      "text": "The controller methods over a scroll area's api and its measured state; `scrollToEnd` stays the primitive's own.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "scrollAreaEdges",
+      "layer": "kernel",
+      "signature": "scrollAreaEdges(extent)",
+      "text": "Whether the viewport sits at the start of both axes, and at the end of both (within a pixel).",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "scrollAreaPrimitive",
       "layer": "kernel",
       "signature": "scrollAreaPrimitive(options?)",
@@ -6004,19 +6598,19 @@
       "members": []
     },
     {
-      "name": "scrollToIndex",
-      "layer": "lists",
-      "signature": "scrollToIndex(input, index, align?)",
-      "text": "The scroll position that brings a row into view, in one of four ways: the top of the viewport, its bottom, its centre, or — for `auto` — only as far as it takes to show the row that is already partly visible. The result is clamped to the scrollable range, so \"scroll to the last row, at the bottom\" never asks for a position the scroller will silently correct. `auto` is the default because it is what a keyboard moving the highlight wants: the view should not jump when the next row is already on screen.",
+      "name": "scrollVirtualListToIndex",
+      "layer": "kernel",
+      "signature": "scrollVirtualListToIndex(api, index, align?)",
+      "text": "Performs the scroll the primitive calculates, when the scroller is bound. Returns whether a scroller received it.",
       "type": false,
       "experimental": false,
       "members": []
     },
     {
-      "name": "scrollVirtualListToIndex",
+      "name": "scrubSteps",
       "layer": "kernel",
-      "signature": "scrollVirtualListToIndex(api, index, align?)",
-      "text": "Performs the scroll the primitive calculates, when the scroller is bound. Returns whether a scroller received it.",
+      "signature": "scrubSteps(distance, pixelsPerStep)",
+      "text": "The whole steps `distance` pixels of travel make, and the distance left over for the next move.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6040,6 +6634,69 @@
       "members": []
     },
     {
+      "name": "segmentedIndicatorDirection",
+      "layer": "kernel",
+      "signature": "segmentedIndicatorDirection(previous, next, orientation)",
+      "text": "The direction from one box to the next along the group's axis: `none` for the first measurement, an unchanged box, or a move across the axis.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "segmentKeyAction",
+      "layer": "kernel",
+      "signature": "segmentKeyAction(event, editor, value, state)",
+      "text": "What a key pressed in the editor does: Enter submits (Shift+Enter and an active composition do not); Backspace with the caret at the editor's start removes the token just before it; Command/Control+Z in an empty editor undoes the last segment step, leaving the editor's own undo to its text otherwise.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "segmentsFromText",
+      "layer": "kernel",
+      "signature": "segmentsFromText(text, separatorOrCodec?)",
+      "text": "Parses text into segments. A codec decides the tokens; a separator splits the text into one token per trimmed, non-empty piece.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "segmentsLabel",
+      "layer": "kernel",
+      "signature": "segmentsLabel(value)",
+      "text": "The text a reader sees: text segments as they are, tokens as their labels.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "segmentsToText",
+      "layer": "kernel",
+      "signature": "segmentsToText(value, separatorOrCodec?)",
+      "text": "Writes segments as text: a codec formats each token, otherwise each token is its label.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "segmentsWithDraft",
+      "layer": "kernel",
+      "signature": "segmentsWithDraft(value, draft)",
+      "text": "The value followed by the editor's draft text, as submitted.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "segmentTokens",
+      "layer": "kernel",
+      "signature": "segmentTokens(value)",
+      "text": "The tokens of a segment value, in order.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "selectAllIn",
       "layer": "lists",
       "signature": "selectAllIn(selection, ids)",
@@ -6053,6 +6710,15 @@
       "layer": "foundation",
       "signature": "selectAllSpan(text)",
       "text": "The range a select-all command selects: the whole value, with no trimming and no line-break special case. An empty value selects the empty span, because a selection of nothing is still a selection.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "selectCalendarDay",
+      "layer": "kernel",
+      "signature": "selectCalendarDay(selection, date, rules)",
+      "text": "The value a day press produces, or `undefined` when the press is refused. Single mode yields the ISO day, or `undefined` when a deselectable press clears it. Multiple mode yields the toggled ISO list. Range mode yields `[start]` while the range is open and `[start, end]` once it closes. A range that would span a blocked day restarts at the pressed day; one outside `minDays`/`maxDays` is refused.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6445,6 +7111,15 @@
       "members": []
     },
     {
+      "name": "spliceFieldText",
+      "layer": "kernel",
+      "signature": "spliceFieldText(value, from, to, text)",
+      "text": "A field's value with `[from, to)` replaced by `text`, and where the caret lands after it.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "splitPlacement",
       "layer": "popups",
       "signature": "splitPlacement(placement)",
@@ -6742,6 +7417,15 @@
       "members": []
     },
     {
+      "name": "textFieldAdapter",
+      "layer": "kernel",
+      "signature": "textFieldAdapter(element)",
+      "text": "Wraps a native `<input>` or `<textarea>` as a `TextEditorAdapter`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "textToCells",
       "layer": "foundation",
       "signature": "textToCells(text)",
@@ -6764,6 +7448,15 @@
       "layer": "kernel",
       "signature": "timelinePrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "timeValueText",
+      "layer": "kernel",
+      "signature": "timeValueText(value, withSeconds?)",
+      "text": "A time as `HH:MM`, or `HH:MM:00` when the form wants seconds; empty when there is none.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6814,6 +7507,15 @@
       "members": []
     },
     {
+      "name": "toCivilDate",
+      "layer": "kernel",
+      "signature": "toCivilDate(input)",
+      "text": "ISO date text or a civil date as a civil date; `YYYY-MM` is the month's first day.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "toGamut",
       "layer": "foundation",
       "signature": "toGamut(color)",
@@ -6827,6 +7529,24 @@
       "layer": "selection",
       "signature": "toggleAll(selected, order)",
       "text": "Every key in the order, or none of them once they all are — Ctrl+A pressed twice, which is the only way a keyboard user can clear a long selection. Keys that can be selected keep whatever state they had when it selects, and a selected key the order does not name (a filter hid it) is left alone rather than quietly dropped: a shortcut may not lose a selection it cannot see.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "toggleCheckboxGroupAll",
+      "layer": "kernel",
+      "signature": "toggleCheckboxGroupAll(chosen, all)",
+      "text": "The chosen ids after the select-all box toggles: none when every id in `all` was chosen, all of them otherwise. `undefined` when `all` is empty, because a select-all box with nothing to govern does nothing.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "toggleCheckboxGroupId",
+      "layer": "kernel",
+      "signature": "toggleCheckboxGroupId(chosen, id)",
+      "text": "The chosen ids after one box toggles: removed when chosen, appended when not.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6881,6 +7601,24 @@
       "layer": "lists",
       "signature": "toggleRow(selection, id)",
       "text": "A press with the toggle modifier, as a multi-select's Ctrl+click: chosen rows leave, unchosen ones join, and the anchor follows the press either way.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "toggleTreeId",
+      "layer": "kernel",
+      "signature": "toggleTreeId(ids, id)",
+      "text": "The list with `id` removed when present, appended when not.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "toggleWaterfallTraceExpanded",
+      "layer": "kernel",
+      "signature": "toggleWaterfallTraceExpanded(expanded, value)",
+      "text": "The expanded keys after toggling one: removed when present, appended when not.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7039,6 +7777,24 @@
       "members": []
     },
     {
+      "name": "treeAncestorIds",
+      "layer": "kernel",
+      "signature": "treeAncestorIds(items, id)",
+      "text": "The ids of a node's ancestors, outermost first; empty for a root or an unknown id.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "treeBranchIds",
+      "layer": "kernel",
+      "signature": "treeBranchIds(items)",
+      "text": "Every id that owns children or is marked `branch`, depth first.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "treeChecked",
       "layer": "lists",
       "signature": "treeChecked(collection, value, options?)",
@@ -7070,6 +7826,15 @@
       "layer": "lists",
       "signature": "treeExpand(collection, expanded, id)",
       "text": "The expanded ids after opening one. The node's ancestors are added with it, so the row is drawable immediately; ids already in the set keep their place and a set that needs nothing back is returned unchanged, by reference, so a renderer comparing props sees no change.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "treeFromPaths",
+      "layer": "kernel",
+      "signature": "treeFromPaths(paths)",
+      "text": "A tree from slash-separated paths: one node per segment, its id the path up to it and its label the segment. Trailing slashes and empty paths are ignored; paths that share a prefix share its nodes.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7120,6 +7885,15 @@
       "members": []
     },
     {
+      "name": "treeOpenedIds",
+      "layer": "kernel",
+      "signature": "treeOpenedIds(previous, next)",
+      "text": "The ids `next` adds to `previous`: the branches one expansion change opened.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "treePrimitive",
       "layer": "kernel",
       "signature": "treePrimitive(options?)",
@@ -7133,6 +7907,24 @@
       "layer": "lists",
       "signature": "treeRows(collection, expanded)",
       "text": "The rows drawn when the branches in `expanded` are open, parents before children. `expanded` is the whole set, and rows are a projection of it: a collapse removes a row and everything under it without touching the set, so reopening restores the inner branches the reader had opened before (rejected alternative: dropping the descendants' flags on collapse, which makes a trip through a sibling lose state).",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "treeSelectionIds",
+      "layer": "kernel",
+      "signature": "treeSelectionIds(value)",
+      "text": "A selection value as a list: a single id, a list of ids, or nothing.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "treeSelectStep",
+      "layer": "kernel",
+      "signature": "treeSelectStep(mode, selected, id)",
+      "text": "One row press under a selection mode. `none` selects nothing and only reports the action; `multiple` toggles the row in the set and reports the selection; `single` replaces the selection and reports both. An unknown mode is `single`, the default.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7159,7 +7951,16 @@
       "name": "treeWindow",
       "layer": "lists",
       "signature": "treeWindow(rows, input)",
-      "text": "The slice of rows to render for a scroll position, with the window that produced it. The arithmetic is `listWindow`'s, deliberately: a tree and a table in the same viewport must agree on how many rows that viewport holds, and a second copy of the sum is how they stop agreeing. Rejected alternative: advancing rows by depth here.",
+      "text": "The slice of rows to render for a scroll position, with the window that produced it. The arithmetic is",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "triggerInsertText",
+      "layer": "kernel",
+      "signature": "triggerInsertText(trigger, item)",
+      "text": "The text a chosen item writes over the trigger and its query: the trigger's `insert`, else the label and a space.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7250,6 +8051,15 @@
       "layer": "kernel",
       "signature": "unwatched(make)",
       "text": "Execute `make` without automatically calling `keepInstance` in the browser. Used by adapters like React where render may discard throwaway instances under StrictMode or concurrent transitions.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "updateSegmentToken",
+      "layer": "kernel",
+      "signature": "updateSegmentToken(value, id, patch)",
+      "text": "Patches one token; its id stays.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7471,6 +8281,78 @@
       "members": []
     },
     {
+      "name": "waterfallTraceBarStyle",
+      "layer": "kernel",
+      "signature": "waterfallTraceBarStyle(item, range)",
+      "text": "The custom properties a span's bar carries: its start and its size, as percentages.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "waterfallTraceBranches",
+      "layer": "kernel",
+      "signature": "waterfallTraceBranches(items)",
+      "text": "The keys of every span that has children, parents before their descendants.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "waterfallTraceIndex",
+      "layer": "kernel",
+      "signature": "waterfallTraceIndex(items)",
+      "text": "Every span of a trace by key, nested spans included.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "waterfallTraceKey",
+      "layer": "kernel",
+      "signature": "waterfallTraceKey(item)",
+      "text": "A span's key: its value, else its id, else the empty string.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "waterfallTraceOffset",
+      "layer": "kernel",
+      "signature": "waterfallTraceOffset(time, range)",
+      "text": "Where a time sits on the range, as a percentage of its width.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "waterfallTraceRange",
+      "layer": "kernel",
+      "signature": "waterfallTraceRange(spans, range?)",
+      "text": "The visible time window: the host's range, else `[0, latest end]` with an end of at least 100.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "waterfallTraceRows",
+      "layer": "kernel",
+      "signature": "waterfallTraceRows(items, expanded)",
+      "text": "The rows an expansion shows, in order: every top-level span, and the children of each expanded one. Given a start and a count instead of an expansion, it is the slice of a flat row list a scroll window shows.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "waterfallTraceTicks",
+      "layer": "kernel",
+      "signature": "waterfallTraceTicks(range, maxTicks?)",
+      "text": "Evenly spaced ticks across the range: `maxTicks` of them, five when left out or below two.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "weekendFor",
       "layer": "date",
       "signature": "weekendFor(locale)",
@@ -7592,6 +8474,15 @@
       "layer": "lists",
       "signature": "withoutRow(selection, id)",
       "text": "The selection without one row, for a chip's remove button. When that row was the anchor, the first remaining chosen row becomes the anchor, so the next shift-press still draws a range instead of collapsing to the pressed row.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "withSegmentIds",
+      "layer": "kernel",
+      "signature": "withSegmentIds(value)",
+      "text": "Gives every token without an id one derived from its type and value, unique within the value. Returns the same array when every token already has one.",
       "type": false,
       "experimental": false,
       "members": []
@@ -9564,10 +10455,48 @@
       "members": []
     },
     {
+      "name": "AutocompleteItem",
+      "layer": "kernel",
+      "signature": "type AutocompleteItem",
+      "text": "One entry of an autocomplete's `items`: a suggestion, a separator, or a labelled group of suggestions.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "AutocompleteReason",
       "layer": "kernel",
       "signature": "type AutocompleteReason",
       "text": "Why the popup opened or closed. No callback reports it; it is named so a host's own analytics can mirror the component's vocabulary.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "AutocompleteRow",
+      "layer": "kernel",
+      "signature": "type AutocompleteRow",
+      "text": "One rendered row: the suggestion and its index among the visible ones (the option part's address).",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "option",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "AutocompleteSection",
+      "layer": "kernel",
+      "signature": "type AutocompleteSection",
+      "text": "What an adapter renders for `items`: rows, separators and groups, holding only visible suggestions.",
       "type": true,
       "experimental": false,
       "members": []
@@ -9789,6 +10718,36 @@
       "members": []
     },
     {
+      "name": "CalendarDayMarks",
+      "layer": "kernel",
+      "signature": "type CalendarDayMarks",
+      "text": "How one day cell is marked for a selection.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "selected",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "rangeStart",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "rangeMiddle",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "rangeEnd",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "CalendarDayPartState",
       "layer": "kernel",
       "signature": "type CalendarDayPartState",
@@ -9904,6 +10863,15 @@
       ]
     },
     {
+      "name": "CalendarMode",
+      "layer": "kernel",
+      "signature": "type CalendarMode",
+      "text": "How a calendar holds its value: one day, a start/end pair, or a set of days.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "CalendarMonthChoice",
       "layer": "kernel",
       "signature": "type CalendarMonthChoice",
@@ -9983,6 +10951,154 @@
         },
         {
           "name": "readOnly",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CalendarSelection",
+      "layer": "kernel",
+      "signature": "type CalendarSelection",
+      "text": "A calendar value read for rendering: the selected ISO days and the range ends.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "selected",
+          "type": "ReadonlySet<string>",
+          "text": ""
+        },
+        {
+          "name": "start?",
+          "type": "string",
+          "text": "The range's first day as ISO text; range mode only."
+        },
+        {
+          "name": "end?",
+          "type": "string",
+          "text": "The range's last day as ISO text; range mode only, once the range closes."
+        },
+        {
+          "name": "primary?",
+          "type": "CivilDate",
+          "text": "The first selected day: the month an uncontrolled calendar opens on."
+        }
+      ]
+    },
+    {
+      "name": "CalendarSelectRules",
+      "layer": "kernel",
+      "signature": "type CalendarSelectRules",
+      "text": "The rules a day press is checked against.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "mode",
+          "type": "CalendarMode",
+          "text": ""
+        },
+        {
+          "name": "deselectable?",
+          "type": "boolean",
+          "text": "Single mode: pressing the selected day clears it."
+        },
+        {
+          "name": "allowUnavailable?",
+          "type": "boolean",
+          "text": "Lets an unavailable day be chosen and a range span one."
+        },
+        {
+          "name": "minDays?",
+          "type": "number",
+          "text": "Range mode: the fewest days a range may span, both ends counted."
+        },
+        {
+          "name": "maxDays?",
+          "type": "number",
+          "text": "Range mode: the most days a range may span, both ends counted."
+        },
+        {
+          "name": "isUnavailable?",
+          "type": "(date: CivilDate) => boolean",
+          "text": ""
+        },
+        {
+          "name": "isDisabled?",
+          "type": "(date: CivilDate) => boolean",
+          "text": "Disabled days (bounds and the host's predicate); a range never spans one."
+        }
+      ]
+    },
+    {
+      "name": "CalendarSelectValue",
+      "layer": "kernel",
+      "signature": "type CalendarSelectValue",
+      "text": "The value a day press produces.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "CalendarValueInput",
+      "layer": "kernel",
+      "signature": "type CalendarValueInput",
+      "text": "A calendar value as a host may write it, in any mode.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "CalendarWeekCell",
+      "layer": "kernel",
+      "signature": "type CalendarWeekCell",
+      "text": "One cell of a month's weeks.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "date",
+          "type": "CivilDate",
+          "text": ""
+        },
+        {
+          "name": "iso",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "inMonth",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CalendarWeekdayLabel",
+      "layer": "kernel",
+      "signature": "type CalendarWeekdayLabel",
+      "text": "One weekday column header.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "weekday",
+          "type": "number",
+          "text": "0 is Sunday."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "text": "The name in the requested width."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "text": "The full name, for `abbr[title]`."
+        },
+        {
+          "name": "weekend",
           "type": "boolean",
           "text": ""
         }
@@ -10134,6 +11250,61 @@
           "name": "isPlaying",
           "type": "() => boolean",
           "text": "Whether autoplay is currently running."
+        }
+      ]
+    },
+    {
+      "name": "CarouselControllerMethods",
+      "layer": "kernel",
+      "signature": "type CarouselControllerMethods",
+      "text": "The controller every adapter's carousel offers beside the primitive's api.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "setPage",
+          "type": "(page: number) => void",
+          "text": "Shows a page, counted from 1."
+        },
+        {
+          "name": "next",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "previous",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "play",
+          "type": "() => void",
+          "text": "Resumes autoplay the way the play control does."
+        },
+        {
+          "name": "pause",
+          "type": "() => void",
+          "text": "Pauses autoplay the way the pause control does."
+        }
+      ]
+    },
+    {
+      "name": "CarouselPlayingSnapshot",
+      "layer": "kernel",
+      "signature": "type CarouselPlayingSnapshot",
+      "text": "Autoplay as the host spelled it: a running/paused flag and the reasons holding it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "playing",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "reasons",
+          "type": "readonly string[]",
+          "text": ""
         }
       ]
     },
@@ -10370,6 +11541,15 @@
       "layer": "kernel",
       "signature": "type CheckboxGroupOrientation",
       "text": "Which arrow pair moves between boxes.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "CheckboxGroupParentState",
+      "layer": "kernel",
+      "signature": "type CheckboxGroupParentState",
+      "text": "How a group's select-all box looks for the boxes it governs.",
       "type": true,
       "experimental": false,
       "members": []
@@ -10736,6 +11916,444 @@
       "members": []
     },
     {
+      "name": "ComboboxCommand",
+      "layer": "kernel",
+      "signature": "type ComboboxCommand",
+      "text": "A gesture or an imperative call on a composed combobox.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ComboboxCompound",
+      "layer": "kernel",
+      "signature": "type ComboboxCompound",
+      "text": "The composed combobox's behavior object.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "values",
+          "type": "() => readonly string[]",
+          "text": ""
+        },
+        {
+          "name": "value",
+          "type": "() => string | undefined",
+          "text": "The single value, or the first of a multiple selection."
+        },
+        {
+          "name": "isOpen",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "query",
+          "type": "() => string",
+          "text": ""
+        },
+        {
+          "name": "activeValue",
+          "type": "() => string | undefined",
+          "text": ""
+        },
+        {
+          "name": "activeId",
+          "type": "() => string | undefined",
+          "text": "The highlighted row's DOM id while the panel is open."
+        },
+        {
+          "name": "multiple",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "disabled",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "readOnly",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "maxSelected",
+          "type": "() => number | undefined",
+          "text": ""
+        },
+        {
+          "name": "labelFor",
+          "type": "(value: string) => string",
+          "text": ""
+        },
+        {
+          "name": "labels",
+          "type": "() => readonly string[]",
+          "text": ""
+        },
+        {
+          "name": "matches",
+          "type": "(entry: ComboboxEntry) => boolean",
+          "text": ""
+        },
+        {
+          "name": "visible",
+          "type": "() => readonly ComboboxEntry[]",
+          "text": "Enabled rows the query leaves, in document order."
+        },
+        {
+          "name": "matchingCount",
+          "type": "() => number",
+          "text": ""
+        },
+        {
+          "name": "itemState",
+          "type": "(value: string, disabled?: boolean | undefined) => ComboboxItemState",
+          "text": ""
+        },
+        {
+          "name": "selectAllState",
+          "type": "() => { readonly checked: boolean; readonly indeterminate: boolean; }",
+          "text": ""
+        },
+        {
+          "name": "inputId",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "listId",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "dispatch",
+          "type": "(command: ComboboxCommand) => ComboboxStep",
+          "text": "Applies a gesture or call; the adapter prevents a key's default when `handled`."
+        },
+        {
+          "name": "key",
+          "type": "(name: string) => boolean",
+          "text": "A key pressed in the field. Returns whether it was handled."
+        },
+        {
+          "name": "selectAll",
+          "type": "() => void",
+          "text": "Every enabled registered row, selected or chosen by select-all."
+        },
+        {
+          "name": "register",
+          "type": "(entry: ComboboxEntry, element: () => Element | null | undefined) => ComboboxRowRegistration",
+          "text": ""
+        },
+        {
+          "name": "api",
+          "type": "(focus: () => void) => ComboboxCompoundApi",
+          "text": ""
+        },
+        {
+          "name": "subscribe",
+          "type": "(listener: () => void) => () => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ComboboxCompoundApi",
+      "layer": "kernel",
+      "signature": "type ComboboxCompoundApi",
+      "text": "The imperative surface a composed combobox hands its controller.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "() => string | undefined",
+          "text": ""
+        },
+        {
+          "name": "getValue",
+          "type": "() => string | string[] | undefined",
+          "text": ""
+        },
+        {
+          "name": "setValue",
+          "type": "(value: string | readonly string[] | null) => void",
+          "text": ""
+        },
+        {
+          "name": "inputValue",
+          "type": "() => string",
+          "text": ""
+        },
+        {
+          "name": "displayedText",
+          "type": "() => string",
+          "text": ""
+        },
+        {
+          "name": "setQuery",
+          "type": "(query: string) => void",
+          "text": ""
+        },
+        {
+          "name": "typeText",
+          "type": "(text: string) => void",
+          "text": ""
+        },
+        {
+          "name": "isOpen",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "open",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "close",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "dismiss",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "toggle",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "clear",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "choose",
+          "type": "(value: string) => void",
+          "text": ""
+        },
+        {
+          "name": "chooseActive",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "createValue",
+          "type": "() => void",
+          "text": "The composed path has no create row of its own: `ComboboxCreate` is the host's."
+        },
+        {
+          "name": "createText",
+          "type": "() => string",
+          "text": ""
+        },
+        {
+          "name": "moveActive",
+          "type": "(step: number | \"first\" | \"last\") => void",
+          "text": "Moves the highlight one row down (`1`) or up (`-1`), as the arrows do."
+        },
+        {
+          "name": "activeValue",
+          "type": "() => string | undefined",
+          "text": ""
+        },
+        {
+          "name": "visible",
+          "type": "() => { option: ListboxOption; index: number; }[]",
+          "text": "The rows the query leaves, in document order, as indexed options."
+        },
+        {
+          "name": "nav",
+          "type": "() => { option: ListboxOption; index: number; }[]",
+          "text": ""
+        },
+        {
+          "name": "sections",
+          "type": "() => OptionSection[]",
+          "text": ""
+        },
+        {
+          "name": "activeEntry",
+          "type": "() => { option: ListboxOption; index: number; } | undefined",
+          "text": ""
+        },
+        {
+          "name": "instanceId",
+          "type": "() => string",
+          "text": ""
+        },
+        {
+          "name": "listboxId",
+          "type": "() => string",
+          "text": ""
+        },
+        {
+          "name": "optionId",
+          "type": "(index: number) => string",
+          "text": ""
+        },
+        {
+          "name": "focus",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ComboboxCompoundInit",
+      "layer": "kernel",
+      "signature": "type ComboboxCompoundInit",
+      "text": "Where an uncontrolled combobox starts.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "defaultValue?",
+          "type": "string | readonly string[] | null",
+          "text": ""
+        },
+        {
+          "name": "defaultOpen?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "defaultQuery?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "multiple?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "itemToLabel?",
+          "type": "(value: string) => string",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ComboboxCompoundProps",
+      "layer": "kernel",
+      "signature": "type ComboboxCompoundProps",
+      "text": "The host's props as the composed combobox reads them on every gesture.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value?",
+          "type": "string | readonly string[] | null",
+          "text": "Controlled selection; `undefined` leaves it to the combobox."
+        },
+        {
+          "name": "open?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "inputValue?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "multiple?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "maxSelected?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "allowCustomValue?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "readOnly?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "loop?",
+          "type": "boolean",
+          "text": "Defaults to `true`."
+        },
+        {
+          "name": "itemToLabel?",
+          "type": "(value: string) => string",
+          "text": ""
+        },
+        {
+          "name": "filter?",
+          "type": "ComboboxFilterSpec",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ComboboxEntry",
+      "layer": "kernel",
+      "signature": "type ComboboxEntry",
+      "text": "One row of a composed combobox, as the host declared it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "keywords?",
+          "type": "readonly string[]",
+          "text": "Extra words the filter matches besides the label."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "text": "Identity and the value reported through onChange."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "text": "Visible text and the string typeahead matches."
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": "A disabled row is announced but cannot be reached or chosen."
+        },
+        {
+          "name": "group?",
+          "type": "string",
+          "text": "Heading this row is grouped under; consecutive equal groups share a div."
+        },
+        {
+          "name": "icon?",
+          "type": "Child",
+          "text": "An icon shown before the label and hidden from assistive technology, so it never joins the row's name, its typeahead or its label. The host opts in per row; a row without one leaves the text untouched."
+        }
+      ]
+    },
+    {
+      "name": "ComboboxFilterSpec",
+      "layer": "kernel",
+      "signature": "type ComboboxFilterSpec",
+      "text": "How a composed combobox filters: off, a named strategy, or the host's predicate.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ComboboxInputBinding",
       "layer": "kernel",
       "signature": "type ComboboxInputBinding",
@@ -10810,6 +12428,194 @@
       "members": []
     },
     {
+      "name": "ComboboxItemState",
+      "layer": "kernel",
+      "signature": "type ComboboxItemState",
+      "text": "What one row reads to render itself.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "selected",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "highlighted",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": "Disabled by the host, or unselected while the selection is full."
+        },
+        {
+          "name": "maxReached",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ComboboxMatch",
+      "layer": "kernel",
+      "signature": "type ComboboxMatch",
+      "text": "Decides whether a row survives the typed query.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ComboboxMatchSegment",
+      "layer": "kernel",
+      "signature": "type ComboboxMatchSegment",
+      "text": "A run of a label, marked when it is the typed query.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "text",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "match",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ComboboxPolicy",
+      "layer": "kernel",
+      "signature": "type ComboboxPolicy",
+      "text": "The host's settings a gesture is judged against.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "multiple",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "maxSelected",
+          "type": "number | undefined",
+          "text": ""
+        },
+        {
+          "name": "allowCustomValue",
+          "type": "boolean",
+          "text": "Enter with no highlighted row chooses the typed text."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "text": "Shows the value but refuses every change and never opens."
+        },
+        {
+          "name": "loop",
+          "type": "boolean",
+          "text": "The arrows wrap from the last row to the first."
+        },
+        {
+          "name": "labelFor",
+          "type": "(value: string) => string",
+          "text": "The text a chosen value puts in a single-value input."
+        }
+      ]
+    },
+    {
+      "name": "ComboboxReport",
+      "layer": "kernel",
+      "signature": "type ComboboxReport",
+      "text": "One thing the adapter does, in order: write the field unless the host controls it, then call the matching callback (`onChange`, `onOpenChange`, `onInput`, `onHighlight`).",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ComboboxRowRegistration",
+      "layer": "kernel",
+      "signature": "type ComboboxRowRegistration",
+      "text": "A registered row's handle.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "id",
+          "type": "string",
+          "text": "The row's DOM id, for `aria-activedescendant`."
+        },
+        {
+          "name": "update",
+          "type": "(entry: ComboboxEntry) => void",
+          "text": "Replaces the row's label, keywords or disabled flag."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ComboboxSnapshot",
+      "layer": "kernel",
+      "signature": "type ComboboxSnapshot",
+      "text": "What a composed combobox holds between gestures.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "values",
+          "type": "readonly string[]",
+          "text": ""
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "active",
+          "type": "string | undefined",
+          "text": "The highlighted row's value."
+        }
+      ]
+    },
+    {
+      "name": "ComboboxStep",
+      "layer": "kernel",
+      "signature": "type ComboboxStep",
+      "text": "What a command produced; `handled` asks the adapter to prevent the key's default.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reports",
+          "type": "readonly ComboboxReport[]",
+          "text": ""
+        },
+        {
+          "name": "handled",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "ComboboxTextOption",
       "layer": "lists",
       "signature": "type ComboboxTextOption",
@@ -10880,6 +12686,186 @@
       ]
     },
     {
+      "name": "CommandData",
+      "layer": "kernel",
+      "signature": "type CommandData",
+      "text": "Structured command data an inline list hands back to the host's list rendering: plain strings, entries, separators and titled groups.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "length",
+          "type": "number",
+          "text": "Gets the length of the array. This is a number one higher than the highest element defined in an array."
+        },
+        {
+          "name": "toString",
+          "type": "() => string",
+          "text": "Returns a string representation of an array."
+        },
+        {
+          "name": "toLocaleString",
+          "type": "{ (): string; (locales: string | string[], options?: (NumberFormatOptions & DateTimeFormatOptions) | undefined): string; }",
+          "text": "Returns a string representation of an array. The elements are converted to string using their toLocaleString methods."
+        },
+        {
+          "name": "concat",
+          "type": "{ (...items: ConcatArray<string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }>[]): (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]; (...items: (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; } | ConcatArray<string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }>)[]): (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]; }",
+          "text": "Combines two or more arrays."
+        },
+        {
+          "name": "join",
+          "type": "(separator?: string | undefined) => string",
+          "text": "Adds all the elements of an array separated by the specified separator string."
+        },
+        {
+          "name": "slice",
+          "type": "(start?: number | undefined, end?: number | undefined) => (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]",
+          "text": "Returns a section of an array."
+        },
+        {
+          "name": "indexOf",
+          "type": "(searchElement: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, fromIndex?: number | undefined) => number",
+          "text": "Returns the index of the first occurrence of a value in an array."
+        },
+        {
+          "name": "lastIndexOf",
+          "type": "(searchElement: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, fromIndex?: number | undefined) => number",
+          "text": "Returns the index of the last occurrence of a specified value in an array."
+        },
+        {
+          "name": "every",
+          "type": "{ <S extends string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }>(predicate: (value: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, index: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => value is S, thisArg?: any): this is readonly S[]; (predicate: (value: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, index: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => unknown, thisArg?: any): boolean; }",
+          "text": "Determines whether all the members of an array satisfy the specified test."
+        },
+        {
+          "name": "some",
+          "type": "(predicate: (value: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, index: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => unknown, thisArg?: any) => boolean",
+          "text": "Determines whether the specified callback function returns true for any element of an array."
+        },
+        {
+          "name": "forEach",
+          "type": "(callbackfn: (value: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, index: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => void, thisArg?: any) => void",
+          "text": "Performs the specified action for each element in an array."
+        },
+        {
+          "name": "map",
+          "type": "<U>(callbackfn: (value: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, index: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => U, thisArg?: any) => U[]",
+          "text": "Calls a defined callback function on each element of an array, and returns an array that contains the results."
+        },
+        {
+          "name": "filter",
+          "type": "{ <S extends string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }>(predicate: (value: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, index: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => value is S, thisArg?: any): S[]; (predicate: (value: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, index: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => unknown, thisArg?: any): (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]; }",
+          "text": "Returns the elements of an array that meet the condition specified in a callback function."
+        },
+        {
+          "name": "reduce",
+          "type": "{ (callbackfn: (previousValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, currentValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, currentIndex: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }): string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }; (callbackfn: (previousValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, currentValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, currentIndex: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, initialValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }): string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }; <U>(callbackfn: (previousValue: U, currentValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, currentIndex: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => U, initialValue: U): U; }",
+          "text": "Calls the specified callback function for all the elements in an array. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
+        },
+        {
+          "name": "reduceRight",
+          "type": "{ (callbackfn: (previousValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, currentValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, currentIndex: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }): string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }; (callbackfn: (previousValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, currentValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, currentIndex: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, initialValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }): string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }; <U>(callbackfn: (previousValue: U, currentValue: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, currentIndex: number, array: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => U, initialValue: U): U; }",
+          "text": "Calls the specified callback function for all the elements in an array, in descending order. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
+        },
+        {
+          "name": "find",
+          "type": "{ <S extends string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }>(predicate: (value: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, index: number, obj: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => value is S, thisArg?: any): S | undefined; (predicate: (value: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, index: number, obj: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => unknown, thisArg?: any): string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; } | undefined; }",
+          "text": "Returns the value of the first element in the array where predicate is true, and undefined otherwise."
+        },
+        {
+          "name": "findIndex",
+          "type": "(predicate: (value: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, index: number, obj: readonly (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => unknown, thisArg?: any) => number",
+          "text": "Returns the index of the first element in the array where predicate is true, and -1 otherwise."
+        },
+        {
+          "name": "entries",
+          "type": "() => ArrayIterator<[number, string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }]>",
+          "text": "Returns an iterable of key, value pairs for every entry in the array"
+        },
+        {
+          "name": "keys",
+          "type": "() => ArrayIterator<number>",
+          "text": "Returns an iterable of keys in the array"
+        },
+        {
+          "name": "values",
+          "type": "() => ArrayIterator<string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }>",
+          "text": "Returns an iterable of values in the array"
+        },
+        {
+          "name": "includes",
+          "type": "(searchElement: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, fromIndex?: number | undefined) => boolean",
+          "text": "Determines whether an array includes a certain element, returning true or false as appropriate."
+        },
+        {
+          "name": "flatMap",
+          "type": "<U, This = undefined>(callback: (this: This, value: string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }, index: number, array: (string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; })[]) => U | readonly U[], thisArg?: This | undefined) => U[]",
+          "text": "Calls a defined callback function on each element of an array. Then, flattens the result into a new array. This is identical to a map followed by flat with depth 1."
+        },
+        {
+          "name": "flat",
+          "type": "<A, D extends number = 1>(this: A, depth?: D | undefined) => FlatArray<A, D>[]",
+          "text": "Returns a new array with all sub-array elements concatenated into it recursively up to the specified depth."
+        },
+        {
+          "name": "__@iterator@141",
+          "type": "() => ArrayIterator<string | CommandDataItem | { readonly type: \"separator\"; } | { readonly type: \"group\"; readonly label?: string | undefined; readonly items: CommandData; }>",
+          "text": "Iterator of values in the array."
+        },
+        {
+          "name": "__@unscopables@143",
+          "type": "{ readonly [x: number]: boolean | undefined; readonly length?: boolean | undefined; toString?: boolean | undefined; toLocaleString?: boolean | undefined; concat?: boolean | undefined; join?: boolean | undefined; slice?: boolean | undefined; indexOf?: boolean | undefined; lastIndexOf?: boolean | undefined; every?: boolean | undefined; some?: boolean | undefined; forEach?: boolean | undefined; map?: boolean | undefined; filter?: boolean | undefined; reduce?: boolean | undefined; reduceRight?: boolean | undefined; find?: boolean | undefined; findIndex?: boolean | undefined; entries?: boolean | undefined; keys?: boolean | undefined; values?: boolean | undefined; includes?: boolean | undefined; flatMap?: boolean | undefined; flat?: boolean | undefined; [Symbol.iterator]?: boolean | undefined; readonly [Symbol.unscopables]?: boolean | undefined; }",
+          "text": "Is an object whose properties have the value 'true' when they will be absent when used in a 'with' statement."
+        }
+      ]
+    },
+    {
+      "name": "CommandDataItem",
+      "layer": "kernel",
+      "signature": "type CommandDataItem",
+      "text": "A command entry inside `CommandData`.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "label?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "shortcut?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "keywords?",
+          "type": "readonly string[]",
+          "text": ""
+        },
+        {
+          "name": "items?",
+          "type": "CommandData",
+          "text": ""
+        },
+        {
+          "name": "icon?",
+          "type": "unknown",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "CommandDismissReason",
       "layer": "kernel",
       "signature": "type CommandDismissReason",
@@ -10889,10 +12875,49 @@
       "members": []
     },
     {
+      "name": "CommandEntry",
+      "layer": "kernel",
+      "signature": "type CommandEntry",
+      "text": "One row a host registered with an inline command list.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "string",
+          "text": "What `onRun` and `onHighlight` report."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "text": "The text the filter matches."
+        },
+        {
+          "name": "keywords?",
+          "type": "readonly string[]",
+          "text": ""
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": "A disabled row stays rendered but is never highlighted or run by the keyboard."
+        }
+      ]
+    },
+    {
       "name": "CommandFilter",
       "layer": "kernel",
       "signature": "type CommandFilter",
       "text": "",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "CommandFilterMode",
+      "layer": "kernel",
+      "signature": "type CommandFilterMode",
+      "text": "How an inline command list filters its rows: a predicate, a named mode, or `false` to keep every row (a host that filters on a server). `true`, `\"fuzzy\"` and an absent value use `defaultCommandFilter`.",
       "type": true,
       "experimental": false,
       "members": []
@@ -10993,6 +13018,15 @@
       ]
     },
     {
+      "name": "CommandKeyAction",
+      "layer": "kernel",
+      "signature": "type CommandKeyAction<Entry>",
+      "text": "What a key does in an inline command list.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "CommandMatch",
       "layer": "kernel",
       "signature": "type CommandMatch",
@@ -11008,6 +13042,26 @@
         {
           "name": "items",
           "type": "readonly CommandItem[]",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CommandTextSegment",
+      "layer": "kernel",
+      "signature": "type CommandTextSegment",
+      "text": "A run of a row's label, marked when it is the part the query matched.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "text",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "match",
+          "type": "boolean",
           "text": ""
         }
       ]
@@ -11525,6 +13579,15 @@
       ]
     },
     {
+      "name": "DateGranularity",
+      "layer": "kernel",
+      "signature": "type DateGranularity",
+      "text": "How much of a date-time a segmented field edits.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "DateInputPartState",
       "layer": "kernel",
       "signature": "type DateInputPartState",
@@ -11575,6 +13638,15 @@
       ]
     },
     {
+      "name": "DateMatcher",
+      "layer": "kernel",
+      "signature": "type DateMatcher",
+      "text": "A rule that matches days: one day (ISO text or a civil date), a predicate, or an object with `from`/`to` (inclusive), `before`/`after` (exclusive) or `weekday` (0 is Sunday).",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "DatePickerPartState",
       "layer": "kernel",
       "signature": "type DatePickerPartState",
@@ -11623,6 +13695,154 @@
           "text": ""
         }
       ]
+    },
+    {
+      "name": "DateSegment",
+      "layer": "kernel",
+      "signature": "type DateSegment",
+      "text": "One segment of a segmented field, as a renderer needs it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "key",
+          "type": "string",
+          "text": "Stable key: the type and its occurrence, e.g. `literal-1`."
+        },
+        {
+          "name": "type",
+          "type": "DateSegmentType",
+          "text": ""
+        },
+        {
+          "name": "editable",
+          "type": "boolean",
+          "text": "False for a literal (a separator the user does not edit)."
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "text": "The text the segment shows; empty while unset."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "value",
+          "type": "string | number | null",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "DateSegmentBuffer",
+      "layer": "kernel",
+      "signature": "type DateSegmentBuffer",
+      "text": "Digits typed into one segment so far.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "type",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "DateSegmentKeyResult",
+      "layer": "kernel",
+      "signature": "type DateSegmentKeyResult",
+      "text": "What a key does to a segmented field.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "values",
+          "type": "DateSegmentValues",
+          "text": ""
+        },
+        {
+          "name": "buffer",
+          "type": "DateSegmentBuffer",
+          "text": ""
+        },
+        {
+          "name": "move",
+          "type": "0 | 1 | -1",
+          "text": "Where focus goes: the previous editable segment, stays, or the next one."
+        },
+        {
+          "name": "changed",
+          "type": "boolean",
+          "text": "Whether the values changed (the adapter commits them)."
+        }
+      ]
+    },
+    {
+      "name": "DateSegmentType",
+      "layer": "kernel",
+      "signature": "type DateSegmentType",
+      "text": "The kinds of segment a format produces.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "DateSegmentValues",
+      "layer": "kernel",
+      "signature": "type DateSegmentValues",
+      "text": "What a segmented field holds: each part, or `null` while unset.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "year",
+          "type": "number | null",
+          "text": ""
+        },
+        {
+          "name": "month",
+          "type": "number | null",
+          "text": ""
+        },
+        {
+          "name": "day",
+          "type": "number | null",
+          "text": ""
+        },
+        {
+          "name": "hour",
+          "type": "number | null",
+          "text": ""
+        },
+        {
+          "name": "minute",
+          "type": "number | null",
+          "text": ""
+        },
+        {
+          "name": "second",
+          "type": "number | null",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "DateUnavailable",
+      "layer": "kernel",
+      "signature": "type DateUnavailable",
+      "text": "Days a segmented field marks invalid: a predicate over ISO day text, or weekdays (0 is Sunday).",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "DayBounds",
@@ -14344,6 +16564,85 @@
       ]
     },
     {
+      "name": "GaugeValueFormat",
+      "layer": "foundation",
+      "signature": "type GaugeValueFormat",
+      "text": "How a gauge's value becomes text: `Intl` number options, or the host's own formatter.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "GaugeValueLabelDetails",
+      "layer": "foundation",
+      "signature": "type GaugeValueLabelDetails",
+      "text": "What a host's value-label callback is told besides the value.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "min",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "formatted",
+          "type": "string",
+          "text": "The value through `format` and `locale`."
+        },
+        {
+          "name": "percent",
+          "type": "number",
+          "text": "The value's share of the range, 0..100."
+        }
+      ]
+    },
+    {
+      "name": "GaugeValueTextOptions",
+      "layer": "foundation",
+      "signature": "type GaugeValueTextOptions",
+      "text": "The host's say over the text a gauge announces and shows for its value.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "min?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "max?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "valueText?",
+          "type": "string",
+          "text": "Fixed text; wins over everything else."
+        },
+        {
+          "name": "format?",
+          "type": "GaugeValueFormat",
+          "text": ""
+        },
+        {
+          "name": "locale?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "getValueLabel?",
+          "type": "(value: number, details: GaugeValueLabelDetails) => string",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "GridCell",
       "layer": "engines",
       "signature": "type GridCell",
@@ -16123,15 +18422,6 @@
       ]
     },
     {
-      "name": "ListAlign",
-      "layer": "lists",
-      "signature": "type ListAlign",
-      "text": "Where a row is put in the viewport when it is scrolled to.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "ListboxBinding",
       "layer": "kernel",
       "signature": "type ListboxBinding",
@@ -16541,7 +18831,7 @@
       "name": "ListWindow",
       "layer": "lists",
       "signature": "type ListWindow",
-      "text": "The slice a renderer creates, and the arithmetic the rest of the list is laid out with.",
+      "text": "The slice a renderer creates: rows `[start, end)`, the pixel offset of `start`, and the whole list's height for the spacer.",
       "type": true,
       "experimental": false,
       "members": [
@@ -16558,47 +18848,12 @@
         {
           "name": "offset",
           "type": "number",
-          "text": "Pixel offset of `start` from the top of the list, for positioning rows."
+          "text": "Pixel offset of `start` from the top of the list."
         },
         {
           "name": "total",
           "type": "number",
-          "text": "Pixel size of the whole list, for the spacer that gives the scroller its range."
-        }
-      ]
-    },
-    {
-      "name": "ListWindowInput",
-      "layer": "lists",
-      "signature": "type ListWindowInput",
-      "text": "Everything the window depends on.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "count",
-          "type": "number",
-          "text": "Rows in the data set. A non-integer, negative or non-finite count is read as the whole rows it names, so a failed fetch cannot ask for rows that do not exist."
-        },
-        {
-          "name": "scroll",
-          "type": "number",
-          "text": "The scroller's position, in pixels. Clamped to the scrollable range, because a data shrink leaves the DOM reporting a position past the end."
-        },
-        {
-          "name": "viewport",
-          "type": "number",
-          "text": "The scroller's visible size, in pixels. Zero before layout is ordinary: the window then holds its first rows and the first real frame replaces them."
-        },
-        {
-          "name": "size",
-          "type": "number | ((index: number) => number)",
-          "text": "A row's size in pixels, fixed or per index. A non-finite or negative size is read as zero, so one broken estimate hides one row rather than the list."
-        },
-        {
-          "name": "overscan?",
-          "type": "number",
-          "text": "Extra rows on each side; defaults to {@link DEFAULT_OVERSCAN}, and a value that is not a positive number adds none."
+          "text": "Pixel size of the whole list."
         }
       ]
     },
@@ -16804,6 +19059,26 @@
           "name": "y",
           "type": "number",
           "text": "Vertical position."
+        }
+      ]
+    },
+    {
+      "name": "MatchSegment",
+      "layer": "kernel",
+      "signature": "type MatchSegment",
+      "text": "One piece of a suggestion's text: a run that matches the query, or one that does not.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "text",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "match",
+          "type": "boolean",
+          "text": ""
         }
       ]
     },
@@ -17934,6 +20209,66 @@
       ]
     },
     {
+      "name": "NumberScrubOptions",
+      "layer": "kernel",
+      "signature": "type NumberScrubOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "step",
+          "type": "(steps: number) => void",
+          "text": "Moves the value by whole steps; negative steps go down."
+        },
+        {
+          "name": "blocked",
+          "type": "() => boolean",
+          "text": "Whether the input refuses changes right now (disabled or read-only)."
+        },
+        {
+          "name": "direction?",
+          "type": "\"horizontal\" | \"vertical\"",
+          "text": "Which drag axis steps the value. Up and right step up."
+        },
+        {
+          "name": "pixelsPerStep?",
+          "type": "number",
+          "text": "Pixels of travel per step; at least 1."
+        },
+        {
+          "name": "onScrub?",
+          "type": "(state: NumberScrubState) => void",
+          "text": "Each change of the scrub state: its start, every move and its end."
+        }
+      ]
+    },
+    {
+      "name": "NumberScrubState",
+      "layer": "kernel",
+      "signature": "type NumberScrubState",
+      "text": "Where a scrub is, as the area's cursor needs it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "scrubbing",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "text": "The pointer's last client position."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "NumberSettlement",
       "layer": "foundation",
       "signature": "type NumberSettlement",
@@ -18259,6 +20594,266 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "OverlayConnection",
+      "layer": "kernel",
+      "signature": "type OverlayConnection<TPayload, TReturn>",
+      "text": "An adapter's side of a controller.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "payload",
+          "type": "() => TPayload | undefined",
+          "text": "The payload the content renders."
+        },
+        {
+          "name": "anchor",
+          "type": "() => Element | null",
+          "text": "The anchor the controller's last open named, or null."
+        },
+        {
+          "name": "report",
+          "type": "(open: boolean, reason?: string | undefined) => void",
+          "text": "Reports an open change, whoever made it; a close settles the pending `open()`."
+        },
+        {
+          "name": "close",
+          "type": "(returnValue?: TReturn | undefined, reason?: string | undefined) => void",
+          "text": "Closes with a value, the way a close control inside the content does."
+        },
+        {
+          "name": "attach",
+          "type": "() => void",
+          "text": "Attaches to the controller once the overlay can answer; an open queued before runs now."
+        },
+        {
+          "name": "disconnect",
+          "type": "() => void",
+          "text": "Detaches from the controller."
+        }
+      ]
+    },
+    {
+      "name": "OverlayController",
+      "layer": "kernel",
+      "signature": "type OverlayController<TPayload, TReturn>",
+      "text": "A host's handle on an overlay it opens imperatively. The underscored methods are the adapters' side of the contract.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "open",
+          "type": "(options?: OverlayOpenOptions<TPayload> | undefined) => Promise<OverlayResult<TReturn>>",
+          "text": "Opens the overlay; resolves when it closes. An open made while another is pending resolves that one with `replaced`."
+        },
+        {
+          "name": "close",
+          "type": "(returnValue?: TReturn | undefined, reason?: string | undefined) => void",
+          "text": "Closes the overlay with an optional value for the pending `open()`."
+        },
+        {
+          "name": "toggle",
+          "type": "(options?: OverlayOpenOptions<TPayload> | undefined) => void",
+          "text": "Opens or closes; an open overlay given a new anchor moves to it and stays open."
+        },
+        {
+          "name": "_attach",
+          "type": "(handlers: OverlayHandlers<TPayload, TReturn>) => () => void",
+          "text": ""
+        },
+        {
+          "name": "_getState",
+          "type": "() => OverlayControllerState<TPayload>",
+          "text": ""
+        },
+        {
+          "name": "_setState",
+          "type": "(next: OverlayControllerState<TPayload>) => void",
+          "text": ""
+        },
+        {
+          "name": "_subscribe",
+          "type": "(listener: () => void) => () => void",
+          "text": ""
+        },
+        {
+          "name": "_resolve",
+          "type": "(reason: string, returnValue?: TReturn | undefined) => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "OverlayControllerState",
+      "layer": "kernel",
+      "signature": "type OverlayControllerState<TPayload>",
+      "text": "What a controller's triggers read.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "payload",
+          "type": "TPayload | undefined",
+          "text": ""
+        },
+        {
+          "name": "anchor",
+          "type": "Element | null",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "OverlayHandlers",
+      "layer": "kernel",
+      "signature": "type OverlayHandlers<TPayload, TReturn>",
+      "text": "The verbs a connected overlay answers.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "open",
+          "type": "(options?: OverlayOpenOptions<TPayload> | undefined) => void",
+          "text": ""
+        },
+        {
+          "name": "close",
+          "type": "(returnValue?: TReturn | undefined, reason?: string | undefined) => void",
+          "text": ""
+        },
+        {
+          "name": "toggle",
+          "type": "(options?: OverlayOpenOptions<TPayload> | undefined) => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "OverlayHost",
+      "layer": "kernel",
+      "signature": "type OverlayHost<TPayload>",
+      "text": "What an adapter's overlay gives `connectOverlay`.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "isOpen",
+          "type": "() => boolean",
+          "text": "Whether the overlay is open now."
+        },
+        {
+          "name": "request",
+          "type": "(open: boolean, reason: string) => void",
+          "text": "Asks the overlay to open or close; the change comes back through `report`."
+        },
+        {
+          "name": "payloadChanged?",
+          "type": "(payload: TPayload | undefined) => void",
+          "text": "The payload the content renders changed."
+        },
+        {
+          "name": "anchorChanged?",
+          "type": "(anchor: Element | null) => void",
+          "text": "The element the panel is positioned against changed."
+        }
+      ]
+    },
+    {
+      "name": "OverlayOpenOptions",
+      "layer": "kernel",
+      "signature": "type OverlayOpenOptions<TPayload>",
+      "text": "What `open` and `toggle` accept.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "payload?",
+          "type": "TPayload",
+          "text": "Data the overlay's content renders; kept until another open replaces it."
+        },
+        {
+          "name": "anchor?",
+          "type": "Element | null",
+          "text": "The element the overlay is positioned against and returns focus to."
+        }
+      ]
+    },
+    {
+      "name": "OverlayResult",
+      "layer": "kernel",
+      "signature": "type OverlayResult<TReturn>",
+      "text": "How an `open()` ended.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "string",
+          "text": "Why it closed: the primitive's reason (`escape-key`, `outside-press`, ...), `imperative`, or `replaced`."
+        },
+        {
+          "name": "returnValue?",
+          "type": "TReturn",
+          "text": "The value the overlay was closed with, when it was closed with one."
+        }
+      ]
+    },
+    {
+      "name": "OverlayTriggerBinding",
+      "layer": "kernel",
+      "signature": "type OverlayTriggerBinding<TPayload>",
+      "text": "What `bindOverlayTrigger` returns: the shape of a Svelte action.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "update",
+          "type": "(options: OverlayTriggerOptions<TPayload>) => void",
+          "text": ""
+        },
+        {
+          "name": "destroy",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "OverlayTriggerOptions",
+      "layer": "kernel",
+      "signature": "type OverlayTriggerOptions<TPayload>",
+      "text": "How a detached trigger opens its overlay.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "controller",
+          "type": "OverlayController<TPayload, unknown>",
+          "text": ""
+        },
+        {
+          "name": "payload?",
+          "type": "TPayload",
+          "text": "Handed to the overlay when this trigger opens it. Left out, the overlay keeps its payload."
+        },
+        {
+          "name": "mode?",
+          "type": "\"click\" | \"hover\"",
+          "text": "`click` toggles (dialog, drawer, popover) and writes `aria-haspopup` and `aria-expanded`; `hover` opens on pointer enter and focus and closes on leave, blur and Escape (tooltip)."
+        },
+        {
+          "name": "haspopup?",
+          "type": "\"dialog\" | \"true\" | \"listbox\" | \"menu\"",
+          "text": "The `aria-haspopup` value a click trigger carries. Defaults to `dialog`."
+        }
+      ]
     },
     {
       "name": "PageRegion",
@@ -26668,6 +29263,15 @@
       ]
     },
     {
+      "name": "PrimitiveMenuCheckChange",
+      "layer": "kernel",
+      "signature": "type PrimitiveMenuCheckChange",
+      "text": "What a selection did to a checkable row, as the adapters report it.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "PrimitiveMenuCloseReason",
       "layer": "kernel",
       "signature": "type PrimitiveMenuCloseReason",
@@ -30693,7 +33297,7 @@
         },
         {
           "name": "modifiers?",
-          "type": "readonly Modifier[]",
+          "type": "readonly PrimitiveSortableModifier[]",
           "text": "Pure drag-position constraints, applied before board projection."
         },
         {
@@ -30935,6 +33539,50 @@
           "name": "announcementToken",
           "type": "number",
           "text": "Bumped even when the same sentence repeats, so the adapter can rewrite the live region."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveSortableModifier",
+      "layer": "kernel",
+      "signature": "type PrimitiveSortableModifier",
+      "text": "A pure transform of a proposed drag position; it returns where the rect should sit. Chains fold in order.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PrimitiveSortableModifierState",
+      "layer": "kernel",
+      "signature": "type PrimitiveSortableModifierState",
+      "text": "What a drag modifier sees. `point` is the proposed top-left of the dragged rect, `delta` its travel from the drag's origin, `rect` the rect at `point`, `viewport` the adapter's measurement. `bounds` is passed through for custom modifiers.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "point",
+          "type": "Point",
+          "text": ""
+        },
+        {
+          "name": "delta",
+          "type": "Point",
+          "text": ""
+        },
+        {
+          "name": "rect",
+          "type": "Rect",
+          "text": ""
+        },
+        {
+          "name": "viewport",
+          "type": "Size",
+          "text": ""
+        },
+        {
+          "name": "bounds?",
+          "type": "Rect",
+          "text": ""
         }
       ]
     },
@@ -31202,7 +33850,7 @@
         },
         {
           "name": "modifiers?",
-          "type": "readonly Modifier[]",
+          "type": "readonly PrimitiveSortableModifier[]",
           "text": "Pure drag-position constraints, applied before collision and ordering."
         },
         {
@@ -34810,6 +37458,46 @@
       ]
     },
     {
+      "name": "ResizableController",
+      "layer": "kernel",
+      "signature": "type ResizableController",
+      "text": "The controller every adapter's resizable group offers its host.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "sizes",
+          "type": "() => readonly number[]",
+          "text": "The current sizes, in percent, in panel order."
+        },
+        {
+          "name": "getLayout",
+          "type": "() => readonly number[]",
+          "text": "The same list as `sizes()`, under the name layout-minded hosts look for."
+        },
+        {
+          "name": "resize",
+          "type": "(sizesOrPanelId: string | readonly number[], size?: string | number | undefined) => void",
+          "text": "Sets every size at once, or one panel's size by its id with its neighbour absorbing the change."
+        },
+        {
+          "name": "collapse",
+          "type": "(panelId: string) => void",
+          "text": "Shrinks a panel to zero; its neighbour takes the space."
+        },
+        {
+          "name": "expand",
+          "type": "(panelId: string) => void",
+          "text": "Restores a panel to its `defaultSize`."
+        },
+        {
+          "name": "isCollapsed",
+          "type": "(panelId: string) => boolean",
+          "text": "Whether a panel is at or under the collapsed size."
+        }
+      ]
+    },
+    {
       "name": "ResizableDirection",
       "layer": "kernel",
       "signature": "type ResizableDirection",
@@ -35578,6 +38266,71 @@
       "members": []
     },
     {
+      "name": "ScrollAreaControllerMethods",
+      "layer": "kernel",
+      "signature": "type ScrollAreaControllerMethods",
+      "text": "The controller every adapter's scroll area offers beside the primitive's api.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "isAtStart",
+          "type": "() => boolean",
+          "text": "Whether the viewport is at the start of both axes."
+        },
+        {
+          "name": "isAtEnd",
+          "type": "() => boolean",
+          "text": "Whether the viewport is at the end of both axes."
+        },
+        {
+          "name": "scrollToStart",
+          "type": "() => void",
+          "text": "Scrolls both axes back to zero."
+        }
+      ]
+    },
+    {
+      "name": "ScrollAreaExtent",
+      "layer": "kernel",
+      "signature": "type ScrollAreaExtent",
+      "text": "The measured offset and extents a scroll area's state carries.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "x",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "clientWidth",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "clientHeight",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "scrollWidth",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "scrollHeight",
+          "type": "number",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "ScrollAreaKeyInput",
       "layer": "kernel",
       "signature": "type ScrollAreaKeyInput",
@@ -36098,6 +38851,45 @@
       ]
     },
     {
+      "name": "SegmentedIndicatorBox",
+      "layer": "kernel",
+      "signature": "type SegmentedIndicatorBox",
+      "text": "The checked segment's box, in pixels, relative to the group's padding edge.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "top",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "left",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "SegmentedIndicatorDirection",
+      "layer": "kernel",
+      "signature": "type SegmentedIndicatorDirection",
+      "text": "Which way the selection moved from one measurement to the next.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "SegmentedItem",
       "layer": "kernel",
       "signature": "type SegmentedItem",
@@ -36119,6 +38911,46 @@
           "name": "disabled?",
           "type": "boolean",
           "text": ""
+        }
+      ]
+    },
+    {
+      "name": "SegmentToken",
+      "layer": "kernel",
+      "signature": "type SegmentToken",
+      "text": "One token inside a segment value. `id` names it for updates and removal.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "id?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "data?",
+          "type": "Record<string, unknown>",
+          "text": ""
+        },
+        {
+          "name": "status?",
+          "type": "string",
+          "text": "`\"pending\"` while an inserted token's data loads, `\"error\"` when it failed."
         }
       ]
     },
@@ -38420,6 +41252,41 @@
       "members": []
     },
     {
+      "name": "TextEditorAdapter",
+      "layer": "kernel",
+      "signature": "type TextEditorAdapter",
+      "text": "What a trigger menu needs from a text editor: its text, its caret, and an edit.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "element",
+          "type": "HTMLInputElement | HTMLTextAreaElement",
+          "text": ""
+        },
+        {
+          "name": "getText",
+          "type": "() => string",
+          "text": ""
+        },
+        {
+          "name": "getCaret",
+          "type": "() => number",
+          "text": ""
+        },
+        {
+          "name": "insertText",
+          "type": "(text: string, replaceFrom?: number | undefined, replaceTo?: number | undefined) => void",
+          "text": "Replaces `[replaceFrom, replaceTo)` (the selection when absent) with `text`."
+        },
+        {
+          "name": "focus",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "TextFieldBinding",
       "layer": "kernel",
       "signature": "type TextFieldBinding",
@@ -38829,6 +41696,159 @@
       ]
     },
     {
+      "name": "Toaster",
+      "layer": "kernel",
+      "signature": "type Toaster",
+      "text": "An imperative message store: call it to show a message, render it with a toast region.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ToasterItem",
+      "layer": "kernel",
+      "signature": "type ToasterItem",
+      "text": "One message as a toaster holds it: what a host's own rendering reads.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "id",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "description?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "status?",
+          "type": "ToasterStatus",
+          "text": ""
+        },
+        {
+          "name": "data?",
+          "type": "unknown",
+          "text": ""
+        },
+        {
+          "name": "action?",
+          "type": "{ readonly label: string; readonly onAction?: (() => unknown) | undefined; }",
+          "text": ""
+        },
+        {
+          "name": "cancel?",
+          "type": "{ readonly label: string; readonly onCancel?: (() => unknown) | undefined; }",
+          "text": ""
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "text": "Position in the list, oldest first."
+        }
+      ]
+    },
+    {
+      "name": "ToasterOptions",
+      "layer": "kernel",
+      "signature": "type ToasterOptions",
+      "text": "Options for `createToaster`.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "id?",
+          "type": "string",
+          "text": "The store's id. Defaults to \"toaster\"."
+        },
+        {
+          "name": "max?",
+          "type": "number",
+          "text": "How many messages are kept at once; the oldest leaves first. Defaults to 5."
+        },
+        {
+          "name": "duration?",
+          "type": "number",
+          "text": "The duration a message without its own gets."
+        }
+      ]
+    },
+    {
+      "name": "ToasterStatus",
+      "layer": "kernel",
+      "signature": "type ToasterStatus",
+      "text": "A toaster message's status; `loading` shows as `info` and stays until it settles.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ToastInput",
+      "layer": "kernel",
+      "signature": "type ToastInput",
+      "text": "What a toaster call takes.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "id?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "description?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "status?",
+          "type": "ToasterStatus",
+          "text": ""
+        },
+        {
+          "name": "type?",
+          "type": "ToasterStatus",
+          "text": "Another spelling of `status`; `status` wins when both are set."
+        },
+        {
+          "name": "duration?",
+          "type": "number",
+          "text": "Auto-dismiss after this many ms; absent or non-positive stays."
+        },
+        {
+          "name": "data?",
+          "type": "unknown",
+          "text": "Anything the host's own rendering of the message reads."
+        },
+        {
+          "name": "action?",
+          "type": "{ readonly label: string; readonly onAction?: (() => unknown) | undefined; }",
+          "text": ""
+        },
+        {
+          "name": "cancel?",
+          "type": "{ readonly label: string; readonly onCancel?: (() => unknown) | undefined; }",
+          "text": ""
+        },
+        {
+          "name": "onDismiss?",
+          "type": "(details: { readonly reason: string; }) => void",
+          "text": "Reported once when the message leaves, with why."
+        }
+      ]
+    },
+    {
       "name": "ToastMessage",
       "layer": "kernel",
       "signature": "type ToastMessage",
@@ -39179,6 +42199,482 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "TokenSegment",
+      "layer": "kernel",
+      "signature": "type TokenSegment",
+      "text": "Plain text or a token.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TokenSegmentCodec",
+      "layer": "kernel",
+      "signature": "type TokenSegmentCodec<Value>",
+      "text": "A serializer/parser pair converting tokens to and from plain text.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "parse",
+          "type": "(text: string) => (string | Value)[]",
+          "text": ""
+        },
+        {
+          "name": "format",
+          "type": "(token: Value) => string",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TokenSegmentInsertion",
+      "layer": "kernel",
+      "signature": "type TokenSegmentInsertion",
+      "text": "The result of an insertion: the next value, the editor's next text, and the inserted token.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "TokenSegments",
+          "text": ""
+        },
+        {
+          "name": "draft",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "token",
+          "type": "SegmentToken | undefined",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TokenSegmentKey",
+      "layer": "kernel",
+      "signature": "type TokenSegmentKey",
+      "text": "The parts of a keyboard event the segment keys read.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "key",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "shiftKey?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "metaKey?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "ctrlKey?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "altKey?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "isComposing?",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TokenSegmentKeyAction",
+      "layer": "kernel",
+      "signature": "type TokenSegmentKeyAction",
+      "text": "What a key in the editor means for the segments.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TokenSegmentPosition",
+      "layer": "kernel",
+      "signature": "type TokenSegmentPosition",
+      "text": "Where an inserted segment goes: an index into the segments, either end, or the editor's caret.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TokenSegments",
+      "layer": "kernel",
+      "signature": "type TokenSegments",
+      "text": "Mixed text and token segments, in reading order.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "length",
+          "type": "number",
+          "text": "Gets the length of the array. This is a number one higher than the highest element defined in an array."
+        },
+        {
+          "name": "toString",
+          "type": "() => string",
+          "text": "Returns a string representation of an array."
+        },
+        {
+          "name": "toLocaleString",
+          "type": "{ (): string; (locales: string | string[], options?: (NumberFormatOptions & DateTimeFormatOptions) | undefined): string; }",
+          "text": "Returns a string representation of an array. The elements are converted to string using their toLocaleString methods."
+        },
+        {
+          "name": "concat",
+          "type": "{ (...items: ConcatArray<TokenSegment>[]): TokenSegment[]; (...items: (TokenSegment | ConcatArray<TokenSegment>)[]): TokenSegment[]; }",
+          "text": "Combines two or more arrays."
+        },
+        {
+          "name": "join",
+          "type": "(separator?: string | undefined) => string",
+          "text": "Adds all the elements of an array separated by the specified separator string."
+        },
+        {
+          "name": "slice",
+          "type": "(start?: number | undefined, end?: number | undefined) => TokenSegment[]",
+          "text": "Returns a section of an array."
+        },
+        {
+          "name": "indexOf",
+          "type": "(searchElement: TokenSegment, fromIndex?: number | undefined) => number",
+          "text": "Returns the index of the first occurrence of a value in an array."
+        },
+        {
+          "name": "lastIndexOf",
+          "type": "(searchElement: TokenSegment, fromIndex?: number | undefined) => number",
+          "text": "Returns the index of the last occurrence of a specified value in an array."
+        },
+        {
+          "name": "every",
+          "type": "{ <S extends TokenSegment>(predicate: (value: TokenSegment, index: number, array: readonly TokenSegment[]) => value is S, thisArg?: any): this is readonly S[]; (predicate: (value: TokenSegment, index: number, array: readonly TokenSegment[]) => unknown, thisArg?: any): boolean; }",
+          "text": "Determines whether all the members of an array satisfy the specified test."
+        },
+        {
+          "name": "some",
+          "type": "(predicate: (value: TokenSegment, index: number, array: readonly TokenSegment[]) => unknown, thisArg?: any) => boolean",
+          "text": "Determines whether the specified callback function returns true for any element of an array."
+        },
+        {
+          "name": "forEach",
+          "type": "(callbackfn: (value: TokenSegment, index: number, array: readonly TokenSegment[]) => void, thisArg?: any) => void",
+          "text": "Performs the specified action for each element in an array."
+        },
+        {
+          "name": "map",
+          "type": "<U>(callbackfn: (value: TokenSegment, index: number, array: readonly TokenSegment[]) => U, thisArg?: any) => U[]",
+          "text": "Calls a defined callback function on each element of an array, and returns an array that contains the results."
+        },
+        {
+          "name": "filter",
+          "type": "{ <S extends TokenSegment>(predicate: (value: TokenSegment, index: number, array: readonly TokenSegment[]) => value is S, thisArg?: any): S[]; (predicate: (value: TokenSegment, index: number, array: readonly TokenSegment[]) => unknown, thisArg?: any): TokenSegment[]; }",
+          "text": "Returns the elements of an array that meet the condition specified in a callback function."
+        },
+        {
+          "name": "reduce",
+          "type": "{ (callbackfn: (previousValue: TokenSegment, currentValue: TokenSegment, currentIndex: number, array: readonly TokenSegment[]) => TokenSegment): TokenSegment; (callbackfn: (previousValue: TokenSegment, currentValue: TokenSegment, currentIndex: number, array: readonly TokenSegment[]) => TokenSegment, initialValue: TokenSegment): TokenSegment; <U>(callbackfn: (previousValue: U, currentValue: TokenSegment, currentIndex: number, array: readonly TokenSegment[]) => U, initialValue: U): U; }",
+          "text": "Calls the specified callback function for all the elements in an array. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
+        },
+        {
+          "name": "reduceRight",
+          "type": "{ (callbackfn: (previousValue: TokenSegment, currentValue: TokenSegment, currentIndex: number, array: readonly TokenSegment[]) => TokenSegment): TokenSegment; (callbackfn: (previousValue: TokenSegment, currentValue: TokenSegment, currentIndex: number, array: readonly TokenSegment[]) => TokenSegment, initialValue: TokenSegment): TokenSegment; <U>(callbackfn: (previousValue: U, currentValue: TokenSegment, currentIndex: number, array: readonly TokenSegment[]) => U, initialValue: U): U; }",
+          "text": "Calls the specified callback function for all the elements in an array, in descending order. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
+        },
+        {
+          "name": "find",
+          "type": "{ <S extends TokenSegment>(predicate: (value: TokenSegment, index: number, obj: readonly TokenSegment[]) => value is S, thisArg?: any): S | undefined; (predicate: (value: TokenSegment, index: number, obj: readonly TokenSegment[]) => unknown, thisArg?: any): TokenSegment | undefined; }",
+          "text": "Returns the value of the first element in the array where predicate is true, and undefined otherwise."
+        },
+        {
+          "name": "findIndex",
+          "type": "(predicate: (value: TokenSegment, index: number, obj: readonly TokenSegment[]) => unknown, thisArg?: any) => number",
+          "text": "Returns the index of the first element in the array where predicate is true, and -1 otherwise."
+        },
+        {
+          "name": "entries",
+          "type": "() => ArrayIterator<[number, TokenSegment]>",
+          "text": "Returns an iterable of key, value pairs for every entry in the array"
+        },
+        {
+          "name": "keys",
+          "type": "() => ArrayIterator<number>",
+          "text": "Returns an iterable of keys in the array"
+        },
+        {
+          "name": "values",
+          "type": "() => ArrayIterator<TokenSegment>",
+          "text": "Returns an iterable of values in the array"
+        },
+        {
+          "name": "includes",
+          "type": "(searchElement: TokenSegment, fromIndex?: number | undefined) => boolean",
+          "text": "Determines whether an array includes a certain element, returning true or false as appropriate."
+        },
+        {
+          "name": "flatMap",
+          "type": "<U, This = undefined>(callback: (this: This, value: TokenSegment, index: number, array: TokenSegment[]) => U | readonly U[], thisArg?: This | undefined) => U[]",
+          "text": "Calls a defined callback function on each element of an array. Then, flattens the result into a new array. This is identical to a map followed by flat with depth 1."
+        },
+        {
+          "name": "flat",
+          "type": "<A, D extends number = 1>(this: A, depth?: D | undefined) => FlatArray<A, D>[]",
+          "text": "Returns a new array with all sub-array elements concatenated into it recursively up to the specified depth."
+        },
+        {
+          "name": "__@iterator@141",
+          "type": "() => ArrayIterator<TokenSegment>",
+          "text": "Iterator of values in the array."
+        },
+        {
+          "name": "__@unscopables@143",
+          "type": "{ readonly [x: number]: boolean | undefined; readonly length?: boolean | undefined; toString?: boolean | undefined; toLocaleString?: boolean | undefined; concat?: boolean | undefined; join?: boolean | undefined; slice?: boolean | undefined; indexOf?: boolean | undefined; lastIndexOf?: boolean | undefined; every?: boolean | undefined; some?: boolean | undefined; forEach?: boolean | undefined; map?: boolean | undefined; filter?: boolean | undefined; reduce?: boolean | undefined; reduceRight?: boolean | undefined; find?: boolean | undefined; findIndex?: boolean | undefined; entries?: boolean | undefined; keys?: boolean | undefined; values?: boolean | undefined; includes?: boolean | undefined; flatMap?: boolean | undefined; flat?: boolean | undefined; [Symbol.iterator]?: boolean | undefined; readonly [Symbol.unscopables]?: boolean | undefined; }",
+          "text": "Is an object whose properties have the value 'true' when they will be absent when used in a 'with' statement."
+        }
+      ]
+    },
+    {
+      "name": "TokenSegmentsChangeDetails",
+      "layer": "kernel",
+      "signature": "type TokenSegmentsChangeDetails",
+      "text": "What every segment change reports next to the value.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "TokenSegmentsChangeReason",
+          "text": ""
+        },
+        {
+          "name": "removed",
+          "type": "readonly SegmentToken[]",
+          "text": "The tokens the change took out of the value."
+        }
+      ]
+    },
+    {
+      "name": "TokenSegmentsChangeReason",
+      "layer": "kernel",
+      "signature": "type TokenSegmentsChangeReason",
+      "text": "Why a segment value changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TokenSegmentsEditor",
+      "layer": "kernel",
+      "signature": "type TokenSegmentsEditor",
+      "text": "The editor the store reads and, after an insertion at the caret, writes.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "selectionStart",
+          "type": "number | null",
+          "text": ""
+        },
+        {
+          "name": "selectionEnd",
+          "type": "number | null",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TokenSegmentsEditorState",
+      "layer": "kernel",
+      "signature": "type TokenSegmentsEditorState",
+      "text": "The editor as the segment model reads it: its text and its selection.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "selectionStart",
+          "type": "number | null",
+          "text": ""
+        },
+        {
+          "name": "selectionEnd",
+          "type": "number | null",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TokenSegmentsInsertOptions",
+      "layer": "kernel",
+      "signature": "type TokenSegmentsInsertOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "at?",
+          "type": "TokenSegmentPosition",
+          "text": ""
+        },
+        {
+          "name": "resolve?",
+          "type": "Promise<unknown>",
+          "text": "Marks the inserted token `status: \"pending\"` until it settles, `\"error\"` when it rejects."
+        }
+      ]
+    },
+    {
+      "name": "TokenSegmentsOptions",
+      "layer": "kernel",
+      "signature": "type TokenSegmentsOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "defaultValue?",
+          "type": "TokenSegments",
+          "text": "Where an uncontrolled value starts."
+        },
+        {
+          "name": "read",
+          "type": "() => TokenSegmentsProps",
+          "text": ""
+        },
+        {
+          "name": "editor?",
+          "type": "() => TokenSegmentsEditor | null | undefined",
+          "text": "The editor element, while it is mounted."
+        }
+      ]
+    },
+    {
+      "name": "TokenSegmentsProps",
+      "layer": "kernel",
+      "signature": "type TokenSegmentsProps",
+      "text": "The host's props as the segment store reads them on every edit.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value?",
+          "type": "TokenSegments",
+          "text": "Controlled segments; `undefined` leaves the value to the store."
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "readOnly?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "onChange?",
+          "type": "(value: TokenSegments, details: TokenSegmentsChangeDetails) => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TokenSegmentsStore",
+      "layer": "kernel",
+      "signature": "type TokenSegmentsStore",
+      "text": "The segment state and its edits.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "() => TokenSegments",
+          "text": ""
+        },
+        {
+          "name": "version",
+          "type": "() => number",
+          "text": "Bumps on every change, for adapters that re-render on a counter."
+        },
+        {
+          "name": "editable",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "canUndo",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "submitValue",
+          "type": "() => TokenSegments",
+          "text": "The value with the editor's text after it: what Enter submits and a form posts."
+        },
+        {
+          "name": "label",
+          "type": "() => string",
+          "text": "The value and the editor's text as a reader sees them."
+        },
+        {
+          "name": "insert",
+          "type": "(segment: string | SegmentToken, options?: TokenSegmentsInsertOptions | undefined) => void",
+          "text": ""
+        },
+        {
+          "name": "updateToken",
+          "type": "(id: string, patch: Partial<SegmentToken>) => void",
+          "text": "Patches a token without adding an undo step."
+        },
+        {
+          "name": "removeToken",
+          "type": "(id: string) => void",
+          "text": ""
+        },
+        {
+          "name": "undo",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "clear",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "key",
+          "type": "(event: TokenSegmentKey) => TokenSegmentKeyAction | undefined",
+          "text": "Runs what a key in the editor means and returns it; the adapter prevents the default when one ran and submits on `submit`."
+        },
+        {
+          "name": "subscribe",
+          "type": "(listener: () => void) => () => void",
+          "text": ""
+        }
+      ]
     },
     {
       "name": "TokenSpan",
@@ -40034,6 +43530,11 @@
           "name": "expanded?",
           "type": "boolean",
           "text": "Initial expanded state, used only while the host does not control `expanded`."
+        },
+        {
+          "name": "branch?",
+          "type": "boolean",
+          "text": "A branch whose children are not known yet: it expands like a parent while `children` is empty, so an async tree can load them when it opens."
         }
       ]
     },
@@ -40217,6 +43718,16 @@
           "text": "Pixels the pointer must travel before the press becomes a drag. Defaults to 6."
         },
         {
+          "name": "indent?",
+          "type": "number",
+          "text": "Pixels of horizontal travel per tree level. Defaults to 24."
+        },
+        {
+          "name": "rtl?",
+          "type": "boolean",
+          "text": "Whether horizontal travel reads right to left, so moving left nests deeper. Defaults to the container's direction."
+        },
+        {
           "name": "maxDepth?",
           "type": "number",
           "text": "Deepest `aria-level` the moved subtree may occupy."
@@ -40234,7 +43745,7 @@
         {
           "name": "expandOnHover?",
           "type": "number | false",
-          "text": "Milliseconds over a collapsed inside target before requesting expansion. Defaults to 600; false disables the request."
+          "text": "Milliseconds resting on the middle of a collapsed row before requesting its expansion. Defaults to 600; false disables the request."
         },
         {
           "name": "canDrop?",
@@ -40249,7 +43760,7 @@
         {
           "name": "onExpandRequest?",
           "type": "(id: string) => void",
-          "text": "Requests expansion of a collapsed inside target after the dwell delay. Compose this with `bindTree.expand`."
+          "text": "Requests expansion of a collapsed row after the dwell delay. Compose this with `bindTree.expand`."
         }
       ]
     },
@@ -40294,10 +43805,44 @@
       ]
     },
     {
+      "name": "TreeSelectionMode",
+      "layer": "kernel",
+      "signature": "type TreeSelectionMode",
+      "text": "How a row press changes the selection: one row, a toggled set, or none at all.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TreeSelectStep",
+      "layer": "kernel",
+      "signature": "type TreeSelectStep",
+      "text": "What one row press does to the selection, and which reports it makes.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "selected",
+          "type": "readonly string[] | undefined",
+          "text": "The next selected ids; undefined when the press leaves the selection alone."
+        },
+        {
+          "name": "select",
+          "type": "boolean",
+          "text": "Whether the press reports `onSelect(id)`."
+        },
+        {
+          "name": "action",
+          "type": "boolean",
+          "text": "Whether the press reports `onAction(id, details)`."
+        }
+      ]
+    },
+    {
       "name": "TreeWindowInput",
       "layer": "lists",
       "signature": "type TreeWindowInput",
-      "text": "What a tree window is computed from. The row size is a number or a per-row estimate, which is what `listWindow` takes: the size cache belongs to the virtual list that measured it.",
+      "text": "What a tree window is computed from. The row size is a number or a per-row estimate: the size cache belongs to the virtual list that measured it.",
       "type": true,
       "experimental": false,
       "members": [
@@ -40319,7 +43864,236 @@
         {
           "name": "overscan?",
           "type": "number",
-          "text": "Extra rows each side; defaults to the list window's {@link DEFAULT_OVERSCAN}."
+          "text": "Extra rows each side; defaults to"
+        }
+      ]
+    },
+    {
+      "name": "TriggerDefinition",
+      "layer": "kernel",
+      "signature": "type TriggerDefinition",
+      "text": "One trigger character and how it behaves in the field.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "char",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "type?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "boundary?",
+          "type": "\"start\" | \"word\" | \"any\"",
+          "text": "Where the character may appear: `\"word\"` (the default) after whitespace or at the start, `\"start\"` only at the start of the field, `\"any\"` anywhere."
+        },
+        {
+          "name": "spaces?",
+          "type": "number",
+          "text": "How many spaces the query may contain before the trigger stops matching."
+        },
+        {
+          "name": "maxLength?",
+          "type": "number",
+          "text": "The longest query the trigger keeps matching."
+        },
+        {
+          "name": "pattern?",
+          "type": "RegExp",
+          "text": ""
+        },
+        {
+          "name": "filter?",
+          "type": "false | \"contains\" | \"startsWith\" | \"fuzzy\" | ((item: TriggerMenuDataItem, query: string) => boolean)",
+          "text": "How a fixed list filters; `false` keeps every item. Defaults to `\"contains\"`."
+        },
+        {
+          "name": "items?",
+          "type": "TriggerItemsSource",
+          "text": ""
+        },
+        {
+          "name": "insert?",
+          "type": "(item: { readonly value: string; readonly label: string; }) => string",
+          "text": "The text a chosen item writes in place of the trigger and query."
+        }
+      ]
+    },
+    {
+      "name": "TriggerFieldOptions",
+      "layer": "kernel",
+      "signature": "type TriggerFieldOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "triggers",
+          "type": "readonly TriggerDefinition[]",
+          "text": ""
+        },
+        {
+          "name": "onState",
+          "type": "(next: (previous: TriggerFieldState) => TriggerFieldState) => void",
+          "text": "Reports every state change, including each keystroke's query."
+        },
+        {
+          "name": "onQueryChange?",
+          "type": "(query: string, details: { readonly trigger: string; }) => void",
+          "text": "Reports the query each time an active trigger's text changes."
+        }
+      ]
+    },
+    {
+      "name": "TriggerFieldState",
+      "layer": "kernel",
+      "signature": "type TriggerFieldState",
+      "text": "Where a trigger menu's field stands.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "items",
+          "type": "readonly TriggerMenuDataItem[]",
+          "text": ""
+        },
+        {
+          "name": "start",
+          "type": "number",
+          "text": "Where the active trigger character sits in the text."
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "status",
+          "type": "\"idle\" | \"loading\" | \"error\"",
+          "text": ""
+        },
+        {
+          "name": "trigger?",
+          "type": "TriggerDefinition",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TriggerItemsSource",
+      "layer": "kernel",
+      "signature": "type TriggerItemsSource",
+      "text": "A trigger's items: a fixed list, or a loader called with the query.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TriggerMatch",
+      "layer": "kernel",
+      "signature": "type TriggerMatch",
+      "text": "An active trigger: which one, where its character sits, and the text after it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "trigger",
+          "type": "TriggerDefinition",
+          "text": ""
+        },
+        {
+          "name": "start",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TriggerMenuArgument",
+      "layer": "kernel",
+      "signature": "type TriggerMenuArgument",
+      "text": "Argument metadata a command item carries for a host that prompts for it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "name",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "hint?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "required?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "items?",
+          "type": "readonly (string | { readonly value: string; readonly label?: string | undefined; })[]",
+          "text": ""
+        },
+        {
+          "name": "allowCustomValue?",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TriggerMenuDataItem",
+      "layer": "kernel",
+      "signature": "type TriggerMenuDataItem",
+      "text": "One item a trigger offers. Extra fields travel through to the host's rendering.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "label?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "keywords?",
+          "type": "readonly string[]",
+          "text": ""
+        },
+        {
+          "name": "after?",
+          "type": "\"none\" | \"space\" | \"submit\"",
+          "text": ""
+        },
+        {
+          "name": "arguments?",
+          "type": "readonly TriggerMenuArgument[]",
+          "text": ""
         }
       ]
     },
@@ -40835,7 +44609,7 @@
       "name": "VirtualListVisibleRange",
       "layer": "kernel",
       "signature": "type VirtualListVisibleRange",
-      "text": "The rendered window: [start, end), the same half-open interval foundation/lists' listWindow returns.",
+      "text": "The rendered window: [start, end), the same half-open interval",
       "type": true,
       "experimental": false,
       "members": [
@@ -40924,6 +44698,186 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "WaterfallData",
+      "layer": "kernel",
+      "signature": "type WaterfallData",
+      "text": "A trace: the top-level spans, each carrying its children.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "length",
+          "type": "number",
+          "text": "Gets the length of the array. This is a number one higher than the highest element defined in an array."
+        },
+        {
+          "name": "toString",
+          "type": "() => string",
+          "text": "Returns a string representation of an array."
+        },
+        {
+          "name": "toLocaleString",
+          "type": "{ (): string; (locales: string | string[], options?: (NumberFormatOptions & DateTimeFormatOptions) | undefined): string; }",
+          "text": "Returns a string representation of an array. The elements are converted to string using their toLocaleString methods."
+        },
+        {
+          "name": "concat",
+          "type": "{ (...items: ConcatArray<WaterfallDataItem>[]): WaterfallDataItem[]; (...items: (WaterfallDataItem | ConcatArray<WaterfallDataItem>)[]): WaterfallDataItem[]; }",
+          "text": "Combines two or more arrays."
+        },
+        {
+          "name": "join",
+          "type": "(separator?: string | undefined) => string",
+          "text": "Adds all the elements of an array separated by the specified separator string."
+        },
+        {
+          "name": "slice",
+          "type": "(start?: number | undefined, end?: number | undefined) => WaterfallDataItem[]",
+          "text": "Returns a section of an array."
+        },
+        {
+          "name": "indexOf",
+          "type": "(searchElement: WaterfallDataItem, fromIndex?: number | undefined) => number",
+          "text": "Returns the index of the first occurrence of a value in an array."
+        },
+        {
+          "name": "lastIndexOf",
+          "type": "(searchElement: WaterfallDataItem, fromIndex?: number | undefined) => number",
+          "text": "Returns the index of the last occurrence of a specified value in an array."
+        },
+        {
+          "name": "every",
+          "type": "{ <S extends WaterfallDataItem>(predicate: (value: WaterfallDataItem, index: number, array: readonly WaterfallDataItem[]) => value is S, thisArg?: any): this is readonly S[]; (predicate: (value: WaterfallDataItem, index: number, array: readonly WaterfallDataItem[]) => unknown, thisArg?: any): boolean; }",
+          "text": "Determines whether all the members of an array satisfy the specified test."
+        },
+        {
+          "name": "some",
+          "type": "(predicate: (value: WaterfallDataItem, index: number, array: readonly WaterfallDataItem[]) => unknown, thisArg?: any) => boolean",
+          "text": "Determines whether the specified callback function returns true for any element of an array."
+        },
+        {
+          "name": "forEach",
+          "type": "(callbackfn: (value: WaterfallDataItem, index: number, array: readonly WaterfallDataItem[]) => void, thisArg?: any) => void",
+          "text": "Performs the specified action for each element in an array."
+        },
+        {
+          "name": "map",
+          "type": "<U>(callbackfn: (value: WaterfallDataItem, index: number, array: readonly WaterfallDataItem[]) => U, thisArg?: any) => U[]",
+          "text": "Calls a defined callback function on each element of an array, and returns an array that contains the results."
+        },
+        {
+          "name": "filter",
+          "type": "{ <S extends WaterfallDataItem>(predicate: (value: WaterfallDataItem, index: number, array: readonly WaterfallDataItem[]) => value is S, thisArg?: any): S[]; (predicate: (value: WaterfallDataItem, index: number, array: readonly WaterfallDataItem[]) => unknown, thisArg?: any): WaterfallDataItem[]; }",
+          "text": "Returns the elements of an array that meet the condition specified in a callback function."
+        },
+        {
+          "name": "reduce",
+          "type": "{ (callbackfn: (previousValue: WaterfallDataItem, currentValue: WaterfallDataItem, currentIndex: number, array: readonly WaterfallDataItem[]) => WaterfallDataItem): WaterfallDataItem; (callbackfn: (previousValue: WaterfallDataItem, currentValue: WaterfallDataItem, currentIndex: number, array: readonly WaterfallDataItem[]) => WaterfallDataItem, initialValue: WaterfallDataItem): WaterfallDataItem; <U>(callbackfn: (previousValue: U, currentValue: WaterfallDataItem, currentIndex: number, array: readonly WaterfallDataItem[]) => U, initialValue: U): U; }",
+          "text": "Calls the specified callback function for all the elements in an array. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
+        },
+        {
+          "name": "reduceRight",
+          "type": "{ (callbackfn: (previousValue: WaterfallDataItem, currentValue: WaterfallDataItem, currentIndex: number, array: readonly WaterfallDataItem[]) => WaterfallDataItem): WaterfallDataItem; (callbackfn: (previousValue: WaterfallDataItem, currentValue: WaterfallDataItem, currentIndex: number, array: readonly WaterfallDataItem[]) => WaterfallDataItem, initialValue: WaterfallDataItem): WaterfallDataItem; <U>(callbackfn: (previousValue: U, currentValue: WaterfallDataItem, currentIndex: number, array: readonly WaterfallDataItem[]) => U, initialValue: U): U; }",
+          "text": "Calls the specified callback function for all the elements in an array, in descending order. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
+        },
+        {
+          "name": "find",
+          "type": "{ <S extends WaterfallDataItem>(predicate: (value: WaterfallDataItem, index: number, obj: readonly WaterfallDataItem[]) => value is S, thisArg?: any): S | undefined; (predicate: (value: WaterfallDataItem, index: number, obj: readonly WaterfallDataItem[]) => unknown, thisArg?: any): WaterfallDataItem | undefined; }",
+          "text": "Returns the value of the first element in the array where predicate is true, and undefined otherwise."
+        },
+        {
+          "name": "findIndex",
+          "type": "(predicate: (value: WaterfallDataItem, index: number, obj: readonly WaterfallDataItem[]) => unknown, thisArg?: any) => number",
+          "text": "Returns the index of the first element in the array where predicate is true, and -1 otherwise."
+        },
+        {
+          "name": "entries",
+          "type": "() => ArrayIterator<[number, WaterfallDataItem]>",
+          "text": "Returns an iterable of key, value pairs for every entry in the array"
+        },
+        {
+          "name": "keys",
+          "type": "() => ArrayIterator<number>",
+          "text": "Returns an iterable of keys in the array"
+        },
+        {
+          "name": "values",
+          "type": "() => ArrayIterator<WaterfallDataItem>",
+          "text": "Returns an iterable of values in the array"
+        },
+        {
+          "name": "includes",
+          "type": "(searchElement: WaterfallDataItem, fromIndex?: number | undefined) => boolean",
+          "text": "Determines whether an array includes a certain element, returning true or false as appropriate."
+        },
+        {
+          "name": "flatMap",
+          "type": "<U, This = undefined>(callback: (this: This, value: WaterfallDataItem, index: number, array: WaterfallDataItem[]) => U | readonly U[], thisArg?: This | undefined) => U[]",
+          "text": "Calls a defined callback function on each element of an array. Then, flattens the result into a new array. This is identical to a map followed by flat with depth 1."
+        },
+        {
+          "name": "flat",
+          "type": "<A, D extends number = 1>(this: A, depth?: D | undefined) => FlatArray<A, D>[]",
+          "text": "Returns a new array with all sub-array elements concatenated into it recursively up to the specified depth."
+        },
+        {
+          "name": "__@iterator@141",
+          "type": "() => ArrayIterator<WaterfallDataItem>",
+          "text": "Iterator of values in the array."
+        },
+        {
+          "name": "__@unscopables@143",
+          "type": "{ readonly [x: number]: boolean | undefined; readonly length?: boolean | undefined; toString?: boolean | undefined; toLocaleString?: boolean | undefined; concat?: boolean | undefined; join?: boolean | undefined; slice?: boolean | undefined; indexOf?: boolean | undefined; lastIndexOf?: boolean | undefined; every?: boolean | undefined; some?: boolean | undefined; forEach?: boolean | undefined; map?: boolean | undefined; filter?: boolean | undefined; reduce?: boolean | undefined; reduceRight?: boolean | undefined; find?: boolean | undefined; findIndex?: boolean | undefined; entries?: boolean | undefined; keys?: boolean | undefined; values?: boolean | undefined; includes?: boolean | undefined; flatMap?: boolean | undefined; flat?: boolean | undefined; [Symbol.iterator]?: boolean | undefined; readonly [Symbol.unscopables]?: boolean | undefined; }",
+          "text": "Is an object whose properties have the value 'true' when they will be absent when used in a 'with' statement."
+        }
+      ]
+    },
+    {
+      "name": "WaterfallDataItem",
+      "layer": "kernel",
+      "signature": "type WaterfallDataItem",
+      "text": "One span of a trace: its value, a label, where it starts, how long it runs, and its child spans.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "id?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "label?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "start?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "duration?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "height?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "children?",
+          "type": "readonly WaterfallDataItem[]",
+          "text": ""
+        }
+      ]
     },
     {
       "name": "WaterfallItem",
@@ -41226,6 +45180,51 @@
           "name": "position",
           "type": "number",
           "text": "Where it sits between the range's ends, from 0 to 100. Also `--waterfall-tick`."
+        }
+      ]
+    },
+    {
+      "name": "WaterfallTickData",
+      "layer": "kernel",
+      "signature": "type WaterfallTickData",
+      "text": "One axis tick: a time and its label.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "time",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "WaterfallTraceRow",
+      "layer": "kernel",
+      "signature": "type WaterfallTraceRow",
+      "text": "One row {@link waterfallTraceRows} shows: the span, its nesting depth and its position among the shown rows.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "item",
+          "type": "WaterfallDataItem",
+          "text": ""
+        },
+        {
+          "name": "depth",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "text": ""
         }
       ]
     },
@@ -41667,6 +45666,7 @@
       "entry": "@bevelo/core/foundation/gauge",
       "names": [
         "gaugePercent",
+        "gaugeValueText",
         "indeterminateValue",
         "gaugeClamp",
         "gaugeRegions",

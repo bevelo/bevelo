@@ -326,6 +326,9 @@ importers:
       '@bevelo/react':
         specifier: workspace:*
         version: link:../../packages/react
+      '@bevelo/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
       '@bevelo/shortcuts':
         specifier: workspace:*
         version: link:../../packages/shortcuts

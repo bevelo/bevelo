@@ -1,7 +1,5 @@
-// Drag DOM tools that belong to no particular engine: following one pointer on
-// the document from press to release, and a copy of the dragged element shown
-// above the page. A sortable list, a board or a canvas can all drive them; they
-// read rects and points and decide nothing about order.
+// A copy of a dragged element, or of a multi-select group, shown above the page in
+// the top layer. It reads rects and points and decides nothing about order.
 //
 // @experimental — the shape may change in any minor release.
 
@@ -33,73 +31,6 @@ export interface DragOverlayAnimator {
     readonly input: "pointer" | "keyboard" | undefined;
   }): void;
   dispose(): void;
-}
-
-/** What a tracked pointer gesture reports, from the document rather than the pressed element. */
-export interface PointerGestureHandlers {
-  readonly move: (event: PointerEvent) => void;
-  readonly up: (event: PointerEvent) => void;
-  /** The platform cancelled the pointer, the window lost focus, or Escape was pressed. */
-  readonly cancel: (event: PointerEvent | undefined) => void;
-}
-
-/**
- * Follows one pointer from press to release on the document.
- *
- * Listening on the pressed element loses the gesture whenever that element
- * leaves the DOM: a framework re-rendering the list, or a virtual list
- * scrolling the row away, drops its pointer capture and the release lands on
- * whatever is under the pointer. The document always sees it. The tracker
- * stops itself after the release or cancel; the returned function stops it
- * early and is safe to call twice.
- */
-export function trackPointerGesture(
-  document: Document,
-  pointerId: number,
-  handlers: PointerGestureHandlers,
-): () => void {
-  const view = document.defaultView;
-  let stopped = false;
-  const stop = (): void => {
-    if (stopped) return;
-    stopped = true;
-    document.removeEventListener("pointermove", move, true);
-    document.removeEventListener("pointerup", up, true);
-    document.removeEventListener("pointercancel", cancel, true);
-    document.removeEventListener("keydown", key, true);
-    view?.removeEventListener("blur", blur);
-  };
-  const mine = (event: PointerEvent): boolean => !stopped && event.pointerId === pointerId;
-  const move = (event: PointerEvent): void => {
-    if (mine(event)) handlers.move(event);
-  };
-  const up = (event: PointerEvent): void => {
-    if (!mine(event)) return;
-    stop();
-    handlers.up(event);
-  };
-  const cancel = (event: PointerEvent): void => {
-    if (!mine(event)) return;
-    stop();
-    handlers.cancel(event);
-  };
-  const key = (event: KeyboardEvent): void => {
-    if (stopped || (event.key !== "Escape" && event.key !== "Esc")) return;
-    event.preventDefault();
-    stop();
-    handlers.cancel(undefined);
-  };
-  const blur = (): void => {
-    if (stopped) return;
-    stop();
-    handlers.cancel(undefined);
-  };
-  document.addEventListener("pointermove", move, true);
-  document.addEventListener("pointerup", up, true);
-  document.addEventListener("pointercancel", cancel, true);
-  document.addEventListener("keydown", key, true);
-  view?.addEventListener("blur", blur);
-  return stop;
 }
 
 /** What a drag overlay needs to follow the gesture. */

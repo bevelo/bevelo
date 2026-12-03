@@ -108,18 +108,8 @@ export function createRegistry(): Registry {
     if (record.zone !== null && inputs.every((input, i) => input === record.inputs[i])) return record.zone;
     record.inputs = inputs;
     const base = { id: spec.id, axis, frame: { x, y, width, height }, origin, track };
-    return (record.zone =
-      tree === undefined
-        ? { kind: "list", ...base }
-        : {
-            kind: "tree",
-            ...base,
-            indent: tree.indent,
-            outline: tree.outline,
-            ...(tree.maxDepth === undefined ? {} : { maxDepth: tree.maxDepth }),
-            depthOf: (key) => record.spec.tree?.depthOf(key) ?? 0,
-            canNest: (parentId, ids) => record.spec.tree?.canNest?.(parentId, ids) ?? true,
-          });
+    // The outline builds a tree zone, so a list-only app carries none of the tree glue.
+    return (record.zone = tree === undefined ? { kind: "list", ...base } : tree.outline.zone(base, () => record.spec.tree ?? tree));
   }
 
   return {
