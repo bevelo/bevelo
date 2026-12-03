@@ -169,7 +169,7 @@ describe("Sortable composition on Svelte", () => {
     key(a, "Enter");
     flushSync();
     expect(onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
-    expect(announcer?.textContent).toContain("a dropped at position 2 of 3");
+    expect(announcer?.textContent).toContain("a dropped, moved position 2 of 3");
   });
 });
 

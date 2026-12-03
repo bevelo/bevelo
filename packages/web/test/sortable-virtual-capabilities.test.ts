@@ -166,7 +166,7 @@ describe("<bevelo-sortable>", () => {
     key(a, "Enter");
     flush();
     expect(changes).toEqual([["b", "a", "c"]]);
-    expect(announcer?.textContent).toContain("a dropped at position 2 of 3");
+    expect(announcer?.textContent).toContain("a dropped, moved position 2 of 3");
   });
 });
 
