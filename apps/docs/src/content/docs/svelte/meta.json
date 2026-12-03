@@ -14,6 +14,9 @@
     "parts-and-composition",
     "custom-parts",
     "controllers",
+    "drag-and-drop",
+    "virtualization",
+    "presence",
     "utilities",
     "components"
   ]

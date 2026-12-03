@@ -3,6 +3,7 @@
   applied to the app's state by key, and the engine settles once the new order renders.
 -->
 <script lang="ts">
+  import { animateSettle } from "@bevelo/dnd/animate-settle";
   import { applyListDrop } from "@bevelo/dnd/apply";
   import { useDnd, useDropZone } from "../src/dnd.svelte.js";
   import SortableRow from "./svelte-dnd-list-row.svelte";
@@ -17,6 +18,7 @@
 
   const dnd = useDnd(() => ({
     operations: ["move"],
+    settle: animateSettle(),
     label: (id: string) => tasks.find((task) => task.id === id)?.title ?? id,
     onDrop(result) {
       tasks = applyListDrop(tasks, result, { key: (task) => task.id });

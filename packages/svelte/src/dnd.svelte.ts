@@ -7,7 +7,7 @@
 // Options are getters: each helper calls the engine's `update` in an `$effect` whenever what
 // the getter reads changes, after the DOM update, which is what a zone's commit signal needs.
 // Call the helpers while a component initializes. Nothing subscribes during a server render.
-// Strategies (`clonePreview`, `overlayPreview`, `flipSettle`, `springSettle`, `expandAfter`)
+// Strategies (`clonePreview`, `overlayPreview`, `animateSettle`, `springSettle`, `expandAfter`)
 // and the tree maths (`outline`) come from `@bevelo/dnd`.
 //
 // @experimental — may change in any minor release.

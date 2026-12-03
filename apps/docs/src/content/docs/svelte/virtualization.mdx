@@ -1,0 +1,67 @@
+---
+title: Virtualization
+description: Render only the rows in view with useVirtualizer, with keyed measurement and a view that stays still when rows are prepended.
+---
+
+`@bevelo/svelte/virtual` wraps `createVirtualizer` from `@bevelo/virtual`. It renders only the rows in view. It measures each row by key, and it keeps the first visible row at the same pixel when rows are added above it.
+
+The experimental helper may change in any minor release.
+
+## A virtual list
+
+```svelte
+<script lang="ts">
+  import { useVirtualizer } from "@bevelo/svelte/virtual";
+
+  let rows = $state.raw(Array.from({ length: 10_000 }, (_, i) => ({ id: `row-${i}`, text: `Row ${i}` })));
+  let scroller = $state<HTMLElement | null>(null);
+
+  const list = useVirtualizer(() => ({
+    scroller: () => scroller,
+    count: rows.length,
+    key: (i) => rows[i].id,
+    estimate: 32,
+    initialRect: { width: 320, height: 400 },
+  }));
+</script>
+
+<div bind:this={scroller} style="height: 400px; overflow: auto; overflow-anchor: none">
+  <div style:height="{list.total}px" style:position="relative">
+    {#each list.items as item (item.key)}
+      <div
+        {@attach list.measure}
+        data-key={item.key}
+        style:position="absolute"
+        style:inset-inline="0"
+        style:transform="translateY({item.start}px)"
+      >
+        {rows[item.index].text}
+      </div>
+    {/each}
+  </div>
+</div>
+```
+
+- `options` is a getter. The helper passes it to `update` in an `$effect` whenever the count, a key, or the scroller changes. Prefer `$state.raw` for large arrays, so the effect does not track every row.
+- `scroller` takes a getter, so a `bind:this` element works. The `window` or an ancestor element also works. Pass `element` when the list does not start at the top of its scroller.
+- Each rendered row needs `data-key` and `{@attach list.measure}`. Sizes follow keys, so a measured row keeps its size when it moves.
+- Give the scroller `overflow-anchor: none`. The engine keeps the view still itself.
+
+## What you get
+
+| Field | Meaning |
+|---|---|
+| `items` | The rows to render: `key`, `index`, `start`, `size`, `end`, `lane`, `sticky`, `retained` |
+| `total` | The list's size along the axis; size the spacer with it |
+| `range`, `scrolling`, `atEnd` | The window and the scroll state |
+| `scrollToIndex`, `scrollToKey`, `scrollToOffset`, `scrollToEnd` | Scrolls the engine drives until the target is stable |
+| `retain(keys)` | Keeps rows rendered until the returned release runs, for focus or a drag |
+| `source` | The full track, for a drag-and-drop zone |
+
+## Chat and logs
+
+Set `anchor: "end"` to start at the end and follow appends while the view is at the end. Prepend history to the array: the view stays on the row the reader was reading. `onReachStart` and `onReachEnd` fire when the first or last row enters the overscan band.
+
+## Server rendering
+
+During a server render the helper computes the first window from `initialRect` and `initialOffset`. Nothing subscribes until the component mounts.
