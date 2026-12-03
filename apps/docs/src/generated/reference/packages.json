@@ -63,8 +63,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 211,
-      "modules": 363,
-      "lines": 90158,
+      "modules": 373,
+      "lines": 94136,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -103,11 +103,12 @@
       "group": "domains",
       "role": "Pure geometry, collision and sort maths, pointer and keyboard sensors, the drag session, gestures, modifiers and multi-container moves.",
       "path": "packages/dnd",
-      "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
-      "entryPoints": 9,
-      "modules": 21,
-      "lines": 5803,
+      "description": "Drag and drop: pure drag reducer, tree projection, drop apply helpers and announcements, the createDnd coordinator, sensors, gestures and reorder maths.",
+      "entryPoints": 10,
+      "modules": 24,
+      "lines": 3773,
       "dependsOn": [
+        "@bevelo/motion",
         "@bevelo/runtime"
       ]
     },
@@ -117,9 +118,9 @@
       "role": "Time as an input: schedulers, easings, closed-form springs, presence, orchestration and FLIP layout.",
       "path": "packages/motion",
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
-      "entryPoints": 2,
-      "modules": 37,
-      "lines": 12280,
+      "entryPoints": 5,
+      "modules": 39,
+      "lines": 12447,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -129,11 +130,13 @@
       "group": "domains",
       "role": "Range math, a prefix-sum size index, anchoring, bidirectional windows, column windowing and a DOM binding.",
       "path": "packages/virtual",
-      "description": "Virtualisation: range math with variable sizes, measurement, anchoring.",
-      "entryPoints": 1,
-      "modules": 11,
-      "lines": 2574,
-      "dependsOn": []
+      "description": "Virtualisation: range maths with variable sizes, keyed measurement and anchoring, bound to a runtime scroller.",
+      "entryPoints": 2,
+      "modules": 10,
+      "lines": 2076,
+      "dependsOn": [
+        "@bevelo/runtime"
+      ]
     },
     {
       "name": "@bevelo/react",
@@ -141,9 +144,9 @@
       "role": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
       "path": "packages/react",
       "description": null,
-      "entryPoints": 169,
-      "modules": 196,
-      "lines": 43526,
+      "entryPoints": 172,
+      "modules": 199,
+      "lines": 44559,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -162,9 +165,9 @@
       "role": "The Solid adapter, generated from the same definitions.",
       "path": "packages/solid",
       "description": null,
-      "entryPoints": 89,
-      "modules": 166,
-      "lines": 20822,
+      "entryPoints": 93,
+      "modules": 180,
+      "lines": 28621,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -180,15 +183,18 @@
       "role": "The Svelte adapter, generated from the same definitions.",
       "path": "packages/svelte",
       "description": null,
-      "entryPoints": 90,
-      "modules": 101,
-      "lines": 8383,
+      "entryPoints": 95,
+      "modules": 202,
+      "lines": 14784,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
         "@bevelo/dom",
         "@bevelo/date",
-        "@bevelo/motion"
+        "@bevelo/motion",
+        "@bevelo/dnd",
+        "@bevelo/runtime",
+        "@bevelo/virtual"
       ]
     },
     {
@@ -197,15 +203,18 @@
       "role": "The Vue adapter, generated from the same definitions.",
       "path": "packages/vue",
       "description": null,
-      "entryPoints": 88,
-      "modules": 169,
-      "lines": 11406,
+      "entryPoints": 92,
+      "modules": 183,
+      "lines": 17926,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
+        "@bevelo/dnd",
         "@bevelo/dom",
         "@bevelo/icons",
-        "@bevelo/motion"
+        "@bevelo/motion",
+        "@bevelo/runtime",
+        "@bevelo/virtual"
       ]
     },
     {
@@ -214,9 +223,9 @@
       "role": "The custom-element adapter: attributes and properties in, a component instance out.",
       "path": "packages/web",
       "description": null,
-      "entryPoints": 91,
-      "modules": 101,
-      "lines": 6838,
+      "entryPoints": 94,
+      "modules": 108,
+      "lines": 12037,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -324,7 +333,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 382,
-      "lines": 30218,
+      "lines": 30029,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
@@ -332,8 +341,10 @@
         "@bevelo/examples",
         "@bevelo/motion",
         "@bevelo/react",
+        "@bevelo/runtime",
         "@bevelo/shortcuts",
-        "@bevelo/styles"
+        "@bevelo/styles",
+        "@bevelo/virtual"
       ]
     }
   ]
