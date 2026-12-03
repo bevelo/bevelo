@@ -529,6 +529,7 @@ export type {
   ScrollToItemOptions,
   VirtualItem,
   VirtualItems,
+  VirtualRow,
   Virtualizer,
   VirtualizerOptions,
   VirtualSnapshot,
