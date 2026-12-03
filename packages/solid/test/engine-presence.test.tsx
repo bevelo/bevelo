@@ -83,16 +83,14 @@ describe("Solid createPresenceGroupSignal", () => {
     const { runner, running } = manualRunner();
     const [values, setValues] = createSignal(["a", "b", "c"]);
     const root = host();
-    dispose = render(
-      () => (
+    dispose = render(() => {
+      const items = createPresenceGroupSignal(values, (v) => v, () => ({ runner, initial: false }));
+      return (
         <ul>
-          <For each={createPresenceGroupSignal(values, (v) => v, () => ({ runner, initial: false }))()}>
-            {(item) => <li ref={item.ref} data-key={item.key} />}
-          </For>
+          <For each={items()}>{(item) => <li ref={item.ref} data-key={item.key} />}</For>
         </ul>
-      ),
-      root,
-    );
+      );
+    }, root);
     const rows = (): string[] => [...root.querySelectorAll("li")].map((li) => `${(li as HTMLElement).dataset.key}:${(li as HTMLElement).dataset.state}`);
     expect(rows()).toEqual(["a:open", "b:open", "c:open"]);
     const c = root.querySelector('[data-key="c"]');
