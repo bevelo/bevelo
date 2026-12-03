@@ -32,8 +32,8 @@ for (const row of rows) dnd.item(row.dataset.id, row);
 and adds about 0.5 kB. `springSettle()` from `@bevelo/dnd/flip` runs the same FLIP on a
 spring from `@bevelo/motion` and adds about 2 kB. Measured with
 `node scripts/check-size.mjs --verbose --only dnd/` (fully minified, gzip level 9): a list
-is 14,296 B, a kanban with no settle 14,889 B, with `animateSettle` 15,380 B and with
-`springSettle` 16,903 B.
+is 14,179 B, a kanban with no settle 14,772 B, with `animateSettle` 15,260 B and with
+`springSettle` 16,786 B.
 
 ## Stability
 
