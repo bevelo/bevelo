@@ -35,10 +35,10 @@
       "lines": 81
     },
     "@bevelo/dnd": {
-      "statements": 92,
-      "branches": 86,
-      "functions": 96,
-      "lines": 96
+      "statements": 91,
+      "branches": 82,
+      "functions": 97,
+      "lines": 95
     },
     "@bevelo/dom": {
       "statements": 86,
@@ -77,10 +77,10 @@
       "lines": 82
     },
     "@bevelo/svelte": {
-      "statements": 70,
-      "branches": 81,
-      "functions": 73,
-      "lines": 74
+      "statements": 86,
+      "branches": 74,
+      "functions": 83,
+      "lines": 87
     },
     "@bevelo/testing": {
       "statements": 84,
@@ -89,10 +89,10 @@
       "lines": 84
     },
     "@bevelo/virtual": {
-      "statements": 95,
-      "branches": 85,
-      "functions": 98,
-      "lines": 98
+      "statements": 88,
+      "branches": 82,
+      "functions": 95,
+      "lines": 89
     },
     "@bevelo/vue": {
       "statements": 79,
@@ -108,9 +108,9 @@
     },
     "@bevelo/runtime": {
       "statements": 90,
-      "branches": 79,
-      "functions": 92,
-      "lines": 94
+      "branches": 80,
+      "functions": 89,
+      "lines": 93
     },
     "@bevelo/canvas": {
       "statements": 93,

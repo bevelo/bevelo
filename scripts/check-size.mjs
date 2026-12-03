@@ -1,21 +1,25 @@
 #!/usr/bin/env node
-// Size & tree-shaking budgets across packages and critical consumer subpaths.
+// Size & tree-shaking budgets across packages, consumer subpaths and app-shaped fixtures.
 //
-// Two checks run together:
+// Three checks run together:
 // 1. Source ceilings (`limitBytes`) catch unreviewed duplication per package.
-// 2. Tree-shaken subpath bundles (`subpathBudgets`) build isolated consumer
-//    entrypoints (a package `subpath`, or a repo-relative `fixture` file)
-//    across @bevelo/core and all five framework adapters with externalized
-//    peer runtimes, asserting both minified+gzipped byte ceilings
-//    and zero cross-framework / unrelated-domain dependency leakage.
+// 2. Bundle budgets (`subpathBudgets`) build an isolated consumer entry (a package
+//    `subpath`, or a repo-relative `fixture` file) the way an app ships it: one Vite
+//    production build, fully minified, framework runtimes external, gzipped at level 9.
+//    Each asserts a byte ceiling and zero cross-framework / unrelated-domain leakage.
+// 3. Engine parity: an entry with `beats` names a `comparisons` fixture (the library it
+//    replaces, from bench/size) built the same way, and must come out smaller.
+//
+//   node scripts/check-size.mjs              check everything
+//   node scripts/check-size.mjs --verbose    also print every measurement
+//   node scripts/check-size.mjs --only dnd   measure only bundles whose label contains "dnd"
 
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
-import { build } from "vite-plus";
+import { build, minify } from "vite-plus";
 import react from "@vitejs/plugin-react";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -25,6 +29,9 @@ if (!existsSync(budgetPath)) {
   process.exit(0);
 }
 const budget = JSON.parse(readFileSync(budgetPath, "utf8"));
+const verbose = process.argv.includes("--verbose");
+const onlyAt = process.argv.indexOf("--only");
+const only = onlyAt === -1 ? undefined : process.argv[onlyAt + 1];
 
 function files(dir) {
   const out = [];
@@ -42,149 +49,153 @@ function files(dir) {
 const problems = [];
 const report = [];
 
-for (const [name, limit] of Object.entries(budget.limitBytes ?? {})) {
-  const dir = join(root, "packages", name, "src");
-  if (!existsSync(dir)) {
-    continue;
-  }
-  const source = files(dir).map((file) => readFileSync(file, "utf8")).join("\n");
-  const bytes = gzipSync(Buffer.from(source), { level: 9 }).length;
-  report.push(`  src ${name.padEnd(10)} ${String(bytes).padStart(7)} / ${String(limit).padStart(7)} bytes gzipped`);
-  if (bytes > limit) {
-    problems.push(`${name}: ${bytes} source bytes gzipped, over the ${limit} budget`);
+if (only === undefined) {
+  for (const [name, limit] of Object.entries(budget.limitBytes ?? {})) {
+    const dir = join(root, "packages", name, "src");
+    if (!existsSync(dir)) {
+      continue;
+    }
+    const source = files(dir).map((file) => readFileSync(file, "utf8")).join("\n");
+    const bytes = gzipSync(Buffer.from(source), { level: 9 }).length;
+    report.push(`  src ${name.padEnd(10)} ${String(bytes).padStart(7)} / ${String(limit).padStart(7)} bytes gzipped`);
+    if (bytes > limit) {
+      problems.push(`${name}: ${bytes} source bytes gzipped, over the ${limit} budget`);
+    }
   }
 }
+
+function exportTarget(pkgDir, subpath) {
+  const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
+  const exp = manifest.exports?.[subpath];
+  if (exp === undefined) return undefined;
+  return join(pkgDir, typeof exp === "string" ? exp : exp.svelte ?? exp.import ?? exp.default);
+}
+
+/** `@bevelo/<pkg>[/sub]` resolves through that package's own exports map, from any importer. */
+const workspaceResolver = {
+  name: "bevelo-workspace-exports",
+  enforce: "pre",
+  resolveId(id) {
+    const match = /^@bevelo\/([^/]+)(\/.*)?$/.exec(id);
+    if (match === null) return null;
+    const pkgDir = join(root, "packages", match[1]);
+    if (!existsSync(join(pkgDir, "package.json"))) return null;
+    const target = exportTarget(pkgDir, "." + (match[2] ?? ""));
+    if (target === undefined) throw new Error(`size: ${id} is not exported by packages/${match[1]}`);
+    return target;
+  },
+};
+
+const ADAPTERS = ["react", "vue", "solid", "svelte", "web"];
+const EXTERNALS = [/^react(-dom)?(\/.*)?$/, "vue", /^solid-js(\/.*)?$/, /^svelte(\/.*)?$/];
+const pkgRequire = (pkg) => createRequire(join(root, "packages", pkg, "package.json"));
+const frameworkPlugins = {
+  react: async () => [react()],
+  vue: async () => [(await import(pkgRequire("vue").resolve("@vitejs/plugin-vue"))).default()],
+  solid: async () => [(await import(pkgRequire("solid").resolve("vite-plugin-solid"))).default()],
+  svelte: async () => [(await import(pkgRequire("svelte").resolve("@sveltejs/vite-plugin-svelte"))).svelte()],
+};
 
 /**
- * A fixture lives outside every package, so its bare imports resolve as if the
- * budget's package imported them: `@bevelo/<pkg>[/sub]` maps through that
- * package's own exports, anything else resolves from the package directory.
+ * One production build of `entry`, as an app would ship it: an application build (not
+ * library mode, whose ES output keeps whitespace), every export of the entry preserved,
+ * esbuild minifying whitespace, syntax and identifiers, `import.meta.env.PROD` true.
  */
-function fixtureResolver(fixtureFile, pkgDir, pkg) {
-  const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
-  const self = "@bevelo/" + pkg;
-  return {
-    name: "bevelo-size-fixture",
-    enforce: "pre",
-    async resolveId(id, importer, options) {
-      if (importer !== fixtureFile || id.startsWith(".") || id.startsWith("/")) return null;
-      if (id === self || id.startsWith(self + "/")) {
-        const exp = manifest.exports?.["." + id.slice(self.length)];
-        if (exp === undefined) return null;
-        return join(pkgDir, typeof exp === "string" ? exp : exp.import ?? exp.default);
-      }
-      return this.resolve(id, join(pkgDir, "package.json"), { ...options, skipSelf: true });
+async function measure(entry, framework, cwd) {
+  const result = await build({
+    configFile: false,
+    root: cwd,
+    logLevel: "silent",
+    mode: "production",
+    plugins: [workspaceResolver, ...(framework === undefined ? [] : await frameworkPlugins[framework]())],
+    resolve: framework === "svelte" ? { conditions: ["browser"] } : {},
+    build: {
+      write: false,
+      minify: "esbuild",
+      modulePreload: false,
+      rolldownOptions: {
+        input: entry,
+        external: EXTERNALS,
+        preserveEntrySignatures: "strict",
+        output: { format: "es" },
+      },
     },
-  };
+  });
+  const output = Array.isArray(result) ? result[0] : result;
+  const chunks = output.output.filter((item) => item.type === "chunk");
+  const code = chunks.map((chunk) => chunk.code).join("\n");
+  const again = await minify("bundle.js", code, { module: true });
+  if (again.code.length < code.length * 0.9) {
+    throw new Error(`size: ${entry} shrinks from ${code.length} to ${again.code.length} bytes when minified again; the build is not fully minified`);
+  }
+  const modules = chunks.flatMap((chunk) => Object.keys(chunk.modules ?? {})).map((id) => id.replaceAll("\\", "/"));
+  return { bytes: gzipSync(Buffer.from(code), { level: 9 }).length, modules };
 }
 
-const subpathEntries = Object.entries(budget.subpathBudgets ?? {});
-if (subpathEntries.length > 0) {
-  const pkgRequire = (pkg) => createRequire(join(root, "packages", pkg, "package.json"));
-  const { default: solid } = await import(pkgRequire("solid").resolve("vite-plugin-solid"));
-  const { default: vue } = await import(pkgRequire("vue").resolve("@vitejs/plugin-vue"));
-  const { svelte } = await import(pkgRequire("svelte").resolve("@sveltejs/vite-plugin-svelte"));
+const included = (label) => only === undefined || label.includes(only);
+const comparisons = new Map();
 
-  const ADAPTERS = ["react", "vue", "solid", "svelte", "web"];
-  const EXTERNALS = [
-    "react",
-    "react-dom",
-    "react/jsx-runtime",
-    "react-dom/client",
-    "vue",
-    "solid-js",
-    "solid-js/web",
-    "solid-js/store",
-    "svelte",
-    /^svelte\//,
-  ];
-  const tempWork = mkdtempSync(join(tmpdir(), "bevelo-size-budget-"));
+for (const [label, spec] of Object.entries(budget.comparisons ?? {})) {
+  const neededBy = Object.entries(budget.subpathBudgets ?? {}).some(([name, entry]) => entry.beats === label && included(name));
+  if (!included(label) && !neededBy) continue;
+  const entry = join(root, spec.fixture);
+  if (!existsSync(entry)) {
+    problems.push(`${label}: comparison fixture "${spec.fixture}" does not exist`);
+    continue;
+  }
+  const { bytes } = await measure(entry, spec.framework, dirname(entry));
+  comparisons.set(label, bytes);
+  report.push(`  cmp ${label.padEnd(26)} ${String(bytes).padStart(7)} bytes gz`);
+}
 
-  try {
-    for (const [label, spec] of subpathEntries) {
-      const pkgDir = join(root, "packages", spec.pkg);
-      // A fixture is an app-shaped entry file (repo-relative) built as is; a subpath is
-      // a package export.
-      let targetFile;
-      if (spec.fixture !== undefined) {
-        targetFile = join(root, spec.fixture);
-        if (!existsSync(targetFile)) {
-          problems.push(`${label}: fixture "${spec.fixture}" does not exist`);
-          continue;
-        }
-      } else {
-        const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
-        const exp = manifest.exports?.[spec.subpath];
-        if (exp === undefined) {
-          problems.push(`${label}: subpath "${spec.subpath}" missing from packages/${spec.pkg}/package.json`);
-          continue;
-        }
-        targetFile = join(pkgDir, typeof exp === "string" ? exp : exp.import ?? exp.default);
-      }
-      let entry = targetFile;
-      let plugins = spec.fixture === undefined ? [] : [fixtureResolver(targetFile, pkgDir, spec.pkg)];
-      let resolve = {};
-
-      if (spec.pkg === "react") {
-        plugins.push(react());
-      } else if (spec.pkg === "vue") {
-        plugins.push(vue());
-      } else if (spec.pkg === "solid") {
-        plugins.push(solid());
-      } else if (spec.pkg === "svelte") {
-        plugins.push(svelte());
-        resolve = { conditions: ["browser"] };
-        if (spec.fixture === undefined) {
-          entry = join(tempWork, `${label.replaceAll("/", "_")}.ts`);
-          writeFileSync(entry, `export { default } from ${JSON.stringify(targetFile)};\n`);
-        }
-      }
-
-      const result = await build({
-        configFile: false,
-        root: pkgDir,
-        logLevel: "silent",
-        plugins,
-        resolve,
-        build: {
-          write: false,
-          minify: "esbuild",
-          lib: { entry, formats: ["es"], fileName: "bundle" },
-          rolldownOptions: { external: EXTERNALS },
-        },
-      });
-      const output = Array.isArray(result) ? result[0] : result;
-      const chunk = output.output.find((item) => item.type === "chunk");
-      const bytes = gzipSync(Buffer.from(chunk.code), { level: 9 }).length;
-      report.push(
-        `  sub ${label.padEnd(14)} ${String(bytes).padStart(7)} / ${String(spec.maxGzipBytes).padStart(7)} bytes gz (tree-shaken)`,
-      );
-
-      if (bytes > spec.maxGzipBytes) {
-        problems.push(`${label}: tree-shaken bundle ${bytes} bytes gzipped, over ${spec.maxGzipBytes} budget`);
-      }
-
-      const modules = Object.keys(chunk.modules ?? {}).map((id) => id.replaceAll("\\", "/"));
-      for (const adapter of ADAPTERS) {
-        if (adapter === spec.pkg) continue;
-        const marker = `/packages/${adapter}/`;
-        if (modules.some((id) => id.includes(marker))) {
-          problems.push(`${label}: leaked cross-framework dependency from @bevelo/${adapter}`);
-        }
-      }
-      for (const domain of spec.forbidDomains ?? []) {
-        const marker = `/packages/${domain}/`;
-        if (modules.some((id) => id.includes(marker))) {
-          problems.push(`${label}: leaked domain package @bevelo/${domain} into tree-shaken bundle`);
-        }
-      }
+const subpathEntries = Object.entries(budget.subpathBudgets ?? {}).filter(([label]) => included(label));
+for (const [label, spec] of subpathEntries) {
+  const pkgDir = join(root, "packages", spec.pkg);
+  let entry;
+  if (spec.fixture !== undefined) {
+    entry = join(root, spec.fixture);
+    if (!existsSync(entry)) {
+      problems.push(`${label}: fixture "${spec.fixture}" does not exist`);
+      continue;
     }
-  } finally {
-    rmSync(tempWork, { recursive: true, force: true });
+  } else {
+    entry = exportTarget(pkgDir, spec.subpath);
+    if (entry === undefined) {
+      problems.push(`${label}: subpath "${spec.subpath}" missing from packages/${spec.pkg}/package.json`);
+      continue;
+    }
+  }
+  const framework = spec.pkg in frameworkPlugins ? spec.pkg : undefined;
+  const { bytes, modules } = await measure(entry, framework, pkgDir);
+  const rival = spec.beats === undefined ? "" : `  vs ${spec.beats} ${comparisons.get(spec.beats) ?? "?"}`;
+  report.push(`  sub ${label.padEnd(26)} ${String(bytes).padStart(7)} / ${String(spec.maxGzipBytes).padStart(7)} bytes gz${rival}`);
+
+  if (bytes > spec.maxGzipBytes) {
+    problems.push(`${label}: bundle ${bytes} bytes gzipped, over ${spec.maxGzipBytes} budget`);
+  }
+  if (spec.beats !== undefined) {
+    const theirs = comparisons.get(spec.beats);
+    if (!(spec.beats in (budget.comparisons ?? {}))) {
+      problems.push(`${label}: beats "${spec.beats}", which is not a comparison in size-budget.json`);
+    } else if (theirs !== undefined && bytes >= theirs) {
+      problems.push(`${label}: engine parity, ${bytes} bytes gzipped is not smaller than ${spec.beats} at ${theirs}`);
+    }
+  }
+
+  for (const adapter of ADAPTERS) {
+    if (adapter === spec.pkg) continue;
+    if (modules.some((id) => id.includes(`/packages/${adapter}/`))) {
+      problems.push(`${label}: leaked cross-framework dependency from @bevelo/${adapter}`);
+    }
+  }
+  for (const domain of spec.forbidDomains ?? []) {
+    if (modules.some((id) => id.includes(`/packages/${domain}/`))) {
+      problems.push(`${label}: leaked domain package @bevelo/${domain} into tree-shaken bundle`);
+    }
   }
 }
 
-if (report.length > 0 && process.argv.includes("--verbose")) {
+if (report.length > 0 && verbose) {
   console.log(report.join("\n"));
 }
 if (problems.length > 0) {
@@ -194,4 +205,7 @@ if (problems.length > 0) {
   }
   process.exit(1);
 }
-console.log(`size: ${Object.keys(budget.limitBytes ?? {}).length} packages & ${subpathEntries.length} tree-shaken subpaths within budget`);
+const beaten = subpathEntries.filter(([, spec]) => spec.beats !== undefined).length;
+console.log(
+  `size: ${only === undefined ? Object.keys(budget.limitBytes ?? {}).length : 0} packages, ${subpathEntries.length} bundles within budget, ${beaten} smaller than the library they replace`,
+);
