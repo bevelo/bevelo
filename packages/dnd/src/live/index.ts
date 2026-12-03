@@ -5,10 +5,14 @@
 // @experimental — may change in any minor release.
 
 export { createDnd } from "./dnd";
-export type { Dnd, DndOptions, DndZone } from "./dnd";
+export type { Dnd, DndOptions, DndPlugin, DndPlugins, DndZone, LiveDrag, OperationsOf, ZoneSpecOf } from "./dnd";
+export { autoscroll, observeZones, selection, treeZones, virtualZones } from "./plugins";
+export { boardZones, operations } from "../pure/plugins";
+export { DRAG_HIDDEN, DRAG_X, DRAG_Y, styleChannel, varsChannel } from "./writer";
+export type { DragChannel, DragChannelFactory } from "./writer";
 export { expandAfter } from "./expand";
 export { clonePreview, inPlacePreview, overlayPreview } from "./preview";
 export type { Preview, PreviewStrategy } from "./preview";
 export { flipSettle } from "./settle";
 export type { SettleContext, SettleDrop, SettleRun, SettleStrategy } from "./settle";
-export type { ZoneSpec } from "./zones";
+export type { AnyZoneSpec, ItemsShape, SourceShape, TreeSpec, ZoneSpec, ZoneSpecBase } from "./zones";

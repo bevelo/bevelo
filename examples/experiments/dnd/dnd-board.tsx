@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type JSX } from "react";
 import { applyBoardDrop } from "@bevelo/dnd/apply";
-import { clonePreview, createDnd } from "@bevelo/dnd/dom";
+import { autoscroll, boardZones, clonePreview, createDnd, operations } from "@bevelo/dnd/dom";
 import type { Dnd, DndOptions, DndZone } from "@bevelo/dnd/dom";
 import { animateSettle } from "@bevelo/dnd/animate-settle";
 import type { Experiment } from "../types";
@@ -19,11 +19,13 @@ const SEED: Columns = {
 };
 
 const SETTLE = animateSettle();
+// Two zones, Alt to copy, and the page scrolling under a card held near its edge.
+const PLUGINS = [boardZones(), operations(["move", "copy"]), autoscroll()] as const;
 
 function Board(): JSX.Element {
   const [columns, setColumns] = useState(SEED);
-  const options: DndOptions<Op> = {
-    operations: ["move", "copy"],
+  const options: DndOptions<Op, typeof PLUGINS> = {
+    plugins: PLUGINS,
     label: (card) => card,
     // Columns clip their overflow, so the item itself cannot follow the pointer out of one.
     preview: clonePreview,
@@ -31,7 +33,7 @@ function Board(): JSX.Element {
     onDrop: (result) =>
       setColumns((current) => applyBoardDrop(current, result, { key: (card) => card, copy: (card) => card + " copy" })),
   };
-  const [dnd] = useState(() => createDnd(options));
+  const [dnd] = useState(() => createDnd<typeof PLUGINS>(options));
   useLayoutEffect(() => dnd.update(options));
   useLayoutEffect(() => () => dnd.cancel(), [dnd]);
   return (

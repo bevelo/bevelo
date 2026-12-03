@@ -8,7 +8,6 @@ import { createDragDrop, createDragItem, createDropZone } from "../src/dnd";
 export default function SortableList(props: { initial: readonly string[] }) {
   const [items, setItems] = createSignal(props.initial);
   const dnd = createDragDrop(() => ({
-    operations: ["move"],
     onDrop: (result) => setItems((current) => applyListDrop(current, result, { key: (id) => id })),
   }));
   const zone = createDropZone(dnd, () => ({ id: "list", items: items() }));

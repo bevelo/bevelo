@@ -74,40 +74,38 @@ export function announcement(
 
 function contextOf(state: Dragging, label: (key: string) => string): MessageContext {
   const { source, target, operation, layout } = state;
-  const zoneId = target?.zoneId ?? source.zoneId;
-  const zone = layout.zones.find((z) => z.id === zoneId);
-  const tree = zone?.kind === "tree" ? zone : undefined;
-  const carried = new Set(target === null ? [] : source.carried);
-  const parentId = target?.kind === "gap" ? target.placement.parentId : null;
-  // With no target, the primary's position among its own siblings. A gap counts as one
-  // more sibling, at the row it opens before; an item is where it is.
-  let at = zone?.track.indexOf(target?.kind === "item" ? target.key : source.primary) ?? 0;
-  let depth = tree?.depthOf(target?.kind === "item" ? target.key : source.primary) ?? 0;
-  let extra = 0;
-  if (zone !== undefined && target?.kind === "gap") {
-    const rows = rowsOf(zone.track, carried);
-    at = target.index < rows.count ? rows.index(target.index) : zone.track.count;
-    depth = target.depth;
-    extra = 1;
-  }
+  const zone = layout.zones.find((z) => z.id === (target ?? source).zoneId);
+  const item = target?.kind === "item" ? target.key : null;
+  const gap = target?.kind === "gap" ? target : null;
   let position = 1;
   let total = 1;
-  if (tree !== undefined) {
-    ({ position, total } = tree.outline.siblings(tree, at, depth, carried));
-  } else if (zone !== undefined) {
-    const rows = rowsOf(zone.track, carried);
-    position = rows.rankOf(at) + 1;
-    total = rows.count;
+  let parentLabel: string | null = null;
+  if (zone !== undefined) {
+    // With no target, the primary's position among its own siblings. A gap counts as one
+    // more sibling, at the row it opens before; an item is where it is.
+    const { track } = zone;
+    const carried = new Set(target === null ? [] : source.carried);
+    const rows = rowsOf(track, carried);
+    const at = gap === null ? track.indexOf(item ?? source.primary) : gap.index < rows.count ? rows.index(gap.index) : track.count;
+    if (zone.kind === "tree") {
+      ({ position, total } = zone.outline.siblings(zone, at, gap?.depth ?? zone.depthOf(item ?? source.primary), carried));
+      const parent = gap?.placement.parentId;
+      if (parent != null) parentLabel = label(parent);
+    } else {
+      position = rows.rankOf(at) + 1;
+      total = rows.count;
+    }
+    if (gap !== null) total += 1;
   }
   return {
     label: label(source.primary),
     count: source.ids.length,
     operation,
     position,
-    total: total + extra,
-    parentLabel: tree !== undefined && parentId !== null ? label(parentId) : null,
-    targetLabel: target?.kind === "item" ? label(target.key) : null,
-    depth: target?.kind === "gap" ? target.depth : 0,
+    total,
+    parentLabel,
+    targetLabel: item === null ? null : label(item),
+    depth: gap?.depth ?? 0,
   };
 }
 

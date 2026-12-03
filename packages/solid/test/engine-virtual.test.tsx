@@ -8,6 +8,7 @@ import type { ManualFrameLoop } from "@bevelo/runtime";
 import { For, createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { virtualZones } from "@bevelo/dnd/dom";
 import { createDragDrop, createDragItem, createDropZone } from "../src/dnd";
 import { createVirtualItems } from "../src/virtual";
 
@@ -46,7 +47,7 @@ function mount(initial: readonly string[], withDnd = false) {
   const drops: unknown[] = [];
   dispose = render(() => {
     const list = createVirtualItems(() => ({ scroller: el, count: rows().length, key: (i) => rows()[i]!, estimate: ROW, overscan: 1, frame }));
-    const dnd = withDnd ? createDragDrop(() => ({ operations: ["move"], frame, onDrop: (result) => drops.push(result) })) : null;
+    const dnd = withDnd ? createDragDrop(() => ({ plugins: [virtualZones()], frame, onDrop: (result) => drops.push(result) })) : null;
     const zone = dnd === null ? null : createDropZone(dnd, () => ({ id: "rows", source: list.virtualizer.source }));
     return (
       <div ref={zone?.ref} style={{ height: `${list.total()}px` }}>

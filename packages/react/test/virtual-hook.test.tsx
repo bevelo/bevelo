@@ -10,7 +10,9 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { createManualFrameLoop } from "@bevelo/runtime";
 import type { ManualFrameLoop } from "@bevelo/runtime";
+import { virtualZones } from "@bevelo/dnd/dom";
 import { useDnd, useDragItem, useDropZone } from "../src/dnd";
+import type { Dnd } from "../src/dnd";
 import { useVirtualizer } from "../src/virtual";
 import type { VirtualizerHandle, VirtualizerOptions } from "../src/virtual";
 
@@ -161,7 +163,7 @@ describe("useVirtualizer", () => {
 });
 
 describe("useVirtualizer with a dnd zone", () => {
-  function Row({ dnd, id, start, measure }: { dnd: ReturnType<typeof useDnd<"move">>; id: string; start: number; measure: (el: Element | null) => void }): JSX.Element {
+  function Row({ dnd, id, start, measure }: { dnd: Dnd<"move">; id: string; start: number; measure: (el: Element | null) => void }): JSX.Element {
     const item = useDragItem(dnd, id);
     const itemRef = item.ref;
     const ref = useCallback(
@@ -183,7 +185,7 @@ describe("useVirtualizer with a dnd zone", () => {
 
   function Rows({ keys }: { keys: readonly string[] }): JSX.Element {
     const list = useVirtualizer({ scroller: () => scroller, count: keys.length, key: (i) => keys[i]!, estimate: ROW, overscan: 0, frame });
-    const dnd = useDnd({ operations: ["move"], frame, onDrop: () => {} });
+    const dnd = useDnd({ plugins: [virtualZones()], frame, onDrop: () => {} });
     const zone = useDropZone(dnd, { id: "rows", source: list.source });
     handle = list;
     return (

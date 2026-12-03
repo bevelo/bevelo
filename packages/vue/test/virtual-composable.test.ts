@@ -10,6 +10,7 @@ import type { PropType } from "vue";
 import { applyListDrop } from "@bevelo/dnd/apply";
 import { createManualFrameLoop } from "@bevelo/runtime";
 import type { ManualFrameLoop } from "@bevelo/runtime";
+import { virtualZones } from "@bevelo/dnd/dom";
 import { useDnd, useDragItem, useDropZone } from "../src/dnd";
 import type { Dnd } from "../src/dnd";
 import { useVirtualizer } from "../src/virtual";
@@ -99,7 +100,7 @@ function mountList(initial: string[]) {
         frame,
       }));
       const dnd = useDnd({
-        operations: ["move"],
+        plugins: [virtualZones()],
         frame,
         onDrop: (result) => (keys.value = applyListDrop(keys.value, result, { key: (k) => k })),
       });

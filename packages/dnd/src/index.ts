@@ -10,7 +10,9 @@
 // dnd.state: the drag as data. One reducer advances it; shifts, the placeholder and
 // the drop result are derived from it. Placements name keys.
 export type {
+  AnyPlugin,
   DragConfig,
+  Dragging,
   DragInput,
   DragLayout,
   DragSource,
@@ -20,7 +22,10 @@ export type {
   DropTarget,
   GapTarget,
   Hit,
+  Carry,
+  DragPlugin,
   InputKind,
+  ItemHit,
   ItemTarget,
   ListZone,
   Modifiers,
@@ -29,6 +34,7 @@ export type {
   Placeholder,
   Placement,
   Proposal,
+  Root,
   StepDirection,
   TreeRules,
   TreeZone,
@@ -36,12 +42,15 @@ export type {
   ZoneBase,
 } from "./pure/state";
 export {
+  boardZones,
+  carrySelection,
   dragReducer,
   hitTest,
   idle,
   isDragged,
   noModifiers,
   operationFor,
+  operations,
   placeholderOf,
   resultOf,
   shiftOf,
@@ -61,11 +70,17 @@ export type { DragMessages, MessageContext } from "./pure/a11y";
 export { announcement, defaultMessages, handleAttributes, keyboardInstructions } from "./pure/a11y";
 
 // dnd.dom: the coordinator. Zones and items in; drags through the reducer; shifts, the
-// preview, autoscroll and announcements out.
+// preview and announcements out. Plugins add zones, operations, selection and autoscroll;
+// a channel decides where shifts are written.
 export type {
-  Dnd, DndOptions, DndZone, Preview, PreviewStrategy, SettleContext, SettleDrop, SettleRun, SettleStrategy, ZoneSpec,
+  AnyZoneSpec, Dnd, DndOptions, DndPlugin, DndPlugins, DndZone, DragChannel, DragChannelFactory, ItemsShape, LiveDrag,
+  OperationsOf, Preview, PreviewStrategy, SettleContext, SettleDrop, SettleRun, SettleStrategy, SourceShape, TreeSpec,
+  ZoneSpec, ZoneSpecBase, ZoneSpecOf,
 } from "./live/index";
-export { clonePreview, createDnd, expandAfter, flipSettle, inPlacePreview, overlayPreview } from "./live/index";
+export {
+  autoscroll, clonePreview, createDnd, DRAG_HIDDEN, DRAG_X, DRAG_Y, expandAfter, flipSettle, inPlacePreview,
+  observeZones, overlayPreview, selection, styleChannel, treeZones, varsChannel, virtualZones,
+} from "./live/index";
 
 // dnd.flip: the spring drop animation, the one module that loads @bevelo/motion.
 export { springSettle } from "./live/flip";

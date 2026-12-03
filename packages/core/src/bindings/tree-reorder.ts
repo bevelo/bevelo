@@ -118,7 +118,7 @@ export function bindTreeReorder<Node extends TreeNode<Node>>(
   const itemSelector = options.itemSelector ?? DEFAULT_ITEM_SELECTOR;
   const threshold = options.threshold ?? 6;
   const document = container.ownerDocument;
-  let reduce = dragReducer<"move">({ operations: ["move"] });
+  let reduce = dragReducer<"move">({});
   let pending: Press | undefined;
   let active: Press | undefined;
   let liftRect: Rect | undefined;
@@ -296,7 +296,7 @@ export function bindTreeReorder<Node extends TreeNode<Node>>(
     }
     // Held at the press across and by the row's centre along: from here the
     // pointer itself picks the gap, and only horizontal travel changes the depth.
-    reduce = dragReducer<"move">({ operations: ["move"], rtl: rtl() });
+    reduce = dragReducer<"move">({ rtl: rtl() });
     drag = reduce(idle, {
       type: "start",
       ids: [active.id],

@@ -13,7 +13,6 @@
   let items = $state.raw<string[]>([...initial]);
 
   const dnd = useDnd(() => ({
-    operations: ["move"],
     onDrop(result) {
       items = applyListDrop(items, result, { key: (id) => id });
     },

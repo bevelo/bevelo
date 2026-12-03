@@ -1,7 +1,7 @@
 import { useState, type JSX } from "react";
 import { animateSettle } from "@bevelo/dnd/animate-settle";
 import { applyBoardDrop } from "@bevelo/dnd/apply";
-import { clonePreview } from "@bevelo/dnd/dom";
+import { autoscroll, boardZones, clonePreview, operations } from "@bevelo/dnd/dom";
 import { useDnd, useDragItem, useDropZone, type Dnd } from "@bevelo/react/dnd";
 import type { Experiment } from "../types";
 
@@ -18,11 +18,12 @@ const SEED: Columns = {
 };
 
 const SETTLE = animateSettle();
+const PLUGINS = [boardZones(), operations(["move", "copy"]), autoscroll()] as const;
 
 function Board(): JSX.Element {
   const [columns, setColumns] = useState(SEED);
-  const dnd = useDnd<Op>({
-    operations: ["move", "copy"],
+  const dnd = useDnd({
+    plugins: PLUGINS,
     preview: clonePreview,
     settle: SETTLE,
     label: (card) => card,

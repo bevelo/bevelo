@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { FrameLoop } from "@bevelo/runtime";
+  import { virtualZones } from "@bevelo/dnd/dom";
   import { useDnd, useDropZone } from "../src/dnd.svelte.js";
   import { useVirtualizer } from "../src/virtual.svelte.js";
   import type { VirtualizerState } from "../src/virtual.svelte.js";
@@ -30,7 +31,7 @@
     overscan: 0,
     frame,
   }));
-  const dnd = useDnd(() => ({ operations: ["move"], frame, onDrop() {} }));
+  const dnd = useDnd(() => ({ plugins: [virtualZones()], frame, onDrop() {} }));
   const zone = useDropZone(dnd, () => ({ id: "rows", source: list.source }));
   // svelte-ignore state_referenced_locally
   expose({ list, setKeys: (next) => (keys = next) });

@@ -5,6 +5,7 @@ import { defineComponent, h, ref } from "vue";
 import type { PropType } from "vue";
 import { applyListDrop } from "@bevelo/dnd/apply";
 import { animateSettle } from "@bevelo/dnd/animate-settle";
+import { operations } from "@bevelo/dnd/dom";
 import { useDnd, useDragItem, useDropZone } from "@bevelo/vue/dnd";
 import type { Dnd } from "@bevelo/vue/dnd";
 
@@ -33,7 +34,7 @@ export default defineComponent({
   setup(props) {
     const tasks = ref<Task[]>([...props.initial]);
     const dnd = useDnd({
-      operations: ["move", "copy"],
+      plugins: [operations(["move", "copy"])],
       policy: ({ modifiers }) => (modifiers.alt ? "copy" : "move"),
       label: (id) => tasks.value.find((task) => task.id === id)?.title ?? id,
       settle: animateSettle({ duration: 180 }),

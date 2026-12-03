@@ -3,7 +3,6 @@ import { createDnd } from "@bevelo/dnd/dom";
 
 let items = ["a", "b", "c"];
 export const dnd = createDnd({
-  operations: ["move"],
   onDrop(result) {
     items = applyListDrop(items, result, { key: (item) => item });
     zone.update({ id: "list", items });

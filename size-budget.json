@@ -3,7 +3,7 @@
   "limitBytes": {
     "core": 862100,
     "motion": 155600,
-    "dnd": 44900,
+    "dnd": 50900,
     "virtual": 23500,
     "date": 22600,
     "date-fns": 5200,
@@ -12,7 +12,7 @@
     "shortcuts": 8300,
     "testing": 17100,
     "icons": 4600,
-    "runtime": 30800,
+    "runtime": 30600,
     "canvas": 162000
   },
   "subpathBudgets": {
@@ -168,7 +168,7 @@
     "react/dnd": {
       "pkg": "react",
       "subpath": "./dnd",
-      "maxGzipBytes": 15200,
+      "maxGzipBytes": 12800,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -179,7 +179,7 @@
     "react/virtual": {
       "pkg": "react",
       "subpath": "./virtual",
-      "maxGzipBytes": 6900,
+      "maxGzipBytes": 6800,
       "forbidDomains": [
         "dnd",
         "motion",
@@ -203,7 +203,7 @@
     "react/dnd-list": {
       "pkg": "react",
       "fixture": "packages/react/size-fixtures/react-dnd-list.tsx",
-      "maxGzipBytes": 15500,
+      "maxGzipBytes": 13200,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -215,7 +215,7 @@
     "react/dnd-kanban": {
       "pkg": "react",
       "fixture": "packages/react/size-fixtures/react-dnd-kanban.tsx",
-      "maxGzipBytes": 16200,
+      "maxGzipBytes": 15100,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -253,7 +253,7 @@
     "vue/dnd": {
       "pkg": "vue",
       "subpath": "./dnd",
-      "maxGzipBytes": 15100,
+      "maxGzipBytes": 12800,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -288,7 +288,7 @@
     "vue/dnd-list": {
       "pkg": "vue",
       "fixture": "packages/vue/size-fixtures/sortable-list.ts",
-      "maxGzipBytes": 15500,
+      "maxGzipBytes": 13100,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -300,7 +300,7 @@
     "vue/dnd-list-animated": {
       "pkg": "vue",
       "fixture": "packages/vue/size-fixtures/sortable-list-animated.ts",
-      "maxGzipBytes": 15800,
+      "maxGzipBytes": 14200,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -311,7 +311,7 @@
     "vue/virtual-list": {
       "pkg": "vue",
       "fixture": "packages/vue/size-fixtures/virtual-list.ts",
-      "maxGzipBytes": 7300,
+      "maxGzipBytes": 7200,
       "forbidDomains": [
         "dnd",
         "motion",
@@ -337,7 +337,7 @@
     "solid/dnd": {
       "pkg": "solid",
       "subpath": "./dnd",
-      "maxGzipBytes": 15000,
+      "maxGzipBytes": 12600,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -348,7 +348,7 @@
     "solid/virtual": {
       "pkg": "solid",
       "subpath": "./virtual",
-      "maxGzipBytes": 7100,
+      "maxGzipBytes": 7000,
       "forbidDomains": [
         "dnd",
         "motion",
@@ -372,7 +372,7 @@
     "solid/dnd-list": {
       "pkg": "solid",
       "fixture": "packages/solid/size-fixtures/sortable-list.tsx",
-      "maxGzipBytes": 15400,
+      "maxGzipBytes": 13100,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -384,7 +384,7 @@
     "solid/dnd-list-animated": {
       "pkg": "solid",
       "fixture": "packages/solid/size-fixtures/sortable-list-animated.tsx",
-      "maxGzipBytes": 15800,
+      "maxGzipBytes": 13700,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -395,7 +395,7 @@
     "solid/virtual-list": {
       "pkg": "solid",
       "fixture": "packages/solid/size-fixtures/virtual-list.tsx",
-      "maxGzipBytes": 7500,
+      "maxGzipBytes": 7400,
       "forbidDomains": [
         "dnd",
         "motion",
@@ -421,7 +421,7 @@
     "svelte/dnd": {
       "pkg": "svelte",
       "subpath": "./dnd",
-      "maxGzipBytes": 15000,
+      "maxGzipBytes": 12600,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -432,7 +432,7 @@
     "svelte/virtual": {
       "pkg": "svelte",
       "subpath": "./virtual",
-      "maxGzipBytes": 7000,
+      "maxGzipBytes": 6900,
       "forbidDomains": [
         "dnd",
         "motion",
@@ -456,7 +456,7 @@
     "svelte/dnd-list": {
       "pkg": "svelte",
       "fixture": "packages/svelte/size-fixtures/svelte-dnd-list.svelte",
-      "maxGzipBytes": 15400,
+      "maxGzipBytes": 13100,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -468,7 +468,7 @@
     "svelte/dnd-list-animated": {
       "pkg": "svelte",
       "fixture": "packages/svelte/size-fixtures/svelte-dnd-list-animated.svelte",
-      "maxGzipBytes": 15800,
+      "maxGzipBytes": 13800,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -479,7 +479,7 @@
     "svelte/virtual-list": {
       "pkg": "svelte",
       "fixture": "packages/svelte/size-fixtures/svelte-virtual-list.svelte",
-      "maxGzipBytes": 7600,
+      "maxGzipBytes": 7500,
       "forbidDomains": [
         "dnd",
         "motion",
@@ -505,7 +505,7 @@
     "dnd/list": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/list.ts",
-      "maxGzipBytes": 14700,
+      "maxGzipBytes": 12300,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -517,7 +517,7 @@
     "dnd/kanban": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/kanban.ts",
-      "maxGzipBytes": 15300,
+      "maxGzipBytes": 14200,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -529,7 +529,7 @@
     "dnd/kanban-animate": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/kanban-animate.ts",
-      "maxGzipBytes": 15800,
+      "maxGzipBytes": 14700,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -541,7 +541,7 @@
     "dnd/kanban-flip": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/kanban-flip.ts",
-      "maxGzipBytes": 17300,
+      "maxGzipBytes": 16300,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -553,7 +553,7 @@
     "dnd/tree": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/tree.ts",
-      "maxGzipBytes": 15700,
+      "maxGzipBytes": 13400,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -564,7 +564,7 @@
     "virtual/engine": {
       "pkg": "virtual",
       "subpath": ".",
-      "maxGzipBytes": 8800,
+      "maxGzipBytes": 8700,
       "forbidDomains": [
         "dnd",
         "motion",

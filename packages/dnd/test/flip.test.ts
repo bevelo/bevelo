@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createManualFrameLoop } from "@bevelo/runtime";
 import type { ManualFrameLoop } from "@bevelo/runtime";
 import { createDnd } from "../src/live/dnd";
+import { boardZones } from "../src/pure/plugins";
 import type { Dnd, DndOptions, DndZone } from "../src/live/dnd";
 import { animateSettle } from "../src/live/animate-settle";
 import { springSettle } from "../src/live/flip";
@@ -73,7 +74,7 @@ let dnd: Dnd<Operation> | null = null;
 
 function setup(options: Partial<DndOptions<"move">> = {}): Dnd<"move"> {
   frame = createManualFrameLoop();
-  const handle = createDnd<"move">({ operations: ["move"], onDrop: () => {}, frame, settle: springSettle(), ...options });
+  const handle = createDnd({ plugins: [boardZones()], onDrop: () => {}, frame, settle: springSettle(), ...options });
   dnd = handle as unknown as Dnd<Operation>;
   return handle;
 }

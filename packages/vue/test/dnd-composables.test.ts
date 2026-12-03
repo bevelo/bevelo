@@ -10,6 +10,7 @@ import { applyBoardDrop } from "@bevelo/dnd/apply";
 import type { DropResult, Operation } from "@bevelo/dnd/state";
 import { createManualFrameLoop } from "@bevelo/runtime";
 import type { ManualFrameLoop } from "@bevelo/runtime";
+import { boardZones, operations } from "@bevelo/dnd/dom";
 import { useDnd, useDragItem, useDragState, useDropZone } from "../src/dnd";
 import type { Dnd, DndOptions } from "../src/dnd";
 
@@ -81,15 +82,15 @@ const Column = defineComponent({
 type Columns = Record<string, string[]>;
 
 /** A board whose columns are host state; each drop is applied through `applyBoardDrop`. */
-function mountBoard(initial: Columns, options: Partial<DndOptions<"move" | "copy">> = {}) {
+function mountBoard(initial: Columns, options: Partial<Omit<DndOptions<"move" | "copy">, "plugins">> = {}) {
   frame = createManualFrameLoop();
   const drops: DropResult<"move" | "copy">[] = [];
   const phases: string[] = [];
   const columns = shallowRef(initial);
   const Board = defineComponent({
     setup() {
-      const dnd = useDnd<"move" | "copy">({
-        operations: ["move", "copy"],
+      const dnd = useDnd({
+        plugins: [boardZones(), operations(["move", "copy"])],
         policy: ({ modifiers }) => (modifiers.alt ? "copy" : "move"),
         frame,
         onDrop(result) {

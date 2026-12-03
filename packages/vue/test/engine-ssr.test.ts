@@ -22,7 +22,7 @@ describe("engine composables on the server", () => {
       setup() {
         const keys = Array.from({ length: 100 }, (_, i) => "k" + i);
         const list = useVirtualizer({ scroller: null, count: keys.length, key: (i) => keys[i]!, estimate: 20, overscan: 0, initialRect: { width: 300, height: 60 } });
-        const dnd = useDnd({ operations: ["move"], onDrop: () => {} });
+        const dnd = useDnd({ onDrop: () => {} });
         const zone = useDropZone(dnd, { id: "rows", items: keys });
         const presence = usePresence(true);
         return () =>

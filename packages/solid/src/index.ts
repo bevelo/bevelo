@@ -499,6 +499,8 @@ export { createDragDrop, createDragItem, createDragOverlay, createDragState, cre
 export type {
   Dnd,
   DndOptions,
+  DndPlugin,
+  DndPlugins,
   DndZone,
   DragItem,
   DragOverlay,

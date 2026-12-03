@@ -4,7 +4,7 @@
 import { useState } from "react";
 import type { JSX } from "react";
 import { applyBoardDrop } from "@bevelo/dnd/apply";
-import { clonePreview } from "@bevelo/dnd/dom";
+import { autoscroll, boardZones, clonePreview, operations } from "@bevelo/dnd/dom";
 import { useDnd, useDragItem, useDropZone } from "@bevelo/react/dnd";
 import type { Dnd } from "@bevelo/react/dnd";
 
@@ -36,8 +36,8 @@ function Column({ dnd, id, cards }: { dnd: Dnd<Op>; id: string; cards: readonly 
 
 export function Board({ initial }: { initial: Record<string, Card[]> }): JSX.Element {
   const [columns, setColumns] = useState(initial);
-  const dnd = useDnd<Op>({
-    operations: ["move", "copy"],
+  const dnd = useDnd({
+    plugins: [boardZones(), operations(["move", "copy"]), autoscroll()],
     preview: clonePreview,
     policy: ({ modifiers }) => (modifiers.alt ? "copy" : "move"),
     onDrop: (result) =>

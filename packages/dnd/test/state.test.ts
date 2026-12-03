@@ -11,6 +11,7 @@ import {
   shiftOf,
   zoneFlags,
 } from "../src/pure/state";
+import { boardZones, carrySelection, operations } from "../src/pure/plugins";
 import type { DragConfig, DragInput, DragLayout, DragState, Operation } from "../src/pure/state";
 import { ROW, layoutOf, listZone, rowCentre, treeZone } from "./drag-fixtures";
 
@@ -35,7 +36,7 @@ function dragging<Op extends Operation>(state: DragState<Op>) {
 }
 
 describe("dragReducer phases", () => {
-  const config: DragConfig<"move"> = { operations: ["move"] };
+  const config: DragConfig<"move"> = { plugins: [boardZones(), operations(["move"]), { carry: carrySelection }] };
   const reduce = dragReducer(config);
 
   it("lifts onto the source's own placement, which drops as nothing", () => {
@@ -107,7 +108,7 @@ describe("dragReducer phases", () => {
 });
 
 describe("pointer hits", () => {
-  const config: DragConfig<"move"> = { operations: ["move"] };
+  const config: DragConfig<"move"> = { plugins: [boardZones(), operations(["move"]), { carry: carrySelection }] };
   const reduce = dragReducer(config);
   const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
 
@@ -155,7 +156,7 @@ describe("operations and policy", () => {
   });
 
   it("Alt toggles copy without moving the pointer", () => {
-    const reduce = dragReducer<"move" | "copy">({ operations: ["move", "copy"] });
+    const reduce = dragReducer<"move" | "copy">({ plugins: [boardZones(), operations(["move", "copy"]), { carry: carrySelection }] });
     const over = reduce(reduce(idle, startOn(list, "B", rowCentre(1))), move(50, 3 * ROW + 15));
     const copying = dragging(reduce(over, { type: "modifiers", modifiers: alt }));
     expect(copying.operation).toBe("copy");
@@ -167,14 +168,14 @@ describe("operations and policy", () => {
   });
 
   it("a copy onto the source's own placement still drops", () => {
-    const reduce = dragReducer<"move" | "copy">({ operations: ["move", "copy"] });
+    const reduce = dragReducer<"move" | "copy">({ plugins: [boardZones(), operations(["move", "copy"]), { carry: carrySelection }] });
     const lifted = reduce(idle, startOn(list, "B", rowCentre(1), { modifiers: alt }));
     expect(resultOf(lifted)).toMatchObject({ operation: "copy", to: { before: "C" } });
   });
 
   it("a policy that returns null rejects the drop", () => {
     const reduce = dragReducer<"move">({
-      operations: ["move"],
+      plugins: [boardZones(), operations(["move"]), { carry: carrySelection }],
       policy: ({ gap }) => (gap?.zoneId === "done" ? null : "move"),
     });
     const lifted = reduce(idle, startOn(board, "B", rowCentre(1)));
@@ -185,13 +186,13 @@ describe("operations and policy", () => {
   });
 
   it("drops an operation the config does not allow", () => {
-    const reduce = dragReducer<"move">({ operations: ["move"], policy: () => "copy" as "move" });
+    const reduce = dragReducer<"move">({ plugins: [boardZones(), operations(["move"]), { carry: carrySelection }], policy: () => "copy" as "move" });
     const state = dragging(reduce(idle, startOn(list, "B", rowCentre(1))));
     expect(state.operation).toBeNull();
   });
 
   it("swap with two ids is null; with one id it targets the item", () => {
-    const config: DragConfig<"move" | "swap"> = { operations: ["move", "swap"], policy: () => "swap" };
+    const config: DragConfig<"move" | "swap"> = { plugins: [boardZones(), operations(["move", "swap"]), { carry: carrySelection }], policy: () => "swap" };
     const reduce = dragReducer(config);
     const two = dragging(reduce(idle, startOn(list, "A", rowCentre(0), { ids: ["A", "C"] })));
     expect(two.operation).toBeNull();
@@ -211,7 +212,7 @@ describe("operations and policy", () => {
   });
 
   it("link targets the item and shifts nothing", () => {
-    const reduce = dragReducer<"link">({ operations: ["link"] });
+    const reduce = dragReducer<"link">({ plugins: [boardZones(), operations(["link"]), { carry: carrySelection }] });
     const over = dragging(reduce(reduce(idle, startOn(list, "A", rowCentre(0))), move(50, 50)));
     expect(resultOf(over)).toEqual({ operation: "link", zone: "list", ids: ["A"], from: [{ parentId: "list", before: "B" }], onto: "C" });
     expect(shiftOf(over, "D")).toEqual({ x: 0, y: 0 });
@@ -219,7 +220,7 @@ describe("operations and policy", () => {
 });
 
 describe("derived preview", () => {
-  const reduce = dragReducer<"move" | "copy">({ operations: ["move", "copy"] });
+  const reduce = dragReducer<"move" | "copy">({ plugins: [boardZones(), operations(["move", "copy"]), { carry: carrySelection }] });
   const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
   const beforeD = dragging(reduce(lifted, move(50, 59)));
 
@@ -248,7 +249,7 @@ describe("derived preview", () => {
 });
 
 describe("keyboard", () => {
-  const reduce = dragReducer<"move">({ operations: ["move"] });
+  const reduce = dragReducer<"move">({ plugins: [boardZones(), operations(["move"]), { carry: carrySelection }] });
   const lift = (layout: DragLayout, key: string, index: number, left = 0) =>
     reduce(idle, startOn(layout, key, rowCentre(index, left), { input: "keyboard" }));
   const step = (direction: Extract<DragInput, { type: "step" }>["direction"]): DragInput => ({ type: "step", direction });
@@ -291,7 +292,7 @@ describe("keyboard", () => {
 });
 
 describe("selection and subtree carry", () => {
-  const reduce = dragReducer<"move">({ operations: ["move"] });
+  const reduce = dragReducer<"move">({ plugins: [boardZones(), operations(["move"]), { carry: carrySelection }] });
 
   it("carries the selection in track order when the primary is in it", () => {
     const state = dragging(reduce(idle, startOn(list, "B", rowCentre(1), { ids: ["D", "B"] })));
@@ -350,10 +351,10 @@ describe("selection and subtree carry", () => {
       ["c", 0],
     ] as const;
     const layout = layoutOf(treeZone("doc", rows));
-    const ltr = dragReducer<"move">({ operations: ["move"] });
+    const ltr = dragReducer<"move">({ plugins: [boardZones(), operations(["move"]), { carry: carrySelection }] });
     const lifted = ltr(idle, startOn(layout, "c", rowCentre(2, 0, 300)));
     expect(dragging(ltr(lifted, move(150 + 30, rowCentre(2).y))).target).toMatchObject({ depth: 1, placement: { parentId: "b" } });
-    const rtl = dragReducer<"move">({ operations: ["move"], rtl: true });
+    const rtl = dragReducer<"move">({ plugins: [boardZones(), operations(["move"]), { carry: carrySelection }], rtl: true });
     const rtlLifted = rtl(idle, startOn(layout, "c", rowCentre(2, 0, 300)));
     expect(dragging(rtl(rtlLifted, move(150 - 30, rowCentre(2).y))).target).toMatchObject({ depth: 1 });
     expect(dragging(rtl(rtlLifted, move(150 + 30, rowCentre(2).y))).target).toMatchObject({ depth: 0 });

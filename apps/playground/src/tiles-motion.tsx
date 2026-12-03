@@ -28,7 +28,7 @@ import type { Driver } from "@bevelo/motion";
 import { createGestureRecognizer, createPointerSensor, systemClock } from "@bevelo/dnd";
 import type { PointerSensorState } from "@bevelo/dnd";
 import { applyBoardDrop } from "@bevelo/dnd/apply";
-import { clonePreview } from "@bevelo/dnd/dom";
+import { autoscroll, boardZones, clonePreview } from "@bevelo/dnd/dom";
 import { useDnd, useDragItem, useDropZone } from "@bevelo/react/dnd";
 import type { Dnd } from "@bevelo/react/dnd";
 import { autoscrollVelocity, rectContains } from "@bevelo/runtime/geometry";
@@ -252,11 +252,13 @@ function BoardColumn({ dnd, id, title, cards }: { dnd: Dnd<"move">; id: BoardCol
   );
 }
 
+const BOARD_PLUGINS = [boardZones(), autoscroll()] as const;
+
 function Board() {
   const [lists, setLists] = useState<BoardLists>(boardStart);
   const [note, setNote] = useState("Drag a card, or focus one and press Space");
-  const dnd = useDnd<"move">({
-    operations: ["move"],
+  const dnd = useDnd({
+    plugins: BOARD_PLUGINS,
     preview: clonePreview,
     label: cardTitle,
     onDrop: (result) => {

@@ -2,15 +2,14 @@
 // or a host-rendered overlay. Each is a strategy a coordinator imports only when it uses it.
 // This module creates and reads the preview; the writer is the one that moves it.
 
-import { getTransformAgnosticClientRect } from "@bevelo/runtime";
 import type { Point, Rect } from "@bevelo/runtime";
 
 export interface Preview {
   readonly el: HTMLElement;
   /** True when the engine created `el` and removes it after the drop. */
   readonly owned: boolean;
-  /** Read pass: the untransformed viewport top-left the writer translates from. */
-  base(): Point;
+  /** Read pass: the viewport top-left the writer translates from; absent, the element's layout rect. */
+  readonly base?: () => Point;
 }
 
 /** Computed styles a clone keeps, since it leaves the selectors that styled it. */
@@ -47,7 +46,7 @@ function clone(item: HTMLElement, rect: Rect): HTMLElement {
 /** Builds the preview at lift from the item, the registered overlay element and the item's layout rect. */
 export type PreviewStrategy = (item: HTMLElement, overlay: HTMLElement | null, rect: Rect) => Preview;
 
-const inPlace = (el: HTMLElement): Preview => ({ el, owned: false, base: () => getTransformAgnosticClientRect(el) });
+const inPlace = (el: HTMLElement): Preview => ({ el, owned: false });
 
 /** The item itself follows the pointer. The default. */
 export const inPlacePreview: PreviewStrategy = (item) => inPlace(item);
