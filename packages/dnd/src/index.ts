@@ -33,6 +33,7 @@ export type {
   TreeRules,
   TreeZone,
   Zone,
+  ZoneBase,
 } from "./pure/state";
 export {
   dragReducer,

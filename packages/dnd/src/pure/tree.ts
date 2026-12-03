@@ -134,6 +134,18 @@ function treeSiblings(
  * is a tree.
  */
 export const outline: Outline = {
+  zone(base, rules) {
+    const { indent, maxDepth } = rules();
+    return {
+      kind: "tree",
+      ...base,
+      indent,
+      outline,
+      ...(maxDepth === undefined ? {} : { maxDepth }),
+      depthOf: (key) => rules().depthOf(key),
+      canNest: (parentId, ids) => rules().canNest?.(parentId, ids) ?? true,
+    };
+  },
   subtree(zone, index) {
     const { track, depthOf } = zone;
     const end = subtreeEnd(track, depthOf, index);
