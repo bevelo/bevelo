@@ -7,3 +7,9 @@ description: The framework-free helpers a Solid app wires itself — the async o
 
 - [Async options](/docs/solid/utilities/async-options) — `initialAsyncOptions`/`asyncOptionsStep`/`canLoadMore` from `@bevelo/core`, plus the Solid glue that runs requests, honours aborts and schedules debounce wake-ups.
 - [Shortcuts](/docs/solid/utilities/shortcuts) — `createShortcuts`, `formatShortcut` and `matchesShortcut` from `@bevelo/shortcuts`: one document listener, named scopes, layer awareness.
+
+The interaction engines do get Solid primitives, because their state is a store a template has to read:
+
+- [Drag and drop](/docs/solid/utilities/drag-and-drop) — `createDragDrop`, `createDropZone`, `createDragItem` and `createDragOverlay` from `@bevelo/solid/dnd`, over the `@bevelo/dnd` coordinator.
+- [Virtual lists](/docs/solid/utilities/virtual) — `createVirtualItems` from `@bevelo/solid/virtual`, over the `@bevelo/virtual` virtualizer.
+- [Presence](/docs/solid/utilities/presence) — `createPresenceSignal` and `createPresenceGroupSignal` from `@bevelo/solid/presence`, over the `@bevelo/motion` presence engine.
