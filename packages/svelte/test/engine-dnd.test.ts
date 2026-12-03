@@ -6,7 +6,9 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { createManualFrameLoop } from "@bevelo/runtime";
 import type { ManualFrameLoop } from "@bevelo/runtime";
-import type { DropResult, Operation } from "@bevelo/dnd/state";
+import { boardZones, operations } from "@bevelo/dnd/dom";
+import type { DndPlugins } from "@bevelo/dnd/dom";
+import type { DropResult } from "@bevelo/dnd/state";
 import BoardHarness from "./dnd-board-harness.svelte";
 
 let app: Record<string, unknown> | undefined;
@@ -40,7 +42,7 @@ function tick(frames = 1): void {
   flushSync();
 }
 
-function board(columns: Record<string, string[]>, props: { operations?: readonly Operation[] } = {}) {
+function board(columns: Record<string, string[]>, props: { plugins?: DndPlugins } = {}) {
   frame = createManualFrameLoop();
   const drops: DropResult[] = [];
   const target = document.createElement("div");
@@ -132,7 +134,7 @@ describe("useDnd on Svelte", () => {
   });
 
   it("copies through the default policy while Alt is held, and keeps the original", () => {
-    const { drops, order, row, zone } = board({ todo: ["a", "b"], done: ["x"] }, { operations: ["move", "copy"] });
+    const { drops, order, row, zone } = board({ todo: ["a", "b"], done: ["x"] }, { plugins: [boardZones(), operations(["move", "copy"])] });
     const end = drag(row("a"), 200, 20);
     expect(zone("done").getAttribute("data-operation")).toBe("move");
     key(document, "Alt", { altKey: true });

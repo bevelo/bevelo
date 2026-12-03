@@ -10,7 +10,7 @@
 //
 // @stable
 
-import { dragReducer, idle, noModifiers } from "@bevelo/dnd/state";
+import { carrySelection, dragReducer, idle, noModifiers } from "@bevelo/dnd/state";
 import type { DragLayout, DragState } from "@bevelo/dnd/state";
 import type { Point, Rect, Size } from "@bevelo/runtime/geometry";
 import { definePrimitive } from "../primitive";
@@ -532,7 +532,7 @@ export const sortableStrictPrimitive = definePrimitive<
     let pointerDelta: Point = ORIGIN;
     let version = 0;
 
-    const reduce = dragReducer<"move">({ operations: ["move"] });
+    const reduce = dragReducer<"move">({ plugins: [{ carry: carrySelection }] });
     const axis = (): "x" | "y" => (orientationOf(options()) === "horizontal" ? "x" : "y");
 
     const phaseNow = (): PrimitiveSortableStrictState["phase"] =>

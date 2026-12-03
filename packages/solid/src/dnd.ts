@@ -13,20 +13,20 @@
 
 import { handleAttributes } from "@bevelo/dnd/a11y";
 import { createDnd } from "@bevelo/dnd/dom";
-import type { Dnd, DndOptions, ZoneSpec } from "@bevelo/dnd/dom";
+import type { Dnd, DndOptions, DndPlugins, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
 import { placeholderOf } from "@bevelo/dnd/state";
 import type { DragState, Operation, Placeholder } from "@bevelo/dnd/state";
 import { createEffect, createMemo, createRenderEffect, createSignal, onCleanup, untrack } from "solid-js";
 import type { Accessor } from "solid-js";
 import { storeSignal } from "./engine-signal";
 
-export type { Dnd, DndOptions, DndZone, PreviewStrategy, SettleContext, SettleStrategy, ZoneSpec } from "@bevelo/dnd/dom";
+export type { Dnd, DndOptions, DndPlugin, DndPlugins, DndZone, PreviewStrategy, SettleContext, SettleStrategy, ZoneSpec } from "@bevelo/dnd/dom";
 export type { DragState, DropResult, Operation, Placeholder } from "@bevelo/dnd/state";
 
 /** One state accessor per coordinator, shared by every primitive that reads it. */
 const states = new WeakMap<object, Accessor<DragState>>();
 
-function stateOf<Op extends Operation>(dnd: Dnd<Op>): Accessor<DragState<Op>> {
+function stateOf<Op extends Operation>(dnd: Pick<Dnd<Op>, "state">): Accessor<DragState<Op>> {
   return (states.get(dnd) ?? storeSignal(dnd.state)) as Accessor<DragState<Op>>;
 }
 
@@ -36,8 +36,10 @@ function stateOf<Op extends Operation>(dnd: Dnd<Op>): Accessor<DragState<Op>> {
  * returned handle is the engine's own: pass it to {@link createDropZone},
  * {@link createDragItem} and {@link createDragOverlay}.
  */
-export function createDragDrop<const Op extends Operation>(options: Accessor<DndOptions<Op>>): Dnd<Op> {
-  const dnd = createDnd<Op>(untrack(options));
+export function createDragDrop<const P extends DndPlugins = []>(
+  options: Accessor<DndOptions<OperationsOf<P>, P>>,
+): Dnd<OperationsOf<P>, ZoneSpecOf<P>> {
+  const dnd = createDnd<P>(untrack(options));
   states.set(dnd, storeSignal(dnd.state));
   createEffect(() => dnd.update(options()));
   onCleanup(() => dnd.dispose());
@@ -64,7 +66,7 @@ const samePlaceholder = (a: Placeholder | null, b: Placeholder | null): boolean 
  * Registers a drop zone with `dnd`. `spec` is re-read whenever a signal it reads changes;
  * after a drop, new `items` are the commit the engine waits for.
  */
-export function createDropZone<Op extends Operation>(dnd: Dnd<Op>, spec: Accessor<ZoneSpec>): DropZone<Op> {
+export function createDropZone<Op extends Operation, Spec extends ZoneSpecBase>(dnd: Dnd<Op, Spec>, spec: Accessor<Spec>): DropZone<Op> {
   const zone = dnd.zone(untrack(spec));
   createRenderEffect(() => zone.update(spec()));
   let detach: (() => void) | undefined;

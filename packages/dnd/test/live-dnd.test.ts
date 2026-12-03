@@ -3,8 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createManualFrameLoop, trackFromRects } from "@bevelo/runtime";
 import type { ManualFrameLoop, TrackSource } from "@bevelo/runtime";
 import { createDnd } from "../src/live/dnd";
+import type { Dnd, DndOptions, DndPlugins, OperationsOf } from "../src/live/dnd";
+import { autoscroll, observeZones, selection, treeZones, virtualZones } from "../src/live/plugins";
 import { clonePreview } from "../src/live/preview";
-import type { Dnd, DndOptions } from "../src/live/dnd";
+import { varsChannel } from "../src/live/writer";
+import type { AnyZoneSpec } from "../src/live/zones";
+import { boardZones, operations } from "../src/pure/plugins";
 import { flipSettle } from "../src/live/settle";
 import type { SettleContext } from "../src/live/settle";
 import type { DropResult, Operation } from "../src/pure/state";
@@ -31,7 +35,16 @@ function rect(x: number, y: number, width: number, height: number): DOMRect {
   return { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height, toJSON: () => ({}) } as DOMRect;
 }
 
-/** A column at viewport x `left`: rows stacked by their DOM order, shifted by the column's scroll. */
+/** The translate an element paints with: its inline transform, or the drag channel's custom properties. */
+function painted(el: HTMLElement): { x: number; y: number } {
+  const inline = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(el.style.transform);
+  if (inline !== null) return { x: Number(inline[1]), y: Number(inline[2]) };
+  const x = Number.parseFloat(el.style.getPropertyValue("--bevelo-drag-x"));
+  const y = Number.parseFloat(el.style.getPropertyValue("--bevelo-drag-y"));
+  return { x: Number.isNaN(x) ? 0 : x, y: Number.isNaN(y) ? 0 : y };
+}
+
+/** A column at viewport x `left`: rows stacked by their DOM order, shifted by the column's scroll and painted where they are translated. */
 function column(id: string, keys: readonly string[], left = 0): { el: HTMLElement; rows: Map<string, HTMLElement> } {
   const el = document.createElement("ul");
   el.id = id;
@@ -43,7 +56,8 @@ function column(id: string, keys: readonly string[], left = 0): { el: HTMLElemen
     row.tabIndex = 0;
     row.getBoundingClientRect = () => {
       const index = [...el.children].indexOf(row);
-      return rect(left, index * ROW - el.scrollTop, WIDTH, ROW);
+      const by = painted(row);
+      return rect(left + by.x, index * ROW - el.scrollTop + by.y, WIDTH, ROW);
     };
     el.append(row);
     rows.set(k, row);
@@ -53,21 +67,22 @@ function column(id: string, keys: readonly string[], left = 0): { el: HTMLElemen
 }
 
 let frame: ManualFrameLoop;
-let dnd: Dnd<Operation> | null = null;
+type AnyDnd = Dnd<Operation, AnyZoneSpec>;
+let dnd: AnyDnd | null = null;
 
-function setup<Op extends Operation>(options: Partial<DndOptions<Op>> & { operations: readonly Op[] }) {
+function setup<const P extends DndPlugins = []>(options: Partial<DndOptions<OperationsOf<P>, P>> = {}) {
   frame = createManualFrameLoop();
-  const drops: DropResult<Op>[] = [];
-  const handle = createDnd<Op>({ onDrop: (result) => drops.push(result), frame, ...options });
-  dnd = handle as unknown as Dnd<Operation>;
-  return { dnd: handle, drops };
+  const drops: DropResult<OperationsOf<P>>[] = [];
+  const handle = createDnd<P>({ onDrop: (result) => drops.push(result), frame, ...options });
+  dnd = handle as unknown as AnyDnd;
+  return { dnd: handle as unknown as AnyDnd, drops };
 }
 
-function register(handle: Dnd<Operation> | Dnd<"move"> | Dnd<"move" | "copy">, id: string, keys: readonly string[], left = 0) {
+function register(handle: AnyDnd, id: string, keys: readonly string[], left = 0) {
   const col = column(id, keys, left);
-  const zone = (handle as Dnd<Operation>).zone({ id, items: keys });
+  const zone = handle.zone({ id, items: keys });
   zone.attach(col.el);
-  for (const [k, row] of col.rows) (handle as Dnd<Operation>).item(k, row);
+  for (const [k, row] of col.rows) handle.item(k, row);
   return { ...col, zone };
 }
 
@@ -97,7 +112,7 @@ afterEach(() => {
 
 describe("createDnd pointer drags", () => {
   it("starts a pointer drag from a handle nested inside its item", () => {
-    const { dnd } = setup({ operations: ["move"] });
+    const { dnd } = setup();
     const { rows } = register(dnd, "list", ["a", "b", "c"]);
     const a = rows.get("a")!;
     const grip = document.createElement("span");
@@ -112,7 +127,7 @@ describe("createDnd pointer drags", () => {
   });
 
   it("does not start a drag from the item body once a handle is registered", () => {
-    const { dnd } = setup({ operations: ["move"] });
+    const { dnd } = setup();
     const { rows } = register(dnd, "list", ["a", "b", "c"]);
     const a = rows.get("a")!;
     const grip = document.createElement("span");
@@ -125,7 +140,7 @@ describe("createDnd pointer drags", () => {
   });
 
   it("activates past the distance and drops a move by key", () => {
-    const { dnd, drops } = setup({ operations: ["move"] });
+    const { dnd, drops } = setup();
     const { rows } = register(dnd, "list", ["a", "b", "c"]);
     const a = rows.get("a")!;
     a.dispatchEvent(pointer("pointerdown", 50, 10));
@@ -140,7 +155,7 @@ describe("createDnd pointer drags", () => {
   });
 
   it("shifts siblings, hides the source and shows a clone that goes after the drop", () => {
-    const { dnd } = setup({ operations: ["move"], preview: clonePreview });
+    const { dnd } = setup({ preview: clonePreview });
     const { el, rows, zone } = register(dnd, "list", ["a", "b", "c"]);
     drag(rows.get("a")!, 0, 45);
     expect(rows.get("a")!.style.visibility).toBe("hidden");
@@ -158,7 +173,7 @@ describe("createDnd pointer drags", () => {
   });
 
   it("moves across zones", () => {
-    const { dnd, drops } = setup({ operations: ["move"] });
+    const { dnd, drops } = setup({ plugins: [boardZones()] });
     const todo = register(dnd, "todo", ["a", "b"]);
     register(dnd, "done", ["x", "y"], 200);
     drag(todo.rows.get("a")!, 200, 20);
@@ -168,7 +183,7 @@ describe("createDnd pointer drags", () => {
   });
 
   it("copies while Alt is held, through the default policy", () => {
-    const { dnd, drops } = setup({ operations: ["move", "copy"] });
+    const { dnd, drops } = setup({ plugins: [operations(["move", "copy"])] });
     const { rows } = register(dnd, "list", ["a", "b", "c"]);
     drag(rows.get("a")!, 0, 50);
     expect(dnd.state.get()).toMatchObject({ operation: "move" });
@@ -179,7 +194,7 @@ describe("createDnd pointer drags", () => {
   });
 
   it("drops nothing where the policy answers null", () => {
-    const { dnd, drops } = setup({ operations: ["move"], policy: () => null });
+    const { dnd, drops } = setup({ policy: () => null });
     const { rows } = register(dnd, "list", ["a", "b", "c"]);
     drag(rows.get("a")!, 0, 50);
     expect(dnd.state.get()).toMatchObject({ phase: "dragging", target: null });
@@ -188,7 +203,7 @@ describe("createDnd pointer drags", () => {
   });
 
   it("carries the selection when the pressed item is in it", () => {
-    const { dnd, drops } = setup({ operations: ["move"], selection: () => ["c", "a"] });
+    const { dnd, drops } = setup({ plugins: [selection(() => ["c", "a"])] });
     const { rows } = register(dnd, "list", ["a", "b", "c", "d"]);
     drag(rows.get("a")!, 0, 70);
     document.dispatchEvent(pointer("pointerup", 50, 80));
@@ -196,10 +211,10 @@ describe("createDnd pointer drags", () => {
   });
 
   it("indents a tree row by horizontal travel", () => {
-    const { dnd } = setup({ operations: ["move"] });
+    const { dnd } = setup({ plugins: [treeZones(outline)] });
     const col = column("doc", ["a", "b", "c"]);
     const depths = new Map([["a", 0], ["b", 0], ["c", 0]]);
-    const zone = dnd.zone({ id: "doc", items: ["a", "b", "c"], tree: { indent: 24, outline, depthOf: (k) => depths.get(k) ?? 0 } });
+    const zone = dnd.zone({ id: "doc", items: ["a", "b", "c"], tree: { indent: 24, depthOf: (k) => depths.get(k) ?? 0 } });
     zone.attach(col.el);
     for (const [k, row] of col.rows) dnd.item(k, row);
     drag(col.rows.get("b")!, 26, 0);
@@ -207,7 +222,7 @@ describe("createDnd pointer drags", () => {
   });
 
   it("autoscrolls near the zone edge and stops away from it", () => {
-    const { dnd } = setup({ operations: ["move"] });
+    const { dnd } = setup({ plugins: [autoscroll()] });
     const { el, rows } = register(dnd, "list", ["a", "b", "c"]);
     el.style.overflow = "auto";
     Object.defineProperty(el, "clientHeight", { value: 100 });
@@ -228,7 +243,7 @@ describe("createDnd pointer drags", () => {
   });
 
   it("notifies subscribers only when the state changes", () => {
-    const { dnd } = setup({ operations: ["move"] });
+    const { dnd } = setup();
     const { rows } = register(dnd, "list", ["a", "b", "c"]);
     const end = drag(rows.get("a")!, 0, 10);
     let calls = 0;
@@ -245,7 +260,7 @@ describe("createDnd pointer drags", () => {
 
 describe("createDnd keyboard drags", () => {
   it("lifts, steps and drops with announcements", () => {
-    const { dnd, drops } = setup({ operations: ["move"], label: (k) => "Card " + k });
+    const { dnd, drops } = setup({ label: (k) => "Card " + k });
     const { rows } = register(dnd, "list", ["a", "b", "c"]);
     const a = rows.get("a")!;
     a.focus();
@@ -264,7 +279,7 @@ describe("createDnd keyboard drags", () => {
   });
 
   it("cancels with Escape and calls no onDrop", () => {
-    const { dnd, drops } = setup({ operations: ["move"] });
+    const { dnd, drops } = setup();
     const { rows } = register(dnd, "list", ["a", "b", "c"]);
     const a = rows.get("a")!;
     key(a, "Enter");
@@ -278,9 +293,9 @@ describe("createDnd keyboard drags", () => {
   });
 
   it("indents with the cross-axis arrow in a tree", () => {
-    const { dnd, drops } = setup({ operations: ["move"] });
+    const { dnd, drops } = setup({ plugins: [treeZones(outline)] });
     const col = column("doc", ["a", "b"]);
-    const zone = dnd.zone({ id: "doc", items: ["a", "b"], tree: { indent: 24, outline, depthOf: () => 0 } });
+    const zone = dnd.zone({ id: "doc", items: ["a", "b"], tree: { indent: 24, depthOf: () => 0 } });
     zone.attach(col.el);
     for (const [k, row] of col.rows) dnd.item(k, row);
     const b = col.rows.get("b")!;
@@ -304,7 +319,7 @@ describe("createDnd drop sequence", () => {
   it("measures after the zone update that carries the app's commit", () => {
     vi.useFakeTimers();
     const { calls, settle } = settled();
-    const { dnd } = setup({ operations: ["move"], settle });
+    const { dnd } = setup({ settle });
     const { el, rows, zone } = register(dnd, "list", ["a", "b", "c"]);
     const a = rows.get("a")!;
     key(a, " ");
@@ -323,7 +338,7 @@ describe("createDnd drop sequence", () => {
   it("animates back when the commit never comes", () => {
     vi.useFakeTimers();
     const { calls, settle } = settled();
-    const { dnd } = setup({ operations: ["move"], settle, commitTimeoutMs: 100 });
+    const { dnd } = setup({ settle, commitTimeoutMs: 100 });
     const { rows } = register(dnd, "list", ["a", "b", "c"]);
     const a = rows.get("a")!;
     key(a, " ");
@@ -347,7 +362,7 @@ describe("createDnd virtual zones", () => {
     const reveal = vi.fn();
     const track = trackFromRects(keys, (k) => rect(0, keys.indexOf(k) * ROW, WIDTH, ROW), "y", 1);
     const source: TrackSource = { track: () => track, origin: () => ({ x: 0, y: 0 }), retain, reveal };
-    const { dnd, drops } = setup({ operations: ["move"] });
+    const { dnd, drops } = setup({ plugins: [virtualZones()] });
     const col = column("rows", keys.slice(0, 10));
     dnd.zone({ id: "rows", source }).attach(col.el);
     for (const [k, row] of col.rows) dnd.item(k, row);
@@ -363,5 +378,130 @@ describe("createDnd virtual zones", () => {
     tick();
     tick();
     expect(released).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("createDnd plugins", () => {
+  it("refuses a second zone without boardZones()", () => {
+    const { dnd } = setup();
+    register(dnd, "todo", ["a"]);
+    expect(() => register(dnd, "done", ["x"], 200)).toThrow(/boardZones\(\)/);
+  });
+
+  it("does not autoscroll a pointer drag without autoscroll()", () => {
+    const { dnd } = setup();
+    const { el, rows } = register(dnd, "list", ["a", "b", "c"]);
+    el.style.overflow = "auto";
+    Object.defineProperty(el, "clientHeight", { value: 100 });
+    Object.defineProperty(el, "scrollHeight", { value: 1000 });
+    el.getBoundingClientRect = () => rect(0, 0, WIDTH, 100);
+    el.scrollBy = ((options: ScrollToOptions) => {
+      el.scrollTop += options.top ?? 0;
+    }) as Element["scrollBy"];
+    drag(rows.get("a")!, 0, 85);
+    tick(200);
+    expect(el.scrollTop).toBe(0);
+  });
+
+  it("re-measures a zone that resizes mid-drag with observeZones()", () => {
+    const observed: (() => void)[] = [];
+    class FakeObserver {
+      constructor(private readonly report: () => void) {}
+      observe(): void {
+        observed.push(this.report);
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    const view = window as unknown as { ResizeObserver?: unknown };
+    const previous = view.ResizeObserver;
+    view.ResizeObserver = FakeObserver;
+    try {
+      const { dnd } = setup({ plugins: [observeZones()] });
+      register(dnd, "list", ["a", "b"]);
+      expect(observed).toHaveLength(1);
+    } finally {
+      view.ResizeObserver = previous;
+    }
+  });
+});
+
+describe("createDnd write channels", () => {
+  it("writes shifts and hiding inline by default, and restores them", () => {
+    const { dnd } = setup();
+    const { el, rows, zone } = register(dnd, "list", ["a", "b", "c"]);
+    rows.get("b")!.style.transform = "rotate(1deg)";
+    drag(rows.get("a")!, 0, 45);
+    expect(rows.get("b")!.style.transform).toBe("translate3d(0px, -20px, 0)");
+    document.dispatchEvent(pointer("pointerup", 50, 55));
+    el.insertBefore(rows.get("a")!, rows.get("c")!);
+    zone.update({ id: "list", items: ["b", "a", "c"] });
+    tick();
+    tick();
+    expect(rows.get("b")!.style.transform).toBe("rotate(1deg)");
+  });
+
+  it("writes only custom properties and a flag with varsChannel", () => {
+    const { dnd, drops } = setup({ preview: clonePreview, channel: varsChannel });
+    const { rows, zone } = register(dnd, "list", ["a", "b", "c"]);
+    for (const row of rows.values()) row.style.transform = "scale(1)";
+    drag(rows.get("a")!, 0, 45);
+    const a = rows.get("a")!;
+    const b = rows.get("b")!;
+    expect(b.style.getPropertyValue("--bevelo-drag-y")).toBe("-20px");
+    expect(b.style.getPropertyValue("--bevelo-drag-x")).toBe("0px");
+    expect(a.hasAttribute("data-drag-hidden")).toBe(true);
+    for (const row of rows.values()) {
+      expect(row.style.transform).toBe("scale(1)");
+      expect(row.style.visibility).toBe("");
+    }
+    // The layout rect subtracts the channel's own translate, so a re-measure mid-drag keeps the gap.
+    const before = dnd.state.get();
+    expect(before).toMatchObject({ target: { kind: "gap", index: 2 } });
+    zone.update({ id: "list", items: ["a", "b", "c"] });
+    tick();
+    const after = dnd.state.get();
+    expect(after).not.toBe(before);
+    expect(after).toMatchObject({ target: { kind: "gap", index: 2 } });
+    expect(after.phase === "dragging" && after.layout.zones[0]!.track.startOf(1)).toBe(ROW);
+    document.dispatchEvent(pointer("pointerup", 50, 55));
+    expect(drops[0]?.to).toEqual({ parentId: "list", before: null });
+    zone.update({ id: "list", items: ["b", "c", "a"] });
+    tick();
+    tick();
+    for (const row of rows.values()) {
+      expect(row.style.getPropertyValue("--bevelo-drag-x")).toBe("");
+      expect(row.style.getPropertyValue("--bevelo-drag-y")).toBe("");
+      expect(row.hasAttribute("data-drag-hidden")).toBe(false);
+    }
+  });
+});
+
+describe("createDnd plugin types", () => {
+  it("accepts a plugin's zone fields and operations only with that plugin", () => {
+    const rules = { indent: 24, depthOf: () => 0 };
+    const plain = createDnd({
+      onDrop(result) {
+        const move: "move" = result.operation;
+        expect(move).toBe("move");
+      },
+    });
+    // @ts-expect-error a tree spec needs treeZones()
+    plain.zone({ id: "a", items: [], tree: rules }).dispose();
+    // @ts-expect-error a source spec needs virtualZones()
+    expect(() => plain.zone({ id: "b", source: null as unknown as TrackSource })).toBeTypeOf("function");
+    plain.dispose();
+
+    const full = createDnd({
+      plugins: [treeZones(outline), virtualZones(), operations(["move", "copy"])],
+      onDrop(result) {
+        // @ts-expect-error a copy is possible once operations() allows it
+        const move: "move" = result.operation;
+        expect(move).toBeTruthy();
+      },
+    });
+    full.zone({ id: "c", items: [], tree: rules }).dispose();
+    full.zone({ id: "d", source: { track: () => trackFromRects([], () => undefined, "y", 0), origin: () => ({ x: 0, y: 0 }), retain: () => () => {}, reveal: () => {} } }).dispose();
+    full.dispose();
   });
 });

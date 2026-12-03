@@ -17,7 +17,6 @@
   ]);
 
   const dnd = useDnd(() => ({
-    operations: ["move"],
     settle: animateSettle(),
     label: (id: string) => tasks.find((task) => task.id === id)?.title ?? id,
     onDrop(result) {

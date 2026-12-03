@@ -57,10 +57,10 @@ For a grid, use two virtualizers on one scroller, one with `axis: "x"`. They sha
 
 ## Dragging in a virtual list
 
-A drop zone that reads `source` can hit-test rows that are not mounted. During a keyboard drag, each step scrolls the target row into view. The dragged row stays rendered (`retained: true`) while the window scrolls past it.
+With `virtualZones()` from `@bevelo/dnd/dom`, a drop zone that reads `source` can hit-test rows that are not mounted. During a keyboard drag, each step scrolls the target row into view. The dragged row stays rendered (`retained: true`) while the window scrolls past it.
 
 ```ts
 const list = useVirtualizer(() => ({ scroller: scroller.value, count: rows.value.length, key: (i) => rows.value[i].id, estimate: 36 }));
-const dnd = useDnd({ operations: ["move"], onDrop: (r) => (rows.value = applyListDrop(rows.value, r, { key: (row) => row.id })) });
+const dnd = useDnd({ plugins: [virtualZones()], onDrop: (r) => (rows.value = applyListDrop(rows.value, r, { key: (row) => row.id })) });
 const zone = useDropZone(dnd, () => ({ id: "rows", source: list.source }));
 ```

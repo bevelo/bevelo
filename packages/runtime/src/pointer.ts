@@ -1,11 +1,15 @@
 // The DOM half of every pointer sensor: one press, its moves, its release — with
-// pointer capture, coalesced samples, velocity, and the primary-button guard
-// applied once instead of once per component.
+// pointer capture, coalesced samples and the primary-button guard applied once
+// instead of once per component. Velocity (`createVelocityTracker`) and racing
+// activations (`raceActivation`) are separate imports, so a sensor that needs
+// neither ships neither.
 //
 // @stable — follows semver.
 
 import type {
+  ActivationGate,
   ActivationOptions,
+  ActivationRun,
   CancelReason,
   PointerSignal,
   PointerTracker,
@@ -36,16 +40,6 @@ interface Attachment {
   readonly listener: EventListener;
 }
 
-/** One activation constraint as the press runs it: resolved numbers plus its own delay timer. */
-interface ActivationCandidate {
-  readonly distance: number;
-  readonly delayMs: number | undefined;
-  readonly tolerance: number | undefined;
-  timer: ReturnType<typeof setTimeout> | number | undefined;
-  /** True once tolerance ruled this candidate out; the others keep racing. */
-  dead: boolean;
-}
-
 /** The one press in flight. A second pointer never gets this far. */
 interface Press {
   readonly attachment: Attachment;
@@ -61,26 +55,17 @@ interface Press {
   readonly button: number;
   readonly startX: number;
   readonly startY: number;
-  /** Last accepted sample: the base for velocity. */
+  /** Last sample. */
   lastX: number;
   lastY: number;
   lastT: number;
   /** Last emitted sample: the base for `dx`/`dy`, seeded at activation. */
   emitX: number;
   emitY: number;
-  /** Velocity of the last sample that moved, in px/ms: a flick ends with a still finger. */
-  movedVx: number;
-  movedVy: number;
-  /** When the last movement happened, for the stillness decay below. */
-  movedAt: number;
   /** True between activate and release/cancel. */
   active: boolean;
-  /**
-   * The constraints this press resolved at pointerdown, racing: the first one
-   * satisfied activates, and one tolerance breach rules out only its own
-   * candidate. An empty list is a press that can never activate.
-   */
-  readonly candidates: readonly ActivationCandidate[];
+  /** The activation this press resolved at pointerdown, running until it activates or the press ends. */
+  run: ActivationRun | null;
 }
 
 const noop = (): void => {};
@@ -97,49 +82,13 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     options.onSignal(signal);
   };
 
-  /**
-   * How still a pointer has to be before its velocity reads as zero, in ms.
-   *
-   * The bug this exists for: a flick is "move fast, then lift", and the lift is a sample with
-   * no movement, so the velocity computed from the last two samples is exactly 0 — the throw
-   * gets no momentum at all, in every host, from the most ordinary gesture there is. The fix
-   * keeps the last movement's velocity and decays it over this window, which is what a gesture
-   * library has to do; the number is the point where a held-still finger should read as a stop.
-   * Rejected alternative: report the raw last-sample velocity and let every host decay it,
-   * which is the same arithmetic written once per host and forgotten in most of them.
-   */
-  const STILLNESS_MS = 60;
-
-  /** The signal fields; the velocity is the last movement's, faded out while the pointer rests. */
-  const base = (current: Press): SignalBase => {
-    const idle = current.lastT - current.movedAt;
-    const factor = current.movedAt === 0 || idle >= STILLNESS_MS ? 0 : 1 - idle / STILLNESS_MS;
-    return {
-      id: current.pointerId,
-      x: current.lastX,
-      y: current.lastY,
-      t: current.lastT,
-      vx: factor && current.movedVx * factor,
-      vy: factor && current.movedVy * factor,
-    };
-  };
-
-  /** Stops one candidate's delay timer, on the window its press started in. */
-  const stopTimer = (current: Press, candidate: ActivationCandidate): void => {
-    if (candidate.timer === undefined) return;
-    (current.window ?? globalThis).clearTimeout(candidate.timer as number);
-    candidate.timer = undefined;
-  };
-
-  const clearCandidateTimers = (current: Press): void => {
-    for (const candidate of current.candidates) stopTimer(current, candidate);
-  };
+  const base = (current: Press): SignalBase => ({ id: current.pointerId, x: current.lastX, y: current.lastY, t: current.lastT });
 
   const endPress = (): void => {
     const current = press;
     if (current === null) return;
     press = null;
-    clearCandidateTimers(current);
+    current.run?.stop();
     capture(current, false);
     listen(current, false);
   };
@@ -156,7 +105,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
   const activate = (current: Press): void => {
     if (current.active) return;
     current.active = true;
-    clearCandidateTimers(current);
+    current.run?.stop();
     // The activation sample seeds `dx`/`dy`. Rejected alternative: seeding at the
     // press, which would make the first move report the whole activation travel a
     // second time on top of the drag offset the host already applied.
@@ -167,21 +116,9 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
   };
 
   const sample = (current: Press, next: PointerSample): void => {
-    const t = readTime(next, current.window);
-    const dt = t - current.lastT;
-    // Velocity in CSS px per millisecond from the two most recent samples, kept only for a
-    // sample that moved: the release sample has no movement of its own, so the value a throw
-    // needs is the last one that did. Skipped when the samples share a timestamp, where the
-    // division would be Infinity, not "fast". Rejected alternative: `event.movementX` — it is
-    // 0 in jsdom and not available on coalesced samples in every engine.
-    if (dt > 0 && (next.clientX !== current.lastX || next.clientY !== current.lastY)) {
-      current.movedVx = (next.clientX - current.lastX) / dt;
-      current.movedVy = (next.clientY - current.lastY) / dt;
-      current.movedAt = t;
-    }
     current.lastX = next.clientX;
     current.lastY = next.clientY;
-    current.lastT = t;
+    current.lastT = readTime(next, current.window);
   };
 
   const onPointerMove = (event: PointerEvent): void => {
@@ -193,36 +130,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
       if (press !== current) return;
       sample(current, next);
       if (!current.active) {
-        const travelled = Math.hypot(
-          current.lastX - current.startX,
-          current.lastY - current.startY,
-        );
-        // Distance first across every live candidate: a press that has travelled
-        // far enough for any of them is a drag. Tolerance is each delay candidate's
-        // own guard — "while waiting for the delay" is literal, so it only applies
-        // while that candidate's timer is still pending, and a breach rules out that
-        // candidate alone, not the press (the dnd-kit shape of stacked sensors,
-        // where one sensor's failed delay leaves the others racing).
-        // One pass: a candidate ruled out here before a later one activates changes
-        // nothing, since activation clears every timer anyway.
-        let anyLive = false;
-        for (const candidate of current.candidates) {
-          if (candidate.dead) continue;
-          if (travelled >= candidate.distance) {
-            activate(current);
-            break;
-          }
-          if (candidate.timer !== undefined && travelled > (candidate.tolerance ?? Infinity)) {
-            candidate.dead = true;
-            stopTimer(current, candidate);
-          } else {
-            anyLive = true;
-          }
-        }
-        if (current.active) continue;
-        // Every candidate ruled out means the press can never activate; the reason
-        // is still "tolerance", the same abandonment the single-spec press reports.
-        if (!anyLive && current.candidates.length > 0) cancel("tolerance");
+        current.run?.move(Math.hypot(current.lastX - current.startX, current.lastY - current.startY));
         continue;
       }
       const dx = current.lastX - current.emitX;
@@ -237,8 +145,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     const current = press;
     if (current === null || event.pointerId !== current.pointerId) return;
     // Only the button that started the press releases it. The up event carries
-    // the last real position, so it is sampled before the release: a flick's
-    // final velocity is the one the momentum policy needs.
+    // the last real position, so it is sampled before the release.
     if (event.button !== current.button) return;
     sample(current, event);
     endPress();
@@ -300,39 +207,17 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
   };
 
   /**
-   * The activation constraints one press runs under, resolved at pointerdown.
-   *
-   * The 2 px default exists so an ordinary press can become a drag. Asking for a
-   * delay is asking for a different activation, so the distance default steps
-   * aside and the delay is the only route (the contract says "2px when no delay is
-   * given, and 'not by distance' when one is"). Rejected alternative: keeping 2 px
-   * next to a 250 ms delay, where the first 2 px of finger jitter turns a
-   * long-press into an instant drag. An explicit `distance` always combines.
-   *
-   * A resolver is called with the pointerdown event, so touch can get the
-   * long-press contract while a mouse keeps the distance one — the split dnd-kit
-   * makes between its PointerSensor activators. It may also answer a LIST of
-   * constraints (several sensors racing) or `null` (this attachment refuses the
-   * press, which is how a target-based refusal is expressed). A refused press is
-   * not claimed, so an inner attachment the same pointerdown reaches later in the
-   * capture phase (a handle inside its item) can still take it.
+   * The activation one press runs under, resolved at pointerdown. A resolver is
+   * called with the pointerdown event, so touch can get the long-press contract
+   * while a mouse keeps the distance one — the split dnd-kit makes between its
+   * PointerSensor activators. `null` refuses the press (a target-based refusal); a
+   * refused press is not claimed, so an inner attachment the same pointerdown reaches
+   * later in the capture phase (a handle inside its item) can still take it.
    */
-  const resolveCandidates = (event: PointerEvent): ActivationCandidate[] => {
-    const resolved =
-      typeof activationOption === "function" ? activationOption(event) : activationOption;
-    if (resolved === null) return [];
-    const list: readonly ActivationOptions[] = Array.isArray(resolved)
-      ? resolved
-      : resolved === undefined
-        ? [{}]
-        : [resolved];
-    return list.map((options) => ({
-      distance: options.distance ?? (options.delayMs === undefined ? DEFAULT_DISTANCE : Number.POSITIVE_INFINITY),
-      delayMs: options.delayMs,
-      tolerance: options.tolerance,
-      timer: undefined,
-      dead: false,
-    }));
+  const resolveGate = (event: PointerEvent): ActivationGate | null => {
+    const resolved = typeof activationOption === "function" ? activationOption(event) : activationOption;
+    if (resolved === null) return null;
+    return resolved !== undefined && "start" in resolved ? resolved : constraint(resolved ?? {});
   };
 
   const beginPress = (attachment: Attachment, event: PointerEvent): void => {
@@ -346,8 +231,8 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     const doc = explicitDocument ?? attachment.node.ownerDocument;
     if (doc === null) return;
     const view = doc.defaultView;
-    const candidates = resolveCandidates(event);
-    if (candidates.length === 0) return;
+    const gate = resolveGate(event);
+    if (gate === null) return;
     const started: Press = {
       attachment,
       document: doc,
@@ -361,27 +246,23 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
       lastT: readTime(event, view),
       emitX: event.clientX,
       emitY: event.clientY,
-      movedVx: 0,
-      movedVy: 0,
-      movedAt: 0,
       active: false,
-      candidates,
+      run: null,
     };
     press = started;
     listen(started, true);
-    for (const candidate of candidates) {
-      if (candidate.delayMs === undefined) continue;
-      // The ambient timer, resolved when the press starts rather than captured at
-      // creation, so a test that installs fake timers after building the tracker
-      // still controls the delay. Each candidate keeps its own: the first delay
-      // to elapse wins the press, exactly as the first sensor to satisfy its
-      // constraint wins in dnd-kit.
-      candidate.timer = (view ?? globalThis).setTimeout(() => {
-        if (press !== started || candidate.dead) return;
-        candidate.timer = undefined;
-        activate(started);
-      }, candidate.delayMs);
-    }
+    // The ambient timers, resolved when the press starts rather than captured at
+    // creation, so a test that installs fake timers after building the tracker still
+    // controls the delay.
+    started.run = gate.start(
+      () => {
+        if (press === started) activate(started);
+      },
+      () => {
+        if (press === started) cancel("tolerance");
+      },
+      view ?? globalThis,
+    );
     // Press last: a consumer that calls `dispose()` from its press handler must
     // find everything already registered, so the teardown undoes it all.
     emit({ phase: "press", ...base(started) });
@@ -467,6 +348,70 @@ function samplesOf(event: PointerEvent): readonly PointerSample[] {
 function readTime(sample: PointerSample, view?: Window | null): number {
   const stamp = sample.timeStamp;
   return stamp > 0 && stamp < Infinity ? stamp : (view?.performance ?? performance).now();
+}
+
+/**
+ * One constraint as a gate. The 2 px default exists so an ordinary press can become a
+ * drag. Asking for a delay is asking for a different activation, so the distance default
+ * steps aside and the delay is the only route. Rejected alternative: keeping 2 px next to
+ * a 250 ms delay, where the first 2 px of finger jitter turns a long-press into an
+ * instant drag. An explicit `distance` always combines. Tolerance is the delay's own
+ * guard: it applies only while the delay is pending, and a breach rules the constraint out.
+ */
+function constraint({ distance, delayMs, tolerance = Number.POSITIVE_INFINITY }: ActivationOptions): ActivationGate {
+  return {
+    start(activate, cancel, timers) {
+      let reach = distance ?? (delayMs === undefined ? DEFAULT_DISTANCE : Number.POSITIVE_INFINITY);
+      let timer = delayMs === undefined ? undefined : timers.setTimeout(activate, delayMs);
+      const stop = (): void => {
+        timers.clearTimeout(timer);
+        timer = undefined;
+      };
+      return {
+        move(travelled) {
+          if (travelled >= reach) {
+            activate();
+          } else if (timer !== undefined && travelled > tolerance) {
+            stop();
+            reach = Number.POSITIVE_INFINITY;
+            cancel();
+          }
+        },
+        stop,
+      };
+    },
+  };
+}
+
+/**
+ * Several constraints racing on one press, the dnd-kit shape of stacked pointer sensors:
+ * the first one satisfied activates, a tolerance breach rules out only its own
+ * constraint, and the press cancels with "tolerance" once every one is ruled out.
+ */
+export function raceActivation(list: readonly ActivationOptions[]): ActivationGate {
+  return {
+    start(activate, cancel, timers) {
+      let live = list.length;
+      const runs = list.map((options) =>
+        constraint(options).start(
+          activate,
+          () => {
+            live -= 1;
+            if (live === 0) cancel();
+          },
+          timers,
+        ),
+      );
+      return {
+        move(travelled) {
+          for (const run of runs) run.move(travelled);
+        },
+        stop() {
+          for (const run of runs) run.stop();
+        },
+      };
+    },
+  };
 }
 
 export type { PointerTracker, PointerTrackerOptions };

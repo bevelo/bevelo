@@ -10,7 +10,7 @@
 //
 // @stable
 
-import { dragReducer, idle, noModifiers } from "@bevelo/dnd/state";
+import { boardZones, carrySelection, dragReducer, idle, noModifiers } from "@bevelo/dnd/state";
 import type { DragLayout, DragState } from "@bevelo/dnd/state";
 import type { Point, Rect, Size } from "@bevelo/runtime/geometry";
 import { definePrimitive } from "../primitive";
@@ -724,7 +724,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     let pointerDelta: Point = ORIGIN;
     let version = 0;
 
-    const reduce = dragReducer<"move">({ operations: ["move"] });
+    const reduce = dragReducer<"move">({ plugins: [boardZones(), { carry: carrySelection }] });
     const board = (): readonly PrimitiveSortableBoardContainerInput[] => boardOf(options(), get());
 
     const phaseNow = (): PrimitiveSortableBoardState["phase"] =>

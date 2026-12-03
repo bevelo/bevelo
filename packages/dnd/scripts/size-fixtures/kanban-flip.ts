@@ -1,5 +1,5 @@
 import { applyBoardDrop } from "@bevelo/dnd/apply";
-import { clonePreview, createDnd } from "@bevelo/dnd/dom";
+import { autoscroll, boardZones, clonePreview, createDnd, operations } from "@bevelo/dnd/dom";
 import { springSettle } from "@bevelo/dnd/flip";
 
 interface Card {
@@ -8,7 +8,7 @@ interface Card {
 
 let columns: Record<string, Card[]> = { todo: [{ id: "a" }], done: [] };
 export const dnd = createDnd({
-  operations: ["move", "copy"],
+  plugins: [boardZones(), operations(["move", "copy"]), autoscroll()],
   preview: clonePreview,
   settle: springSettle(),
   policy: (proposal) => (proposal.modifiers.alt ? "copy" : "move"),

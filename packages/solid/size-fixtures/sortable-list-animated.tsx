@@ -11,7 +11,6 @@ interface Task {
 export default function SortableList(props: { tasks: readonly Task[] }) {
   const [tasks, setTasks] = createSignal(props.tasks);
   const dnd = createDragDrop(() => ({
-    operations: ["move"],
     settle: animateSettle(),
     label: (id) => tasks().find((task) => task.id === id)?.title ?? id,
     onDrop: (result) => setTasks((current) => applyListDrop(current, result, { key: (task) => task.id })),

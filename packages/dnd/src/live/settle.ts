@@ -2,7 +2,6 @@
 // none of this. `flipSettle` reads the painted rects at the drop and the layout rects once
 // the app has committed, hands the moves to the host's animation, and paints each inverse.
 
-import { getTransformAgnosticClientRect } from "@bevelo/runtime";
 import type { FrameLoop, LayoutMove, Rect } from "@bevelo/runtime";
 import { shiftOf } from "../pure/state";
 import type { DragState, DropResult } from "../pure/state";
@@ -19,9 +18,9 @@ export interface SettleDrop {
   readonly preview: HTMLElement;
   /** Writes a transform, from the element's top-left corner, that the engine restores when the drag ends. */
   transform(el: HTMLElement, value: string): void;
+  /** Read pass: an element's layout rect, without the translate the engine wrote. */
+  rect(el: Element): Rect;
   readonly frame: FrameLoop;
-  /** Aborted when a new drag starts. */
-  readonly signal: AbortSignal;
 }
 
 /** One drop's animation: `read` runs in the read pass after the commit, `write` in the write pass after it. */
@@ -29,6 +28,8 @@ export interface SettleRun {
   read(): void;
   /** Starts the animation; the drag ends when it resolves, or at once for undefined. */
   write(): Promise<unknown> | undefined;
+  /** Stops the animation at once: a new drag started, or the coordinator was disposed. */
+  cancel?(): void;
 }
 
 /** Animates a drop. Called at the drop, so it can read what is painted before the app commits. */
@@ -73,18 +74,20 @@ export function flipSettle(animate: (ctx: SettleContext) => Promise<unknown>): S
       for (const key of state.source.carried) from.set(key, painted);
     }
     const moves: LayoutMove[] = [];
+    const abort = new AbortController();
     return {
+      cancel: () => abort.abort(),
       read() {
         for (const [key, rect] of from) {
           const el = items.get(key)?.el;
-          if (el?.isConnected) moves.push({ el, from: rect, to: getTransformAgnosticClientRect(el) });
+          if (el?.isConnected) moves.push({ el, from: rect, to: drop.rect(el) });
         }
       },
       write() {
         if (moves.length === 0) return undefined;
         const view = preview.ownerDocument.defaultView;
         const reducedMotion = typeof view?.matchMedia === "function" && view.matchMedia(REDUCED_MOTION).matches;
-        const done = animate({ moves, reducedMotion, frame: drop.frame, signal: drop.signal });
+        const done = animate({ moves, reducedMotion, frame: drop.frame, signal: abort.signal });
         for (const move of moves) drop.transform(move.el as HTMLElement, inverseOf(move));
         return done;
       },

@@ -4,6 +4,7 @@
 // and a manual frame loop decides when frames run.
 
 import { applyBoardDrop } from "@bevelo/dnd/apply";
+import { boardZones, operations } from "@bevelo/dnd/dom";
 import { createManualFrameLoop } from "@bevelo/runtime";
 import type { ManualFrameLoop } from "@bevelo/runtime";
 import { For, createSignal } from "solid-js";
@@ -81,7 +82,7 @@ function Board(props: { dnd: Dnd<Op>; columns: () => Columns }) {
   );
 }
 
-function mount(initial: Columns, options: Partial<DndOptions<Op>> = {}) {
+function mount(initial: Columns, options: Partial<Omit<DndOptions<Op>, "plugins">> = {}) {
   frame = createManualFrameLoop();
   const [columns, setColumns] = createSignal(initial);
   const drops: DropResult<Op>[] = [];
@@ -89,8 +90,8 @@ function mount(initial: Columns, options: Partial<DndOptions<Op>> = {}) {
   const host = document.createElement("div");
   document.body.append(host);
   dispose = render(() => {
-    dnd = createDragDrop<Op>(() => ({
-      operations: ["move", "copy"],
+    dnd = createDragDrop(() => ({
+      plugins: [boardZones(), operations(["move", "copy"])],
       frame,
       onDrop(result) {
         drops.push(result);

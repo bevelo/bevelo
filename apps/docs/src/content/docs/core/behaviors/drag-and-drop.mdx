@@ -11,7 +11,7 @@ Drag and drop is a package: `@bevelo/dnd`. The drag is data. One reducer advance
 | Tree | `@bevelo/dnd/tree` | `projectTree`, `outline`, `subtreeEnd`. The parent, next sibling and depth a gap and horizontal travel project to. |
 | Apply | `@bevelo/dnd/apply` | `applyListDrop`, `applyBoardDrop`, `applyTreeDrop`. A drop result applied to app data by key. |
 | Announcements | `@bevelo/dnd/a11y` | `announcement`, `defaultMessages`, `handleAttributes`. Live-region text from two states. |
-| Coordinator | `@bevelo/dnd/dom` | `createDnd`, zones, items, handles, the preview strategies (`inPlacePreview`, `clonePreview`, `overlayPreview`), autoscroll and the live region. |
+| Coordinator | `@bevelo/dnd/dom` | `createDnd`, zones, items, handles, the preview strategies (`inPlacePreview`, `clonePreview`, `overlayPreview`), the live region, the write channels (`styleChannel`, `varsChannel`) and the plugins: `boardZones`, `treeZones`, `virtualZones`, `selection`, `operations`, `autoscroll`, `observeZones`. |
 | Drop animation | `@bevelo/dnd/flip`, `@bevelo/dnd/animate-settle` | `springSettle` on `@bevelo/motion`, `animateSettle` on the Web Animations API. |
 | Sensors | `@bevelo/dnd/sensors` | Pure press, hold and travel reducers on an injected clock, for gestures that are not drops (crops, pull to refresh). |
 | Reorder and spatial | `@bevelo/dnd/reorder`, `@bevelo/dnd/spatial` | Array moves and the midpoint slot under a point; arrow keys as "the candidate in that direction". |
@@ -23,7 +23,6 @@ import { createDnd } from "@bevelo/dnd/dom";
 import { applyListDrop } from "@bevelo/dnd/apply";
 
 const dnd = createDnd({
-  operations: ["move"],
   onDrop: (result) => render(applyListDrop(items, result, { key: (item) => item.id })),
 });
 dnd.zone({ id: "list", items: items.map((item) => item.id) }).attach(listElement);

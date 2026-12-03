@@ -1,19 +1,21 @@
 <script lang="ts">
   import type { FrameLoop } from "@bevelo/runtime";
   import { applyBoardDrop } from "@bevelo/dnd/apply";
+  import { boardZones } from "@bevelo/dnd/dom";
+  import type { DndPlugins } from "@bevelo/dnd/dom";
   import type { DropPolicy, DropResult, Operation } from "@bevelo/dnd/state";
   import { useDnd } from "../src/dnd.svelte.js";
   import DndColumn from "./dnd-column.svelte";
 
   let {
     columns: initial,
-    operations = ["move"],
+    plugins = [boardZones()],
     policy,
     frame,
     onDrop,
   }: {
     columns: Record<string, string[]>;
-    operations?: readonly Operation[];
+    plugins?: DndPlugins;
     policy?: DropPolicy<Operation>;
     frame: FrameLoop;
     onDrop?: (result: DropResult) => void;
@@ -23,7 +25,7 @@
   let columns = $state(structuredClone(initial));
 
   const dnd = useDnd(() => ({
-    operations,
+    plugins,
     ...(policy === undefined ? {} : { policy }),
     frame,
     onDrop(result: DropResult) {

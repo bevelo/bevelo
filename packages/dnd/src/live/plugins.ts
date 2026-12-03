@@ -1,0 +1,100 @@
+// The coordinator plugins that need the live side: autoscroll, virtual zones, tree zones and
+// selection. The reducer-only plugins (`boardZones`, `operations`) live in `../pure/plugins`.
+
+import { observeSize, startAutoscroll } from "@bevelo/runtime";
+import type { TrackSource } from "@bevelo/runtime";
+import type { AutoscrollPolicy } from "@bevelo/runtime/geometry";
+import { carrySelection } from "../pure/plugins";
+import type { Outline } from "../pure/state";
+import type { DndPlugin } from "./dnd";
+import { recordIn, scrollersOf } from "./zones";
+import type { SourceShape, TreeSpec } from "./zones";
+
+/**
+ * Edge autoscroll of the zone under the pointer, or the zone the drag started in, during a
+ * pointer drag: the nearest scroller on each axis moves, faster closer to its edge. Keyboard
+ * drags scroll their target into view without it.
+ */
+export function autoscroll(policy?: AutoscrollPolicy): DndPlugin {
+  return {
+    lift: (drag, pointer) =>
+      pointer
+        ? startAutoscroll({
+            frame: drag.frame,
+            ...(policy === undefined ? {} : { policy }),
+            pointer: () => drag.state()?.pointer ?? null,
+            scrollers: () => {
+              const state = drag.state();
+              const record = recordIn(drag.zones, state?.hit?.zoneId ?? state?.source.zoneId);
+              return record === undefined ? [] : scrollersOf(record);
+            },
+          })
+        : undefined,
+  };
+}
+
+/**
+ * Re-measures a zone whenever its element resizes, through the shared size observer: content
+ * that reflows mid-drag without a render (an image loading, a font swapping) moves the gaps
+ * with it. Without it a zone re-measures at lift, on every render and on a window resize.
+ */
+export function observeZones(): DndPlugin {
+  return { observe: (el, stale) => observeSize(el, stale) };
+}
+
+/**
+ * Zones over a virtualizer: a spec's `source` replaces `items`. Unmounted rows are targets, the
+ * carried rows stay mounted for the drag (`retain`), a keyboard step reveals its target row,
+ * and the source's track version is the commit signal.
+ */
+export function virtualZones(): DndPlugin<never, SourceShape> {
+  return {
+    measure: ({ source }) => source && { origin: source.origin(), track: source.track() },
+    signal: ({ source }) => source?.track().version,
+    reveal: ({ source }, index) => source && (() => source.reveal(index)),
+    lift(drag) {
+      const carried = drag.state()?.source.carried ?? [];
+      const stops: (() => void)[] = [];
+      for (const {
+        spec: { source },
+      } of drag.zones) {
+        const track = source?.track();
+        const keys = carried.filter((key) => track !== undefined && track.indexOf(key) >= 0);
+        if (keys.length > 0) stops.push((source as TrackSource).retain(keys));
+      }
+      return () => stops.forEach((stop) => stop());
+    },
+  };
+}
+
+/**
+ * Tree zones: a spec's `tree` makes the zone an outline, with `outline` from
+ * `@bevelo/dnd/tree` (or a host's own) doing the projection. A lift carries the row's visible
+ * descendants, horizontal travel and the cross-axis arrows set the depth, and `tree.expand`
+ * hears the row the preview rests on.
+ */
+export function treeZones(outline: Outline): DndPlugin<never, never, { readonly tree?: TreeSpec }> {
+  return {
+    build(base, spec) {
+      const tree = spec().tree;
+      return tree && outline.zone(base, () => spec().tree ?? tree);
+    },
+    change(drag, state) {
+      const memo = drag.memo as { key?: string | null; expand?: ((key: string | null) => void) | undefined };
+      const key = state?.hit?.item?.key ?? null;
+      if (key === memo.key) return;
+      memo.expand?.(null);
+      memo.key = key;
+      memo.expand = recordIn(drag.zones, state?.hit?.zoneId)?.spec.tree?.expand;
+      if (key !== null) memo.expand?.(key);
+    },
+  };
+}
+
+/**
+ * Selection: `selected` is read at lift, and a primary key in it carries the whole set, in zone
+ * then track order. A pressed key outside it lifts alone.
+ */
+export function selection(selected: () => Iterable<string>): DndPlugin {
+  return { ids: selected, carry: carrySelection };
+}

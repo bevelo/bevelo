@@ -23,7 +23,6 @@ export default defineComponent({
   setup(props) {
     const items = ref<string[]>([...props.initial]);
     const dnd = useDnd({
-      operations: ["move"],
       onDrop: (result) => (items.value = applyListDrop(items.value, result, { key: (id) => id })),
     });
     const zone = useDropZone(dnd, () => ({ id: "list", items: items.value }));

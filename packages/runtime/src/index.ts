@@ -6,7 +6,7 @@
 // are @experimental, the rest is @stable and follows semver.
 
 export type {
-  ActivationConstraints, ActivationOptions, ActivationResolver, Beat, CancelReason,
+  ActivationGate, ActivationOptions, ActivationResolver, ActivationRun, Beat, CancelReason,
   Environment, FrameJob, FrameLoop, FrameStats,
   JobKind, LayoutMove, ManualFrameLoop, MeasureOptions, Point, PointerSignal, PointerTracker,
   PointerTrackerOptions, Rect, RectCache, Scheduler, SignalBase, Size,
@@ -20,7 +20,7 @@ export {
 export type { ReadableStore, Store } from "./pure/store";
 export { createStore } from "./pure/store";
 export type { Scroller, TrackSource } from "./scroll";
-export { isScrolling, observeSize, onScroll, scrollerOf, scrollParents, startAutoscroll } from "./scroll";
+export { canScroll, isScrolling, observeSize, onScroll, scrollerOf, scrollParents, startAutoscroll } from "./scroll";
 
 export { createFrameLoop, createManualFrameLoop } from "./frame";
 export {
@@ -28,6 +28,7 @@ export {
 } from "./document-runtime";
 export { canMeasureLayout, createRectCache, getClientRect, getTransformAgnosticClientRect } from "./measure";
 export { createEnvironment } from "./env";
-export { createPointerTracker } from "./pointer";
+export { createPointerTracker, raceActivation } from "./pointer";
+export { createVelocityTracker } from "./velocity";
 export type { DismissReason, LayerPhase } from "./layer";
 export { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "./layer";

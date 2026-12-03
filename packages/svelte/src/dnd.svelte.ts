@@ -15,7 +15,7 @@
 import { untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { createDnd } from "@bevelo/dnd/dom";
-import type { Dnd, DndOptions, ZoneSpec } from "@bevelo/dnd/dom";
+import type { Dnd, DndOptions, DndPlugins, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
 import { handleAttributes } from "@bevelo/dnd/a11y";
 import { idle, isDragged, placeholderOf } from "@bevelo/dnd/state";
 import type { DragSource, DragState, Operation, Placeholder } from "@bevelo/dnd/state";
@@ -23,7 +23,7 @@ import { fromStore } from "./engine-state.svelte.js";
 import type { Current } from "./engine-state.svelte.js";
 
 export type { Current } from "./engine-state.svelte.js";
-export type { Dnd, DndOptions, DndZone, PreviewStrategy, SettleStrategy, ZoneSpec } from "@bevelo/dnd/dom";
+export type { Dnd, DndOptions, DndPlugin, DndPlugins, DndZone, PreviewStrategy, SettleStrategy, ZoneSpec } from "@bevelo/dnd/dom";
 export type { DragSource, DragState, DropPolicy, DropResult, Operation, Placeholder, Placement } from "@bevelo/dnd/state";
 
 /** What `useDropZone` returns. Every field but `attach` is reactive. */
@@ -68,8 +68,10 @@ export interface DragItemOptions {
  * Creates the coordinator for this component's lifetime. `options` is read again, and passed to
  * `update`, whenever what it reads changes; the handle disposes on unmount.
  */
-export function useDnd<const Op extends Operation>(options: () => DndOptions<Op>): Dnd<Op> {
-  const dnd = createDnd<Op>(untrack(options));
+export function useDnd<const P extends DndPlugins = []>(
+  options: () => DndOptions<OperationsOf<P>, P>,
+): Dnd<OperationsOf<P>, ZoneSpecOf<P>> {
+  const dnd = createDnd<P>(untrack(options));
   $effect(() => dnd.update(options()));
   $effect(() => () => dnd.dispose());
   return dnd;
@@ -97,7 +99,7 @@ const sameZoneView = <Op extends Operation>(a: ZoneView<Op>, b: ZoneView<Op>): b
  * Registers a drop zone. `spec` is passed to `zone.update` after every DOM update that changes
  * what it reads: changed `items` after a drop is the signal that the app committed.
  */
-export function useDropZone<Op extends Operation>(dnd: Dnd<Op>, spec: () => ZoneSpec): DropZoneState<Op> {
+export function useDropZone<Op extends Operation, Spec extends ZoneSpecBase>(dnd: Dnd<Op, Spec>, spec: () => Spec): DropZoneState<Op> {
   const zone = dnd.zone(untrack(spec));
   $effect(() => zone.update(spec()));
   $effect(() => () => zone.dispose());

@@ -374,6 +374,8 @@ export type {
   Current,
   Dnd,
   DndOptions,
+  DndPlugin,
+  DndPlugins,
   DndZone,
   DragItemOptions,
   DragItemState,

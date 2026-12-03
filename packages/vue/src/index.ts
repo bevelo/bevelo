@@ -427,7 +427,7 @@ export type { StrictVirtualListProps } from "./virtual-list-strict";
 
 // Interaction engines: drag and drop, virtualization and presence, as composables.
 export { useDnd, useDragItem, useDragOverlay, useDragState, useDropZone } from "./dnd";
-export type { Dnd, DndOptions, DragItemBinding, DragOverlayBinding, DropZoneBinding, ElementRef, ZoneSpec } from "./dnd";
+export type { Dnd, DndOptions, DndPlugin, DndPlugins, DragItemBinding, DragOverlayBinding, DropZoneBinding, ElementRef, ZoneSpec } from "./dnd";
 export { useVirtualizer } from "./virtual";
 export type { ScrollToItemOptions, VirtualItem, VirtualizerBinding, VirtualizerOptions, VirtualSnapshot } from "./virtual";
 export { usePresence, usePresenceGroup } from "./presence";

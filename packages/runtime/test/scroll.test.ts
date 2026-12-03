@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createManualFrameLoop } from "../src/frame";
 import type { Axis } from "../src/pure/geometry";
-import { isScrolling, observeSize, onScroll, scrollerOf, scrollParents, startAutoscroll, type Scroller } from "../src/scroll";
+import { canScroll, isScrolling, observeSize, onScroll, scrollerOf, scrollParents, startAutoscroll, type Scroller } from "../src/scroll";
 import type { Point, Rect } from "../src/types";
 
 /** Offsets a stubbed container holds; scroll calls move them like a browser would. */
@@ -97,7 +97,7 @@ describe("scrollerOf", () => {
       offset: s.offset(),
       extent: s.extent(),
       viewport: s.viewport(),
-      can: (["x", "y"] as Axis[]).flatMap((axis) => [s.canScroll(axis, -1), s.canScroll(axis, 1)]),
+      can: (["x", "y"] as Axis[]).flatMap((axis) => [canScroll(s, axis, -1), canScroll(s, axis, 1)]),
     });
     expect(answers(view)).toEqual(answers(element));
     expect(answers(element)).toEqual({
@@ -258,17 +258,19 @@ describe("startAutoscroll", () => {
   /** A scroller that records the pass each call ran in. */
   function fakeScroller(frame: Rect, pass: () => Pass, room = { x: [true, true], y: [true, true] }) {
     const calls: { method: string; pass: Pass; by?: Point }[] = [];
+    // `canScroll` reads the offset and the extent: room before the edge is a 100 px offset,
+    // room after it is extent past the offset (jsdom's client size is 0).
+    const at = { x: room.x[0] ? 100 : 0, y: room.y[0] ? 100 : 0 };
     const scroller: Scroller = {
       target: document.createElement("div"),
-      offset: () => ({ x: 0, y: 0 }),
-      extent: () => ({ width: 0, height: 0 }),
+      offset: () => {
+        calls.push({ method: "offset", pass: pass() });
+        return at;
+      },
+      extent: () => ({ width: room.x[1] ? 10_000 : at.x, height: room.y[1] ? 10_000 : at.y }),
       viewport: () => {
         calls.push({ method: "viewport", pass: pass() });
         return frame;
-      },
-      canScroll: (axis, direction) => {
-        calls.push({ method: "canScroll", pass: pass() });
-        return room[axis][direction < 0 ? 0 : 1]!;
       },
       scrollTo: () => {},
       scrollBy: (by) => {
@@ -300,7 +302,7 @@ describe("startAutoscroll", () => {
     loop.advance(16 * 10);
     const byPass = (method: string) => new Set(calls.filter((c) => c.method === method).map((c) => c.pass));
     expect(byPass("viewport")).toEqual(new Set(["read"]));
-    expect(byPass("canScroll")).toEqual(new Set(["read"]));
+    expect(byPass("offset")).toEqual(new Set(["read"]));
     expect(byPass("scrollBy")).toEqual(new Set(["write"]));
     // Full speed for 9 intervals of 16 ms after the first frame sets the clock: 900 px/s.
     const scrolled = calls.filter((c) => c.method === "scrollBy").reduce((sum, c) => sum + (c.by?.y ?? 0), 0);

@@ -18,7 +18,6 @@ function Row({ dnd, id }: { dnd: Dnd<"move">; id: string }): JSX.Element {
 export function SortableList({ initial }: { initial: string[] }): JSX.Element {
   const [items, setItems] = useState(initial);
   const dnd = useDnd({
-    operations: ["move"],
     onDrop: (result) => setItems((current) => applyListDrop(current, result, { key: (id) => id })),
   });
   const zone = useDropZone(dnd, { id: "list", items });

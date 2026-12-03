@@ -11,22 +11,26 @@ import { onScopeDispose, shallowRef, toValue, watch } from "vue";
 import type { MaybeRefOrGetter, ShallowRef } from "vue";
 import { handleAttributes } from "@bevelo/dnd/a11y";
 import { createDnd } from "@bevelo/dnd/dom";
-import type { Dnd, DndOptions, ZoneSpec } from "@bevelo/dnd/dom";
+import type { Dnd, DndOptions, DndPlugins, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
 import { isDragged, placeholderOf, zoneFlags } from "@bevelo/dnd/state";
 import type { DragSource, DragState, Operation, Placeholder } from "@bevelo/dnd/state";
 import { elementOf, storeRef } from "./engine-refs";
 import type { ElementRef } from "./engine-refs";
 
 export type { ElementRef } from "./engine-refs";
-export type { Dnd, DndOptions, ZoneSpec } from "@bevelo/dnd/dom";
+export type { Dnd, DndOptions, DndPlugin, DndPlugins, ZoneSpec } from "@bevelo/dnd/dom";
 
 /**
  * Creates a drag-and-drop coordinator for this scope and disposes it with the scope. Pass
  * a getter when options read reactive state; each change calls `dnd.update`. Callbacks
- * run with whatever they read at call time, so they need no getter.
+ * run with whatever they read at call time, so they need no getter. `options.plugins` add what one list does
+ * not do (`boardZones()`, `treeZones(outline)`, `virtualZones()`, `selection()`, `operations()`,
+ * `autoscroll()` from `@bevelo/dnd/dom`), and type the result and the zone specs.
  */
-export function useDnd<const Op extends Operation>(options: MaybeRefOrGetter<DndOptions<Op>>): Dnd<Op> {
-  const dnd = createDnd<Op>(toValue(options));
+export function useDnd<const P extends DndPlugins = []>(
+  options: MaybeRefOrGetter<DndOptions<OperationsOf<P>, P>>,
+): Dnd<OperationsOf<P>, ZoneSpecOf<P>> {
+  const dnd = createDnd<P>(toValue(options));
   watch(() => toValue(options), (next) => dnd.update(next));
   onScopeDispose(() => dnd.dispose());
   return dnd;
@@ -51,7 +55,10 @@ const samePlaceholder = (a: Placeholder | null, b: Placeholder | null): boolean 
  * Registers a drop zone. `spec` carries the zone's `items` (its order) or a virtualizer's
  * `source`; it is passed to `zone.update` after every patch it changes in.
  */
-export function useDropZone<Op extends Operation>(dnd: Dnd<Op>, spec: MaybeRefOrGetter<ZoneSpec>): DropZoneBinding<Op> {
+export function useDropZone<Op extends Operation, Spec extends ZoneSpecBase>(
+  dnd: Dnd<Op, Spec>,
+  spec: MaybeRefOrGetter<Spec>,
+): DropZoneBinding<Op> {
   let current = toValue(spec);
   const zone = dnd.zone(current);
   watch(

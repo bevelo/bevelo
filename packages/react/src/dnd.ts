@@ -9,20 +9,24 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import type { RefCallback } from "react";
 import { createDnd } from "@bevelo/dnd/dom";
-import type { Dnd, DndOptions, DndZone, ZoneSpec } from "@bevelo/dnd/dom";
+import type { Dnd, DndOptions, DndPlugins, DndZone, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
 import { isDragged, placeholderOf, zoneFlags } from "@bevelo/dnd/state";
 import type { DragState, Operation, Placeholder } from "@bevelo/dnd/state";
 import { useEngine, useSelected } from "./engine";
 
-export type { Dnd, DndOptions, ZoneSpec } from "@bevelo/dnd/dom";
+export type { Dnd, DndOptions, DndPlugin, DndPlugins, ZoneSpec } from "@bevelo/dnd/dom";
 
 /**
  * Creates the coordinator once and passes it the latest options after every commit. The
  * handle's identity never changes; pass it to {@link useDropZone}, {@link useDragItem} and
- * {@link useDragOverlay}.
+ * {@link useDragOverlay}. `options.plugins` add what one list does
+ * not do (`boardZones()`, `treeZones(outline)`, `virtualZones()`, `selection()`, `operations()`,
+ * `autoscroll()` from `@bevelo/dnd/dom`), and type the result and the zone specs.
  */
-export function useDnd<const Op extends Operation>(options: DndOptions<Op>): Dnd<Op> {
-  const dnd = useEngine(() => createDnd(options));
+export function useDnd<const P extends DndPlugins = []>(
+  options: DndOptions<OperationsOf<P>, P>,
+): Dnd<OperationsOf<P>, ZoneSpecOf<P>> {
+  const dnd = useEngine(() => createDnd<P>(options));
   useLayoutEffect(() => dnd.update(options));
   return dnd;
 }
@@ -69,9 +73,9 @@ const sameZoneView = (a: ZoneView, b: ZoneView): boolean =>
  * Registers a drop zone while its element is mounted. `spec` reaches the zone after every
  * commit, so a changed `items` after a drop is the commit signal the drop animation waits for.
  */
-export function useDropZone<Op extends Operation>(dnd: Dnd<Op>, spec: ZoneSpec): DropZone<Op> {
+export function useDropZone<Op extends Operation, Spec extends ZoneSpecBase>(dnd: Dnd<Op, Spec>, spec: Spec): DropZone<Op> {
   const latest = useRef(spec);
-  const zone = useRef<DndZone | null>(null);
+  const zone = useRef<DndZone<Spec> | null>(null);
   const ref = useCallback<RefCallback<HTMLElement>>(
     (el) => {
       if (el === null) return;

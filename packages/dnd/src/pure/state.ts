@@ -3,12 +3,34 @@
 // previous hit lives in the state, so hysteresis needs no closure. Placements name keys, so
 // a result stays valid against a filtered or virtual view and a move applies idempotently.
 //
+// The reducer itself moves one item within a list zone, or a tree zone that carries its own
+// outline. Several zones, selections and the other operations are plugins (`./plugins`):
+// each fills one hook below, so an app that never imports one ships none of its branch.
+//
 // @experimental — may change in any minor release.
 
 import type { Axis, ItemTrack, Point, Rect, Size } from "@bevelo/runtime/geometry";
-import { expandRect, rectContains, slotAt } from "@bevelo/runtime/geometry";
+import { rectContains, slotAt } from "@bevelo/runtime/geometry";
+import {
+  along,
+  crossOf,
+  crossSpan,
+  lanesOf,
+  locate,
+  mainOf,
+  placementOf,
+  same,
+  sizeAlong,
+  slotDelta,
+  slotPosition,
+  subtreeOf,
+  zero,
+  zoneById,
+} from "./layout";
 import { rowsOf } from "./rows";
 import type { Rows } from "./rows";
+
+export { boardZones, carrySelection, operationFor, operations } from "./plugins";
 
 export type Operation = "move" | "copy" | "swap" | "link";
 
@@ -35,7 +57,7 @@ export interface TreeRules {
   readonly indent: number;
   depthOf(key: string): number;
   /** Deepest allowed depth; root children are depth 0. */
-  readonly maxDepth?: number;
+  readonly maxDepth?: number | undefined;
   /** May `ids` become children of `parentId`? Called during projection; keep it O(1). */
   canNest?(parentId: string | null, ids: readonly string[]): boolean;
 }
@@ -95,11 +117,19 @@ export interface GapTarget {
   readonly index: number;
   readonly depth: number;
 }
-export interface ItemTarget {
+/** The item under the preview, as a policy sees it. */
+export interface ItemHit {
   readonly kind: "item";
   readonly zoneId: string;
   readonly key: string;
   readonly index: number;
+}
+/** An item chosen as the target: the operation that chose it built its drop and its paint. */
+export interface ItemTarget extends ItemHit {
+  /** The drop it makes; null when it would change nothing. */
+  readonly result: DropResult | null;
+  /** The translate the item paints meanwhile: a swap ghosts it to the primary's slot. */
+  readonly shift: Point;
 }
 export type DropTarget = GapTarget | ItemTarget;
 
@@ -201,61 +231,74 @@ export interface Proposal {
   readonly source: DragSource;
   /** The gap under the preview, for move and copy. */
   readonly gap: GapTarget | null;
-  /** The item under the preview, for swap and link. */
-  readonly item: ItemTarget | null;
+  /** The item under the preview, for swap and link; null unless `operations()` is installed. */
+  readonly item: ItemHit | null;
 }
 
 /** Host policy: the operation, or null for "no drop here". The one accept/reject hook. */
 export type DropPolicy<Op extends Operation> = (proposal: Proposal) => Op | null;
 
 export interface DragConfig<Op extends Operation> {
-  readonly operations: readonly Op[];
-  /** Default: `operationFor(modifiers, operations)`. */
+  /**
+   * Accepts or refuses each proposal. Without `operations()` it may only answer "move" or
+   * null; with it, the default is `operationFor(modifiers, operations)`.
+   */
   readonly policy?: DropPolicy<Op>;
-  /** Pixels a pointer must penetrate a new zone or pass a midpoint; default 8. */
+  /** Pixels a pointer must pass a midpoint by, or penetrate a new zone; default 8. */
   readonly hysteresis?: number;
   /** Mirrors the indent direction. */
   readonly rtl?: boolean;
+  /** Reducer plugins: `boardZones()`, `operations()`, the carry of `selection()`. */
+  readonly plugins?: readonly AnyPlugin[];
+}
+
+/** One lifted key: the zone and slot it was lifted from. */
+export interface Root {
+  readonly key: string;
+  readonly zone: Zone;
+  readonly index: number;
+}
+
+/** What a lift carries: the roots the result names, every key that moves, the subtree height. */
+export interface Carry {
+  readonly roots: readonly Root[];
+  readonly carried: readonly string[];
+  readonly height: number;
 }
 
 /**
- * The operation the platform modifiers ask for, when `operations` allows it, else the first
- * operation. Alt with Ctrl or Meta, or Ctrl with Shift, links; Alt or Ctrl copies.
+ * What a plugin adds to the reducer. Each hook has one owner, and the reducer falls back to a
+ * single list when a hook is absent.
  */
-export function operationFor<Op extends Operation>(modifiers: Modifiers, operations: readonly Op[]): Op | null {
-  const { alt, ctrl, meta, shift } = modifiers;
-  const wanted: Operation | null =
-    (alt && (ctrl || meta)) || (ctrl && shift) ? "link" : alt || ctrl ? "copy" : null;
-  const allowed = operations.find((op) => op === wanted);
-  return allowed ?? operations[0] ?? null;
+export interface DragPlugin<Op extends Operation = never, Shape = never, Extra = never> {
+  /**
+   * Type only, never set: the operations this plugin allows, the zone spec shape it adds as an
+   * alternative to `items`, and the fields it adds to every zone spec.
+   */
+  readonly types?: { readonly op: Op; readonly shape: Shape; readonly extra: Extra };
+  /** `selection()`: what a lift of `primary` carries when `ids` were chosen. */
+  readonly carry?: (layout: DragLayout, ids: readonly string[], primary: string) => Carry;
+  /** `boardZones()`: the zone under `point`, sticky against the previous hit's zone by `hysteresis`. */
+  readonly zoneAt?: (layout: DragLayout, point: Point, previous: Hit | null, hysteresis: number) => Zone | undefined;
+  /** `boardZones()`: the zone `by` steps from `zone`, for a cross-axis keyboard step. */
+  readonly across?: (layout: DragLayout, zone: Zone, by: number) => Zone | undefined;
+  /** `operations()`: the operation and the target for a hit, from the gap there and the policy. */
+  readonly choose?: (
+    config: DragConfig<Operation>,
+    state: Dragging<Operation>,
+    gap: GapTarget | null,
+    hit: Hit,
+    zone: Zone,
+  ) => readonly [Operation | null, DropTarget | null];
 }
 
-type Dragging<Op extends Operation> = Extract<DragState<Op>, { readonly phase: "dragging" }>;
+/** A plugin of any operations and spec, as the reducer holds them. */
+export type AnyPlugin = DragPlugin<any, any, any>;
+
+export type Dragging<Op extends Operation = Operation> = Extract<DragState<Op>, { readonly phase: "dragging" }>;
 
 const DEFAULT_HYSTERESIS = 8;
-const zero: Point = { x: 0, y: 0 };
 const noKeys: ReadonlySet<string> = new Set();
-
-const mainOf = (point: Point, axis: Axis): number => (axis === "x" ? point.x : point.y);
-const crossOf = (point: Point, axis: Axis): number => (axis === "x" ? point.y : point.x);
-const along = (axis: Axis, main: number, cross: number): Point =>
-  axis === "x" ? { x: main, y: cross } : { x: cross, y: main };
-/** The frame's cross-axis start and size. */
-const crossSpan = (zone: Zone): [number, number] =>
-  zone.axis === "x" ? [zone.frame.y, zone.frame.height] : [zone.frame.x, zone.frame.width];
-const lanesOf = (zone: Zone): number => Math.max(1, zone.track.lanes);
-const sizeAlong = (size: Size, axis: Axis): number => (axis === "x" ? size.width : size.height);
-
-/** Deep equality over the plain data a state holds: hits, targets, points, modifiers. */
-function same(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
-  const keys = Object.keys(a);
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => same((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]))
-  );
-}
 
 /** `previous` when `next` says the same thing, so selectors keep their reference. */
 const keep = <T>(previous: T, next: T): T => (same(previous, next) ? previous : next);
@@ -273,9 +316,10 @@ const unless = <T extends object>(state: T, next: T): T =>
 export function dragReducer<Op extends Operation>(
   config: DragConfig<Op>,
 ): (state: DragState<Op>, input: DragInput) => DragState<Op> {
+  const hooks: AnyPlugin = Object.assign({}, ...(config.plugins ?? []));
   return (state, input) => {
     const { type } = input;
-    if (type === "start") return state.phase === "dragging" ? state : (begin(config, input) ?? state);
+    if (type === "start") return state.phase === "dragging" ? state : (begin(config, hooks, input) ?? state);
     if (type === "settled") return state.phase === "dropping" ? idle : state;
     if (state.phase !== "dragging") return state;
     if (type === "drop" || type === "cancel") {
@@ -284,63 +328,34 @@ export function dragReducer<Op extends Operation>(
     if (type === "move") {
       return state.input !== "pointer" || same(state.pointer, input.pointer)
         ? state
-        : byPointer(config, state, input.pointer, state.layout);
+        : byPointer(config, hooks, state, input.pointer, state.layout);
     }
     if (type === "modifiers") {
       return same(state.modifiers, input.modifiers)
         ? state
-        : resolve(config, { ...state, modifiers: input.modifiers }, state.hit, state.depth);
+        : resolve(config, hooks, { ...state, modifiers: input.modifiers }, state.hit, state.depth);
     }
-    if (type === "step") return state.input === "keyboard" ? step(config, state, input.direction) : state;
+    if (type === "step") return state.input === "keyboard" ? step(config, hooks, state, input.direction) : state;
     const { layout } = input;
     if (layout === state.layout) return state;
     const home = locate(layout, state.source.primary);
     if (home === undefined) return { phase: "dropping", source: state.source, result: null };
-    if (state.input === "pointer") return byPointer(config, state, state.pointer, layout);
+    if (state.input === "pointer") return byPointer(config, hooks, state, state.pointer, layout);
     const zone = zoneById(layout, state.hit?.zoneId) ?? home.zone;
-    return byKeyboard(config, { ...state, layout }, zone, state.hit?.gap ?? 0, state.depth);
+    return byKeyboard(config, hooks, { ...state, layout }, zone, state.hit?.gap ?? 0, state.depth);
   };
 }
 
 /** The start input made into a dragging state, or null when the primary is in no zone. */
 function begin<Op extends Operation>(
   config: DragConfig<Op>,
+  hooks: AnyPlugin,
   input: Extract<DragInput, { type: "start" }>,
 ): Dragging<Op> | null {
   const { layout, primary } = input;
   const home = locate(layout, primary);
   if (home === undefined) return null;
-
-  // Every chosen key that is in some zone, in zone then track order; a key inside an earlier
-  // root's carried subtree travels with that root instead of becoming one.
-  const chosen = input.ids.includes(primary) ? new Set(input.ids) : new Set([primary]);
-  const placed: { key: string; zone: Zone; order: number; index: number }[] = [];
-  layout.zones.forEach((zone, order) => {
-    for (const key of chosen) {
-      const index = zone.track.indexOf(key);
-      if (index >= 0) {
-        chosen.delete(key);
-        placed.push({ key, zone, order, index });
-      }
-    }
-  });
-  placed.sort((a, b) => a.order - b.order || a.index - b.index);
-
-  const roots: (typeof placed)[number][] = [];
-  const carried: string[] = [];
-  let height = 0;
-  let covered: Zone | undefined;
-  let coveredEnd = -1;
-  for (const root of placed) {
-    const { zone, index } = root;
-    if (zone === covered && index < coveredEnd) continue;
-    roots.push(root);
-    const subtree = zone.kind === "tree" ? zone.outline.subtree(zone, index) : { end: index + 1, height: 0 };
-    covered = zone;
-    coveredEnd = subtree.end;
-    height = Math.max(height, subtree.height);
-    for (let at = index; at < coveredEnd; at += 1) carried.push(zone.track.keyAt(at));
-  }
+  const { roots, carried, height } = hooks.carry?.(layout, input.ids, primary) ?? carryOne({ key: primary, ...home });
   const carriedSet = new Set(carried);
   const { zone, index } = home;
   const topLeft = slotPosition(zone, index);
@@ -370,20 +385,21 @@ function begin<Op extends Operation>(
     operation: null,
     target: null,
   };
-  return byPointer(config, start, input.pointer, layout);
+  return byPointer(config, hooks, start, input.pointer, layout);
 }
 
-/** Where `index` sits by key, skipping carried keys. */
-function placementOf(zone: Zone, index: number, carried: ReadonlySet<string>): Placement {
-  if (zone.kind === "tree") return zone.outline.placement(zone, index, carried);
-  const { track } = zone;
-  let next = index + 1;
-  while (next < track.count && carried.has(track.keyAt(next))) next += 1;
-  return { parentId: zone.id, before: next < track.count ? track.keyAt(next) : null };
+/** What a lift of one root carries: the root and its subtree. */
+function carryOne(root: Root): Carry {
+  const { zone, index } = root;
+  const { end, height } = subtreeOf(zone, index);
+  const carried: string[] = [];
+  for (let at = index; at < end; at += 1) carried.push(zone.track.keyAt(at));
+  return { roots: [root], carried, height };
 }
 
 function byPointer<Op extends Operation>(
   config: DragConfig<Op>,
+  hooks: AnyPlugin,
   state: Dragging<Op>,
   pointer: Point,
   layout: DragLayout,
@@ -393,13 +409,13 @@ function byPointer<Op extends Operation>(
     x: pointer.x - source.grab.x + source.size.width / 2,
     y: pointer.y - source.grab.y + source.size.height / 2,
   };
-  const hit = hitTest(layout, centre, state.hit, config.hysteresis ?? DEFAULT_HYSTERESIS, new Set(source.carried));
+  const hit = hitTest(layout, centre, state.hit, config.hysteresis ?? DEFAULT_HYSTERESIS, new Set(source.carried), hooks.zoneAt);
   const zone = zoneById(layout, hit?.zoneId);
   const depth = zone?.kind === "tree" ? zone.outline.depth(zone, pointer, source, config.rtl === true) : source.depth;
-  return resolve(config, { ...state, pointer, layout }, hit, depth);
+  return resolve(config, hooks, { ...state, pointer, layout }, hit, depth);
 }
 
-/** Along the track: prev and next. Across it: the neighbour zone of a list, a level of a tree. */
+/** Along the track: prev and next. Across it: a neighbour zone (`boardZones()`), a level of a tree. */
 const STEPS: Readonly<Record<StepDirection, readonly [along: number, zone: number, depth: number]>> = {
   prev: [-1, 0, 0],
   next: [1, 0, 0],
@@ -409,19 +425,25 @@ const STEPS: Readonly<Record<StepDirection, readonly [along: number, zone: numbe
   indent: [0, 0, 1],
 };
 
-function step<Op extends Operation>(config: DragConfig<Op>, state: Dragging<Op>, direction: StepDirection): DragState<Op> {
+function step<Op extends Operation>(
+  config: DragConfig<Op>,
+  hooks: AnyPlugin,
+  state: Dragging<Op>,
+  direction: StepDirection,
+): DragState<Op> {
   const { layout, hit } = state;
   const current = zoneById(layout, hit?.zoneId) ?? locate(layout, state.source.primary)?.zone;
   if (current === undefined) return state;
   const [by, zoneBy, depthBy] = STEPS[direction];
-  const zone = layout.zones[layout.zones.indexOf(current) + zoneBy];
+  const zone = zoneBy === 0 ? current : hooks.across?.(layout, current, zoneBy);
   if (zone === undefined || (depthBy !== 0 && zone.kind !== "tree")) return state;
-  return byKeyboard(config, state, zone, (hit?.gap ?? 0) + by, state.depth + depthBy);
+  return byKeyboard(config, hooks, state, zone, (hit?.gap ?? 0) + by, state.depth + depthBy);
 }
 
 /** A keyboard hit at `gap` in `zone`: the target is resolved, then the pointer moves onto it. */
 function byKeyboard<Op extends Operation>(
   config: DragConfig<Op>,
+  hooks: AnyPlugin,
   state: Dragging<Op>,
   zone: Zone,
   gap: number,
@@ -431,7 +453,7 @@ function byKeyboard<Op extends Operation>(
   const at = Math.min(Math.max(0, gap), rows.count);
   const row = Math.min(at, rows.count - 1);
   const item = row < 0 ? null : { key: rows.key(row), index: rows.index(row), part: at < rows.count ? ("before" as const) : ("after" as const) };
-  const resolved = resolve(config, state, { zoneId: zone.id, gap: at, item }, want);
+  const resolved = resolve(config, hooks, state, { zoneId: zone.id, gap: at, item }, want);
   const depth = resolved.target?.kind === "gap" ? resolved.target.depth : resolved.depth;
   const pointer = keep(state.pointer, keyboardPointer(config, { ...resolved, depth }, zone) ?? state.pointer);
   return unless(state, { ...resolved, depth, pointer });
@@ -455,9 +477,10 @@ function keyboardPointer<Op extends Operation>(config: DragConfig<Op>, state: Dr
   return along(axis, mainOf(origin, axis) + main + mainOf(source.grab, axis), crossOf(origin, axis) + crossOf(source.grab, axis) + crossShift);
 }
 
-/** Applies a hit and depth intent: targets, the policy's operation, and the chosen target. */
+/** Applies a hit and depth intent: the gap there, then the operation and the chosen target. */
 function resolve<Op extends Operation>(
   config: DragConfig<Op>,
+  hooks: AnyPlugin,
   state: Dragging<Op>,
   nextHit: Hit | null,
   depth: number,
@@ -465,7 +488,7 @@ function resolve<Op extends Operation>(
   const hit = keep(state.hit, nextHit);
   const { source, layout } = state;
   const zone = zoneById(layout, hit?.zoneId);
-  let operation: Op | null = null;
+  let operation: Operation | null = null;
   let chosen: DropTarget | null = null;
   if (hit !== null && zone !== undefined) {
     const carried = new Set(source.carried);
@@ -480,25 +503,23 @@ function resolve<Op extends Operation>(
             index: hit.gap,
             depth: 0,
           };
-    const item: ItemTarget | null =
-      hit.item === null || carried.has(hit.item.key)
-        ? null
-        : { kind: "item", zoneId: zone.id, key: hit.item.key, index: hit.item.index };
-    const { operations, policy } = config;
-    const proposed = policy === undefined ? operationFor(state.modifiers, operations) : policy({ modifiers: state.modifiers, input: state.input, source, gap, item });
-    if (proposed !== null && operations.includes(proposed) && !(proposed === "swap" && source.ids.length > 1)) {
-      operation = proposed;
-      chosen = operation === "move" || operation === "copy" ? gap : item;
+    if (hooks.choose !== undefined) {
+      [operation, chosen] = hooks.choose(config as DragConfig<Operation>, state, gap, hit, zone);
+    } else {
+      const { modifiers, input } = state;
+      operation = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap, item: null });
+      if (operation !== "move") operation = null;
+      chosen = operation && gap;
     }
   }
-  return unless(state, { ...state, hit, depth, operation, target: keep(state.target, chosen) });
+  return unless(state, { ...state, hit, depth, operation: operation as Op | null, target: keep(state.target, chosen) });
 }
 
 /**
- * The zone and gap under `point` (the preview centre). Entering a zone needs `hysteresis` px of
- * penetration while the previous zone is within `hysteresis` px; a gap changes only once the
- * point is `hysteresis` px past the midpoint that separates it from the previous gap.
- * `carried` keys are not counted as rows.
+ * The zone and gap under `point` (the preview centre). A gap changes only once the point is
+ * `hysteresis` px past the midpoint that separates it from the previous gap. `zoneAt` picks
+ * the zone: the one under the point, or `boardZones()`'s sticky choice. `carried` keys are
+ * not counted as rows.
  */
 export function hitTest(
   layout: DragLayout,
@@ -506,6 +527,7 @@ export function hitTest(
   previous: Hit | null,
   hysteresis: number,
   carried: ReadonlySet<string> = noKeys,
+  zoneAt: AnyPlugin["zoneAt"] = zoneUnder,
 ): Hit | null {
   const zone = zoneAt(layout, point, previous, hysteresis);
   if (zone === undefined) return null;
@@ -529,13 +551,8 @@ export function hitTest(
   return keep(previous, { zoneId: zone.id, gap, item: raw.item });
 }
 
-function zoneAt(layout: DragLayout, point: Point, previous: Hit | null, hysteresis: number): Zone | undefined {
-  const under = layout.zones.find((zone) => rectContains(zone.frame, point));
-  const prior = zoneById(layout, previous?.zoneId);
-  if (prior === undefined || under === prior) return under;
-  if (under !== undefined && rectContains(expandRect(under.frame, -hysteresis), point)) return under;
-  return rectContains(expandRect(prior.frame, hysteresis), point) ? prior : under;
-}
+const zoneUnder = (layout: DragLayout, point: Point): Zone | undefined =>
+  layout.zones.find((zone) => rectContains(zone.frame, point));
 
 /** The gap and item at a content offset. One lane decides by the main axis, lanes by the cross axis. */
 function slotHit(track: ItemTrack, rows: Rows, main: number, crossFraction: number): Pick<Hit, "gap" | "item"> {
@@ -561,41 +578,17 @@ export function resultOf<Op extends Operation>(state: DragState<Op>): DropResult
   if (state.phase !== "dragging") return state.phase === "idle" ? null : state.result;
   const { source, target, operation } = state;
   if (target === null || operation === null) return null;
+  if (target.kind === "item") return target.result as DropResult<Op> | null;
   const { ids, from } = source;
   const zone = target.zoneId;
-  if (target.kind === "gap") {
-    const to = target.placement;
-    const unchanged = operation === "move" && zone === source.zoneId && from.every((placement) => same(placement, to));
-    return unchanged ? null : narrow<Op>({ operation: operation as "move" | "copy", zone, ids, from, to, depth: target.depth });
-  }
-  if (operation === "link") return narrow<Op>({ operation, zone, ids, from, onto: target.key });
-  const home = zoneById(state.layout, zone);
-  if (home === undefined || from.length !== 1) return null;
-  return narrow<Op>({
-    operation: "swap",
-    zone,
-    ids: [source.primary],
-    from: [from[0]!],
-    with: target.key,
-    withFrom: placementOf(home, target.index, new Set(source.carried)),
-  });
-}
-
-/** A result built under an `operation` check, typed for the configured operations. */
-function narrow<Op extends Operation>(result: DropResult): DropResult<Op> {
-  return result as DropResult<Op>;
-}
-
-/** The offset that moves `index`'s slot in `zone` onto slot `to` of `toZone`. */
-function slotDelta(zone: Zone, index: number, toZone: Zone, to: number): Point {
-  const a = slotPosition(toZone, to);
-  const b = slotPosition(zone, index);
-  return { x: a.x - b.x, y: a.y - b.y };
+  const to = target.placement;
+  const unchanged = operation === "move" && zone === source.zoneId && from.every((placement) => same(placement, to));
+  return unchanged ? null : ({ operation, zone, ids, from, to, depth: target.depth } as DropResult<Op>);
 }
 
 /**
  * Translate for `key` now. Siblings at or after the gap open by the source size; a move
- * closes the carried slots. A swap target ghosts to the primary's slot. Zero outside dragging.
+ * closes the carried slots. An item target paints its own shift. Zero outside dragging.
  */
 export function shiftOf(state: DragState, key: string): Point {
   if (state.phase !== "dragging") return zero;
@@ -604,12 +597,7 @@ export function shiftOf(state: DragState, key: string): Point {
   const home = locate(layout, key);
   if (home === undefined) return zero;
   const { zone, index } = home;
-  if (target.kind === "item") {
-    const origin = locate(layout, source.primary);
-    return operation !== "swap" || target.key !== key || origin === undefined
-      ? zero
-      : slotDelta(zone, index, origin.zone, origin.index);
-  }
+  if (target.kind === "item") return target.key === key ? target.shift : zero;
   const { track, axis } = zone;
   const rows = rowsOf(track, new Set(source.carried));
   const rank = rows.rankOf(index);
@@ -622,16 +610,6 @@ export function shiftOf(state: DragState, key: string): Point {
   let shift = opens ? sizeAlong(source.size, axis) : 0;
   if (closes) for (const slot of rows.carried) if (slot < index) shift -= track.sizeOf(slot);
   return shift === 0 ? zero : along(axis, shift, 0);
-}
-
-/** The slot's viewport position: main from the track, cross from its lane. */
-function slotPosition(zone: Zone, index: number): Point {
-  const { axis, origin, track } = zone;
-  return along(
-    axis,
-    mainOf(origin, axis) + track.startOf(index),
-    crossOf(origin, axis) + (index % lanesOf(zone)) * (crossSpan(zone)[1] / lanesOf(zone)),
-  );
 }
 
 export interface Placeholder {
@@ -679,16 +657,4 @@ export function zoneFlags(
   const source = state.phase !== "idle" && state.source.zoneId === zoneId;
   const over = state.phase === "dragging" && state.hit?.zoneId === zoneId;
   return { over, source, operation: over ? state.operation : null };
-}
-
-function zoneById(layout: DragLayout, id: string | undefined): Zone | undefined {
-  return layout.zones.find((zone) => zone.id === id);
-}
-
-function locate(layout: DragLayout, key: string): { zone: Zone; index: number } | undefined {
-  for (const zone of layout.zones) {
-    const index = zone.track.indexOf(key);
-    if (index >= 0) return { zone, index };
-  }
-  return undefined;
 }

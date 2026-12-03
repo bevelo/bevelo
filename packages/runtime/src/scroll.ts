@@ -1,13 +1,14 @@
-// Scroll containers behind one interface, scroll events per target, the shared size
-// observer, and the one autoscroll loop. Scroller methods name the frame pass their
+// Scroll containers behind one interface, scroll events per target and the shared size
+// observer. The autoscroll loop is `./autoscroll`, re-exported here. Scroller methods name the frame pass their
 // caller runs them in; a Scroller does not defer its own reads or writes.
 //
 // @experimental — may change in any minor release.
 
 import { frameLoopOf } from "./document-runtime";
-import type { AutoscrollPolicy, Axis, ItemTrack } from "./pure/geometry";
-import { autoscrollVelocity, defaultAutoscroll } from "./pure/geometry";
-import type { FrameLoop, Point, Rect, Size } from "./types";
+import type { ItemTrack } from "./pure/geometry";
+import type { Point, Rect, Size } from "./types";
+
+export { canScroll, startAutoscroll } from "./autoscroll";
 
 /** One scroll container, element or window. Cached per target, so every engine shares one. */
 export interface Scroller {
@@ -18,8 +19,6 @@ export interface Scroller {
   extent(): Size;
   /** Read pass: the client box in viewport coordinates; the window is (0, 0, innerWidth, innerHeight). */
   viewport(): Rect;
-  /** Read pass: whether the container can still move along `axis` in `direction`. */
-  canScroll(axis: Axis, direction: -1 | 1): boolean;
   /** Write pass: scrolls to the given offsets; a missing axis stays where it is. */
   scrollTo(to: Partial<Point>, behavior?: ScrollBehavior): void;
   /** Write pass: scrolls by a delta at once; deltas in one frame add. */
@@ -28,9 +27,6 @@ export interface Scroller {
 
 /** Scrolling ends this long after the last scroll event when the browser sends no scrollend. */
 const SCROLL_IDLE_MS = 150;
-
-/** Sub-pixel slack for "can still scroll": layouts report fractional offsets and extents. */
-const EDGE_SLACK_PX = 0.5;
 
 const scrollers = new WeakMap<Element | Window, Scroller>();
 
@@ -70,13 +66,6 @@ function createScroller(target: Element | Window): Scroller {
       if (el === null) return { x: 0, y: 0, width: view!.innerWidth, height: view!.innerHeight };
       const rect = el.getBoundingClientRect();
       return { x: rect.left + el.clientLeft, y: rect.top + el.clientTop, width: el.clientWidth, height: el.clientHeight };
-    },
-    canScroll(axis, direction) {
-      const x = axis === "x";
-      const at = x ? offset().x : offset().y;
-      if (direction < 0) return at > EDGE_SLACK_PX;
-      const room = x ? extent().width - box().clientWidth : extent().height - box().clientHeight;
-      return at < room - EDGE_SLACK_PX;
     },
     scrollTo(to, behavior) {
       const options: ScrollToOptions = {};
@@ -315,124 +304,6 @@ export function observeSize(
   };
 }
 
-
-/** Frames longer than this pay out at most this much scroll, so a paused tab does not jump. */
-const MAX_TICK_MS = 100;
-
-/** One scroller's sample for the current frame. */
-interface AutoscrollSample {
-  readonly scroller: Scroller;
-  readonly frame: Rect;
-  readonly room: { readonly up: boolean; readonly down: boolean; readonly left: boolean; readonly right: boolean };
-}
-
-/**
- * The one autoscroll loop: read pointer and frames, compute velocity, scrollBy in the write pass.
- * Holds frame.keepAlive() only while some velocity is non-zero.
- *
- * On each axis only the nearest scroller (first in `scrollers()`) with a non-zero velocity
- * moves, and the sub-pixel remainder carries so slow speeds still move. While nothing scrolls
- * the loop samples only on frames something else requests. Returns the idempotent stop.
- */
-export function startAutoscroll(options: {
-  frame: FrameLoop;
-  pointer: () => Point | null;
-  scrollers: () => readonly Scroller[];
-  policy?: AutoscrollPolicy;
-}): () => void {
-  const { frame } = options;
-  const policy = options.policy ?? defaultAutoscroll;
-  let samples: AutoscrollSample[] = [];
-  let pointer: Point | null = null;
-  let velocities: { readonly scroller: Scroller; readonly velocity: Point }[] = [];
-  const remainders = new Map<Scroller, { x: number; y: number }>();
-  let lastWrite: number | null = null;
-  let hold: (() => void) | null = null;
-
-  const stopRead = frame.job({
-    kind: "read",
-    beat: "input",
-    name: "autoscroll-read",
-    run() {
-      pointer = options.pointer();
-      samples =
-        pointer === null
-          ? []
-          : options.scrollers().map((scroller) => ({
-              scroller,
-              frame: scroller.viewport(),
-              room: {
-                up: scroller.canScroll("y", -1),
-                down: scroller.canScroll("y", 1),
-                left: scroller.canScroll("x", -1),
-                right: scroller.canScroll("x", 1),
-              },
-            }));
-    },
-  });
-
-  const stopCompute = frame.job({
-    kind: "compute",
-    beat: "intent",
-    name: "autoscroll-velocity",
-    run() {
-      const next: { scroller: Scroller; velocity: Point }[] = [];
-      let takenX = false;
-      let takenY = false;
-      if (pointer !== null) {
-        for (const sample of samples) {
-          const v = autoscrollVelocity(pointer, sample.frame, sample.room, policy);
-          const x = takenX ? 0 : v.x;
-          const y = takenY ? 0 : v.y;
-          if (x !== 0) takenX = true;
-          if (y !== 0) takenY = true;
-          if (x !== 0 || y !== 0) next.push({ scroller: sample.scroller, velocity: { x, y } });
-        }
-      }
-      velocities = next;
-      if (next.length > 0) {
-        hold ??= frame.keepAlive();
-      } else {
-        hold?.();
-        hold = null;
-        lastWrite = null;
-        remainders.clear();
-      }
-    },
-  });
-
-  const stopWrite = frame.job({
-    kind: "write",
-    beat: "write",
-    name: "autoscroll-write",
-    run(now) {
-      if (velocities.length === 0) return;
-      const elapsed = lastWrite === null ? 0 : Math.min(MAX_TICK_MS, Math.max(0, now - lastWrite));
-      lastWrite = now;
-      if (elapsed === 0) return;
-      for (const { scroller, velocity } of velocities) {
-        const carry = remainders.get(scroller) ?? { x: 0, y: 0 };
-        const wantX = carry.x + (velocity.x * elapsed) / 1000;
-        const wantY = carry.y + (velocity.y * elapsed) / 1000;
-        const x = Math.trunc(wantX);
-        const y = Math.trunc(wantY);
-        remainders.set(scroller, { x: wantX - x, y: wantY - y });
-        scroller.scrollBy({ x, y });
-      }
-    },
-  });
-
-  let stopped = false;
-  return () => {
-    if (stopped) return;
-    stopped = true;
-    stopRead();
-    stopCompute();
-    stopWrite();
-    hold?.();
-    hold = null;
-  };
-}
 
 /**
  * The dnd/virtual seam. A virtualizer implements it; a dnd zone consumes it. Neither package

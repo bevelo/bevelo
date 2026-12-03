@@ -3,7 +3,7 @@ title: Drag and drop
 description: useDnd, useDropZone, useDragItem, useDragOverlay and useDragState from @bevelo/vue/dnd.
 ---
 
-`@bevelo/vue/dnd` wraps the `createDnd` coordinator from `@bevelo/dnd/dom`. The coordinator handles pointer and keyboard drags, autoscroll and announcements. It also calls `onDrop` with a result keyed by item. Your app owns the list and applies the result to it.
+`@bevelo/vue/dnd` wraps the `createDnd` coordinator from `@bevelo/dnd/dom`. The coordinator handles pointer and keyboard drags and announcements. Boards, trees, virtual zones, selection, copy and autoscroll are plugins. It also calls `onDrop` with a result keyed by item. Your app owns the list and applies the result to it.
 
 ## A sortable list
 
@@ -12,13 +12,16 @@ description: useDnd, useDropZone, useDragItem, useDragOverlay and useDragState f
 <script setup lang="ts">
 import { ref } from "vue";
 import { applyListDrop } from "@bevelo/dnd/apply";
+import { operations } from "@bevelo/dnd/dom";
 import { useDnd, useDropZone } from "@bevelo/vue/dnd";
 import TaskRow from "./TaskRow.vue";
 
 const tasks = ref([{ id: "a", title: "Write" }, { id: "b", title: "Review" }, { id: "c", title: "Ship" }]);
 
+const plugins = [operations(["move", "copy"])] as const;
+
 const dnd = useDnd({
-  operations: ["move", "copy"],
+  plugins,
   // Alt copies. Return null to refuse a drop.
   policy: ({ modifiers }) => (modifiers.alt ? "copy" : "move"),
   label: (id) => tasks.value.find((t) => t.id === id)?.title ?? id,
@@ -62,11 +65,40 @@ The item element starts drags until you bind `handleRef`. After that, only the h
 
 ## Zones and boards
 
-Each column calls `useDropZone` with its own `id` and the same coordinator. To move an item to another column, drag it with the pointer, or press the cross-axis arrow keys during a keyboard drag. To update a board, use `applyBoardDrop` from `@bevelo/dnd/apply`.
+With `boardZones()` in `plugins`, each column calls `useDropZone` with its own `id` and the same coordinator. To move an item to another column, drag it with the pointer, or press the cross-axis arrow keys during a keyboard drag. To update a board, use `applyBoardDrop` from `@bevelo/dnd/apply`.
 
-For a tree zone, pass `tree: { indent, outline, depthOf }` in the spec. Import `outline` from `@bevelo/dnd/tree` and apply drops with `applyTreeDrop`. To expand a row after the pointer rests on it, set `expand: expandAfter(600, (key) => open(key))`. `expandAfter` comes from `@bevelo/dnd/dom`.
+For a tree zone, install `treeZones(outline)` and pass `tree: { indent, depthOf }` in the spec. Import `outline` from `@bevelo/dnd/tree` and apply drops with `applyTreeDrop`. To expand a row after the pointer rests on it, set `expand: expandAfter(600, (key) => open(key))`. `expandAfter` comes from `@bevelo/dnd/dom`.
 
-A zone over a virtual list passes `source` in place of `items`. See [Virtualization](/docs/vue/interaction/virtualization#dragging-in-a-virtual-list).
+With `virtualZones()`, a zone over a virtual list passes `source` in place of `items`. See [Virtualization](/docs/vue/interaction/virtualization#dragging-in-a-virtual-list).
+
+## Plugins
+
+Out of the box the coordinator moves items within one list zone, by pointer and keyboard, and announces every step. Everything else is a plugin from `@bevelo/dnd/dom`, passed in `plugins`. A plugin you do not import adds no bytes. The plugins also set the types: `onDrop` gets the operations you allow, and a zone spec accepts `tree` or `source` only when the plugin that reads it is installed.
+
+| Plugin | Adds |
+| --- | --- |
+| `boardZones()` | More than one zone. The preview must enter a zone by 8 px, and the cross-axis arrow keys move a keyboard drag to the next zone. A second zone without it throws. |
+| `operations(["move", "copy", "swap", "link"])` | The listed operations. The default policy reads the modifiers: Alt or Ctrl copies, Alt with Ctrl or Meta links. |
+| `treeZones(outline)` | A zone spec's `tree: { indent, depthOf, maxDepth?, canNest?, expand? }`, with `outline` from `@bevelo/dnd/tree`. |
+| `virtualZones()` | A zone spec's `source` from a virtualizer, in place of `items`. |
+| `selection(() => selected)` | Lifting a selected item carries the whole selection. |
+| `autoscroll(policy?)` | Scrolls the zone under the pointer near its edges during a pointer drag. Keyboard drags scroll their target into view without it. |
+| `observeZones()` | Re-measures a zone when its element resizes during a drag. Without it, zones re-measure at lift, on every render and on a window resize. |
+
+Create the plugin list once, outside the component, or in a memo.
+
+## Where the engine writes
+
+By default the engine moves items with inline `transform` and hides a moved source with inline `visibility`, and restores both after the drop. If your markup sets its own `style` on the items, pass `channel: varsChannel`. The engine then writes only `--bevelo-drag-x` and `--bevelo-drag-y` and a `data-drag-hidden` attribute, and your stylesheet applies them:
+
+```css
+@property --bevelo-drag-x { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --bevelo-drag-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
+li { translate: var(--bevelo-drag-x) var(--bevelo-drag-y); }
+[data-drag-hidden] { visibility: hidden; }
+```
+
+With `varsChannel`, use `animateSettle()` for a drop animation: it animates with the Web Animations API and writes no inline style.
 
 ## Preview and settle
 

@@ -135,13 +135,16 @@ function treeSiblings(
  */
 export const outline: Outline = {
   zone(base, rules) {
-    const { indent, maxDepth } = rules();
     return {
       kind: "tree",
       ...base,
-      indent,
       outline,
-      ...(maxDepth === undefined ? {} : { maxDepth }),
+      get indent() {
+        return rules().indent;
+      },
+      get maxDepth() {
+        return rules().maxDepth;
+      },
       depthOf: (key) => rules().depthOf(key),
       canNest: (parentId, ids) => rules().canNest?.(parentId, ids) ?? true,
     };

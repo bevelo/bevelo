@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { announcement, defaultMessages, handleAttributes } from "../src/pure/a11y";
 import { dragReducer, idle, noModifiers } from "../src/pure/state";
+import { boardZones, carrySelection, operations } from "../src/pure/plugins";
 import type { DragInput, DragLayout } from "../src/pure/state";
 import { layoutOf, listZone, rowCentre, treeZone } from "./drag-fixtures";
 
@@ -17,7 +18,7 @@ const lift = (layout: DragLayout, primary: string, index: number, left = 0): Dra
 });
 
 describe("announcement", () => {
-  const reduce = dragReducer<"move">({ operations: ["move"], policy: ({ gap }) => (gap?.zoneId === "archive" ? null : "move") });
+  const reduce = dragReducer<"move">({ plugins: [boardZones(), operations(["move"]), { carry: carrySelection }], policy: ({ gap }) => (gap?.zoneId === "archive" ? null : "move") });
   const board = layoutOf(listZone("todo", ["a", "b", "c"]), listZone("archive", ["z"], 200));
   const lifted = reduce(idle, lift(board, "b", 1));
   const moved = reduce(lifted, step("next"));
@@ -47,7 +48,7 @@ describe("announcement", () => {
 
 describe("handleAttributes", () => {
   it("marks the lifted handle pressed", () => {
-    const reduce = dragReducer<"move">({ operations: ["move"] });
+    const reduce = dragReducer<"move">({ plugins: [boardZones(), operations(["move"]), { carry: carrySelection }] });
     const lifted = reduce(idle, lift(layoutOf(listZone("todo", ["a", "b"])), "a", 0));
     expect(handleAttributes(lifted, "a", "instr")).toEqual({
       role: "button",

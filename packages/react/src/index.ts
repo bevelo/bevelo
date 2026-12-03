@@ -929,7 +929,7 @@ export { elementOf, measureRects, observe, observeRects } from "./observe";
 export type { MeasuredSource, ObservedChange, ObserveMeta } from "./observe";
 
 export { useDnd, useDragItem, useDragOverlay, useDragState, useDropZone } from "./dnd";
-export type { Dnd, DndOptions, DragHandleAttributes, DragItem, DragOverlay, DropZone, ZoneSpec } from "./dnd";
+export type { Dnd, DndOptions, DndPlugin, DndPlugins, DragHandleAttributes, DragItem, DragOverlay, DropZone, ZoneSpec } from "./dnd";
 export { useVirtualizer } from "./virtual";
 export type { ScrollToItemOptions, VirtualItem, VirtualizerHandle, VirtualizerOptions, VirtualSnapshot } from "./virtual";
 export { usePresence, usePresenceGroup } from "./presence";
