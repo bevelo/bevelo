@@ -1665,6 +1665,11 @@ try {
   await page.goto(origin + "/?behavior-probes", { waitUntil: "networkidle" });
   await page.waitForSelector("[data-behavior-probes]");
 
+  // Nothing is open on a fresh load, so the first press anywhere reaches its probe.
+  check("a fresh probe page leaves no panel open to consume the first press", await page.locator("[data-caret-panel]").count() === 0);
+
+  await page.locator("[data-caret-field]").focus();
+  await page.waitForSelector("[data-caret-panel]");
   const caretFacts = await page.evaluate(() => {
     const field = document.querySelector("[data-caret-field]");
     const panel = document.querySelector("[data-caret-panel]");

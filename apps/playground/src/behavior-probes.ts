@@ -130,12 +130,15 @@ function mountCaretProbe(page: HTMLElement): void {
   wrap.append(field, panel, readout);
   page.append(wrap);
 
-  field.focus();
   field.setSelectionRange(field.value.length, field.value.length);
-  let open = true;
+  // The panel opens when the field takes focus, as a mention menu opens while typing. An open
+  // panel answers the next outside press by closing and consuming it, so opening it at load
+  // would swallow the first press on every other probe on the page.
+  let open = false;
   let binding: ReturnType<typeof createCaretPanel>;
   const sync = (): void => {
     if (open) {
+      if (!panel.isConnected) readout.before(panel);
       binding.sync(panel, field);
     } else {
       panel.remove();
@@ -150,6 +153,11 @@ function mountCaretProbe(page: HTMLElement): void {
     },
   });
   sync();
+  field.addEventListener("focus", () => {
+    if (open) return;
+    open = true;
+    sync();
+  });
   const start = caretBoxAt(field, 0);
   const end = caretBoxAt(field, field.value.length);
   if (start !== null && end !== null) {
