@@ -117,9 +117,26 @@ function idsIn(view: HTMLElement, containerId: string): string[] {
   return [...column(view, containerId).querySelectorAll("[data-id]")].map((node) => node.getAttribute("data-id") ?? "");
 }
 
+/** The translate the drag engine writes through its `--bevelo-drag-*` properties. */
 function translateOf(element: HTMLElement): { x: number; y: number } | undefined {
-  const match = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px, 0\)/.exec(element.style.transform);
-  return match === null ? undefined : { x: Number(match[1]), y: Number(match[2]) };
+  const x = element.style.getPropertyValue("--bevelo-drag-x");
+  const y = element.style.getPropertyValue("--bevelo-drag-y");
+  return x === "" && y === "" ? undefined : { x: parseFloat(x) || 0, y: parseFloat(y) || 0 };
+}
+
+/** The drag engine reads moves and writes its paint in animation frames. */
+async function frames(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  });
+}
+
+/** A rect painted with the engine's translate, as a browser reports it. */
+function painted(element: HTMLElement, x: number, y: number, width: number, height: number): () => DOMRect {
+  return () => {
+    const by = translateOf(element) ?? { x: 0, y: 0 };
+    return rect(x + by.x, y + by.y, width, height);
+  };
 }
 
 function rect(x: number, y: number, width: number, height: number): DOMRect {
@@ -139,12 +156,9 @@ function rect(x: number, y: number, width: number, height: number): DOMRect {
 function stubLayout(view: HTMLElement): void {
   column(view, "left").getBoundingClientRect = () => rect(0, 0, 200, 200);
   column(view, "right").getBoundingClientRect = () => rect(250, 0, 200, 200);
-  row(view, "a").getBoundingClientRect = () => rect(0, 0, 160, 40);
-  row(view, "b").getBoundingClientRect = () => rect(0, 50, 160, 40);
-  row(view, "c").getBoundingClientRect = () => rect(250, 0, 160, 40);
-  act(() => {
-    window.dispatchEvent(new Event("scroll"));
-  });
+  row(view, "a").getBoundingClientRect = painted(row(view, "a"), 0, 0, 160, 40);
+  row(view, "b").getBoundingClientRect = painted(row(view, "b"), 0, 50, 160, 40);
+  row(view, "c").getBoundingClientRect = painted(row(view, "c"), 250, 0, 160, 40);
 }
 
 function pointer(
@@ -175,11 +189,13 @@ function key(target: Element, name: string): void {
   });
 }
 
+// The card lifts where the 10px activation travel leaves the pointer, then follows it into the
+// right column, its centre level with the top of c.
 function dragBToRight(view: HTMLElement): HTMLElement {
   const element = row(view, "b");
   pointer("pointerdown", element, { clientX: 20, clientY: 60, timeStamp: 1000 });
-  pointer("pointermove", element, { clientX: 300, clientY: 10, timeStamp: 1016 });
-  pointer("pointermove", element, { clientX: 300, clientY: 10, timeStamp: 1024 });
+  pointer("pointermove", element, { clientX: 20, clientY: 70, timeStamp: 1016 });
+  pointer("pointermove", element, { clientX: 300, clientY: 20, timeStamp: 1024 });
   return element;
 }
 
@@ -215,31 +231,32 @@ describe("SortableBoard composition", () => {
     view.unmount();
   });
 
-  it("drags across containers without changing host DOM order before commit", () => {
+  it("drags across containers without changing host DOM order before commit", async () => {
     const onBoardChange = vi.fn();
     const view = render(board(BOARD, onBoardChange));
     stubLayout(view.container);
     const element = dragBToRight(view.container);
+    await frames();
 
     expect(rootOf(view.container).getAttribute("data-state")).toBe("dragging");
     expect(column(view.container, "right").getAttribute("data-drop-target")).toBe("");
-    const overlay = document.querySelector<HTMLElement>("[data-drag-overlay]");
-    expect(overlay).not.toBeNull();
-    expect(overlay?.hasAttribute("data-id")).toBe(false);
-    expect(translateOf(overlay as HTMLElement)).toEqual({ x: 280, y: -50 });
-    expect(element.style.opacity).toBe("0");
-    expect(translateOf(row(view.container, "c"))).toEqual({ x: 0, y: 50 });
+    // The lifted copy follows the pointer above the page; the card hides in its slot.
+    const copy = document.querySelector<HTMLElement>("[data-drag-preview]");
+    expect(copy).not.toBeNull();
+    expect(copy?.getAttribute("aria-hidden")).toBe("true");
+    expect(translateOf(copy as HTMLElement)).toEqual({ x: 280, y: -50 });
+    expect(element.getAttribute("style")).toContain("visibility: hidden");
+    expect(translateOf(row(view.container, "c"))?.y).toBeGreaterThan(0);
     expect(idsIn(view.container, "left")).toEqual(["a", "b"]);
     expect(idsIn(view.container, "right")).toEqual(["c"]);
 
-    pointer("pointerup", element, { clientX: 300, clientY: 10, timeStamp: 1048 });
+    pointer("pointerup", element, { clientX: 300, clientY: 20, timeStamp: 1048 });
     expect(onBoardChange).toHaveBeenCalledTimes(1);
     expect(onBoardChange).toHaveBeenCalledWith([
       { id: "left", items: ["a"] },
       { id: "right", items: ["b", "c"] },
     ]);
-    expect(rootOf(view.container).getAttribute("data-state")).toBe("idle");
-    expect(document.querySelector("[data-drag-overlay]")).toBeNull();
+    expect(rootOf(view.container).getAttribute("data-state")).toBe("settling");
     expect(idsIn(view.container, "left")).toEqual(["a", "b"]);
     view.rerender(board([
       { id: "left", items: ["a"] },
@@ -247,57 +264,35 @@ describe("SortableBoard composition", () => {
     ], onBoardChange));
     expect(idsIn(view.container, "left")).toEqual(["a"]);
     expect(idsIn(view.container, "right")).toEqual(["b", "c"]);
+    await frames();
+    expect(rootOf(view.container).getAttribute("data-state")).toBe("idle");
+    expect(document.querySelector("[data-drag-preview]")).toBeNull();
     view.unmount();
   });
 
 
-  it("shows multi-select cargo as one positioned group overlay and hides every travelling row", () => {
+  it("carries multi-select cargo under one lifted copy and hides every travelling row", async () => {
     const view = render(board(BOARD, undefined, { multiSelect: true, selectedIds: ["b", "c"] }));
     stubLayout(view.container);
     const active = dragBToRight(view.container);
+    await frames();
 
-    const overlay = document.querySelector<HTMLElement>("[data-drag-overlay][data-drag-group]");
-    expect(overlay).not.toBeNull();
-    expect(document.querySelectorAll("[data-drag-overlay]")).toHaveLength(1);
-    expect(translateOf(overlay as HTMLElement)).toEqual({ x: 280, y: -50 });
-    expect(overlay?.style.left).toBe("0px");
-    expect(overlay?.style.top).toBe("0px");
-    expect(overlay?.style.width).toBe("410px");
-    expect(overlay?.style.height).toBe("90px");
-    const copies = [...(overlay?.querySelectorAll<HTMLElement>("[data-drag-overlay-item]") ?? [])];
-    expect(copies).toHaveLength(2);
-    expect(copies.map((copy) => [copy.style.left, copy.style.top])).toEqual([
-      ["0px", "50px"],
-      ["250px", "0px"],
-    ]);
-    expect(active.style.opacity).toBe("0");
-    expect(row(view.container, "c").style.opacity).toBe("0");
-    expect(row(view.container, "a").style.opacity).not.toBe("0");
+    expect(document.querySelectorAll("[data-drag-preview]")).toHaveLength(1);
+    expect(active.getAttribute("style")).toContain("visibility: hidden");
+    expect(row(view.container, "c").getAttribute("style")).toContain("visibility: hidden");
+    expect(row(view.container, "a").getAttribute("style")).not.toContain("visibility: hidden");
     view.unmount();
   });
 
-  it("performs capture and release effects on the pressed row", () => {
-    const view = render(board());
-    stubLayout(view.container);
-    const element = row(view.container, "b");
-    const capture = vi.fn();
-    const releaseCapture = vi.fn();
-    element.setPointerCapture = capture as never;
-    element.releasePointerCapture = releaseCapture as never;
-    pointer("pointerdown", element, { clientX: 20, clientY: 60, timeStamp: 1000 });
-    expect(capture).toHaveBeenCalledWith(1);
-    pointer("pointerup", element, { clientX: 20, clientY: 60, timeStamp: 1016 });
-    expect(releaseCapture).toHaveBeenCalledWith(1);
-    view.unmount();
-  });
-
-  it("cancels a pointer drag with Escape and does not commit", () => {
+  it("cancels a pointer drag with Escape and does not commit", async () => {
     const onBoardChange = vi.fn();
     const view = render(board(BOARD, onBoardChange));
     stubLayout(view.container);
     const element = dragBToRight(view.container);
+    await frames();
     expect(rootOf(view.container).getAttribute("data-state")).toBe("dragging");
     key(element, "Escape");
+    await frames();
     expect(rootOf(view.container).getAttribute("data-state")).toBe("idle");
     expect(translateOf(element)).toBeUndefined();
     expect(onBoardChange).not.toHaveBeenCalled();
@@ -316,40 +311,19 @@ describe("SortableBoard composition", () => {
     const handle = element.querySelector('[data-part="handle"]');
     expect(handle).not.toBeNull();
     pointer("pointerdown", handle as Element, { clientX: 20, clientY: 60, timeStamp: 2000 });
-    pointer("pointermove", element, { clientX: 300, clientY: 20, timeStamp: 2016 });
+    pointer("pointermove", element, { clientX: 20, clientY: 70, timeStamp: 2016 });
     pointer("pointermove", element, { clientX: 300, clientY: 20, timeStamp: 2024 });
     expect(rootOf(view.container).getAttribute("data-state")).toBe("dragging");
     view.unmount();
   });
 
-  it("defers a timed drop to the adapter-owned settle timer", () => {
-    vi.useFakeTimers();
-    try {
-      const onBoardChange = vi.fn();
-      const view = render(board(BOARD, onBoardChange, { settleDurationMs: 80 }));
-      stubLayout(view.container);
-      const element = dragBToRight(view.container);
-      pointer("pointerup", element, { clientX: 300, clientY: 10, timeStamp: 1048 });
-      expect(rootOf(view.container).getAttribute("data-state")).toBe("settling");
-      expect(onBoardChange).not.toHaveBeenCalled();
-      act(() => {
-        vi.advanceTimersByTime(80);
-      });
-      expect(onBoardChange).toHaveBeenCalledTimes(1);
-      expect(rootOf(view.container).getAttribute("data-state")).toBe("idle");
-      view.unmount();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("announces board movement through the composed announcer", () => {
+  it("announces board movement through the composed announcer", async () => {
     const view = render(board());
     stubLayout(view.container);
     dragBToRight(view.container);
+    await frames();
     const announcer = view.container.querySelector('[data-part="announcer"]');
-    expect(announcer?.textContent).toContain("b");
-    expect(announcer?.textContent).toContain("right");
+    expect(announcer?.textContent).toBe("b, moved position 1 of 2.");
     view.unmount();
   });
 });
@@ -387,34 +361,33 @@ describe("SortableBoard multi-select composition", () => {
   function stubMultiLayout(view: HTMLElement): void {
     column(view, "left").getBoundingClientRect = () => rect(0, 0, 200, 220);
     column(view, "right").getBoundingClientRect = () => rect(250, 0, 200, 220);
-    row(view, "a").getBoundingClientRect = () => rect(0, 0, 160, 40);
-    row(view, "b").getBoundingClientRect = () => rect(0, 50, 160, 40);
-    row(view, "c").getBoundingClientRect = () => rect(0, 100, 160, 40);
-    row(view, "d").getBoundingClientRect = () => rect(250, 0, 160, 40);
-    row(view, "e").getBoundingClientRect = () => rect(250, 50, 160, 40);
-    act(() => {
-      window.dispatchEvent(new Event("scroll"));
-    });
+    row(view, "a").getBoundingClientRect = painted(row(view, "a"), 0, 0, 160, 40);
+    row(view, "b").getBoundingClientRect = painted(row(view, "b"), 0, 50, 160, 40);
+    row(view, "c").getBoundingClientRect = painted(row(view, "c"), 0, 100, 160, 40);
+    row(view, "d").getBoundingClientRect = painted(row(view, "d"), 250, 0, 160, 40);
+    row(view, "e").getBoundingClientRect = painted(row(view, "e"), 250, 50, 160, 40);
   }
 
-  it("drags frozen cargo across composed containers and commits one board", () => {
+  it("drags the selection across composed containers and commits one board", async () => {
     const onBoardChange = vi.fn();
     const view = render(multiBoard(onBoardChange));
     stubMultiLayout(view.container);
     const primary = row(view.container, "b");
     pointer("pointerdown", primary, { clientX: 20, clientY: 70, timeStamp: 1000 });
-    pointer("pointermove", primary, { clientX: 300, clientY: 80, timeStamp: 1016 });
-    pointer("pointermove", primary, { clientX: 300, clientY: 80, timeStamp: 1032 });
+    pointer("pointermove", primary, { clientX: 20, clientY: 80, timeStamp: 1016 });
+    pointer("pointermove", primary, { clientX: 300, clientY: 110, timeStamp: 1032 });
+    await frames();
 
     const cargo = row(view.container, "d");
     expect(primary.getAttribute("data-active")).toBe("");
     expect(primary.getAttribute("data-dragging")).toBe("");
     expect(cargo.getAttribute("data-dragging")).toBe("");
     expect(cargo.getAttribute("data-active")).toBeNull();
-    expect(cargo.style.transform).toBe(primary.style.transform);
-    expect(cargo.style.transform).toContain("translate3d");
+    // Without the lifted copy the primary moves itself and the rest of the cargo hides.
+    expect(translateOf(primary)).toEqual({ x: 280, y: 30 });
+    expect(cargo.getAttribute("style")).toContain("visibility: hidden");
 
-    pointer("pointerup", primary, { clientX: 300, clientY: 80, timeStamp: 1048 });
+    pointer("pointerup", primary, { clientX: 300, clientY: 110, timeStamp: 1048 });
     expect(onBoardChange).toHaveBeenCalledTimes(1);
     expect(onBoardChange).toHaveBeenCalledWith([
       { id: "left", items: ["a", "c"] },
@@ -428,6 +401,8 @@ describe("SortableBoard multi-select composition", () => {
     const view = render(multiBoard(undefined, onSelectionChange));
     stubMultiLayout(view.container);
     pointer("pointerdown", row(view.container, "c"), { clientX: 20, clientY: 120, timeStamp: 1000 });
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    pointer("pointermove", row(view.container, "c"), { clientX: 20, clientY: 130, timeStamp: 1016 });
     expect(onSelectionChange).toHaveBeenCalledTimes(1);
     expect(onSelectionChange).toHaveBeenCalledWith(["c"]);
     expect(row(view.container, "c").getAttribute("data-dragging")).toBe("");

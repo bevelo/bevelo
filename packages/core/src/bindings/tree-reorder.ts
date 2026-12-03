@@ -158,10 +158,17 @@ export function bindTreeReorder<Node extends TreeNode<Node>>(
 
   const tree = treeZones(rules);
   const build = tree.build!;
-  // The whole page is the zone across and along: any pointer height picks the row level with it.
+  // The zone reaches far past the container on every side, so a pointer anywhere picks the
+  // row level with it. A lane is as wide as the frame, and the dragged row's centre sits half
+  // a lane right of the pointer, so the frame reaches further right than left. The zone keeps
+  // `rules` as its outline, so the reducer's projection asks the host's rules too.
   const zonePlugin: typeof tree = {
     ...tree,
-    build: (base, spec) => build({ ...base, frame: { x: -FAR, y: -FAR, width: 2 * FAR, height: 2 * FAR } }, spec),
+    build: (base, spec) => {
+      const { x, width } = base.frame;
+      const zone = build({ ...base, frame: { x: x - FAR, y: -FAR, width: width + 4 * FAR, height: 2 * FAR } }, spec);
+      return zone?.kind === "tree" ? { ...zone, outline: rules } : zone;
+    },
   };
 
   function rtl(): boolean {
