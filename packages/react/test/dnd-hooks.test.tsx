@@ -113,7 +113,7 @@ afterEach(() => {
 
 type Op = "move" | "copy";
 
-function Card({ dnd, id, renders }: { dnd: Dnd<Op>; id: string; renders?: Map<string, number> }): JSX.Element {
+function Card({ dnd, id, renders }: { dnd: Dnd<Op>; id: string; renders?: Map<string, number> | undefined }): JSX.Element {
   const item = useDragItem(dnd, id);
   renders?.set(id, (renders.get(id) ?? 0) + 1);
   return (
@@ -123,7 +123,7 @@ function Card({ dnd, id, renders }: { dnd: Dnd<Op>; id: string; renders?: Map<st
   );
 }
 
-function Zone({ dnd, id, cards, left, renders }: { dnd: Dnd<Op>; id: string; cards: readonly string[]; left: number; renders?: Map<string, number> }): JSX.Element {
+function Zone({ dnd, id, cards, left, renders }: { dnd: Dnd<Op>; id: string; cards: readonly string[]; left: number; renders?: Map<string, number> | undefined }): JSX.Element {
   const zone = useDropZone(dnd, { id, items: cards });
   return (
     <ul ref={zone.ref} data-zone={id} data-left={left} data-over={zone.over || undefined} data-op={zone.operation ?? undefined}>
@@ -134,14 +134,14 @@ function Zone({ dnd, id, cards, left, renders }: { dnd: Dnd<Op>; id: string; car
   );
 }
 
-function List({ onDrop, renders }: { onDrop?: () => void; renders?: Map<string, number> }): JSX.Element {
+function List({ onDrop, renders }: { onDrop?: () => void; renders?: Map<string, number> | undefined }): JSX.Element {
   const [cards, setCards] = useState(["a", "b", "c"]);
   const dnd = useDnd<Op>({
     operations: ["move"],
     frame,
     onDrop: (result) => {
       onDrop?.();
-      setCards((current) => applyListDrop(current, result, { key: (c) => c }));
+      setCards((current) => applyListDrop(current, result, { key: (c) => c, copy: (c) => c }));
     },
   });
   return <Zone dnd={dnd} id="list" cards={cards} left={0} renders={renders} />;
@@ -270,7 +270,7 @@ describe("useDragOverlay and useDragState", () => {
         operations: ["move"],
         frame,
         preview: overlayPreview,
-        onDrop: (result) => setCards((current) => applyListDrop(current, result, { key: (c) => c })),
+        onDrop: (result) => setCards((current) => applyListDrop(current, result, { key: (c) => c, copy: (c) => c })),
       });
       const overlay = useDragOverlay(dnd);
       const phase = useDragState(dnd, (state) => state.phase);

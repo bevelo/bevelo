@@ -22,7 +22,7 @@ interface Scroller extends HTMLElement {
 
 /** A 300 x 100 scroller at viewport (0, 0) whose scrollTop the test owns. */
 function scrollerElement(): Scroller {
-  const el = document.createElement("div") as Scroller;
+  const el = document.createElement("div") as unknown as Scroller;
   el.backing = { y: 0 };
   const values: Record<string, () => number> = {
     scrollLeft: () => 0,
