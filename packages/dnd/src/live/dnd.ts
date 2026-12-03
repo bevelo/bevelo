@@ -239,7 +239,7 @@ export function createDnd<const P extends DndPlugins = []>(
 
   /** Makes `el` start drags of `key` by pointer and keyboard. Returns the detach. */
   function bind(el: HTMLElement, key: string): () => void {
-    region ??= joinLiveRegion(el.ownerDocument);
+    if (opts.messages !== false) region ??= joinLiveRegion(el.ownerDocument);
     // One pointer tracker for every handle. It calls the activation resolver from the
     // pressed handle's own listener, so `currentTarget` names the handle and its key.
     tracker ??= createPointerTracker({
@@ -449,9 +449,8 @@ export function createDnd<const P extends DndPlugins = []>(
       result,
       items: registry.items,
       preview: s.preview.el,
-      transform(el, value) {
-        writer.channel.inverse?.(el, value);
-      },
+      transform: writer.channel.inverse,
+      translate: (el, by) => writer.channel.move(el, by),
       rect: writer.rect,
       frame,
     });

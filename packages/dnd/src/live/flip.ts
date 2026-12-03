@@ -7,6 +7,7 @@
 
 import type { SpringConfig } from "@bevelo/motion";
 import { flip } from "@bevelo/motion/flip";
+import { createSpringValue } from "@bevelo/motion/spring-value";
 import { flipSettle } from "./settle";
 import type { SettleStrategy } from "./settle";
 
@@ -17,10 +18,23 @@ import type { SettleStrategy } from "./settle";
  * transform back.
  */
 export function springSettle(spring?: SpringConfig): SettleStrategy {
-  return flipSettle(({ moves, reducedMotion, frame, signal }) => {
+  return flipSettle(({ moves, reducedMotion, frame, signal, translate, inverse }) => {
     if (reducedMotion) return Promise.resolve();
-    const run = flip(moves, { spring, frame });
-    signal.addEventListener("abort", () => run.cancel(), { once: true });
-    return run.finished;
+    if (inverse) {
+      const run = flip(moves, { spring, frame });
+      signal.addEventListener("abort", () => run.cancel(), { once: true });
+      return run.finished;
+    }
+    // No inline transform to spring: each move's translate rides the channel, from the
+    // full offset now (this write pass, so no frame shows the new layout) down to none.
+    const paint = (rest: number): void => {
+      for (const { el, from, to } of moves) {
+        translate(el as HTMLElement, rest === 0 ? null : { x: (from.x - to.x) * rest, y: (from.y - to.y) * rest });
+      }
+    };
+    paint(1);
+    const progress = createSpringValue(0, { frame, spring, onUpdate: (p) => paint(1 - p) });
+    signal.addEventListener("abort", () => progress.stop(), { once: true });
+    return progress.to(1).then(() => paint(0));
   });
 }
