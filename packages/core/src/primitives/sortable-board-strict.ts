@@ -2,29 +2,24 @@
 // measured container/item geometry and normalized input as plain facts; the
 // adapter owns elements, pointer capture, measurement and DOM effects.
 //
-// The drag phase machine and device sensors are the same pure machinery as the
-// strict single-list sortable. What changes here is projection: a move is
-// resolved against containers, not one flat order, and the committed value is
-// the item order of every container.
+// The drag is @bevelo/dnd's reducer, as in the strict single-list sortable:
+// each measured container is a zone, and the reducer finds the container and
+// gap under the dragged row. What changes here is projection: the gap is
+// anchored to a row id and resolved against the whole board, so the committed
+// value is the item order of every container.
 //
 // @stable
 
-import type { Point, Rect, Size } from "@bevelo/dnd/geometry";
-import { createDragInputSensor } from "@bevelo/dnd/sensors";
-import type {
-  DragInputSensorEvent,
-  KeyboardSensorEvent,
-  PointerSensorEvent,
-} from "@bevelo/dnd/sensors";
-import { createDragSession } from "@bevelo/dnd/session";
-import { withModifiers } from "@bevelo/dnd/modifiers";
-import type { Modifier } from "@bevelo/dnd/modifiers";
-import { axisOf, containerAt, insertionFor } from "@bevelo/dnd/multi-container";
-import type { DragItem } from "@bevelo/dnd/sortable";
+import { dragReducer, idle, noModifiers } from "@bevelo/dnd/state";
+import type { DragLayout, DragState } from "@bevelo/dnd/state";
+import type { Point, Rect, Size } from "@bevelo/runtime/geometry";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
 import { projectBoardLayout } from "./sortable-board-layout";
+import { axisOfRows, measuredZone, modifiedDelta, pressAnswer, rowKeys } from "./sortable-drag-logic";
+import type { DragPress } from "./sortable-drag-logic";
+import type { PrimitiveSortableModifier } from "./sortable-strict";
 import { bindSortableBoard } from "../bindings/sortable-board";
 
 export interface PrimitiveSortableBoardContainerInput {
@@ -78,7 +73,7 @@ export type PrimitiveSortableBoardOptions = {
   /** Screen-reader copy for lift/move/drop/cancel. The adapter owns the live region. */
   announcements?: PrimitiveSortableBoardAnnouncements;
   /** Pure drag-position constraints, applied before board projection. */
-  modifiers?: readonly Modifier[];
+  modifiers?: readonly PrimitiveSortableModifier[];
   /** Whether displaced rows animate between slots. */
   animateGaps?: boolean;
   /** Duration of displaced-row gap motion. */
@@ -193,8 +188,6 @@ export interface PrimitiveSortableBoardApi {
   value(): readonly PrimitiveSortableBoardContainerInput[];
   cancel(): void;
 }
-
-type BoardSensorEvent = DragInputSensorEvent;
 
 const ORIGIN: Point = { x: 0, y: 0 };
 const DEFAULT_KEYBOARD_INSTRUCTIONS =
@@ -344,11 +337,7 @@ function compensationFor(
 
 
 function containerAxis(container: PrimitiveSortableBoardMeasurement): "vertical" | "horizontal" {
-  return axisOf({
-    id: container.id,
-    rect: container.rect,
-    items: container.items.map((item, index) => ({ id: item.id, index, rect: item.rect })),
-  });
+  return axisOfRows(container.items, container.rect);
 }
 
 function axisPoint(x: number, y: number, axis: "vertical" | "horizontal"): Point {
@@ -542,27 +531,6 @@ function transformFor(
   return displacementFor(id, containerScope, index, state, options);
 }
 
-function keyboardStepFor(layout: readonly PrimitiveSortableBoardMeasurement[]): number {
-  let total = 0;
-  let count = 0;
-  for (const container of layout) {
-    for (let index = 1; index < container.items.length; index += 1) {
-      const previous = container.items[index - 1]?.rect;
-      const current = container.items[index]?.rect;
-      if (previous === undefined || current === undefined) continue;
-      const distance = Math.max(
-        Math.abs(current.y + current.height / 2 - (previous.y + previous.height / 2)),
-        Math.abs(current.x + current.width / 2 - (previous.x + previous.width / 2)),
-      );
-      if (distance > 0) {
-        total += distance;
-        count += 1;
-      }
-    }
-  }
-  return count === 0 ? 20 : total / count;
-}
-
 function acrossStep(key: string, rtl: boolean | undefined): number {
   if (key === "ArrowRight") return rtl === true ? -1 : 1;
   if (key === "ArrowLeft") return rtl === true ? 1 : -1;
@@ -651,14 +619,6 @@ function effects(
   };
 }
 
-function flattenedDragItems(layout: readonly PrimitiveSortableBoardMeasurement[], activeId: string | undefined, activationRect: Rect | undefined): readonly DragItem[] {
-  return layout.flatMap((container) => container.items.map((item) => ({
-    id: item.id,
-    rect: item.rect,
-    ...(item.id === activeId && activationRect !== undefined ? { pinnedRect: activationRect } : {}),
-  })));
-}
-
 export const sortableBoardStrictPrimitive = definePrimitive<
   PrimitiveSortableBoardOptions,
   PrimitiveSortableBoardState,
@@ -744,8 +704,6 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     /** The active row's activation-time slot. Fresh measurements move under a
      * scroll; this pinned rect is what the pointer delta is measured against. */
     let activationRect: Rect | undefined;
-    /** The press point a pointer projection measures from. */
-    let activationPoint: Point | undefined;
     /** The channel whose normalized input is driving the current gesture. */
     let lastChannel: "pointer" | "keyboard" | undefined;
     /** The selection frozen for the current press, in flattened board order. */
@@ -753,101 +711,88 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     /** Plain viewport facts supplied by the adapter; Infinity makes viewport
      * modifiers inert until a client measurement exists (SSR included). */
     let viewport: Size = { width: Number.POSITIVE_INFINITY, height: Number.POSITIVE_INFINITY };
+    /** A pointer press waiting for its activation distance or hold. */
+    let press: DragPress | undefined;
+    /** Where the pointer driving the drag went down; deltas count from here. */
+    let pressOrigin: Point = ORIGIN;
+    let pointerId: number | undefined;
+    /** The drag as @bevelo/dnd's reducer holds it: the container and gap under the row. */
+    let drag: DragState<"move"> = idle;
+    /** The reducer pointer at lift. */
+    let liftPointer: Point = ORIGIN;
+    /** The constrained pointer travel of a pointer drag. */
+    let pointerDelta: Point = ORIGIN;
+    let version = 0;
 
+    const reduce = dragReducer<"move">({ operations: ["move"] });
     const board = (): readonly PrimitiveSortableBoardContainerInput[] => boardOf(options(), get());
 
-    const inputSensor = createDragInputSensor({
-      activation: () => ({
-        distance: options().activationDistance ?? 4,
-        delayMs: options().activationDelayMs ?? 0,
-        ...(options().activationDelayTolerance === undefined
-          ? {}
-          : { delayTolerance: options().activationDelayTolerance }),
-      }),
-      keyboardStep: () => keyboardStepFor(get().layout),
-    });
-
-    const modifierChain: Modifier[] = [];
-    const refreshModifiers = (): void => {
-      const next = options().modifiers ?? [];
-      if (
-        modifierChain.length === next.length &&
-        modifierChain.every((modifier, index) => modifier === next[index])
-      ) return;
-      modifierChain.splice(0, modifierChain.length, ...next);
-    };
-    const measureModifierFrame = () => {
-      const activeId = get().activeId;
-      const measured = activationRect ?? measuredItem(get().layout, activeId)?.item.rect;
-      return {
-        rect: measured ?? { x: 0, y: 0, width: 0, height: 0 },
-        viewport,
-      };
-    };
-    const modifiedSensor = withModifiers(
-      { sensor: inputSensor.reducer, measure: measureModifierFrame },
-      modifierChain,
-    );
-    // The generic session owns phase, delta and cancellation. Board projection is
-    // deliberately outside it: overContainer/overIndex are not a single-list
-    // collision answer, and forcing them through overId would make the session's
-    // interface wider for every non-board consumer.
-    const session = createDragSession({
-      sensor: modifiedSensor,
-      collision: () => undefined,
-      items: [],
-      sortable: false,
-    });
+    const phaseNow = (): PrimitiveSortableBoardState["phase"] =>
+      press !== undefined
+        ? "pending"
+        : drag.phase === "dragging"
+          ? "dragging"
+          : drag.phase === "dropping"
+            ? "settling"
+            : "idle";
+    const activeNow = (): string | undefined => press?.id ?? (drag.phase === "idle" ? undefined : drag.source.primary);
 
     /**
-     * The board the pointer asks for. The insertion slot is found among the
-     * rendered rows and then anchored to a row id, so a virtual list that
-     * renders a window of a long column still inserts at the right place in
-     * the whole column.
+     * One zone per measured container, its frame the container's box, its rows in
+     * committed board order. A row a virtual list unmounted mid-drag keeps the slot
+     * it lifted from, so the drag survives its own row scrolling away.
      */
-    const project = (
-      activeId: string,
-      delta: Point,
-    ): {
+    const layoutOf = (measurements: readonly PrimitiveSortableBoardMeasurement[]): DragLayout => {
+      const active = activeNow();
+      const home = active === undefined ? undefined : locate(board(), active)?.containerId;
+      const missing = active !== undefined && activationRect !== undefined && measuredItem(measurements, active) === undefined;
+      version += 1;
+      return {
+        zones: measurements.map((container) => {
+          const rows = missing && container.id === home && active !== undefined && activationRect !== undefined
+            ? [...container.items, { id: active, rect: activationRect }]
+            : container.items;
+          return measuredZone({
+            id: container.id,
+            axis: containerAxis(container) === "vertical" ? "y" : "x",
+            rows,
+            order: board().find((candidate) => candidate.id === container.id)?.items ?? [],
+            frame: container.rect,
+            version,
+          });
+        }),
+      };
+    };
+
+    /**
+     * The board the reducer's gap asks for. The gap is counted among the rendered
+     * rows and then anchored to a row id, so a virtual list that renders a window
+     * of a long column still inserts at the right place in the whole column.
+     */
+    const project = (): {
       readonly containers: readonly PrimitiveSortableBoardContainerInput[];
       readonly containerId: string;
       readonly index: number;
     } | undefined => {
-      if (activationPoint === undefined) return undefined;
-      const layout = get().layout;
-      const point = { x: activationPoint.x + delta.x, y: activationPoint.y + delta.y };
-      const target = containerAt(layout.map((container) => ({
-        id: container.id,
-        rect: container.rect,
-        items: [],
-      })), point);
-      const measured = target === undefined ? undefined : layout.find((container) => container.id === target.id);
-      if (measured === undefined) return undefined;
-      const axis = containerAxis(measured);
-      const along = (rect: Rect): number => (axis === "vertical" ? rect.y : rect.x);
-      const cargo = new Set(travelling.length === 0 ? [activeId] : travelling);
-      const rows = measured.items
-        .filter((item) => !cargo.has(item.id))
-        .sort((first, second) => along(first.rect) - along(second.rect))
-        .map((item, index) => ({ id: item.id, index, rect: item.rect }));
-      const slot = insertionFor({ id: measured.id, rect: measured.rect, items: rows }, point, axis).index;
-      const full = (board().find((container) => container.id === measured.id)?.items ?? [])
-        .filter((id) => !cargo.has(id));
-      let index = 0;
-      const before = rows[slot];
+      if (drag.phase !== "dragging" || drag.target?.kind !== "gap") return undefined;
+      const target = drag.target;
+      const zone = drag.layout.zones.find((candidate) => candidate.id === target.zoneId);
+      if (zone === undefined || zone.kind !== "list") return undefined;
+      const block = travelling.length === 0 ? [drag.source.primary] : travelling;
+      const cargo = new Set(block);
+      const rows = rowKeys(zone, new Set(drag.source.carried));
+      const full = (board().find((container) => container.id === zone.id)?.items ?? []).filter((id) => !cargo.has(id));
+      const before = rows[target.index];
       const after = rows[rows.length - 1];
+      let index = 0;
       if (before !== undefined) {
-        const at = full.indexOf(before.id);
+        const at = full.indexOf(before);
         index = at < 0 ? full.length : at;
       } else if (after !== undefined) {
-        const at = full.indexOf(after.id);
+        const at = full.indexOf(after);
         index = at < 0 ? full.length : at + 1;
       }
-      return {
-        containers: moveBlockTo(board(), travelling.length === 0 ? [activeId] : travelling, measured.id, index),
-        containerId: measured.id,
-        index,
-      };
+      return { containers: moveBlockTo(board(), block, zone.id, index), containerId: zone.id, index };
     };
 
     const announce = (
@@ -865,35 +810,35 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     };
 
     const publish = (): void => {
-      const snapshot = session.state;
       const previous = get();
-      const activeId = snapshot.context.activeId;
+      const was = previous.phase;
+      const now = phaseNow();
+      const activeId = activeNow();
       const activeContainerId = activeId === undefined
         ? undefined
         : previous.activeContainerId ?? locate(board(), activeId)?.containerId;
       // A keyboard drag moves by slot, not by pixels, so its board and delta are
-      // written by the key handler and must survive session notifications.
-      const keyboardHeld = lastChannel === "keyboard" && previous.phase === "dragging" && snapshot.phase === "dragging";
-      const projected = activeId !== undefined && activeContainerId !== undefined && snapshot.phase === "dragging" && lastChannel === "pointer"
-        ? project(activeId, snapshot.context.delta)
-        : undefined;
-      const containers = projected?.containers ?? (snapshot.phase === "idle" ? board() : previous.containers);
+      // written by the key handler and survive here. Outside every container a
+      // pointer keeps the last target, so the insertion line does not flicker.
+      const projected = activeId !== undefined && now === "dragging" && lastChannel === "pointer" ? project() : undefined;
+      const containers = projected?.containers ?? (now === "idle" ? board() : previous.containers);
+      const delta = now === "dragging"
+        ? (lastChannel === "keyboard" ? (was === "dragging" ? previous.delta : ORIGIN) : pointerDelta)
+        : now === "settling" ? previous.delta : ORIGIN;
       const patch: Partial<PrimitiveSortableBoardState> = {
-        phase: snapshot.phase,
+        phase: now,
         activeId,
-        draggingIds: snapshot.phase === "idle" ? [] : travelling,
+        draggingIds: now === "idle" ? [] : travelling,
         activeContainerId,
-        overContainerId: projected?.containerId ?? (snapshot.phase === "idle" ? undefined : previous.overContainerId),
-        overIndex: projected?.index ?? (snapshot.phase === "idle" ? undefined : previous.overIndex),
-        delta: keyboardHeld ? previous.delta : snapshot.context.delta,
+        overContainerId: projected?.containerId ?? (now === "idle" ? undefined : previous.overContainerId),
+        overIndex: projected?.index ?? (now === "idle" ? undefined : previous.overIndex),
+        delta,
         compensation: compensationFor(activeId, activationRect, previous.layout, previous.compensation),
-        activeRect: snapshot.phase === "idle" ? undefined : activationRect,
-        input: snapshot.phase === "idle" ? undefined : lastChannel,
+        activeRect: now === "idle" ? undefined : activationRect,
+        input: now === "idle" ? undefined : lastChannel,
         containers,
       };
 
-      const was = previous.phase;
-      const now = snapshot.phase;
       const before = positionDetail(previous.containers, activeId ?? previous.activeId);
       const after = positionDetail(containers, activeId ?? previous.activeId);
       let kind: keyof PrimitiveSortableBoardAnnouncements | undefined;
@@ -916,39 +861,39 @@ export const sortableBoardStrictPrimitive = definePrimitive<
       }
       set(patch);
     };
-    session.subscribe(publish);
 
-    const refreshSessionItems = (): void => {
-      session.setItems(flattenedDragItems(get().layout, session.state.context.activeId, activationRect));
+    /** Lifts the frozen cargo with the reducer; false when the row is in no measured slot. */
+    const lift = (id: string, input: "pointer" | "keyboard", pointer: Point): boolean => {
+      const next = reduce(idle, {
+        type: "start",
+        ids: travelling.length === 0 ? [id] : travelling,
+        primary: id,
+        input,
+        pointer,
+        layout: layoutOf(get().layout),
+        modifiers: noModifiers,
+      });
+      if (next.phase !== "dragging") return false;
+      drag = next;
+      liftPointer = pointer;
+      pointerDelta = ORIGIN;
+      return true;
     };
 
-    const pointerEvent = (
-      type: PointerSensorEvent["type"],
-      input: PrimitiveSortableBoardPointerInput,
-    ): BoardSensorEvent => ({
-      channel: "pointer",
-      event: {
-        type,
-        ...(input.id === undefined ? {} : { id: input.id }),
-        pointerId: input.pointerId,
-        at: { x: input.clientX, y: input.clientY },
-      } as PointerSensorEvent,
-    });
-
-    const dispatchPointer = (
-      type: PointerSensorEvent["type"],
-      input: PrimitiveSortableBoardPointerInput,
-    ): void => {
-      refreshModifiers();
-      inputSensor.setTime(input.atTime);
-      session.dispatch(pointerEvent(type, input));
+    const movePointer = (point: Point): void => {
+      const raw = { x: point.x - pressOrigin.x, y: point.y - pressOrigin.y };
+      const base = activationRect ?? { x: 0, y: 0, width: 0, height: 0 };
+      pointerDelta = modifiedDelta(options().modifiers ?? [], base, raw, viewport);
+      drag = reduce(drag, { type: "move", pointer: { x: liftPointer.x + pointerDelta.x, y: liftPointer.y + pointerDelta.y } });
     };
 
     const resetDragFacts = (): void => {
+      press = undefined;
+      pointerId = undefined;
       activationRect = undefined;
-      activationPoint = undefined;
       travelling = [];
       lastChannel = undefined;
+      pointerDelta = ORIGIN;
     };
 
     const idlePatch = (containers: readonly PrimitiveSortableBoardContainerInput[]): Partial<PrimitiveSortableBoardState> => ({
@@ -966,11 +911,11 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     });
 
     const completeDrop = (): void => {
-      if (session.state.phase !== "settling") return;
+      if (drag.phase !== "dropping") return;
       const next = get().containers.map((container) => ({ id: container.id, items: [...container.items] }));
       const current = board();
       const controlled = Array.isArray(options().containers);
-      session.settle();
+      drag = reduce(drag, { type: "settled" });
       resetDragFacts();
       set({
         ...idlePatch(controlled ? current : next),
@@ -983,7 +928,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
 
     /** Ends a drop now for a zero duration, or asks the adapter for the wait. */
     const settleEffect = (): Pick<PrimitiveSortableBoardEffects, "settleAfterMs"> => {
-      if (session.state.phase !== "settling") return {};
+      if (drag.phase !== "dropping") return {};
       const duration = options().settleDurationMs ?? 0;
       if (!(duration > 0)) {
         completeDrop();
@@ -993,7 +938,10 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     };
 
     const cancelDrag = (): void => {
-      session.cancel();
+      press = undefined;
+      if (drag.phase === "dragging") drag = reduce(drag, { type: "cancel" });
+      if (drag.phase === "dropping") drag = reduce(drag, { type: "settled" });
+      publish();
       resetDragFacts();
       set(idlePatch(board()));
     };
@@ -1064,13 +1012,15 @@ export const sortableBoardStrictPrimitive = definePrimitive<
           : undefined;
         set({
           layout,
-          compensation: compensationFor(session.state.context.activeId, activationRect, layout, state.compensation),
+          compensation: compensationFor(activeNow(), activationRect, layout, state.compensation),
           ...(keyboardDelta === undefined ? {} : { delta: keyboardDelta }),
         });
-        refreshSessionItems();
         // A scroll under a pointer that holds still moves content, not the
         // pointer, so the insertion target has to be found again.
-        if (lastChannel === "pointer" && session.state.phase === "dragging") publish();
+        if (lastChannel === "pointer" && drag.phase === "dragging") {
+          drag = reduce(drag, { type: "layout", layout: layoutOf(layout) });
+          publish();
+        }
       },
       setViewport(size) {
         viewport = size;
@@ -1079,50 +1029,74 @@ export const sortableBoardStrictPrimitive = definePrimitive<
         if (
           options().disabled === true ||
           input.id === undefined ||
-          session.state.phase !== "idle" ||
+          phaseNow() !== "idle" ||
           (input.button !== undefined && input.button !== 0) ||
           input.isPrimary === false ||
           (options().handleOnly === true && input.handle !== true)
         ) return NO_EFFECTS;
         const at = locate(board(), input.id);
-        if (at === undefined || measuredItem(get().layout, input.id) === undefined) return NO_EFFECTS;
+        const rect = measuredItem(get().layout, input.id)?.item.rect;
+        if (at === undefined || rect === undefined) return NO_EFFECTS;
         prepareTravelling(input.id);
         set({ focusedId: input.id, activeContainerId: at.containerId });
         lastChannel = "pointer";
-        activationPoint = { x: input.clientX, y: input.clientY };
-        dispatchPointer("pointerdown", input);
-        if (session.state.context.activeId !== input.id) {
-          resetDragFacts();
-          set({ activeContainerId: undefined, draggingIds: [] });
-          return NO_EFFECTS;
-        }
-        activationRect = measuredItem(get().layout, input.id)?.item.rect;
-        refreshSessionItems();
+        pointerId = input.pointerId;
+        pressOrigin = { x: input.clientX, y: input.clientY };
+        press = { id: input.id, pointerId: input.pointerId, origin: pressOrigin, at: input.atTime };
+        activationRect = rect;
+        publish();
         return effects(true, true, false, input.id);
       },
       pointerMove(input) {
-        if (lastChannel !== "pointer") return NO_EFFECTS;
-        dispatchPointer("pointermove", input);
-        return effects(session.state.phase === "dragging", false, false);
+        if (lastChannel !== "pointer" || input.pointerId !== pointerId) return NO_EFFECTS;
+        const point = { x: input.clientX, y: input.clientY };
+        if (press !== undefined) {
+          const answer = pressAnswer(press, point, input.atTime, {
+            distance: options().activationDistance ?? 4,
+            delayMs: options().activationDelayMs ?? 0,
+            ...(options().activationDelayTolerance === undefined
+              ? {}
+              : { tolerance: options().activationDelayTolerance }),
+          });
+          if (answer === "wait") return NO_EFFECTS;
+          const id = press.id;
+          press = undefined;
+          if (answer === "abandon" || !lift(id, "pointer", pressOrigin)) {
+            resetDragFacts();
+            publish();
+            set({ activeContainerId: undefined, draggingIds: [] });
+            return NO_EFFECTS;
+          }
+          // The lift is announced before the activating sample moves the row.
+          publish();
+        }
+        if (drag.phase === "dragging") movePointer(point);
+        publish();
+        return effects(drag.phase === "dragging", false, false);
       },
       pointerUp(input) {
-        if (lastChannel !== "pointer") return NO_EFFECTS;
-        const hadPress = session.state.context.activeId !== undefined;
-        dispatchPointer("pointerup", input);
-        if (session.state.phase === "idle") resetDragFacts();
+        if (lastChannel !== "pointer" || input.pointerId !== pointerId) return NO_EFFECTS;
+        const hadPress = activeNow() !== undefined;
+        if (press !== undefined) {
+          resetDragFacts();
+          publish();
+          return effects(false, false, hadPress);
+        }
+        if (drag.phase === "dragging") drag = reduce(drag, { type: "drop" });
+        pointerId = undefined;
+        publish();
         return { ...effects(false, false, hadPress), ...settleEffect() };
       },
       pointerCancel(input) {
-        if (lastChannel !== "pointer") return NO_EFFECTS;
-        const hadPress = session.state.context.activeId !== undefined;
-        dispatchPointer("pointercancel", input);
+        if (lastChannel !== "pointer" || input.pointerId !== pointerId) return NO_EFFECTS;
+        const hadPress = activeNow() !== undefined;
         cancelDrag();
         return effects(false, false, hadPress);
       },
       keyDown(input) {
         if (options().disabled === true) return NO_EFFECTS;
-        const heldId = session.state.context.activeId;
-        const lift = input.key === " " || input.key === "Spacebar" || input.key === "Space" || input.key === "Enter";
+        const heldId = activeNow();
+        const liftKey = input.key === " " || input.key === "Spacebar" || input.key === "Space" || input.key === "Enter";
         if (heldId !== undefined) {
           if (input.key === "Escape" || input.key === "Esc") {
             cancelDrag();
@@ -1133,46 +1107,33 @@ export const sortableBoardStrictPrimitive = definePrimitive<
             cancelDrag();
             return NO_EFFECTS;
           }
-          if (lastChannel !== "keyboard" || session.state.phase !== "dragging") return NO_EFFECTS;
-          if (lift) {
-            inputSensor.setTime(input.atTime);
-            session.dispatch({
-              channel: "keyboard",
-              event: { type: "keydown", key: input.key, id: heldId } satisfies KeyboardSensorEvent,
-            });
+          if (lastChannel !== "keyboard" || phaseNow() !== "dragging") return NO_EFFECTS;
+          if (liftKey) {
+            drag = reduce(drag, { type: "drop" });
+            publish();
             return { ...effects(true, false, false, heldId), ...settleEffect() };
           }
           return keyboardMove(input.key, input.rtl) ? effects(true, false, false, heldId) : NO_EFFECTS;
         }
 
-        if (session.state.phase === "settling") return NO_EFFECTS;
-        if (!lift) {
+        if (phaseNow() === "settling") return NO_EFFECTS;
+        if (!liftKey) {
           const next = focusTarget(board(), get().focusedId, input.key, input.rtl);
           if (next === undefined || next === get().focusedId) return NO_EFFECTS;
           set({ focusedId: next });
           return effects(true, false, false, next);
         }
-        if (input.id === undefined || locate(board(), input.id) === undefined || measuredItem(get().layout, input.id) === undefined) return NO_EFFECTS;
+        const rect = input.id === undefined ? undefined : measuredItem(get().layout, input.id)?.item.rect;
+        if (input.id === undefined || locate(board(), input.id) === undefined || rect === undefined) return NO_EFFECTS;
         prepareTravelling(input.id);
         lastChannel = "keyboard";
-        refreshModifiers();
-        inputSensor.setTime(input.atTime);
-        activationRect = measuredItem(get().layout, input.id)?.item.rect;
-        session.dispatch({
-          channel: "keyboard",
-          event: {
-            type: "keydown",
-            key: input.key,
-            id: input.id,
-            ...(input.shiftKey === undefined ? {} : { shiftKey: input.shiftKey }),
-          } satisfies KeyboardSensorEvent,
-        });
-        if (session.state.context.activeId === undefined) {
+        activationRect = rect;
+        if (!lift(input.id, "keyboard", { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })) {
           resetDragFacts();
           set({ draggingIds: [] });
           return NO_EFFECTS;
         }
-        refreshSessionItems();
+        publish();
         return effects(true, false, false, input.id);
       },
       settle() {

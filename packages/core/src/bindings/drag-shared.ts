@@ -1,11 +1,13 @@
 // What every sortable binding does the same way, whatever it sorts: follow one
 // pointer on the document, hold a press for an activation delay, run settle
 // timers, watch the DOM only while a drag is live, give focus back after the
-// host re-renders a dropped row, and follow the platform's reduced-motion
-// answer unless the host gives its own. Internal to the bindings.
+// host re-renders a dropped row, follow the platform's reduced-motion answer
+// unless the host gives its own, scroll the edges under a pointer drag, and
+// write the live region. Internal to the bindings.
 
-import { trackPointerGesture } from "@bevelo/dom";
-import { createEnvironment } from "@bevelo/runtime";
+import { createEnvironment, frameLoopOf, getTransformAgnosticClientRect, scrollParents, startAutoscroll } from "@bevelo/runtime";
+import type { Rect, Scroller } from "@bevelo/runtime";
+import { defaultAutoscroll } from "@bevelo/runtime/geometry";
 
 /** The pointer facts every sortable primitive takes. */
 export interface PointerFacts {
@@ -37,6 +39,60 @@ export function ownedBy(root: HTMLElement, marker: string, element: Element | nu
 
 export function isDropKey(key: string): boolean {
   return key === " " || key === "Enter" || key === "Spacebar";
+}
+
+/** Layout boxes rather than painted boxes, so a row's own drag transform does not move its slot. */
+export function layoutRects(
+  sources: readonly { readonly id: string; readonly element: Element }[],
+): { readonly id: string; readonly rect: Rect }[] {
+  return sources.map((source) => ({ id: source.id, rect: getTransformAgnosticClientRect(source.element) }));
+}
+
+/**
+ * Writes a drag announcement into a live region. Two drops can produce the same
+ * sentence, and a region ignores an unchanged text, so a repeat gains a
+ * zero-width space a screen reader does not read.
+ */
+export function announce(live: HTMLElement, message: string): void {
+  live.textContent = live.textContent === message ? message + "\u200B" : message;
+}
+
+/** The host's edge-scroll settings; omitted fields keep the runtime defaults (px and px/s). */
+export type EdgeScrollSettings = boolean | { readonly threshold?: number; readonly maxSpeed?: number };
+
+/**
+ * Scrolls the scrollers around a pointer drag while the pointer is near their
+ * edges: `targets` first (such as the container under the pointer), then the
+ * dragged row's own scroll parents and the window. Holds the document's frame
+ * loop awake until stopped.
+ */
+export function edgeScroll(
+  element: HTMLElement,
+  pointer: () => { readonly x: number; readonly y: number },
+  settings: EdgeScrollSettings,
+  targets: () => readonly Element[] = () => [],
+): () => void {
+  const frame = frameLoopOf(element.ownerDocument);
+  const hold = frame.keepAlive();
+  const custom = typeof settings === "object" ? settings : {};
+  const stop = startAutoscroll({
+    frame,
+    pointer,
+    policy: {
+      threshold: custom.threshold ?? defaultAutoscroll.threshold,
+      maxSpeed: custom.maxSpeed ?? defaultAutoscroll.maxSpeed,
+    },
+    scrollers: () => {
+      const found = new Set<Scroller>();
+      for (const target of targets()) for (const scroller of scrollParents(target, true)) found.add(scroller);
+      for (const scroller of scrollParents(element)) found.add(scroller);
+      return [...found];
+    },
+  });
+  return () => {
+    stop();
+    hold();
+  };
 }
 
 /** Timers a drop waits on before it settles; a new press clears them. */
@@ -97,22 +153,54 @@ export function beginPointerGesture(
       // Already released by the platform.
     }
   };
-  const stop = trackPointerGesture(row.ownerDocument, facts.pointerId, {
-    move(event) {
-      if (handlers.move(pointerFacts(event))) event.preventDefault();
-    },
-    up(event) {
-      finish();
-      handlers.up(pointerFacts(event));
-    },
-    cancel(event) {
-      finish();
-      const at = last();
-      handlers.cancel(event === undefined
-        ? { ...facts, clientX: at.x, clientY: at.y, atTime: performance.now() }
-        : pointerFacts(event));
-    },
-  });
+  const document = row.ownerDocument;
+  const view = document.defaultView;
+  let stopped = false;
+  const stop = (): void => {
+    if (stopped) return;
+    stopped = true;
+    document.removeEventListener("pointermove", move, true);
+    document.removeEventListener("pointerup", up, true);
+    document.removeEventListener("pointercancel", cancel, true);
+    document.removeEventListener("keydown", key, true);
+    view?.removeEventListener("blur", blur);
+  };
+  const mine = (event: PointerEvent): boolean => !stopped && event.pointerId === facts.pointerId;
+  const cancelled = (event: PointerEvent | undefined): void => {
+    stop();
+    finish();
+    const at = last();
+    handlers.cancel(event === undefined
+      ? { ...facts, clientX: at.x, clientY: at.y, atTime: performance.now() }
+      : pointerFacts(event));
+  };
+  // The document, not the row, follows the gesture: a re-render or a virtual list
+  // can remove the row mid-drag, and its pointer capture goes with it.
+  const move = (event: PointerEvent): void => {
+    if (mine(event) && handlers.move(pointerFacts(event))) event.preventDefault();
+  };
+  const up = (event: PointerEvent): void => {
+    if (!mine(event)) return;
+    stop();
+    finish();
+    handlers.up(pointerFacts(event));
+  };
+  const cancel = (event: PointerEvent): void => {
+    if (mine(event)) cancelled(event);
+  };
+  const key = (event: KeyboardEvent): void => {
+    if (stopped || (event.key !== "Escape" && event.key !== "Esc")) return;
+    event.preventDefault();
+    cancelled(undefined);
+  };
+  const blur = (): void => {
+    if (!stopped) cancelled(undefined);
+  };
+  document.addEventListener("pointermove", move, true);
+  document.addEventListener("pointerup", up, true);
+  document.addEventListener("pointercancel", cancel, true);
+  document.addEventListener("keydown", key, true);
+  view?.addEventListener("blur", blur);
   return () => {
     stop();
     finish();

@@ -6,8 +6,8 @@
 //
 // Internal module: not a public subpath.
 
-import type { Rect } from "@bevelo/dnd/geometry";
-import { axisOf } from "@bevelo/dnd/multi-container";
+import type { Rect } from "@bevelo/runtime/geometry";
+import { axisOfRows } from "./sortable-drag-logic";
 
 export interface BoardProjectionContainerInput {
   readonly id: string;
@@ -31,11 +31,7 @@ export interface BoardProjection {
 type Axis = "vertical" | "horizontal";
 
 function axisFor(container: BoardProjectionMeasurement): Axis {
-  return axisOf({
-    id: container.id,
-    rect: container.rect,
-    items: container.items.map((item, index) => ({ id: item.id, index, rect: item.rect })),
-  });
+  return axisOfRows(container.items, container.rect);
 }
 
 function startOf(rect: Rect, axis: Axis): number {

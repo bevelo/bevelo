@@ -48,7 +48,7 @@ markup is yours, the interaction contract is not.
 | `bindComboboxInput` (`@bevelo/core`) | The text-input half of a combobox: combobox ARIA, popup-facing `data-state`, click/typing opens, arrows drive the listbox, Enter chooses, printable keys and Space stay query text, closed Home/End stay caret keys, Escape/Tab close | Any input whose popup is a listbox — it owns key policy, while filtering, rendering, selection and whether the popup opens stay composition |
 | `bindGridFocus` (`@bevelo/core`) | 2D arrow navigation over a flat cell list: rows derive from the column count, exactly one tab stop, PageUp/PageDown, RTL-aware | Calendars, seat maps, table bodies — anything whose arrows move in two dimensions. Positions are derived, never annotated |
 | `bindControl` (`@bevelo/core`) | Expresses checked/disabled/read-only on any element: ARIA spelling for roles, native attributes for inputs, live `checked`/`indeterminate` properties, activation guard while not editable | Any custom checkable or field — the traps (indeterminate outranks checked; read-only on a checkable has no native spelling) are owned here, once |
-| `bindTreeReorder` (`@bevelo/core`) | Hierarchical pointer reorder over tree rows: before/after/inside hit resolution, descendant/leaf/max-depth rejection, drop-target facts, collapsed-target dwell expansion requests, autoscroll, re-render adoption and click suppression | File trees, outlines and nested navigation — the host owns data mutation and rendering, usually applying a valid request with `moveTreeNode` |
+| `bindTreeReorder` (`@bevelo/core`) | Hierarchical pointer reorder over tree rows: gap plus horizontal-indent depth projection, descendant/leaf/max-depth rejection, drop-target facts, collapsed-target dwell expansion requests, autoscroll, re-render adoption and click suppression | File trees, outlines and nested navigation — the host owns data mutation and rendering, usually applying a valid request with `moveTreeNode` |
 | `bindTreeChecked` (`@bevelo/core`) | Tri-state checking over a tree: the value is checked leaves, branches derive checked/mixed, mixed presses complete rather than clear, inherited-disabled leaves refuse | File pickers, permission trees, package selectors — the binding owns checkbox/Space presses, row `aria-checked`, and native checkbox live properties; expansion and selection stay separate behaviors |
 | `bindFormCarrier` (`@bevelo/core`) | Keeps a hidden companion input in sync so a real form submission reads a custom control's state | Any custom control inside a native form — absent when the field is unnamed |
 | `bindTextField` (`@bevelo/core`) | Text-field wiring and local validation lifecycle: label/description/error ids, input hints, dirty/touched state, blur/input/manual timing, aria-invalid, error visibility and server-error replacement | Settings and signup fields — the host owns markup and values, while form-level submission and async validation stay composable outside |
@@ -248,8 +248,13 @@ answers the structural half: `validateTreeMove` rejects missing nodes, dropping
 into self or a descendant, dropping inside a leaf and exceeding `maxDepth` with
 the moved subtree; `moveTreeNode` returns the original array by reference for an
 invalid request and otherwise copies only ancestors whose child arrays changed.
-The DOM binding resolves the vertical row bands into `before`, `after` or
-`inside`, falling back to before/after on leaves, writes `data-drop-position`,
+The DOM binding projects the drop with `@bevelo/dnd`'s tree projection: the
+row under the pointer picks the gap, horizontal travel picks the depth (one
+level per `indent` pixels, default 24, mirrored right to left), the rows around
+the gap, `maxDepth` and the moved subtree's height clamp it, and a level the
+shape or `canDrop` refuses falls back to the level above. The gap becomes
+`before` its next sibling, `inside` its parent (as last child) or `after` the
+last root. It writes `data-drop-position`,
 supports host `canDrop` policy, scrolls overflow ancestors, suppresses only the
 click produced by the drag and adopts replacement rows by id when expansion or a
 host write re-renders the tree. `tree-reorder-composition.test.ts` proves those

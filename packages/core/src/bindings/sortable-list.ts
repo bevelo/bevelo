@@ -10,7 +10,6 @@
 //
 // @stable
 
-import { announceDrag, measureLayoutRects, startAutoscroll } from "@bevelo/dnd";
 import type { PrimitiveBoundContext } from "../primitive";
 import type {
   PrimitiveSortableStrictApi,
@@ -20,11 +19,14 @@ import type {
   PrimitiveSortableStrictState,
 } from "../primitives/sortable-strict";
 import {
+  announce,
   beginPointerGesture,
   createSettleTimers,
+  edgeScroll,
   focusWhenRendered,
   followReducedMotion,
   isDropKey,
+  layoutRects,
   observeLiveDrag,
   ownedBy,
   pointerFacts,
@@ -80,7 +82,7 @@ export function bindSortableList(
 
   const measure = (): void => {
     if (disposed) return;
-    api.setLayout(measureLayoutRects(rows().map((element) => ({ id: element.getAttribute("data-id") ?? "", element }))));
+    api.setLayout(layoutRects(rows().map((element) => ({ id: element.getAttribute("data-id") ?? "", element }))));
     if (view !== null) api.setViewport({ width: view.innerWidth, height: view.innerHeight });
   };
 
@@ -125,8 +127,7 @@ export function bindSortableList(
 
   const syncAutoscroll = (state: PrimitiveSortableStrictState): void => {
     const option = ctx.options().autoScroll;
-    const settings = typeof option === "object" ? option : undefined;
-    const wanted = (option === true || settings !== undefined) && state.phase === "dragging" &&
+    const wanted = (option === true || typeof option === "object") && state.phase === "dragging" &&
       state.input === "pointer" && state.activeId !== undefined;
     if (!wanted) {
       stopAutoscroll?.();
@@ -136,13 +137,7 @@ export function bindSortableList(
     if (stopAutoscroll !== undefined || state.activeId === undefined) return;
     const active = rowFor(state.activeId);
     if (active === undefined) return;
-    stopAutoscroll = startAutoscroll({
-      element: active,
-      pointer: () => pointer,
-      ...(settings?.threshold === undefined ? {} : { threshold: settings.threshold }),
-      ...(settings?.maxSpeed === undefined ? {} : { maxSpeed: settings.maxSpeed }),
-      onScroll: measure,
-    });
+    stopAutoscroll = edgeScroll(active, () => pointer, option ?? false);
   };
 
   const react = (): void => {
@@ -152,7 +147,7 @@ export function bindSortableList(
     if (state.announcementToken !== lastToken) {
       lastToken = state.announcementToken;
       const live = [...root.querySelectorAll<HTMLElement>('[data-part="announcer"]')].find((element) => ownedBy(root, LIST, element));
-      if (live !== undefined && state.announcement !== undefined) announceDrag(live, state.announcement);
+      if (live !== undefined && state.announcement !== undefined) announce(live, state.announcement);
     }
     if (state.phase === "dragging" || state.phase === "settling") {
       stopLive ??= observeLiveDrag(root, () => {
