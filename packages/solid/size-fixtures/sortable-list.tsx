@@ -1,33 +1,25 @@
-import { animateSettle } from "@bevelo/dnd/animate-settle";
+// A sortable list on the Solid dnd primitives: what an app ships for pointer and keyboard
+// reorder. The same scope as the React list and the dnd-kit list it is compared with.
+
 import { applyListDrop } from "@bevelo/dnd/apply";
 import { For, createSignal } from "solid-js";
 import { createDragDrop, createDragItem, createDropZone } from "../src/dnd";
 
-interface Task {
-  readonly id: string;
-  readonly title: string;
-}
-
-export default function SortableList(props: { tasks: readonly Task[] }) {
-  const [tasks, setTasks] = createSignal(props.tasks);
+export default function SortableList(props: { initial: readonly string[] }) {
+  const [items, setItems] = createSignal(props.initial);
   const dnd = createDragDrop(() => ({
     operations: ["move"],
-    settle: animateSettle(),
-    label: (id) => tasks().find((task) => task.id === id)?.title ?? id,
-    onDrop: (result) => setTasks((current) => applyListDrop(current, result, { key: (task) => task.id })),
+    onDrop: (result) => setItems((current) => applyListDrop(current, result, { key: (id) => id })),
   }));
-  const zone = createDropZone(dnd, () => ({ id: "tasks", items: tasks().map((task) => task.id) }));
+  const zone = createDropZone(dnd, () => ({ id: "list", items: items() }));
   return (
-    <ul ref={zone.ref} data-over={zone.over() ? "" : undefined}>
-      <For each={tasks()}>
-        {(task) => {
-          const item = createDragItem(dnd, () => task.id);
+    <ul ref={zone.ref}>
+      <For each={items()}>
+        {(id) => {
+          const item = createDragItem(dnd, () => id);
           return (
-            <li ref={item.ref} data-dragging={item.dragging() ? "" : undefined}>
-              <span ref={item.handleRef} {...item.attrs()}>
-                ⠿
-              </span>
-              {task.title}
+            <li ref={item.ref} {...item.attrs()} data-dragging={item.dragging() ? "" : undefined}>
+              {id}
             </li>
           );
         }}

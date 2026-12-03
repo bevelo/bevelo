@@ -294,6 +294,18 @@
         "dom",
         "date",
         "canvas"
+      ],
+      "beats": "dnd-kit/sortable-list"
+    },
+    "vue/dnd-list-animated": {
+      "pkg": "vue",
+      "fixture": "packages/vue/size-fixtures/sortable-list-animated.ts",
+      "maxGzipBytes": 15800,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
       ]
     },
     "vue/virtual-list": {
@@ -366,6 +378,18 @@
         "dom",
         "date",
         "canvas"
+      ],
+      "beats": "dnd-kit/sortable-list"
+    },
+    "solid/dnd-list-animated": {
+      "pkg": "solid",
+      "fixture": "packages/solid/size-fixtures/sortable-list-animated.tsx",
+      "maxGzipBytes": 15800,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
       ]
     },
     "solid/virtual-list": {
@@ -432,6 +456,18 @@
     "svelte/dnd-list": {
       "pkg": "svelte",
       "fixture": "packages/svelte/size-fixtures/svelte-dnd-list.svelte",
+      "maxGzipBytes": 15800,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "dnd-kit/sortable-list"
+    },
+    "svelte/dnd-list-animated": {
+      "pkg": "svelte",
+      "fixture": "packages/svelte/size-fixtures/svelte-dnd-list-animated.svelte",
       "maxGzipBytes": 15800,
       "forbidDomains": [
         "virtual",

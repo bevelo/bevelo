@@ -37,7 +37,7 @@ describe("engine helpers under SSR", () => {
   });
 
   it("renders a sortable list with handle attributes", async () => {
-    const html = await ssr("./size-fixtures/svelte-dnd-list.svelte");
+    const html = await ssr("./size-fixtures/svelte-dnd-list-animated.svelte");
     expect(html).toContain("Review the design");
     expect(html).toContain('aria-roledescription="draggable"');
     expect(html).toContain('aria-pressed="false"');
