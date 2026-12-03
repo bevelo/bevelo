@@ -20,8 +20,6 @@ import { createEffect, createMemo, createRenderEffect, createSignal, onCleanup, 
 import type { Accessor } from "solid-js";
 import { storeSignal } from "./engine-signal";
 
-export { keyboardInstructions } from "@bevelo/dnd/a11y";
-export { clonePreview, expandAfter, flipSettle, inPlacePreview, overlayPreview } from "@bevelo/dnd/dom";
 export type { Dnd, DndOptions, DndZone, PreviewStrategy, SettleContext, SettleStrategy, ZoneSpec } from "@bevelo/dnd/dom";
 export type { DragState, DropResult, Operation, Placeholder } from "@bevelo/dnd/state";
 
