@@ -1,0 +1,66 @@
+---
+title: Virtualization
+description: useVirtualizer from @bevelo/vue/virtual windows a long list on a scroller.
+---
+
+`useVirtualizer` wraps `createVirtualizer` from `@bevelo/virtual`. Pass the options as a getter that reads your template ref and your data. When the ref binds or the count changes, the composable calls `update` before the next render.
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from "vue";
+import { useVirtualizer } from "@bevelo/vue/virtual";
+
+const props = defineProps<{ messages: { id: string; text: string }[] }>();
+const scroller = useTemplateRef<HTMLElement>("scroller");
+
+const { items, total, atEnd, measure, scrollToEnd } = useVirtualizer(() => ({
+  scroller: scroller.value,
+  count: props.messages.length,
+  key: (i) => props.messages[i].id,
+  estimate: 48,
+  anchor: "end", // start at the end and follow appends while the view is at the end
+}));
+</script>
+
+<template>
+  <div ref="scroller" style="overflow: auto; height: 400px">
+    <div :style="{ height: `${total}px`, position: 'relative' }">
+      <article
+        v-for="item in items"
+        :key="item.key"
+        :ref="measure"
+        :data-key="item.key"
+        :style="{ position: 'absolute', insetInline: 0, transform: `translateY(${item.start}px)` }"
+      >
+        {{ messages[item.index].text }}
+      </article>
+    </div>
+  </div>
+  <button v-if="!atEnd" @click="scrollToEnd({ behavior: 'smooth' })">Jump to latest</button>
+</template>
+```
+
+Bind `measure` as the ref of every row, and give each row a `data-key` attribute. The engine observes row sizes and stores each size by key. When a row moves to another index, its size moves with it. When you prepend rows, the first visible row stays at the same pixel.
+
+## What it returns
+
+| Field | Type |
+|---|---|
+| `items` | `ShallowRef<VirtualItem[]>`, each with `key`, `index`, `start`, `size`, `end`, `lane`, `sticky` and `retained` |
+| `range`, `total`, `scrolling`, `atEnd` | `ShallowRef`s of the snapshot fields |
+| `measure` | a function ref for rows |
+| `scrollToIndex`, `scrollToKey`, `scrollToOffset`, `scrollToEnd` | scroll commands |
+| `retain(keys)` | keeps keys rendered outside the window until the returned release runs |
+| `source` | every row as a track, for a drop zone |
+
+For a grid, use two virtualizers on one scroller, one with `axis: "x"`. They share one scroll listener. Use `sticky: [0]` to keep the first row or column rendered, and `padding: { start }` to keep scrolls clear of a sticky header.
+
+## Dragging in a virtual list
+
+A drop zone that reads `source` can hit-test rows that are not mounted. During a keyboard drag, each step scrolls the target row into view. The dragged row stays rendered (`retained: true`) while the window scrolls past it.
+
+```ts
+const list = useVirtualizer(() => ({ scroller: scroller.value, count: rows.value.length, key: (i) => rows.value[i].id, estimate: 36 }));
+const dnd = useDnd({ operations: ["move"], onDrop: (r) => (rows.value = applyListDrop(rows.value, r, { key: (row) => row.id })) });
+const zone = useDropZone(dnd, () => ({ id: "rows", source: list.source }));
+```

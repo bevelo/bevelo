@@ -14,6 +14,7 @@
     "parts-and-composition",
     "custom-parts",
     "controllers",
+    "interaction",
     "utilities",
     "components"
   ]

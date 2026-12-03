@@ -1,0 +1,91 @@
+---
+title: Drag and drop
+description: useDnd, useDropZone, useDragItem, useDragOverlay and useDragState from @bevelo/vue/dnd.
+---
+
+`@bevelo/vue/dnd` wraps the `createDnd` coordinator from `@bevelo/dnd/dom`. The coordinator handles pointer and keyboard drags, autoscroll and announcements. It also calls `onDrop` with a result keyed by item. Your app owns the list and applies the result to it.
+
+## A sortable list
+
+```vue
+<!-- TaskList.vue -->
+<script setup lang="ts">
+import { ref } from "vue";
+import { applyListDrop } from "@bevelo/dnd/apply";
+import { useDnd, useDropZone } from "@bevelo/vue/dnd";
+import TaskRow from "./TaskRow.vue";
+
+const tasks = ref([{ id: "a", title: "Write" }, { id: "b", title: "Review" }, { id: "c", title: "Ship" }]);
+
+const dnd = useDnd({
+  operations: ["move", "copy"],
+  // Alt copies. Return null to refuse a drop.
+  policy: ({ modifiers }) => (modifiers.alt ? "copy" : "move"),
+  label: (id) => tasks.value.find((t) => t.id === id)?.title ?? id,
+  onDrop: (result) =>
+    (tasks.value = applyListDrop(tasks.value, result, {
+      key: (t) => t.id,
+      copy: (t) => ({ ...t, id: crypto.randomUUID() }),
+    })),
+});
+
+// `items` is the zone's order. The zone reads it after each patch. A changed list
+// after a drop tells the engine that the app committed the drop.
+const { ref: zoneRef, over, operation } = useDropZone(dnd, () => ({ id: "tasks", items: tasks.value.map((t) => t.id) }));
+</script>
+
+<template>
+  <ul :ref="zoneRef" :data-over="over || undefined" :data-op="operation ?? undefined">
+    <TaskRow v-for="task in tasks" :key="task.id" :dnd="dnd" :task="task" />
+  </ul>
+</template>
+```
+
+```vue
+<!-- TaskRow.vue -->
+<script setup lang="ts">
+import { useDragItem, type Dnd } from "@bevelo/vue/dnd";
+
+const props = defineProps<{ dnd: Dnd<"move" | "copy">; task: { id: string; title: string } }>();
+const { ref: itemRef, handleRef, attrs, dragging } = useDragItem(props.dnd, () => props.task.id);
+</script>
+
+<template>
+  <li :ref="itemRef" :data-dragging="dragging || undefined">
+    <button :ref="handleRef" v-bind="attrs" :aria-label="`Reorder ${task.title}`">⠿</button>
+    {{ task.title }}
+  </li>
+</template>
+```
+
+The item element starts drags until you bind `handleRef`. After that, only the handle starts drags. `attrs` holds `role`, `tabindex`, `aria-roledescription`, `aria-describedby` and `aria-pressed` for the element that starts drags. Space or Enter lifts the item. The arrow keys move it, Space or Enter drops it and Escape cancels the drag.
+
+## Zones and boards
+
+Each column calls `useDropZone` with its own `id` and the same coordinator. To move an item to another column, drag it with the pointer, or press the cross-axis arrow keys during a keyboard drag. To update a board, use `applyBoardDrop` from `@bevelo/dnd/apply`.
+
+For a tree zone, pass `tree: { indent, outline, depthOf }` in the spec. Import `outline` from `@bevelo/dnd/tree` and apply drops with `applyTreeDrop`. To expand a row after the pointer rests on it, set `expand: expandAfter(600, (key) => open(key))`. `expandAfter` comes from `@bevelo/dnd/dom`.
+
+A zone over a virtual list passes `source` in place of `items`. See [Virtualization](/docs/vue/interaction/virtualization#dragging-in-a-virtual-list).
+
+## Preview and settle
+
+| Option | Default | Choices |
+|---|---|---|
+| `preview` | `inPlacePreview` (the item follows the pointer) | `clonePreview`, `overlayPreview` from `@bevelo/dnd/dom` |
+| `settle` | none: the drop snaps into place | `animateSettle({ duration?, easing? })` from `@bevelo/dnd/animate-settle` (Web Animations, the smallest), `springSettle(spring?)` from `@bevelo/dnd/flip`, `flipSettle(animate)` from `@bevelo/dnd/dom` for your own animation |
+
+`overlayPreview` moves an element that you render and register with `useDragOverlay`:
+
+```ts
+const { ref: overlayRef, source, operation } = useDragOverlay(dnd);
+// <div :ref="overlayRef" class="overlay">{{ source?.ids.length }} items</div>
+```
+
+## Reading the drag
+
+`useDragState(dnd, select, equal?)` returns a `shallowRef` of a slice of the drag state. The ref changes only when the slice changes, so a pointer move that leaves the slice the same does not render.
+
+```ts
+const phase = useDragState(dnd, (state) => state.phase);
+```

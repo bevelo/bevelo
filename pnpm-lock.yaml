@@ -642,6 +642,9 @@ importers:
       '@bevelo/date':
         specifier: workspace:*
         version: link:../date
+      '@bevelo/dnd':
+        specifier: workspace:*
+        version: link:../dnd
       '@bevelo/dom':
         specifier: workspace:*
         version: link:../dom
@@ -651,6 +654,12 @@ importers:
       '@bevelo/motion':
         specifier: workspace:*
         version: link:../motion
+      '@bevelo/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+      '@bevelo/virtual':
+        specifier: workspace:*
+        version: link:../virtual
     devDependencies:
       '@vitejs/plugin-vue':
         specifier: ^6.0.11

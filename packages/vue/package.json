@@ -29,6 +29,7 @@
     "./date-picker": "./src/date-picker.ts",
     "./dialog": "./src/dialog.ts",
     "./direction": "./src/direction.ts",
+    "./dnd": "./src/dnd.ts",
     "./drawer": "./src/drawer.ts",
     "./empty-state": "./src/empty-state.ts",
     "./error-state": "./src/error-state.ts",
@@ -56,6 +57,7 @@
     "./pagination": "./src/pagination.ts",
     "./password-input": "./src/password-input.ts",
     "./preferences": "./src/preferences.ts",
+    "./presence": "./src/presence.ts",
     "./popover": "./src/popover.ts",
     "./progress": "./src/progress.ts",
     "./radio": "./src/radio.ts",
@@ -89,6 +91,7 @@
     "./tree-grid": "./src/tree-grid.ts",
     "./tree": "./src/tree.ts",
     "./trigger-menu": "./src/trigger-menu.ts",
+    "./virtual": "./src/virtual.ts",
     "./virtual-list": "./src/virtual-list.ts",
     "./virtual-list-strict": "./src/virtual-list-strict.ts",
     "./waterfall-chart": "./src/waterfall-chart.ts",
@@ -106,9 +109,12 @@
   "dependencies": {
     "@bevelo/core": "workspace:*",
     "@bevelo/date": "workspace:*",
+    "@bevelo/dnd": "workspace:*",
     "@bevelo/dom": "workspace:*",
     "@bevelo/icons": "workspace:*",
-    "@bevelo/motion": "workspace:*"
+    "@bevelo/motion": "workspace:*",
+    "@bevelo/runtime": "workspace:*",
+    "@bevelo/virtual": "workspace:*"
   },
   "sideEffects": false,
   "files": [
@@ -234,6 +240,10 @@
         "types": "./dist/direction.d.ts",
         "import": "./dist/direction.js"
       },
+      "./dnd": {
+        "types": "./dist/dnd.d.ts",
+        "import": "./dist/dnd.js"
+      },
       "./drawer": {
         "types": "./dist/drawer.d.ts",
         "import": "./dist/drawer.js"
@@ -341,6 +351,10 @@
       "./preferences": {
         "types": "./dist/preferences.d.ts",
         "import": "./dist/preferences.js"
+      },
+      "./presence": {
+        "types": "./dist/presence.d.ts",
+        "import": "./dist/presence.js"
       },
       "./popover": {
         "types": "./dist/popover.d.ts",
@@ -473,6 +487,10 @@
       "./trigger-menu": {
         "types": "./dist/trigger-menu.d.ts",
         "import": "./dist/trigger-menu.js"
+      },
+      "./virtual": {
+        "types": "./dist/virtual.d.ts",
+        "import": "./dist/virtual.js"
       },
       "./virtual-list": {
         "types": "./dist/virtual-list.d.ts",
