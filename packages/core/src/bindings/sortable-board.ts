@@ -19,16 +19,18 @@
 //
 // @stable
 
-import { announceDrag, measureLayoutRects, startAutoscroll } from "@bevelo/dnd";
 import { createDragGroupOverlay, createDragOverlay } from "@bevelo/dom";
 import type { DragOverlay, DragOverlayAnimator, DragOverlayMotion } from "@bevelo/dom";
 import type { PrimitiveInstance } from "../primitive";
 import {
+  announce,
   beginPointerGesture,
   createSettleTimers,
+  edgeScroll,
   focusWhenRendered,
   followReducedMotion,
   isDropKey,
+  layoutRects,
   observeLiveDrag,
   ownedBy,
   pointerFacts,
@@ -237,7 +239,7 @@ export function bindSortableBoard(
     if (disposed) return;
     const containers = containersIn(root);
     const rects = new Map(
-      measureLayoutRects(containers.map((element) => ({ id: element.getAttribute("data-container-id") ?? "", element })))
+      layoutRects(containers.map((element) => ({ id: element.getAttribute("data-container-id") ?? "", element })))
         .map((measured) => [measured.id, measured.rect]),
     );
     api.setLayout(containers.map((element) => {
@@ -247,7 +249,7 @@ export function bindSortableBoard(
         id,
         rect,
         content: contentBox(element, rect),
-        items: measureLayoutRects(rowsIn(element).map((row) => ({ id: row.getAttribute("data-id") ?? "", element: row })))
+        items: layoutRects(rowsIn(element).map((row) => ({ id: row.getAttribute("data-id") ?? "", element: row })))
           .map((measured) => ({ id: measured.id, rect: measured.rect })),
       };
     }).filter((container) => container.id !== ""));
@@ -391,8 +393,7 @@ export function bindSortableBoard(
 
   const syncAutoscroll = (state: PrimitiveSortableBoardState): void => {
     const option = ctx.options().autoScroll;
-    const settings = typeof option === "object" ? option : undefined;
-    const wanted = (option === true || settings !== undefined) && state.phase === "dragging" &&
+    const wanted = (option === true || typeof option === "object") && state.phase === "dragging" &&
       state.input === "pointer" && state.activeId !== undefined;
     if (!wanted) {
       stopAutoscroll?.();
@@ -402,17 +403,10 @@ export function bindSortableBoard(
     if (stopAutoscroll !== undefined || state.activeId === undefined) return;
     const active = rowFor(root, state.activeId);
     if (active === undefined) return;
-    stopAutoscroll = startAutoscroll({
-      element: active,
-      pointer: () => pointer,
-      targets: () => {
-        const over = ctx.get().overContainerId;
-        const element = over === undefined ? undefined : containerFor(root, over);
-        return element === undefined ? [] : [element];
-      },
-      ...(settings?.threshold === undefined ? {} : { threshold: settings.threshold }),
-      ...(settings?.maxSpeed === undefined ? {} : { maxSpeed: settings.maxSpeed }),
-      onScroll: measure,
+    stopAutoscroll = edgeScroll(active, () => pointer, option ?? false, () => {
+      const over = ctx.get().overContainerId;
+      const element = over === undefined ? undefined : containerFor(root, over);
+      return element === undefined ? [] : [element];
     });
   };
 
@@ -444,7 +438,7 @@ export function bindSortableBoard(
     if (state.announcementToken === lastToken) return;
     lastToken = state.announcementToken;
     const live = [...root.querySelectorAll<HTMLElement>('[data-part="announcer"]')].find((element) => owned(root, element));
-    if (live !== undefined && state.announcement !== undefined) announceDrag(live, state.announcement);
+    if (live !== undefined && state.announcement !== undefined) announce(live, state.announcement);
   };
 
   const react = (): void => {

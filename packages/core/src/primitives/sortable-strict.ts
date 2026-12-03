@@ -806,6 +806,8 @@ export const sortableStrictPrimitive = definePrimitive<
             publish();
             return NO_EFFECTS;
           }
+          // The lift is announced before the activating sample moves the row.
+          publish();
         }
         if (drag.phase === "dragging" && drag.input === "pointer") movePointer(point);
         publish();
