@@ -1,0 +1,41 @@
+---
+title: Presence
+description: Keep an element mounted through its exit animation, alone or in a keyed list, from @bevelo/solid/presence.
+---
+
+`@bevelo/solid/presence` wraps the presence engine of `@bevelo/motion/presence`. The engine's `createPresence` and `createPresenceGroup` return stores. The Solid primitives return accessors, so they take different names: `createPresenceSignal` and `createPresenceGroupSignal`.
+
+```tsx
+import { Show } from "solid-js";
+import { createPresenceSignal } from "@bevelo/solid/presence";
+
+function Panel(props: { open: boolean }) {
+  const presence = createPresenceSignal(() => props.open);
+  return (
+    <Show when={presence.mounted()}>
+      <div ref={presence.ref} class="panel">…</div>
+    </Show>
+  );
+}
+```
+
+```css
+.panel { transition: opacity 150ms; }
+.panel[data-state="entering"], .panel[data-state="exiting"] { opacity: 0; }
+@starting-style { .panel { opacity: 0; } }
+```
+
+- `createPresenceSignal(open, options?)` returns `mounted()`, `state()` (`entering`, `open`, `exiting` or `closed`) and `ref`. The engine writes `data-state` on the element and waits for its CSS animations by default (`cssRunner`). Reopening during an exit turns the same element around.
+- `createPresenceGroupSignal(values, keyOf, options?)` returns the members of `values` plus the ones still exiting, in render order. Each member object is stable for its key, with `value()`, `state()` and `ref`, so `<For>` keeps its row. `mode` is `sync`, `wait` or `popLayout`.
+- `options` is an accessor of `runner`, `initial` (false: the first mount starts open), `onEnterComplete` and `onExitComplete`.
+
+For a spring instead of CSS, pass a runner from `@bevelo/motion/spring-value`:
+
+```ts
+import { springRunner } from "@bevelo/motion/spring-value";
+
+const runner = springRunner({
+  write: (el, progress) => ((el as HTMLElement).style.opacity = String(progress)),
+});
+const presence = createPresenceSignal(() => props.open, () => ({ runner }));
+```

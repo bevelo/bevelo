@@ -1,0 +1,44 @@
+---
+title: Virtual lists
+description: Render only the visible rows of a long list, keep the view still on prepends, and follow the end of a chat, from @bevelo/solid/virtual.
+---
+
+`createVirtualItems` wraps the virtualizer of `@bevelo/virtual`. It takes the options as an accessor and returns the rows to render, the total size and the scroll methods.
+
+```tsx
+import { For, createSignal } from "solid-js";
+import { createVirtualItems } from "@bevelo/solid/virtual";
+
+function Messages(props: { messages: Message[] }) {
+  const [scroller, setScroller] = createSignal<HTMLDivElement>();
+  const list = createVirtualItems(() => ({
+    scroller: () => scroller() ?? null,
+    count: props.messages.length,
+    key: (index) => props.messages[index].id,
+    estimate: 48,
+    anchor: "end",
+  }));
+  return (
+    <div ref={setScroller} style={{ overflow: "auto", "overflow-anchor": "none", height: "100%" }}>
+      <div style={{ position: "relative", height: `${list.total()}px` }}>
+        <For each={list.rows()}>
+          {(row) => (
+            <div ref={list.measure} data-key={row.key}
+              style={{ position: "absolute", width: "100%", transform: `translateY(${row.start()}px)` }}>
+              {props.messages[row.index()].text}
+            </div>
+          )}
+        </For>
+      </div>
+    </div>
+  );
+}
+```
+
+- Each row object is stable for its key while the key stays rendered, and its geometry is a set of accessors: `index()`, `start()`, `size()`, `lane()`, `sticky()` and `retained()`. A scroll mounts only the rows that enter the window, and a prepend that shifts every index re-renders no row.
+- A change of `count` or `key` reaches the engine in a render effect. Anchoring runs in the same flush, so a prepend keeps the first visible row at the same pixel.
+- `anchor: "end"` starts at the bottom and follows appends and growth while the view is at the end. `onReachStart` and `onReachEnd` load more history.
+- `scrollToIndex`, `scrollToKey`, `scrollToOffset` and `scrollToEnd` scroll the list. `retain(keys)` keeps rows rendered (focus, drag) until you call the release it returns.
+- Pass `list.virtualizer.source` as a drop zone's `source` in `@bevelo/solid/dnd`. The drag then reaches rows that are not mounted, and the dragged row stays rendered while it is out of view.
+
+The scroller needs `overflow-anchor: none`. On the server the snapshot comes from `initialRect` and `initialOffset`.

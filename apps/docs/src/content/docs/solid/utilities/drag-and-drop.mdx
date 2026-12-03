@@ -1,0 +1,50 @@
+---
+title: Drag and drop
+description: Pointer and keyboard reordering across lists, boards and trees, from @bevelo/solid/dnd over the @bevelo/dnd engine.
+---
+
+`@bevelo/solid/dnd` wraps the drag coordinator of `@bevelo/dnd/dom` in four primitives. `createDragDrop` creates the coordinator for the current owner and returns its handle. You pass that handle to every zone and item by hand, so two lists on one page never share a drag by accident.
+
+```tsx
+import { For, createSignal } from "solid-js";
+import { applyListDrop } from "@bevelo/dnd/apply";
+import { animateSettle } from "@bevelo/dnd/animate-settle";
+import { createDragDrop, createDragItem, createDropZone } from "@bevelo/solid/dnd";
+
+function Tasks(props: { initial: Task[] }) {
+  const [tasks, setTasks] = createSignal(props.initial);
+  const dnd = createDragDrop(() => ({
+    operations: ["move"],
+    settle: animateSettle(),
+    label: (id) => tasks().find((task) => task.id === id)?.title ?? id,
+    onDrop: (result) => setTasks((current) => applyListDrop(current, result, { key: (task) => task.id })),
+  }));
+  const zone = createDropZone(dnd, () => ({ id: "tasks", items: tasks().map((task) => task.id) }));
+  return (
+    <ul ref={zone.ref}>
+      <For each={tasks()}>
+        {(task) => {
+          const item = createDragItem(dnd, () => task.id);
+          return (
+            <li ref={item.ref} data-dragging={item.dragging() ? "" : undefined}>
+              <span ref={item.handleRef} {...item.attrs()}>⠿</span>
+              {task.title}
+            </li>
+          );
+        }}
+      </For>
+    </ul>
+  );
+}
+```
+
+- `createDragDrop(options)` takes the engine's `DndOptions` as an accessor: `operations`, `onDrop`, `policy`, `selection`, `label`, `messages`, `preview` (`inPlacePreview` by default, `clonePreview`, `overlayPreview`), `settle` (`animateSettle()`, `flipSettle(animate)` or `springSettle()` from `@bevelo/dnd/flip`), `activation` and `autoscroll`. The coordinator is disposed with the owner.
+- `createDropZone(dnd, spec)` registers a zone. The spec carries `id`, `axis`, `items` (or a virtualizer's `source`) and, for a tree, `tree: { outline, indent, depthOf, expand: expandAfter(600, open) }`. It returns `ref`, `over()`, `operation()` and `placeholder()` for a drop indicator.
+- `createDragItem(dnd, key, options?)` registers an item and returns `ref`, `handleRef`, `attrs()` (role, tab stop, `aria-describedby`, `aria-pressed`) and `dragging()`. Spread `attrs()` on the handle, or on the item when there is no handle.
+- `createDragOverlay(dnd)` registers the element `overlayPreview` moves. `createDragState(dnd, select, equal?)` reads any slice of the drag state.
+
+`onDrop` runs synchronously in the drop handler. Setting your order signal there re-renders the list in the same flush, and the zone's new `items` tell the engine that the app committed, so the settle animation starts from the new layout. A drop the app rejects animates back after `commitTimeoutMs` (250 ms by default).
+
+Keyboard: Space or Enter lifts, the arrow keys move along the zone, the cross-axis arrows move to the next zone (indent and outdent in a tree), Alt copies when `operations` allows it, Space drops and Escape cancels. A polite live region announces every step.
+
+The primitives write no element and read no context. During server rendering no ref runs, so nothing touches the DOM.

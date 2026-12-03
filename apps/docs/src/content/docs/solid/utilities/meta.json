@@ -1,4 +1,4 @@
 {
   "title": "Utilities",
-  "pages": ["index", "async-options", "shortcuts"]
+  "pages": ["index", "async-options", "shortcuts", "drag-and-drop", "virtual", "presence"]
 }
