@@ -7,6 +7,7 @@
 import type { Axis, Point, Rect, Size } from "@bevelo/runtime/geometry";
 import { trackFromRects } from "@bevelo/runtime/geometry";
 import type { ListZone } from "@bevelo/dnd/state";
+import type { PrimitiveSortableModifier as Modifier } from "./sortable-strict";
 
 /** A pointer press that has not become a drag yet. */
 export interface DragPress {
@@ -39,22 +40,6 @@ export function pressAnswer(
   if (rule.delayMs > 0 && rule.tolerance !== undefined && !held && distance > rule.tolerance) return "abandon";
   return held || distance >= rule.distance ? "activate" : "wait";
 }
-
-/**
- * What a modifier sees. `point` is the proposed top-left of the dragged rect, `delta` its
- * travel from the drag's origin, `rect` the rect at `point`, `viewport` the adapter's
- * measurement. `bounds` is passed through for custom modifiers.
- */
-export interface ModifierState {
-  readonly point: Point;
-  readonly delta: Point;
-  readonly rect: Rect;
-  readonly viewport: Size;
-  readonly bounds?: Rect;
-}
-
-/** A pure transform of a proposed drag position; it returns where the rect should sit. */
-export type Modifier = (state: ModifierState) => Point;
 
 /**
  * The travel a pointer drag is allowed after the chain, each modifier folding the previous

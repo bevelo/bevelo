@@ -18,7 +18,8 @@ import type { AttrValue } from "../description";
 import { generateId } from "../id";
 import { projectBoardLayout } from "./sortable-board-layout";
 import { axisOfRows, measuredZone, modifiedDelta, pressAnswer, rowKeys } from "./sortable-drag-logic";
-import type { DragPress, Modifier } from "./sortable-drag-logic";
+import type { DragPress } from "./sortable-drag-logic";
+import type { PrimitiveSortableModifier } from "./sortable-strict";
 import { bindSortableBoard } from "../bindings/sortable-board";
 
 export interface PrimitiveSortableBoardContainerInput {
@@ -72,7 +73,7 @@ export type PrimitiveSortableBoardOptions = {
   /** Screen-reader copy for lift/move/drop/cancel. The adapter owns the live region. */
   announcements?: PrimitiveSortableBoardAnnouncements;
   /** Pure drag-position constraints, applied before board projection. */
-  modifiers?: readonly Modifier[];
+  modifiers?: readonly PrimitiveSortableModifier[];
   /** Whether displaced rows animate between slots. */
   animateGaps?: boolean;
   /** Duration of displaced-row gap motion. */

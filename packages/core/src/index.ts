@@ -2527,6 +2527,8 @@ export {
   type PrimitiveSortableStrictKeyInput,
   type PrimitiveSortableStrictEffects,
   type PrimitiveSortableStrictApi,
+  type PrimitiveSortableModifier,
+  type PrimitiveSortableModifierState,
   sortableStrictPrimitive,
 } from "./primitives/sortable-strict";
 

@@ -19,9 +19,26 @@ import { generateId } from "../id";
 import { bindSortableList } from "../bindings/sortable-list";
 import { projectBoardLayout } from "./sortable-board-layout";
 import { measuredZone, modifiedDelta, placeBlock, pressAnswer, rowKeys } from "./sortable-drag-logic";
-import type { DragPress, Modifier } from "./sortable-drag-logic";
+import type { DragPress } from "./sortable-drag-logic";
 
 export type PrimitiveSortableStrictOrientation = "vertical" | "horizontal";
+
+/**
+ * What a drag modifier sees. `point` is the proposed top-left of the dragged
+ * rect, `delta` its travel from the drag's origin, `rect` the rect at `point`,
+ * `viewport` the adapter's measurement. `bounds` is passed through for custom
+ * modifiers.
+ */
+export interface PrimitiveSortableModifierState {
+  readonly point: Point;
+  readonly delta: Point;
+  readonly rect: Rect;
+  readonly viewport: Size;
+  readonly bounds?: Rect;
+}
+
+/** A pure transform of a proposed drag position; it returns where the rect should sit. Chains fold in order. */
+export type PrimitiveSortableModifier = (state: PrimitiveSortableModifierState) => Point;
 
 /** One row geometry measured by the adapter. */
 export interface PrimitiveSortableStrictMeasurement {
@@ -63,7 +80,7 @@ export type PrimitiveSortableStrictOptions = {
   /** Screen-reader copy for lift/move/drop/cancel. The adapter owns the live region. */
   announcements?: PrimitiveSortableStrictAnnouncements;
   /** Pure drag-position constraints, applied before collision and ordering. */
-  modifiers?: readonly Modifier[];
+  modifiers?: readonly PrimitiveSortableModifier[];
   /** Whether displaced rows animate between slots. */
   animateGaps?: boolean;
   /** Duration of displaced-row gap motion. */

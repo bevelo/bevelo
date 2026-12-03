@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { sortableStrictPrimitive } from "../src/primitives/sortable-strict";
 import type { PrimitiveSortableStrictMeasurement } from "../src/primitives/sortable-strict";
-import type { Modifier } from "../src/primitives/sortable-drag-logic";
+import type { PrimitiveSortableModifier as Modifier } from "../src/primitives/sortable-strict";
 
 /** Freezes the named axis at the drag's origin. */
 const axisLock = (axis: "x" | "y"): Modifier => (state) =>
