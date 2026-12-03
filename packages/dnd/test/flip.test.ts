@@ -4,6 +4,7 @@ import { createManualFrameLoop } from "@bevelo/runtime";
 import type { ManualFrameLoop } from "@bevelo/runtime";
 import { createDnd } from "../src/live/dnd";
 import type { Dnd, DndOptions, DndZone } from "../src/live/dnd";
+import { animateSettle } from "../src/live/animate-settle";
 import { springSettle } from "../src/live/flip";
 import { clonePreview, overlayPreview } from "../src/live/preview";
 import type { PreviewStrategy } from "../src/live/preview";
@@ -48,16 +49,17 @@ function previewRect(el: HTMLElement): DOMRect {
 }
 
 /** A column at viewport x `left`; each row's box comes from its place among its parent's children. */
-function column(keys: readonly string[], left = 0): { el: HTMLElement; rows: Map<string, HTMLElement> } {
+function column(keys: readonly string[], left = 0, width = WIDTH): { el: HTMLElement; rows: Map<string, HTMLElement> } {
   const el = document.createElement("ul");
-  el.getBoundingClientRect = () => rect(left, 0, WIDTH, 400);
+  el.getBoundingClientRect = () => rect(left, 0, width, 400);
   const rows = new Map<string, HTMLElement>();
   for (const k of keys) {
     const row = document.createElement("li");
     row.tabIndex = 0;
     row.getBoundingClientRect = () => {
       const parent = row.parentElement!;
-      return painted(row, rect(parent.getBoundingClientRect().x, [...parent.children].indexOf(row) * ROW, WIDTH, ROW));
+      const box = parent.getBoundingClientRect();
+      return painted(row, rect(box.x, [...parent.children].indexOf(row) * ROW, box.width, ROW));
     };
     el.append(row);
     rows.set(k, row);
@@ -76,8 +78,14 @@ function setup(options: Partial<DndOptions<"move">> = {}): Dnd<"move"> {
   return handle;
 }
 
-function register(handle: Dnd<"move">, id: string, keys: readonly string[], left = 0): { rows: Map<string, HTMLElement>; zone: DndZone } {
-  const col = column(keys, left);
+function register(
+  handle: Dnd<"move">,
+  id: string,
+  keys: readonly string[],
+  left = 0,
+  width = WIDTH,
+): { rows: Map<string, HTMLElement>; zone: DndZone } {
+  const col = column(keys, left, width);
   const zone = handle.zone({ id, items: keys });
   zone.attach(col.el);
   for (const [k, row] of col.rows) handle.item(k, row);
@@ -102,7 +110,9 @@ function hold(row: HTMLElement, dx: number, dy: number): () => void {
   return () => document.dispatchEvent(pointer("pointerup", start.x + dx, start.y + dy));
 }
 
-const inverse = (from: DOMRect, x: number, y: number): string => `translate3d(${from.x - x}px, ${from.y - y}px, 0)`;
+/** The engine's inverse paint for an element laid out at (x, y) with `width`, painted over `from`. */
+const inverse = (from: DOMRect, x: number, y: number, width = WIDTH): string =>
+  `translate3d(${from.x - x}px, ${from.y - y}px, 0) scale(${from.width / width}, 1)`;
 
 const boxOf = HTMLElement.prototype.getBoundingClientRect;
 const computedOf = window.getComputedStyle;
@@ -161,7 +171,7 @@ describe("springSettle", () => {
       zone.update({ id: "list", items: ["b", "a", "c"] });
       tick();
       expect(a.style.transform).toBe(inverse(from, 0, ROW));
-      expect(b.style.transform).toBe("translate3d(0px, 0px, 0)");
+      expect(b.style.transform).toBe("translate3d(0px, 0px, 0) scale(1, 1)");
       expect(document.querySelector("[data-drag-preview]")).toBeNull();
       tick(48);
       expect(a.style.transformOrigin).toBe("0 0");
@@ -188,8 +198,8 @@ describe("springSettle", () => {
     tick(48);
     vi.advanceTimersByTime(100);
     tick();
-    expect(b.style.transform).toBe("translate3d(0px, -20px, 0)");
-    expect(a.style.transform).toBe("translate3d(0px, 20px, 0)");
+    expect(b.style.transform).toBe("translate3d(0px, -20px, 0) scale(1, 1)");
+    expect(a.style.transform).toBe("translate3d(0px, 20px, 0) scale(1, 1)");
     tick(48);
     const travelled = translateOf(b).y;
     expect(travelled).toBeGreaterThan(-20);
@@ -227,7 +237,7 @@ describe("springSettle", () => {
     b.after(a);
     zone.update({ id: "list", items: ["b", "a", "c"] });
     tick();
-    expect(a.style.transform).toBe("translate3d(0px, -20px, 0)");
+    expect(a.style.transform).toBe("translate3d(0px, -20px, 0) scale(1, 1)");
     tick(48);
     expect(a.style.transformOrigin).toBe("0 0");
     key(c, " ");
@@ -261,9 +271,176 @@ describe("springSettle", () => {
     done.zone.update({ id: "done", items: ["x", "a"] });
     tick();
     expect(a.style.transform).toBe(inverse(from, 200, ROW));
-    expect(b.style.transform).toBe("translate3d(0px, 0px, 0)");
+    expect(b.style.transform).toBe("translate3d(0px, 0px, 0) scale(1, 1)");
     tick(2000);
     await flush();
+    expect(handle.state.get().phase).toBe("idle");
+    expect(styles([a, b, x])).toEqual(["", "", ""]);
+  });
+
+  it("paints the same translate and scale inverse the spring starts from when a card changes width", async () => {
+    const handle = setup({ preview: clonePreview });
+    const todo = register(handle, "todo", ["a", "b"]);
+    const done = register(handle, "done", ["x"], 200, 160);
+    const a = todo.rows.get("a")!;
+    const release = hold(a, 200, 20);
+    const from = document.querySelector<HTMLElement>("[data-drag-preview]")!.getBoundingClientRect();
+    release();
+    done.rows.get("x")!.after(a);
+    todo.zone.update({ id: "todo", items: ["b"] });
+    done.zone.update({ id: "done", items: ["x", "a"] });
+    tick();
+    expect(a.style.transform).toBe(inverse(from, 200, ROW, 160));
+    expect(a.style.transformOrigin).toBe("0 0");
+    tick(1);
+    const scale = Number(/scale\((-?[\d.e-]+),/.exec(a.style.transform)?.[1]);
+    expect(scale).toBeCloseTo(WIDTH / 160, 2);
+    tick(2000);
+    await flush();
+    expect(handle.state.get().phase).toBe("idle");
+    expect(a.getAttribute("style") ?? "").toBe("");
+  });
+});
+
+interface Run {
+  readonly el: Element;
+  readonly keyframes: Keyframe[];
+  readonly options: KeyframeAnimationOptions;
+  finish(): void;
+  cancelled: boolean;
+}
+
+describe("animateSettle", () => {
+  let runs: Run[] = [];
+  const keyframesOf = (el: Element): Keyframe[] | undefined => runs.find((run) => run.el === el)?.keyframes;
+  const finishAll = async (): Promise<void> => {
+    for (const run of runs) run.finish();
+    await flush();
+  };
+
+  beforeEach(() => {
+    runs = [];
+    Element.prototype.animate = function (this: Element, keyframes, options) {
+      let finish: () => void = () => {};
+      let fail: (reason: unknown) => void = () => {};
+      const finished = new Promise<void>((resolve, reject) => {
+        finish = resolve;
+        fail = reject;
+      });
+      const run: Run = { el: this, keyframes: keyframes as Keyframe[], options: options as KeyframeAnimationOptions, finish, cancelled: false };
+      runs.push(run);
+      return {
+        finished,
+        cancel() {
+          run.cancelled = true;
+          fail(new DOMException("cancelled", "AbortError"));
+        },
+      } as unknown as Animation;
+    };
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, "animate");
+  });
+
+  it("animates every moved item from its inverse on one timing and leaves no inline styles", async () => {
+    const handle = setup({ preview: clonePreview, settle: animateSettle() });
+    const { rows, zone } = register(handle, "list", ["a", "b", "c"]);
+    const [a, b, c] = ["a", "b", "c"].map((k) => rows.get(k)!) as [HTMLElement, HTMLElement, HTMLElement];
+    const release = hold(a, 0, 45);
+    const from = document.querySelector<HTMLElement>("[data-drag-preview]")!.getBoundingClientRect();
+    release();
+    b.after(a);
+    zone.update({ id: "list", items: ["b", "a", "c"] });
+    tick();
+    expect(keyframesOf(a)).toEqual([{ transform: inverse(from, 0, ROW) }, { transform: "none" }]);
+    expect(keyframesOf(b)).toEqual([{ transform: "translate3d(0px, 0px, 0) scale(1, 1)" }, { transform: "none" }]);
+    expect(keyframesOf(c)).toEqual([{ transform: "translate3d(0px, -20px, 0) scale(1, 1)" }, { transform: "none" }]);
+    expect(new Set(runs.map((run) => JSON.stringify(run.options)))).toEqual(
+      new Set([JSON.stringify({ duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" })]),
+    );
+    tick(1000);
+    await flush();
+    expect(handle.state.get().phase).toBe("dropping");
+    await finishAll();
+    expect(handle.state.get().phase).toBe("idle");
+    expect(styles([a, b, c])).toEqual(["", "", ""]);
+  });
+
+  it("animates the shifted sibling and the dropped item back when the app never commits", async () => {
+    vi.useFakeTimers();
+    const handle = setup({ commitTimeoutMs: 100, settle: animateSettle({ duration: 120, easing: "linear" }) });
+    const { rows } = register(handle, "list", ["a", "b", "c"]);
+    const [a, b, c] = ["a", "b", "c"].map((k) => rows.get(k)!) as [HTMLElement, HTMLElement, HTMLElement];
+    key(a, " ");
+    key(a, "ArrowDown");
+    tick();
+    key(a, " ");
+    vi.advanceTimersByTime(100);
+    tick();
+    expect(keyframesOf(a)).toEqual([{ transform: "translate3d(0px, 20px, 0) scale(1, 1)" }, { transform: "none" }]);
+    expect(keyframesOf(b)).toEqual([{ transform: "translate3d(0px, -20px, 0) scale(1, 1)" }, { transform: "none" }]);
+    expect(runs[0]?.options).toEqual({ duration: 120, easing: "linear" });
+    await finishAll();
+    expect(handle.state.get().phase).toBe("idle");
+    expect(styles([a, b, c])).toEqual(["", "", ""]);
+  });
+
+  it("snaps at once under reduced motion", async () => {
+    Object.defineProperty(window, "matchMedia", { configurable: true, value: (query: string) => ({ matches: query.includes("reduce") }) });
+    const handle = setup({ settle: animateSettle() });
+    const { rows, zone } = register(handle, "list", ["a", "b", "c"]);
+    const [a, b] = ["a", "b"].map((k) => rows.get(k)!) as [HTMLElement, HTMLElement];
+    key(a, " ");
+    key(a, "ArrowDown");
+    key(a, " ");
+    b.after(a);
+    zone.update({ id: "list", items: ["b", "a", "c"] });
+    tick();
+    await flush();
+    expect(runs).toEqual([]);
+    expect(handle.state.get().phase).toBe("idle");
+    expect(styles(rows.values())).toEqual(["", "", ""]);
+  });
+
+  it("cancels every running animation when a new drag starts", async () => {
+    const handle = setup({ settle: animateSettle() });
+    const { rows, zone } = register(handle, "list", ["a", "b", "c"]);
+    const [a, b, c] = ["a", "b", "c"].map((k) => rows.get(k)!) as [HTMLElement, HTMLElement, HTMLElement];
+    key(a, " ");
+    key(a, "ArrowDown");
+    key(a, " ");
+    b.after(a);
+    zone.update({ id: "list", items: ["b", "a", "c"] });
+    tick();
+    expect(runs).toHaveLength(2);
+    key(c, " ");
+    expect(runs.map((run) => run.cancelled)).toEqual([true, true]);
+    expect(handle.state.get()).toMatchObject({ phase: "dragging", source: { carried: ["c"] } });
+    expect(styles([a, b])).toEqual(["", ""]);
+    key(c, "Escape");
+    tick();
+    await finishAll();
+    expect(handle.state.get().phase).toBe("idle");
+    expect(styles([a, b, c])).toEqual(["", "", ""]);
+  });
+
+  it("animates a card across zones with the scale its new column's width needs", async () => {
+    const handle = setup({ preview: clonePreview, settle: animateSettle() });
+    const todo = register(handle, "todo", ["a", "b"]);
+    const done = register(handle, "done", ["x"], 200, 160);
+    const [a, b, x] = [todo.rows.get("a")!, todo.rows.get("b")!, done.rows.get("x")!];
+    const release = hold(a, 200, 20);
+    const from = document.querySelector<HTMLElement>("[data-drag-preview]")!.getBoundingClientRect();
+    release();
+    x.after(a);
+    todo.zone.update({ id: "todo", items: ["b"] });
+    done.zone.update({ id: "done", items: ["x", "a"] });
+    tick();
+    expect(keyframesOf(a)).toEqual([{ transform: inverse(from, 200, ROW, 160) }, { transform: "none" }]);
+    expect(a.style.transformOrigin).toBe("0 0");
+    expect(keyframesOf(b)).toEqual([{ transform: "translate3d(0px, 0px, 0) scale(1, 1)" }, { transform: "none" }]);
+    await finishAll();
     expect(handle.state.get().phase).toBe("idle");
     expect(styles([a, b, x])).toEqual(["", "", ""]);
   });

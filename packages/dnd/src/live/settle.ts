@@ -17,7 +17,7 @@ export interface SettleDrop {
   /** Registered items, live: after the commit a key may name a new element. */
   readonly items: ReadonlyMap<string, { readonly el: HTMLElement }>;
   readonly preview: HTMLElement;
-  /** Writes a transform the engine restores when the drag ends. */
+  /** Writes a transform, from the element's top-left corner, that the engine restores when the drag ends. */
   transform(el: HTMLElement, value: string): void;
   readonly frame: FrameLoop;
   /** Aborted when a new drag starts. */
@@ -28,7 +28,7 @@ export interface SettleDrop {
 export interface SettleRun {
   read(): void;
   /** Starts the animation; the drag ends when it resolves, or at once for undefined. */
-  write(): Promise<void> | undefined;
+  write(): Promise<unknown> | undefined;
 }
 
 /** Animates a drop. Called at the drop, so it can read what is painted before the app commits. */
@@ -44,16 +44,23 @@ export interface SettleContext {
   readonly signal: AbortSignal;
 }
 
+/** The transform that paints a move's element, laid out at `to`, back over `from`; its origin is the top-left corner. */
+export function inverseOf({ from, to }: LayoutMove): string {
+  const sx = to.width > 0 ? from.width / to.width : 1;
+  const sy = to.height > 0 ? from.height / to.height : 1;
+  return `${translate({ x: from.x - to.x, y: from.y - to.y })} scale(${sx}, ${sy})`;
+}
+
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 /**
  * FLIP: shifted items and the carried ones (from the preview's painted rect, unless the drop
  * copied) start where they were painted, and `animate` resolves once they are at rest.
  * `animate` runs in the write pass, so it sees each element's own inline transform; the
- * engine then paints each inverse in that same pass, so no frame shows the new layout, and
- * restores the element's own transform when the drag ends.
+ * engine then paints each translate and scale inverse in that same pass, so no frame shows
+ * the new layout or a size jump, and restores the element's own transform when the drag ends.
  */
-export function flipSettle(animate: (ctx: SettleContext) => Promise<void>): SettleStrategy {
+export function flipSettle(animate: (ctx: SettleContext) => Promise<unknown>): SettleStrategy {
   return (drop) => {
     const { state, items, preview } = drop;
     const from = new Map<string, Rect>();
@@ -78,7 +85,7 @@ export function flipSettle(animate: (ctx: SettleContext) => Promise<void>): Sett
         const view = preview.ownerDocument.defaultView;
         const reducedMotion = typeof view?.matchMedia === "function" && view.matchMedia(REDUCED_MOTION).matches;
         const done = animate({ moves, reducedMotion, frame: drop.frame, signal: drop.signal });
-        for (const { el, from, to } of moves) drop.transform(el as HTMLElement, translate({ x: from.x - to.x, y: from.y - to.y }));
+        for (const move of moves) drop.transform(move.el as HTMLElement, inverseOf(move));
         return done;
       },
     };
