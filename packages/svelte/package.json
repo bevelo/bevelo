@@ -374,6 +374,18 @@
     "./props": {
       "svelte": "./src/props.ts",
       "default": "./src/props.ts"
+    },
+    "./dnd": {
+      "svelte": "./src/dnd.svelte.ts",
+      "default": "./src/dnd.svelte.ts"
+    },
+    "./virtual": {
+      "svelte": "./src/virtual.svelte.ts",
+      "default": "./src/virtual.svelte.ts"
+    },
+    "./presence": {
+      "svelte": "./src/presence.svelte.ts",
+      "default": "./src/presence.svelte.ts"
     }
   },
   "scripts": {
@@ -391,7 +403,10 @@
     "@bevelo/icons": "workspace:*",
     "@bevelo/dom": "workspace:*",
     "@bevelo/date": "workspace:*",
-    "@bevelo/motion": "workspace:*"
+    "@bevelo/motion": "workspace:*",
+    "@bevelo/dnd": "workspace:*",
+    "@bevelo/runtime": "workspace:*",
+    "@bevelo/virtual": "workspace:*"
   },
   "sideEffects": false,
   "peerDependencies": {
@@ -790,6 +805,21 @@
         "types": "./dist/props.d.ts",
         "svelte": "./dist/props.js",
         "default": "./dist/props.js"
+      },
+      "./dnd": {
+        "types": "./dist/dnd.svelte.d.ts",
+        "svelte": "./dist/dnd.svelte.js",
+        "default": "./dist/dnd.svelte.js"
+      },
+      "./virtual": {
+        "types": "./dist/virtual.svelte.d.ts",
+        "svelte": "./dist/virtual.svelte.js",
+        "default": "./dist/virtual.svelte.js"
+      },
+      "./presence": {
+        "types": "./dist/presence.svelte.d.ts",
+        "svelte": "./dist/presence.svelte.js",
+        "default": "./dist/presence.svelte.js"
       }
     }
   }

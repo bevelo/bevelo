@@ -366,3 +366,40 @@ export type {
   ObserveMeta,
   ObserveSource,
 } from "./agent.js";
+
+// Engine rune helpers: drag and drop, virtualization and presence. Each is also its own
+// subpath (`./dnd`, `./virtual`, `./presence`), which keeps the other engines out of a bundle.
+export { useDnd, useDragItem, useDragOverlay, useDragState, useDropZone } from "./dnd.svelte.js";
+export type {
+  Current,
+  Dnd,
+  DndOptions,
+  DndZone,
+  DragItemOptions,
+  DragItemState,
+  DragOverlayState,
+  DragSource,
+  DragState,
+  DropPolicy,
+  DropResult,
+  DropZoneState,
+  Operation,
+  Placeholder,
+  Placement,
+  PreviewStrategy,
+  SettleStrategy,
+  ZoneSpec,
+} from "./dnd.svelte.js";
+export { useVirtualizer } from "./virtual.svelte.js";
+export type { Range, ScrollToItemOptions, VirtualItem, VirtualizerOptions, VirtualizerState, VirtualSnapshot } from "./virtual.svelte.js";
+export { usePresence, usePresenceGroup } from "./presence.svelte.js";
+export type {
+  PresenceGroupItem,
+  PresenceGroupOptions,
+  PresenceGroupView,
+  PresenceMode,
+  PresenceOptions,
+  PresenceRunner,
+  PresenceState,
+  PresenceView,
+} from "./presence.svelte.js";

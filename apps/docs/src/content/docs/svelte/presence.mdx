@@ -1,0 +1,80 @@
+---
+title: Presence
+description: Keep an element mounted through its exit animation with usePresence, and animate keyed lists with usePresenceGroup.
+---
+
+`@bevelo/svelte/presence` wraps `createPresence` and `createPresenceGroup` from `@bevelo/motion/presence`. An element stays mounted while it exits. The engine writes `data-state` (`entering`, `open`, `exiting`) on it and waits for the phase to finish.
+
+The experimental helpers may change in any minor release.
+
+## One element
+
+```svelte
+<script lang="ts">
+  import { usePresence } from "@bevelo/svelte/presence";
+
+  let { open }: { open: boolean } = $props();
+  const sheet = usePresence(() => open);
+</script>
+
+{#if sheet.mounted}
+  <div {@attach sheet.attach} data-state={sheet.state} class="sheet">…</div>
+{/if}
+
+<style>
+  .sheet { transition: opacity 200ms, translate 200ms; }
+  @starting-style { .sheet { opacity: 0; translate: 0 8px; } }
+  .sheet[data-state="exiting"] { opacity: 0; translate: 0 8px; }
+  @media (prefers-reduced-motion: reduce) { .sheet { transition-duration: 0s; } }
+</style>
+```
+
+CSS owns the motion by default: the `cssRunner` waits for the element's running animations and transitions. Reopening during an exit reverses it. The exit is aborted, and its late finish is ignored.
+
+`usePresence(open, options?)` returns `mounted`, `state` and the `attach` attachment. `options` is a getter for `runner`, `initial` (`false` starts open with no enter), `onEnterComplete` and `onExitComplete`.
+
+## A spring instead of CSS
+
+```svelte
+<script lang="ts">
+  import { springRunner } from "@bevelo/motion/spring-value";
+  import { usePresence } from "@bevelo/svelte/presence";
+
+  let open = $state(false);
+  const runner = springRunner({
+    write: (el, progress) => (el as HTMLElement).style.setProperty("--progress", `${progress}`),
+  });
+  const sheet = usePresence(() => open, () => ({ runner }));
+</script>
+```
+
+Create the runner once, outside the options getter. It keeps one spring per element, so a reopen retargets the moving spring and keeps its velocity.
+
+## Keyed lists
+
+```svelte
+<script lang="ts">
+  import { usePresenceGroup } from "@bevelo/svelte/presence";
+
+  let { toasts }: { toasts: { id: string; text: string }[] } = $props();
+  const group = usePresenceGroup(() => toasts, (toast) => toast.id, () => ({ mode: "popLayout" }));
+</script>
+
+<ul style="position: relative">
+  {#each group.entries as entry (entry.key)}
+    <li {@attach entry.attach} data-state={entry.state}>{entry.value.text}</li>
+  {/each}
+</ul>
+```
+
+An entry that leaves `toasts` keeps its place and its last value while it exits. `mode` orders exits against enters:
+
+| Mode | Behavior |
+|---|---|
+| `sync` | Enters and exits run together. The default. |
+| `wait` | A new entry waits until no entry is exiting. |
+| `popLayout` | Like `sync`, and an exiting element is positioned absolutely so its siblings reflow at once. The list must be its offset parent. |
+
+## Server rendering
+
+A server render shows the initial state: a closed presence renders nothing, an open one renders `entering` (or `open` with `initial: false`). The phases start when the element is attached in the browser.

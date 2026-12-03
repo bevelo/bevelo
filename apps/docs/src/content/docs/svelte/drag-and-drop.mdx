@@ -1,0 +1,100 @@
+---
+title: Drag and drop
+description: Sortable lists, boards and trees from rune helpers over the @bevelo/dnd coordinator, by pointer and keyboard.
+---
+
+`@bevelo/svelte/dnd` wraps the `createDnd` coordinator from `@bevelo/dnd`. You render the markup. The engine moves it while a drag runs, announces each step, and calls `onDrop` with a result that names keys. Your app applies the result to its own state. The engine waits for the new order to render, then settles.
+
+The experimental helpers may change in any minor release.
+
+## The helpers
+
+| Helper | Returns |
+|---|---|
+| `useDnd(options)` | The coordinator handle. Pass it to the other helpers. |
+| `useDropZone(dnd, spec)` | `{ attach, over, operation, placeholder }` |
+| `useDragItem(dnd, key, options?)` | `{ attach, handle, attrs, dragging }` |
+| `useDragOverlay(dnd)` | `{ attach, source, operation }` |
+| `useDragState(dnd, select, equal?)` | `{ current }`, a slice of the drag state |
+
+Options, specs and keys are getters. A helper passes them to the engine in an `$effect` whenever what they read changes. Call the helpers while a component initializes. `attach` and `handle` are attachments: put them on elements with `{@attach}`. Every other field is reactive. A field changes only when its own slice of the drag state changes, so a pointer move re-renders nothing.
+
+## A sortable list
+
+Each row calls `useDragItem`, so a row is its own component.
+
+```svelte
+<!-- TaskList.svelte -->
+<script lang="ts">
+  import { animateSettle } from "@bevelo/dnd/animate-settle";
+  import { applyListDrop } from "@bevelo/dnd/apply";
+  import { useDnd, useDropZone } from "@bevelo/svelte/dnd";
+  import TaskRow from "./TaskRow.svelte";
+
+  let tasks = $state.raw([
+    { id: "a", title: "Write the brief" },
+    { id: "b", title: "Review the design" },
+  ]);
+  const settle = animateSettle();
+
+  const dnd = useDnd(() => ({
+    operations: ["move"],
+    settle,
+    onDrop(result) {
+      tasks = applyListDrop(tasks, result, { key: (task) => task.id });
+    },
+  }));
+  const zone = useDropZone(dnd, () => ({ id: "tasks", items: tasks.map((task) => task.id) }));
+</script>
+
+<ul {@attach zone.attach} data-over={zone.over || undefined}>
+  {#each tasks as task (task.id)}
+    <TaskRow {dnd} id={task.id} title={task.title} />
+  {/each}
+</ul>
+```
+
+```svelte
+<!-- TaskRow.svelte -->
+<script lang="ts">
+  import type { Dnd } from "@bevelo/dnd/dom";
+  import { useDragItem } from "@bevelo/svelte/dnd";
+
+  let { dnd, id, title }: { dnd: Dnd<"move">; id: string; title: string } = $props();
+  // svelte-ignore state_referenced_locally
+  const item = useDragItem(dnd, () => id);
+</script>
+
+<li {@attach item.attach}>
+  <span {@attach item.handle} {...item.attrs} aria-label="Move {title}">⋮⋮</span>
+  {title}
+</li>
+```
+
+- Key the `{#each}` block by the item key. The engine holds each element by key across the reorder.
+- `zone.update` runs after the DOM update. A changed `items` list after a drop tells the engine that the app committed. Without a commit, the engine gives up after `commitTimeoutMs` (250 ms) and settles back.
+- Spread `item.attrs` on the handle: role, tabindex, `aria-describedby` and `aria-pressed`. With no `handle` attachment, the item itself is the handle and takes the attributes.
+- The dnd handle is a stable object, so the `state_referenced_locally` warning on a `dnd` prop is safe to ignore.
+
+## Keyboard
+
+Space or Enter lifts the focused handle. The arrow keys move along the zone and across zones. Alt copies when `operations` allows it. Space or Enter drops, and Escape cancels. A live region reads every step.
+
+## Boards, copies and policies
+
+Register one `useDropZone` per column with its own `id`, and apply the result with `applyBoardDrop` from `@bevelo/dnd/apply`. With `operations: ["move", "copy"]`, the default policy copies while Alt or Ctrl is held. `applyBoardDrop` then needs a `copy` function that makes the new item. A `policy` function decides the operation per proposal, or refuses a drop with `null`.
+
+## Strategies
+
+| Need | Import |
+|---|---|
+| A fixed clone follows the pointer | `clonePreview` from `@bevelo/dnd/dom` |
+| Your own overlay element follows the pointer | `overlayPreview`, plus `useDragOverlay` |
+| A timed drop animation (Web Animations, no motion package) | `animateSettle()` from `@bevelo/dnd/animate-settle` |
+| A spring drop animation | `springSettle()` from `@bevelo/dnd/flip` |
+| A tree zone | `outline` from `@bevelo/dnd/tree`, in the zone spec's `tree` |
+| Hover to expand a tree row | `expandAfter(ms, onExpand)` from `@bevelo/dnd/dom` |
+
+## Virtual zones
+
+A zone can read the rows of a virtualizer: pass `source: list.source` from [`useVirtualizer`](/docs/svelte/virtualization) in place of `items`. The engine hit-tests rows that are not mounted, and keeps the dragged row rendered while it scrolls out of view.
