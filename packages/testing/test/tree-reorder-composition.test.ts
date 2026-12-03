@@ -1,6 +1,10 @@
 // Composition proof: a host-rendered file tree with no primitive. bindTree owns
 // projection/focus/expansion; bindTreeReorder owns pointer drag and structural
 // drop intent; moveTreeNode is the pure write the host chooses to accept.
+//
+// Rows are 20px tall and the default indent is 24px: the row under the pointer
+// picks the gap (its midpoint splits before from after), and every 24px of
+// horizontal travel from the press asks for one level deeper.
 
 import { bindTree, bindTreeReorder, moveTreeNode, validateTreeMove, treeCollection } from "@bevelo/core";
 import type { TreeMoveRequest } from "@bevelo/core";
@@ -185,34 +189,51 @@ describe("tree reorder composition", () => {
     expect(view.rows.get("gamma")?.isConnected).toBe(true);
   });
 
-  it("drops after a row from its bottom edge", () => {
+  it("drops after the last row from its bottom half", () => {
     const view = renderReorderable();
 
-    drag(view, "gamma", 20, 58);
-    expect(view.moves).toEqual([{ id: "gamma", targetId: "beta", position: "after" }]);
-    expect(ids(view.items())).toEqual(["alpha", "beta", "gamma"]);
+    drag(view, "beta", 20, 79);
+    expect(view.moves).toEqual([{ id: "beta", targetId: "gamma", position: "after" }]);
+    expect(ids(view.items())).toEqual(["alpha", "gamma", "beta"]);
   });
 
-  it("drops inside an expandable row from its middle band", () => {
+  it("nests inside an expandable row by travelling one indent right", () => {
     const view = renderReorderable();
 
-    drag(view, "gamma", 20, 10);
+    // Below alpha-child, one level deep: the last child of alpha.
+    drag(view, "gamma", 34, 36);
     expect(view.moves).toEqual([{ id: "gamma", targetId: "alpha", position: "inside" }]);
     expect(childIds(view.items(), "alpha")).toEqual(["alpha-child", "gamma"]);
   });
 
-  it("a leaf target's middle band resolves before or after instead of inside", () => {
+  it("the row below the gap sets the shallowest depth", () => {
     const view = renderReorderable();
-    const gamma = view.rows.get("gamma");
-    gamma?.dispatchEvent(pointer("pointerdown", 10, 0));
-    document.dispatchEvent(pointer("pointermove", 20, 50));
 
-    expect(view.reorder.drop()).toEqual({ id: "gamma", targetId: "beta", position: "after" });
-    expect(view.rows.get("beta")?.getAttribute("data-drop-position")).toBe("after");
-    document.dispatchEvent(pointer("pointerup", 20, 50));
+    // Between alpha and alpha-child the gap can only be alpha's first child.
+    drag(view, "gamma", 20, 24);
+    expect(view.moves).toEqual([{ id: "gamma", targetId: "alpha-child", position: "before" }]);
+    expect(childIds(view.items(), "alpha")).toEqual(["gamma", "alpha-child"]);
   });
 
-  it("moving a branch into its own descendant is rejected and reports nothing", () => {
+  it("a leaf cannot take children, so travelling right over it keeps a sibling", () => {
+    const view = renderReorderable();
+    const beta = view.rows.get("beta");
+    beta?.dispatchEvent(pointer("pointerdown", 10, 0));
+    document.dispatchEvent(pointer("pointermove", 34, 79));
+
+    expect(view.reorder.drop()).toEqual({ id: "beta", targetId: "gamma", position: "after" });
+    expect(view.rows.get("gamma")?.getAttribute("data-drop-position")).toBe("after");
+    document.dispatchEvent(pointer("pointerup", 34, 79));
+  });
+
+  it("a drop at the row's own place reports nothing", () => {
+    const view = renderReorderable();
+
+    drag(view, "gamma", 20, 70);
+    expect(view.moves).toEqual([]);
+  });
+
+  it("a branch over its own subtree stays where it is and reports nothing", () => {
     const view = renderReorderable();
 
     drag(view, "alpha", 20, 30);
@@ -238,21 +259,24 @@ describe("tree reorder composition", () => {
     expect(ids(view.items())).toEqual(["alpha", "beta", "gamma"]);
   });
 
-  it("dwell over a collapsed inside target requests expansion and the drag survives re-render", () => {
+  it("resting on the middle of a collapsed row requests expansion and the drag survives re-render", () => {
     vi.useFakeTimers();
     const view = renderReorderable({ expanded: [], expandOnHover: 100 });
     const gamma = view.rows.get("gamma");
     gamma?.dispatchEvent(pointer("pointerdown", 10, 0));
     document.dispatchEvent(pointer("pointermove", 20, 10));
 
-    expect(view.rows.get("alpha")?.getAttribute("data-drop-position")).toBe("inside");
-    vi.advanceTimersByTime(100);
+    expect(view.rows.get("alpha")?.getAttribute("data-drop-position")).toBe("before");
+    vi.advanceTimersByTime(99);
+    expect(view.expansions).toEqual([]);
+    vi.advanceTimersByTime(1);
     expect(view.expansions).toEqual(["alpha"]);
     expect(view.reorder.activeId()).toBe("gamma");
 
-    document.dispatchEvent(pointer("pointermove", 20, 30));
-    document.dispatchEvent(pointer("pointerup", 20, 30));
-    expect(view.moves.at(-1)).toEqual({ id: "gamma", targetId: "alpha-child", position: "after" });
+    document.dispatchEvent(pointer("pointermove", 34, 39));
+    document.dispatchEvent(pointer("pointerup", 34, 39));
+    expect(view.moves.at(-1)).toEqual({ id: "gamma", targetId: "alpha", position: "inside" });
+    expect(childIds(view.items(), "alpha")).toEqual(["alpha-child", "gamma"]);
   });
 
   it("pointer cancellation and imperative cancel report no move", () => {
@@ -282,7 +306,7 @@ describe("tree reorder composition", () => {
   });
 
 
-  it("host canDrop policy rejects an exact request", () => {
+  it("a host-rejected nest falls back to the level above", () => {
     const view = renderReorderable({ apply: false });
     const gamma = view.rows.get("gamma");
     view.reorder.dispose();
@@ -294,12 +318,11 @@ describe("tree reorder composition", () => {
     });
 
     gamma?.dispatchEvent(pointer("pointerdown", 10, 0));
-    document.dispatchEvent(pointer("pointermove", 20, 10));
-    expect(policy.drop()).toBeUndefined();
-    document.dispatchEvent(pointer("pointermove", 20, 2));
-    expect(policy.drop()?.position).toBe("before");
-    document.dispatchEvent(pointer("pointerup", 20, 2));
-    expect(view.moves).toEqual([{ id: "gamma", targetId: "alpha", position: "before" }]);
+    // One level deep below alpha-child would be inside alpha, which the policy refuses.
+    document.dispatchEvent(pointer("pointermove", 34, 39));
+    expect(policy.drop()).toEqual({ id: "gamma", targetId: "beta", position: "before" });
+    document.dispatchEvent(pointer("pointerup", 34, 39));
+    expect(view.moves).toEqual([{ id: "gamma", targetId: "beta", position: "before" }]);
     policy.dispose();
   });
 
