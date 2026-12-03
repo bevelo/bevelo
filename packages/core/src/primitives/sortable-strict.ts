@@ -2,28 +2,24 @@
 // feeds those facts here, performs the returned focus/capture effects, and
 // writes the transform attributes the parts describe.
 //
-// It covers measurement, collision, pointer capture, controlled reorder,
-// declarative transforms, announcements, autoscroll facts, handles and pure
-// modifiers for one list. Multiple containers are ./sortable-board-strict.
+// It covers measurement, pointer capture, controlled reorder, declarative
+// transforms, announcements, autoscroll facts, handles and pure modifiers for
+// one list. Where the row lands is @bevelo/dnd's drag reducer: it hit-tests the
+// measured rows by the midpoint rule and walks them by keyboard steps. Multiple
+// containers are ./sortable-board-strict.
 //
 // @stable
 
-import { closestCenter, withHysteresis } from "@bevelo/dnd/collision";
-import type { Point, Rect, Size } from "@bevelo/dnd/geometry";
-import { withModifiers } from "@bevelo/dnd/modifiers";
-import type { Modifier } from "@bevelo/dnd/modifiers";
-import { createDragSession } from "@bevelo/dnd/session";
-import { createDragInputSensor } from "@bevelo/dnd/sensors";
-import type {
-  DragInputSensorEvent,
-  PointerSensorEvent,
-} from "@bevelo/dnd/sensors";
-import { applyMultiSort, sortingStrategy } from "@bevelo/dnd/sortable";
-import type { DragItem } from "@bevelo/dnd/sortable";
+import { dragReducer, idle, noModifiers } from "@bevelo/dnd/state";
+import type { DragLayout, DragState } from "@bevelo/dnd/state";
+import type { Point, Rect, Size } from "@bevelo/runtime/geometry";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
 import { bindSortableList } from "../bindings/sortable-list";
+import { projectBoardLayout } from "./sortable-board-layout";
+import { measuredZone, modifiedDelta, placeBlock, pressAnswer, rowKeys } from "./sortable-drag-logic";
+import type { DragPress, Modifier } from "./sortable-drag-logic";
 
 export type PrimitiveSortableStrictOrientation = "vertical" | "horizontal";
 
@@ -177,10 +173,8 @@ export interface PrimitiveSortableStrictApi {
   cancel(): void;
 }
 
-type StrictSensorEvent = DragInputSensorEvent;
-
 const ORIGIN: Point = { x: 0, y: 0 };
-const COLLISION_HYSTERESIS = 0.25;
+const LIST_ZONE = "list";
 const DEFAULT_KEYBOARD_INSTRUCTIONS =
   "Press Space or Enter to lift an item, use the arrow keys to move it, Space or Enter to drop it, and Escape to cancel.";
 const INSTRUCTIONS_STYLE =
@@ -228,12 +222,6 @@ function focusStep(key: string, orientation: PrimitiveSortableStrictOrientation)
 
 function isDragActivationKey(key: string): boolean {
   return key === " " || key === "Spacebar" || key === "Space" || key === "Enter";
-}
-
-function keyMatchesOrientation(key: string, orientation: PrimitiveSortableStrictOrientation): boolean {
-  if (key === "ArrowDown" || key === "ArrowUp") return orientation === "vertical";
-  if (key === "ArrowRight" || key === "ArrowLeft") return orientation === "horizontal";
-  return true;
 }
 
 function sameIds(first: readonly string[], second: readonly string[]): boolean {
@@ -299,10 +287,45 @@ function travellingFor(
   if (!selected.includes(activeId)) return [activeId];
   return ids.filter((id) => selected.includes(id));
 }
+const shiftCache = new WeakMap<readonly string[], WeakMap<readonly PrimitiveSortableStrictMeasurement[], Map<string, Point>>>();
+
+/**
+ * Where each measured row moves for a prospective order: the rows repacked in that order,
+ * each keeping its own size. Rows the adapter has not measured take no slot, so a virtual
+ * window shifts its rendered rows among themselves.
+ */
+function shiftsFor(
+  ids: readonly string[],
+  order: readonly string[],
+  layout: readonly PrimitiveSortableStrictMeasurement[],
+): ReadonlyMap<string, Point> {
+  let byLayout = shiftCache.get(order);
+  if (byLayout === undefined) {
+    byLayout = new WeakMap();
+    shiftCache.set(order, byLayout);
+  }
+  const cached = byLayout.get(layout);
+  if (cached !== undefined) return cached;
+  const shifts = new Map<string, Point>();
+  const first = layout[0];
+  if (first !== undefined) {
+    const measured = new Set(layout.map((item) => item.id));
+    const projection = projectBoardLayout(
+      [{ id: "list", items: ids.filter((id) => measured.has(id)) }],
+      [{ id: "list", items: order.filter((id) => measured.has(id)) }],
+      [{ id: "list", rect: first.rect, items: layout }],
+    );
+    for (const item of layout) {
+      const projected = projection.rects.get(item.id);
+      if (projected !== undefined) shifts.set(item.id, { x: projected.x - item.rect.x, y: projected.y - item.rect.y });
+    }
+  }
+  byLayout.set(layout, shifts);
+  return shifts;
+}
 
 function transformFor(
   id: string,
-  index: number,
   state: PrimitiveSortableStrictState,
   options: PrimitiveSortableStrictOptions,
 ): Point | undefined {
@@ -314,60 +337,19 @@ function transformFor(
   const activeId = state.activeId ?? held?.activeId;
   if (activeId === undefined) return undefined;
   const ids = itemsOf(options);
-  const activeIndex = ids.indexOf(activeId);
-  if (activeIndex < 0) return undefined;
+  if (!ids.includes(activeId)) return undefined;
   const cargo = held?.draggingIds ?? state.draggingIds;
   if (id === activeId || cargo.includes(id)) {
-    if (held !== undefined) {
-      return held.delta;
-    }
+    if (held !== undefined) return held.delta;
     return {
       x: state.delta.x + state.compensation.x,
       y: state.delta.y + state.compensation.y,
     };
   }
-
   const layout = held?.layout ?? state.layout;
-  const overId = held !== undefined ? held.overId : state.overId;
-  const rects = layout.map((item) => item.rect);
-  if (rects.length !== ids.length) return undefined;
-  const overIndex = overId === undefined ? -1 : ids.indexOf(overId);
-  if (overIndex < 0) return { x: 0, y: 0 };
-  const activeRect = rects[activeIndex];
-  const transform = sortingStrategy(orientationOf(options))({
-    rects,
-    activeIndex,
-    overIndex,
-    index,
-    ...(activeRect === undefined ? {} : { activeRect }),
-  });
-  if (transform === null) return undefined;
-  return { x: transform.x, y: transform.y };
+  if (!layout.some((item) => item.id === id)) return undefined;
+  return shiftsFor(ids, held?.order ?? state.order, layout).get(id) ?? ORIGIN;
 }
-
-/** The distance one keyboard arrow should travel, measured from the layout. */
-function keyboardStepFor(
-  layout: readonly PrimitiveSortableStrictMeasurement[],
-  orientation: PrimitiveSortableStrictOrientation,
-): number {
-  let total = 0;
-  let count = 0;
-  for (let index = 1; index < layout.length; index += 1) {
-    const previous = layout[index - 1]?.rect;
-    const current = layout[index]?.rect;
-    if (previous === undefined || current === undefined) continue;
-    const distance =
-      orientation === "vertical"
-        ? current.y + current.height / 2 - (previous.y + previous.height / 2)
-        : current.x + current.width / 2 - (previous.x + previous.width / 2);
-    if (distance > 0) {
-      total += distance;
-      count += 1;
-    }
-  }
-  return count === 0 ? 20 : total / count;
-}
-
 function compensationFor(
   activeId: string | undefined,
   activationRect: Rect | undefined,
@@ -504,8 +486,7 @@ export const sortableStrictPrimitive = definePrimitive<
       // order moves the arrangement has nothing left to bridge.
       ...(state.held !== undefined && !sameIds(ids, state.held.hostOrder) ? { held: undefined } : {}),
     };
-  },
-  api: ({ get, set, options, emit }) => {
+  },  api: ({ get, set, options, emit }) => {
     /** The active row's activation-time slot. Fresh measurements move under a
      * scroll; this pinned rect is what the pointer delta is measured against. */
     let activationRect: Rect | undefined;
@@ -517,79 +498,85 @@ export const sortableStrictPrimitive = definePrimitive<
     /** Plain viewport facts supplied by the adapter; Infinity makes viewport
      * modifiers inert until a client measurement exists (SSR included). */
     let viewport: Size = { width: Number.POSITIVE_INFINITY, height: Number.POSITIVE_INFINITY };
+    /** A pointer press waiting for its activation distance or hold. */
+    let press: DragPress | undefined;
+    /** Where the pointer driving the drag went down; deltas count from here. */
+    let pressOrigin: Point = ORIGIN;
+    let pointerId: number | undefined;
+    /** The drag as @bevelo/dnd's reducer holds it: hit, target and phase. */
+    let drag: DragState<"move"> = idle;
+    /** The reducer pointer at lift. */
+    let liftPointer: Point = ORIGIN;
+    /** The gap the drag started over; a target there is no move. */
+    let home: number | undefined;
+    /** Whether the drag has travelled since lift; until then there is no over row. */
+    let moved = false;
+    /** The constrained pointer travel of a pointer drag. */
+    let pointerDelta: Point = ORIGIN;
+    let version = 0;
 
-    const inputSensor = createDragInputSensor({
-      activation: () => ({
-        distance: options().activationDistance ?? 4,
-        delayMs: options().activationDelayMs ?? 0,
-        ...(options().activationDelayTolerance === undefined
-          ? {}
-          : { delayTolerance: options().activationDelayTolerance }),
-      }),
-      keyboardStep: () => keyboardStepFor(get().layout, orientationOf(options())),
-    });
+    const reduce = dragReducer<"move">({ operations: ["move"] });
+    const axis = (): "x" | "y" => (orientationOf(options()) === "horizontal" ? "x" : "y");
 
-    // `withModifiers` closes over one array. Keeping that array stable and
-    // refreshing its contents before input dispatch lets primitive options update
-    // without resetting the sensor's per-drag bookkeeping in the middle of a drag.
-    const modifierChain: Modifier[] = [];
-    const refreshModifiers = (): void => {
-      const next = options().modifiers ?? [];
-      if (
-        modifierChain.length === next.length &&
-        modifierChain.every((modifier, index) => modifier === next[index])
-      ) {
-        return;
-      }
-      modifierChain.splice(0, modifierChain.length, ...next);
+    const phaseNow = (): PrimitiveSortableStrictState["phase"] =>
+      press !== undefined
+        ? "pending"
+        : drag.phase === "dragging"
+          ? "dragging"
+          : drag.phase === "dropping"
+            ? "settling"
+            : "idle";
+    const activeNow = (): string | undefined => press?.id ?? (drag.phase === "idle" ? undefined : drag.source.primary);
+
+    /** The zone the reducer hit-tests. A row a virtual list unmounted mid-drag keeps its last slot. */
+    const layoutOf = (measurements: readonly PrimitiveSortableStrictMeasurement[]): DragLayout => {
+      const active = activeNow();
+      const rows = active === undefined || activationRect === undefined || measurements.some((item) => item.id === active)
+        ? measurements
+        : [...measurements, { id: active, rect: activationRect }];
+      version += 1;
+      return { zones: [measuredZone({ id: LIST_ZONE, axis: axis(), rows, order: itemsOf(options()), version })] };
     };
-    const measureModifierFrame = () => {
-      const activeId = get().activeId;
-      const measured =
-        activationRect ??
-        (activeId === undefined
-          ? undefined
-          : get().layout.find((item) => item.id === activeId)?.rect);
-      return {
-        rect: measured ?? { x: 0, y: 0, width: 0, height: 0 },
-        viewport,
-      };
+
+    /** The order the current target asks for: the travelling block before the row at the gap. */
+    const orderOf = (state: DragState<"move">): readonly string[] => {
+      const ids = itemsOf(options());
+      if (state.phase !== "dragging" || state.target?.kind !== "gap" || state.target.index === home) return ids;
+      const zone = state.layout.zones[0];
+      if (zone === undefined || zone.kind !== "list") return ids;
+      const rows = rowKeys(zone, new Set(state.source.carried));
+      const before = rows[state.target.index];
+      const after = rows[rows.length - 1];
+      return placeBlock(ids, travelling, before !== undefined ? { before } : after !== undefined ? { after } : {});
     };
-    const modifiedSensor = withModifiers(
-      { sensor: inputSensor.reducer, measure: measureModifierFrame },
-      modifierChain,
-    );
-    const session = createDragSession({
-      sensor: modifiedSensor,
-      collision: withHysteresis(closestCenter, (input) =>
-        Math.min(input.active.rect.width, input.active.rect.height) * COLLISION_HYSTERESIS,
-      ),
-      items: [],
-      sortable: true,
-    });
+
+    const deltaNow = (): Point => {
+      if (drag.phase !== "dragging") return ORIGIN;
+      if (drag.input === "pointer") return pointerDelta;
+      return { x: drag.pointer.x - liftPointer.x, y: drag.pointer.y - liftPointer.y };
+    };
 
     const publish = (): void => {
-      const snapshot = session.state;
       const previous = get();
-      const activeId = snapshot.context.activeId;
-      const singleOrder = snapshot.context.order;
-      const overId = snapshot.context.overId;
-      const order = options().multiSelect === true && activeId !== undefined && overId !== undefined
-        ? applyMultiSort(itemsOf(options()), activeId, overId, travelling)
-        : singleOrder;
+      const now = phaseNow();
+      const was = previous.phase;
+      const activeId = activeNow();
+      const order = now === "dragging" ? orderOf(drag) : now === "settling" ? previous.order : itemsOf(options());
+      const position = activeId === undefined ? -1 : order.indexOf(activeId);
+      const overId = now === "dragging"
+        ? (moved && position >= 0 ? itemsOf(options())[position] : undefined)
+        : now === "settling" ? previous.overId : undefined;
       const patch: Partial<PrimitiveSortableStrictState> = {
-        phase: snapshot.phase,
+        phase: now,
         activeId,
-        draggingIds: snapshot.phase === "idle" ? [] : travelling,
+        draggingIds: now === "idle" ? [] : travelling,
         overId,
-        delta: snapshot.context.delta,
+        delta: now === "dragging" ? deltaNow() : now === "settling" ? previous.delta : ORIGIN,
         compensation: compensationFor(activeId, activationRect, previous.layout),
-        input: snapshot.phase === "idle" ? undefined : lastChannel,
+        input: now === "idle" ? undefined : lastChannel,
         order,
       };
 
-      const was = previous.phase;
-      const now = snapshot.phase;
       const previousPosition = positionIn(previous.order, activeId);
       const nextPosition = positionIn(order, activeId);
       let kind: keyof PrimitiveSortableStrictAnnouncements | undefined;
@@ -601,26 +588,19 @@ export const sortableStrictPrimitive = definePrimitive<
       else if (was === "dragging" && now === "dragging" && previousPosition !== nextPosition) kind = "move";
       else if (was === "dragging" && now === "settling") kind = "drop";
       else if (was === "dragging" && now === "idle") kind = "cancel";
-      if (now === "settling") {
+      if (now === "settling" && was === "dragging") {
         const landing = landingDeltaFor(activeId, order, previous.layout, activationRect);
         if (landing !== undefined) patch.delta = landing;
         // The commit is a fact of the drop, not of the settle: the host learns
         // the order now, and the held arrangement bridges until its adoption.
-        if (was === "dragging" && order !== undefined && !sameIds(order, itemsOf(options()))) {
+        if (!sameIds(order, itemsOf(options()))) {
           emit("onSortChange", [...order]);
         }
       }
 
       if (kind !== undefined) {
-        const announcementActiveId =
-          kind === "cancel" && activeId === undefined ? previous.activeId : activeId;
-        const message = announcementFor(
-          options(),
-          kind,
-          announcementActiveId,
-          snapshot.context.overId,
-          order,
-        );
+        const announcementActiveId = kind === "cancel" && activeId === undefined ? previous.activeId : activeId;
+        const message = announcementFor(options(), kind, announcementActiveId, overId, order);
         if (message !== undefined && message !== "") {
           patch.announcement = message;
           patch.announcementToken = previous.announcementToken + 1;
@@ -628,46 +608,53 @@ export const sortableStrictPrimitive = definePrimitive<
       }
       set(patch);
     };
-    session.subscribe(publish);
 
-    const measurementsAsDragItems = (
-      measurements: readonly PrimitiveSortableStrictMeasurement[],
-    ): readonly DragItem[] => {
-      const active = session.state.context.activeId;
-      return measurements.map((item) => ({
-        id: item.id,
-        rect: item.rect,
-        // Cargo travels with the primary and is therefore not a drop target.
-        // Without this exclusion the group can collide with itself.
-        ...(item.id !== active && travelling.includes(item.id) ? { droppable: false } : {}),
-        ...(item.id === active && activationRect !== undefined ? { pinnedRect: activationRect } : {}),
-      }));
+    /** Lifts the frozen cargo with the reducer; false when the row is in no measured slot. */
+    const lift = (id: string, input: "pointer" | "keyboard", pointer: Point): boolean => {
+      const next = reduce(idle, {
+        type: "start",
+        ids: travelling,
+        primary: id,
+        input,
+        pointer,
+        layout: layoutOf(get().layout),
+        modifiers: noModifiers,
+      });
+      if (next.phase !== "dragging") return false;
+      drag = next;
+      liftPointer = pointer;
+      home = next.hit?.gap;
+      moved = false;
+      pointerDelta = ORIGIN;
+      return true;
     };
 
-    const pointerEvent = (
-      type: PointerSensorEvent["type"],
-      input: PrimitiveSortableStrictPointerInput,
-    ): StrictSensorEvent => ({
-      channel: "pointer",
-      event: {
-        type,
-        ...(input.id === undefined ? {} : { id: input.id }),
-        pointerId: input.pointerId,
-        at: { x: input.clientX, y: input.clientY },
-      } as PointerSensorEvent,
-    });
+    const movePointer = (point: Point): void => {
+      const raw = { x: point.x - pressOrigin.x, y: point.y - pressOrigin.y };
+      const base = activationRect ?? { x: 0, y: 0, width: 0, height: 0 };
+      pointerDelta = modifiedDelta(options().modifiers ?? [], base, raw, viewport);
+      // Only travel along the list picks a slot; the cross axis stays on the row so a
+      // sideways drag never leaves the one zone there is.
+      const along = axis() === "y"
+        ? { x: liftPointer.x, y: liftPointer.y + pointerDelta.y }
+        : { x: liftPointer.x + pointerDelta.x, y: liftPointer.y };
+      drag = reduce(drag, { type: "move", pointer: along });
+      moved = true;
+    };
 
-    const dispatchPointer = (
-      type: PointerSensorEvent["type"],
-      input: PrimitiveSortableStrictPointerInput,
-    ): void => {
-      refreshModifiers();
-      inputSensor.setTime(input.atTime);
-      session.dispatch(pointerEvent(type, input));
+    const endGesture = (): void => {
+      press = undefined;
+      pointerId = undefined;
+      activationRect = undefined;
+      travelling = [];
+      lastChannel = undefined;
+      home = undefined;
+      moved = false;
+      pointerDelta = ORIGIN;
     };
 
     const completeDrop = (): Pick<PrimitiveSortableStrictEffects, "settleAfterMs"> => {
-      if (session.state.phase !== "settling") {
+      if (drag.phase !== "dropping") {
         // The patience timer's path: the host never adopted, so the held
         // arrangement is dropped and the rows snap back to the order on screen.
         if (get().held !== undefined) {
@@ -678,9 +665,9 @@ export const sortableStrictPrimitive = definePrimitive<
       const snapshot = get();
       const committed = [...snapshot.order];
       const hostOrder = itemsOf(options());
-      session.settle();
-      activationRect = undefined;
-      travelling = [];
+      drag = reduce(drag, { type: "settled" });
+      endGesture();
+      publish();
       if (sameIds(committed, hostOrder)) {
         set({ order: hostOrder, delta: ORIGIN, activeId: undefined, draggingIds: [], overId: undefined, held: undefined });
         return {};
@@ -715,7 +702,7 @@ export const sortableStrictPrimitive = definePrimitive<
 
     /** Ends a drop now for a zero duration, or asks the adapter for the wait. */
     const settleEffect = (): Pick<PrimitiveSortableStrictEffects, "settleAfterMs"> => {
-      if (session.state.phase !== "settling") return {};
+      if (drag.phase !== "dropping") return {};
       const duration = options().settleDurationMs ?? 0;
       if (!(duration > 0)) {
         return completeDrop();
@@ -740,14 +727,34 @@ export const sortableStrictPrimitive = definePrimitive<
       set({ draggingIds: travelling });
     };
 
+    const abandon = (): void => {
+      const wasDragging = drag.phase === "dragging";
+      if (wasDragging) drag = reduce(reduce(drag, { type: "cancel" }), { type: "settled" });
+      else if (drag.phase === "dropping") drag = reduce(drag, { type: "settled" });
+      endGesture();
+      publish();
+      set({
+        order: itemsOf(options()),
+        delta: ORIGIN,
+        compensation: ORIGIN,
+        input: undefined,
+        activeId: undefined,
+        draggingIds: [],
+        overId: undefined,
+      });
+    };
+
     return {
       setLayout(measurements) {
         if (sameMeasurements(get().layout, measurements)) return;
-        session.setItems(measurementsAsDragItems(measurements));
         set({
           layout: measurements,
-          compensation: compensationFor(session.state.context.activeId, activationRect, measurements),
+          compensation: compensationFor(activeNow(), activationRect, measurements),
         });
+        if (drag.phase === "dragging") {
+          drag = reduce(drag, { type: "layout", layout: layoutOf(measurements) });
+          publish();
+        }
       },
       setViewport(size) {
         viewport = size;
@@ -765,58 +772,70 @@ export const sortableStrictPrimitive = definePrimitive<
         // A second press belongs to the platform's next gesture, not to the drag
         // already in flight. Ignoring it here is what keeps multi-touch input
         // from replacing the frozen cargo underneath the active pointer.
-        if (session.state.phase !== "idle") return NO_EFFECTS;
-        // Session activation is measurement-based. Without a rect the press is
-        // only a click, so it must not freeze selection or leave dragging state
-        // behind on a row that can never lift.
-        if (!get().layout.some((item) => item.id === input.id)) return NO_EFFECTS;
+        if (phaseNow() !== "idle") return NO_EFFECTS;
+        // Without a rect the press is only a click, so it must not freeze
+        // selection or leave dragging state behind on a row that can never lift.
+        const rect = get().layout.find((item) => item.id === input.id)?.rect;
+        if (rect === undefined || !itemsOf(options()).includes(input.id)) return NO_EFFECTS;
         set({ focusedId: input.id });
         prepareTravelling(input.id);
         lastChannel = "pointer";
-        dispatchPointer("pointerdown", input);
-        if (session.state.context.activeId !== input.id) {
-          travelling = [];
-          set({ draggingIds: [] });
-          return NO_EFFECTS;
-        }
-        activationRect = get().layout.find((item) => item.id === input.id)?.rect;
-        session.setItems(measurementsAsDragItems(get().layout));
+        pointerId = input.pointerId;
+        pressOrigin = { x: input.clientX, y: input.clientY };
+        press = { id: input.id, pointerId: input.pointerId, origin: pressOrigin, at: input.atTime };
+        activationRect = rect;
+        publish();
         return effects(true, true, false, input.id);
       },
       pointerMove(input) {
-        dispatchPointer("pointermove", input);
-        return effects(session.state.phase === "dragging", false, false);
+        if (pointerId === undefined || input.pointerId !== pointerId) return effects(false, false, false);
+        const point = { x: input.clientX, y: input.clientY };
+        if (press !== undefined) {
+          const answer = pressAnswer(press, point, input.atTime, {
+            distance: options().activationDistance ?? 4,
+            delayMs: options().activationDelayMs ?? 0,
+            ...(options().activationDelayTolerance === undefined
+              ? {}
+              : { tolerance: options().activationDelayTolerance }),
+          });
+          if (answer === "wait") return NO_EFFECTS;
+          const id = press.id;
+          press = undefined;
+          if (answer === "abandon" || !lift(id, "pointer", pressOrigin)) {
+            endGesture();
+            publish();
+            return NO_EFFECTS;
+          }
+        }
+        if (drag.phase === "dragging" && drag.input === "pointer") movePointer(point);
+        publish();
+        return effects(drag.phase === "dragging", false, false);
       },
       pointerUp(input) {
-        const hadPress = session.state.context.activeId !== undefined;
-        dispatchPointer("pointerup", input);
+        if (pointerId === undefined || input.pointerId !== pointerId) return NO_EFFECTS;
+        const hadPress = activeNow() !== undefined;
+        if (press !== undefined) {
+          endGesture();
+          publish();
+          return effects(false, false, hadPress);
+        }
+        if (drag.phase === "dragging") drag = reduce(drag, { type: "drop" });
+        pointerId = undefined;
+        publish();
         return { ...effects(false, false, hadPress), ...settleEffect() };
       },
       pointerCancel(input) {
-        const hadPress = session.state.context.activeId !== undefined;
-        dispatchPointer("pointercancel", input);
-        activationRect = undefined;
-        travelling = [];
-        lastChannel = undefined;
-        set({
-          order: itemsOf(options()),
-          delta: ORIGIN,
-          compensation: ORIGIN,
-          input: undefined,
-          activeId: undefined,
-          draggingIds: [],
-          overId: undefined,
-        });
+        if (pointerId !== undefined && input.pointerId !== pointerId) return NO_EFFECTS;
+        const hadPress = activeNow() !== undefined;
+        abandon();
         return effects(false, false, hadPress);
       },
       keyDown(input) {
         if (options().disabled === true) return NO_EFFECTS;
-        const active = session.state.context.activeId !== undefined;
+        const active = activeNow() !== undefined;
         const orientation = orientationOf(options());
 
-        // Escape is a drag-level cancel, not a keyboard-sensor gesture. A pointer
-        // drag has no keyboard sensor state, so routing it through that sensor
-        // would be ignored while the row is still visibly under the pointer.
+        // Escape is a drag-level cancel whichever input lifted the row.
         if (active && (input.key === "Escape" || input.key === "Esc")) {
           this.cancel();
           return effects(true, false, false);
@@ -836,52 +855,39 @@ export const sortableStrictPrimitive = definePrimitive<
           }
         }
 
-        const keyboardLift =
-          !active &&
-          input.id !== undefined &&
-          isDragActivationKey(input.key) &&
-          get().layout.some((item) => item.id === input.id);
-        if (keyboardLift && input.id !== undefined) {
+        const activation = isDragActivationKey(input.key);
+        const used = activation || input.key === "Escape" || input.key === "Esc" || focusStep(input.key, orientation) !== 0;
+        if (!active) {
+          const rect = input.id === undefined ? undefined : get().layout.find((item) => item.id === input.id)?.rect;
+          if (!activation || input.id === undefined || rect === undefined) return effects(used, false, false);
           prepareTravelling(input.id);
-          // Cargo exclusions must be installed before the activation dispatch:
-          // refreshing items after the session has entered dragging recomputes
-          // collision at delta zero, which would invent the active row itself as
-          // a drop target before any movement happened.
-          activationRect = get().layout.find((item) => item.id === input.id)?.rect;
-          session.setItems(measurementsAsDragItems(get().layout));
+          lastChannel = "keyboard";
+          activationRect = rect;
+          // The keyboard holds the row by its centre, so each step puts it on the target slot.
+          if (!lift(input.id, "keyboard", { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })) {
+            endGesture();
+            set({ draggingIds: [] });
+            return effects(used, false, false);
+          }
+          publish();
+          // A keyboard lift owns focus for the drag's life: the row is the
+          // interaction's target, and a host that re-renders rows mid-drag must
+          // not strand focus on the body.
+          return effects(true, false, false, input.id);
         }
-        lastChannel = "keyboard";
-        refreshModifiers();
-        inputSensor.setTime(input.atTime);
-        session.dispatch({
-          channel: "keyboard",
-          event: {
-            type: "keydown",
-            key: keyMatchesOrientation(input.key, orientation) ? input.key : "Unidentified",
-            ...(input.id === undefined ? {} : { id: input.id }),
-            ...(input.shiftKey === undefined ? {} : { shiftKey: input.shiftKey }),
-          },
-        });
-        if (keyboardLift && session.state.context.activeId !== input.id) {
-          activationRect = undefined;
-          travelling = [];
-          set({ draggingIds: [] });
+
+        if (drag.phase !== "dragging" || drag.input !== "keyboard") return effects(false, false, false);
+        if (activation) {
+          drag = reduce(drag, { type: "drop" });
+          publish();
+          return { ...effects(true, false, false), ...settleEffect() };
         }
-        const settling = settleEffect();
-        const used =
-          input.key === " " ||
-          input.key === "Spacebar" ||
-          input.key === "Space" ||
-          input.key === "Enter" ||
-          input.key === "Escape" ||
-          input.key === "Esc" ||
-          focusStep(input.key, orientation) !== 0;
-        // A keyboard lift owns focus for the drag's life: the row is the
-        // interaction's target, and a host that re-renders rows mid-drag must
-        // not strand focus on the body. The binding's live-drag watch agrees;
-        // the intent is simply stated at the lift instead of patched after.
-        const lifted = keyboardLift && session.state.context.activeId === input.id ? input.id : undefined;
-        return { ...effects(used, false, false, lifted), ...settling };
+        const step = focusStep(input.key, orientation);
+        if (step === 0) return effects(false, false, false);
+        drag = reduce(drag, { type: "step", direction: step > 0 ? "next" : "prev" });
+        moved = true;
+        publish();
+        return effects(true, false, false);
       },
       settle() {
         return completeDrop();
@@ -896,19 +902,7 @@ export const sortableStrictPrimitive = definePrimitive<
         return [...get().order];
       },
       cancel() {
-        session.cancel();
-        activationRect = undefined;
-        travelling = [];
-        lastChannel = undefined;
-        set({
-          order: itemsOf(options()),
-          delta: ORIGIN,
-          compensation: ORIGIN,
-          input: undefined,
-          activeId: undefined,
-          draggingIds: [],
-          overId: undefined,
-        });
+        abandon();
       },
     };
   },
@@ -994,7 +988,7 @@ export const sortableStrictPrimitive = definePrimitive<
         selects: (current, opts, address) => {
           const index = address.index ?? 0;
           const id = itemAt(opts, index);
-          const transform = id === undefined ? undefined : transformFor(id, index, current, opts);
+          const transform = id === undefined ? undefined : transformFor(id, current, opts);
           return [
             id,
             current.phase,
@@ -1027,7 +1021,7 @@ export const sortableStrictPrimitive = definePrimitive<
           const index = address.index ?? 0;
           const id = itemAt(opts, index);
           if (id === undefined) return {};
-          const transform = transformFor(id, index, current, opts);
+          const transform = transformFor(id, current, opts);
           return {
             role: "listitem",
             "aria-roledescription": "sortable item",

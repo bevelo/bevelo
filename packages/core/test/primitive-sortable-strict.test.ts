@@ -4,9 +4,20 @@
 // declarative transform attribute rather than a DOM write.
 
 import { describe, expect, it, vi } from "vite-plus/test";
-import { axisLock, snapToGrid } from "@bevelo/dnd/modifiers";
 import { sortableStrictPrimitive } from "../src/primitives/sortable-strict";
 import type { PrimitiveSortableStrictMeasurement } from "../src/primitives/sortable-strict";
+import type { Modifier } from "../src/primitives/sortable-drag-logic";
+
+/** Freezes the named axis at the drag's origin. */
+const axisLock = (axis: "x" | "y"): Modifier => (state) =>
+  axis === "x"
+    ? { x: state.point.x - state.delta.x, y: state.point.y }
+    : { x: state.point.x, y: state.point.y - state.delta.y };
+/** Rounds the proposed position to a grid. */
+const snapToGrid = (step: number): Modifier => (state) => ({
+  x: Math.round(state.point.x / step) * step,
+  y: Math.round(state.point.y / step) * step,
+});
 
 const ITEMS = ["a", "b", "c"] as const;
 
@@ -191,7 +202,7 @@ describe("sortableStrictPrimitive", () => {
     instance.dispose();
   });
 
-  it("keeps the incumbent drop target inside the collision hysteresis band", () => {
+  it("keeps the incumbent drop target inside the hysteresis band around a midpoint", () => {
     const instance = sortableStrictPrimitive({ items: ITEMS });
     instance.api.setLayout(layout());
     down(instance);
@@ -199,12 +210,12 @@ describe("sortableStrictPrimitive", () => {
     move(instance, 260, 1032);
     expect(instance.get().overId).toBe("c");
 
-    // b is closer here, but by less than a quarter of the active row's size.
-    move(instance, 190, 1048);
+    // The dragged row's centre is back above c's midpoint (250), but by less than the band.
+    move(instance, 245, 1048);
     expect(instance.get().overId).toBe("c");
 
-    // Past the band the challenger wins.
-    move(instance, 180, 1064);
+    // Past the band the gap moves above c.
+    move(instance, 240, 1064);
     expect(instance.get().overId).toBe("b");
     instance.dispose();
   });
@@ -265,18 +276,18 @@ describe("sortableStrictPrimitive", () => {
     move(instance, 170, 1032);
     expect(instance.get().overId).toBe("b");
 
-    // The whole list scrolled 80px under the same pointer: the active rect now
-    // collides with c rather than b when candidates are measured afresh.
+    // The whole list scrolled 90px under the same pointer: the dragged row's
+    // centre is now past c's midpoint when the rows are measured afresh.
     instance.api.setLayout(
       ITEMS.map((id, index) => ({
         id,
-        rect: { x: 0, y: index * 100 - 80, width: 200, height: 100 },
+        rect: { x: 0, y: index * 100 - 90, width: 200, height: 100 },
       })),
     );
     expect(instance.get().overId).toBe("c");
     expect(instance.api.order()).toEqual(["b", "c", "a"]);
-    expect(instance.get().compensation).toEqual({ x: 0, y: 80 });
-    expect(String(part(instance, "item", 0).attrs["style"])).toContain("translate3d(0px, 200px, 0)");
+    expect(instance.get().compensation).toEqual({ x: 0, y: 90 });
+    expect(String(part(instance, "item", 0).attrs["style"])).toContain("translate3d(0px, 210px, 0)");
     instance.dispose();
   });
 

@@ -160,11 +160,12 @@ function key(target: Element, name: string): void {
   target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
 }
 
+// Past c's midpoint (100): the drag reducer moves a gap once the row's centre crosses it.
 function dragAToC(view: HTMLElement): HTMLElement {
   const element = row(view, "a");
   pointer("pointerdown", element, { clientX: 20, clientY: 20, timeStamp: 1000 });
   pointer("pointermove", element, { clientX: 20, clientY: 30, timeStamp: 1016 });
-  pointer("pointermove", element, { clientX: 20, clientY: 100, timeStamp: 1032 });
+  pointer("pointermove", element, { clientX: 20, clientY: 110, timeStamp: 1032 });
   return element;
 }
 
@@ -212,11 +213,11 @@ describe("Solid SortableStrict composition", () => {
     const element = dragAToC(view);
     expect(element.getAttribute("data-dragging")).toBe("");
     expect(row(view, "c").getAttribute("data-over")).toBe("");
-    expect(translateOf(element)).toEqual({ x: 0, y: 80 });
+    expect(translateOf(element)).toEqual({ x: 0, y: 90 });
     expect(translateOf(row(view, "b"))).toEqual({ x: 0, y: -40 });
     expect(idsIn(view)).toEqual(["a", "b", "c"]);
 
-    pointer("pointerup", element, { clientX: 20, clientY: 100, timeStamp: 1048 });
+    pointer("pointerup", element, { clientX: 20, clientY: 110, timeStamp: 1048 });
     expect(onSortChange).toHaveBeenCalledTimes(1);
     expect(onSortChange).toHaveBeenCalledWith(["b", "c", "a"]);
     expect(rootOf(view).getAttribute("data-state")).toBe("idle");
@@ -260,7 +261,7 @@ describe("Solid SortableStrict composition", () => {
     stubLayout(view);
     const element = dragAToC(view);
     expect(translateOf(element)).toBeDefined();
-    pointer("pointercancel", element, { clientX: 20, clientY: 100, timeStamp: 1048 });
+    pointer("pointercancel", element, { clientX: 20, clientY: 110, timeStamp: 1048 });
     expect(onSortChange).not.toHaveBeenCalled();
     expect(rootOf(view).getAttribute("data-state")).toBe("idle");
     expect(translateOf(element)).toBeUndefined();
@@ -429,10 +430,10 @@ describe("Solid SortableStrict composition", () => {
     pointer("pointermove", element, { clientX: 20, clientY: 30, timeStamp: 1016 });
     expect(announcer?.textContent).toBe("a lifted.");
 
-    pointer("pointermove", element, { clientX: 20, clientY: 100, timeStamp: 1032 });
+    pointer("pointermove", element, { clientX: 20, clientY: 110, timeStamp: 1032 });
     expect(announcer?.textContent).toBe("a moved to position 3 of 3.");
 
-    pointer("pointerup", element, { clientX: 20, clientY: 100, timeStamp: 1048 });
+    pointer("pointerup", element, { clientX: 20, clientY: 110, timeStamp: 1048 });
     expect(announcer?.textContent).toBe("a dropped at position 3 of 3.");
   });
 
@@ -446,6 +447,7 @@ describe("Solid SortableStrict composition", () => {
       </SortableStrictRoot>
     ));
     const root = rootOf(view);
+    root.style.overflow = "auto";
     Object.defineProperty(root, "clientHeight", { configurable: true, value: 100 });
     Object.defineProperty(root, "scrollHeight", { configurable: true, value: 400 });
     root.getBoundingClientRect = () =>

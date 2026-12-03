@@ -164,11 +164,12 @@ function key(target: Element, name: string): void {
   });
 }
 
+// Past c's midpoint (100): the drag reducer moves a gap once the row's centre crosses it.
 function dragAToC(view: HTMLElement): HTMLElement {
   const element = row(view, "a");
   pointer("pointerdown", element, { clientX: 20, clientY: 20, timeStamp: 1000 });
   pointer("pointermove", element, { clientX: 20, clientY: 30, timeStamp: 1016 });
-  pointer("pointermove", element, { clientX: 20, clientY: 100, timeStamp: 1032 });
+  pointer("pointermove", element, { clientX: 20, clientY: 110, timeStamp: 1032 });
   return element;
 }
 
@@ -216,11 +217,11 @@ describe("SortableRoot composition", () => {
 
     expect(element.getAttribute("data-dragging")).toBe("");
     expect(row(view.container, "c").getAttribute("data-over")).toBe("");
-    expect(translateOf(element)).toEqual({ x: 0, y: 80 });
+    expect(translateOf(element)).toEqual({ x: 0, y: 90 });
     expect(translateOf(row(view.container, "b"))).toEqual({ x: 0, y: -40 });
     expect(idsIn(view.container)).toEqual(["a", "b", "c"]);
 
-    pointer("pointerup", element, { clientX: 20, clientY: 100, timeStamp: 1048 });
+    pointer("pointerup", element, { clientX: 20, clientY: 110, timeStamp: 1048 });
     expect(onSortChange).toHaveBeenCalledTimes(1);
     expect(onSortChange).toHaveBeenCalledWith(["b", "c", "a"]);
     expect(rootOf(view.container).getAttribute("data-state")).toBe("idle");
@@ -270,7 +271,7 @@ describe("SortableRoot composition", () => {
     stubLayout(view.container);
     const element = dragAToC(view.container);
     expect(translateOf(element)).toBeDefined();
-    pointer("pointercancel", element, { clientX: 20, clientY: 100, timeStamp: 1048 });
+    pointer("pointercancel", element, { clientX: 20, clientY: 110, timeStamp: 1048 });
     expect(onSortChange).not.toHaveBeenCalled();
     expect(rootOf(view.container).getAttribute("data-state")).toBe("idle");
     expect(translateOf(element)).toBeUndefined();
@@ -425,10 +426,10 @@ describe("SortableRoot composition", () => {
     pointer("pointermove", element, { clientX: 20, clientY: 30, timeStamp: 1016 });
     expect(announcer?.textContent).toBe("a lifted.");
 
-    pointer("pointermove", element, { clientX: 20, clientY: 100, timeStamp: 1032 });
+    pointer("pointermove", element, { clientX: 20, clientY: 110, timeStamp: 1032 });
     expect(announcer?.textContent).toBe("a moved to position 3 of 3.");
 
-    pointer("pointerup", element, { clientX: 20, clientY: 100, timeStamp: 1048 });
+    pointer("pointerup", element, { clientX: 20, clientY: 110, timeStamp: 1048 });
     expect(announcer?.textContent).toBe("a dropped at position 3 of 3.");
     view.unmount();
   });
@@ -443,6 +444,7 @@ describe("SortableRoot composition", () => {
       </SortableRoot>,
     );
     const root = rootOf(view.container);
+    root.style.overflow = "auto";
     Object.defineProperty(root, "clientHeight", { configurable: true, value: 100 });
     Object.defineProperty(root, "scrollHeight", { configurable: true, value: 400 });
     root.getBoundingClientRect = () =>
