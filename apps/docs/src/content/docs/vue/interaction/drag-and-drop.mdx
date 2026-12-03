@@ -73,7 +73,7 @@ A zone over a virtual list passes `source` in place of `items`. See [Virtualizat
 | Option | Default | Choices |
 |---|---|---|
 | `preview` | `inPlacePreview` (the item follows the pointer) | `clonePreview`, `overlayPreview` from `@bevelo/dnd/dom` |
-| `settle` | none: the drop snaps into place | `flipSettle(animate)` from `@bevelo/dnd/dom`, `springSettle(spring?)` from `@bevelo/dnd/flip` |
+| `settle` | none: the drop snaps into place | `animateSettle({ duration?, easing? })` from `@bevelo/dnd/animate-settle` (Web Animations, the smallest), `springSettle(spring?)` from `@bevelo/dnd/flip`, `flipSettle(animate)` from `@bevelo/dnd/dom` for your own animation |
 
 `overlayPreview` moves an element that you render and register with `useDragOverlay`:
 

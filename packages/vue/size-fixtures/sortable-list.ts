@@ -1,10 +1,10 @@
-// A sortable list with copy on Alt and a spring drop: the Vue `./dnd` composables plus the
-// apply helper and `springSettle`. Measured as one app entry; peers stay external.
+// A sortable list with copy on Alt and an animated drop: the Vue `./dnd` composables plus the
+// apply helper and the WAAPI `animateSettle`. Measured as one app entry; peers stay external.
 
 import { defineComponent, h, ref } from "vue";
 import type { PropType } from "vue";
 import { applyListDrop } from "@bevelo/dnd/apply";
-import { springSettle } from "@bevelo/dnd/flip";
+import { animateSettle } from "@bevelo/dnd/animate-settle";
 import { useDnd, useDragItem, useDropZone } from "@bevelo/vue/dnd";
 import type { Dnd } from "@bevelo/vue/dnd";
 
@@ -36,7 +36,7 @@ export default defineComponent({
       operations: ["move", "copy"],
       policy: ({ modifiers }) => (modifiers.alt ? "copy" : "move"),
       label: (id) => tasks.value.find((task) => task.id === id)?.title ?? id,
-      settle: springSettle({ stiffness: 420, damping: 38 }),
+      settle: animateSettle({ duration: 180 }),
       onDrop: (result) =>
         (tasks.value = applyListDrop(tasks.value, result, {
           key: (task) => task.id,
