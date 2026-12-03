@@ -84,7 +84,9 @@ installs the system libraries Chrome needs on Linux.
   workflow.
 - **Nothing is deployed or published.** No registry credentials, no `npm publish`,
   no docs deployment, no visual-regression baselines, and no performance measurement
-  beyond the byte budgets in `size-budget.json`.
+  beyond the byte budgets in `size-budget.json` (fully minified, gzipped bundles,
+  and the comparison against the libraries in `bench/size`) and the coverage
+  thresholds in `coverage.json`.
 - **The workflow checks nothing about itself.** There is no actionlint step.
 - **Actions are pinned to major tags, not commit SHAs.** `actions/checkout@v7`,
   `pnpm/action-setup@v6`, `actions/setup-node@v7` and `actions/upload-artifact@v7`
