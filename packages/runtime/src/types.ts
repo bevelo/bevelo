@@ -107,16 +107,13 @@ export interface Environment {
 /** Why a pointer sequence ended without a release. */
 export type CancelReason = "escape" | "native" | "resize" | "hidden" | "contextmenu" | "tolerance";
 
-/** A pointer signal's shared fields: where, when, and how fast. */
+/** A pointer signal's shared fields: which pointer, where and when. */
 export interface SignalBase {
   readonly id: number;
   readonly x: number;
   readonly y: number;
   /** Frame timestamp of the sample, in milliseconds. */
   readonly t: number;
-  /** Velocity in CSS pixels per millisecond, from the last two samples. */
-  readonly vx: number;
-  readonly vy: number;
 }
 
 /** The signal a tracker emits, in order. */
@@ -130,11 +127,6 @@ export type PointerSignal =
 /**
  * When a press becomes a drag. `distance` defaults to 2px when no delay is given and
  * to "not by distance" when one is; `tolerance` cancels a held press that drifts.
- *
- * An array is several constraints racing on the same press — the dnd-kit shape of
- * two pointer sensors stacked, where the first satisfied wins and the rest never
- * fire. An empty list (or a resolver's `null`) is a press that can never activate:
- * the signals still flow, but nothing becomes a drag.
  */
 export interface ActivationOptions {
   readonly distance?: number;
@@ -142,30 +134,40 @@ export interface ActivationOptions {
   readonly tolerance?: number;
 }
 
-/** One constraint or several racing ones. */
-export type ActivationConstraints = ActivationOptions | readonly ActivationOptions[];
+/** One press's activation as it runs: `move` hears the travel so far, `stop` clears its timers. */
+export interface ActivationRun {
+  move(travelled: number): void;
+  stop(): void;
+}
 
 /**
- * A function resolves the constraints per pointerdown instead: the event carries
+ * An activation rule the tracker runs per press, for rules beyond one constraint:
+ * `raceActivation` races several. `start` gets the press's activate and cancel and the
+ * window its timers belong to.
+ */
+export interface ActivationGate {
+  start(activate: () => void, cancel: () => void, timers: Pick<Window, "setTimeout" | "clearTimeout">): ActivationRun;
+}
+
+/**
+ * A function resolves the activation per pointerdown instead: the event carries
  * `pointerType` and `target`, which is how a touch long-press and a mouse drag
  * threshold coexist on one tracker (the dnd-kit PointerSensor split), and how a
  * press on a nested control is refused outright. Returning `undefined` falls back
  * to the same defaults as passing no activation at all; `null` refuses the press.
  */
-export type ActivationResolver = (
-  event: PointerEvent,
-) => ActivationConstraints | null | undefined;
+export type ActivationResolver = (event: PointerEvent) => ActivationOptions | ActivationGate | null | undefined;
 
 /** What a tracker needs to run. */
 export interface PointerTrackerOptions {
   readonly onSignal: (signal: PointerSignal) => void;
-  readonly activation?: ActivationConstraints | ActivationResolver;
+  readonly activation?: ActivationOptions | ActivationGate | ActivationResolver;
   readonly document?: Document;
 }
 
 /**
  * The DOM half of a sensor: one press, moved, released — with capture, coalesced
- * samples, velocity and the primary-button guard applied once instead of once per
+ * samples and the primary-button guard applied once instead of once per
  * component. A keyboard "drag" is not a pointer; it is another input emitting the
  * same `{ dx, dy }` shape.
  */

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from "react";
-import { createFrameLoop, createPointerTracker } from "@bevelo/runtime";
+import { createFrameLoop, createPointerTracker, createVelocityTracker } from "@bevelo/runtime";
 import { createStage, inertiaSegment } from "@bevelo/motion";
 import type { InertiaPolicy, Policy } from "@bevelo/motion";
 import type { Experiment } from "../types";
@@ -195,9 +195,11 @@ function Demo(): JSX.Element {
 
     const snap = (): void => springTo(0, 0, "snap");
 
+    const speed = createVelocityTracker();
     const tracker = createPointerTracker({
       activation: { distance: 3 },
       onSignal: (signal) => {
+        const v = speed(signal);
         switch (signal.phase) {
           case "press":
             return;
@@ -215,10 +217,10 @@ function Demo(): JSX.Element {
           case "move":
             raw.x += signal.dx;
             raw.y += signal.dy;
-            // Velocity in px/s, kept from the tracker so the release has the flick's speed
+            // Velocity in px/s, kept from the velocity tracker so the release has the flick's speed
             // rather than the last move's delta divided by a frame we did not measure.
-            velocity.x = signal.vx * 1000;
-            velocity.y = signal.vy * 1000;
+            velocity.x = v.x * 1000;
+            velocity.y = v.y * 1000;
             live.x = resist(raw.x, -limits.x, limits.x);
             live.y = resist(raw.y, -limits.y, limits.y);
             xTrack.jump(live.x);
@@ -226,8 +228,8 @@ function Demo(): JSX.Element {
             stage.request();
             return;
           case "release": {
-            velocity.x = signal.vx * 1000;
-            velocity.y = signal.vy * 1000;
+            velocity.x = v.x * 1000;
+            velocity.y = v.y * 1000;
             const insideX = Math.max(-limits.x, Math.min(limits.x, live.x));
             const insideY = Math.max(-limits.y, Math.min(limits.y, live.y));
             // Released while the elastic edge was holding it: there is no momentum story

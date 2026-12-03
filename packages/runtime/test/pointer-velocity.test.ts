@@ -3,12 +3,13 @@
 //
 // The bug: a flick is "move fast, then lift", and the lift is a sample that did not move, so the
 // velocity computed from the last two samples is exactly 0 — every momentum consumer got nothing
-// from the most ordinary gesture there is. The tracker now keeps the last movement's velocity and
-// fades it out over a stillness window, so a pointer that stops and then lifts reports a stop.
+// from the most ordinary gesture there is. The velocity tracker keeps the last movement's velocity
+// and fades it out over a stillness window, so a pointer that stops and then lifts reports a stop.
 
 import { describe, expect, it } from "vite-plus/test";
 import { createPointerTracker } from "../src/pointer";
-import type { PointerSignal } from "../src/types";
+import { createVelocityTracker } from "../src/velocity";
+import type { Point, PointerSignal } from "../src/types";
 
 interface PointerInit {
   readonly clientX?: number;
@@ -38,15 +39,19 @@ function pointerEvent(type: string, init: PointerInit = {}): PointerEvent {
 
 interface Harness {
   readonly node: HTMLElement;
-  readonly signals: PointerSignal[];
+  readonly signals: (PointerSignal & { readonly vx: number; readonly vy: number })[];
   readonly dispose: () => void;
 }
 
 function harness(): Harness {
-  const signals: PointerSignal[] = [];
+  const signals: Harness["signals"] = [];
+  const velocity = createVelocityTracker();
   const tracker = createPointerTracker({
     activation: { distance: 0 },
-    onSignal: (signal) => signals.push(signal),
+    onSignal: (signal) => {
+      const v: Point = velocity(signal);
+      signals.push({ ...signal, vx: v.x, vy: v.y });
+    },
   });
   const node = document.createElement("div");
   document.body.append(node);
@@ -54,7 +59,7 @@ function harness(): Harness {
   return { node, signals, dispose: () => detach() };
 }
 
-const releaseOf = (signals: readonly PointerSignal[]): PointerSignal | undefined =>
+const releaseOf = (signals: Harness["signals"]): Harness["signals"][number] | undefined =>
   signals.find((signal) => signal.phase === "release");
 
 describe("the velocity a release reports", () => {

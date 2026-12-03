@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createPointerTracker } from "../src/pointer";
-import type { ActivationConstraints, ActivationOptions, ActivationResolver, PointerSignal, PointerTracker } from "../src/types";
+import { createPointerTracker, raceActivation } from "../src/pointer";
+import type { ActivationGate, ActivationOptions, ActivationResolver, PointerSignal, PointerTracker } from "../src/types";
 
 interface PointerInit {
   readonly pointerId?: number;
@@ -64,7 +64,7 @@ function mount(): HTMLElement {
   return node;
 }
 
-function createTestTracker(activation?: ActivationConstraints | ActivationResolver): {
+function createTestTracker(activation?: ActivationOptions | ActivationGate | ActivationResolver | null): {
   readonly tracker: PointerTracker;
   readonly signals: PointerSignal[];
 } {
@@ -72,7 +72,9 @@ function createTestTracker(activation?: ActivationConstraints | ActivationResolv
   const onSignal = (signal: PointerSignal): void => {
     signals.push(signal);
   };
-  const tracker = createPointerTracker(activation === undefined ? { onSignal } : { onSignal, activation });
+  const tracker = createPointerTracker(
+    activation === undefined ? { onSignal } : { onSignal, activation: activation === null ? () => null : activation },
+  );
   trackers.push(tracker);
   return { tracker, signals };
 }
@@ -82,10 +84,10 @@ function phases(signals: readonly PointerSignal[]): string[] {
   return signals.map((signal) => (signal.phase === "cancel" ? `cancel:${signal.reason}` : signal.phase));
 }
 
-function moves(signals: readonly PointerSignal[]): Array<{ readonly dx: number; readonly dy: number; readonly vx: number; readonly t: number }> {
-  const result: Array<{ readonly dx: number; readonly dy: number; readonly vx: number; readonly t: number }> = [];
+function moves(signals: readonly PointerSignal[]): Array<{ readonly dx: number; readonly dy: number; readonly t: number }> {
+  const result: Array<{ readonly dx: number; readonly dy: number; readonly t: number }> = [];
   for (const signal of signals) {
-    if (signal.phase === "move") result.push({ dx: signal.dx, dy: signal.dy, vx: signal.vx, t: signal.t });
+    if (signal.phase === "move") result.push({ dx: signal.dx, dy: signal.dy, t: signal.t });
   }
   return result;
 }
@@ -147,14 +149,13 @@ describe("createPointerTracker", () => {
     document.dispatchEvent(move(3, 0, 1010));
     document.dispatchEvent(move(13, 0, 1020));
     document.dispatchEvent(move(13, -20, 1030));
-    // Same timestamp as the previous sample: velocity is 0, not Infinity.
     document.dispatchEvent(move(23, -20, 1030));
 
     expect(phases(created.signals)).toEqual(["press", "activate", "move", "move", "move"]);
     expect(moves(created.signals)).toEqual([
-      { dx: 10, dy: 0, vx: 1, t: 1020 },
-      { dx: 0, dy: -20, vx: 0, t: 1030 },
-      { dx: 10, dy: 0, vx: 0, t: 1030 },
+      { dx: 10, dy: 0, t: 1020 },
+      { dx: 0, dy: -20, t: 1030 },
+      { dx: 10, dy: 0, t: 1030 },
     ]);
   });
 
@@ -238,10 +239,10 @@ describe("createPointerTracker", () => {
     const node = mount();
     // The dnd-kit shape of two pointer sensors stacked: a distance grab and a
     // long-press hold on the same element. Whichever lands first is the drag.
-    const { tracker, signals } = createTestTracker([
+    const { tracker, signals } = createTestTracker(raceActivation([
       { distance: 6 },
       { delayMs: 250, tolerance: 8 },
-    ]);
+    ]));
     tracker.attach(node);
     node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
 
@@ -270,10 +271,10 @@ describe("createPointerTracker", () => {
     const node = mount();
     // The long-press candidate's 5px tolerance dies on an 8px drift, but the
     // 10px distance candidate is still live — the press is not cancelled.
-    const { tracker, signals } = createTestTracker([
+    const { tracker, signals } = createTestTracker(raceActivation([
       { distance: 10 },
       { delayMs: 250, tolerance: 5 },
-    ]);
+    ]));
     tracker.attach(node);
     node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
     document.dispatchEvent(move(8, 0, 1100));
@@ -290,10 +291,10 @@ describe("createPointerTracker", () => {
   it("cancels with tolerance only when every candidate is ruled out", () => {
     vi.useFakeTimers();
     const node = mount();
-    const { tracker, signals } = createTestTracker([
+    const { tracker, signals } = createTestTracker(raceActivation([
       { delayMs: 250, tolerance: 5 },
       { delayMs: 400, tolerance: 3 },
-    ]);
+    ]));
     tracker.attach(node);
     node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
     document.dispatchEvent(move(0, 6, 1100));
@@ -347,9 +348,9 @@ describe("createPointerTracker", () => {
     document.dispatchEvent(up(4, 0, 1020));
   });
 
-  it("never activates on an empty constraint list", () => {
+  it("never activates a press the activation refuses", () => {
     const node = mount();
-    const { tracker, signals } = createTestTracker([]);
+    const { tracker, signals } = createTestTracker(null);
     tracker.attach(node);
     node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
     document.dispatchEvent(move(50, 0, 1010));
@@ -358,13 +359,13 @@ describe("createPointerTracker", () => {
     expect(tracker.active).toBe(false);
   });
 
-  it("lets a resolver answer a list per pointerdown", () => {
+  it("lets a resolver answer a race per pointerdown", () => {
     vi.useFakeTimers();
     const node = mount();
     const { tracker, signals } = createTestTracker((event) =>
       event.pointerType === "touch"
-        ? [{ delayMs: 200, tolerance: 6 }]
-        : [{ distance: 4 }, { delayMs: 300, tolerance: 6 }],
+        ? { delayMs: 200, tolerance: 6 }
+        : raceActivation([{ distance: 4 }, { delayMs: 300, tolerance: 6 }]),
     );
     tracker.attach(node);
 
@@ -409,7 +410,7 @@ describe("createPointerTracker", () => {
     expect(phases(signals)).toEqual(["press", "activate", "move"]);
   });
 
-  it("releases with the up position and velocity", () => {
+  it("releases with the up position", () => {
     const node = mount();
     const { tracker, signals } = createTestTracker();
     tracker.attach(node);
@@ -419,7 +420,7 @@ describe("createPointerTracker", () => {
     document.dispatchEvent(up(30, 0, 1030));
 
     expect(phases(signals)).toEqual(["press", "activate", "move", "release"]);
-    expect(signals.at(-1)).toMatchObject({ phase: "release", x: 30, y: 0, vx: 1, vy: 0 });
+    expect(signals.at(-1)).toMatchObject({ phase: "release", x: 30, y: 0 });
     expect(tracker.active).toBe(false);
   });
 
@@ -554,8 +555,8 @@ describe("createPointerTracker", () => {
     // The batched positions become their own moves, and the outer event is not
     // emitted a third time: the batch already ends where the event does.
     expect(moves(signals)).toEqual([
-      { dx: 8, dy: 0, vx: 0.8, t: 1020 },
-      { dx: 20, dy: 0, vx: 1, t: 1040 },
+      { dx: 8, dy: 0, t: 1020 },
+      { dx: 20, dy: 0, t: 1040 },
     ]);
   });
 
