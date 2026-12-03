@@ -17,8 +17,8 @@
 //
 // @stable — follows semver.
 
-import type { Point, Rect } from "./geometry";
-import { center } from "./geometry";
+import type { Point, Rect } from "@bevelo/runtime/geometry";
+import { center } from "@bevelo/runtime/geometry";
 
 /** A compass direction, as an arrow key names it. */
 export type Direction = "up" | "down" | "left" | "right";

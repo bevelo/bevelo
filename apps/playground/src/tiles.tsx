@@ -105,13 +105,13 @@ import {
   createPointerSensor,
   dropIndexAt,
   moveWithin,
-  rectContains,
-  rectIntersection,
   reorder,
   spatialMove,
   systemClock,
 } from "@bevelo/dnd";
-import type { Point, PointerSensorState, Rect } from "@bevelo/dnd";
+import type { PointerSensorState } from "@bevelo/dnd";
+import { intersectionArea, rectContains } from "@bevelo/runtime/geometry";
+import type { Point, Rect } from "@bevelo/runtime/geometry";
 import {
   addDays,
   dateOrder,
@@ -2494,20 +2494,8 @@ function Lasso() {
         };
       },
     );
-    const hits: string[] = [];
-    for (const candidate of candidates) {
-      // rectIntersection ranks a list and answers with the winner, because a drag
-      // picks one drop target. A lasso asks a different question — "is this card
-      // in the box at all" — so every card is asked alone and a returned
-      // collision means membership.
-      const hit = rectIntersection({
-        active: { id: "lasso", rect },
-        candidates: [candidate],
-      });
-      if (hit !== undefined) {
-        hits.push(hit.id);
-      }
-    }
+    // Every card is asked alone: a lasso selects whatever the box overlaps at all.
+    const hits = candidates.filter((candidate) => intersectionArea(rect, candidate.rect) > 0).map((candidate) => candidate.id);
     setSelected((previous) => (current.keep ? [...new Set([...previous, ...hits])] : hits));
   };
 
@@ -7517,7 +7505,7 @@ const drag: readonly Tile[] = [
     blurb: "Drag a box; Shift adds to the set.",
     family: "drag",
     size: "large",
-    uses: ["createPointerSensor", "systemClock", "rectIntersection"],
+    uses: ["createPointerSensor", "systemClock", "intersectionArea"],
     Demo: Lasso,
   },
   {

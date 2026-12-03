@@ -38,10 +38,8 @@
 //
 // Internal module: not a public subpath.
 
-import type {
-  CancelReason,
-  Point,
-} from "@bevelo/dnd";
+import type { CancelReason } from "@bevelo/dnd";
+import type { Point } from "@bevelo/runtime/geometry";
 
 /** One row of the list. The label is what the row shows; the id is its identity. */
 export interface SortableItem {

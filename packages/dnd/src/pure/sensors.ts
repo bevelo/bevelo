@@ -12,7 +12,7 @@
 // @stable — follows semver.
 
 import type { Clock } from "./clock";
-import type { Point } from "./geometry";
+import type { Point } from "@bevelo/runtime/geometry";
 
 /** Why a drag was cancelled; the binding forwards this to its announcements. */
 export type CancelReason = "escape" | "pointercancel" | "released" | "external" | "tolerance";

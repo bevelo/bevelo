@@ -1,8 +1,7 @@
 // Motion, drag and language tiles.
 //
-// Almost every demo below is composition over the gesture recogniser, the
-// multi-container board maths, the reorder helpers, the autoscroll policy, the
-// spring animation and the grid engine: a pointer sensor reduced to drag events,
+// Almost every demo below is composition over the gesture recogniser, the dnd
+// coordinator, the autoscroll policy, the spring animation and the grid engine: a pointer sensor reduced to drag events,
 // one pure helper per question, and the kit's motion for the landing. The sheet
 // uses the two pure text conversions in @bevelo/core's foundation/cells.
 
@@ -26,26 +25,14 @@ import {
 import type { CellAddress, CellRange } from "@bevelo/core";
 import { animate, createScheduler, solveSpring } from "@bevelo/motion";
 import type { Driver } from "@bevelo/motion";
-import {
-  applyBoardMove,
-  computeAutoscroll,
-  createGestureRecognizer,
-  createPointerSensor,
-  draggedPreview,
-  measureRects,
-  moveAcrossContainers,
-  rectContains,
-  reorder,
-  systemClock,
-} from "@bevelo/dnd";
-import type {
-  BoardMove,
-  BoardState,
-  Container,
-  PointerSensorState,
-  Point,
-  Rect,
-} from "@bevelo/dnd";
+import { createGestureRecognizer, createPointerSensor, systemClock } from "@bevelo/dnd";
+import type { PointerSensorState } from "@bevelo/dnd";
+import { applyBoardDrop } from "@bevelo/dnd/apply";
+import { clonePreview } from "@bevelo/dnd/dom";
+import { useDnd, useDragItem, useDropZone } from "@bevelo/react/dnd";
+import type { Dnd } from "@bevelo/react/dnd";
+import { autoscrollVelocity, rectContains } from "@bevelo/runtime/geometry";
+import type { Point } from "@bevelo/runtime/geometry";
 import type { Tile } from "./tiles";
 import "./tiles-motion.css";
 
@@ -179,16 +166,28 @@ function useMotionDriver(): Driver {
   );
 }
 
-/** Reorders a keyed list by id, the shape a board's lists take. */
-function moveInList<T>(list: readonly T[], from: number, to: number): T[] {
-  return reorder(list, from, to);
+/** The dragged element follows the pointer by transform; dispose puts its own transform back. */
+function draggedPreview(element: HTMLElement, options: { readonly transform: string }) {
+  const { transform, willChange } = element.style;
+  const update = (next: string): void => {
+    element.style.transform = next;
+    element.style.willChange = "transform";
+  };
+  update(options.transform);
+  return {
+    update,
+    dispose(): void {
+      element.style.transform = transform;
+      element.style.willChange = willChange;
+    },
+  };
 }
 
 /* motion-board -------------------------------------------------------------
-   A three-column board. The pointer path is the kit's multi-container maths:
-   the columns are measured into Containers, moveAcrossContainers names the slot
-   under the pointer, and applyBoardMove is the only thing that rewrites the
-   board, so a pointer drop and a keyboard move cannot disagree about the result. */
+   A three-column board on the React dnd hooks. The coordinator owns pointer and
+   keyboard drags (Space lifts, arrows move, Space drops) and the announcements;
+   applyBoardDrop is the only thing that rewrites the board, so a pointer drop
+   and a keyboard drop cannot disagree about the result. */
 
 const boardColumns = [
   { id: "backlog", title: "Backlog" },
@@ -214,208 +213,59 @@ const boardStart: BoardLists = {
   done: ["press"],
 };
 
-/** The lists a measured board describes, which is what a drop commits. */
-function listsOf(containers: readonly Container[]): BoardLists {
-  const next: BoardLists = { backlog: [], week: [], done: [] };
-  for (const container of containers) {
-    if (container.id === "backlog" || container.id === "week" || container.id === "done") {
-      next[container.id] = container.items.map((item) => item.id);
-    }
-  }
-  return next;
+const cardTitle = (id: string): string => boardCards[id]?.title ?? id;
+
+function BoardCard({ dnd, id, column }: { dnd: Dnd<"move">; id: string; column: string }) {
+  const item = useDragItem(dnd, id);
+  return (
+    <div
+      ref={item.ref}
+      {...item.attrs}
+      className="m7-card"
+      data-card={id}
+      data-dragging={item.dragging ? "true" : undefined}
+      aria-label={cardTitle(id) + ", " + column}
+    >
+      <span className="m7-grip" aria-hidden="true">
+        ⠿
+      </span>
+      <span className="m7-card-title">{cardTitle(id)}</span>
+      <span className="m7-card-tag">{boardCards[id]?.tag ?? ""}</span>
+    </div>
+  );
 }
 
-function columnTitle(id: string): string {
-  return boardColumns.find((column) => column.id === id)?.title ?? id;
+function BoardColumn({ dnd, id, title, cards }: { dnd: Dnd<"move">; id: BoardColumnId; title: string; cards: readonly string[] }) {
+  const zone = useDropZone(dnd, { id, items: cards });
+  return (
+    <section className="m7-column">
+      <header className="m7-col-head">
+        <span>{title}</span>
+        <span className="m7-count">{cards.length}</span>
+      </header>
+      <div className="m7-list" data-column={id} data-over={zone.over || undefined} ref={zone.ref}>
+        {cards.map((card) => (
+          <BoardCard key={card} dnd={dnd} id={card} column={title} />
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function Board() {
   const [lists, setLists] = useState<BoardLists>(boardStart);
-  const [over, setOver] = useState<{ columnId: string; index: number } | null>(null);
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [note, setNote] = useState("Drag a card, or focus one and use the arrows");
-  const columns = useRef(new Map<string, HTMLElement>());
-  const cards = useRef(new Map<string, HTMLElement>());
-  const board = useRef<BoardState | null>(null);
-  const pending = useRef<BoardMove | null>(null);
-  const origin = useRef<{ columnId: string; index: number }>({ columnId: "backlog", index: 0 });
-  const start = useRef<Point>({ x: 0, y: 0 });
-  const preview = useRef<ReturnType<typeof draggedPreview> | null>(null);
-  const draggingRef = useRef<string | null>(null);
-
-  useEffect(() => () => preview.current?.dispose(), []);
-
-  /** Measures the three columns and every card in them into the board maths. */
-  const measure = (activeId: string, containerId: string): BoardState => {
-    const containers: Container[] = boardColumns.map((column) => {
-      const element = columns.current.get(column.id);
-      const box = element?.getBoundingClientRect();
-      const nodes = element === undefined ? [] : Array.from(element.querySelectorAll<HTMLElement>("[data-card]"));
-      const items = measureRects(
-        nodes.flatMap((node) => {
-          const id = node.dataset.card;
-          return id === undefined ? [] : [{ id, element: node }];
-        }),
-      ).map((item, index) => ({ id: item.id, index, rect: item.rect }));
-      const rect: Rect = {
-        x: box?.left ?? 0,
-        y: box?.top ?? 0,
-        width: box?.width ?? 0,
-        height: box?.height ?? 0,
-      };
-      return { id: column.id, rect, items };
-    });
-    return { containers, active: { id: activeId, containerId }, over: null };
-  };
-
-  const moveCard = (
-    id: string,
-    from: { columnId: BoardColumnId; index: number },
-    to: { columnId: BoardColumnId; index: number },
-  ): void => {
-    const containers: Container[] = boardColumns.map((column) => ({
-      id: column.id,
-      rect: { x: 0, y: 0, width: 0, height: 0 },
-      items: lists[column.id].map((item, index) => ({
-        id: item,
-        index,
-        rect: { x: 0, y: 0, width: 0, height: 0 },
-      })),
-    }));
-    const state: BoardState = {
-      containers,
-      active: { id, containerId: from.columnId },
-      over: null,
-    };
-    const next = applyBoardMove(
-      state,
-      { from: { containerId: from.columnId, index: from.index }, to: { containerId: to.columnId, index: to.index } },
-      id,
-    );
-    setLists(listsOf(next));
-    const title = boardCards[id]?.title ?? id;
-    setNote(title + " to " + columnTitle(to.columnId) + ", position " + String(to.index + 1));
-    announce(title + " moved to " + columnTitle(to.columnId) + ", position " + String(to.index + 1));
-  };
-
-  /** Where a card is now: its column and index, or undefined if the board lost it. */
-  const where = (id: string): { columnId: BoardColumnId; index: number } | undefined => {
-    for (const column of boardColumns) {
-      const index = lists[column.id].indexOf(id);
-      if (index >= 0) {
-        return { columnId: column.id, index };
-      }
-    }
-    return undefined;
-  };
-
-  const key = (event: ReactKeyboardEvent<HTMLDivElement>, id: string): void => {
-    const at = where(id);
-    if (at === undefined) {
-      return;
-    }
-    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-      event.preventDefault();
-      const list = lists[at.columnId];
-      const target = at.index + (event.key === "ArrowUp" ? -1 : 1);
-      if (target < 0 || target >= list.length) {
-        return;
-      }
-      setLists({ ...lists, [at.columnId]: moveInList(list, at.index, target) });
-      const title = boardCards[id]?.title ?? id;
-      setNote(title + " " + (event.key === "ArrowUp" ? "up" : "down"));
-      return;
-    }
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      event.preventDefault();
-      const index = boardColumns.findIndex((column) => column.id === at.columnId);
-      const next = index + (event.key === "ArrowLeft" ? -1 : 1);
-      const target = boardColumns[next];
-      if (target === undefined) {
-        return;
-      }
-      const position = Math.min(at.index, lists[target.id].length);
-      moveCard(id, at, { columnId: target.id, index: position });
-    }
-  };
-
-  const drag = usePointerDrag({
-    press: (event) => {
-      const node = (event.target as HTMLElement).closest<HTMLElement>("[data-card]");
-      const id = node?.dataset.card;
-      if (node === null || node === undefined || id === undefined) {
-        return;
-      }
-      const at = where(id);
-      if (at === undefined) {
-        return;
-      }
-      origin.current = at;
-      start.current = { x: event.clientX, y: event.clientY };
-      draggingRef.current = id;
-      setDragging(id);
-      setOver(null);
-      pending.current = null;
-    },
-    activate: () => {
-      const id = draggingRef.current;
-      if (id === null) {
-        return;
-      }
-      board.current = measure(id, origin.current.columnId);
-      const node = cards.current.get(id);
-      preview.current?.dispose();
-      preview.current = node === undefined ? null : draggedPreview(node, { transform: "translate(0px, 0px)" });
-    },
-    move: (_event, at) => {
-      const state = board.current;
-      if (state === null) {
-        return;
-      }
-      const dx = at.x - start.current.x;
-      const dy = at.y - start.current.y;
-      preview.current?.update("translate(" + String(dx) + "px, " + String(dy) + "px)");
-      const target = moveAcrossContainers(state, at);
-      if (target === undefined) {
-        return;
-      }
-      board.current = { ...state, over: target.to };
-      pending.current = target;
-      setOver({ columnId: target.to.containerId, index: target.to.index });
-    },
-    release: (_event, details) => {
-      const id = draggingRef.current;
-      board.current = null;
-      preview.current?.dispose();
-      preview.current = null;
-      const target = pending.current;
-      pending.current = null;
-      if (id !== null && details.activated && target !== null && !details.canceled) {
-        const containers: Container[] = boardColumns.map((column) => ({
-          id: column.id,
-          rect: { x: 0, y: 0, width: 0, height: 0 },
-          items: lists[column.id].map((item, index) => ({
-            id: item,
-            index,
-            rect: { x: 0, y: 0, width: 0, height: 0 },
-          })),
-        }));
-        const state: BoardState = {
-          containers,
-          active: { id, containerId: origin.current.columnId },
-          over: target.to,
-        };
-        const next = listsOf(applyBoardMove(state, target, id));
-        setLists(next);
-        const title = boardCards[id]?.title ?? id;
-        setNote(title + " to " + columnTitle(target.to.containerId) + ", position " + String(target.to.index + 1));
-        announce(
-          title + " moved to " + columnTitle(target.to.containerId) + ", position " + String(target.to.index + 1),
-        );
-      }
-      draggingRef.current = null;
-      setDragging(null);
-      setOver(null);
+  const [note, setNote] = useState("Drag a card, or focus one and press Space");
+  const dnd = useDnd<"move">({
+    operations: ["move"],
+    preview: clonePreview,
+    label: cardTitle,
+    onDrop: (result) => {
+      const next = applyBoardDrop(lists, result, { key: (id: string) => id });
+      setLists(next);
+      const column = boardColumns.find((entry) => entry.id === result.zone);
+      const id = result.ids[0] ?? "";
+      const position = (next[result.zone as BoardColumnId]?.indexOf(id) ?? 0) + 1;
+      setNote(cardTitle(id) + " to " + (column?.title ?? result.zone) + ", position " + String(position));
     },
   });
 
@@ -423,61 +273,7 @@ function Board() {
     <div className="m7-board">
       <div className="m7-columns">
         {boardColumns.map((column) => (
-          <section key={column.id} className="m7-column">
-            <header className="m7-col-head">
-              <span>{column.title}</span>
-              <span className="m7-count">{lists[column.id].length}</span>
-            </header>
-            <div
-              className="m7-list"
-              data-column={column.id}
-              ref={(node) => {
-                if (node === null) {
-                  columns.current.delete(column.id);
-                } else {
-                  columns.current.set(column.id, node);
-                }
-              }}
-              onPointerDown={drag.onPointerDown}
-              onPointerMove={drag.onPointerMove}
-              onPointerUp={drag.onPointerUp}
-              onPointerCancel={drag.onPointerCancel}
-            >
-              {lists[column.id].map((id, index) => (
-                <div key={id}>
-                  {over !== null && over.columnId === column.id && over.index === index ? (
-                    <span className="m7-drop-line" aria-hidden="true" />
-                  ) : null}
-                  <div
-                    className="m7-card"
-                    data-card={id}
-                    data-dragging={dragging === id ? "true" : undefined}
-                    role="button"
-                    tabIndex={0}
-                    aria-roledescription="draggable card"
-                    aria-label={(boardCards[id]?.title ?? id) + ", " + column.title}
-                    ref={(node) => {
-                      if (node === null) {
-                        cards.current.delete(id);
-                      } else {
-                        cards.current.set(id, node);
-                      }
-                    }}
-                    onKeyDown={(event) => key(event, id)}
-                  >
-                    <span className="m7-grip" aria-hidden="true">
-                      ⠿
-                    </span>
-                    <span className="m7-card-title">{boardCards[id]?.title ?? id}</span>
-                    <span className="m7-card-tag">{boardCards[id]?.tag ?? ""}</span>
-                  </div>
-                </div>
-              ))}
-              {over !== null && over.columnId === column.id && over.index === lists[column.id].length ? (
-                <span className="m7-drop-line" aria-hidden="true" />
-              ) : null}
-            </div>
-          </section>
+          <BoardColumn key={column.id} dnd={dnd} id={column.id} title={column.title} cards={lists[column.id]} />
         ))}
       </div>
       <p className="tile-note" data-log>
@@ -843,7 +639,7 @@ function ColorPad() {
 }
 
 /* motion-tags --------------------------------------------------------------
-   Drag a label onto the task. The chip itself is the preview (draggedPreview
+   Drag a label onto the task. The chip itself is the preview (a transform
    moves and restores it), and rectContains answers the only question the demo
    asks: is the pointer on the card. */
 
@@ -1183,16 +979,16 @@ function DropOnDate() {
       return;
     }
     const bounds = element.getBoundingClientRect();
-    const step = computeAutoscroll({
-      pointer: last.current,
-      viewport: { x: bounds.left, y: bounds.top, width: bounds.width, height: bounds.height },
-      now,
-      lastAt: lastAt.current,
-      threshold: 28,
-      maxSpeed: 520,
-    });
-    if (step !== undefined) {
-      element.scrollLeft += step.x;
+    const velocity = autoscrollVelocity(
+      last.current,
+      { x: bounds.left, y: bounds.top, width: bounds.width, height: bounds.height },
+      { up: false, down: false, left: true, right: true },
+      { threshold: 28, maxSpeed: 520 },
+    );
+    // A paused tab reports a long gap; one tick never pays out more than 100 ms.
+    const seconds = Math.min(Math.max(now - lastAt.current, 0), 100) / 1000;
+    if (velocity.x !== 0 && seconds > 0) {
+      element.scrollLeft += velocity.x * seconds;
       hit();
     }
     lastAt.current = now;
@@ -1997,15 +1793,7 @@ export const tiles: Tile[] = [
     family: "motion",
     size: "wide",
     tone: "paper",
-    uses: [
-      "createPointerSensor",
-      "systemClock",
-      "draggedPreview",
-      "measureRects",
-      "moveAcrossContainers",
-      "applyBoardMove",
-      "reorder",
-    ],
+    uses: ["useDnd", "useDropZone", "useDragItem", "clonePreview", "applyBoardDrop"],
     Demo: Board,
   },
   {
@@ -2030,7 +1818,7 @@ export const tiles: Tile[] = [
     title: "Tag the card.",
     blurb: "Drop a label onto the task.",
     family: "motion",
-    uses: ["createPointerSensor", "systemClock", "draggedPreview", "rectContains"],
+    uses: ["createPointerSensor", "systemClock", "rectContains"],
     Demo: TagDrop,
   },
   {
@@ -2047,7 +1835,7 @@ export const tiles: Tile[] = [
     blurb: "Hold near the edge to scroll.",
     family: "motion",
     tone: "paper",
-    uses: ["createPointerSensor", "systemClock", "computeAutoscroll", "draggedPreview"],
+    uses: ["createPointerSensor", "systemClock", "autoscrollVelocity"],
     Demo: DropOnDate,
   },
   {

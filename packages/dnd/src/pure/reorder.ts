@@ -9,9 +9,8 @@
 //
 // @stable — follows semver.
 
-import type { Point, Rect } from "./geometry";
-import { center } from "./geometry";
-import type { Axis } from "./multi-container";
+import { center } from "@bevelo/runtime/geometry";
+import type { Point, Rect } from "@bevelo/runtime/geometry";
 
 /**
  * One item's travel between two slots. `from` and `to` are indices in the list
@@ -157,7 +156,7 @@ function offsetBetween(
  * returns 0 (the insertion that cannot put the item on the wrong side of a
  * valid midpoint).
  */
-export function dropIndexAt(rects: readonly Rect[], point: Point, axis: Axis): number {
+export function dropIndexAt(rects: readonly Rect[], point: Point, axis: "vertical" | "horizontal"): number {
   const coordinate = axis === "vertical" ? point.y : point.x;
   if (!Number.isFinite(coordinate)) return 0;
   let index = 0;

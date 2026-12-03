@@ -2,7 +2,7 @@
   "name": "@bevelo/dnd",
   "version": "0.1.0",
   "type": "module",
-  "description": "Drag and drop: pure drag reducer, tree projection, drop operations and apply helpers, sensors, collision, sorting.",
+  "description": "Drag and drop: pure drag reducer, tree projection, drop apply helpers and announcements, the createDnd coordinator, sensors, gestures and reorder maths.",
   "exports": {
     ".": "./src/index.ts",
     "./state": "./src/pure/state.ts",
@@ -14,13 +14,7 @@
     "./animate-settle": "./src/live/animate-settle.ts",
     "./reorder": "./src/pure/reorder.ts",
     "./spatial": "./src/pure/spatial.ts",
-    "./collision": "./src/pure/collision.ts",
-    "./geometry": "./src/pure/geometry.ts",
-    "./modifiers": "./src/pure/modifiers.ts",
-    "./multi-container": "./src/pure/multi-container.ts",
-    "./sensors": "./src/pure/sensors.ts",
-    "./session": "./src/pure/session.ts",
-    "./sortable": "./src/pure/sortable.ts"
+    "./sensors": "./src/pure/sensors.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -87,33 +81,9 @@
         "types": "./dist/pure/spatial.d.ts",
         "import": "./dist/pure/spatial.js"
       },
-      "./collision": {
-        "types": "./dist/pure/collision.d.ts",
-        "import": "./dist/pure/collision.js"
-      },
-      "./geometry": {
-        "types": "./dist/pure/geometry.d.ts",
-        "import": "./dist/pure/geometry.js"
-      },
-      "./modifiers": {
-        "types": "./dist/pure/modifiers.d.ts",
-        "import": "./dist/pure/modifiers.js"
-      },
-      "./multi-container": {
-        "types": "./dist/pure/multi-container.d.ts",
-        "import": "./dist/pure/multi-container.js"
-      },
       "./sensors": {
         "types": "./dist/pure/sensors.d.ts",
         "import": "./dist/pure/sensors.js"
-      },
-      "./session": {
-        "types": "./dist/pure/session.d.ts",
-        "import": "./dist/pure/session.js"
-      },
-      "./sortable": {
-        "types": "./dist/pure/sortable.d.ts",
-        "import": "./dist/pure/sortable.js"
       }
     }
   }

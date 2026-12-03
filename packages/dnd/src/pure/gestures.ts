@@ -16,7 +16,7 @@
 //
 // @experimental — may change in any minor release.
 
-import type { Point } from "./geometry";
+import type { Point } from "@bevelo/runtime/geometry";
 
 /** What a pointer did, as far as callers are concerned. */
 export type GestureKind = "tap" | "long-press" | "swipe" | "drag" | "pinch";

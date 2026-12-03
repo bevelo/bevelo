@@ -40,12 +40,8 @@
 // @stable
 
 import { createPointerSensor, systemClock } from "@bevelo/dnd";
-import type {
- 
- Point,
- PointerSensorEvent,
- PointerSensorState,
-} from "@bevelo/dnd";
+import type { PointerSensorEvent, PointerSensorState } from "@bevelo/dnd";
+import type { Point } from "@bevelo/runtime/geometry";
 import {
   bindImageCropperImage,
   bindImageCropperViewport,

@@ -19,7 +19,7 @@ Each page below covers one domain: what the kit ships on it and the honest limit
 
 ## Pointer work
 
-- [Drag and drop](./drag-and-drop) — `@bevelo/dnd` is pure geometry and a state machine; the sortable component is the DOM binding, and sensors, collision and auto-scroll are decisions testable without a browser.
+- [Drag and drop](./drag-and-drop) — `@bevelo/dnd` is a pure drag reducer plus one DOM coordinator, `createDnd`; hit testing, tree projection and drop results are testable without a browser.
 - [Direct manipulation](./direct-manipulation) — a pointer drives a value in slider, colour area, cropper, resizable and carousel, with the same pointer-to-value maths kept pure where it can be.
 
 The factories a host drives directly live in `@bevelo/core`: `createMove` for dragged objects that commit their own drop, `createLasso` for rubber-band selection over items, `createRepeat` for press-and-hold stepping, `createArea` and `createCellRange` for region selection, and `createSwipeActions` for swipe-to-reveal rows.

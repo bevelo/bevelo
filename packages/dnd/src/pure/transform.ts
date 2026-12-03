@@ -9,7 +9,7 @@
 //
 // @stable — follows semver.
 
-import type { Point } from "./geometry";
+import type { Point } from "@bevelo/runtime/geometry";
 
 /**
  * A transform in the shape this engine's plan entries carry (x/y, plus an optional scale).

@@ -1,10 +1,9 @@
 # @bevelo/dnd
 
-Drag and drop as plain values. Sensors are reducers over device events, collision
-strategies pick a drop target from rects, and the sortable maths says how far every row
-shifts while a drag is in flight. None of that touches the DOM, so a whole gesture can be
-replayed in a test. `createDragController` and `createDragSpace` are the live layer that
-binds it to elements.
+Drag and drop as data. `dragReducer` advances one drag from lift to drop, pointer and
+keyboard alike, and derives the target, the shifts and the drop result from the state. The
+apply helpers turn a drop result into new app data by key. `createDnd` is the one DOM
+coordinator: zones, items, the preview, autoscroll and the live region.
 
 ## Install
 
@@ -15,19 +14,15 @@ pnpm add @bevelo/dnd
 ## Usage
 
 ```ts
-import { arrayMove, closestCenter, transformCss } from "@bevelo/dnd";
+import { createDnd } from "@bevelo/dnd/dom";
+import { applyListDrop } from "@bevelo/dnd/apply";
 
-const over = closestCenter({
-  active: { id: "b", rect: { x: 0, y: 140, width: 200, height: 40 } },
-  candidates: [
-    { id: "a", rect: { x: 0, y: 0, width: 200, height: 40 } },
-    { id: "c", rect: { x: 0, y: 100, width: 200, height: 40 } },
-  ],
+const dnd = createDnd({
+  operations: ["move"],
+  onDrop: (result) => render(applyListDrop(items, result, { key: (item) => item.id })),
 });
-// over?.id === "c"
-
-const order = arrayMove(["a", "b", "c"], 1, 2); // ["a", "c", "b"]
-const css = transformCss({ x: 0, y: -40 });     // "translate3d(0px, -40px, 0)"
+dnd.zone({ id: "list", items: items.map((item) => item.id) }).attach(listElement);
+for (const row of rows) dnd.item(row.dataset.id, row);
 ```
 
 ## Drop animations
@@ -42,10 +37,9 @@ is 14,296 B, a kanban with no settle 14,889 B, with `animateSettle` 15,380 B and
 
 ## Stability
 
-The pure layer (geometry, collision, spatial navigation, sensors, modifiers, sortable,
-reorder, multi-container, transform) is `@stable` and follows semver. The drag session,
-gestures, autoscroll, the DOM binding and the live controller are `@experimental` and may
-change in any minor release.
+Spatial navigation, sensors, reorder and transform are `@stable` and follow semver. The drag
+state, tree projection, apply helpers, announcements, gestures, measurement and the
+coordinator are `@experimental` and may change in any minor release.
 
 ## Docs
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { arrayMove, dropIndexAt, moveWithin, reorder } from "../src/pure/reorder";
-import type { Rect } from "../src/pure/geometry";
+import type { Rect } from "@bevelo/runtime/geometry";
 
 // A vertical column of 40px-tall rows at x=0, so centres are 20, 60, 100, ...
 const column = (count: number, height = 40): Rect[] =>

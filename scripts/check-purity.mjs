@@ -76,45 +76,19 @@ const DOM_FREE_PRIMITIVES = [
   {
     file: join(packagesDir, "core/src/primitives/sortable-board-layout.ts"),
     bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
-    allowedImports: [
-      "@bevelo/dnd/geometry",
-      "@bevelo/dnd/multi-container",
-      "@bevelo/dnd/state",
-      "@bevelo/dnd/tree",
-      "@bevelo/runtime/geometry",
-    ],
+    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/tree", "@bevelo/runtime/geometry"],
   },
   {
     file: join(packagesDir, "core/src/primitives/sortable-board-strict.ts"),
     bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
-    allowedImports: [
-      "@bevelo/dnd/geometry",
-      "@bevelo/dnd/modifiers",
-      "@bevelo/dnd/multi-container",
-      "@bevelo/dnd/sensors",
-      "@bevelo/dnd/session",
-      "@bevelo/dnd/sortable",
-      "@bevelo/dnd/state",
-      "@bevelo/dnd/tree",
-      "@bevelo/runtime/geometry",
-    ],
+    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/tree", "@bevelo/runtime/geometry"],
   },
   {
     file: join(packagesDir, "core/src/primitives/sortable-strict.ts"),
     bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
-    // The strict slice may use dnd's pure reducers and geometry. The package root
+    // The strict slice may use dnd's pure reducer and runtime geometry. The dnd root
     // also exports its DOM half, so only the named pure subpaths are allowed.
-    allowedImports: [
-      "@bevelo/dnd/collision",
-      "@bevelo/dnd/geometry",
-      "@bevelo/dnd/modifiers",
-      "@bevelo/dnd/sensors",
-      "@bevelo/dnd/session",
-      "@bevelo/dnd/sortable",
-      "@bevelo/dnd/state",
-      "@bevelo/dnd/tree",
-      "@bevelo/runtime/geometry",
-    ],
+    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/tree", "@bevelo/runtime/geometry"],
   },
 ];
 
