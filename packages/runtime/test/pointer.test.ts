@@ -308,7 +308,7 @@ describe("createPointerTracker", () => {
   it("never activates a press the resolver refuses with null", () => {
     const node = mount();
     // The target-based refusal: the event's target decides, and null means this
-    // press is not a drag candidate at all — the signals still flow honestly.
+    // press is not a drag candidate at all, so the attachment does not claim it.
     const { tracker, signals } = createTestTracker((event) =>
       (event.target as Element).tagName === "BUTTON" ? null : { distance: 2 },
     );
@@ -319,13 +319,32 @@ describe("createPointerTracker", () => {
     button.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
     document.dispatchEvent(move(20, 0, 1010));
     document.dispatchEvent(up(20, 0, 1020));
-    expect(phases(signals)).toEqual(["press", "release"]);
+    expect(phases(signals)).toEqual([]);
     expect(tracker.active).toBe(false);
 
     // The same press on the row body still drags.
     node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 2000 }));
     document.dispatchEvent(move(4, 0, 2010));
-    expect(phases(signals)).toEqual(["press", "release", "press", "activate"]);
+    expect(phases(signals)).toEqual(["press", "activate"]);
+  });
+
+  it("lets an inner attachment take a press an outer one refuses", () => {
+    const outer = mount();
+    const inner = document.createElement("span");
+    outer.appendChild(inner);
+    // Capture order reaches the outer attachment first; it refuses presses that
+    // land on the inner one, which must still be able to claim them.
+    const { tracker, signals } = createTestTracker((event) =>
+      event.currentTarget === outer ? null : { distance: 2 },
+    );
+    tracker.attach(outer);
+    tracker.attach(inner);
+
+    inner.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
+    document.dispatchEvent(move(4, 0, 1010));
+    expect(phases(signals)).toEqual(["press", "activate"]);
+    expect(tracker.active).toBe(true);
+    document.dispatchEvent(up(4, 0, 1020));
   });
 
   it("never activates on an empty constraint list", () => {
@@ -335,7 +354,7 @@ describe("createPointerTracker", () => {
     node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
     document.dispatchEvent(move(50, 0, 1010));
     document.dispatchEvent(up(50, 0, 1020));
-    expect(phases(signals)).toEqual(["press", "release"]);
+    expect(phases(signals)).toEqual([]);
     expect(tracker.active).toBe(false);
   });
 

@@ -312,8 +312,10 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
    * A resolver is called with the pointerdown event, so touch can get the
    * long-press contract while a mouse keeps the distance one — the split dnd-kit
    * makes between its PointerSensor activators. It may also answer a LIST of
-   * constraints (several sensors racing) or `null` (this press never activates,
-   * which is how a target-based refusal is expressed).
+   * constraints (several sensors racing) or `null` (this attachment refuses the
+   * press, which is how a target-based refusal is expressed). A refused press is
+   * not claimed, so an inner attachment the same pointerdown reaches later in the
+   * capture phase (a handle inside its item) can still take it.
    */
   const resolveCandidates = (event: PointerEvent): ActivationCandidate[] => {
     const resolved =
@@ -345,6 +347,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     if (doc === null) return;
     const view = doc.defaultView;
     const candidates = resolveCandidates(event);
+    if (candidates.length === 0) return;
     const started: Press = {
       attachment,
       document: doc,

@@ -96,6 +96,34 @@ afterEach(() => {
 });
 
 describe("createDnd pointer drags", () => {
+  it("starts a pointer drag from a handle nested inside its item", () => {
+    const { dnd } = setup({ operations: ["move"] });
+    const { rows } = register(dnd, "list", ["a", "b", "c"]);
+    const a = rows.get("a")!;
+    const grip = document.createElement("span");
+    a.append(grip);
+    dnd.handle("a", grip);
+    // The item's own capture listener runs first and refuses (the handle owns the press);
+    // the handle's listener must still be able to take it.
+    grip.dispatchEvent(pointer("pointerdown", 50, 10));
+    document.dispatchEvent(pointer("pointermove", 50, 14));
+    expect(dnd.state.get().phase).toBe("dragging");
+    document.dispatchEvent(pointer("pointerup", 50, 14));
+  });
+
+  it("does not start a drag from the item body once a handle is registered", () => {
+    const { dnd } = setup({ operations: ["move"] });
+    const { rows } = register(dnd, "list", ["a", "b", "c"]);
+    const a = rows.get("a")!;
+    const grip = document.createElement("span");
+    a.append(grip);
+    dnd.handle("a", grip);
+    a.dispatchEvent(pointer("pointerdown", 50, 10));
+    document.dispatchEvent(pointer("pointermove", 50, 30));
+    expect(dnd.state.get().phase).toBe("idle");
+    document.dispatchEvent(pointer("pointerup", 50, 30));
+  });
+
   it("activates past the distance and drops a move by key", () => {
     const { dnd, drops } = setup({ operations: ["move"] });
     const { rows } = register(dnd, "list", ["a", "b", "c"]);
