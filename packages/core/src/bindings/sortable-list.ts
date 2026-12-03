@@ -65,6 +65,7 @@ export function bindSortableList(root: HTMLElement, ctx: SortableListBindingCont
   };
 
   const engine = createSortableEngine({
+    root,
     zones: () => [{
       id: "list",
       el: root,

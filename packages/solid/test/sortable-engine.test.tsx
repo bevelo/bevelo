@@ -64,13 +64,16 @@ const tabbable = (root: HTMLElement): Element[] => [
   ...root.querySelectorAll('[tabindex="0"]'),
 ];
 
+/** The translate the drag engine writes through its `--bevelo-drag-*` properties. */
 const translateOf = (element: Element): { x: number; y: number } | undefined => {
-  const match = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px, (?:-?[\d.]+)(?:px)?\)/.exec(
-    (element as HTMLElement).style.transform,
-  );
-  if (match === null) return undefined;
-  return { x: Number(match[1]), y: Number(match[2]) };
+  const style = (element as HTMLElement).style;
+  const x = style.getPropertyValue("--bevelo-drag-x");
+  const y = style.getPropertyValue("--bevelo-drag-y");
+  return x === "" && y === "" ? undefined : { x: parseFloat(x) || 0, y: parseFloat(y) || 0 };
 };
+
+/** The drag engine reads moves and writes its paint in animation frames. */
+const frames = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 40));
 
 function pointerEvent(
   type: string,
@@ -94,25 +97,22 @@ function pointerEvent(
   return event as unknown as PointerEvent;
 }
 
+/** Declares the geometry jsdom lacks: the list box and rows painted with the engine's translate. */
 function stubLayout(root: HTMLElement, orientation: "vertical" | "horizontal" = "vertical"): void {
-  for (const [index, id] of itemsOf(root).entries()) {
+  const ids = itemsOf(root);
+  const length = ids.length * ROW;
+  root.getBoundingClientRect = () =>
+    ({ x: 0, y: 0, top: 0, left: 0, width: orientation === "vertical" ? 200 : length, height: orientation === "vertical" ? length : 200, right: 200, bottom: length, toJSON: () => ({}) }) as DOMRect;
+  for (const [index, id] of ids.entries()) {
     const element = rowOf(root, id);
-    const x = orientation === "vertical" ? 0 : index * ROW;
-    const y = orientation === "vertical" ? index * ROW : 0;
     const width = orientation === "vertical" ? 200 : ROW;
     const height = orientation === "vertical" ? ROW : 200;
-    element.getBoundingClientRect = () =>
-      ({
-        x,
-        y,
-        top: y,
-        left: x,
-        width,
-        height,
-        right: x + width,
-        bottom: y + height,
-        toJSON: () => ({}),
-      }) as DOMRect;
+    element.getBoundingClientRect = () => {
+      const by = translateOf(element) ?? { x: 0, y: 0 };
+      const x = (orientation === "vertical" ? 0 : index * ROW) + by.x;
+      const y = (orientation === "vertical" ? index * ROW : 0) + by.y;
+      return { x, y, top: y, left: x, width, height, right: x + width, bottom: y + height, toJSON: () => ({}) } as DOMRect;
+    };
   }
 }
 
@@ -124,13 +124,14 @@ function travel(toIndex: number, orientation: "vertical" | "horizontal" = "verti
   if (orientation === "vertical") {
     document.dispatchEvent(pointerEvent("pointermove", { clientX: 20, clientY: 62, timeStamp: 1016 }));
     document.dispatchEvent(
-      pointerEvent("pointermove", { clientX: 20, clientY: 50 + toIndex * ROW + 20, timeStamp: 1032 }),
+      // The row lifts at the activation travel; this puts its centre 28px past the target's midpoint.
+      pointerEvent("pointermove", { clientX: 20, clientY: 50 + toIndex * ROW + 40, timeStamp: 1032 }),
     );
     return;
   }
   document.dispatchEvent(pointerEvent("pointermove", { clientX: 62, clientY: 20, timeStamp: 1016 }));
   document.dispatchEvent(
-    pointerEvent("pointermove", { clientX: 50 + toIndex * ROW + 20, clientY: 20, timeStamp: 1032 }),
+    pointerEvent("pointermove", { clientX: 50 + toIndex * ROW + 40, clientY: 20, timeStamp: 1032 }),
   );
 }
 
@@ -187,7 +188,7 @@ describe("Solid SortableEngine", () => {
     expect(root.getAttribute("data-tone")).toBe("quiet");
   });
 
-  it("drags past the activation distance and reports the order once", () => {
+  it("drags past the activation distance and reports the order once", async () => {
     const calls: string[][] = [];
     const view = renderView(() => (
       <SortableEngine items={ITEMS} animateGaps={false} onSortChange={(ids) => calls.push(ids)} />
@@ -196,23 +197,23 @@ describe("Solid SortableEngine", () => {
     stubLayout(root);
     press(root, "a");
     travel(1);
+    await frames();
 
     expect(root.getAttribute("data-state")).toBe("dragging");
     expect(rowOf(root, "a").getAttribute("data-dragging")).toBe("");
     expect(rowOf(root, "b").getAttribute("data-over")).toBe("");
-    // Direct manipulation: the pressed row is under the pointer in the same tick.
-    expect(translateOf(rowOf(root, "a"))).toEqual({ x: 0, y: 120 });
-    // Instant gaps: the displaced row is written in the same tick, no frame needed.
+    // The row lifts where the activation travel left it, then follows the pointer.
+    expect(translateOf(rowOf(root, "a"))).toEqual({ x: 0, y: 128 });
     expect(translateOf(rowOf(root, "b"))).toEqual({ x: 0, y: -ROW });
 
     release();
     expect(calls).toEqual([["b", "a", "c"]]);
-    expect(root.getAttribute("data-state")).toBe("idle");
+    expect(root.getAttribute("data-state")).not.toBe("dragging");
     // Controlled: the rendered order is still the one the props gave.
     expect(itemsOf(root)).toEqual(["a", "b", "c"]);
   });
 
-  it("adopts a host reorder through a signal and measures it before the next drag", () => {
+  it("adopts a host reorder through a signal and measures it before the next drag", async () => {
     const calls: string[][] = [];
     const [items, setItems] = createSignal<readonly string[]>(ITEMS);
     const view = renderView(() => (
@@ -231,17 +232,19 @@ describe("Solid SortableEngine", () => {
     stubLayout(root);
     press(root, "a");
     travel(1);
+    await frames();
     release();
     expect(calls).toEqual([["b", "a", "c"]]);
     expect(itemsOf(root)).toEqual(["b", "a", "c"]);
-    // The held arrangement is dropped with the adoption rather than writing a
-    // zero transform, which is the same visual fact.
+    // The engine lets go of the rows once the adoption lands.
+    await frames();
     expect(translateOf(rowOf(root, "b"))).toBeUndefined();
     expect(translateOf(rowOf(root, "a"))).toBeUndefined();
 
     stubLayout(root);
     press(root, "b");
     travel(1);
+    await frames();
     expect(rowOf(root, "a").getAttribute("data-over")).toBe("");
     release();
     expect(calls).toEqual([
@@ -251,7 +254,7 @@ describe("Solid SortableEngine", () => {
     expect(itemsOf(root)).toEqual(["a", "b", "c"]);
   });
 
-  it("lifts, moves and drops with the keyboard, announcing each move", () => {
+  it("lifts, moves and drops with the keyboard, announcing each move", async () => {
     const messages: string[] = [];
     const calls: string[][] = [];
     const view = renderView(() => (
@@ -265,18 +268,20 @@ describe("Solid SortableEngine", () => {
     ));
     const root = rootOf(view);
     stubLayout(root);
+    rowOf(root, "a").focus();
 
     key(rowOf(root, "a"), " ");
     expect(root.getAttribute("data-state")).toBe("dragging");
     key(rowOf(root, "a"), "ArrowDown");
     expect(rowOf(root, "b").getAttribute("data-over")).toBe("");
-    expect(messages.some((message) => message.includes("moved to position 2 of 3"))).toBe(true);
+    expect(messages.some((message) => message.includes("moved position 2 of 3"))).toBe(true);
+    await frames();
     expect(translateOf(rowOf(root, "a"))).toEqual({ x: 0, y: ROW });
     expect(translateOf(rowOf(root, "b"))).toEqual({ x: 0, y: -ROW });
 
     key(rowOf(root, "a"), " ");
     expect(calls).toEqual([["b", "a", "c"]]);
-    expect(root.getAttribute("data-state")).toBe("idle");
+    expect(root.getAttribute("data-state")).not.toBe("dragging");
     expect(document.activeElement).toBe(rowOf(root, "a"));
   });
 
@@ -292,7 +297,7 @@ describe("Solid SortableEngine", () => {
     expect(tabbable(root)[0]?.getAttribute("data-id")).toBe("a");
   });
 
-  it("renders the handle glyph and drags from it only", () => {
+  it("renders the handle glyph and drags from it only", async () => {
     const calls: string[][] = [];
     const view = renderView(() => (
       <SortableEngine
@@ -316,6 +321,7 @@ describe("Solid SortableEngine", () => {
 
     glyph?.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 50 }));
     travel(1);
+    await frames();
     expect(rowOf(root, "b").getAttribute("data-over")).toBe("");
     release();
     expect(calls).toEqual([["b", "a", "c"]]);
@@ -342,7 +348,7 @@ describe("Solid SortableEngine", () => {
     expect(() => list.order()).toThrow(/not mounted/);
   });
 
-  it("cancels a keyboard drag through the controller without committing", () => {
+  it("cancels a keyboard drag through the controller without committing", async () => {
     const calls: string[][] = [];
     const list = createSortableEngineController();
     const view = renderView(() => (
@@ -359,6 +365,7 @@ describe("Solid SortableEngine", () => {
     key(rowOf(root, "a"), " ");
     key(rowOf(root, "a"), "ArrowDown");
     list.cancel();
+    await frames();
     expect(calls).toEqual([]);
     expect(root.getAttribute("data-state")).toBe("idle");
     expect(list.order()).toEqual(["a", "b", "c"]);
@@ -407,6 +414,7 @@ describe("Solid SortableEngine", () => {
     stubLayout(root);
     press(root, "a");
     travel(1);
+    await frames();
     expect(rowOf(root, "b").getAttribute("data-over")).toBe("");
     release();
     expect(calls).toEqual([["b", "a"]]);

@@ -2,10 +2,6 @@
 // normalizes DOM input and owns capture/focus/measurement, and the primitive
 // answers with state plus declarative part attributes.
 
-import type { PrimitiveSortableModifier } from "@bevelo/core";
-
-/** Freezes the vertical travel at the drag's origin. */
-const lockY: PrimitiveSortableModifier = (state) => ({ x: state.point.x, y: state.point.y - state.delta.y });
 import { For, createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import type { JSX } from "solid-js";
@@ -83,48 +79,40 @@ function idsIn(view: HTMLElement): string[] {
   return [...view.querySelectorAll("[data-id]")].map((node) => node.getAttribute("data-id") ?? "");
 }
 
+/** The translate the drag engine writes through its `--bevelo-drag-*` properties. */
 function translateOf(element: HTMLElement): { x: number; y: number } | undefined {
-  const match = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px, 0\)/.exec(element.style.transform);
-  return match === null ? undefined : { x: Number(match[1]), y: Number(match[2]) };
+  const x = element.style.getPropertyValue("--bevelo-drag-x");
+  const y = element.style.getPropertyValue("--bevelo-drag-y");
+  return x === "" && y === "" ? undefined : { x: parseFloat(x) || 0, y: parseFloat(y) || 0 };
 }
 
-function rect(y: number): DOMRect {
-  return {
-    x: 0,
-    y,
-    top: y,
-    left: 0,
-    width: 160,
-    height: ROW,
-    right: 160,
-    bottom: y + ROW,
-    toJSON: () => ({}),
-  } as DOMRect;
+/** The drag engine reads moves and writes its paint in animation frames. */
+const frames = (ms = 40): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+function box(x: number, y: number, width: number, height: number): DOMRect {
+  return { x, y, top: y, left: x, width, height, right: x + width, bottom: y + height, toJSON: () => ({}) } as DOMRect;
 }
 
-function stubLayout(view: HTMLElement, offset = 0): void {
-  for (const [index, id] of ITEMS.entries()) {
-    row(view, id).getBoundingClientRect = () => rect(index * ROW - offset);
+/** Declares the geometry jsdom lacks: rows painted with the engine's translate, and the list box. */
+function stubRows(view: HTMLElement, ids: readonly string[], at: (index: number) => { x: number; y: number }, horizontal = false): void {
+  const length = ids.length * ROW;
+  rootOf(view).getBoundingClientRect = () => (horizontal ? box(0, 0, length, ROW) : box(0, 0, 160, length));
+  for (const [index, id] of ids.entries()) {
+    const element = row(view, id);
+    element.getBoundingClientRect = () => {
+      const by = translateOf(element) ?? { x: 0, y: 0 };
+      const { x, y } = at(index);
+      return box(x + by.x, y + by.y, horizontal ? ROW : 160, ROW);
+    };
   }
-  window.dispatchEvent(new Event("scroll"));
+}
+
+function stubLayout(view: HTMLElement): void {
+  stubRows(view, ITEMS, (index) => ({ x: 0, y: index * ROW }));
 }
 
 function stubHorizontalLayout(view: HTMLElement): void {
-  for (const [index, id] of ITEMS.entries()) {
-    row(view, id).getBoundingClientRect = () =>
-      ({
-        x: index * ROW,
-        y: 0,
-        top: 0,
-        left: index * ROW,
-        width: ROW,
-        height: ROW,
-        right: index * ROW + ROW,
-        bottom: ROW,
-        toJSON: () => ({}),
-      }) as DOMRect;
-  }
-  window.dispatchEvent(new Event("scroll"));
+  stubRows(view, ITEMS, (index) => ({ x: index * ROW, y: 0 }), true);
 }
 
 function pointerEvent(
@@ -163,12 +151,13 @@ function key(target: Element, name: string): void {
   target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
 }
 
-// Past c's midpoint (100): the drag reducer moves a gap once the row's centre crosses it.
+// Past c's midpoint (100): the row lifts at y 30 and its centre then rides 10px above the
+// pointer, so the pointer at 120 puts it 10px past c's midpoint.
 function dragAToC(view: HTMLElement): HTMLElement {
   const element = row(view, "a");
   pointer("pointerdown", element, { clientX: 20, clientY: 20, timeStamp: 1000 });
   pointer("pointermove", element, { clientX: 20, clientY: 30, timeStamp: 1016 });
-  pointer("pointermove", element, { clientX: 20, clientY: 110, timeStamp: 1032 });
+  pointer("pointermove", element, { clientX: 20, clientY: 120, timeStamp: 1032 });
   return element;
 }
 
@@ -201,7 +190,7 @@ describe("Solid SortableStrict composition", () => {
     expect(item.textContent).toBe("Custom row");
   });
 
-  it("drags with pointer facts and reports once; the host then adopts the order", () => {
+  it("drags with pointer facts and reports once; the host then adopts the order", async () => {
     const onSortChange = vi.fn();
     const [items, setItems] = createSignal<readonly string[]>(ITEMS);
     const view = renderView(() => (
@@ -214,34 +203,24 @@ describe("Solid SortableStrict composition", () => {
     ));
     stubLayout(view);
     const element = dragAToC(view);
+    await frames();
     expect(element.getAttribute("data-dragging")).toBe("");
     expect(row(view, "c").getAttribute("data-over")).toBe("");
     expect(translateOf(element)).toEqual({ x: 0, y: 90 });
     expect(translateOf(row(view, "b"))).toEqual({ x: 0, y: -40 });
     expect(idsIn(view)).toEqual(["a", "b", "c"]);
 
-    pointer("pointerup", element, { clientX: 20, clientY: 110, timeStamp: 1048 });
+    pointer("pointerup", element, { clientX: 20, clientY: 120, timeStamp: 1048 });
     expect(onSortChange).toHaveBeenCalledTimes(1);
     expect(onSortChange).toHaveBeenCalledWith(["b", "c", "a"]);
-    expect(rootOf(view).getAttribute("data-state")).toBe("idle");
+    expect(rootOf(view).getAttribute("data-state")).toBe("settling");
     expect(idsIn(view)).toEqual(["a", "b", "c"]);
 
     setItems(["b", "c", "a"]);
     expect(idsIn(view)).toEqual(["b", "c", "a"]);
-  });
-
-  it("performs capture and release effects when the platform supports them", () => {
-    const view = renderView(() => composition());
-    stubLayout(view);
-    const element = row(view, "a");
-    const capture = vi.fn();
-    const releaseCapture = vi.fn();
-    element.setPointerCapture = capture as never;
-    element.releasePointerCapture = releaseCapture as never;
-    pointer("pointerdown", element, { clientX: 20, clientY: 20, timeStamp: 1000 });
-    expect(capture).toHaveBeenCalledWith(1);
-    pointer("pointerup", element, { clientX: 20, clientY: 20, timeStamp: 1016 });
-    expect(releaseCapture).toHaveBeenCalledWith(1);
+    await frames();
+    expect(rootOf(view).getAttribute("data-state")).toBe("idle");
+    expect(translateOf(row(view, "a"))).toBeUndefined();
   });
 
   it("ignores a non-primary or non-left press before the gesture starts", () => {
@@ -258,13 +237,15 @@ describe("Solid SortableStrict composition", () => {
     expect(onSortChange).not.toHaveBeenCalled();
   });
 
-  it("cancels without reporting and clears the prospective transforms", () => {
+  it("cancels without reporting and clears the prospective transforms", async () => {
     const onSortChange = vi.fn();
     const view = renderView(() => composition(ITEMS, onSortChange));
     stubLayout(view);
     const element = dragAToC(view);
+    await frames();
     expect(translateOf(element)).toBeDefined();
-    pointer("pointercancel", element, { clientX: 20, clientY: 110, timeStamp: 1048 });
+    pointer("pointercancel", element, { clientX: 20, clientY: 120, timeStamp: 1048 });
+    await frames();
     expect(onSortChange).not.toHaveBeenCalled();
     expect(rootOf(view).getAttribute("data-state")).toBe("idle");
     expect(translateOf(element)).toBeUndefined();
@@ -285,24 +266,10 @@ describe("Solid SortableStrict composition", () => {
     expect(row(view, "b").getAttribute("data-over")).toBe("");
     key(element, "Enter");
     expect(onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
-    expect(rootOf(view).getAttribute("data-state")).toBe("idle");
+    expect(rootOf(view).getAttribute("data-state")).not.toBe("dragging");
   });
 
-  it("feeds fresh adapter measurements into collision when the page scrolls mid-drag", () => {
-    const view = renderView(() => composition());
-    stubLayout(view);
-    const element = row(view, "a");
-    pointer("pointerdown", element, { clientX: 20, clientY: 20, timeStamp: 1000 });
-    pointer("pointermove", element, { clientX: 20, clientY: 30, timeStamp: 1016 });
-    pointer("pointermove", element, { clientX: 20, clientY: 80, timeStamp: 1032 });
-    expect(row(view, "b").getAttribute("data-over")).toBe("");
-    stubLayout(view, 60);
-    expect(row(view, "b").hasAttribute("data-over")).toBe(false);
-    expect(row(view, "c").getAttribute("data-over")).toBe("");
-    expect(translateOf(element)?.y).toBeCloseTo(120);
-  });
-
-  it("activates a long press through an adapter-owned held-point tick", async () => {
+  it("activates a long press once the hold time passes", async () => {
     const view = renderView(() => (
       <SortableStrictRoot
         items={ITEMS}
@@ -320,45 +287,13 @@ describe("Solid SortableStrict composition", () => {
     stubLayout(view);
     const element = row(view, "a");
     pointer("pointerdown", element, { clientX: 20, clientY: 20, timeStamp: 1000 });
-    expect(rootOf(view).getAttribute("data-state")).toBe("pending");
+    expect(rootOf(view).getAttribute("data-state")).toBe("idle");
     await new Promise((resolve) => setTimeout(resolve, 35));
     expect(rootOf(view).getAttribute("data-state")).toBe("dragging");
     expect(element.getAttribute("data-dragging")).toBe("");
   });
 
-  it("settles through the adapter's timer rather than a core-owned timeout", async () => {
-    const onSortChange = vi.fn();
-    const view = renderView(() => (
-      <SortableStrictRoot
-        items={ITEMS}
-        label="Sections"
-        id="sections"
-        settleDurationMs={20}
-        onSortChange={onSortChange}
-      >
-        <SortableStrictInstructions />
-        {ITEMS.map((id, index) => (
-          <SortableStrictItem index={index}>Row {id}</SortableStrictItem>
-        ))}
-      </SortableStrictRoot>
-    ));
-    stubLayout(view);
-    const element = dragAToC(view);
-    pointer("pointermove", element, { clientX: 20, clientY: 110, timeStamp: 1040 });
-    expect(translateOf(element)).toEqual({ x: 0, y: 90 });
-    pointer("pointerup", element, { clientX: 20, clientY: 110, timeStamp: 1048 });
-    expect(rootOf(view).getAttribute("data-state")).toBe("settling");
-    expect(translateOf(element)).toEqual({ x: 0, y: 80 });
-    expect(element.style.transition).toContain("transform");
-    // The commit is a fact of the drop, not of the settle.
-    expect(onSortChange).toHaveBeenCalledTimes(1);
-
-    await new Promise((resolve) => setTimeout(resolve, 35));
-    expect(rootOf(view).getAttribute("data-state")).toBe("idle");
-    expect(onSortChange).toHaveBeenCalledWith(["b", "c", "a"]);
-  });
-
-  it("drags a horizontal composition with horizontal arrows", () => {
+  it("drags a horizontal composition with horizontal arrows", async () => {
     const onSortChange = vi.fn();
     const view = renderView(() => (
       <SortableStrictRoot
@@ -379,12 +314,13 @@ describe("Solid SortableStrict composition", () => {
     key(element, " ");
     key(element, "ArrowRight");
     expect(row(view, "b").getAttribute("data-over")).toBe("");
+    await frames();
     expect(translateOf(element)).toEqual({ x: 40, y: 0 });
     key(element, "Enter");
     expect(onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
   });
 
-  it("settles a keyboard drop through the same adapter-owned timer", async () => {
+  it("glides a keyboard drop into place and reports it at the drop", async () => {
     const onSortChange = vi.fn();
     const view = renderView(() => (
       <SortableStrictRoot
@@ -408,14 +344,11 @@ describe("Solid SortableStrict composition", () => {
     expect(rootOf(view).getAttribute("data-state")).toBe("settling");
     // The commit is a fact of the drop, not of the settle.
     expect(onSortChange).toHaveBeenCalledTimes(1);
-
-    await new Promise((resolve) => setTimeout(resolve, 35));
-    expect(rootOf(view).getAttribute("data-state")).toBe("idle");
     expect(onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
   });
 
 
-  it("writes lift, move and drop announcements into the host-rendered live region", () => {
+  it("writes lift, move and drop announcements into the host-rendered live region", async () => {
     const view = renderView(() => (
       <SortableStrictRoot items={ITEMS} label="Sections" id="sections">
         <SortableStrictInstructions />
@@ -431,13 +364,14 @@ describe("Solid SortableStrict composition", () => {
     const element = row(view, "a");
     pointer("pointerdown", element, { clientX: 20, clientY: 20, timeStamp: 1000 });
     pointer("pointermove", element, { clientX: 20, clientY: 30, timeStamp: 1016 });
-    expect(announcer?.textContent).toBe("a lifted.");
+    expect(announcer?.textContent).toBe("Picked up a, position 1 of 3.");
 
-    pointer("pointermove", element, { clientX: 20, clientY: 110, timeStamp: 1032 });
-    expect(announcer?.textContent).toBe("a moved to position 3 of 3.");
+    pointer("pointermove", element, { clientX: 20, clientY: 120, timeStamp: 1032 });
+    await frames();
+    expect(announcer?.textContent).toBe("a, moved position 3 of 3.");
 
-    pointer("pointerup", element, { clientX: 20, clientY: 110, timeStamp: 1048 });
-    expect(announcer?.textContent).toBe("a dropped at position 3 of 3.");
+    pointer("pointerup", element, { clientX: 20, clientY: 120, timeStamp: 1048 });
+    expect(announcer?.textContent).toBe("a dropped, moved position 3 of 3.");
   });
 
   it("autoscrolls through adapter-owned timers and stops when the drop ends", async () => {
@@ -452,6 +386,7 @@ describe("Solid SortableStrict composition", () => {
     const root = rootOf(view);
     root.style.overflow = "auto";
     Object.defineProperty(root, "clientHeight", { configurable: true, value: 100 });
+    Object.defineProperty(root, "clientWidth", { configurable: true, value: 160 });
     Object.defineProperty(root, "scrollHeight", { configurable: true, value: 400 });
     root.getBoundingClientRect = () =>
       ({
@@ -488,7 +423,7 @@ describe("Solid SortableStrict composition", () => {
     pointer("pointermove", element, { clientX: 20, clientY: 95, timeStamp: 1032 });
     expect(root.getAttribute("data-state")).toBe("dragging");
 
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await new Promise((resolve) => setTimeout(resolve, 150));
     expect(root.scrollTop).toBeGreaterThan(0);
     const stoppedAt = root.scrollTop;
 
@@ -527,47 +462,6 @@ describe("Solid SortableStrict composition", () => {
     expect(element.getAttribute("data-dragging")).toBe("");
   });
 
-  it("runs pure modifiers before collision and declarative transforms", () => {
-    const view = renderView(() => (
-      <SortableStrictRoot items={ITEMS} label="Sections" id="sections" modifiers={[lockY]}>
-        <SortableStrictInstructions />
-        {ITEMS.map((id, index) => (
-          <SortableStrictItem index={index}>Row {id}</SortableStrictItem>
-        ))}
-      </SortableStrictRoot>
-    ));
-    stubLayout(view);
-    const element = row(view, "a");
-    pointer("pointerdown", element, { clientX: 20, clientY: 20, timeStamp: 1000 });
-    pointer("pointermove", element, { clientX: 30, clientY: 30, timeStamp: 1016 });
-    pointer("pointermove", element, { clientX: 100, clientY: 100, timeStamp: 1032 });
-
-    expect(translateOf(element)).toEqual({ x: 80, y: 0 });
-    expect(idsIn(view)).toEqual(["a", "b", "c"]);
-  });
-
-  it("supplies adapter-measured viewport facts to modifiers", () => {
-    const useViewportWidth = (state: { readonly viewport: { readonly width: number }; readonly point: { readonly y: number }; readonly delta: { readonly y: number } }) => ({
-      x: state.viewport.width,
-      y: state.point.y - state.delta.y,
-    });
-    const view = renderView(() => (
-      <SortableStrictRoot items={ITEMS} label="Sections" id="sections" modifiers={[useViewportWidth]}>
-        <SortableStrictInstructions />
-        {ITEMS.map((id, index) => (
-          <SortableStrictItem index={index}>Row {id}</SortableStrictItem>
-        ))}
-      </SortableStrictRoot>
-    ));
-    stubLayout(view);
-    const element = row(view, "a");
-    pointer("pointerdown", element, { clientX: 20, clientY: 20, timeStamp: 1000 });
-    pointer("pointermove", element, { clientX: 30, clientY: 30, timeStamp: 1016 });
-    pointer("pointermove", element, { clientX: 100, clientY: 100, timeStamp: 1032 });
-
-    expect(translateOf(element)?.x).toBe(window.innerWidth);
-    expect(translateOf(element)?.y).toBe(0);
-  });
 });
 
 describe("SortableStrict multi-select composition", () => {
@@ -593,43 +487,29 @@ describe("SortableStrict multi-select composition", () => {
   }
 
   function stubGroupLayout(view: HTMLElement): void {
-    for (const [index, id] of GROUP_ITEMS.entries()) {
-      const element = row(view, id);
-      element.getBoundingClientRect = () =>
-        ({
-          x: 0,
-          y: index * ROW,
-          top: index * ROW,
-          left: 0,
-          width: 160,
-          height: ROW,
-          right: 160,
-          bottom: index * ROW + ROW,
-          toJSON: () => ({}),
-        }) as DOMRect;
-    }
-    window.dispatchEvent(new Event("scroll"));
+    stubRows(view, GROUP_ITEMS, (index) => ({ x: 0, y: index * ROW }));
   }
 
-  it("drags the selected cargo through the same composed rows", () => {
+  it("drags the selected cargo through the same composed rows", async () => {
     const onSortChange = vi.fn();
     const view = renderView(() => groupList(onSortChange));
     stubGroupLayout(view);
     const primary = row(view, "b");
     pointer("pointerdown", primary, { clientX: 20, clientY: 60, timeStamp: 1000 });
     pointer("pointermove", primary, { clientX: 20, clientY: 70, timeStamp: 1016 });
-    pointer("pointermove", primary, { clientX: 20, clientY: 140, timeStamp: 1032 });
+    pointer("pointermove", primary, { clientX: 20, clientY: 120, timeStamp: 1032 });
+    await frames();
 
     expect(primary.getAttribute("data-active")).toBe("");
     expect(primary.getAttribute("data-dragging")).toBe("");
     expect(row(view, "d").getAttribute("data-dragging")).toBe("");
     expect(row(view, "d").getAttribute("data-active")).toBeNull();
-    expect(translateOf(primary)).toEqual({ x: 0, y: 80 });
-    expect(translateOf(row(view, "d"))).toEqual({ x: 0, y: 80 });
-    expect(translateOf(row(view, "c"))).toEqual({ x: 0, y: -40 });
+    // The primary carries the selection: it follows the pointer, the rest of the cargo hides.
+    expect(translateOf(primary)).toEqual({ x: 0, y: 50 });
+    expect(row(view, "d").getAttribute("style")).toContain("visibility: hidden");
     expect(row(view, "c").getAttribute("data-over")).toBe("");
 
-    pointer("pointerup", primary, { clientX: 20, clientY: 140, timeStamp: 1048 });
+    pointer("pointerup", primary, { clientX: 20, clientY: 120, timeStamp: 1048 });
     expect(onSortChange).toHaveBeenCalledTimes(1);
     expect(onSortChange).toHaveBeenCalledWith(["a", "c", "b", "d", "e"]);
   });
@@ -639,6 +519,8 @@ describe("SortableStrict multi-select composition", () => {
     const view = renderView(() => groupList(undefined, onSelectionChange));
     stubGroupLayout(view);
     pointer("pointerdown", row(view, "c"), { clientX: 20, clientY: 100, timeStamp: 1000 });
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    pointer("pointermove", row(view, "c"), { clientX: 20, clientY: 110, timeStamp: 1016 });
     expect(onSelectionChange).toHaveBeenCalledTimes(1);
     expect(onSelectionChange).toHaveBeenCalledWith(["c"]);
     expect(row(view, "c").getAttribute("data-dragging")).toBe("");

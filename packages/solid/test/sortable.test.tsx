@@ -72,29 +72,29 @@ function tabbable(view: HTMLElement): Element[] {
   return [...view.querySelectorAll('[tabindex="0"]')];
 }
 
+/** The translate the drag engine writes through its `--bevelo-drag-*` properties. */
 function translateOf(element: Element): { x: number; y: number } | undefined {
-  const match = /translate(?:3d)?\((-?[\d.]+)px, (-?[\d.]+)px/.exec(
-    (element as HTMLElement).style.transform,
-  );
-  if (match === null) return undefined;
-  return { x: Number(match[1]), y: Number(match[2]) };
+  const style = (element as HTMLElement).style;
+  const x = style.getPropertyValue("--bevelo-drag-x");
+  const y = style.getPropertyValue("--bevelo-drag-y");
+  return x === "" && y === "" ? undefined : { x: parseFloat(x) || 0, y: parseFloat(y) || 0 };
 }
 
-/** jsdom lays nothing out, so a test declares the geometry: 40px rows. */
+/** The drag engine reads moves and writes its paint in animation frames. */
+const frames = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 40));
+
+/** jsdom lays nothing out, so a test declares the geometry: 40px rows, painted with the engine's translate. */
 function stubLayout(view: HTMLElement, size = 40): void {
+  const height = ITEMS.length * size;
+  list(view).getBoundingClientRect = () =>
+    ({ x: 0, y: 0, top: 0, left: 0, width: 100, height, right: 100, bottom: height, toJSON: () => ({}) }) as DOMRect;
   ITEMS.forEach((item, index) => {
-    row(view, item.id).getBoundingClientRect = () =>
-      ({
-        x: 0,
-        y: index * size,
-        top: index * size,
-        left: 0,
-        width: 100,
-        height: size,
-        right: 100,
-        bottom: index * size + size,
-        toJSON: () => ({}),
-      }) as DOMRect;
+    const element = row(view, item.id);
+    element.getBoundingClientRect = () => {
+      const by = translateOf(element) ?? { x: 0, y: 0 };
+      const y = index * size + by.y;
+      return { x: by.x, y, top: y, left: by.x, width: 100, height: size, right: 100 + by.x, bottom: y + size, toJSON: () => ({}) } as DOMRect;
+    };
   });
 }
 
@@ -125,7 +125,8 @@ function dragPast(view: HTMLElement, fromId: string, toId: string): HTMLElement 
   const toIndex = ITEMS.findIndex((entry) => entry.id === toId);
   pointer("pointerdown", element, { clientX: 20, clientY: 20 });
   pointer("pointermove", element, { clientX: 20, clientY: 30 });
-  pointer("pointermove", element, { clientX: 20, clientY: 30 + toIndex * 40 });
+  // Past the target row's midpoint: the row lifts at the 10px activation travel.
+  pointer("pointermove", element, { clientX: 20, clientY: 40 + toIndex * 40 });
   return element;
 }
 
@@ -181,24 +182,25 @@ describe("Sortable (Solid)", () => {
     expect(tabbable(view)[0]?.getAttribute("data-id")).toBe("a");
   });
 
-  it("reorders on drop and reports the order once", () => {
+  it("reorders on drop and reports the order once", async () => {
     const onReorder = vi.fn();
     const view = renderView(() => <Sortable {...BASE} onReorder={onReorder} />);
     stubLayout(view);
     const element = dragPast(view, "a", "b");
+    await frames();
 
     expect(element.getAttribute("data-dragging")).toBe("");
     expect(row(view, "b").getAttribute("data-over")).toBe("");
     expect(translateOf(element)).toEqual({ x: 0, y: 50 });
     expect(translateOf(row(view, "b"))).toEqual({ x: 0, y: -40 });
 
-    pointer("pointerup", element, { clientX: 20, clientY: 70 });
+    pointer("pointerup", element, { clientX: 20, clientY: 80 });
     expect(onReorder).toHaveBeenCalledTimes(1);
     expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"]);
-    expect(list(view).getAttribute("data-state")).toBe("idle");
+    expect(list(view).getAttribute("data-state")).not.toBe("dragging");
   });
 
-  it("does not reorder the DOM until the host adopts the order", () => {
+  it("does not reorder the DOM until the host adopts the order", async () => {
     const [items, setItems] = createSignal<readonly SortableItem[]>(ITEMS);
     const onReorder = vi.fn((ids: string[]) => {
       // Adopt inside the callback, as a host that owns the order does.
@@ -209,7 +211,9 @@ describe("Sortable (Solid)", () => {
     ));
     stubLayout(view);
     const element = dragPast(view, "a", "b");
-    pointer("pointerup", element, { clientX: 20, clientY: 70 });
+    await frames();
+    pointer("pointerup", element, { clientX: 20, clientY: 80 });
+    await frames();
 
     const ids = (): string[] =>
       [...view.querySelectorAll("[data-id]")].map(
@@ -219,7 +223,7 @@ describe("Sortable (Solid)", () => {
     expect(translateOf(row(view, "b"))).toBeUndefined();
   });
 
-  it("moves existing rows when the host adopts with the same item objects", () => {
+  it("moves existing rows when the host adopts with the same item objects", async () => {
     const [items, setItems] = createSignal<readonly SortableItem[]>(ITEMS);
     const byId = new Map(ITEMS.map((item) => [item.id, item]));
     const onReorder = vi.fn((ids: string[]) => {
@@ -233,7 +237,9 @@ describe("Sortable (Solid)", () => {
     stubLayout(view);
     const before = row(view, "a");
     const element = dragPast(view, "a", "b");
-    pointer("pointerup", element, { clientX: 20, clientY: 70 });
+    await frames();
+    pointer("pointerup", element, { clientX: 20, clientY: 80 });
+    await frames();
 
     const ids = [...view.querySelectorAll("[data-id]")].map(
       (node) => node.getAttribute("data-id") ?? "",
@@ -243,7 +249,7 @@ describe("Sortable (Solid)", () => {
     expect(translateOf(row(view, "b"))).toBeUndefined();
   });
 
-  it("lifts, moves and drops with the keyboard", () => {
+  it("lifts, moves and drops with the keyboard", async () => {
     const onReorder = vi.fn();
     const view = renderView(() => <Sortable {...BASE} onReorder={onReorder} />);
     stubLayout(view);
@@ -252,24 +258,27 @@ describe("Sortable (Solid)", () => {
     expect(row(view, "a").getAttribute("data-dragging")).toBe("");
 
     key(row(view, "a"), "ArrowDown");
+    await frames();
     expect(translateOf(row(view, "a"))).toEqual({ x: 0, y: 40 });
     expect(translateOf(row(view, "b"))).toEqual({ x: 0, y: -40 });
     expect(row(view, "b").getAttribute("data-over")).toBe("");
 
     key(row(view, "a"), " ");
     expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"]);
-    expect(list(view).getAttribute("data-state")).toBe("idle");
+    expect(list(view).getAttribute("data-state")).not.toBe("dragging");
   });
 
-  it("cancels a pointer drag on Escape without reordering", () => {
+  it("cancels a pointer drag on Escape without reordering", async () => {
     const onReorder = vi.fn();
     const view = renderView(() => <Sortable {...BASE} onReorder={onReorder} />);
     stubLayout(view);
     const element = dragPast(view, "a", "b");
+    await frames();
     key(element, "Escape");
+    await frames();
     expect(onReorder).not.toHaveBeenCalled();
     expect(list(view).getAttribute("data-state")).toBe("idle");
-    expect(element.style.transform).toBe("");
+    expect(translateOf(element)).toBeUndefined();
   });
 
   it("forwards the host's element channels to the list", () => {

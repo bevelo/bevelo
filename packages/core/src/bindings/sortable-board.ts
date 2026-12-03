@@ -182,6 +182,7 @@ export function bindSortableBoard(root: HTMLElement, ctx: SortableBoardBindingCo
   };
 
   const engine = createSortableEngine({
+    root,
     zones: () => {
       const sourceFor = ctx.options().sourceFor;
       const board = api.value();

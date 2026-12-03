@@ -47,6 +47,8 @@ export interface SortableEngineSettings {
 }
 
 export interface SortableEngineHost {
+  /** The element the zones and rows render in. */
+  readonly root: HTMLElement;
   /** The rendered zones, in order. */
   zones(): readonly SortableZoneInput[];
   /** The rows of one zone element that belong to this sortable. */
@@ -200,12 +202,22 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
   }
 
   sync();
+  // A framework may render the rows after the root binds, and a mutation observer reports
+  // them a microtask late: a press or a key re-reads the rows first, in the capture phase
+  // ahead of the engine's own listeners on the rows.
+  const fresh = (): void => {
+    if (dnd.state.get().phase === "idle") sync();
+  };
+  host.root.addEventListener("pointerdown", fresh, true);
+  host.root.addEventListener("keydown", fresh, true);
 
   return {
     dnd,
     sync,
     cancel: () => dnd.cancel(),
     dispose() {
+      host.root.removeEventListener("pointerdown", fresh, true);
+      host.root.removeEventListener("keydown", fresh, true);
       unsubscribe();
       dnd.dispose();
       for (const entry of zones.values()) entry.detach?.();
