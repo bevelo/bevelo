@@ -1,9 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type JSX } from "react";
-import { createVirtualizer } from "@bevelo/virtual";
-import type { VirtualizerOptions, Virtualizer, VirtualSnapshot } from "@bevelo/virtual";
+import { useEffect, useRef, useState, type JSX } from "react";
+import { useVirtualizer } from "@bevelo/react/virtual";
 import type { Experiment } from "../types";
 
-// virtual-chat: a bottom-anchored chat on createVirtualizer.
+// virtual-chat: a bottom-anchored chat on useVirtualizer.
 //
 //   anchor: "end"     the view opens at the newest message and stays pinned while at the end
 //   key               sizes and the scroll anchor follow message ids, so "Load older" prepends
@@ -11,33 +10,6 @@ import type { Experiment } from "../types";
 //   atEndThreshold    one row of slack still counts as "at the end"
 //   atEnd/scrollToEnd the "jump to latest" pill reads and drives the same rule
 //   element           the list sits under a button inside the scroller; its margin is measured
-
-/** One engine per mount; the layout effect owns it, so a remount gets a fresh one. */
-function useVirtualList(options: VirtualizerOptions): VirtualSnapshot & { readonly list: Virtualizer | null } {
-  const latest = useRef(options);
-  latest.current = options;
-  const [list, setList] = useState<Virtualizer | null>(null);
-  useLayoutEffect(() => {
-    const created = createVirtualizer(latest.current);
-    setList(created);
-    return () => created.dispose();
-  }, []);
-  useLayoutEffect(() => list?.update(options));
-  const snapshot = useSyncExternalStore(
-    (listener) => list?.subscribe(listener) ?? (() => {}),
-    () => list?.get() ?? EMPTY,
-    () => EMPTY,
-  );
-  return { ...snapshot, list };
-}
-
-const EMPTY: VirtualSnapshot = {
-  items: [],
-  range: { start: 0, end: 0, offset: 0, size: 0, total: 0 },
-  total: 0,
-  scrolling: false,
-  atEnd: true,
-};
 
 interface ChatMessage {
   readonly id: string;
@@ -109,7 +81,7 @@ function VirtualChat(): JSX.Element {
   const scroller = useRef<HTMLDivElement | null>(null);
   const listBox = useRef<HTMLDivElement | null>(null);
 
-  const virtualizer = useVirtualList({
+  const virtualizer = useVirtualizer({
     scroller: () => scroller.current,
     element: () => listBox.current,
     count: messages.length,
@@ -189,7 +161,7 @@ function VirtualChat(): JSX.Element {
               <div
                 key={item.key}
                 data-key={item.key}
-                ref={virtualizer.list?.measure}
+                ref={virtualizer.measure}
                 data-msg={item.key}
                 data-slot="msg"
                 data-who={message.who}
@@ -217,7 +189,7 @@ function VirtualChat(): JSX.Element {
         </button>
       </div>
       {!atEnd && items.length > 0 ? (
-        <button type="button" data-slot="jump" onClick={() => virtualizer.list?.scrollToEnd()}>
+        <button type="button" data-slot="jump" onClick={() => virtualizer.scrollToEnd()}>
           ↓ Latest
         </button>
       ) : null}
@@ -237,6 +209,6 @@ export const experiment: Experiment = {
     "Click ↓ Latest to snap back, then stream again",
     "Load older (button above the list or in the bar) prepends a batch without losing your place",
   ],
-  uses: ["createVirtualizer", "anchor: 'end'", "key", "atEndThreshold", "atEnd", "scrollToEnd", "element"],
+  uses: ["useVirtualizer", "anchor: 'end'", "key", "atEndThreshold", "atEnd", "scrollToEnd", "element"],
   Component: VirtualChat,
 };

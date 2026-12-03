@@ -1,0 +1,63 @@
+---
+title: Virtual lists
+description: useVirtualizer from @bevelo/react/virtual renders only the rows in view, keyed so sizes and the scroll position follow your data.
+---
+
+`useVirtualizer` wraps `createVirtualizer` from `@bevelo/virtual`. It returns the rows to render and the list's total size. Items are identified by key, so measured sizes and the scroll anchor stay with the right row when you prepend, remove or reorder items.
+
+```tsx
+import { useRef } from "react";
+import { useVirtualizer } from "@bevelo/react/virtual";
+
+export function Chat({ messages, loadOlder }: { messages: Message[]; loadOlder(): void }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const list = useVirtualizer({
+    scroller: () => scroller.current,
+    count: messages.length,
+    key: (i) => messages[i].id,
+    estimate: 96,
+    anchor: "end",                             // open at the newest message and follow it
+    onReachStart: loadOlder,                   // a prepend keeps the message on screen still
+    initialRect: { width: 720, height: 800 },  // what a server render shows
+  });
+  return (
+    <div ref={scroller} style={{ overflow: "auto", overflowAnchor: "none", height: 800 }}>
+      <div style={{ height: list.total, position: "relative" }}>
+        {list.items.map((item) => (
+          <article
+            key={item.key}
+            data-key={item.key}
+            ref={list.measure}
+            style={{ position: "absolute", insetInline: 0, transform: `translateY(${item.start}px)` }}
+          >
+            <MessageView message={messages[item.index]} />
+          </article>
+        ))}
+      </div>
+      {!list.atEnd && <button onClick={() => list.scrollToEnd({ behavior: "smooth" })}>Jump to latest</button>}
+    </div>
+  );
+}
+```
+
+## Rules
+
+- Put `list.measure` as the ref of every rendered item and set `data-key` to the item's key. One shared ResizeObserver reports each size.
+- Give the scroller `overflow-anchor: none`. The engine keeps the view still itself.
+- Pass `scroller` as a getter when it is a ref. The engine binds to it after the first commit.
+- On the server, and in the first client render, the window comes from `initialRect` and `initialOffset`.
+- Pass the latest options on every render. Count or key changes run the anchoring: at the end with `anchor: "end"`, the view follows the end; otherwise, the first visible row keeps its pixel.
+
+## What it returns
+
+The snapshot (`items`, `range`, `total`, `scrolling`, `atEnd`) plus stable methods: `measure`, `scrollToIndex`, `scrollToKey`, `scrollToOffset`, `scrollToEnd`, `retain` and `source`. The component renders when the window changes, not on every scroll event.
+
+`retain(keys)` keeps rows rendered until you call the release function it returns, for example to keep a focused row. Pass `source` to [`useDropZone`](/docs/react/hooks/drag-and-drop) to drag over the whole list:
+
+```tsx
+const zone = useDropZone(dnd, { id: "rows", source: list.source });
+```
+
+The dragged row stays rendered while it is outside the window, and keyboard steps scroll the target row into view.
+
+Grids use two virtualizers on one scroller, one with `axis: "x"`. They share one scroll listener and one ResizeObserver.

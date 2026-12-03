@@ -38,6 +38,10 @@
   [data-slot="card"][data-dragging] {
     transition: none;
   }
+  [data-slot="grip"] {
+    cursor: grab;
+    opacity: 0.6;
+  }
 }
 
 [data-drag-preview] {
