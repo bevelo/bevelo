@@ -2,7 +2,10 @@
 // normalizes DOM input and owns capture/focus/measurement, and the primitive
 // answers with state plus declarative part attributes.
 
-import { axisLock } from "@bevelo/dnd/modifiers";
+import type { PrimitiveSortableModifier } from "@bevelo/core";
+
+/** Freezes the vertical travel at the drag's origin. */
+const lockY: PrimitiveSortableModifier = (state) => ({ x: state.point.x, y: state.point.y - state.delta.y });
 import { For, createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import type { JSX } from "solid-js";
@@ -526,7 +529,7 @@ describe("Solid SortableStrict composition", () => {
 
   it("runs pure modifiers before collision and declarative transforms", () => {
     const view = renderView(() => (
-      <SortableStrictRoot items={ITEMS} label="Sections" id="sections" modifiers={[axisLock("y")]}>
+      <SortableStrictRoot items={ITEMS} label="Sections" id="sections" modifiers={[lockY]}>
         <SortableStrictInstructions />
         {ITEMS.map((id, index) => (
           <SortableStrictItem index={index}>Row {id}</SortableStrictItem>

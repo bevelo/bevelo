@@ -2,7 +2,10 @@
 // normalizes DOM input and owns capture/focus/measurement, and the primitive
 // answers with state plus declarative part attributes.
 
-import { axisLock } from "@bevelo/dnd/modifiers";
+import type { PrimitiveSortableModifier } from "@bevelo/core";
+
+/** Freezes the vertical travel at the drag's origin. */
+const lockY: PrimitiveSortableModifier = (state) => ({ x: state.point.x, y: state.point.y - state.delta.y });
 import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -531,7 +534,7 @@ describe("SortableRoot composition", () => {
 
   it("runs pure modifiers before collision and declarative transforms", () => {
     const view = render(
-      <SortableRoot items={ITEMS} label="Sections" id="sections" modifiers={[axisLock("y")]}>
+      <SortableRoot items={ITEMS} label="Sections" id="sections" modifiers={[lockY]}>
         <SortableInstructions />
         {ITEMS.map((id, index) => (
           <SortableItem index={index} key={id}>Row {id}</SortableItem>
