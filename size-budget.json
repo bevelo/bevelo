@@ -1,5 +1,5 @@
 {
-  "$comment": "Package source ceilings (`limitBytes`) guard against accidental duplication; `subpathBudgets` enforces tree-shaken, minified gzipped ESM bundle ceilings across core and all five framework adapters, verifying zero cross-framework or heavy-domain dependency leakage (`node scripts/check-size.mjs --verbose`).",
+  "$comment": "Package source ceilings (`limitBytes`) guard against accidental duplication. `subpathBudgets` builds each package `subpath` or app-shaped `fixture` as a production app would ship it (fully minified ESM, framework runtimes external, gzip level 9) and enforces its ceiling plus zero cross-framework or domain leakage. An entry with `beats` must also come out smaller than that `comparisons` fixture, the library it replaces, built the same way from bench/size (`node scripts/check-size.mjs --verbose`).",
   "limitBytes": {
     "core": 1075000,
     "motion": 158000,
@@ -164,6 +164,444 @@
         "date",
         "canvas"
       ]
+    },
+    "react/dnd": {
+      "pkg": "react",
+      "subpath": "./dnd",
+      "maxGzipBytes": 15300,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "react/virtual": {
+      "pkg": "react",
+      "subpath": "./virtual",
+      "maxGzipBytes": 7000,
+      "forbidDomains": [
+        "dnd",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "react/presence": {
+      "pkg": "react",
+      "subpath": "./presence",
+      "maxGzipBytes": 2900,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "react/dnd-list": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-dnd-list.tsx",
+      "maxGzipBytes": 15600,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "dnd-kit/sortable-list"
+    },
+    "react/dnd-kanban": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-dnd-kanban.tsx",
+      "maxGzipBytes": 16300,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "dnd-kit/board"
+    },
+    "react/virtual-list": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-virtual.tsx",
+      "maxGzipBytes": 7200,
+      "forbidDomains": [
+        "dnd",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "react-virtual/list"
+    },
+    "react/presence-spring": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-presence-spring.tsx",
+      "maxGzipBytes": 4300,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "motion/presence"
+    },
+    "vue/dnd": {
+      "pkg": "vue",
+      "subpath": "./dnd",
+      "maxGzipBytes": 15200,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "vue/virtual": {
+      "pkg": "vue",
+      "subpath": "./virtual",
+      "maxGzipBytes": 7000,
+      "forbidDomains": [
+        "dnd",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "vue/presence": {
+      "pkg": "vue",
+      "subpath": "./presence",
+      "maxGzipBytes": 3100,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "vue/dnd-list": {
+      "pkg": "vue",
+      "fixture": "packages/vue/size-fixtures/sortable-list.ts",
+      "maxGzipBytes": 15800,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "vue/virtual-list": {
+      "pkg": "vue",
+      "fixture": "packages/vue/size-fixtures/virtual-list.ts",
+      "maxGzipBytes": 7400,
+      "forbidDomains": [
+        "dnd",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "react-virtual/list"
+    },
+    "vue/presence-spring": {
+      "pkg": "vue",
+      "fixture": "packages/vue/size-fixtures/presence-spring.ts",
+      "maxGzipBytes": 4400,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "motion/presence"
+    },
+    "solid/dnd": {
+      "pkg": "solid",
+      "subpath": "./dnd",
+      "maxGzipBytes": 15900,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "solid/virtual": {
+      "pkg": "solid",
+      "subpath": "./virtual",
+      "maxGzipBytes": 7100,
+      "forbidDomains": [
+        "dnd",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "solid/presence": {
+      "pkg": "solid",
+      "subpath": "./presence",
+      "maxGzipBytes": 2900,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "solid/dnd-list": {
+      "pkg": "solid",
+      "fixture": "packages/solid/size-fixtures/sortable-list.tsx",
+      "maxGzipBytes": 15800,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "solid/virtual-list": {
+      "pkg": "solid",
+      "fixture": "packages/solid/size-fixtures/virtual-list.tsx",
+      "maxGzipBytes": 7500,
+      "forbidDomains": [
+        "dnd",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "react-virtual/list"
+    },
+    "solid/presence-spring": {
+      "pkg": "solid",
+      "fixture": "packages/solid/size-fixtures/presence-spring.tsx",
+      "maxGzipBytes": 4300,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "motion/presence"
+    },
+    "svelte/dnd": {
+      "pkg": "svelte",
+      "subpath": "./dnd",
+      "maxGzipBytes": 15100,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "svelte/virtual": {
+      "pkg": "svelte",
+      "subpath": "./virtual",
+      "maxGzipBytes": 7000,
+      "forbidDomains": [
+        "dnd",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "svelte/presence": {
+      "pkg": "svelte",
+      "subpath": "./presence",
+      "maxGzipBytes": 2900,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "svelte/dnd-list": {
+      "pkg": "svelte",
+      "fixture": "packages/svelte/size-fixtures/svelte-dnd-list.svelte",
+      "maxGzipBytes": 15800,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "svelte/virtual-list": {
+      "pkg": "svelte",
+      "fixture": "packages/svelte/size-fixtures/svelte-virtual-list.svelte",
+      "maxGzipBytes": 7700,
+      "forbidDomains": [
+        "dnd",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "react-virtual/list"
+    },
+    "svelte/presence-spring": {
+      "pkg": "svelte",
+      "fixture": "packages/svelte/size-fixtures/svelte-presence-spring.svelte",
+      "maxGzipBytes": 4500,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "motion/presence"
+    },
+    "dnd/list": {
+      "pkg": "dnd",
+      "fixture": "packages/dnd/scripts/size-fixtures/list.ts",
+      "maxGzipBytes": 14800,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "dnd-kit/sortable-list"
+    },
+    "dnd/kanban": {
+      "pkg": "dnd",
+      "fixture": "packages/dnd/scripts/size-fixtures/kanban.ts",
+      "maxGzipBytes": 15400,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "dnd-kit/board"
+    },
+    "dnd/kanban-animate": {
+      "pkg": "dnd",
+      "fixture": "packages/dnd/scripts/size-fixtures/kanban-animate.ts",
+      "maxGzipBytes": 15900,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "dnd-kit/board"
+    },
+    "dnd/kanban-flip": {
+      "pkg": "dnd",
+      "fixture": "packages/dnd/scripts/size-fixtures/kanban-flip.ts",
+      "maxGzipBytes": 17500,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ],
+      "beats": "dnd-kit/board"
+    },
+    "dnd/tree": {
+      "pkg": "dnd",
+      "fixture": "packages/dnd/scripts/size-fixtures/tree.ts",
+      "maxGzipBytes": 15700,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "virtual/engine": {
+      "pkg": "virtual",
+      "subpath": ".",
+      "maxGzipBytes": 9000,
+      "forbidDomains": [
+        "dnd",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "virtual/core": {
+      "pkg": "virtual",
+      "subpath": "./core",
+      "maxGzipBytes": 2900,
+      "forbidDomains": [
+        "dnd",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "motion/presence": {
+      "pkg": "motion",
+      "subpath": "./presence",
+      "maxGzipBytes": 2600,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "motion/spring-value": {
+      "pkg": "motion",
+      "subpath": "./spring-value",
+      "maxGzipBytes": 3200,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "motion/flip": {
+      "pkg": "motion",
+      "subpath": "./flip",
+      "maxGzipBytes": 3000,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    }
+  },
+  "comparisons": {
+    "dnd-kit/sortable-list": {
+      "framework": "react",
+      "fixture": "bench/size/fixtures/dnd-kit-sortable-list.tsx"
+    },
+    "dnd-kit/board": {
+      "framework": "react",
+      "fixture": "bench/size/fixtures/dnd-kit-board.tsx"
+    },
+    "react-virtual/list": {
+      "framework": "react",
+      "fixture": "bench/size/fixtures/react-virtual-list.tsx"
+    },
+    "motion/presence": {
+      "framework": "react",
+      "fixture": "bench/size/fixtures/motion-presence.tsx"
     }
   }
 }

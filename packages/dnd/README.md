@@ -36,9 +36,9 @@ const css = transformCss({ x: 0, y: -40 });     // "translate3d(0px, -40px, 0)"
 `@bevelo/dnd/animate-settle` runs a timed FLIP on the Web Animations API (200 ms by default)
 and adds about 0.5 kB. `springSettle()` from `@bevelo/dnd/flip` runs the same FLIP on a
 spring from `@bevelo/motion` and adds about 2 kB. Measured with
-`node packages/dnd/scripts/measure-size.mjs` (minified, gzip level 9): a list is
-14,212 B, a kanban with no settle 14,807 B, with `animateSettle` 15,297 B and with
-`springSettle` 16,815 B.
+`node scripts/check-size.mjs --verbose --only dnd/` (fully minified, gzip level 9): a list
+is 14,296 B, a kanban with no settle 14,889 B, with `animateSettle` 15,380 B and with
+`springSettle` 16,903 B.
 
 ## Stability
 
