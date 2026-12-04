@@ -158,6 +158,12 @@ export interface PositionElementOptions {
   readonly arrow?: (() => Element | undefined) | undefined;
   /** Distance kept between the arrow and the floating element's corners. */
   readonly arrowPadding?: number | undefined;
+  /**
+   * Runs once each time an anchor still on the page stops rendering (hidden,
+   * or inside a hidden ancestor). The floating element stays where it was
+   * rather than jumping to a corner.
+   */
+  readonly onAnchorHidden?: (() => void) | undefined;
 }
 
 /** A live binding between two elements and the maths above. */
@@ -225,6 +231,20 @@ function transformOrigin(
   return [side === "right" ? 0 : size.width, along];
 }
 
+/** Whether an element renders a box, seeing through a `display: contents` one. */
+function rendered(element: Element, rect: DOMRect): boolean {
+  if (rect.width > 0 || rect.height > 0 || element.getClientRects().length > 0) {
+    return true;
+  }
+  const view = element.ownerDocument.defaultView;
+  if (view === null || view.getComputedStyle(element).display !== "contents") {
+    return false;
+  }
+  const range = element.ownerDocument.createRange();
+  range.selectNodeContents(element);
+  return range.getClientRects().length > 0;
+}
+
 /** The rectangle a popup must stay inside: what the user can actually see. */
 function boundaryOf(doc: Document): Rect {
   const view = doc.defaultView;
@@ -257,12 +277,26 @@ export function positionElement(
   const preferred = options.placement ?? DEFAULT_PLACEMENT;
   let current: Placement = preferred;
   let destroyed = false;
+  let placed = false;
+  let anchorRendered = false;
 
   const update = (): void => {
     if (destroyed) {
       return;
     }
     const anchorRect = anchor.getBoundingClientRect();
+    const shown = anchor.isConnected && rendered(anchor, anchorRect);
+    if (placed && !shown) {
+      // Asked once per time the anchor hides, and only for an anchor seen
+      // rendering: a removed anchor is the host's business, not a dismissal.
+      if (anchor.isConnected && anchorRendered) {
+        anchorRendered = false;
+        options.onAnchorHidden?.();
+      }
+      return;
+    }
+    anchorRendered = shown;
+    placed = true;
     const floatingRect = floating.getBoundingClientRect();
     const boundary = options.boundary?.() ?? boundaryOf(doc);
     const anchorBox: Rect = {
@@ -363,6 +397,8 @@ export function positionElement(
   const Observer = resizeObserverFor(doc);
   const observer = Observer ? new Observer(update) : undefined;
   observer?.observe(floating);
+  // The anchor's own resize is how a hidden anchor is noticed.
+  observer?.observe(anchor);
 
   const view = doc.defaultView;
   view?.addEventListener("scroll", update, true);

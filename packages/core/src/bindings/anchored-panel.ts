@@ -28,6 +28,8 @@ export interface AnchoredPanelApi {
   setPhase?(phase: LayerPhase): void;
   /** Handles Escape and outside presses while open; answer false to decline. Omitted, the panel owns no dismissal. */
   dismiss?(reason: DismissReason, event: Event): boolean | void;
+  /** Hears an anchor still on the page stop rendering while open. */
+  anchorHidden?(): void;
 }
 
 export interface AnchoredPanelOptions extends PositionElementOptions {
@@ -78,7 +80,9 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   let boundPlacement: Placement | undefined;
   // Mutated in place and re-read by `binding.update()`, so a change to anything
   // but the placement applies on the next measurement without a rebuild.
-  const position: MutablePositionOptions = {};
+  const position: MutablePositionOptions = {
+    ...(api.anchorHidden === undefined ? {} : { onAnchorHidden: () => api.anchorHidden?.() }),
+  };
   let reduced: (() => boolean) | undefined;
   // Only an open that follows a closed sync moves focus: a panel open from its
   // first sync was there with the page, and taking focus would steal it.
