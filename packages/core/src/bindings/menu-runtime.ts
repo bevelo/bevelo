@@ -10,7 +10,7 @@
 //
 // Internal module: not a public subpath.
 
-import { bindLayerPresence, whenSettled } from "@bevelo/dom";
+import { bindLayerPresence, rememberFocus, trackFocusHeld, whenSettled } from "@bevelo/dom";
 import type { LayerPresence } from "@bevelo/dom";
 import type { PrimitiveBoundContext } from "../primitive";
 import {
@@ -52,6 +52,8 @@ interface MenuRuntime {
   wasOpen: boolean;
   /** The root panel's position resync, while its binding is alive. */
   resyncPanel: (() => void) | null;
+  /** Whether the current close came from a press outside the menu. */
+  pressedOutside: boolean;
 }
 
 const runtimes = new WeakMap<object, MenuRuntime>();
@@ -68,6 +70,7 @@ export function menuRuntime(api: object): MenuRuntime {
       surfaceRelease: null,
       wasOpen: false,
       resyncPanel: null,
+      pressedOutside: false,
     };
     runtimes.set(api, runtime);
   }
@@ -128,6 +131,10 @@ function applyPendingFocus(el: HTMLElement, ctx: Ctx, runtime: MenuRuntime): voi
   const api = ctx.api;
   const target: PrimitiveMenuFocusTarget | undefined = ctx.get().pendingFocus;
   if (target === undefined) return;
+  // A host can commit before it writes the attributes that show the panel, and
+  // a row inside a hidden panel refuses focus: the request waits for the commit
+  // that shows it.
+  if (el.hidden && api.isOpen()) return;
   const { store } = runtime;
   if (target.kind === "item") {
     const item = store.items.get(target.key);
@@ -255,6 +262,26 @@ export function bindMenuContextSurface(args: {
 }
 
 /**
+ * Closes the menu for a press outside it. The press is left to the page, so
+ * the element the user pressed takes focus as it would with no menu open, and
+ * the close does not hand focus back to the trigger.
+ */
+function closeFromOutside(api: PrimitiveMenuApi, runtime: MenuRuntime): void {
+  runtime.pressedOutside = true;
+  api.close();
+}
+
+/** Whether focus is on a row or panel of the menu, submenus included. */
+function focusInMenu(store: MenuRuntimeStore, doc: Document): boolean {
+  const active = doc.activeElement;
+  if (active === null) return false;
+  for (const panel of store.panels.values()) {
+    if (panel.contains(active)) return true;
+  }
+  return false;
+}
+
+/**
  * The root panel's whole DOM life: registration, the positioning and dismissal
  * runtime, the presence observer, the kernel's focus requests, the context
  * anchor's lifecycle and the context area itself.
@@ -286,8 +313,8 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
       // for a context open: a right-click there moves the panel.
       return false;
     }
-    api.close();
-    return true;
+    closeFromOutside(api, runtime);
+    return false;
   };
 
   const sync = (): void => {
@@ -306,21 +333,55 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
     phase: (next) => api.setPhase(next),
   });
 
+  // The menu button pattern: the element that opened the menu, usually its
+  // trigger, gets focus back when the menu closes with focus inside it.
+  let releaseFocus: ReturnType<typeof rememberFocus> | undefined;
+  let focusTracker: ReturnType<typeof trackFocusHeld> | undefined;
+  let wasOpen = false;
+  const followFocus = (): void => {
+    const open = api.isOpen();
+    if (open === wasOpen) return;
+    wasOpen = open;
+    if (open) {
+      runtime.pressedOutside = false;
+      releaseFocus = rememberFocus(el.ownerDocument);
+      focusTracker = trackFocusHeld(el);
+      return;
+    }
+    const held =
+      !runtime.pressedOutside && (focusTracker?.held() === true || focusInMenu(store, el.ownerDocument));
+    runtime.pressedOutside = false;
+    focusTracker?.release();
+    focusTracker = undefined;
+    const release = releaseFocus;
+    releaseFocus = undefined;
+    release?.({ panel: el, tookFocus: true, focusInside: held });
+  };
+  followFocus();
+
   sync();
   runtime.resyncPanel = sync;
   const offCommit = ctx.onCommit?.(() => {
+    followFocus();
     presence.update();
     sync();
     applyPendingFocus(el, ctx, runtime);
     syncContextSurface(api, ctx.options, runtime);
   });
   // Heard before the renderers, so the render that closes the menu already
-  // carries its exit rather than `hidden`.
-  const offState = ctx.subscribeFirst?.(() => presence.update());
+  // carries its exit rather than `hidden`, and focus is still on the row the
+  // close is about to remove.
+  const offState = ctx.subscribeFirst?.(() => {
+    followFocus();
+    presence.update();
+  });
 
   return () => {
     offCommit?.();
     offState?.();
+    focusTracker?.release();
+    focusTracker = undefined;
+    releaseFocus = undefined;
     presence.stop();
     panel.dispose();
     store.panels.delete(MENU_ROOT_KEY);
@@ -365,8 +426,8 @@ export function bindMenuSubmenuPanel(el: HTMLElement, ctx: Ctx): () => void {
       api.closeSubmenu();
       return false;
     }
-    api.close();
-    return true;
+    closeFromOutside(api, runtime);
+    return false;
   };
 
   let wait: (() => void) | null = null;

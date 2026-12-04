@@ -83,3 +83,84 @@ describe("a popover that moves focus in", () => {
     expect(document.activeElement).toBe(trigger);
   });
 });
+
+describe("a menu that took focus", () => {
+  function openMenu(): { trigger: HTMLButtonElement; instance: ReturnType<typeof menuPrimitive> } {
+    const trigger = document.createElement("button");
+    document.body.append(trigger);
+    trigger.focus();
+    const instance = menuPrimitive({ items: [{ id: "rename", label: "Rename" }], anchor: () => trigger });
+    const { panel, control } = panelElement();
+    const bound = bindPart(instance, "root", panel);
+    cleanups.push(() => bound.dispose(), () => instance.dispose());
+    instance.api.open();
+    bound.sync();
+    control.focus();
+    return { trigger, instance };
+  }
+
+  it("hands focus back to its trigger when it closes", () => {
+    const { trigger, instance } = openMenu();
+    instance.api.close();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("claims the Enter that chooses a row, so the key cannot press the trigger it focused", () => {
+    const trigger = document.createElement("button");
+    document.body.append(trigger);
+    trigger.focus();
+    const instance = menuPrimitive({ items: [{ id: "rename", label: "Rename" }], anchor: () => trigger });
+    const panel = document.createElement("div");
+    const row = document.createElement("div");
+    row.setAttribute("role", "menuitem");
+    row.setAttribute("data-menu-key", "rename");
+    row.tabIndex = 0;
+    panel.append(row);
+    document.body.append(panel);
+    const bound = bindPart(instance, "root", panel);
+    cleanups.push(() => bound.dispose(), () => instance.dispose());
+    instance.api.open();
+    bound.sync();
+    row.focus();
+
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    row.dispatchEvent(enter);
+    expect(instance.api.isOpen()).toBe(false);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("focuses its first row on the commit that shows the panel, not one before it", () => {
+    const instance = menuPrimitive({ items: [{ id: "rename", label: "Rename" }] });
+    const panel = document.createElement("div");
+    const row = document.createElement("div");
+    row.setAttribute("role", "menuitem");
+    row.setAttribute("data-menu-key", "rename");
+    row.tabIndex = -1;
+    panel.append(row);
+    panel.hidden = true;
+    document.body.append(panel);
+    const bound = bindPart(instance, "root", panel);
+    cleanups.push(() => bound.dispose(), () => instance.dispose());
+
+    instance.api.open();
+    bound.sync();
+    expect(instance.get().pendingFocus).toBeDefined();
+
+    panel.hidden = false;
+    bound.sync();
+    expect(document.activeElement).toBe(row);
+    expect(instance.get().pendingFocus).toBeUndefined();
+  });
+
+  it("leaves a press outside to the page and keeps focus off the trigger", () => {
+    const { trigger, instance } = openMenu();
+    const field = document.createElement("input");
+    document.body.append(field);
+    const press = new MouseEvent("pointerdown", { bubbles: true, cancelable: true });
+    field.dispatchEvent(press);
+    expect(instance.api.isOpen()).toBe(false);
+    expect(press.defaultPrevented).toBe(false);
+    expect(document.activeElement).not.toBe(trigger);
+  });
+});

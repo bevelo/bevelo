@@ -107,6 +107,12 @@ export function handlePanelKeyDown(context: KeyboardContext, event: Event): void
     entries,
     active,
   });
+  if (action?.type === "activate") {
+    // An activation that closes the menu moves focus to the trigger during this
+    // keydown; the key's default would then press that trigger and reopen it.
+    event.preventDefault();
+    return;
+  }
   if (action?.type === "focus-entry") {
     const next = rows[action.index];
     if (next === undefined) {

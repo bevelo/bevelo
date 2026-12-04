@@ -3,8 +3,8 @@ import { centerOf, drag, expect, expectSettled, openFixture, openScenario, press
 
 /**
  * The components built on the engines, in every adapter that ships them: the Sortable list,
- * the sortable board, the core tree reorder binding, the VirtualList, and the dialog and
- * popover presence (exit animation, focus return). React, Vue, Solid and Svelte mount the
+ * the sortable board, the core tree reorder binding, the VirtualList, the dialog, popover
+ * and menu presence (exit animation, focus return), and the select's close. React, Vue, Solid and Svelte mount the
  * generated example fixtures (`?fixture=`) or a scenario page; the web column mounts the
  * custom-element examples through a scenario page.
  */
@@ -179,6 +179,40 @@ for (const adapter of ADAPTERS) {
   test.describe(`menu presence (${adapter})`, () => {
     const content = (page: Page): Locator => page.locator('[data-slot="menu-content"]');
     const trigger = (page: Page): Locator => page.locator("[data-example-content] button").first();
+
+    test("closes on Escape and returns focus to the trigger", async ({ page }) => {
+      await openScenario(page, "menu", adapter);
+      await trigger(page).click();
+      await expect(content(page)).toHaveAttribute("data-state", "open");
+      await expect(content(page).locator('[role^="menuitem"]').first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(content(page)).toBeHidden();
+      await expect(trigger(page)).toBeFocused();
+    });
+
+    test("choosing an item closes the menu and returns focus to the trigger", async ({ page }) => {
+      await openScenario(page, "menu", adapter);
+      await trigger(page).click();
+      await expect(content(page).locator('[role^="menuitem"]').first()).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(content(page)).toBeHidden();
+      await expect(trigger(page)).toBeFocused();
+    });
+
+    test("a click outside onto a focusable element keeps focus there", async ({ page }) => {
+      await openScenario(page, "menu", adapter);
+      await page.evaluate(() => {
+        const field = document.createElement("input");
+        field.setAttribute("data-outside-field", "");
+        field.style.cssText = "position:fixed;right:8px;bottom:8px";
+        document.body.append(field);
+      });
+      await trigger(page).click();
+      await expect(content(page).locator('[role^="menuitem"]').first()).toBeFocused();
+      await page.locator("[data-outside-field]").click();
+      await expect(content(page)).toBeHidden();
+      await expect(page.locator("[data-outside-field]")).toBeFocused();
+    });
 
     test("plays the CSS exit before it hides the content", async ({ page }) => {
       await openScenario(page, "menu", adapter);
