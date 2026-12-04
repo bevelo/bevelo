@@ -183,6 +183,14 @@ export function moveFocus(
       next = addMonths(date, -1);
       step = -1;
       break;
+    case "YearUp":
+      next = addMonths(date, -12);
+      step = -1;
+      break;
+    case "YearDown":
+      next = addMonths(date, 12);
+      step = 1;
+      break;
     case "PageDown":
       next = addMonths(date, 1);
       step = 1;

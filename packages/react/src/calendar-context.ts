@@ -122,6 +122,9 @@ export interface CalendarCompoundScope {
   readonly weekdayFormat: "narrow" | "short" | "long";
   readonly mode: CalendarMode;
   readonly allowUnavailable?: boolean | undefined;
+  /** A range's fewest and most days, which block days around a range's first press. */
+  readonly minDays?: number | undefined;
+  readonly maxDays?: number | undefined;
   readonly selectedSet: ReadonlySet<string>;
   readonly rangeStart?: string | undefined;
   readonly rangeEnd?: string | undefined;

@@ -10,6 +10,7 @@ import { createElement, Fragment, useCallback, useContext, useMemo, useRef, useS
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import {
   calendarPrimitive,
+  weekPolicyFor,
   type CalendarPartState,
   type PrimitiveCalendarApi,
 } from "@bevelo/core";
@@ -283,7 +284,7 @@ function formatMonthHeadingText(
   }
   const lastMonth = addMonths(month, months - 1);
   const last = new Date(Date.UTC(lastMonth.year, lastMonth.month - 1, 1));
-  return `${fmt.format(first)} \u2013 ${fmt.format(last)}`;
+  return fmt.formatRange(first, last);
 }
 
 export function Calendar(props: CalendarProps): ReactElement {
@@ -330,18 +331,23 @@ export function Calendar(props: CalendarProps): ReactElement {
 
   const isCompound = children !== undefined;
   const header = headerProp ?? isCompound;
+  const weekStart = weekStartsOn ?? weekPolicyFor(locale).firstDay;
   const monthsCount = Math.max(1, Math.floor(monthsProp) || 1);
   const [uncontrolledValue, setUncontrolledValue] = useState<CalendarValueInput>(defaultValue);
   const [hoveredIso, setHoveredIso] = useState<string | undefined>(undefined);
-  const committedRangeRef = useRef<CalendarValueInput>(defaultValue);
+  // The first press of a range: shown as the range's start, but not a value
+  // until the second press completes the range.
+  const [anchorIso, setAnchorIso] = useState<string | undefined>(undefined);
   const currentVal = controlledValue !== undefined ? controlledValue : uncontrolledValue;
-  const { set: selectedSet, start: rangeStart, end: rangeEnd, primary } = useMemo(
+  const normalized = useMemo(
     () => normalizeValueToSet(currentVal, selectedInput, mode),
     [currentVal, selectedInput, mode],
   );
-  if (mode === "range" && (!rangeStart || (rangeStart && rangeEnd))) {
-    committedRangeRef.current = currentVal;
-  }
+  const picking = mode === "range" && anchorIso !== undefined;
+  const selectedSet = picking ? new Set([anchorIso]) : normalized.set;
+  const rangeStart = picking ? anchorIso : normalized.start;
+  const rangeEnd = picking ? undefined : normalized.end;
+  const primary = normalized.primary;
 
   const monthKey = civilDateKey(monthInput);
   const month = useMemo(() => toCivilDate(monthInput), [monthKey]);
@@ -374,13 +380,18 @@ export function Calendar(props: CalendarProps): ReactElement {
   );
 
   const apiRef = useRef<PrimitiveCalendarApi | null>(null);
-  const monthReasonRef = useRef<string>("month-select");
+  const monthReasonRef = useRef<string>("list-navigation");
   const isStringMonth =
     isCompound || typeof monthInput === "string" || typeof defaultMonthInput === "string";
 
   const selectDayImpl = (date: CivilDate): void => {
     if (disabled || readOnly) return;
     if (!allowUnavailable && matchesDate(date, unavailableRef.current)) return;
+    // The month a press on another month's day turns to reports this press.
+    monthReasonRef.current = "item-press";
+    queueMicrotask(() => {
+      monthReasonRef.current = "list-navigation";
+    });
     onSelect?.(date);
     if (onChange || controlledValue === undefined) {
       const iso = formatISODate(date);
@@ -391,11 +402,12 @@ export function Calendar(props: CalendarProps): ReactElement {
         const nextArr = selectedSet.has(iso)
           ? [...selectedSet].filter((x) => x !== iso)
           : [...selectedSet, iso];
-        next = nextArr;
+        next = nextArr.sort();
       } else if (mode === "range") {
-        if (!rangeStart || (rangeStart && rangeEnd)) {
-          next = [iso];
+        if (!picking || !rangeStart) {
+          setAnchorIso(iso);
           setHoveredIso(undefined);
+          return;
         } else {
           const [start, end] = iso < rangeStart ? [iso, rangeStart] : [rangeStart, iso];
           const sDate = toCivilDate(start);
@@ -412,15 +424,17 @@ export function Calendar(props: CalendarProps): ReactElement {
               false,
             )
           ) {
-            // Restart from the clicked date instead of creating a range over blocked dates.
-            next = [iso];
+            // Restart from the pressed date instead of making a range over blocked dates.
+            setAnchorIso(iso);
             setHoveredIso(undefined);
+            return;
           } else {
             const daysCount =
               Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1;
             if (minDays !== undefined && daysCount < minDays) return;
             if (maxDays !== undefined && daysCount > maxDays) return;
             next = [start, end];
+            setAnchorIso(undefined);
             setHoveredIso(undefined);
           }
         }
@@ -428,7 +442,7 @@ export function Calendar(props: CalendarProps): ReactElement {
       if (controlledValue === undefined) {
         setUncontrolledValue(next as CalendarValueInput);
       }
-      emitChange(next, "day-press");
+      emitChange(next, "item-press");
     }
   };
   const selectDayRef = useRef(selectDayImpl);
@@ -449,7 +463,7 @@ export function Calendar(props: CalendarProps): ReactElement {
     const fn = onMonthChangeRef.current.onMonthChange;
     if (!fn) return;
     const reason = monthReasonRef.current;
-    monthReasonRef.current = "month-select";
+    monthReasonRef.current = "list-navigation";
     if (onMonthChangeRef.current.isStringMonth) {
       const ym = `${String(m.year).padStart(4, "0")}-${String(m.month).padStart(2, "0")}`;
       if (fn.length >= 2) {
@@ -473,7 +487,7 @@ export function Calendar(props: CalendarProps): ReactElement {
     ...(month === undefined ? {} : { month }),
     ...(defaultMonth === undefined ? {} : { defaultMonth }),
     ...(today === undefined ? {} : { today }),
-    ...(weekStartsOn === undefined ? {} : { weekStartsOn }),
+    weekStartsOn: weekStart,
     ...(showOutsideDays === undefined ? {} : { showOutsideDays }),
     ...(fixedWeeks === undefined ? {} : { fixedWeeks }),
     ...(primitiveSelected === undefined ? {} : { selected: primitiveSelected }),
@@ -481,6 +495,7 @@ export function Calendar(props: CalendarProps): ReactElement {
     ...(min === undefined ? {} : { min }),
     ...(max === undefined ? {} : { max }),
     ...(hasOnMonthChange ? { onMonthChange: stableOnMonthChange } : {}),
+    months: monthsCount,
     onSelect: stableOnSelect,
     disabled,
     readOnly,
@@ -551,7 +566,7 @@ export function Calendar(props: CalendarProps): ReactElement {
       api,
       month: shown,
       locale,
-      weekStartsOn: weekStartsOn ?? 0,
+      weekStartsOn: weekStart,
       showOutsideDays: showOutsideDays !== false,
       fixedWeeks: fixedWeeks === true,
       months: monthsCount,
@@ -560,6 +575,8 @@ export function Calendar(props: CalendarProps): ReactElement {
       weekdayFormat,
       mode,
       allowUnavailable,
+      minDays,
+      maxDays,
       selectedSet,
       rangeStart,
       rangeEnd,
@@ -570,7 +587,7 @@ export function Calendar(props: CalendarProps): ReactElement {
       isUnavailable: isDayUnavailable,
       isDisabled: (date) => api.isDisabled(date),
       onStepMonth: (delta) => {
-        monthReasonRef.current = delta < 0 ? "previous-month" : "next-month";
+        monthReasonRef.current = delta < 0 ? "previous-press" : "next-press";
         api.pickMonth(addMonths(shown, delta));
       },
       onSelectDay: (date) => api.select(date),
@@ -580,7 +597,7 @@ export function Calendar(props: CalendarProps): ReactElement {
         }
       },
       onSelectMonth: (year, nextMonth) => {
-        monthReasonRef.current = "month-select";
+        monthReasonRef.current = "select-change";
         api.pickMonth({ year, month: nextMonth, day: 1 });
       },
     };
@@ -609,14 +626,10 @@ export function Calendar(props: CalendarProps): ReactElement {
           onKeyDown: (event: React.KeyboardEvent) => {
             hostOnKeyDown?.(event);
             if (event.defaultPrevented) return;
-            if (event.key === "Escape" && mode === "range" && rangeStart && !rangeEnd) {
+            if (event.key === "Escape" && picking) {
               event.preventDefault();
               setHoveredIso(undefined);
-              const restored = committedRangeRef.current;
-              if (controlledValue === undefined) {
-                setUncontrolledValue(restored);
-              }
-              emitChange(restored, "escape");
+              setAnchorIso(undefined);
             }
           },
         },
@@ -717,6 +730,44 @@ export function createCalendarController(): Controller<CalendarControllerApi> {
   return createController<CalendarControllerApi>();
 }
 
+/**
+ * Whether a cell shows nothing: another month's day while outside days are
+ * hidden, or one a neighbouring grid of the same calendar already shows, so a
+ * date appears once on screen.
+ */
+function isHiddenCell(
+  cell: { readonly date: CivilDate; readonly inMonth: boolean },
+  month: CivilDate,
+  offset: number,
+  scope: CalendarCompoundScope,
+): boolean {
+  if (cell.inMonth) return false;
+  if (!scope.showOutsideDays) return true;
+  return compare(cell.date, month) < 0 ? offset !== 0 : offset !== scope.months - 1;
+}
+
+/** Whether a range from `start` to `end` would have fewer than `minDays` or more than `maxDays` days. */
+function rangeLengthBlocked(
+  start: string,
+  end: string,
+  minDays: number | undefined,
+  maxDays: number | undefined,
+): boolean {
+  const days = Math.abs(Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000)) + 1;
+  return (minDays !== undefined && days < minDays) || (maxDays !== undefined && days > maxDays);
+}
+
+/** A day's accessible name, its full date: "Friday, October 16, 2026". */
+function dayName(date: CivilDate, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(date.year, date.month - 1, date.day)));
+}
+
 function stepLabel(scope: CalendarCompoundScope, delta: number): string {
   const target = addMonths(scope.month, delta);
   return new Date(Date.UTC(target.year, target.month - 1, 1)).toLocaleString(scope.locale, {
@@ -747,7 +798,7 @@ export function CalendarPrevious({
     "data-part": "previous",
     "data-slot": "calendar-previous",
     ...rest,
-    disabled: isDisabled ? true : undefined,
+    "aria-disabled": isDisabled ? "true" : undefined,
     "data-disabled": isDisabled ? "" : undefined,
     onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
       onClick?.(event);
@@ -781,7 +832,7 @@ export function CalendarNext({
     "data-part": "next",
     "data-slot": "calendar-next",
     ...rest,
-    disabled: isDisabled ? true : undefined,
+    "aria-disabled": isDisabled ? "true" : undefined,
     "data-disabled": isDisabled ? "" : undefined,
     onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
       onClick?.(event);
@@ -821,7 +872,13 @@ export function CalendarHeading({
           year: scope.month.year,
         })
       : (children ?? headingLabel);
-  return usePart(scope.handle, "heading", { ...rest, children: content }, undefined, { tag: "h2" });
+  return usePart(
+    scope.handle,
+    "heading",
+    { "aria-live": "polite", ...rest, children: content },
+    undefined,
+    { tag: "h2" },
+  );
 }
 
 export function CalendarMonthSelect(
@@ -992,26 +1049,44 @@ export function CalendarGrid({
             week.map((cell) => ({
               date: formatISODate(cell.date),
               civilDate: cell.date,
-              hidden: !cell.inMonth && scope.showOutsideDays === false,
+              hidden: isHiddenCell(cell, targetMonth, gridOffset, scope),
               outside: !cell.inMonth,
               disabled: scope.isDisabled?.(cell.date) ?? false,
             })),
           );
           return children({ weekdays, weeks });
         })()
-      : children;
+      : (children ??
+        createElement(
+          Fragment,
+          null,
+          createElement(CalendarWeekdays, null),
+          createElement(CalendarWeeks, null),
+        ));
 
+  const gridAttrs = {
+    "aria-label": formatMonthHeadingText(targetMonth, 1, scope.locale, "long"),
+    "aria-multiselectable": scope.mode === "single" ? undefined : "true",
+    ...rest,
+  };
   const table =
     gridOffset === 0
-      ? createElement(CalendarGridPrimary, { handle: scope.handle, rest, content })
+      ? createElement(CalendarGridPrimary, { handle: scope.handle, rest: gridAttrs, content })
       : createElement(
           "table",
           {
             role: "grid",
-            "aria-label": formatMonthHeadingText(targetMonth, 1, scope.locale, "long"),
             "data-part": "grid",
             "data-slot": "calendar-grid",
-            ...rest,
+            ...gridAttrs,
+            onKeyDown: (event: React.KeyboardEvent<HTMLTableElement>) => {
+              (rest as { onKeyDown?: (event: React.KeyboardEvent<HTMLTableElement>) => void }).onKeyDown?.(event);
+              if (event.defaultPrevented) return;
+              const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+              if (scope.api.handleKey(event.key, { shiftKey: event.shiftKey, rtl })) {
+                event.preventDefault();
+              }
+            },
           },
           content,
         );
@@ -1078,6 +1153,7 @@ export function CalendarWeekday({
     {
       scope: "col",
       role: "columnheader",
+      "aria-label": name,
       "data-part": "weekday",
       "data-slot": "calendar-weekday",
       ...rest,
@@ -1119,7 +1195,7 @@ export function CalendarWeeks({
       },
       week.map((cell, pos) => {
         const iso = formatISODate(cell.date);
-        const hidden = !cell.inMonth && scope.showOutsideDays === false;
+        const hidden = isHiddenCell(cell, targetMonth, gridOffset, scope);
         if (hidden) {
           return createElement("td", { key: iso });
         }
@@ -1220,7 +1296,16 @@ export function CalendarDay({
   const label = date ? String(date.day) : "";
   const outside = ctxDay?.outside ?? false;
   const unavailable = Boolean(date && scope.isUnavailable?.(date));
-  const disabled = ctxDay?.disabled ?? false;
+  const lengthBlocked = Boolean(
+    iso &&
+      scope.mode === "range" &&
+      scope.rangeStart &&
+      !scope.rangeEnd &&
+      iso !== scope.rangeStart &&
+      rangeLengthBlocked(scope.rangeStart, iso, scope.minDays, scope.maxDays),
+  );
+  const disabled =
+    (ctxDay?.disabled ?? false) || (unavailable && !scope.allowUnavailable) || lengthBlocked;
   const today = Boolean(date && scope.today && compare(date, scope.today) === 0);
 
   const previewTarget =
@@ -1280,6 +1365,7 @@ export function CalendarDay({
     ...(isRangeEnd ? { "data-range-end": "" } : {}),
     ...(inRange ? { "data-in-range": "", "data-range-middle": "" } : {}),
     ...(unavailable ? { "data-unavailable": "" } : {}),
+    ...(disabled ? { "data-disabled": "", "aria-disabled": "true" } : {}),
     ...(today ? { "data-today": "", "aria-current": "date" } : {}),
     onMouseEnter: (event: React.MouseEvent<HTMLTableCellElement>) => {
       onMouseEnter?.(event);
@@ -1311,10 +1397,14 @@ export function CalendarDay({
       "data-part": "day",
       "data-slot": "calendar-day",
       "data-date": iso,
+      ...(date ? { "aria-label": dayName(date, scope.locale) } : {}),
       ...(outside ? { "data-outside": "" } : {}),
       ...(disabled ? { "data-disabled": "", "aria-disabled": "true" } : {}),
       tabIndex: -1,
       ...dayAttrs,
+      onMouseDown: (event: React.MouseEvent<HTMLTableCellElement>) => {
+        if (disabled) event.preventDefault();
+      },
       onClick: (event: React.MouseEvent<HTMLTableCellElement>) => {
         onClick?.(event);
         if (!event.defaultPrevented && date !== undefined) {

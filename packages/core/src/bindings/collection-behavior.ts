@@ -114,9 +114,11 @@ export function bindCalendarRoot<
 
   const focusDate = (date: CivilDate): boolean => {
     const iso = formatISODate(date);
-    const root = roots.get(ctx.api);
-    if (root === undefined) return false;
-    for (const candidate of root.querySelectorAll<HTMLElement>("[data-date]")) {
+    const grid = roots.get(ctx.api);
+    if (grid === undefined) return false;
+    // Months shown side by side are separate grids in one calendar.
+    const root = grid.closest<HTMLElement>('[data-slot="calendar"]') ?? grid;
+    for (const candidate of root.querySelectorAll<HTMLElement>("[data-date]:not([data-outside])")) {
       if (candidate.getAttribute("data-date") === iso) {
         candidate.focus();
         return true;

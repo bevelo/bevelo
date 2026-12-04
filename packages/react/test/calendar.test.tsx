@@ -302,15 +302,15 @@ describe("Calendar", () => {
 
     const next = view.container.querySelector<HTMLButtonElement>('[data-slot="calendar-next"]')!;
     act(() => next.click());
-    expect(view.container.querySelector('[data-slot="calendar-heading"]')?.textContent).toContain("November 2026");
+    expect(view.container.querySelector('[data-slot="calendar-heading"]')?.textContent).toMatch(/November\s\u2013\sDecember 2026/);
 
     const prev = view.container.querySelector<HTMLButtonElement>('[data-slot="calendar-previous"]')!;
     act(() => prev.click());
-    expect(view.container.querySelector('[data-slot="calendar-heading"]')?.textContent).toContain("October 2026");
+    expect(view.container.querySelector('[data-slot="calendar-heading"]')?.textContent).toMatch(/October\s\u2013\sNovember 2026/);
 
-    // Pick start on Oct 28 and hover Nov 02 in offset=1 grid.
+    // The first press on Oct 28 starts a range without changing the value; hover Nov 02 in the offset=1 grid.
     act(() => cellFor(view.container, "2026-10-28")?.click());
-    expect(onChange).toHaveBeenLastCalledWith(["2026-10-28"], { reason: "day-press" });
+    expect(onChange).not.toHaveBeenCalled();
     act(() => {
       cellFor(view.container, "2026-11-02")?.dispatchEvent(
         new MouseEvent("mouseover", { bubbles: true }),
@@ -321,16 +321,17 @@ describe("Calendar", () => {
 
     // Complete across months on Nov 03.
     act(() => cellFor(view.container, "2026-11-03")?.click());
-    expect(onChange).toHaveBeenLastCalledWith(["2026-10-28", "2026-11-03"], { reason: "day-press" });
+    expect(onChange).toHaveBeenLastCalledWith(["2026-10-28", "2026-11-03"], { reason: "item-press" });
     expect(cellFor(view.container, "2026-10-28")?.hasAttribute("data-range-start")).toBe(true);
     expect(cellFor(view.container, "2026-11-01")?.hasAttribute("data-range-middle")).toBe(true);
     expect(cellFor(view.container, "2026-11-03")?.hasAttribute("data-range-end")).toBe(true);
     expect(cellFor(view.container, "2026-10-12")?.hasAttribute("data-selected")).toBe(false);
 
-    // Spanning across unavailable Oct 20 resets start instead of committing invalid span.
+    // Spanning across unavailable Oct 20 restarts from the pressed day instead of committing an invalid span.
     act(() => cellFor(view.container, "2026-10-18")?.click());
     act(() => cellFor(view.container, "2026-10-22")?.click());
-    expect(onChange).toHaveBeenLastCalledWith(["2026-10-22"], { reason: "day-press" });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(cellFor(view.container, "2026-10-22")?.hasAttribute("data-range-start")).toBe(true);
     view.unmount();
   });
 });

@@ -35,12 +35,10 @@ import { bindCalendarRoot } from "../bindings/collection-behavior";
 import { createGridFocus } from "../engines/grid";
 import type { GridFocus } from "../engines/grid";
 import {
-  addDays,
   addMonths,
   compare,
   formatISODate,
   startOfMonth,
-  startOfWeek,
   weekdayNames,
 } from "@bevelo/date";
 import type { CivilDate, Weekday } from "@bevelo/date";
@@ -54,6 +52,7 @@ import type { CalendarGrid, FocusBounds } from "./calendar-logic";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import { inputKey, preventInputDefault } from "../kernel/input";
+import { isRtl } from "../interactions/shared";
 import type { AttrValue } from "../description";
 
 export type PrimitiveCalendarOptions = {
@@ -85,6 +84,8 @@ export type PrimitiveCalendarOptions = {
   min?: CivilDate | undefined;
   /** Latest day people may pick; also bounds the month/year selects. */
   max?: CivilDate | undefined;
+  /** How many months show side by side; keys turn the calendar only past the last. */
+  months?: number | undefined;
   /** Reports a month the heading's selects ask for. */
   onMonthChange?: ((month: CivilDate) => void) | undefined;
   /** Accessible name of the grid. */
@@ -164,8 +165,14 @@ export type PrimitiveCalendarApi = {
    * Runs the grid's keyboard grammar and reports whether the key was handled
    * (the adapter calls preventDefault when it was).
    */
-  handleKey(key: string): boolean;
+  handleKey(key: string, modifiers?: CalendarKeyModifiers): boolean;
 };
+
+/** What changes a key's meaning: Shift turns Page keys into years, and RTL swaps Left and Right. */
+export interface CalendarKeyModifiers {
+  readonly shiftKey?: boolean | undefined;
+  readonly rtl?: boolean | undefined;
+}
 
 export interface CalendarMonthChoice {
   readonly value: number;
@@ -191,6 +198,31 @@ function isDisabledAt(options: PrimitiveCalendarOptions, date: CivilDate): boole
     return true;
   }
   return options.isDateDisabled?.(date) === true;
+}
+
+// The earliest and latest days a key can reach when no min or max is set.
+const FIRST_DAY: CivilDate = { year: 1, month: 1, day: 1 };
+const LAST_DAY: CivilDate = { year: 9999, month: 12, day: 31 };
+
+/** The range keys move through: min to max, not just the days the grid shows. */
+function keyBoundsOf(options: PrimitiveCalendarOptions): FocusBounds {
+  return {
+    first: options.min ?? FIRST_DAY,
+    last: options.max ?? LAST_DAY,
+    weekStartsOn: asWeekday(options.weekStartsOn ?? 0),
+    isDateDisabled: (date) => isDisabledAt(options, date),
+  };
+}
+
+/** The key a stroke means: Left and Right swap right to left, and Shift+Page moves a year. */
+function calendarKey(key: string, modifiers: CalendarKeyModifiers | undefined): string {
+  if (modifiers?.rtl === true && (key === "ArrowLeft" || key === "ArrowRight")) {
+    return key === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
+  }
+  if (modifiers?.shiftKey === true && (key === "PageUp" || key === "PageDown")) {
+    return key === "PageUp" ? "YearUp" : "YearDown";
+  }
+  return key;
 }
 
 /** The month in effect: `month` wins while the host supplies it. */
@@ -278,33 +310,6 @@ function tabStopIndex(
   return focus.index();
 }
 
-/** The week's first or last day, clamped into the grid. */
-function weekEdge(
-  grid: CalendarGrid,
-  date: CivilDate,
-  key: "Home" | "End",
-  weekStartsOn: Weekday,
-): CivilDate {
-  const start = startOfWeek(date, weekStartsOn);
-  const target = key === "Home" ? start : addDays(start, 6);
-  if (compare(target, grid.first) < 0) {
-    return grid.first;
-  }
-  if (compare(target, grid.last) > 0) {
-    return grid.last;
-  }
-  return target;
-}
-
-function boundsOf(options: PrimitiveCalendarOptions, grid: CalendarGrid): FocusBounds {
-  return {
-    first: grid.first,
-    last: grid.last,
-    weekStartsOn: asWeekday(options.weekStartsOn ?? 0),
-    isDateDisabled: (date) => isDisabledAt(options, date),
-  };
-}
-
 // One formatter per locale: a header renders a heading and twelve month names,
 // and constructing Intl objects inside a part read would do that on every patch.
 const headingFormatters = new Map<string, Intl.DateTimeFormat | null>();
@@ -340,6 +345,23 @@ function headingText(month: CivilDate, locale: string): string {
     return `${String(month.year).padStart(4, "0")}-${String(month.month).padStart(2, "0")}`;
   }
   return formatter.format(new Date(Date.UTC(month.year, month.month - 1, 1)));
+}
+
+const dayFormatters = new Map<string, Intl.DateTimeFormat | null>();
+
+/** A day's accessible name, its full date: "Friday, October 16, 2026". */
+function dayLabel(date: CivilDate, locale: string): string {
+  const formatter = formatterFor(dayFormatters, locale, {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  if (formatter === null) {
+    return formatISODate(date);
+  }
+  return formatter.format(new Date(Date.UTC(date.year, date.month - 1, date.day)));
 }
 
 /** A month's name alone, for the month select. */
@@ -383,6 +405,7 @@ export const calendarPrimitive = definePrimitive<
     header: "boolean",
     min: "value",
     max: "value",
+    months: "number",
     onMonthChange: "callback",
     label: "string",
     onSelect: "callback",
@@ -453,6 +476,49 @@ export const calendarPrimitive = definePrimitive<
       }
       moveTo(date);
       emit("onSelect", { ...date });
+      showMonthOf(date);
+    };
+
+    /** Turns the calendar to a month, kept within min and max. */
+    const pickMonth = (target: CivilDate): void => {
+      const current = options();
+      let next = startOfMonth(target);
+      if (current.min !== undefined && compare(next, startOfMonth(current.min)) < 0) {
+        next = startOfMonth(current.min);
+      }
+      if (current.max !== undefined && compare(next, startOfMonth(current.max)) > 0) {
+        next = startOfMonth(current.max);
+      }
+      if (current.month === undefined) {
+        set({ internalMonth: next });
+      }
+      emit("onMonthChange", next);
+      };
+
+    /** Whether a day lies in one of the months the calendar shows side by side. */
+    const isShown = (date: CivilDate): boolean => {
+      const first = shownMonth(options(), get());
+      const shown = Math.max(1, Math.floor(options().months ?? 1));
+      const month = startOfMonth(date);
+      return compare(month, first) >= 0 && compare(month, addMonths(first, shown - 1)) <= 0;
+    };
+
+    /** The day keys move from: the focused day in any month shown, else the grid's tab stop. */
+    const keyFocus = (): CivilDate => {
+      const day = get().focusDay;
+      return day !== undefined && isShown(day) ? day : focused();
+    };
+
+    /** Turns the calendar when a day lies outside the months it shows. */
+    const showMonthOf = (date: CivilDate): void => {
+      const first = shownMonth(options(), get());
+      const shown = Math.max(1, Math.floor(options().months ?? 1));
+      const target = startOfMonth(date);
+      if (compare(target, first) < 0) {
+        pickMonth(target);
+      } else if (compare(target, addMonths(first, shown - 1)) > 0) {
+        pickMonth(addMonths(target, 1 - shown));
+      }
     };
 
     return {
@@ -469,58 +535,22 @@ export const calendarPrimitive = definePrimitive<
       isDisabled: (date) => isDisabledAt(options(), date),
       moveTo,
       select,
-      pickMonth(target) {
-        const current = options();
-        let next = startOfMonth(target);
-        if (current.min !== undefined && compare(next, startOfMonth(current.min)) < 0) {
-          next = startOfMonth(current.min);
-        }
-        if (current.max !== undefined && compare(next, startOfMonth(current.max)) > 0) {
-          next = startOfMonth(current.max);
-        }
-        if (current.month === undefined) {
-          set({ internalMonth: next });
-        }
-        emit("onMonthChange", next);
-      },
-      handleKey(key) {
+      pickMonth,
+      handleKey(rawKey, modifiers) {
+        const key = calendarKey(rawKey, modifiers);
         if (key === "Enter" || key === " " || key === "Spacebar") {
           // Enter and Space on the grid choose the day the tab stop is on, even
           // when every day is blocked (the report is what the host asked for).
-          select(focused());
+          select(keyFocus());
           return true;
         }
-        const grid = gridOf(options(), get());
-        const days = daysOf(grid);
-        const current = focused();
-        const currentIndex = indexOfDay(days, current);
-        if (currentIndex === -1) {
-          return false;
-        }
-        const weekStartsOn = asWeekday(options().weekStartsOn ?? 0);
-        if (key === "Home" || key === "End") {
-          const target = weekEdge(grid, current, key, weekStartsOn);
-          let index = indexOfDay(days, target);
-          if (index === -1) {
-            return false;
-          }
-          if (isDisabledAt(options(), target)) {
-            const gridFocus = calendarGridFocus(options(), grid);
-            gridFocus.focus(Math.floor(index / 7), index % 7);
-            index = gridFocus.index();
-            if (index === -1) {
-              return false;
-            }
-          }
-          moveTo(days[index]!);
-          return true;
-        }
-        const next = moveFocus(current, key, boundsOf(options(), grid));
+        const next = moveFocus(keyFocus(), key, keyBoundsOf(options()));
         if (next === undefined) {
           // A blocked run gives no date: the key stays unhandled so the page
           // behind it can respond.
           return false;
         }
+        showMonthOf(next);
         moveTo(next);
         return true;
       },
@@ -607,7 +637,12 @@ export const calendarPrimitive = definePrimitive<
         on: (_current, _options, ctx) => ({
           keydown: (event) => {
             const key = inputKey(event);
-            if (key !== undefined && ctx.api.handleKey(key)) {
+            const target = (event as { target?: unknown }).target;
+            const modifiers = {
+              shiftKey: (event as { shiftKey?: unknown }).shiftKey === true,
+              rtl: typeof Element !== "undefined" && target instanceof Element && isRtl(target),
+            };
+            if (key !== undefined && ctx.api.handleKey(key, modifiers)) {
               preventInputDefault(event);
             }
           },
@@ -825,6 +860,7 @@ export const calendarPrimitive = definePrimitive<
             "data-part": "day",
             "data-slot": "calendar-day",
             "data-date": iso,
+            "aria-label": dayLabel(date, optionsAtRead.locale ?? "en-US"),
             "data-outside": cell.inMonth ? undefined : "",
             "data-today": iso === todayIso ? "" : undefined,
             "data-selected": iso === selectedIso ? "" : undefined,
@@ -844,6 +880,21 @@ export const calendarPrimitive = definePrimitive<
           };
         },
         on: (_current, _options, ctx, address) => ({
+          // A press on a blocked day leaves focus on the day that had it.
+          mousedown: (event) => {
+            const date = ctx.api.days()[dayIndex(address)];
+            if (date !== undefined && ctx.api.isDisabled(date)) {
+              preventInputDefault(event);
+            }
+          },
+          // Focus that lands on a day some other way, a press or a script, moves the tab stop there.
+          focus: () => {
+            const date = ctx.api.days()[dayIndex(address)];
+            const current = ctx.api.focusedDate();
+            if (date !== undefined && compare(date, current) !== 0 && !ctx.api.isDisabled(date)) {
+              ctx.api.moveTo(date);
+            }
+          },
           click: () => {
             const date = ctx.api.days()[dayIndex(address)];
             if (date !== undefined) {

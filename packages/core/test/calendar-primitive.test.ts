@@ -130,14 +130,26 @@ describe("calendar primitive keyboard", () => {
     calendar.dispose();
   });
 
-  it("moves a month per page and clamps at the grid's edge", () => {
-    const calendar = calendarPrimitive(january);
+  it("moves a month per page, a year with Shift, and turns the month to show the day", () => {
+    const months: ReturnType<typeof date>[] = [];
+    const calendar = calendarPrimitive({
+      defaultMonth: date(2024, 1, 15),
+      today: date(2024, 1, 10),
+      onMonthChange: (month: ReturnType<typeof date>) => months.push(month),
+    });
     calendar.api.handleKey("PageDown");
-    expect(calendar.api.focusedDate()).toEqual(date(2024, 2, 3));
-    calendar.api.handleKey("PageUp");
-    expect(calendar.api.focusedDate()).toEqual(date(2024, 1, 3));
-    calendar.api.handleKey("PageUp");
-    expect(calendar.api.focusedDate()).toEqual(date(2023, 12, 31));
+    expect(calendar.api.focusedDate()).toEqual(date(2024, 2, 10));
+    expect(calendar.api.month()).toEqual(date(2024, 2, 1));
+    calendar.api.handleKey("PageUp", { shiftKey: true });
+    expect(calendar.api.focusedDate()).toEqual(date(2023, 2, 10));
+    expect(months).toEqual([date(2024, 2, 1), date(2023, 2, 1)]);
+    calendar.dispose();
+  });
+
+  it("swaps Left and Right right to left", () => {
+    const calendar = calendarPrimitive(january);
+    calendar.api.handleKey("ArrowLeft", { rtl: true });
+    expect(calendar.api.focusedDate()).toEqual(date(2024, 1, 11));
     calendar.dispose();
   });
 
@@ -149,13 +161,13 @@ describe("calendar primitive keyboard", () => {
     calendar.dispose();
   });
 
-  it("gives up rather than wrapping when the rest of the grid is blocked", () => {
+  it("stays on max rather than moving past it", () => {
     const calendar = calendarPrimitive({
       month: date(2024, 1, 15),
       today: date(2024, 1, 30),
-      isDateDisabled: (day) => day.day >= 31 || day.month !== 1,
+      max: date(2024, 1, 30),
     });
-    expect(calendar.api.handleKey("ArrowRight")).toBe(false);
+    expect(calendar.api.handleKey("ArrowRight")).toBe(true);
     expect(calendar.api.focusedDate()).toEqual(date(2024, 1, 30));
     calendar.dispose();
   });
