@@ -76,7 +76,7 @@ a Bevelo bug to fix. See [README.md](README.md).
 ## Dialog
 
 - Bevelo takes `initialFocus` on `Dialog`, not on `DialogContent`, and calls UI SDK's `"content"` `"panel"`. The fixture maps `?initialFocus=content|none` onto the root, and drops a selector value, which Bevelo's `initialFocus` does not take.
-- `dialogOptions()` reads `closeOnOutsidePress`, `container` and `presentation`, and `dialogContentOptions()` reads `finalFocus` and `inline`. The fixture spreads them onto Dialog and DialogContent, which take none of them; the specs that use them are marked fixme below.
+- `dialogOptions()` reads `container` and `presentation`, and `dialogContentOptions()` reads `finalFocus` and `inline`. The fixture spreads them onto Dialog and DialogContent, which take none of them; the specs that use them are marked fixme below.
 - The patterns fixture passes `persistentElements` to Dialog through a cast: Bevelo's Dialog does not take it.
 - DialogShortcut's `data-slot` is `shortcut`, so the specs find the hint by `[data-slot=shortcut]` instead of `[data-slot=dialog-shortcut]`.
 - Bevelo's MenuTrigger has no `data-slot`, so the patterns spec finds it by `button[aria-haspopup=menu]` instead of `[data-slot=menu-trigger]`.
@@ -85,7 +85,6 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The dialog-render fixture passes a function `className` to DialogTrigger and DialogContent, and `render` to DialogBackdrop and DialogDescription, through casts. Bevelo's parts take neither, and DialogDescription always renders a `p`.
 - The dialog styles live in `apps/playground/src/conformance/dialog/styles.css`, and use `conformance-spin` from the menu stylesheet where UI SDK uses `spin`.
 - Not yet supported, marked `test.fixme`:
-  - "with closeOnOutsidePress false, pressing the backdrop keeps the dialog open": Dialog has no `closeOnOutsidePress`.
   - "inline content and its backdrop stay where they render": DialogContent has no `inline`.
   - "a touch press focuses the element initialFocus names": `initialFocus` takes no selector.
   - "aborting the signal closes the dialog, and the promise resolves once": the controller's `open()` takes no `signal`.
@@ -112,7 +111,7 @@ a Bevelo bug to fix. See [README.md](README.md).
 
 - `delay` is `delayDuration` on Tooltip: Bevelo's name for the open delay.
 - `createTooltipController` is imported from `@bevelo/react/tooltip`, not `@ui-sdk/core/tooltip`. `sideOffset` is `offset` on PopoverContent.
-- The fixture still passes `toggleable`, `closeOnPress`, `type`, `disabled` and `shortcut` to Tooltip for the specs marked fixme below. `container` goes to Popover only: Tooltip takes no container.
+- The fixture still passes `toggleable`, `disabled` and `shortcut` to Tooltip for the specs marked fixme below; `closeOnPress` and `type` are Tooltip props as in UI SDK. `container` goes to Popover only: Tooltip takes no container.
 - The `tooltip-render` fixture leaves out the `className` functions: Bevelo's tooltip parts take a string `className`.
 - The fixtures keep their styles in `tooltip/styles.css`, which the hover card and hover popups fixtures import.
 - The touch-screen specs open `?conformance=tooltip` instead of `?fixture=tooltip`, as in the harness section.
