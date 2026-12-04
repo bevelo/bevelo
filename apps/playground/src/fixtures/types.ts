@@ -6,7 +6,7 @@
 // stage element, and never imports a framework runtime itself.
 
 /** The frameworks the example tree publishes. The harness has no other. */
-export const FRAMEWORKS = ["react", "vue", "solid", "svelte"] as const;
+export const FRAMEWORKS = ["react", "vue", "solid", "svelte", "web"] as const;
 
 export type Framework = (typeof FRAMEWORKS)[number];
 
@@ -32,11 +32,12 @@ export interface FixtureModule {
    * Take over server-rendered markup inside `root` (`?ssr`), instead of
    * rendering over empty DOM.
    *
-   * Every framework's fixture exports it, but only React's is reachable today:
-   * /__ssr has a renderer for React alone, because the other adapters build their
-   * DOM through @bevelo/core's renderer, which needs a document (see
-   * ssr-plugin.ts). The export stays so the contract is the same in all four and
-   * a framework gains the path the day its adapter can describe markup.
+   * Every framework's fixture but web's exports it, and only React's is
+   * reachable today: /__ssr has a renderer for React alone, because the other
+   * adapters build their DOM through @bevelo/core's renderer, which needs a
+   * document (see ssr-plugin.ts). The export stays so a framework gains the
+   * path the day its adapter can describe markup. Web's custom elements render
+   * only in a document, so its fixtures leave it out.
    */
   hydrate?(root: HTMLElement): void | Promise<void>;
 }

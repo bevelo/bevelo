@@ -16,7 +16,7 @@ import { expect, test } from "playwright/test";
 
 /** Five fixtures, so a passing suite is not five mounts of the same component. */
 const FIXTURES = ["button", "accordion", "dialog", "slider", "tabs"] as const;
-const FRAMEWORKS = ["react", "vue", "solid", "svelte"] as const;
+const FRAMEWORKS = ["react", "vue", "solid", "svelte", "web"] as const;
 
 /** A fixture the index lists, and the frameworks it has a link for. */
 function fixtureHref(fixture: string, framework: string) {
@@ -39,7 +39,7 @@ test.describe("playground: the index", () => {
     expect(await page.locator("tbody tr[data-fixture]").count()).toBe(fixtures);
     await expect(summary).toContainText(fixtures + " fixtures, " + fixtures + " react");
 
-    await expect(page.locator("thead th")).toHaveText(["Fixture", "react", "vue", "solid", "svelte"]);
+    await expect(page.locator("thead th")).toHaveText(["Fixture", "react", "vue", "solid", "svelte", "web"]);
     // One link per fixture per framework that has an example; React always does.
     const links = await page.locator("tbody a[data-framework]").count();
     expect(links).toBeGreaterThanOrEqual(fixtures);
@@ -53,11 +53,12 @@ test.describe("playground: the index", () => {
     page,
   }) => {
     await page.goto("/");
-    // kbd is a React-only fixture: its Vue, Solid and Svelte cells
-    // say so, and only its React cell is a link.
+    // kbd has only React and web examples: its Vue, Solid and Svelte cells
+    // say so, and only its React and web cells are links.
     const row = page.locator('tbody tr[data-fixture="kbd"]');
-    await expect(row.locator("a")).toHaveCount(1);
+    await expect(row.locator("a")).toHaveCount(2);
     await expect(row.locator('a[data-framework="react"]')).toBeVisible();
+    await expect(row.locator('a[data-framework="web"]')).toBeVisible();
     await expect(row.locator('td[data-framework="vue"][data-missing]')).toHaveText("—");
     await expect(row.locator('td[data-framework="solid"][data-missing]')).toHaveText("—");
     await expect(row.locator('td[data-framework="svelte"][data-missing]')).toHaveText("—");
