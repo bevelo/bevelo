@@ -25,7 +25,6 @@ import "./styles.css";
 const controller = createPopoverController();
 
 const parts = popoverParts();
-const saveShortcut: Record<string, string> = { shortcut: popoverFixture.shortcut.save };
 
 function Fixture() {
   const [action, setAction] = React.useState("");
@@ -53,7 +52,7 @@ function Fixture() {
           <div className="actions">
             <button onClick={() => setAction("save")}>
               {popoverFixture.action}
-              {parts.shortcut && <PopoverShortcut {...saveShortcut} />}
+              {parts.shortcut && <PopoverShortcut shortcut={popoverFixture.shortcut.save} />}
             </button>
             <PopoverClose>{popoverFixture.close}</PopoverClose>
             {parts.removable && (
