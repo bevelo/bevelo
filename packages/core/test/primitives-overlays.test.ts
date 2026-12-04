@@ -155,7 +155,7 @@ describe("tooltipPrimitive delays", () => {
     expect(instance.part("root")?.attrs["data-state"]).toBe("open");
     expect(instance.part("root")?.attrs["hidden"]).toBeUndefined();
     expect(onOpenChange).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, { reason: "imperative" });
     instance.dispose();
   });
 
@@ -172,7 +172,7 @@ describe("tooltipPrimitive delays", () => {
     expect(clock.jobs[0]?.delay).toBe(100);
     clock.jobs[0]?.run();
     expect(instance.api.isOpen()).toBe(false);
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: "imperative" });
     instance.dispose();
   });
 
@@ -277,7 +277,7 @@ describe("tooltipPrimitive hover gate and controlled open", () => {
     clock.jobs[0]?.run();
     // The host's value is the truth: the bubble stays closed until the host
     // sends a new one, but the request reached the callback.
-    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, { reason: "imperative" });
     expect(instance.api.isOpen()).toBe(false);
     instance.update({ open: true });
     expect(instance.part("root")?.attrs["data-state"]).toBe("open");
@@ -295,7 +295,7 @@ describe("tooltipPrimitive hover gate and controlled open", () => {
     instance.api.close();
     expect(clock.jobs).toHaveLength(0);
     expect(instance.api.isOpen()).toBe(false);
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: "escape-key" });
     instance.dispose();
   });
 });

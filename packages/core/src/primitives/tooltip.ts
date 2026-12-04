@@ -42,6 +42,8 @@ import { generateId } from "../id";
 import type { AttrValue } from "../description";
 import type { Placement } from "../engines/positioning";
 import { bindTooltipRoot } from "../bindings/popup-behavior";
+import { trackInputModality } from "../foundation/focus/focus-visible";
+import type { InputModalityTracker } from "../foundation/focus/focus-visible";
 
 // ---------------------------------------------------------------------------
 // The schedule contract (frozen for the other delayed primitives)
@@ -100,6 +102,22 @@ export function hoverAvailable(canHover?: () => boolean): boolean {
 /** Where the bubble is in its show/hide cycle. */
 export type PrimitiveTooltipPhase = "idle" | "entering" | "exiting";
 
+/** Why a hover overlay opened or closed. */
+export type HoverPopupChangeReason =
+  | "trigger-hover"
+  | "trigger-focus"
+  | "trigger-press"
+  | "focus-out"
+  | "escape-key"
+  | "imperative";
+
+/** What a hover overlay's onOpenChange reports next to the open value. */
+export interface HoverPopupChangeDetails {
+  readonly reason: HoverPopupChangeReason;
+  /** The event that caused the change, when one did. */
+  readonly event?: Event | undefined;
+}
+
 export type PrimitiveTooltipOptions = {
   /** The text the bubble shows and announces. */
   label?: string;
@@ -125,8 +143,8 @@ export type PrimitiveTooltipOptions = {
    * createUniqueId). Never written to the DOM by itself.
    */
   idSeed?: string;
-  /** Reported whenever the open value changes, whoever changed it. */
-  onOpenChange?: (open: boolean) => void;
+  /** Reported whenever the open value changes, whoever changed it, with why. */
+  onOpenChange?: (open: boolean, details: HoverPopupChangeDetails) => void;
   /** The clock the delays run on. Defaults to setTimeout. */
   schedule?: Schedule;
   /** Platform fact supplied by the adapter: whether this device can hover. */
@@ -156,21 +174,28 @@ export type PrimitiveTooltipOptions = {
 export type PrimitiveTooltipState = {
   open: boolean;
   phase: PrimitiveTooltipPhase;
+  /** Whether the last open skipped its delay because another tooltip was open a moment ago. */
+  instant: boolean;
   /** The id generated for this instance, used when the host supplies none. */
   autoId: string;
 };
 
 export type PrimitiveTooltipApi = {
-  /** Opens after delayDuration; a pending close is cancelled. */
-  show(): void;
+  /**
+   * Opens after delayDuration; a pending close is cancelled. Keyboard focus
+   * (reason "trigger-focus") opens at once, and so does any show while another
+   * tooltip is open or closed less than a moment ago.
+   */
+  show(details?: HoverPopupChangeDetails): void;
   /** Closes after closeDelay; a pending open is cancelled. */
-  hide(): void;
+  hide(details?: HoverPopupChangeDetails): void;
   /**
    * Closes now, without a delay. This is the dismissal the adapter binds to the
-   * document (Escape): the gesture is the pane's, not a hover leaving, so it is
-   * not subject to closeDelay.
+   * document (Escape), and a press on the trigger: the gesture is the user's,
+   * not a hover leaving, so it is not subject to closeDelay. The reason
+   * defaults to "escape-key".
    */
-  close(): void;
+  close(details?: HoverPopupChangeDetails): void;
   /** Whether the tooltip is showing now, host value first. */
   isOpen(): boolean;
   /**
@@ -185,6 +210,224 @@ export type PrimitiveTooltipApi = {
 /** The default delays. */
 export const TOOLTIP_DELAY_DURATION = 400;
 export const TOOLTIP_CLOSE_DELAY = 100;
+
+const IMPERATIVE: HoverPopupChangeDetails = { reason: "imperative" };
+const ESCAPE: HoverPopupChangeDetails = { reason: "escape-key" };
+
+// ---------------------------------------------------------------------------
+// The warm window: one tooltip open at a time, and the next opens at once
+// ---------------------------------------------------------------------------
+
+interface WarmOwner {
+  isOpen(): boolean;
+  close(details: HoverPopupChangeDetails): void;
+}
+
+/** How long after a tooltip closes the next one still opens without its delay. */
+const WARM_WINDOW = 400;
+
+// Module state rather than a provider: moving along a toolbar shows each
+// tooltip at once, whichever root rendered it, and nothing re-renders for it.
+const warm: { owner: WarmOwner | undefined; closedAt: number } = {
+  owner: undefined,
+  closedAt: Number.NEGATIVE_INFINITY,
+};
+
+const now = (): number =>
+  typeof performance === "undefined" ? Date.now() : performance.now();
+
+function isWarm(): boolean {
+  return warm.owner?.isOpen() === true || now() - warm.closedAt < WARM_WINDOW;
+}
+
+function takeWarm(owner: WarmOwner, details: HoverPopupChangeDetails): void {
+  const previous = warm.owner;
+  warm.owner = owner;
+  if (previous !== undefined && previous !== owner) {
+    previous.close(takeoverDetails(details));
+  }
+}
+
+function releaseWarm(owner: WarmOwner): void {
+  if (warm.owner !== owner) {
+    return;
+  }
+  warm.owner = undefined;
+  warm.closedAt = now();
+}
+
+// Going away without closing (an unmount) leaves no warm window behind.
+function dropWarm(owner: WarmOwner): void {
+  if (warm.owner === owner) {
+    warm.owner = undefined;
+  }
+}
+
+// The open tooltip closes the way the pointer or focus left it for the next one.
+function takeoverDetails(details: HoverPopupChangeDetails): HoverPopupChangeDetails {
+  if (details.reason === "trigger-focus") {
+    return { reason: "focus-out", event: details.event };
+  }
+  return details;
+}
+
+// ---------------------------------------------------------------------------
+// Keyboard focus, as opposed to focus a click, a popup or the window moved
+// ---------------------------------------------------------------------------
+
+interface FocusSource {
+  readonly modality: InputModalityTracker;
+  lastKey: string;
+  windowLeft: boolean;
+}
+
+const focusSources = new WeakMap<Document, FocusSource>();
+
+// Keys that press or dismiss something: focus that follows them is a popup
+// moving focus in or handing it back, not the user travelling with the keyboard.
+const ACTIVATING_KEYS = new Set(["Enter", " ", "Escape"]);
+
+/**
+ * Starts telling keyboard focus apart in `doc`. Call it when a trigger mounts,
+ * before the focus it has to judge can arrive. Safe to call often.
+ */
+export function trackKeyboardFocus(doc: Document): void {
+  if (focusSources.has(doc)) {
+    return;
+  }
+  const source: FocusSource = {
+    modality: trackInputModality(doc),
+    lastKey: "",
+    windowLeft: false,
+  };
+  focusSources.set(doc, source);
+  doc.addEventListener(
+    "keydown",
+    (event) => {
+      if (!event.isTrusted) {
+        return;
+      }
+      source.lastKey = event.key;
+      source.windowLeft = false;
+    },
+    true,
+  );
+  doc.addEventListener("pointerdown", () => (source.windowLeft = false), true);
+  doc.defaultView?.addEventListener("blur", (event) => {
+    if (event.target === doc.defaultView) {
+      source.windowLeft = true;
+    }
+  });
+}
+
+/**
+ * Whether focus that just landed in `doc` came from the keyboard: the last
+ * input was a key, it did not press or dismiss anything, and the window has
+ * not been left since. A tooltip opens on that focus only.
+ */
+export function isKeyboardFocus(doc: Document): boolean {
+  const source = focusSources.get(doc);
+  return (
+    source !== undefined &&
+    source.modality.current === "keyboard" &&
+    !source.windowLeft &&
+    !ACTIVATING_KEYS.has(source.lastKey)
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The pointer's way from a trigger to its overlay
+// ---------------------------------------------------------------------------
+
+interface Box {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+const cross = (a: Point, b: Point, c: Point): number =>
+  (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+
+function convexHull(points: readonly Point[]): Point[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const half = (list: readonly Point[]): Point[] => {
+    const chain: Point[] = [];
+    for (const point of list) {
+      while (chain.length >= 2 && cross(chain[chain.length - 2]!, chain[chain.length - 1]!, point) <= 0) {
+        chain.pop();
+      }
+      chain.push(point);
+    }
+    chain.pop();
+    return chain;
+  };
+  return [...half(sorted), ...half([...sorted].reverse())];
+}
+
+/**
+ * The area a pointer may cross between a trigger and its overlay: either box,
+ * or anywhere between them, as the convex hull of both grown by `padding`. The
+ * pointer can then leave the trigger by any edge, even sideways, on its way to
+ * the overlay. Returns a point test, built once.
+ */
+export function pointerBridge(trigger: Box, panel: Box, padding = 4): (x: number, y: number) => boolean {
+  const corners = [trigger, panel].flatMap((box) => [
+    { x: box.left - padding, y: box.top - padding },
+    { x: box.right + padding, y: box.top - padding },
+    { x: box.right + padding, y: box.bottom + padding },
+    { x: box.left - padding, y: box.bottom + padding },
+  ]);
+  const hull = convexHull(corners);
+  return (x, y) => {
+    for (let index = 0; index < hull.length; index++) {
+      const from = hull[index]!;
+      const to = hull[(index + 1) % hull.length]!;
+      if ((to.x - from.x) * (y - from.y) - (to.y - from.y) * (x - from.x) < 0) {
+        return false;
+      }
+    }
+    return true;
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Closed panels stay out of the layout whatever the author's CSS says
+// ---------------------------------------------------------------------------
+
+const HIDDEN_STYLE_ID = "bevelo-hidden-panels";
+const HIDDEN_RULE =
+  '@layer bevelo-hidden { :where([data-slot="tooltip-content"], [data-slot="hover-card-content"])[hidden] { display: none !important; } }';
+
+/**
+ * Writes, once per document or shadow root, the rule that keeps a closed
+ * tooltip or hover card out of the layout. The element is kept while closed
+ * (a closed tooltip still names or describes its anchor), and `hidden` alone
+ * loses to any author rule that sets `display`. An important declaration in a
+ * layer wins over every normal author declaration.
+ */
+export function keepHiddenPanelsHidden(el: Element): void {
+  const doc = el.ownerDocument;
+  const root = el.getRootNode();
+  const shadow = typeof ShadowRoot !== "undefined" && root instanceof ShadowRoot ? root : undefined;
+  const scope: Document | ShadowRoot = shadow ?? doc;
+  if (scope.getElementById(HIDDEN_STYLE_ID) !== null) {
+    return;
+  }
+  const style = doc.createElement("style");
+  style.id = HIDDEN_STYLE_ID;
+  style.textContent = HIDDEN_RULE;
+  if (shadow !== undefined) {
+    shadow.prepend(style);
+  } else {
+    (doc.head ?? doc.documentElement).prepend(style);
+  }
+}
 
 
 export const tooltipPrimitive = definePrimitive<
@@ -228,9 +471,10 @@ export const tooltipPrimitive = definePrimitive<
   state: (options) => ({
     open: options.open ?? options.defaultOpen === true,
     phase: "idle",
+    instant: false,
     autoId: generateId("tooltip", options.idSeed),
   }),
-  api: ({ get, set, options, emit }) => {
+  api: ({ get, set, options, emit, onDestroy }) => {
     // One pending delay at a time. show() replaces a pending close and hide()
     // replaces a pending open; two timers would race and whichever fired last
     // would win, which is not the same as whichever gesture was last.
@@ -260,58 +504,74 @@ export const tooltipPrimitive = definePrimitive<
     // callback still fires, so the host learns what the gesture asked for.
     const isOpen = (): boolean => options().open ?? get().open;
 
-    const open = (): void => {
+    const owner: WarmOwner = {
+      isOpen,
+      close: (details) => shut(details),
+    };
+    onDestroy(() => dropWarm(owner));
+
+    const open = (details: HoverPopupChangeDetails): void => {
       if (isOpen()) {
         return;
       }
-      set({ open: true });
-      emit("onOpenChange", true);
+      const instant = isWarm();
+      takeWarm(owner, details);
+      set({ open: true, instant });
+      emit("onOpenChange", true, details);
     };
 
-    const shut = (): void => {
+    const shut = (details: HoverPopupChangeDetails): void => {
+      releaseWarm(owner);
       if (!isOpen()) {
         return;
       }
       set({ open: false });
-      emit("onOpenChange", false);
+      emit("onOpenChange", false, details);
     };
 
     return {
-      show() {
+      show(details = IMPERATIVE) {
         // The hover entry point, and the only place the device can be consulted
         // without overruling a host that controls `open`.
-        if (!hoverAvailable(options().canHover)) {
+        if (details.reason !== "trigger-focus" && !hoverAvailable(options().canHover)) {
           return;
         }
         cancel();
         if (isOpen()) {
           return;
         }
+        if (details.reason === "trigger-focus" || isWarm()) {
+          open(details);
+          return;
+        }
         timer = later(() => {
           timer = undefined;
-          open();
+          open(details);
         }, options().delayDuration);
       },
-      hide() {
+      hide(details = IMPERATIVE) {
         cancel();
         if (!isOpen()) {
           return;
         }
         timer = later(() => {
           timer = undefined;
-          shut();
+          shut(details);
         }, options().closeDelay);
       },
-      close() {
-        // The dismissal ignores both delays: Escape is the gesture itself.
+      close(details = ESCAPE) {
+        // The dismissal ignores both delays: Escape or a press is the gesture itself.
         cancel();
-        shut();
+        shut(details);
       },
       isOpen,
       setPhase(phase) {
         set({ phase });
       },
-      cancel,
+      cancel() {
+        cancel();
+        dropWarm(owner);
+      },
     };
   },
   slots: (state, options) => {
@@ -341,6 +601,7 @@ export const tooltipPrimitive = definePrimitive<
           o.anchor,
           o.arrow,
           o.arrowPadding,
+          s.instant,
         ],
         state: () => ({ open, phase, state: open ? "open" : "closed" }),
         attrs: (): Record<string, AttrValue> => ({
@@ -349,6 +610,7 @@ export const tooltipPrimitive = definePrimitive<
           id,
           "data-state": open ? "open" : "closed",
           "data-open": open ? "" : undefined,
+          "data-instant": open && state.instant ? "" : undefined,
           // The entry/exit hooks a stylesheet animates with. The adapter's
           // presence observer decides when they are written; this is the only
           // place that turns a phase into an attribute.
@@ -357,12 +619,15 @@ export const tooltipPrimitive = definePrimitive<
           // A closing bubble is out of the accessibility tree even while it
           // fades; the id stays, so aria-describedby keeps resolving.
           inert: exiting ? "" : undefined,
-          // Referenced by aria-describedby: hidden while closed, still part of
-          // the description the anchor computes. The exit keeps it visible to
-          // CSS for the length of its animation.
+          // Referenced by aria-describedby or aria-labelledby: hidden while
+          // closed, still part of the name or description the anchor computes.
+          // The exit keeps it visible to CSS for the length of its animation.
           hidden: open || exiting ? undefined : true,
         }),
-        bind: bindTooltipRoot,
+        bind: (el, ctx) => {
+          keepHiddenPanelsHidden(el);
+          return bindTooltipRoot(el, ctx);
+        },
       },
       /** Where an adapter puts the host's content, before the text. */
       content: {
