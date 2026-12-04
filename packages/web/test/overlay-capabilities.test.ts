@@ -149,7 +149,10 @@ describe("overlay controllers", () => {
     card.api.show();
     await settle();
     card.api.close();
-    expect(changes).toEqual([true, false]);
+    expect(changes).toEqual([
+      [true, { reason: "imperative" }],
+      [false, { reason: "escape-key" }],
+    ]);
   });
 
   it("capability(hover-card.container) portals the card into the given container", async () => {

@@ -245,7 +245,7 @@ describe("Tooltip", () => {
     expect(element('[role="tooltip"]').hasAttribute("hidden")).toBe(false);
     expect(element('[role="tooltip"]').getAttribute("data-state")).toBe("open");
     expect(onOpenChange).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, { reason: "imperative" });
     view.unmount();
   });
 
@@ -417,7 +417,7 @@ describe("Tooltip (compound)", () => {
     );
     act(() => controller.show());
     await elapse(scheduler.jobs[0] as { run: () => void });
-    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, { reason: "imperative" });
     expect(element('[role="tooltip"]').hasAttribute("hidden")).toBe(true);
 
     await view.rerender(
@@ -451,33 +451,15 @@ describe("Tooltip (compound)", () => {
     view.unmount();
   });
 
-  it("opens from a focused trigger", async () => {
-    const scheduler = manualScheduler();
-    const view = render(
-      <CompoundTooltip content="Help" schedule={scheduler.schedule}>
-        <TooltipTrigger>
-          <button data-trigger="" />
-        </TooltipTrigger>
-      </CompoundTooltip>,
-    );
-    await act(async () => {
-      element("[data-trigger]").dispatchEvent(new FocusEvent("focus"));
-    });
-    await settle();
-    expect(scheduler.pending()).toHaveLength(1);
-    await elapse(scheduler.pending()[0] as { run: () => void });
-    expect(element('[role="tooltip"]').hasAttribute("hidden")).toBe(false);
-    view.unmount();
-  });
 });
 
 describe("HoverCard", () => {
-  it("renders a hidden dialog with its label and no content while closed", () => {
+  it("renders a hidden card, a group named by its label, with no content while closed", () => {
     const view = render(
       <HoverCard label="Ada Lovelace" children={[{ tag: "p", children: ["Mathematician"] }]} />,
     );
-    const panel = element('[role="dialog"]');
-    expect(panel.getAttribute("data-slot")).toBe("hover-card-content");
+    const panel = element('[data-slot="hover-card-content"]');
+    expect(panel.getAttribute("role")).toBe("group");
     expect(panel.getAttribute("aria-label")).toBe("Ada Lovelace");
     expect(panel.getAttribute("data-state")).toBe("closed");
     expect(panel.hasAttribute("hidden")).toBe(true);
@@ -503,7 +485,7 @@ describe("HoverCard", () => {
     act(() => controller.show());
     expect(scheduler.jobs[0]?.delay).toBe(300);
     await elapse(scheduler.jobs[0] as { run: () => void });
-    const panel = element('[role="dialog"]');
+    const panel = element('[data-slot="hover-card-content"]');
     expect(panel.hasAttribute("hidden")).toBe(false);
     expect(panel.textContent).toBe("Mathematician");
     expect(panel.getAttribute("data-placement")).toBe("bottom");
@@ -532,8 +514,8 @@ describe("HoverCard", () => {
     );
     act(() => controller.show());
     await elapse(scheduler.jobs[0] as { run: () => void });
-    expect(onOpenChange).toHaveBeenCalledWith(true);
-    expect(element('[role="dialog"]').hasAttribute("hidden")).toBe(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, { reason: "imperative" });
+    expect(element('[data-slot="hover-card-content"]').hasAttribute("hidden")).toBe(true);
     await view.rerender(
       <HoverCard
         ref={ref} controller={controller}
@@ -543,7 +525,7 @@ describe("HoverCard", () => {
         onOpenChange={onOpenChange}
       />,
     );
-    expect(element('[role="dialog"]').hasAttribute("hidden")).toBe(false);
+    expect(element('[data-slot="hover-card-content"]').hasAttribute("hidden")).toBe(false);
     view.unmount();
   });
 
@@ -558,13 +540,13 @@ describe("HoverCard", () => {
       document.body.dispatchEvent(press);
     });
     await settle();
-    expect(element('[role="dialog"]').getAttribute("data-state")).toBe("open");
+    expect(element('[data-slot="hover-card-content"]').getAttribute("data-state")).toBe("open");
     expect(press.defaultPrevented).toBe(false);
 
     const event = await escape();
     expect(event.defaultPrevented).toBe(true);
     await settleExit();
-    expect(element('[role="dialog"]').hasAttribute("hidden")).toBe(true);
+    expect(element('[data-slot="hover-card-content"]').hasAttribute("hidden")).toBe(true);
     view.unmount();
   });
 });

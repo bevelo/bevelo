@@ -187,9 +187,9 @@ describe("overlay controllers", () => {
     await settle();
     controller.api?.show();
     await settle();
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, { reason: "imperative" });
     controller.api?.close();
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: "escape-key" });
     wrapper.unmount();
     expect(controller.api).toBeUndefined();
   });

@@ -5,11 +5,11 @@
 // whole design:
 //
 // - Versus the tooltip: it holds content (a description tree, or host nodes),
-//   not a sentence, and it is a dialog rather than a role="tooltip", because a
-//   preview with a heading, an avatar and a link needs a landmark a screen reader
-//   can announce. The delays are longer for the same reason the content is
-//   richer: a card that appeared in 400ms would cover the page while the pointer
-//   was only passing.
+//   not a sentence, and it has no role of its own: it is a preview of what the
+//   link leads to, read in place when keyboard focus moves into it, not a dialog
+//   that interrupts. A `label` makes it a named group. The delays are longer for
+//   the same reason the content is richer: a card that appeared in 400ms would
+//   cover the page while the pointer was only passing.
 // - Versus the popover: it never manages focus. A hover card is opened by a
 //   pointer that cannot press anything and closed by that pointer leaving, so
 //   moving focus into it would steal the user's place in the page; nothing is
@@ -34,8 +34,13 @@ import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import type { Placement } from "../engines/positioning";
 import { bindHoverCardRoot } from "../bindings/popup-behavior";
-import { delayOf, hoverAvailable, resolveSchedule } from "./tooltip";
-import type { PrimitiveTooltipPhase, Schedule, ScheduleHandle } from "./tooltip";
+import { delayOf, hoverAvailable, keepHiddenPanelsHidden, resolveSchedule } from "./tooltip";
+import type {
+  HoverPopupChangeDetails,
+  PrimitiveTooltipPhase,
+  Schedule,
+  ScheduleHandle,
+} from "./tooltip";
 
 export type PrimitiveHoverCardOptions = {
   /** The host's value. A present value makes the card controlled. */
@@ -54,8 +59,8 @@ export type PrimitiveHoverCardOptions = {
    * inside the card while `showing` is true.
    */
   children?: unknown;
-  /** Reported whenever the open value changes, whoever changed it. */
-  onOpenChange?: (open: boolean) => void;
+  /** Reported whenever the open value changes, whoever changed it, with why. */
+  onOpenChange?: (open: boolean, details: HoverPopupChangeDetails) => void;
   /** The clock the delays run on. Defaults to setTimeout. */
   schedule?: Schedule;
   /** Platform fact supplied by the adapter: whether this device can hover. */
@@ -98,11 +103,14 @@ export type PrimitiveHoverCardPartState = {
 
 export type PrimitiveHoverCardApi = {
   /** Opens after openDelay; a pending close is cancelled. */
-  show(): void;
+  show(details?: HoverPopupChangeDetails): void;
   /** Closes after closeDelay; a pending open is cancelled. */
-  hide(): void;
-  /** Closes now, without a delay: the Escape dismissal the adapter binds. */
-  close(): void;
+  hide(details?: HoverPopupChangeDetails): void;
+  /**
+   * Closes now, without a delay: the Escape dismissal the adapter binds, or
+   * focus leaving. The reason defaults to "escape-key".
+   */
+  close(details?: HoverPopupChangeDetails): void;
   /** Whether the card is showing now, host value first. */
   isOpen(): boolean;
   /** Records the entry/exit phase the adapter's presence observer reports. */
@@ -114,6 +122,9 @@ export type PrimitiveHoverCardApi = {
 /** The default delays, in milliseconds. */
 export const HOVER_CARD_OPEN_DELAY = 300;
 export const HOVER_CARD_CLOSE_DELAY = 150;
+
+const IMPERATIVE: HoverPopupChangeDetails = { reason: "imperative" };
+const ESCAPE: HoverPopupChangeDetails = { reason: "escape-key" };
 
 export const hoverCardPrimitive = definePrimitive<
   PrimitiveHoverCardOptions,
@@ -179,27 +190,28 @@ export const hoverCardPrimitive = definePrimitive<
 
     const isOpen = (): boolean => options().open ?? get().open;
 
-    const open = (): void => {
+    const open = (details: HoverPopupChangeDetails): void => {
       if (isOpen()) {
         return;
       }
       set({ open: true });
-      emit("onOpenChange", true);
+      emit("onOpenChange", true, details);
     };
 
-    const shut = (): void => {
+    const shut = (details: HoverPopupChangeDetails): void => {
       if (!isOpen()) {
         return;
       }
       set({ open: false });
-      emit("onOpenChange", false);
+      emit("onOpenChange", false, details);
     };
 
     return {
-      show() {
+      show(details = IMPERATIVE) {
         // A card opened by a hover needs a hover to leave by; on a coarse
-        // pointer with no trackpad there is none, so show() schedules nothing.
-        if (!hoverAvailable(options().canHover)) {
+        // pointer with no trackpad there is none, so a hover schedules nothing.
+        // Keyboard focus is not a hover and opens on any device.
+        if (details.reason !== "trigger-focus" && !hoverAvailable(options().canHover)) {
           return;
         }
         cancel();
@@ -208,22 +220,22 @@ export const hoverCardPrimitive = definePrimitive<
         }
         timer = later(() => {
           timer = undefined;
-          open();
+          open(details);
         }, options().openDelay);
       },
-      hide() {
+      hide(details = IMPERATIVE) {
         cancel();
         if (!isOpen()) {
           return;
         }
         timer = later(() => {
           timer = undefined;
-          shut();
+          shut(details);
         }, options().closeDelay);
       },
-      close() {
+      close(details = ESCAPE) {
         cancel();
-        shut();
+        shut(details);
       },
       isOpen,
       setPhase(phase) {
@@ -247,7 +259,6 @@ export const hoverCardPrimitive = definePrimitive<
       // own nodes rather than a part the component names.
       root: {
         tag: "div",
-        role: "dialog",
         selects: (s, o) => [
           s.open,
           s.phase,
@@ -270,7 +281,7 @@ export const hoverCardPrimitive = definePrimitive<
           state: open ? "open" : "closed",
         }),
         attrs: (): Record<string, AttrValue> => ({
-          role: "dialog",
+          role: label === "" ? undefined : "group",
           "data-slot": "hover-card-content",
           "aria-label": label === "" ? undefined : label,
           "data-state": open ? "open" : "closed",
@@ -279,7 +290,10 @@ export const hoverCardPrimitive = definePrimitive<
           inert: exiting ? "" : undefined,
           hidden: showing ? undefined : true,
         }),
-        bind: bindHoverCardRoot,
+        bind: (el, ctx) => {
+          keepHiddenPanelsHidden(el);
+          return bindHoverCardRoot(el, ctx);
+        },
       },
     };
   },
