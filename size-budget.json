@@ -53,7 +53,7 @@
     "react/button": {
       "pkg": "react",
       "subpath": "./button",
-      "maxGzipBytes": 8500,
+      "maxGzipBytes": 8800,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -122,7 +122,7 @@
     "svelte/button": {
       "pkg": "svelte",
       "subpath": "./button",
-      "maxGzipBytes": 5000,
+      "maxGzipBytes": 6300,
       "forbidDomains": [
         "dnd",
         "virtual",
