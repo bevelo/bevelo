@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -36,8 +37,9 @@ import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { nodeText } from "./compound-helpers";
-import { useCollection, useCollectionItem } from "./compound-registry";
+import { buildMatchSegments, nodeText } from "./compound-helpers";
+import type { ListDataItem } from "./compound-helpers";
+import { useAnnounce, useCollection, useCollectionItem, usePresence } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
 import type { ListData } from "./listbox";
 export type { ListData } from "./listbox";
@@ -80,10 +82,17 @@ export type SelectProps = PopupPlacementProps & {
   readOnly?: boolean | undefined;
   invalid?: boolean | undefined;
   label?: string | undefined;
-  options?: readonly ListboxOption[] | undefined;
+  /** The options as data. With parts, a content part with no children renders them. */
+  options?: readonly ListboxOption[] | ListData | undefined;
+  /** What a searchable list shows while its search is empty, like recent choices. */
+  emptyOptions?: ListData | undefined;
   placeholder?: string | undefined;
   clearable?: boolean | undefined;
   searchable?: boolean | undefined;
+  /** Whether the search field filters the options; false leaves them to the host. */
+  filter?: boolean | undefined;
+  /** Keeps focus on the trigger while the list is open, which names the active option with aria-activedescendant. */
+  virtualFocus?: boolean | undefined;
   selectAll?: boolean | undefined;
   /** Reports the search field's text as it changes. */
   onQueryChange?: ((query: string) => void) | undefined;
@@ -222,24 +231,48 @@ function SelectSection(props: SectionProps): ReactNode {
   );
 }
 
+/** What the content part says about where the list goes. */
+type ContentPlacement = PopupPlacementProps & { readonly alignItemWithTrigger?: boolean | undefined };
+
 interface SelectCompoundScope {
   readonly register: RegisterEntry<ListboxOption>;
-  readonly setContentPlacement: (placement: PopupPlacementProps | undefined) => void;
+  readonly setContentPlacement: (placement: ContentPlacement | undefined) => void;
   readonly handle: Handle;
   readonly state: SelectPartState;
   readonly placeholder: string;
   readonly status: string;
+  /** The rows on show, as list data: grouped, and filtered by the search. */
   readonly items: ListData;
+  /** How many options are on show. */
+  readonly count: number;
   readonly indexByValue: Map<string, number>;
   readonly labelByValue: Map<string, string>;
   readonly triggerRef: { current: HTMLButtonElement | null };
   readonly containerElement: HTMLElement | DocumentFragment | undefined;
+  readonly triggerId: string;
+  readonly labelId: string | undefined;
+  /** Whether the host placed its own `SelectList`, which is then the listbox. */
+  readonly ownList: boolean;
+  readonly announceLabel: () => () => void;
+  readonly announceList: () => () => void;
+  readonly announceInput: () => () => void;
+  readonly announceSelectAll: () => () => void;
+  readonly announceClear: () => () => void;
 }
 const SelectCompoundContext = createContext<SelectCompoundScope | null>(null);
 const SelectItemStateContext = createContext<{ selected: boolean } | null>(null);
 const SelectExternalTriggerContext = createContext<boolean>(false);
 /** The label of the group an item sits in, as the walk reads it. */
 const SelectGroupLabelContext = createContext<string | undefined>(undefined);
+/** The id a group's label takes, which names the group. */
+const SelectGroupIdContext = createContext<string | undefined>(undefined);
+/**
+ * Whether the parts render only to make their items known: while the list is
+ * closed, the content renders its children hidden, and each item renders a
+ * marker that registers it, so the trigger has the labels and typing on it
+ * reaches the items before the list has been on the page.
+ */
+const SelectCollectingContext = createContext(false);
 
 function selectGroupLabel(label: unknown, children: ReactNode): string | undefined {
   if (typeof label === "string") return label;
@@ -266,8 +299,66 @@ function selectEntry(props: Record<string, unknown>, group: string | undefined):
   };
 }
 
-function extractSelectOptions(children: ReactNode): ListboxOption[] {
+/** List data as the primitive's options: groups name their rows' `group`. */
+function dataOptions(items: ListData): ListboxOption[] {
   const options: ListboxOption[] = [];
+  const add = (entry: ListDataItem, group: string | undefined): void => {
+    if (typeof entry === "string") {
+      options.push({ value: entry, label: entry, ...(group ? { group } : {}) });
+      return;
+    }
+    if ("value" in entry && typeof entry.value === "string") {
+      const { type: _type, ...option } = entry as Record<string, unknown>;
+      const inGroup = group ?? entry.group;
+      options.push({
+        ...(option as unknown as ListboxOption),
+        label: typeof entry.label === "string" ? entry.label : entry.value,
+        ...(typeof inGroup === "string" ? { group: inGroup } : {}),
+      });
+      return;
+    }
+    if (entry.type === "group" && "items" in entry && Array.isArray(entry.items)) {
+      const label = typeof entry.label === "string" ? entry.label : undefined;
+      for (const child of entry.items as readonly ListDataItem[]) add(child, label);
+    }
+  };
+  for (const entry of items) add(entry, undefined);
+  return options;
+}
+
+/** The rows on show as list data, grouped as the primitive groups them. */
+function sectionData(sections: readonly OptionSection[]): ListData {
+  const row = (entry: IndexedOption): ListDataItem => ({
+    value: entry.option.value,
+    label: entry.option.label,
+    ...(entry.option.disabled === undefined ? {} : { disabled: entry.option.disabled }),
+  });
+  return sections.flatMap((section): ListDataItem[] =>
+    section.group === undefined
+      ? section.options.map(row)
+      : [{ type: "group", label: section.group, items: section.options.map(row) as never }],
+  );
+}
+
+/** What the root's walk finds among its children. */
+interface SelectWalk {
+  readonly options: ListboxOption[];
+  readonly searchable: boolean;
+  readonly ownList: boolean;
+  readonly selectAll: boolean;
+}
+
+/**
+ * Reads the options, and which parts the host placed, from the children. A
+ * render function of the content or the list is called with the data, so the
+ * items it returns count before the list has ever been on the page.
+ */
+function walkSelect(children: ReactNode, items: ListData): SelectWalk {
+  const options: ListboxOption[] = [];
+  let searchable = false;
+  let ownList = false;
+  let selectAll = false;
+  const listState = { items, highlightedValue: undefined };
   const walk = (node: ReactNode, groupLabel?: string): void => {
     if (Array.isArray(node)) {
       for (const c of node) walk(c as ReactNode, groupLabel);
@@ -275,28 +366,36 @@ function extractSelectOptions(children: ReactNode): ListboxOption[] {
     }
     if (!isValidElement(node)) return;
     const el = node as ReactElement<Record<string, unknown>>;
-    if (el.type === Fragment) {
-      walk(el.props["children"] as ReactNode, groupLabel);
+    const kids = el.props["children"];
+    if (el.type === SelectInput) {
+      searchable = true;
       return;
     }
-    if (el.type === SelectTrigger || el.type === SelectContent || el.type === SelectLabel) {
-      walk(el.props["children"] as ReactNode, groupLabel);
+    if (el.type === SelectSelectAll) {
+      selectAll = true;
+      return;
+    }
+    if (el.type === SelectList) {
+      ownList = true;
+    }
+    if (el.type === SelectList && typeof kids === "function") {
+      walk((kids as (state: typeof listState) => ReactNode)(listState), groupLabel);
       return;
     }
     if (el.type === SelectGroup) {
-      walk(el.props["children"] as ReactNode, selectGroupLabel(el.props["label"], el.props["children"] as ReactNode));
+      walk(kids as ReactNode, selectGroupLabel(el.props["label"], kids as ReactNode));
       return;
     }
     if (el.type === SelectItem) {
       options.push(selectEntry(el.props, groupLabel));
       return;
     }
-    if (el.props["children"] !== undefined) {
-      walk(el.props["children"] as ReactNode, groupLabel);
+    if (kids !== undefined && typeof kids !== "function") {
+      walk(kids as ReactNode, groupLabel);
     }
   };
   walk(children);
-  return options;
+  return { options, searchable, ownList, selectAll };
 }
 
 /** Reports highlight and search changes the primitive's state records. */
@@ -320,7 +419,7 @@ function useSelectReports(
   }, [state.activeValue, state.activeIndex, state.query]);
 }
 
-function SelectCompound(props: SelectProps & { readonly extractedOptions: readonly ListboxOption[] }): ReactNode {
+function SelectCompound(props: SelectProps): ReactNode {
   const {
     value,
     defaultValue,
@@ -329,12 +428,14 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     readOnly = false,
     invalid = false,
     label = "",
-    extractedOptions,
-    options: _optionsProp,
+    options: dataProp,
+    emptyOptions,
     placeholder = "Select",
     clearable = false,
-    searchable = false,
-    selectAll = false,
+    searchable: searchableProp = false,
+    filter,
+    virtualFocus = false,
+    selectAll: selectAllProp = false,
     onQueryChange,
     status,
     indicator = false,
@@ -368,12 +469,25 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     ...element
   } = props;
 
-  const collection = useCollection(extractedOptions);
-  const resolvedOptions = collection.items;
+  // While the search is empty and open, `emptyOptions` stand in for the options.
+  const [showEmpty, setShowEmpty] = useState(false);
+  const data: ListData | undefined =
+    showEmpty && emptyOptions !== undefined ? emptyOptions : (dataProp as ListData | undefined);
+  const walked = useMemo(() => walkSelect(children, data ?? NO_ITEMS), [children, data]);
+  const given = useMemo(() => (data === undefined ? undefined : dataOptions(data)), [data]);
+  const collection = useCollection(given ?? walked.options);
+  const resolvedOptions = given ?? collection.items;
   const resolvedDefaultValue = defaultValue === null ? undefined : defaultValue;
 
+  const labelPresence = usePresence();
+  const listPresence = usePresence();
+  const inputPresence = usePresence();
+  const selectAllPresence = usePresence();
+  const clearPresence = usePresence();
+  const searchable = searchableProp || walked.searchable || inputPresence.present;
+
   // `SelectContent`'s placement props win over the root's, prop by prop.
-  const [contentPlacement, setContentPlacement] = useState<PopupPlacementProps | undefined>(undefined);
+  const [contentPlacement, setContentPlacement] = useState<ContentPlacement | undefined>(undefined);
   const resolved = resolvePlacement({
     placement: contentPlacement?.side !== undefined || contentPlacement?.align !== undefined ? undefined : placementProp,
     side: contentPlacement?.side ?? side,
@@ -382,7 +496,7 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     alignOffset: contentPlacement?.alignOffset ?? alignOffset,
     padding: contentPlacement?.padding ?? padding,
     boundary: contentPlacement?.boundary ?? boundary,
-    defaultPlacement: "bottom",
+    defaultPlacement: "bottom-start",
     defaultOffset: 8,
   });
 
@@ -396,9 +510,12 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
     label,
     options: resolvedOptions,
     placeholder,
-    clearable,
+    clearable: clearable || clearPresence.present,
     searchable,
-    selectAll,
+    ...(filter === undefined ? {} : { filter }),
+    virtualFocus,
+    alignItemWithTrigger: contentPlacement?.alignItemWithTrigger === true,
+    selectAll: selectAllProp || walked.selectAll || selectAllPresence.present,
     ...(status === undefined ? {} : { status }),
     indicator,
     valueIcon,
@@ -422,6 +539,10 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
 
   const api = handle.api;
   const state = handle.state as unknown as SelectPartState;
+  const nextShowEmpty = searchable && emptyOptions !== undefined && state.open && state.query === "";
+  useIsomorphicLayoutEffect(() => {
+    if (nextShowEmpty !== showEmpty) setShowEmpty(nextShowEmpty);
+  });
   useSelectReports(state, onHighlight, onQueryChange);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const controllerApi = useMemo<SelectApi>(
@@ -441,26 +562,23 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
 
   const sections = api.sections() as readonly OptionSection[];
   const indexByValue = new Map<string, number>();
-  const labelByValue = new Map<string, string>();
   for (const s of sections) {
     for (const entry of s.options) {
       indexByValue.set(entry.option.value, entry.index);
-      labelByValue.set(entry.option.value, entry.option.label);
     }
+  }
+  const labelByValue = new Map<string, string>();
+  for (const option of resolvedOptions) labelByValue.set(option.value, option.label);
+  for (const option of dataProp === undefined ? [] : dataOptions(dataProp as ListData)) {
+    if (!labelByValue.has(option.value)) labelByValue.set(option.value, option.label);
   }
   const resolvedContainer = typeof container === "function" ? container() : container;
   const containerElement = resolvedContainer === null ? undefined : resolvedContainer;
   const carriers = state.values.map((v, index) => (
     <SelectCarrier key={"carrier:" + v + ":" + String(index)} handle={handle} index={index} />
   ));
-  const rawItems: ListData =
-    sections.flatMap((s) =>
-      s.options.map((e) => ({
-        value: e.option.value,
-        label: e.option.label,
-        ...(e.option.disabled === undefined ? {} : { disabled: e.option.disabled }),
-      })),
-    );
+  const instanceId = api.instanceId();
+  const validity = usePart(handle as never, "validity");
 
   return createElement(
     PortalTargetProvider,
@@ -473,13 +591,22 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
           state,
           placeholder,
           status: status ?? "idle",
-          items: rawItems,
+          items: sectionData(sections),
+          count: sections.reduce((total, section) => total + section.options.length, 0),
           indexByValue,
           labelByValue,
           triggerRef,
           containerElement,
           register: collection.register,
           setContentPlacement,
+          triggerId: instanceId + "-trigger",
+          labelId: labelPresence.present ? instanceId + "-label" : undefined,
+          ownList: walked.ownList || listPresence.present,
+          announceLabel: labelPresence.announce,
+          announceList: listPresence.announce,
+          announceInput: inputPresence.announce,
+          announceSelectAll: selectAllPresence.announce,
+          announceClear: clearPresence.announce,
         },
       },
       usePart<SelectPartState>(
@@ -490,7 +617,7 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
           className,
           style,
           ref,
-          children: createElement(Fragment, null, children, carriers),
+          children: createElement(Fragment, null, children, carriers, validity),
         },
         render,
       ),
@@ -499,16 +626,9 @@ function SelectCompound(props: SelectProps & { readonly extractedOptions: readon
 }
 
 export function Select(props: SelectProps): ReactNode {
-  const { options: givenOptions, children } = props;
-  const compound = givenOptions === undefined && children !== undefined;
-  const extracted = useMemo(
-    () => (compound ? extractSelectOptions(children) : EMPTY_OPTIONS),
-    [compound, children],
-  );
-  if (compound) {
-    return createElement(SelectCompound, { ...props, extractedOptions: extracted });
+  if (props.children !== undefined) {
+    return createElement(SelectCompound, props);
   }
-
   const {
     value,
     defaultValue,
@@ -554,7 +674,10 @@ export function Select(props: SelectProps): ReactNode {
     ...element
   } = props;
 
-  const resolvedOptions = options ?? EMPTY_OPTIONS;
+  const resolvedOptions = useMemo(
+    () => (options === undefined ? EMPTY_OPTIONS : dataOptions(options as ListData)),
+    [options],
+  );
   const resolvedDefaultValue = defaultValue === null ? undefined : defaultValue;
 
   const resolved = resolvePlacement({
@@ -719,18 +842,24 @@ export function createSelectController<_Value = string>(): Controller<SelectApi>
   return createController<SelectApi>();
 }
 
+type TriggerState = { readonly open: boolean; readonly disabled: boolean; readonly value: string | readonly string[] | null | undefined };
+
 export function SelectTrigger({
   render,
   controller,
   onClick,
+  className,
   children,
   ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
+}: Omit<ComponentPropsWithoutRef<"button">, "type" | "className"> & {
   readonly render?: RenderProp<PartElementProps<SelectPartState>, SelectPartState> | undefined;
   readonly controller?: Controller<SelectApi> | undefined;
+  /** A class name, or a function of the trigger's state that returns one. */
+  readonly className?: string | ((state: TriggerState) => string | undefined) | undefined;
 }): ReactNode {
   const scope = useContext(SelectCompoundContext);
   if (scope === null) {
+    const plainClass = typeof className === "function" ? className({ open: false, disabled: false, value: null }) : className;
     if (controller !== undefined) {
       return createElement(
         SelectExternalTriggerContext.Provider,
@@ -744,6 +873,7 @@ export function SelectTrigger({
             "data-part": "button",
             "data-slot": "select-trigger",
             ...rest,
+            className: plainClass,
             onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
               (controller as { open?: () => void }).open?.();
               onClick?.(event);
@@ -753,13 +883,21 @@ export function SelectTrigger({
         ),
       );
     }
-    return SelectParts.SelectButtonPart({ render, children, onClick, ...rest } as never);
+    return SelectParts.SelectButtonPart({ render, children, onClick, className: plainClass, ...rest } as never);
   }
+  const triggerState: TriggerState = {
+    open: scope.state.open,
+    disabled: scope.state.disabled,
+    value: scope.state.value,
+  };
   return usePart(
     scope.handle as never,
     "button",
     {
+      id: scope.triggerId,
+      ...(scope.labelId === undefined ? {} : { "aria-labelledby": scope.labelId }),
       ...rest,
+      className: typeof className === "function" ? className(triggerState) : className,
       ...(onClick === undefined ? {} : { onClick }),
       ref: (node: HTMLButtonElement | null) => {
         scope.triggerRef.current = node;
@@ -784,12 +922,17 @@ export function SelectClear({
   if (scope === null) {
     return SelectParts.SelectClearPart({ render, children, ...rest } as never);
   }
-  return usePart(
-    scope.handle as never,
-    "clear",
-    children === undefined ? { ...rest, children: "\u00d7" } : { ...rest, children },
-    render as never,
-  );
+  return createElement(ClearPart, { scope, host: { ...rest, children: children ?? "\u00d7" }, render });
+}
+
+/** The clear button of a composed select; it makes the select clearable while it is mounted. */
+function ClearPart(props: {
+  readonly scope: SelectCompoundScope;
+  readonly host: Record<string, unknown>;
+  readonly render: unknown;
+}): ReactNode {
+  useAnnounce(props.scope.announceClear);
+  return usePart(props.scope.handle as never, "clear", props.host, props.render as never);
 }
 
 type SelectValueState = {
@@ -837,7 +980,7 @@ export function SelectValue({
   }
   const hasSelection = scope.state.values.length > 0;
   const labels = scope.state.values.map((v) => scope.labelByValue.get(v) ?? v);
-  const fullLabel = hasSelection ? scope.state.text || labels.join(", ") : "";
+  const fullLabel = hasSelection ? labels.join(", ") : "";
   const label =
     hasSelection && maxLabels !== undefined && labels.length > maxLabels
       ? `${labels.slice(0, maxLabels).join(", ")} ${getMoreLabel ? getMoreLabel(labels.length - maxLabels) : `+${labels.length - maxLabels}`}`
@@ -864,6 +1007,27 @@ export function SelectValue({
   });
 }
 
+/** The listbox part around the rows, named by the select's label. */
+function ListboxPart(props: { readonly scope: SelectCompoundScope; readonly host: Record<string, unknown> }): ReactNode {
+  const { scope, host } = props;
+  return usePart(scope.handle as never, "listbox", {
+    ...(scope.labelId === undefined ? {} : { "aria-labelledby": scope.labelId }),
+    ...host,
+  });
+}
+
+/** The rows of a data select, as the primitive renders them. */
+function DataRows({ scope }: { readonly scope: SelectCompoundScope }): ReactNode {
+  const sections = scope.handle.api.sections() as readonly OptionSection[];
+  return sections.map((section, index) =>
+    section.group === undefined
+      ? section.options.map((entry) =>
+          createElement(SelectOptionRow, { key: entry.option.value, handle: scope.handle, entry }),
+        )
+      : createElement(SelectSection, { key: `section:${index}`, handle: scope.handle, section, index }),
+  );
+}
+
 export function SelectContent({
   children,
   style,
@@ -873,28 +1037,52 @@ export function SelectContent({
   alignOffset,
   padding,
   boundary,
+  alignItemWithTrigger,
   ...domProps
-}: ComponentPropsWithoutRef<"div"> & PopupPlacementProps): ReactNode {
+}: ComponentPropsWithoutRef<"div"> &
+  PopupPlacementProps & {
+    /** Places the list so its selected item sits over the trigger. */
+    readonly alignItemWithTrigger?: boolean | undefined;
+  }): ReactNode {
   const scope = useContext(SelectCompoundContext);
   const setContentPlacement = scope?.setContentPlacement;
   useIsomorphicLayoutEffect(() => {
     if (setContentPlacement === undefined) return;
-    const placement = { side, align, offset, alignOffset, padding, boundary };
-    if (Object.values(placement).every((entry) => entry === undefined)) return;
+    const placement = { side, align, offset, alignOffset, padding, boundary, alignItemWithTrigger };
+    if (Object.values(placement).every((entry) => entry === undefined || entry === false)) return;
     setContentPlacement(placement);
     return () => setContentPlacement(undefined);
-  }, [setContentPlacement, side, align, offset, alignOffset, padding, boundary]);
+  }, [setContentPlacement, side, align, offset, alignOffset, padding, boundary, alignItemWithTrigger]);
   if (scope === null) {
     return SelectParts.SelectContentPart({ children, style, ...domProps } as never);
   }
-  const listbox = usePart(scope.handle as never, "listbox", { children });
+  const body = children === undefined ? createElement(DataRows, { scope }) : children;
+  if (!scope.state.open) {
+    return children === undefined
+      ? null
+      : createElement(
+          SelectCollectingContext.Provider,
+          { value: true },
+          createElement("div", { hidden: true, "data-slot": "select-collector" }, body),
+        );
+  }
+  return createElement(ContentPart, { scope, domProps, style, body });
+}
+
+function ContentPart(props: {
+  readonly scope: SelectCompoundScope;
+  readonly domProps: Record<string, unknown>;
+  readonly style: CSSProperties | undefined;
+  readonly body: ReactNode;
+}): ReactNode {
+  const { scope, domProps, style, body } = props;
   return usePart(
     scope.handle as never,
     "content",
     {
       ...domProps,
       style: { ...PANEL_STYLE, ...(style ?? {}) },
-      children: listbox,
+      children: scope.ownList ? body : createElement(ListboxPart, { scope, host: { children: body } }),
     },
     undefined,
     { portal: true, portalTarget: scope.containerElement },
@@ -908,50 +1096,56 @@ export function SelectItem({
   disabled,
   textValue,
   render,
+  className,
   children,
   ...rest
-}: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
+}: Omit<ComponentPropsWithoutRef<"div">, "children" | "className"> & {
   readonly value: string;
   readonly index?: number | undefined;
   readonly label?: string | undefined;
   readonly disabled?: boolean | undefined;
   readonly textValue?: string | undefined;
-  readonly render?:
-    | RenderProp<
-        PartElementProps<{ readonly selected: boolean; readonly disabled: boolean; readonly active: boolean }>,
-        { readonly selected: boolean; readonly disabled: boolean; readonly active: boolean }
-      >
-    | undefined;
-  readonly children?:
-    | ReactNode
-    | ((state: {
-        readonly selected: boolean;
-        readonly disabled: boolean;
-        readonly active: boolean;
-      }) => ReactNode);
+  readonly className?: string | ((state: SelectItemState) => string | undefined) | undefined;
+  readonly render?: RenderProp<PartElementProps<SelectItemState>, SelectItemState> | undefined;
+  readonly children?: ReactNode | ((state: SelectItemState) => ReactNode);
 }): ReactNode {
   const scope = useContext(SelectCompoundContext);
   const group = useContext(SelectGroupLabelContext);
+  const collecting = useContext(SelectCollectingContext);
   const itemRef = useCollectionItem(scope?.register, selectEntry({ value, label, textValue, disabled, children }, group));
   if (scope === null) {
     return null;
   }
+  if (collecting) return createElement("div", { ref: itemRef, hidden: true });
   const index = indexProp ?? scope.indexByValue.get(value);
-  // Until the root has this item's registration it has no index; a hidden
-  // marker holds its place in document order.
+  // An item the search filtered out, or that the root has not registered yet,
+  // holds its place in document order with a hidden marker.
   if (index === undefined) return createElement("div", { ref: itemRef, hidden: true });
   const selected = scope.state.values.includes(value);
-  const active = scope.state.activeValue === value;
-  const content =
-    typeof children === "function"
-      ? children({ selected, disabled: Boolean(disabled), active })
-      : children;
+  const itemState: SelectItemState = {
+    selected,
+    disabled: Boolean(disabled),
+    active: scope.state.activeValue === value,
+  };
+  const content = typeof children === "function" ? children(itemState) : children;
   return createElement(
     SelectItemStateContext.Provider,
     { value: { selected } },
-    createElement(OptionPart, { handle: scope.handle, index, host: { ...rest, ref: itemRef, children: content }, render }),
+    createElement(OptionPart, {
+      handle: scope.handle,
+      index,
+      host: {
+        ...rest,
+        className: typeof className === "function" ? className(itemState) : className,
+        ref: itemRef,
+        children: content,
+      },
+      render,
+    }),
   );
 }
+
+type SelectItemState = { readonly selected: boolean; readonly disabled: boolean; readonly active: boolean };
 
 /** An option part as its own component, so an item that has no index yet calls no part hooks. */
 function OptionPart(props: {
@@ -1015,49 +1209,68 @@ export function SelectItemIcon({
 export function SelectValueIcon({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
   return createElement("span", { "data-part": "value-icon", "aria-hidden": "true", ...rest }, children);
 }
+
+type MatchSegments = readonly { readonly text: string; readonly match: boolean }[];
+
+/** An item's label. While a search is under way, the text it matched is marked. */
 export function SelectItemText({
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
-  readonly children?:
-    | ReactNode
-    | ((state: {
-        readonly segments: readonly { readonly text: string; readonly match: boolean }[];
-      }) => ReactNode);
+  readonly children?: ReactNode | ((state: { readonly segments: MatchSegments }) => ReactNode);
 }): ReactNode {
+  const scope = useContext(SelectCompoundContext);
+  const query = scope?.state.query ?? "";
+  const text = typeof children === "string" ? children : undefined;
+  const segments: MatchSegments = text === undefined ? [] : buildMatchSegments(text, query);
   const display =
-    typeof children === "function" ? children({ segments: [] }) : children;
+    typeof children === "function"
+      ? children({ segments })
+      : text !== undefined && query.trim() !== ""
+        ? segments.map((segment, index) =>
+            segment.match ? createElement("mark", { key: index }, segment.text) : segment.text,
+          )
+        : children;
   return createElement("span", { "data-part": "item-text", ...rest }, display);
 }
+
+type SelectEmptyState = {
+  readonly status: string;
+  readonly query: string;
+  readonly count: number;
+  readonly empty: boolean;
+  readonly loading: boolean;
+};
+
+/** What the list shows when no option is on show; nothing while there is one. */
 export function SelectEmpty({
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly children?:
-    | ReactNode
-    | ((state: {
-        readonly status: string;
-        readonly query: string;
-        readonly count: number;
-        readonly empty: boolean;
-        readonly loading: boolean;
-      }) => ReactNode);
+  readonly children?: ReactNode | ((state: SelectEmptyState) => ReactNode);
 }): ReactNode {
   const scope = useContext(SelectCompoundContext);
+  const collecting = useContext(SelectCollectingContext);
   const status = scope?.status ?? "idle";
-  const count = scope?.items.length ?? 0;
+  const count = scope?.count ?? 0;
+  if (count > 0 || collecting) return null;
   const display =
     typeof children === "function"
       ? children({
           status,
-          query: "",
+          query: scope?.state.query ?? "",
           count,
-          empty: count === 0,
+          empty: true,
           loading: status === "loading",
         })
       : children;
-  return createElement("div", { "data-part": "empty", ...rest }, display);
+  return createElement("div", { "data-part": "empty", "data-slot": "select-empty", ...rest }, display);
 }
+
+/**
+ * The listbox, for a list that holds more than the options, like a search
+ * field above them. Without it, the content is the listbox.
+ */
 export function SelectList({
   children,
   ...rest
@@ -1070,6 +1283,8 @@ export function SelectList({
       }) => ReactNode);
 }): ReactNode {
   const scope = useContext(SelectCompoundContext);
+  const collecting = useContext(SelectCollectingContext);
+  useAnnounce(scope?.announceList);
   const display =
     typeof children === "function"
       ? children({
@@ -1077,11 +1292,37 @@ export function SelectList({
           highlightedValue: scope?.state.activeValue ?? undefined,
         })
       : children;
-  return createElement("div", { role: "listbox", "data-part": "list", ...rest }, display);
+  if (scope === null || collecting) {
+    return scope === null ? createElement("div", { role: "listbox", "data-part": "list", ...rest }, display) : display;
+  }
+  return createElement(ListboxPart, { scope, host: { ...rest, children: display } });
 }
+
+/** The search field in the list: a combobox that filters it while focus stays in it. */
+export function SelectInput({
+  render,
+  ...rest
+}: Omit<ComponentPropsWithoutRef<"input">, "children"> & {
+  readonly render?: RenderProp<PartElementProps<SelectPartState>, SelectPartState> | ReactElement | undefined;
+}): ReactNode {
+  const scope = useContext(SelectCompoundContext);
+  const collecting = useContext(SelectCollectingContext);
+  useAnnounce(scope?.announceInput);
+  if (scope === null || collecting) {
+    return null;
+  }
+  return createElement(InputPart, { handle: scope.handle, host: rest, render });
+}
+
+function InputPart(props: { readonly handle: Handle; readonly host: Record<string, unknown>; readonly render: unknown }): ReactNode {
+  return usePart(props.handle as never, "input", props.host, props.render as never);
+}
+
 export function SelectArrow({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
   return createElement("span", { "data-part": "arrow", "aria-hidden": "true", ...rest }, children);
 }
+
+/** An option that selects every option on show, or clears them once they all are. */
 export function SelectSelectAll({
   children,
   ...rest
@@ -1090,42 +1331,95 @@ export function SelectSelectAll({
     | ReactNode
     | ((state: { readonly checked: boolean; readonly indeterminate: boolean }) => ReactNode);
 }): ReactNode {
+  const scope = useContext(SelectCompoundContext);
+  const collecting = useContext(SelectCollectingContext);
+  useAnnounce(scope?.announceSelectAll);
+  if (collecting) return null;
+  if (scope === null) {
+    const display =
+      typeof children === "function"
+        ? children({ checked: false, indeterminate: false })
+        : children ?? "Select all";
+    return createElement("div", { role: "option", "data-part": "select-all", ...rest }, display);
+  }
+  const all = scope.handle.api.selectAllState();
   const display =
     typeof children === "function"
-      ? children({ checked: false, indeterminate: false })
+      ? children({ checked: all.checked, indeterminate: all.indeterminate })
       : children ?? "Select all";
-  return createElement("div", { role: "option", "data-part": "select-all", ...rest }, display);
+  return createElement(SelectAllPart, { handle: scope.handle, host: { ...rest, children: display } });
 }
 
-export function SelectLabel({ children, ...rest }: ComponentPropsWithoutRef<"label">): ReactNode {
+function SelectAllPart(props: { readonly handle: Handle; readonly host: Record<string, unknown> }): ReactNode {
+  return usePart(props.handle as never, "all", props.host);
+}
+
+/** The select's label, which names its trigger and its list. A press on it focuses the trigger. */
+export function SelectLabel({ children, onClick, ...rest }: ComponentPropsWithoutRef<"label">): ReactNode {
   const scope = useContext(SelectCompoundContext);
+  useAnnounce(scope?.announceLabel);
   if (scope === null) {
-    return SelectParts.SelectLabelPart({ children, ...rest } as never);
+    return SelectParts.SelectLabelPart({ children, onClick, ...rest } as never);
   }
-  return createElement("span", { "data-part": "label", ...rest }, children);
+  return createElement(
+    "label",
+    {
+      id: scope.handle.api.instanceId() + "-label",
+      "data-part": "label",
+      "data-slot": "select-label",
+      ...rest,
+      onClick: (event: React.MouseEvent<HTMLLabelElement>) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) scope.triggerRef.current?.focus();
+      },
+    },
+    children,
+  );
 }
 
+/** A group of options, named by its `SelectGroupLabel`. */
 export function SelectGroup({
   label,
   children,
   ...rest
 }: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {
   const scope = useContext(SelectCompoundContext);
+  const labelId = useId();
   if (scope === null) {
     return SelectParts.SelectGroupPart({ children, ...rest } as never);
   }
+  const name = selectGroupLabel(label, children);
+  const hasLabelPart = name !== undefined && typeof label !== "string";
   return createElement(
     SelectGroupLabelContext.Provider,
-    { value: selectGroupLabel(label, children) },
-    createElement("div", { role: "group", "data-part": "group", ...rest }, children),
+    { value: name },
+    createElement(
+      SelectGroupIdContext.Provider,
+      { value: labelId },
+      createElement(
+        "div",
+        {
+          role: "group",
+          "data-part": "group",
+          "data-slot": "select-group",
+          ...(hasLabelPart ? { "aria-labelledby": labelId } : name === undefined ? {} : { "aria-label": name }),
+          ...rest,
+        },
+        children,
+      ),
+    ),
   );
 }
 
 export function SelectGroupLabel({ children, ...rest }: ComponentPropsWithoutRef<"div">): ReactNode {
-  return createElement("div", { "data-part": "label", "data-scope": "group", ...rest }, children);
+  const id = useContext(SelectGroupIdContext);
+  return createElement(
+    "div",
+    { id, "data-part": "label", "data-scope": "group", "data-slot": "select-group-label", ...rest },
+    children,
+  );
 }
 
 export function SelectSeparator(props: ComponentPropsWithoutRef<"div">): ReactNode {
   return createElement("div", { role: "separator", "data-part": "separator", ...props });
 }
-

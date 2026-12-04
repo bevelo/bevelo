@@ -234,7 +234,7 @@ describe("form controls: onChange feeds the value callback", () => {
     const option = document.querySelector("[role=option][data-value='pear']");
     expect(option).not.toBeNull();
     press(option!);
-    expect(onChange).toHaveBeenLastCalledWith("pear");
+    expect(onChange).toHaveBeenLastCalledWith("pear", expect.anything());
     view.unmount();
   });
 

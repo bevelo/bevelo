@@ -130,7 +130,7 @@ describe("React Select", () => {
     );
 
     click(optionElements()[1] as HTMLElement);
-    expect(onChange).toHaveBeenCalledWith("banana");
+    expect(onChange).toHaveBeenCalledWith("banana", expect.objectContaining({ reason: "item-press" }));
     expect(panel()).toBeNull();
     expect(trigger.querySelector('[data-slot="select-value"]')?.textContent).toBe("Banana");
     expect(document.activeElement).toBe(trigger);
@@ -142,11 +142,12 @@ describe("React Select", () => {
     const trigger = triggerOf(view.container);
     press(trigger, "ArrowDown");
     expect(panel()).not.toBeNull();
-    // Opening activates the first enabled row; a second ArrowDown moves on.
-    press(trigger, "ArrowDown");
-    expect(trigger.getAttribute("aria-activedescendant")).toBe(optionElements()[1]?.id ?? null);
-    press(trigger, "Enter");
-    expect(onChange).toHaveBeenCalledWith("banana");
+    // Opening focuses the first enabled row; a second ArrowDown moves on.
+    expect(document.activeElement).toBe(optionElements()[0]);
+    press(document.activeElement as HTMLElement, "ArrowDown");
+    expect(document.activeElement).toBe(optionElements()[1]);
+    press(document.activeElement as HTMLElement, "Enter");
+    expect(onChange).toHaveBeenCalledWith("banana", expect.objectContaining({ reason: "item-press" }));
     expect(panel()).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
@@ -193,7 +194,7 @@ describe("React Select", () => {
     const clear = view.container.querySelector<HTMLElement>('[data-clear]');
     expect(clear?.getAttribute("data-slot")).toBe("select-clear");
     click(clear as HTMLElement);
-    expect(onChange).toHaveBeenCalledWith(null);
+    expect(onChange).toHaveBeenCalledWith(null, expect.objectContaining({ reason: "clear-press" }));
     expect(onClear).toHaveBeenCalledTimes(1);
     // The host still owns the value, and the panel did not toggle.
     expect(trigger.querySelector('[data-slot="select-value"]')?.textContent).toBe("Apple");
@@ -237,7 +238,7 @@ describe("React Select", () => {
     expect(all?.getAttribute("data-slot")).toBe("select-select-all");
     expect(all?.getAttribute("aria-checked")).toBe("false");
     click(all as HTMLElement);
-    expect(onChange).toHaveBeenCalledWith(["apple", "banana", "cherry"]);
+    expect(onChange).toHaveBeenCalledWith(["apple", "banana", "cherry"], expect.anything());
     // A multi-select stays open after a choice.
     expect(panel()).not.toBeNull();
     expect(all?.getAttribute("aria-checked")).toBe("true");
@@ -312,7 +313,7 @@ describe("React Select", () => {
   it("supports typed SelectRootPart + SelectContent composition and moves highlight without re-rendering options", () => {
     let renders = 0;
     const view = render(
-      <SelectRootPart options={fruit} label="Fruit" data-testid="composed-select">
+      <SelectRootPart options={fruit} label="Fruit" virtualFocus data-testid="composed-select">
         <SelectTrigger>
           <SelectValue />
         </SelectTrigger>

@@ -515,7 +515,7 @@ export function usePart<State = Record<string, unknown>>(
   });
   useIsomorphicLayoutEffect(() => {
     return () => {
-      bound.current?.dispose();
+      bound.current?.dispose({ leaving: true });
       bound.current = null;
       boundTarget.current = null;
     };

@@ -497,6 +497,7 @@ export {
   SelectEmpty,
   SelectGroup,
   SelectGroupLabel,
+  SelectInput,
   SelectItem,
   SelectItemIcon,
   SelectItemIndicator,
