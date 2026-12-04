@@ -125,7 +125,7 @@ function dragPast(view: HTMLElement, fromId: string, toId: string): HTMLElement 
   const toIndex = ITEMS.findIndex((entry) => entry.id === toId);
   pointer("pointerdown", element, { clientX: 20, clientY: 20 });
   pointer("pointermove", element, { clientX: 20, clientY: 30 });
-  // Past the target row's midpoint: the row lifts at the 10px activation travel.
+  // Past the target row's midpoint.
   pointer("pointermove", element, { clientX: 20, clientY: 40 + toIndex * 40 });
   return element;
 }
@@ -191,7 +191,7 @@ describe("Sortable (Solid)", () => {
 
     expect(element.getAttribute("data-dragging")).toBe("");
     expect(row(view, "b").getAttribute("data-over")).toBe("");
-    expect(translateOf(element)).toEqual({ x: 0, y: 50 });
+    expect(translateOf(element)).toEqual({ x: 0, y: 60 });
     expect(translateOf(row(view, "b"))).toEqual({ x: 0, y: -40 });
 
     pointer("pointerup", element, { clientX: 20, clientY: 80 });

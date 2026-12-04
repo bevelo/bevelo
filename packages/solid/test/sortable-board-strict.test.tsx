@@ -184,13 +184,13 @@ function key(target: Element, name: string): void {
   target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
 }
 
-// The card lifts where the 10px activation travel leaves the pointer, then follows it into the
-// right column, its centre level with the top of c.
+// The card keeps its press point under the pointer into the right column, its centre level
+// with the top of c.
 function dragBToRight(view: HTMLElement): HTMLElement {
   const element = row(view, "b");
   pointer("pointerdown", element, { clientX: 20, clientY: 60, timeStamp: 1000 });
   pointer("pointermove", element, { clientX: 20, clientY: 70, timeStamp: 1016 });
-  pointer("pointermove", element, { clientX: 300, clientY: 20, timeStamp: 1024 });
+  pointer("pointermove", element, { clientX: 300, clientY: 10, timeStamp: 1024 });
   return element;
 }
 
@@ -259,7 +259,7 @@ describe("Solid SortableBoardStrict composition", () => {
     expect(idsIn(view, "left")).toEqual(["a", "b"]);
     expect(idsIn(view, "right")).toEqual(["c"]);
 
-    pointer("pointerup", element, { clientX: 300, clientY: 20, timeStamp: 1048 });
+    pointer("pointerup", element, { clientX: 300, clientY: 10, timeStamp: 1048 });
     expect(onBoardChange).toHaveBeenCalledTimes(1);
     expect(onBoardChange).toHaveBeenCalledWith([
       { id: "left", items: ["a"] },
@@ -318,7 +318,7 @@ describe("Solid SortableBoardStrict composition", () => {
     expect(handle).not.toBeNull();
     pointer("pointerdown", handle as Element, { clientX: 20, clientY: 60, timeStamp: 2000 });
     pointer("pointermove", element, { clientX: 20, clientY: 70, timeStamp: 2016 });
-    pointer("pointermove", element, { clientX: 300, clientY: 20, timeStamp: 2024 });
+    pointer("pointermove", element, { clientX: 300, clientY: 10, timeStamp: 2024 });
     expect(rootOf(view).getAttribute("data-state")).toBe("dragging");
   });
 
@@ -388,7 +388,7 @@ describe("SortableBoardStrict multi-select composition", () => {
     expect(cargo.getAttribute("data-dragging")).toBe("");
     expect(cargo.getAttribute("data-active")).toBeNull();
     // Without the lifted copy the primary moves itself and the rest of the cargo hides.
-    expect(translateOf(primary)).toEqual({ x: 280, y: 30 });
+    expect(translateOf(primary)).toEqual({ x: 280, y: 40 });
     expect(cargo.getAttribute("style")).toContain("visibility: hidden");
 
     pointer("pointerup", primary, { clientX: 300, clientY: 110, timeStamp: 1048 });

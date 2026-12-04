@@ -158,8 +158,8 @@ function key(target: Element, name: string): void {
   });
 }
 
-// Past c's midpoint (100): the row lifts at y 30 and its centre then rides 10px above the
-// pointer, so the pointer at 120 puts it 10px past c's midpoint.
+// Past c's midpoint (100): the press point stays under the pointer, so the pointer at 120
+// puts the row's centre 20px past it.
 function dragAToC(view: HTMLElement): HTMLElement {
   const element = row(view, "a");
   pointer("pointerdown", element, { clientX: 20, clientY: 20, timeStamp: 1000 });
@@ -209,7 +209,7 @@ describe("SortableRoot composition", () => {
 
     expect(element.getAttribute("data-dragging")).toBe("");
     expect(row(view.container, "c").getAttribute("data-over")).toBe("");
-    expect(translateOf(element)).toEqual({ x: 0, y: 90 });
+    expect(translateOf(element)).toEqual({ x: 0, y: 100 });
     expect(translateOf(row(view.container, "b"))).toEqual({ x: 0, y: -40 });
     expect(idsIn(view.container)).toEqual(["a", "b", "c"]);
 
@@ -503,7 +503,7 @@ describe("SortableRoot multi-select composition", () => {
     expect(row(view.container, "d").getAttribute("data-dragging")).toBe("");
     expect(row(view.container, "d").getAttribute("data-active")).toBeNull();
     // The primary carries the selection: it follows the pointer, the rest of the cargo hides.
-    expect(translateOf(primary)).toEqual({ x: 0, y: 50 });
+    expect(translateOf(primary)).toEqual({ x: 0, y: 60 });
     expect(row(view.container, "d").getAttribute("style")).toContain("visibility: hidden");
     expect(row(view.container, "c").getAttribute("data-over")).toBe("");
 

@@ -124,7 +124,7 @@ function travel(toIndex: number, orientation: "vertical" | "horizontal" = "verti
   if (orientation === "vertical") {
     document.dispatchEvent(pointerEvent("pointermove", { clientX: 20, clientY: 62, timeStamp: 1016 }));
     document.dispatchEvent(
-      // The row lifts at the activation travel; this puts its centre 28px past the target's midpoint.
+      // Puts the row's centre 40px past the target's midpoint.
       pointerEvent("pointermove", { clientX: 20, clientY: 50 + toIndex * ROW + 40, timeStamp: 1032 }),
     );
     return;
@@ -202,8 +202,8 @@ describe("Solid SortableEngine", () => {
     expect(root.getAttribute("data-state")).toBe("dragging");
     expect(rowOf(root, "a").getAttribute("data-dragging")).toBe("");
     expect(rowOf(root, "b").getAttribute("data-over")).toBe("");
-    // The row lifts where the activation travel left it, then follows the pointer.
-    expect(translateOf(rowOf(root, "a"))).toEqual({ x: 0, y: 128 });
+    // The press point stays under the pointer.
+    expect(translateOf(rowOf(root, "a"))).toEqual({ x: 0, y: 140 });
     expect(translateOf(rowOf(root, "b"))).toEqual({ x: 0, y: -ROW });
 
     release();

@@ -91,7 +91,7 @@ describe("sortable list on createDnd", () => {
     expect(view.root.getAttribute("data-state")).toBe("dragging");
     pointer(document, "pointermove", 20, 80);
     await frame();
-    expect(a!.style.getPropertyValue("--bevelo-drag-y")).toBe("50px");
+    expect(a!.style.getPropertyValue("--bevelo-drag-y")).toBe("60px");
     expect(a!.getAttribute("style")).toContain("translate: var(--bevelo-drag-x");
     pointer(document, "pointerup", 20, 80);
     expect(view.onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);

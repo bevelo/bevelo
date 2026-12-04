@@ -5,8 +5,8 @@
 // Rows are 20px tall and the default indent is 24px: the dragged row's centre
 // picks the gap (a row's midpoint splits before from after), and every 24px of
 // horizontal travel from the press asks for one level deeper. A press lands on
-// the row's centre and lifts after a 6px move down, so the row's centre then
-// rides 6px above the pointer: `to(x, y)` puts it at y.
+// the row's centre and lifts after a 6px move down; the press point stays under
+// the pointer, so `to(x, y)` puts the row's centre at y.
 
 import { bindTree, bindTreeReorder, moveTreeNode, validateTreeMove, treeCollection } from "@bevelo/core";
 import type { TreeMoveRequest } from "@bevelo/core";
@@ -140,7 +140,7 @@ const frame = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 
 /** Moves the lifted row's centre to (x, y), or releases it there. */
 function to(x: number, y: number, type = "pointermove"): void {
-  document.dispatchEvent(pointer(type, x, y + 6));
+  document.dispatchEvent(pointer(type, x, y));
 }
 
 function drag(view: ReturnType<typeof renderReorderable>, id: string, x: number, y: number): void {
