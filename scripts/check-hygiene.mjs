@@ -9,11 +9,31 @@
 //   node scripts/check-hygiene.mjs --count    # per-directory counts only
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+// Names of private projects and tools never belong in this repository, but the gate
+// cannot list them without leaking them. A clone that knows such names keeps them in
+// .git/info/hygiene-private (one per line, never committed); the rule runs only there.
+function privateTermsPattern() {
+  let gitDir;
+  try {
+    gitDir = execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: root, encoding: "utf8" }).trim();
+  } catch {
+    return undefined;
+  }
+  const file = resolve(root, gitDir, "info", "hygiene-private");
+  if (!existsSync(file)) return undefined;
+  const terms = readFileSync(file, "utf8")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !line.startsWith("#"))
+    .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return terms.length === 0 ? undefined : new RegExp(terms.join("|"), "i");
+}
 
 const RULES = [
   { name: "plan or ticket id", pattern: /\bplan [A-Z]?\d|\bW\d+-\d+\b|\bticket\b/i },
@@ -22,10 +42,11 @@ const RULES = [
   { name: "retired layer", pattern: /\blegacy\b|\bretire[ds]?\b|\bretirement\b|\bstrict[- ]migration\b|\bmigration matrix\b/i },
   { name: "older name or alias note", pattern: /\b(older|old|former|previous) name\b|\balias(ed)? for\b|\bkept for (compat|back)/i },
   { name: "upstream reference", pattern: /\breference kit\b|\bthe reference('s)?\b|\bui-sdk\b|\bUI SDK\b|@ui-sdk\//i },
-  { name: "private context", pattern: /verdeln|magpie|\bzcode\b/i },
   { name: "local path", pattern: /\/Users\/[a-z]/ },
   { name: "old id prefix", pattern: /["'`]ui-kit-|\bui-kit-[a-z]/ },
 ];
+const privateTerms = privateTermsPattern();
+if (privateTerms !== undefined) RULES.push({ name: "private context", pattern: privateTerms });
 
 // Files that are allowed to name the upstream project: attribution only.
 const ATTRIBUTION = new Set(["README.md", "NOTICE", "LICENSES/UI-SDK-Apache-2.0.txt", "apps/docs/LICENSE", "examples/LICENSE", "CHANGELOG.md", "scripts/mark-derived.mjs"]);
