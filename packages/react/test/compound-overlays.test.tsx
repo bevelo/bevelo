@@ -129,8 +129,7 @@ function tooltipBubble(): HTMLElement {
 /** The popover's panel, found through the trigger's aria-controls (a closed
  * panel exposes no role, so the id is the only stable handle). */
 function popoverPanel(): HTMLElement {
-  const id = trigger().getAttribute("aria-controls");
-  const element = id === null ? null : document.getElementById(id);
+  const element = document.querySelector<HTMLElement>('[data-slot="popover-content"]');
   if (!element) {
     throw new Error("no popover panel");
   }
@@ -224,7 +223,7 @@ describe("barrel", () => {
 });
 
 describe("Popover", () => {
-  function Sample(props: { open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void }) {
+  function Sample(props: { open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean, details: unknown) => void }) {
     return (
       <Popover {...props}>
         <PopoverTrigger>
@@ -247,10 +246,10 @@ describe("Popover", () => {
     expect(container?.querySelectorAll("button")).toHaveLength(1);
     expect(button.getAttribute("aria-haspopup")).toBe("dialog");
     expect(button.getAttribute("aria-expanded")).toBe("false");
-    const controls = button.getAttribute("aria-controls");
-    expect(controls).toBeTruthy();
-    // The panel id is written onto the mounted panel, so aria-controls resolves.
-    expect(document.getElementById(controls ?? "")).not.toBeNull();
+    // The trigger points at its panel only while the panel is open.
+    expect(button.hasAttribute("aria-controls")).toBe(false);
+    await click(button);
+    expect(document.getElementById(button.getAttribute("aria-controls") ?? "")).toBe(popoverPanel());
     view.unmount();
   });
 
@@ -299,7 +298,7 @@ describe("Popover", () => {
     await settleExit();
     expect(popoverPanel().hasAttribute("hidden")).toBe(true);
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "dismiss" }));
     view.unmount();
   });
 
@@ -328,10 +327,9 @@ describe("Popover", () => {
     // The wrapper consumes props, so the state has to reach the element the
     // component rendered, not the component's props.
     expect(button.getAttribute("aria-expanded")).toBe("false");
-    const panelId = button.getAttribute("aria-controls") ?? "";
     await click(button);
     expect(button.getAttribute("aria-expanded")).toBe("true");
-    expect(document.getElementById(panelId)?.hasAttribute("hidden")).toBe(false);
+    expect(document.getElementById(button.getAttribute("aria-controls") ?? "")?.hasAttribute("hidden")).toBe(false);
     view.unmount();
   });
 
@@ -339,7 +337,7 @@ describe("Popover", () => {
     const onOpenChange = vi.fn();
     const view = render(<Sample open={false} onOpenChange={onOpenChange} />);
     await click(trigger());
-    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: "trigger-press" }));
     // Controlled: the request alone must not change what is on screen.
     expect(popoverPanel().hasAttribute("hidden")).toBe(true);
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
