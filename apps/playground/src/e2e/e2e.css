@@ -51,10 +51,10 @@
   .e2e-panel, .e2e-member { transition: none; }
 }
 
-/* Overlays: the examples' dialog and popover with an exit the specs can watch. Their content
+/* Overlays: the examples' dialog, popover and menu with an exit the specs can watch. Their content
    renders in the top layer, outside the example's scope, so the rule is keyed on the page. */
-html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-content"]) { transition: opacity 400ms linear; }
-html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-content"]):is([data-starting-style], [data-ending-style]) { opacity: 0; }
+html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-content"], [data-slot="menu-content"]) { transition: opacity 400ms linear; }
+html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-content"], [data-slot="menu-content"]):is([data-starting-style], [data-ending-style]) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-content"]) { transition: none; }
+  html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-content"], [data-slot="menu-content"]) { transition: none; }
 }

@@ -1,9 +1,10 @@
-// The dialog and popover bindings through the kernel's slot bind, with a host that
+// The dialog, popover and menu bindings through the kernel's slot bind, with a host that
 // renders synchronously on every state change, the way the web elements do.
 
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { bindPart } from "../src/kernel/bind";
 import { dialogPrimitive } from "../src/primitives/dialog";
+import { menuPrimitive } from "../src/primitives/menu";
 import { popoverPrimitive } from "../src/primitives/popover";
 import type { PrimitiveInstance, PrimitiveOptions } from "../src/primitive";
 
@@ -25,8 +26,8 @@ function panelElement(): { panel: HTMLElement; control: HTMLButtonElement } {
   return { panel, control };
 }
 
-/** What the host renders first after a close, the panel bound and opened before it. */
-function firstRenderAfterClose<Options extends PrimitiveOptions, State>(
+/** The first render that shows the panel closed, the panel bound and opened before it. */
+function firstClosedRender<Options extends PrimitiveOptions, State>(
   instance: PrimitiveInstance<Options, State, { open(): void; close(): unknown }>,
 ): Attrs | undefined {
   // The host subscribes before the binding exists, so it hears every change first
@@ -40,18 +41,24 @@ function firstRenderAfterClose<Options extends PrimitiveOptions, State>(
   bound.sync();
   rendered.length = 0;
   instance.api.close();
-  return rendered[0];
+  return rendered.find((attrs) => attrs["data-state"] === "closed");
 }
 
 describe("an overlay's close", () => {
   it("renders the dialog's exit in the render that closes it, not hidden", () => {
-    const first = firstRenderAfterClose(dialogPrimitive({}));
+    const first = firstClosedRender(dialogPrimitive({}));
     expect(first).toMatchObject({ "data-state": "closed", "data-ending-style": "" });
     expect(first?.["hidden"]).toBeUndefined();
   });
 
   it("renders the popover's exit in the render that closes it, not hidden", () => {
-    const first = firstRenderAfterClose(popoverPrimitive({}));
+    const first = firstClosedRender(popoverPrimitive({}));
+    expect(first).toMatchObject({ "data-state": "closed", "data-ending-style": "" });
+    expect(first?.["hidden"]).toBeUndefined();
+  });
+
+  it("renders the menu's exit in the render that closes it, not hidden", () => {
+    const first = firstClosedRender(menuPrimitive({ items: [{ id: "rename", label: "Rename" }] }));
     expect(first).toMatchObject({ "data-state": "closed", "data-ending-style": "" });
     expect(first?.["hidden"]).toBeUndefined();
   });

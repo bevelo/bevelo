@@ -301,21 +301,26 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
       handlers,
     });
   };
-  sync();
-  runtime.resyncPanel = sync;
-  const offCommit = ctx.onCommit?.(() => {
-    sync();
-    applyPendingFocus(el, ctx, runtime);
-    syncContextSurface(api, ctx.options, runtime);
-  });
-
   const presence: LayerPresence = bindLayerPresence(el, {
     isOpen: () => api.isOpen(),
     phase: (next) => api.setPhase(next),
   });
 
+  sync();
+  runtime.resyncPanel = sync;
+  const offCommit = ctx.onCommit?.(() => {
+    presence.update();
+    sync();
+    applyPendingFocus(el, ctx, runtime);
+    syncContextSurface(api, ctx.options, runtime);
+  });
+  // Heard before the renderers, so the render that closes the menu already
+  // carries its exit rather than `hidden`.
+  const offState = ctx.subscribeFirst?.(() => presence.update());
+
   return () => {
     offCommit?.();
+    offState?.();
     presence.stop();
     panel.dispose();
     store.panels.delete(MENU_ROOT_KEY);

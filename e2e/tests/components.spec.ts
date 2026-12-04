@@ -175,6 +175,48 @@ for (const adapter of ADAPTERS) {
       });
     });
   }
+
+  test.describe(`menu presence (${adapter})`, () => {
+    const content = (page: Page): Locator => page.locator('[data-slot="menu-content"]');
+    const trigger = (page: Page): Locator => page.locator("[data-example-content] button").first();
+
+    test("plays the CSS exit before it hides the content", async ({ page }) => {
+      await openScenario(page, "menu", adapter);
+      await trigger(page).click();
+      await expect(content(page)).toHaveAttribute("data-state", "open");
+      await expect(content(page)).toHaveCSS("opacity", "1");
+      await page.keyboard.press("Escape");
+      await expect(content(page)).toHaveAttribute("data-ending-style", "");
+      expect(await content(page).evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
+      await expect(content(page)).toBeVisible();
+      await expect(content(page)).toBeHidden();
+    });
+
+    test("under reduced motion closes without an exit window", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await openScenario(page, "menu", adapter);
+      await trigger(page).click();
+      await expect(content(page)).toHaveAttribute("data-state", "open");
+      const started = Date.now();
+      await page.keyboard.press("Escape");
+      await expect(content(page)).toBeHidden();
+      expect(Date.now() - started).toBeLessThan(300);
+    });
+  });
+
+  test.describe(`select close (${adapter})`, () => {
+    const trigger = (page: Page): Locator => page.locator('[data-slot="select-trigger"]');
+
+    // The select has no exit phase: its panel leaves the document as it closes.
+    test("closes on Escape and returns focus to the trigger", async ({ page }) => {
+      await openScenario(page, "select", adapter);
+      await trigger(page).click();
+      await expect(page.locator('[data-slot="select-content"]')).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator('[data-slot="select-content"]')).toHaveCount(0);
+      await expect(trigger(page)).toBeFocused();
+    });
+  });
 }
 
 test.describe("tree reorder binding (core, no framework)", () => {

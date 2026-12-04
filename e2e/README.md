@@ -32,9 +32,9 @@ so two of the four projects below point at it.
     keeps the visible message, growth follows only a reader at the bottom).
   - presence: CSS enter and exit, a reopen that reverses the exit, the group's `sync`,
     `wait` and `popLayout` modes, and reduced motion.
-  - components: Sortable, the sortable board, VirtualList, and dialog and popover
-    presence in React, Vue, Solid, Svelte and the web elements; the core tree reorder
-    binding without a framework.
+  - components: Sortable, the sortable board, VirtualList, dialog, popover and menu
+    presence, and the select's close, in React, Vue, Solid, Svelte and the web
+    elements; the core tree reorder binding without a framework.
 - **docs-app** (`tests/docs-app.spec.ts`) - the TanStack Start + fumadocs
   mechanics: each framework's component page mounts that adapter's own example,
   the Code tab and Reset work, `/docs/components/<name>` redirects to the React
