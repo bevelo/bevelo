@@ -681,6 +681,9 @@ export const tabsPrimitive = definePrimitive<
     };
   },
   agent: {
+    // A composed Tabs renders no root element of its own, so the tablist is
+    // where an agent finds it there.
+    slot: ["root", "list"],
     actions: {
       select: { args: { value: "string" } },
     },

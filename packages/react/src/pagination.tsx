@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { createContext, createElement, useContext, useState } from "react";
+import { createContext, createElement, useContext } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { paginationRange } from "@bevelo/core";
 import { paginationPrimitive } from "@bevelo/core/primitives/pagination";
@@ -176,7 +176,6 @@ export function Pagination(props: PaginationProps): ReactElement | null {
   const derivedCount =
     pageCount ??
     (total !== undefined && pageSize > 0 ? Math.max(1, Math.ceil(total / pageSize)) : undefined);
-  const [uncontrolledPage, setUncontrolledPage] = useState(defaultPage);
   const emitPageChange = (next: number) => {
     const details = { reason: "press" };
     if (onChange) {
@@ -198,49 +197,46 @@ export function Pagination(props: PaginationProps): ReactElement | null {
   const api = handle.api;
   useControllerAttach(controller, api);
 
-  if (children !== undefined) {
-    const activePage = page ?? uncontrolledPage;
-    const totalPages = derivedCount ?? state.pageCount ?? 1;
-    const clampedPage = Math.max(1, Math.min(totalPages, activePage));
-    const listItems = paginationRange(clampedPage, totalPages, siblingCount).map((entry) =>
-      entry.type === "page"
-        ? entry.page
-        : (`${entry.side}-ellipsis` as "start-ellipsis" | "end-ellipsis"),
-    );
-    const goTo = (next: number): void => {
-      const clamped = Math.max(1, Math.min(totalPages, next));
-      if (clamped === clampedPage || disabled) return;
-      if (page === undefined) setUncontrolledPage(clamped);
-      emitPageChange(clamped);
-    };
-    return createElement(
-      PaginationCompoundContext.Provider,
-      {
-        value: {
-          page: clampedPage,
-          pageCount: totalPages,
-          items: listItems,
-          disabled,
-          goTo,
-        },
-      },
-      renderElement(
-        "nav",
-        {
-          "data-slot": "pagination",
-          "data-part": "root",
-          "aria-label": label,
-          ...element,
-          className,
-          style,
-          ref: hostRef,
+  const goTo = (next: number): void => {
+    if (next !== state.page) api.goTo(next);
+  };
+  const content =
+    children === undefined
+      ? createElement("ul", { "data-slot": "pagination-list" }, wholeRows(handle, state))
+      : createElement(
+          PaginationCompoundContext.Provider,
+          {
+            value: {
+              page: state.page,
+              pageCount: state.pageCount,
+              items: paginationRange(state.page, state.pageCount, state.siblingCount).map((entry) =>
+                entry.type === "page"
+                  ? entry.page
+                  : (`${entry.side}-ellipsis` as "start-ellipsis" | "end-ellipsis"),
+              ),
+              disabled,
+              goTo,
+            },
+          },
           children,
-        } as never,
-        render as never,
-      ) as ReactElement,
-    );
-  }
+        );
 
+  return usePart(
+    handle as never,
+    "root",
+    {
+      ...element,
+      ...(className === undefined ? {} : { className }),
+      ...(style === undefined ? {} : { style }),
+      ref: hostRef,
+      children: content,
+    },
+    render as never,
+  ) as ReactElement | null;
+}
+
+/** The whole component's rows: the steps around the page range, from the primitive's parts. */
+function wholeRows(handle: unknown, state: PaginationRootState): ReactNode[] {
   const step = (
     direction: "first" | "previous" | "next" | "last",
     text: string,
@@ -278,19 +274,7 @@ export function Pagination(props: PaginationProps): ReactElement | null {
     );
   }
   rows.push(row("next", step("next", "Next")), row("last", step("last", "Last")));
-
-  return usePart(
-    handle as never,
-    "root",
-    {
-      ...element,
-      ...(className === undefined ? {} : { className }),
-      ...(style === undefined ? {} : { style }),
-      ref: hostRef,
-      children: createElement("ul", { "data-slot": "pagination-list" }, rows),
-    },
-    render as never,
-  ) as ReactElement | null;
+  return rows;
 }
 
 Pagination.displayName = "pagination";
