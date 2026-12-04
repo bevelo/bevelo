@@ -206,6 +206,46 @@ describe("useDnd in a list", () => {
     expect(renders.get("b")).toBe(before.get("b"));
     expect(renders.get("a")).toBe(before.get("a"));
   });
+
+  function Gap({ read, renders }: { read: boolean; renders: number[] }): JSX.Element {
+    const dnd = useDnd({ frame, onDrop: () => {} });
+    const zone = useDropZone(dnd, { id: "list", items: ["a", "b", "c", "d"] });
+    renders.push(read ? (zone.placeholder?.index ?? -1) : 0);
+    return (
+      <ul ref={zone.ref} data-zone="list" data-left={0}>
+        {["a", "b", "c", "d"].map((c) => (
+          <Card key={c} dnd={dnd} id={c} />
+        ))}
+      </ul>
+    );
+  }
+
+  /** Drags `a` down one row at a time, so the gap moves on each step. */
+  function sweep(): void {
+    const end = drag("a", 0, 12);
+    for (const y of [32, 52, 72]) {
+      act(() => {
+        document.dispatchEvent(pointer("pointermove", end.x, end.y - 12 + y));
+      });
+      tick(1);
+    }
+  }
+
+  it("does not render the zone's owner while the gap moves when it reads no zone field", () => {
+    const renders: number[] = [];
+    mount(<Gap read={false} renders={renders} />);
+    const mounted = renders.length;
+    sweep();
+    expect(renders.length).toBe(mounted);
+  });
+
+  it("renders the zone's owner on each gap move once it reads the placeholder", () => {
+    const renders: number[] = [];
+    mount(<Gap read renders={renders} />);
+    sweep();
+    expect(new Set(renders.filter((index) => index >= 0)).size).toBeGreaterThanOrEqual(3);
+    expect(renders.at(-1)).toBe(3);
+  });
 });
 
 describe("useDnd across two zones", () => {

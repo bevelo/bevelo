@@ -58,20 +58,24 @@ interface ZoneView {
   readonly placeholder: Placeholder | null;
 }
 
-const sameZoneView = (a: ZoneView, b: ZoneView): boolean =>
-  a.over === b.over &&
-  a.operation === b.operation &&
-  (a.placeholder === b.placeholder ||
-    (a.placeholder !== null &&
-      b.placeholder !== null &&
-      a.placeholder.index === b.placeholder.index &&
-      a.placeholder.depth === b.placeholder.depth &&
-      a.placeholder.start === b.placeholder.start &&
-      a.placeholder.size === b.placeholder.size));
+const OVER = 1;
+const OPERATION = 2;
+const PLACEHOLDER = 4;
+
+const samePlaceholder = (a: Placeholder | null, b: Placeholder | null): boolean =>
+  a === b || (a !== null && b !== null && a.index === b.index && a.depth === b.depth && a.start === b.start && a.size === b.size);
+
+function zoneView(state: DragState, id: string): ZoneView {
+  const { over, operation } = zoneFlags(state, id);
+  const placeholder = placeholderOf(state);
+  return { over, operation, placeholder: placeholder?.zoneId === id ? placeholder : null };
+}
 
 /**
  * Registers a drop zone while its element is mounted. `spec` reaches the zone after every
  * commit, so a changed `items` after a drop is the commit signal the drop animation waits for.
+ * The component renders only when a field it has read changes, so a list that reads none of
+ * `over`, `operation` and `placeholder` does not render while the gap moves.
  */
 export function useDropZone<Op extends Operation, Spec extends ZoneSpecBase>(dnd: Dnd<Op, Spec>, spec: Spec): DropZone<Op> {
   const latest = useRef(spec);
@@ -94,16 +98,30 @@ export function useDropZone<Op extends Operation, Spec extends ZoneSpecBase>(dnd
     zone.current?.update(spec);
   });
   const { id } = spec;
-  const view = useSelected(
-    dnd.state,
-    (state): ZoneView => {
-      const { over, operation } = zoneFlags(state, id);
-      const placeholder = placeholderOf(state);
-      return { over, operation, placeholder: placeholder?.zoneId === id ? placeholder : null };
-    },
-    sameZoneView,
-  );
-  return useMemo(() => ({ ref, over: view.over, operation: view.operation as Op | null, placeholder: view.placeholder }), [ref, view]);
+  const read = useRef(0);
+  const same = useCallback((a: ZoneView, b: ZoneView): boolean => {
+    const fields = read.current;
+    return (
+      ((fields & OVER) === 0 || a.over === b.over) &&
+      ((fields & OPERATION) === 0 || a.operation === b.operation) &&
+      ((fields & PLACEHOLDER) === 0 || samePlaceholder(a.placeholder, b.placeholder))
+    );
+  }, []);
+  const view = useSelected(dnd.state, (state) => zoneView(state, id), same);
+  return useMemo(() => {
+    // A field read for the first time may have changed while nothing tracked it, so every read
+    // comes from the store; `view` only decides when the component renders and when the
+    // returned object changes identity.
+    const field = <K extends keyof ZoneView>(bit: number, key: K): ZoneView[K] => {
+      read.current |= bit;
+      return zoneView(dnd.state.get(), id)[key];
+    };
+    return Object.defineProperties({ ref } as DropZone<Op>, {
+      over: { enumerable: true, get: () => field(OVER, "over") },
+      operation: { enumerable: true, get: () => field(OPERATION, "operation") },
+      placeholder: { enumerable: true, get: () => field(PLACEHOLDER, "placeholder") },
+    });
+  }, [ref, view, dnd, id]);
 }
 
 /** The attributes a drag handle needs; spread them on the handle, or on the item without one. */
