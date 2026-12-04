@@ -23,6 +23,11 @@ export interface RovingFocusOptions {
   readonly orientation?: RovingOrientation;
   /** Whether the ends wrap. Defaults to false, which clamps at the ends. */
   readonly loop?: boolean;
+  /**
+   * Whether movement stops on disabled items, as a menu's does so a person can
+   * hear that a command exists but is unavailable. Defaults to false.
+   */
+  readonly focusableWhenDisabled?: boolean;
   /** Called after a keyboard move lands on an item, never for a pointer focus. */
   readonly onFocus?: (item: HTMLElement, event: KeyboardEvent) => void;
 }
@@ -55,6 +60,13 @@ const DEFAULT_LOOP = false;
  */
 const CHOSEN_SELECTOR =
   '[aria-checked="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current="page"]';
+
+// Writes only a change, so moving the tab stop touches the two items it moves between.
+function writeTabIndex(item: HTMLElement, value: string): void {
+  if (item.getAttribute("tabindex") !== value) {
+    item.setAttribute("tabindex", value);
+  }
+}
 
 function isDisabled(item: HTMLElement): boolean {
   return item.hasAttribute("disabled") || item.getAttribute("aria-disabled") === "true";
@@ -93,8 +105,13 @@ export function createRovingFocus(
     return [...container.querySelectorAll<HTMLElement>(options.itemSelector)];
   };
 
+  const focusableWhenDisabled = options.focusableWhenDisabled ?? false;
+  // Items the page hides with the `hidden` attribute are never stops.
+  const isSkipped = (item: HTMLElement): boolean =>
+    item.hidden || (!focusableWhenDisabled && isDisabled(item));
+
   const enabledItems = (list: readonly HTMLElement[]): HTMLElement[] =>
-    list.filter((item) => !isDisabled(item));
+    list.filter((item) => !isSkipped(item));
 
   const chosenItem = (list: readonly HTMLElement[]): HTMLElement | undefined =>
     list.find((item) => item.matches(CHOSEN_SELECTOR));
@@ -104,13 +121,13 @@ export function createRovingFocus(
 
   const setTabStop = (list: readonly HTMLElement[], target: HTMLElement): void => {
     for (const item of list) {
-      item.setAttribute("tabindex", item === target ? "0" : "-1");
+      writeTabIndex(item, item === target ? "0" : "-1");
     }
   };
 
   const clearTabStop = (list: readonly HTMLElement[]): void => {
     for (const item of list) {
-      item.setAttribute("tabindex", "-1");
+      writeTabIndex(item, "-1");
     }
   };
 
@@ -236,7 +253,7 @@ export function createRovingFocus(
       return;
     }
     const item = list.find((candidate) => candidate === target || candidate.contains(target));
-    if (!item || isDisabled(item)) {
+    if (!item || isSkipped(item)) {
       return;
     }
     lastFocused = item;
@@ -303,7 +320,7 @@ export function createRovingFocus(
       }
       const list = items();
       const item = list[index];
-      if (!item || isDisabled(item)) {
+      if (!item || isSkipped(item)) {
         return;
       }
       lastFocused = item;
