@@ -343,8 +343,10 @@ export function PopoverTrigger<TPayload = unknown>(
     }
     element.setAttribute("aria-haspopup", "dialog");
     element.setAttribute("aria-expanded", isTriggerOpen ? "true" : "false");
-    if (panelId) {
+    if (panelId && isTriggerOpen) {
       element.setAttribute("aria-controls", panelId);
+    } else {
+      element.removeAttribute("aria-controls");
     }
     element.setAttribute("data-state", isTriggerOpen ? "open" : "closed");
     if (isTriggerOpen) {
@@ -385,7 +387,7 @@ export function PopoverTrigger<TPayload = unknown>(
       ...reactAttributes("button", {
         "aria-haspopup": "dialog",
         "aria-expanded": isTriggerOpen ? "true" : "false",
-        ...(panelId ? { "aria-controls": panelId } : {}),
+        ...(panelId && isTriggerOpen ? { "aria-controls": panelId } : {}),
         ...(isTriggerOpen ? { "data-open": "" } : {}),
         "data-state": isTriggerOpen ? "open" : "closed",
       }),
