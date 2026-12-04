@@ -37,7 +37,7 @@ export const OtpInput = defineComponent({
     length: { type: Number, default: 6 },
     disabled: { type: Boolean, default: false },
     readOnly: { type: Boolean, default: false },
-    label: { type: String, default: "One-time code" },
+    label: { type: String, required: false },
     name: { type: String, default: "" },
     type: { type: String, default: "numeric" },
     id: { type: String, required: false },
