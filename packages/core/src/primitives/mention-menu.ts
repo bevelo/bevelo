@@ -834,9 +834,13 @@ export const mentionMenuPrimitive = definePrimitive<
           if (entry === undefined) {
             return {};
           }
+          const id = optionDomId(identifier, entry.index);
           return {
             ...rowAttributes(entry),
-            id: optionDomId(identifier, entry.index),
+            id,
+            // The label alone names the row; the hint beside it describes it.
+            "aria-label": entry.item.label,
+            "aria-describedby": entry.item.description === undefined ? undefined : `${id}-hint`,
           };
         },
         live: (current, opts, address) => {
@@ -892,10 +896,14 @@ export const mentionMenuPrimitive = definePrimitive<
         state: (_current, _options, address) => ({
           text: entryAt(state, options, address.index)?.item.description ?? "",
         }),
-        attrs: (): Record<string, AttrValue> => ({
-          "data-part": "hint",
-          "data-slot": "trigger-menu-hint",
-        }),
+        attrs: (_current, _options, address): Record<string, AttrValue> => {
+          const entry = entryAt(state, options, address.index);
+          return {
+            id: entry === undefined ? undefined : `${optionDomId(identifier, entry.index)}-hint`,
+            "data-part": "hint",
+            "data-slot": "trigger-menu-hint",
+          };
+        },
       },
       group: {
         tag: "div",
