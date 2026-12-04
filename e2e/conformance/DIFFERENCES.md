@@ -115,6 +115,7 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The `tooltip-render` fixture leaves out the `className` functions: Bevelo's tooltip parts take a string `className`.
 - The fixtures keep their styles in `tooltip/styles.css`, which the hover card and hover popups fixtures import.
 - The touch-screen specs open `?conformance=tooltip` instead of `?fixture=tooltip`, as in the harness section.
+- "a trigger that's a disabled button warns in development" is skipped unless `E2E_CONFORMANCE_DEV=1`: the project runs against the production preview build, which strips development warnings, while UI SDK runs its specs against a dev server.
 - Not yet supported, marked `test.fixme`:
   - "disabled tooltips never open": Tooltip takes no `disabled` prop.
   - "a trigger connected through a controller shows its tooltip's shortcut…" and the `tooltip.sr` announcement test: Tooltip takes no `shortcut` prop.

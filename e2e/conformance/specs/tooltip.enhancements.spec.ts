@@ -85,6 +85,9 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
+    // The warning is development-only, and this project runs against the
+    // production preview build, where the bundler strips it.
+    test.skip(process.env.E2E_CONFORMANCE_DEV !== "1", "development-only warning; the preview build strips it")
     const warnings: string[] = []
     page.on(
       "console",
