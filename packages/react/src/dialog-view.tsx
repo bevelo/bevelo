@@ -51,6 +51,8 @@ export interface DialogSurfaceProps {
   readonly backdropElement?: Record<string, unknown> | undefined;
   readonly render?: RenderProp<PartElementProps<DialogRenderState>, DialogRenderState> | undefined;
   readonly ref?: Ref<HTMLElement> | undefined;
+  /** The host places its own title, description and actions in the content. */
+  readonly composed?: boolean | undefined;
 }
 
 type DialogPrimitiveHandle = HeadlessHandle<
@@ -61,7 +63,6 @@ type DialogPrimitiveHandle = HeadlessHandle<
 
 export interface DialogSurfaceViewProps extends DialogSurfaceProps {
   readonly handle: DialogPrimitiveHandle;
-  readonly composed?: boolean | undefined;
 }
 
 export function dialogSurfaceOptionsFromRecord(

@@ -189,13 +189,15 @@ export function AlertDialogContent<Payload = unknown>(props: {
   const name = label ?? ctx.label ?? (ids.title === null ? "Alert" : "");
   return (
     <DialogSurface
-      alert={false}
+      alert
+      composed
       options={{
         open: ctx.open,
         modal: ctx.modal,
         dismissible: ctx.dismissible,
         initialFocus: ctx.initialFocus,
-        label: name,
+        // The host's title names the panel; `name` only names an untitled one.
+        label: "",
         id: "",
         description: "",
         onOpenChange: ctx.onSurfaceOpenChange,
@@ -203,7 +205,11 @@ export function AlertDialogContent<Payload = unknown>(props: {
       }}
       className={className}
       style={style}
-      element={{ ...pickDOMAttrs(rest), ...panelLabelAttrs(ids) }}
+      element={{
+        ...pickDOMAttrs(rest),
+        ...panelLabelAttrs(ids),
+        ...(name === "" ? {} : { "aria-label": name }),
+      }}
       backdropClassName={ctx.backdrop?.className}
       backdropStyle={ctx.backdrop?.style}
       backdropElement={ctx.backdrop?.attrs}
