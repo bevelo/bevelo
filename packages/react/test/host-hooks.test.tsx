@@ -133,6 +133,8 @@ describe("useAsyncOptions", () => {
     expect(signal?.aborted).toBe(false);
     unmount?.();
     unmount = undefined;
+    // The abort waits a microtask, so a StrictMode remount keeps the load.
+    await flush();
     expect(signal?.aborted).toBe(true);
   });
 });

@@ -106,13 +106,21 @@ export function useAsyncOptions<Item>(
     void runLoad(query, true, pageRef.current + 1);
   }, [query, runLoad]);
 
+  // Cancels on unmount only. StrictMode unmounts and mounts again at once,
+  // which keeps the load the first mount started instead of running it twice.
+  const mounted = useRef(false);
   useEffect(() => {
-    if (options.immediate) {
+    mounted.current = true;
+    if (options.immediate && seqRef.current === 0) {
       void runLoad("");
     }
     return () => {
-      if (timerRef.current !== null) clearTimeout(timerRef.current);
-      abortRef.current?.abort();
+      mounted.current = false;
+      queueMicrotask(() => {
+        if (mounted.current) return;
+        if (timerRef.current !== null) clearTimeout(timerRef.current);
+        abortRef.current?.abort();
+      });
     };
   }, [options.immediate, runLoad]);
 
