@@ -389,7 +389,9 @@ export const sliderPrimitive = definePrimitive<
             "data-invalid": current.invalid ? "" : undefined,
             "data-value": value,
             "data-percent": percent,
-            style: "touch-action: none;",
+            // The adapters that render the thumb beside the track rather than
+            // inside it place it against the root.
+            style: "touch-action: none; position: relative;",
           };
         },
       },
@@ -401,6 +403,8 @@ export const sliderPrimitive = definePrimitive<
           "data-part": "track",
           "data-slot": "slider-track",
           "aria-hidden": "true",
+          // The thumb's inline offsets are percentages of the track.
+          style: "position: relative;",
         }),
       },
       fill: {
