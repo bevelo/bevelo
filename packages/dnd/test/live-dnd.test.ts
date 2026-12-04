@@ -6,7 +6,7 @@ import { createDnd } from "../src/live/dnd";
 import type { Dnd, DndOptions, DndPlugins, OperationsOf } from "../src/live/dnd";
 import { autoscroll, observeZones, selection, treeZones, virtualZones } from "../src/live/plugins";
 import { clonePreview } from "../src/live/preview";
-import { varsChannel } from "../src/live/writer";
+import { createWriter, varsChannel } from "../src/live/writer";
 import type { AnyZoneSpec } from "../src/live/zones";
 import { boardZones, operations } from "../src/pure/plugins";
 import { flipSettle } from "../src/live/settle";
@@ -503,5 +503,23 @@ describe("createDnd plugin types", () => {
     full.zone({ id: "c", items: [], tree: rules }).dispose();
     full.zone({ id: "d", source: { track: () => trackFromRects([], () => undefined, "y", 0), origin: () => ({ x: 0, y: 0 }), retain: () => () => {}, reveal: () => {} } }).dispose();
     full.dispose();
+  });
+});
+
+describe("varsChannel layout rects", () => {
+  it("subtracts the painted translate while a transition carries it", () => {
+    const writer = createWriter(varsChannel());
+    const row = document.createElement("div");
+    document.body.append(row);
+    row.getBoundingClientRect = () => new DOMRect(10, 120, 100, 40);
+    // The shift was cleared, but a stylesheet still transitions `translate` back: the
+    // paint is 30px down, so the layout rect is 30px above it.
+    writer.channel.move(row, null);
+    row.getAnimations = () => [{} as Animation];
+    row.style.translate = "0px 30px";
+    expect(writer.rect(row)).toEqual({ x: 10, y: 90, width: 100, height: 40 });
+    row.getAnimations = () => [];
+    expect(writer.rect(row)).toEqual({ x: 10, y: 120, width: 100, height: 40 });
+    row.remove();
   });
 });

@@ -24,6 +24,11 @@ export interface DragChannel {
   hide(el: HTMLElement, hidden: boolean): void;
   /** A settle's inverse transform, from the top-left corner. A channel that leaves it to the animation omits it. */
   readonly inverse?: (el: HTMLElement, transform: string) => void;
+  /**
+   * The offset `el` is painted at right now, when a stylesheet animates the translate this
+   * channel feeds and the paint lags what was written; undefined when it is what was written.
+   */
+  readonly painted?: (el: Element) => Point | undefined;
   reset(): void;
 }
 
@@ -100,6 +105,15 @@ export const varsChannel: DragChannelFactory = () => {
       if (hidden) touched.add(el);
       el.toggleAttribute(DRAG_HIDDEN, hidden);
     },
+    // A stylesheet may transition the `translate` these variables feed (the sortable parts
+    // glide their gaps); while it runs, the painted offset is the computed translate.
+    painted(el) {
+      if (typeof el.getAnimations !== "function" || el.getAnimations().length === 0) return undefined;
+      const value = el.ownerDocument.defaultView?.getComputedStyle(el).translate ?? "";
+      if (value === "" || value === "none") return { x: 0, y: 0 };
+      const [x = "0", y = "0"] = value.split(" ");
+      return { x: Number.parseFloat(x) || 0, y: Number.parseFloat(y) || 0 };
+    },
     reset() {
       for (const el of touched) {
         clear(el);
@@ -125,7 +139,7 @@ export interface Writer {
   readonly channel: DragChannel;
   /**
    * Read pass: `el`'s layout rect in the viewport, its painted rect minus the translate this
-   * writer gave it. Whatever the channel, so no computed transform is parsed.
+   * writer gave it, or minus the channel's `painted` offset while a transition carries it.
    */
   rect(el: Element): Rect;
   /** Restores every element this writer touched and clears its flags. */
@@ -180,7 +194,7 @@ export function createWriter(base: DragChannel): Writer {
     },
     rect(el) {
       const { x, y, width, height } = el.getBoundingClientRect();
-      const by = offsets.get(el);
+      const by = base.painted?.(el) ?? offsets.get(el);
       return by === undefined ? { x, y, width, height } : { x: x - by.x, y: y - by.y, width, height };
     },
     reset() {
