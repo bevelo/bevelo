@@ -252,6 +252,7 @@ export const drawerPrimitive = definePrimitive<
           ...dialogPanelAttrs("drawer", options, current),
           "data-side": options.side ?? "bottom",
           "data-size": size,
+          "data-dragging": current.dragOffset > 0 ? "" : undefined,
           style,
         }),
         on: (_current, _options, ctx) => ({
