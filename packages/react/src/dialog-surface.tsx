@@ -16,6 +16,7 @@ export type DialogProps = {
   defaultOpen?: boolean | undefined;
   modal?: boolean | undefined;
   dismissible?: boolean | undefined;
+  closeOnOutsidePress?: boolean | undefined;
   initialFocus?: DialogInitialFocus | undefined;
   label?: string | undefined;
   id?: string | undefined;
@@ -44,6 +45,7 @@ export function Dialog(props: DialogProps): ReactNode {
     defaultOpen,
     modal = true,
     dismissible = true,
+    closeOnOutsidePress,
     initialFocus = "first",
     label = "Dialog",
     id = "",
@@ -69,6 +71,7 @@ export function Dialog(props: DialogProps): ReactNode {
         defaultOpen,
         modal,
         dismissible,
+        closeOnOutsidePress,
         initialFocus,
         label,
         id,

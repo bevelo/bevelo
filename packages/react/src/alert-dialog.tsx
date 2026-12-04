@@ -37,10 +37,10 @@ import { sharedOverlays, type Overlays } from "./overlays";
 // answer. It is a thin configuration of the shared surface — the family's open
 // graph, layer, focus and dismissal policy come from `primitives/dialog.ts`.
 //
-// Two defaults differ, and both are deliberate:
+// Two behaviours differ, and both are deliberate:
 //
-// - `dismissible` is false. Escape and outside presses are deferred, so the panel
-//   does not disappear by an accidental gesture. The two buttons are the way out.
+// - An outside press never closes it, so the panel does not disappear by an
+//   accidental click. Escape still closes it, as a cancellation.
 // - `initialFocus` is "first": an alert dialog opens onto its first control
 //   (Cancel, because it is rendered first), so the keyboard user answers it
 //   instead of hunting for the panel.
@@ -422,7 +422,7 @@ export function AlertDialog(props: AlertDialogProps): ReactNode {
     open: controlledOpen,
     defaultOpen = false,
     modal = true,
-    dismissible = false,
+    dismissible = true,
     initialFocus = "first",
     label,
     id = "",

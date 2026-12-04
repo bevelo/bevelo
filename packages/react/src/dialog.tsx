@@ -96,6 +96,8 @@ export interface DialogProps<TPayload = unknown, TReturn = unknown> {
   readonly modal?: boolean | "trap-focus" | undefined;
   /** When false, Escape and outside presses are deferred, not handled. */
   readonly dismissible?: boolean | undefined;
+  /** Whether an outside press closes the dialog. Defaults to true for a modal dialog, false otherwise. */
+  readonly closeOnOutsidePress?: boolean | undefined;
   /** What receives focus when the panel opens. */
   readonly initialFocus?: DialogInitialFocus | undefined;
   /** Optional imperative controller handle. */
@@ -197,6 +199,7 @@ interface DialogRoot {
   readonly descriptionId: string;
   readonly modal: boolean;
   readonly dismissible: boolean;
+  readonly closeOnOutsidePress: boolean | undefined;
   readonly initialFocus: DialogInitialFocus;
   readonly payload: unknown;
   readonly nested: boolean;
@@ -382,6 +385,7 @@ export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPay
       open={root.open}
       modal={root.modal}
       dismissible={root.dismissible}
+      {...(root.closeOnOutsidePress === undefined ? {} : { closeOnOutsidePress: root.closeOnOutsidePress })}
       initialFocus={root.initialFocus}
       label={name}
       onOpenChange={root.request}
@@ -506,6 +510,7 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
     defaultOpen = false,
     modal = true,
     dismissible = true,
+    closeOnOutsidePress,
     initialFocus = "first",
     controller,
     onOpenChange,
@@ -571,6 +576,7 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
         descriptionId,
         modal: modal === true || modal === "trap-focus",
         dismissible,
+        closeOnOutsidePress,
         initialFocus,
         payload,
         nested: parentDialog !== null,

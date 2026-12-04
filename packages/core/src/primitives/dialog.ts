@@ -30,9 +30,10 @@
 // Two policies are the family's own:
 //
 // - **Deferred dismissal.** `dismiss()` returns false when `dismissible` is
-//   false: the adapter leaves Escape unprevented and an outside press
-//   unswallowed, so a page shortcut or the page beneath still sees the gesture.
-//   Nothing closes and nothing is reported, which is the documented contract.
+//   false, or for an outside press the dialog does not close on (an alert
+//   dialog, a non-modal dialog, `closeOnOutsidePress: false`): the adapter
+//   leaves Escape unprevented and an outside press unswallowed, so a page
+//   shortcut or the page beneath still sees the gesture.
 // - **Controlled open.** A present `open` is the truth the attributes render;
 //   every request is reported through `onOpenChange(open, reason)` and the
 //   kernel refuses a local write to a controlled field.
@@ -87,6 +88,11 @@ export type PrimitiveDialogOptions = {
   modal?: boolean;
   /** When false, Escape and outside presses are deferred, not handled. */
   dismissible?: boolean;
+  /**
+   * Whether an outside press closes the dialog. Defaults to closing a modal
+   * dialog and leaving a non-modal one open; an alert dialog never closes on one.
+   */
+  closeOnOutsidePress?: boolean;
   /** What receives focus when the panel opens. */
   initialFocus?: PrimitiveDialogInitialFocus;
   /** The panel's accessible name (an alert dialog shows it as its title). */
@@ -261,7 +267,18 @@ function familyApi(
       open(reason, input);
     },
     dismiss(reason, input?: PrimitiveDialogInput) {
-      if (options().dismissible !== true) {
+      const current = options();
+      // An alert dialog never closes on an outside press, and a non-modal dialog
+      // leaves presses on the page to the page.
+      const closesOnOutsidePress =
+        !config.alert && (current.closeOnOutsidePress ?? current.modal !== false);
+      const refused =
+        current.dismissible === false || (reason === "outside-press" && !closesOnOutsidePress);
+      if (refused) {
+        // A press beside a non-modal dialog is the page's, not an attempt to leave.
+        if (reason === "outside-press" && current.modal !== true && !config.alert) {
+          return false;
+        }
         // Deferred to the platform: the caller leaves the gesture unanswered,
         // and the host is told the user tried — the "unsaved work" warning path.
         emit(
@@ -489,6 +506,7 @@ const FAMILY_OPTION_SCHEMA: PropSchema<PrimitiveDialogOptions> = {
   defaultOpen: "boolean",
   modal: "boolean",
   dismissible: "boolean",
+  closeOnOutsidePress: "boolean",
   initialFocus: "string",
   label: "string",
   id: "id",
@@ -539,10 +557,10 @@ export const dialogPrimitive = definePrimitive<
 /**
  * An alert dialog: the same panel, but a decision the user must answer.
  *
- * Two defaults differ, and both are deliberate: it is not dismissible (Escape
- * and outside presses are deferred, so the panel cannot disappear by accident),
- * and it opens onto its first control (Cancel, rendered first), so a keyboard
- * user answers it instead of hunting for the panel.
+ * It never closes on an outside press, so the panel cannot disappear by an
+ * accidental click, while Escape still closes it as a cancellation. It opens
+ * onto its first control (Cancel, rendered first), so a keyboard user answers
+ * it instead of hunting for the panel.
  */
 export const alertDialogPrimitive = definePrimitive<
   PrimitiveAlertDialogOptions,
@@ -553,7 +571,7 @@ export const alertDialogPrimitive = definePrimitive<
   defaults: {
     defaultOpen: false,
     modal: true,
-    dismissible: false,
+    dismissible: true,
     initialFocus: "first",
     label: "Alert",
     id: "",

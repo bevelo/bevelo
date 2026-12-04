@@ -658,10 +658,6 @@ test.describe("presses", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Dialog has no `closeOnOutsidePress`: `dismissible` refuses Escape and outside presses together."
-    )
     await open("dialog", { outside: "false" })
     await openWithKeyboard(page)
     await page.mouse.click(5, 5)

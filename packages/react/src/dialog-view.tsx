@@ -27,6 +27,7 @@ export interface DialogSurfaceOptions {
   defaultOpen?: boolean | undefined;
   modal: boolean;
   dismissible: boolean;
+  closeOnOutsidePress?: boolean | undefined;
   initialFocus: DialogInitialFocus;
   label: string;
   id: string;
@@ -74,7 +75,8 @@ export function dialogSurfaceOptionsFromRecord(
     open: source["open"] as boolean | undefined,
     defaultOpen: source["defaultOpen"] as boolean | undefined,
     modal: source["modal"] !== false,
-    dismissible: alert ? source["dismissible"] === true : source["dismissible"] !== false,
+    dismissible: source["dismissible"] !== false,
+    closeOnOutsidePress: source["closeOnOutsidePress"] as boolean | undefined,
     initialFocus:
       initialFocus === "panel" || initialFocus === "none" ? initialFocus : "first",
     label: typeof source["label"] === "string" ? source["label"] : alert ? "Alert" : "Dialog",
@@ -109,6 +111,7 @@ export function DialogSurface(props: DialogSurfaceProps): ReactNode {
     ...(options.defaultOpen === undefined ? {} : { defaultOpen: options.defaultOpen }),
     modal: options.modal,
     dismissible: options.dismissible,
+    ...(options.closeOnOutsidePress === undefined ? {} : { closeOnOutsidePress: options.closeOnOutsidePress }),
     initialFocus: options.initialFocus,
     label: options.label,
     id: options.id,
