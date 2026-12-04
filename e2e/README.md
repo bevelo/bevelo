@@ -5,7 +5,7 @@ module graph and no prerendered document; everything this folder asserts is a th
 jsdom cannot see.
 
 The docs site is **apps/docs** (see [apps/docs/README.md](../apps/docs/README.md)),
-so two of the three projects below point at it.
+so two of the four projects below point at it.
 
 - **docs** (`tests/docs.spec.ts`) - the docs site as a reader meets it: a component
   page is a readable server-rendered document with JavaScript disabled, the four API
@@ -17,6 +17,24 @@ so two of the three projects below point at it.
 - **playground** (`tests/playground.spec.ts`) - the fixture index lists every
   fixture the example tree publishes, a sample of fixtures mounts in React, Vue,
   Solid and Svelte, and a React fixture hydrates its server-rendered markup.
+- **engines** (`tests/dnd.spec.ts`, `tests/virtual.spec.ts`, `tests/presence.spec.ts`,
+  `tests/components.spec.ts`) - the interaction engines and the components built on
+  them, driven with real `page.mouse` and `page.keyboard` input:
+  - dnd through each adapter's hooks (React, Vue, Solid, Svelte): list reorder by
+    pointer and keyboard, Escape cancel, drag handle, board card across columns, Alt
+    copy, multi-select, tree nesting by travel and by arrow, autoscroll, and a virtual
+    column whose dragged row stays mounted when it scrolls away. Each test checks the
+    committed order, the live-region text, focus after the drop, and that nothing the
+    drag wrote (`data-drag-*`, `--bevelo-drag-*`, inline transforms, the preview clone)
+    is left once it settles.
+  - virtual: a 10,001-row window, End and Home, `scrollToIndex` start, center and end
+    under a sticky header, rows the estimate got wrong, and the chat cases (prepend
+    keeps the visible message, growth follows only a reader at the bottom).
+  - presence: CSS enter and exit, a reopen that reverses the exit, the group's `sync`,
+    `wait` and `popLayout` modes, and reduced motion.
+  - components: Sortable, the sortable board, VirtualList, and dialog and popover
+    presence in React, Vue, Solid, Svelte and the web elements; the core tree reorder
+    binding without a framework.
 - **docs-app** (`tests/docs-app.spec.ts`) - the TanStack Start + fumadocs
   mechanics: each framework's component page mounts that adapter's own example,
   the Code tab and Reset work, `/docs/components/<name>` redirects to the React
@@ -40,6 +58,24 @@ and tests whatever is there.
 
 The browser is the Chrome already on the machine (`channel: "chrome"`, the same
 engine `scripts/check-browser.mjs` drives), so no browser download is needed.
+
+## Scenario pages
+
+The engines project drives pages under `apps/playground/src/e2e`, addressed as
+`/?e2e=<scenario>&framework=<react|vue|solid|svelte|web>`. A scenario is a directory
+with one module per framework that exports `mount(root)`. Every framework's module
+renders the same DOM contract (`apps/playground/src/e2e/shared.ts`): a drop zone is
+`[data-zone]`, its items are `[data-key]` children, a grip is `[data-handle]`, and
+`output[data-state-text]` prints the committed data. One spec then runs per framework.
+
+To cover a new interaction:
+
+1. Add the behaviour to a scenario (or a new directory) in every framework that has the
+   feature. Keep the data fixed and start no timers the test does not measure.
+2. Drive it with `page.mouse` and `page.keyboard`. Use `page.touchscreen` or CDP input
+   only for input Playwright's mouse cannot express.
+3. Wait on state (`expect.poll`, `toHaveText`, attributes), never on a fixed timeout.
+4. Break the code path once and watch the test fail before you commit it.
 
 ## Ports
 

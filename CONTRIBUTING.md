@@ -95,6 +95,15 @@ The end-to-end suite runs separately: `pnpm test:e2e` builds the apps and runs
 Playwright against them, and `pnpm run ci` runs `verify` then `test:e2e`. See
 [e2e/README.md](./e2e/README.md) and [.github/workflows/README.md](./.github/workflows/README.md).
 
+jsdom has no layout, so a change to drag and drop, the virtualizer, presence, or a
+component built on them (Sortable, the sortable board, tree reorder, VirtualList,
+overlay exits) needs a browser test as well as a unit test. The `engines` Playwright
+project drives scenario pages under `apps/playground/src/e2e` with real pointer and
+keyboard input in every adapter that has the feature. Run only that project with
+`pnpm exec playwright test -c e2e/playwright.config.ts --project=engines` after
+`pnpm --filter @bevelo/playground build`. Each new test must fail when you break the
+behaviour it covers; check that once before you commit.
+
 ## Adding a component
 
 A component ships in core and all five adapters (React, Vue, Solid, Svelte, web
