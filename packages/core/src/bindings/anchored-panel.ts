@@ -37,7 +37,8 @@ export interface AnchoredPanelOptions extends PositionElementOptions {
   readonly modal?: boolean;
   /**
    * Moves focus into the panel on open (its first tabbable, or the panel
-   * itself) and hands it back to the element that had it on close.
+   * itself; the panel itself after a touch press, so no on-screen keyboard
+   * appears) and hands it back to the element that had it on close.
    */
   readonly focusOnOpen?: boolean;
   readonly reducedMotion?: () => boolean;
@@ -53,6 +54,9 @@ export interface AnchoredPanel {
   advance(): void;
   dispose(): void;
 }
+
+/** How long after a touch press an open still counts as caused by it, in ms. */
+const TOUCH_OPEN_WINDOW = 1000;
 
 type MutablePositionOptions = { -readonly [Key in keyof PositionElementOptions]: PositionElementOptions[Key] };
 
@@ -79,6 +83,29 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   // Only an open that follows a closed sync moves focus: a panel open from its
   // first sync was there with the page, and taking focus would steal it.
   let seenClosed = false;
+  // The last press's pointer type and when it landed, so an open a tap caused
+  // can focus the panel itself rather than a text field inside it.
+  let lastPress: { type: string; at: number } | undefined;
+  let stopPressWatch: (() => void) | undefined;
+  const watchPresses = (doc: Document): void => {
+    stopPressWatch?.();
+    const onPointer = (event: PointerEvent): void => {
+      lastPress = { type: event.pointerType, at: event.timeStamp };
+    };
+    const onKey = (): void => {
+      lastPress = undefined;
+    };
+    doc.addEventListener("pointerdown", onPointer, true);
+    doc.addEventListener("keydown", onKey, true);
+    stopPressWatch = () => {
+      doc.removeEventListener("pointerdown", onPointer, true);
+      doc.removeEventListener("keydown", onKey, true);
+    };
+  };
+  const openedByTouch = (doc: Document): boolean => {
+    const now = doc.defaultView?.performance.now();
+    return lastPress?.type === "touch" && now !== undefined && now - lastPress.at < TOUCH_OPEN_WINDOW;
+  };
 
   const unposition = (): void => {
     binding?.destroy();
@@ -106,7 +133,10 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
       releaseInert = setInertOuter(true, [panel]);
       releaseScroll = lockScroll(panel.ownerDocument);
     }
-    if (options.focusOnOpen === true && seenClosed) focusFirst(panel, { fallback: panel });
+    if (options.focusOnOpen === true && seenClosed) {
+      if (openedByTouch(panel.ownerDocument)) panel.focus({ preventScroll: true });
+      else focusFirst(panel, { fallback: panel });
+    }
   };
 
   const deactivate = (): void => {
@@ -144,6 +174,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
         presence = undefined;
         if (active) deactivate();
         element = panel;
+        if (options.focusOnOpen === true) watchPresses(panel.ownerDocument);
         const phase = api.setPhase;
         if (phase !== undefined) {
           presence = bindLayerPresence(panel, {
@@ -189,6 +220,8 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
       presence?.update();
     },
     dispose() {
+      stopPressWatch?.();
+      stopPressWatch = undefined;
       presence?.stop();
       presence = undefined;
       if (active) deactivate();
