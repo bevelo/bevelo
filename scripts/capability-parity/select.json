@@ -47,6 +47,8 @@
     }
   },
   "reactOnly": {
+    "emptyOptions": "what React's SelectEmpty shows when a search matches nothing; only React's select has a search field",
+    "SelectInput": "the search field inside React's select panel; the other adapters have no select search",
     "SelectTrigger": "places the trigger button; the other adapters render it from the button part and expose it through their select/parts composition surface (SelectButtonPart)",
     "SelectClear": "places the clear button; the other adapters render the clear part when `clearable` is set, replace its glyph through a clear-icon slot, snippet or prop, and expose SelectClearPart",
     "SelectContent": "places the portalled panel; the other adapters render the content part and expose SelectContentPart; its placement props are the root's side/align/offset (capability placement)",

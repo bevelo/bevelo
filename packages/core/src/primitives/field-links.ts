@@ -3,7 +3,7 @@
 // here once and stays apart from the field primitive: a component that never
 // renders a field must not bundle one.
 //
-// @stable
+// Internal module: not a public subpath.
 
 import type { PrimitiveFieldApi } from "./field";
 

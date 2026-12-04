@@ -3,7 +3,7 @@
 // reports a problem through it would otherwise wipe the app's message, like a
 // server error, or leave its own behind when the problem is gone.
 //
-// @stable
+// Internal module: not a public subpath.
 
 const held = new WeakMap<HTMLInputElement, { message: string; app: string }>();
 

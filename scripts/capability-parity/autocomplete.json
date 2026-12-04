@@ -46,6 +46,16 @@
     }
   },
   "reactOnly": {
+    "inlineComplete": "React's list field completes the typed text inline; the autocomplete primitive the other adapters drive has no inline completion",
+    "autoHighlight": "React's list field highlights the first match as the query changes; the autocomplete primitive has no such option",
+    "container": "the portal target of React's list field popup; the other adapters portal the popup part through their own portal option",
+    "placement": "positions React's portalled list field popup; the other adapters position the popup part from the primitive",
+    "side": "positions React's portalled list field popup (see placement)",
+    "align": "positions React's portalled list field popup (see placement)",
+    "offset": "positions React's portalled list field popup (see placement)",
+    "alignOffset": "positions React's portalled list field popup (see placement)",
+    "padding": "positions React's portalled list field popup (see placement)",
+    "boundary": "positions React's portalled list field popup (see placement)",
     "openOnFocus": "focusing the field opens the suggestions in every adapter (the primitive's input focus handler); React's prop does not change that in either of its paths",
     "AutocompleteContent": "places the popup; the other adapters render the popup part and expose AutocompletePopupPart",
     "AutocompleteInput": "places the field; the other adapters render the input part and expose AutocompleteInputPart",

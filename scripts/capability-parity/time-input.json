@@ -8,5 +8,8 @@
       "react": ["hourCycle"],
       "vue": true, "svelte": true, "solid": true, "web": true
     }
+  },
+  "reactOnly": {
+    "locale": "React's TimeInput is segmented and orders and labels its segments by locale; the other adapters render a single text input"
   }
 }

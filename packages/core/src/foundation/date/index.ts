@@ -11,7 +11,7 @@
 // platform fact (Intl's week data) and it answers with a policy value, so the
 // maths never sees a locale.
 //
-// @experimental
+// @stable
 
 export {
   clampDayKey,

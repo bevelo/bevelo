@@ -69,5 +69,7 @@
     },
     "controller": { "react": ["controller"], "vue": true, "svelte": true, "solid": true, "web": true }
   },
-  "reactOnly": {}
+  "reactOnly": {
+    "autoHighlight": "React's list field highlights the first match as the query changes; the combobox primitive the other adapters drive has no such option"
+  }
 }

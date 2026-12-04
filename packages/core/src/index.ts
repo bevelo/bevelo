@@ -2089,6 +2089,7 @@ export {
   type PrimitiveCalendarState,
   type CalendarPartState,
   type CalendarDayPartState,
+  type CalendarKeyModifiers,
   type CalendarMonthChoice,
   type PrimitiveCalendarApi,
   calendarPrimitive,
@@ -2618,6 +2619,7 @@ export {
   isInsideMenu,
   isItemDisabled,
   labelOf,
+  lastEnabledIndex,
   pointAnchor,
   writeSurface,
 } from "./bindings/menu-panel";
