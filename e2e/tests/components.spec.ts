@@ -283,3 +283,102 @@ test.describe("tree reorder binding (core, no framework)", () => {
     await expectSettled(page, page.locator('[role="tree"]'));
   });
 });
+
+/** An element's box, failing the test when it has none. */
+async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error("the element has no box");
+  return box;
+}
+
+for (const adapter of ["react", "vue", "solid", "svelte"] as const) {
+  test(`slider (${adapter}): the thumb sits on the track at the value`, async ({ page }) => {
+    await openFixture(page, "slider", adapter);
+    const slider = page.getByRole("slider").first();
+    const track = page.locator('[data-slot="slider-track"]').first();
+    const thumb = page.locator('[data-slot="slider-thumb"]').first();
+    const percent = Number(await slider.getAttribute("aria-valuenow"));
+    const t = await boxOf(track);
+    const center = await centerOf(thumb);
+    expect(Math.abs(center.x - (t.x + (t.width * percent) / 100))).toBeLessThan(2);
+    expect(Math.abs(center.y - (t.y + t.height / 2))).toBeLessThan(2);
+
+    await slider.focus();
+    await page.keyboard.press("End");
+    await expect.poll(async () => Math.round((await centerOf(thumb)).x)).toBe(Math.round(t.x + t.width));
+  });
+}
+
+test("otp input (react): the six boxes and the separator sit on one row", async ({ page }) => {
+  await openFixture(page, "otp-input", "react");
+  const tops = await page.locator('[data-slot="otp-input-slot"]').evaluateAll((cells) =>
+    cells.map((cell) => Math.round(cell.getBoundingClientRect().top)),
+  );
+  expect(tops).toHaveLength(6);
+  expect(new Set(tops).size).toBe(1);
+  const lefts = await page.locator('[data-slot="otp-input-slot"]').evaluateAll((cells) =>
+    cells.map((cell) => cell.getBoundingClientRect().left),
+  );
+  expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
+  await page.locator('[data-slot="otp-input-slot"]').first().click();
+  await page.keyboard.type("71");
+  await expect(page.locator('[data-slot="otp-input-slot"]').nth(0)).toHaveValue("7");
+  await expect(page.locator('[data-slot="otp-input-slot"]').nth(1)).toHaveValue("1");
+});
+
+test("carousel (vue): shows the first slide and pages with Next", async ({ page }) => {
+  await openFixture(page, "carousel", "vue");
+  const slides = page.locator('[data-slot="carousel-item"]');
+  await expect(slides).toHaveCount(4);
+  await expect(slides.first()).toBeInViewport();
+  const next = page.getByRole("button", { name: "Next slide" });
+  await expect(next).toBeEnabled();
+  await next.click();
+  await expect(page.locator("[data-log]")).toHaveText("slide 2 of 4");
+  await expect(slides.nth(1)).toHaveAttribute("data-active", "");
+});
+
+for (const adapter of ["react", "vue", "svelte"] as const) {
+  test(`calendar (${adapter}): seven day columns under a heading with month buttons`, async ({ page }) => {
+    await openFixture(page, "calendar", adapter);
+    await expect(page.locator('[data-slot="calendar-heading"]')).toHaveText("October 2026");
+    await expect(page.getByRole("button", { name: /previous/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /next/i })).toBeVisible();
+    const firstWeek = page.locator('[data-slot="calendar-week"]').first().locator('[data-slot="calendar-day"]');
+    const tops = await firstWeek.evaluateAll((days) => days.map((day) => Math.round(day.getBoundingClientRect().top)));
+    expect(tops).toHaveLength(7);
+    expect(new Set(tops).size).toBe(1);
+  });
+}
+
+test("radio (svelte): the checked radio draws its dot", async ({ page }) => {
+  await openFixture(page, "radio", "svelte");
+  const checked = page.locator('[role="radio"][aria-checked="true"]');
+  await expect(checked).toHaveCount(1);
+  expect(await checked.evaluate((radio) => getComputedStyle(radio).backgroundImage)).toContain("radial-gradient");
+  const unchecked = page.locator('[role="radio"][aria-checked="false"]').first();
+  expect(await unchecked.evaluate((radio) => getComputedStyle(radio).backgroundImage)).toBe("none");
+});
+
+test("number input (vue): the step buttons show a sign and step the value", async ({ page }) => {
+  await openFixture(page, "number-input", "vue");
+  const increase = page.getByRole("button", { name: "Increase" });
+  expect(await increase.evaluate((button) => getComputedStyle(button, "::before").content)).toBe('"+"');
+  const box = await boxOf(increase);
+  expect(box.width).toBeGreaterThan(0);
+  await increase.click();
+  await expect(page.getByRole("spinbutton")).toHaveValue("4");
+});
+
+test("rating (react): the stars up to the value are painted", async ({ page }) => {
+  await openFixture(page, "rating", "react");
+  const fills = await page.locator('[data-slot="rating-item"]').evaluateAll((stars) =>
+    stars.map((star) => getComputedStyle(star).getPropertyValue("--rating-fill").trim()),
+  );
+  expect(fills).toEqual(["1", "1", "1", "0", "0"]);
+  const before = await page
+    .locator('[data-slot="rating-item"]')
+    .first()
+    .evaluate((star) => getComputedStyle(star, "::before").width);
+  expect(before).toBe("24px");
+});
