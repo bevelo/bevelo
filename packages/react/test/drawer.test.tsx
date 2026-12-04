@@ -184,7 +184,9 @@ describe("drawer", () => {
   });
 
   it("keeps the inline size when the host also passes a style", () => {
-    const view = render(<Drawer open label="Filters" size={320} style={{ color: "red" }} />);
+    const view = render(
+      <Drawer open label="Filters" side="right" size={320} style={{ color: "red" }} />,
+    );
     const root = panel();
     expect(root.style.width).toBe("320px");
     expect(root.style.color).toBe("red");

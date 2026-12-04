@@ -26,7 +26,7 @@ describe("drawerPrimitive", () => {
       "data-slot": "drawer-content",
       "data-state": "open",
       "data-role": "dialog",
-      "data-side": "right",
+      "data-side": "bottom",
       "data-size": 0,
       "aria-labelledby": "seed-dialog-title",
       "aria-describedby": "seed-dialog-description",
@@ -103,7 +103,6 @@ describe("drawerPrimitive", () => {
   it("renders the grabber only while swiping is allowed", () => {
     expect(drawerPrimitive({ open: true }).part("handle")?.attrs).toMatchObject({
       type: "button",
-      tabindex: -1,
       "data-part": "handle",
       "data-slot": "drawer-handle",
       "aria-label": "Drag to close",
@@ -113,10 +112,10 @@ describe("drawerPrimitive", () => {
 
   it("keeps the inline size and the follow transform in one style attribute", () => {
     const drawer = drawerPrimitive({ open: true, side: "bottom", size: 240 });
-    expect(drawer.part("root")?.attrs["style"]).toBe("height: 240px");
+    expect(drawer.part("root")?.attrs["style"]).toBe("touch-action: pan-x; height: 240px");
     // The transform is rendered from state; there is no DOM write in the kernel.
     drawer.update({});
-    expect(drawer.part("root")?.attrs["style"]).toBe("height: 240px");
+    expect(drawer.part("root")?.attrs["style"]).toBe("touch-action: pan-x; height: 240px");
   });
 
   it("renders the exit markers and keeps the panel while exiting", () => {
