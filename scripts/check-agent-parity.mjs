@@ -41,6 +41,7 @@ const DIVERGENT = new Map([
   ]),
   ...["vue", "solid", "svelte", "web"].flatMap((framework) => [
     [`date-input:${framework}`, "React's example is the segmented DateInput inside a Field, which only React has"],
+    [`time-input:${framework}`, "React's TimeInput is segmented, which only React has; its segments are spinbuttons, not the primitive"],
     [`password-input:${framework}`, "React's example composes PasswordInput inside a Field; its composed root does not drive the primitive"],
     [`image-cropper:${framework}`, "React's example adds an aspect-ratio Select the other examples do not have"],
     [`input:${framework}`, "React's example is an InputGroup with a clear button inside a Field; this one is a plain input"],
