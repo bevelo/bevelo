@@ -79,23 +79,26 @@ export async function drag(page: Page, from: Locator | Point, to: Point, modifie
  * source, and no inline transform, translate, visibility or --bevelo-drag-* on any element
  * under `root`.
  */
-export async function expectSettled(page: Page, root: Locator): Promise<void> {
+export async function expectSettled(page: Page, root: Locator, allowed: readonly string[] = []): Promise<void> {
   await expect(page.locator("[data-drag-preview]")).toHaveCount(0);
   await expect(root.locator("[data-dragging], [data-drag-hidden], [data-drop-target], [data-drag-over], [data-drag-operation]")).toHaveCount(0);
   await expect
     .poll(() =>
-      root.evaluate((el) =>
+      root.evaluate((el, keep) =>
         [el, ...el.querySelectorAll<HTMLElement>("*")]
           .filter((node): node is HTMLElement => node instanceof HTMLElement)
           .flatMap((node) => {
             const style = node.style;
-            const props = ["transform", "translate", "visibility", "transition", "z-index", "pointer-events"].filter((name) => style.getPropertyValue(name) !== "");
+            const props = ["transform", "translate", "visibility", "transition", "z-index", "pointer-events"].filter(
+              (name) => style.getPropertyValue(name) !== "" && !keep.includes(name + ": " + style.getPropertyValue(name)),
+            );
             for (let index = 0; index < style.length; index += 1) {
               const name = style.item(index);
               if (name.startsWith("--bevelo-drag")) props.push(name);
             }
-            return props.map((name) => (node.getAttribute("data-key") ?? node.tagName) + " " + name);
+            return props.map((name) => (node.getAttribute("data-key") ?? node.getAttribute("data-id") ?? node.tagName) + " " + name);
           }),
+        allowed,
       ),
     )
     .toEqual([]);

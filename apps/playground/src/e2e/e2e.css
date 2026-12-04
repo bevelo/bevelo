@@ -3,6 +3,7 @@
 .e2e { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; font: 14px/20px system-ui; align-items: flex-start; }
 .e2e output { display: block; flex-basis: 100%; font: 12px ui-monospace, monospace; }
 .e2e button { font: inherit; }
+.e2e > .fixture { flex: 1 1 100%; }
 
 .e2e-zone { box-sizing: border-box; width: 220px; margin: 0; padding: 0; list-style: none; border: 1px solid #ccc; border-radius: 8px; }
 .e2e-scroll { height: 240px; overflow-y: auto; }
@@ -14,6 +15,11 @@
 .e2e-row[data-depth="2"] { padding-left: 56px; }
 .e2e-row[data-depth="3"] { padding-left: 80px; }
 [data-drag-hidden] { visibility: hidden; }
+
+/* Board components: three columns of cards. */
+.e2e .board { display: flex; gap: 16px; }
+.e2e .board-column { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; width: 200px; min-height: 220px; padding: 8px; border: 1px solid #ccc; border-radius: 8px; }
+.e2e .board-card { padding: 10px; border: 1px solid #ddd; border-radius: 6px; background: #f3f4f6; user-select: none; touch-action: none; }
 
 /* Virtual: the rows are positioned by the engine's offsets; four real heights. */
 .e2e-viewport { position: relative; box-sizing: border-box; width: 320px; height: 360px; overflow-y: auto; overflow-anchor: none; border: 1px solid #ccc; }

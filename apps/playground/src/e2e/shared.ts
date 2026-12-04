@@ -95,6 +95,15 @@ export const label = (key: string): string => key;
 
 export type { DropResult, Operation };
 
+/** The board components' data: the shape `containers` and `onBoardChange` use. */
+export type BoardColumns = readonly { readonly id: string; readonly items: readonly string[] }[];
+
+export const BOARD_COMPONENT: BoardColumns = [
+  { id: "todo", items: ["c-1", "c-2", "c-3"] },
+  { id: "doing", items: ["c-4"] },
+  { id: "done", items: [] },
+];
+
 // Virtual list and chat.
 
 /** Index 0 is the sticky header; rows 1..ROWS follow it. */
