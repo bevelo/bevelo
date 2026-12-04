@@ -31,7 +31,7 @@ function Fixture() {
         controller={controller}
         {...(lang ? { locale: lang } : {})}
         {...(options as object)}
-        {...(controlled ? { value, month } : { defaultValue: defaultValue ?? undefined, defaultMonth })}
+        {...(controlled ? { value, month } : { defaultValue: defaultValue ?? undefined, ...(defaultMonth === undefined ? {} : { defaultMonth }) })}
         onChange={(next: CalendarValue, details: { reason: string }) => {
           setValue(next);
           setAction(calendarAction("value", next, details.reason));

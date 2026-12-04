@@ -172,6 +172,7 @@
           }
         : { selected }),
       month,
+      months,
       onSelect: (date) => {
         if (composed) {
           if (split.options.disabled === true || split.options.readOnly === true) return;
