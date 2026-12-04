@@ -123,11 +123,11 @@ test.describe("playground: fixtures mount", () => {
   });
 
   test("a framework with no example says which frameworks do have one", async ({ page }) => {
-    await page.goto(fixtureHref("button", "web"));
+    await page.goto(fixtureHref("button-group", "web"));
     await expect(page.locator("body")).toHaveAttribute("data-missing-fixture", "");
-    await expect(page.locator(".fixture-missing h1")).toHaveText("No web fixture for button");
+    await expect(page.locator(".fixture-missing h1")).toHaveText("No web fixture for button-group");
     await expect(page.locator(".fixture-missing")).toContainText(
-      "button has react, vue, solid, svelte",
+      "button-group has react, vue, solid, svelte",
     );
     await expect(page.locator(".fixture")).toHaveCount(0);
   });

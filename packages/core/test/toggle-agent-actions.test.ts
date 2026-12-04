@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe("toggle agent actions", () => {
-  it("offers a toggle's press, which reports the change, and not its setPressed", () => {
+  it("offers a toggle's press, which reports the change, and not its setPressed", async () => {
     const onChange = vi.fn();
     const toggle = togglePrimitive({ label: "Pin to top", onChange });
     const button = document.createElement("button");
@@ -18,11 +18,15 @@ describe("toggle agent actions", () => {
     const bound = bindPart(toggle, "root", button);
     toggle.wake();
     bound.sync();
+    // An adapter writes the part's props on each revision; here the test does.
+    toggle.subscribe(() => button.setAttribute("aria-pressed", String(toggle.get().pressed)));
 
     const node = query({ text: "Pin to top" })[0];
-    expect(node?.actions).toEqual(["press"]);
-    expect(act({ kind: "invoke", target: "Pin to top", action: "setPressed", args: [true] }).ok).toBe(false);
-    expect(act({ kind: "invoke", target: "Pin to top", action: "press" }).ok).toBe(true);
+    expect(node?.actions).toEqual(["press()"]);
+    const silent = await act({ kind: "invoke", target: "Pin to top", action: "setPressed", args: [true] });
+    expect(silent.ok).toBe(false);
+    const pressed = await act({ kind: "invoke", target: "Pin to top", action: "press" });
+    expect(pressed.ok).toBe(true);
     expect(onChange).toHaveBeenCalledWith(true);
     bound.dispose();
     toggle.dispose();
