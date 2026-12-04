@@ -93,6 +93,7 @@ import { Menu as MenuSurface } from "./menu-surface";
 import { MenuCustomIconProvider } from "./menu-custom-icons";
 import { toChildren } from "./children";
 import { reactAttributes } from "./describe";
+import { useShortcut, useShortcutHint } from "./shortcuts";
 import { renderElement, useIsClient, useIsomorphicLayoutEffect } from "./primitive";
 import { createPortal } from "react-dom";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
@@ -186,6 +187,8 @@ export interface MenuTriggerProps extends Omit<ComponentPropsWithoutRef<"button"
   readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   readonly controller?: MenuController<any, any> | Controller<PrimitiveMenuApi> | undefined;
   readonly payload?: unknown;
+  /** A keyboard shortcut, like "mod+u", that opens the menu on its first item. */
+  readonly shortcut?: string | undefined;
 }
 
 /** Props of a context-menu target area. */
@@ -1105,16 +1108,30 @@ export function MenuTrigger(props: MenuTriggerProps): ReactElement {
     render,
     controller,
     payload,
+    shortcut,
     ...rest
   } = props;
   if (root === null && controller === undefined) {
     throw new Error("<MenuTrigger> must be rendered inside <Menu>.");
   }
+  const triggerElement = useRef<HTMLButtonElement | null>(null);
   const setRef = (element: HTMLButtonElement | null): void => {
+    triggerElement.current = element;
     root?.registerTrigger(element);
     assignRef(forwardedRef, element);
   };
   const open = root?.open ?? false;
+  useShortcut(
+    shortcut,
+    () => {
+      if (disabled === true || root === null) return false;
+      if (root.open) root.toggle();
+      else root.openAt("first");
+      return undefined;
+    },
+    { layer: triggerElement },
+  );
+  const keyshortcuts = useShortcutHint(shortcut).ariaKeyshortcuts;
   // The kit's own attributes, spelled the way the description channel spells
   // them: reactAttributes turns them into React props, so a render function
   // receives the names React writes (and the server path spells them the same
@@ -1125,6 +1142,7 @@ export function MenuTrigger(props: MenuTriggerProps): ReactElement {
     "aria-haspopup": "menu",
     "aria-expanded": open ? "true" : "false",
     ...(disabled === true ? { "aria-disabled": "true", "data-disabled": "" } : {}),
+    ...(keyshortcuts === "" ? {} : { "aria-keyshortcuts": keyshortcuts }),
     "data-state": open ? "open" : "closed",
   };
   const handleClick: TriggerClick = (event) => {
