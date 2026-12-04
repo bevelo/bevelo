@@ -177,9 +177,10 @@ export const togglePrimitive = definePrimitive<
     },
   }),
   agent: {
+    // `setPressed` is the host's silent channel; an agent presses like a user,
+    // so the host hears the change.
     actions: {
       press: {},
-      setPressed: { args: { pressed: "boolean" } },
     },
   },
 });
