@@ -301,11 +301,11 @@ describe("tooltipPrimitive hover gate and controlled open", () => {
 });
 
 describe("hoverCardPrimitive", () => {
-  it("renders a hidden dialog panel with its label and no content part", () => {
+  it("renders a hidden group panel with its label and no content part", () => {
     const instance = hoverCardPrimitive({ label: "Ada Lovelace" });
     const root = instance.part("root");
     expect(root?.tag).toBe("div");
-    expect(root?.attrs["role"]).toBe("dialog");
+    expect(root?.attrs["role"]).toBe("group");
     expect(root?.attrs["data-slot"]).toBe("hover-card-content");
     expect(root?.attrs["aria-label"]).toBe("Ada Lovelace");
     expect(root?.attrs["data-state"]).toBe("closed");
@@ -326,7 +326,7 @@ describe("hoverCardPrimitive", () => {
     clock.jobs[0]?.run();
     expect(instance.part("root")?.attrs["hidden"]).toBeUndefined();
     expect(onOpenChange).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     instance.dispose();
   });
 
@@ -394,7 +394,7 @@ describe("hoverCardPrimitive", () => {
     });
     instance.api.show();
     clock.jobs[0]?.run();
-    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(instance.api.isOpen()).toBe(false);
     instance.dispose();
 
