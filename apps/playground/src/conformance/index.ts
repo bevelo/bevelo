@@ -19,8 +19,8 @@ const modules = import.meta.glob("./*/{react,vue,solid,svelte,web}.{ts,tsx}") as
 
 /**
  * The options every fixture shares, which act on the page rather than the
- * component: ?dir=rtl, ?layout=<name> and ?container=<id> (an element a popup
- * renders into).
+ * component: ?dir=rtl, ?layout=<name>, ?animate[=<name>] (motion on popups)
+ * and ?container=<id> (an element a popup renders into).
  */
 function applyPageOptions(params: URLSearchParams): void {
   if (params.get("dir") === "rtl") {
@@ -29,6 +29,10 @@ function applyPageOptions(params: URLSearchParams): void {
   const layout = params.get("layout");
   if (layout) {
     document.body.dataset.layout = layout;
+  }
+  const animate = params.get("animate");
+  if (animate !== null) {
+    document.body.dataset.animate = animate;
   }
   const container = params.get("container");
   if (container && !document.getElementById(container)) {

@@ -1,0 +1,91 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* Outside the layer, to win over the playground's own centred, full-height
+   `.fixture`: the trigger sits at the top left, as the specs measure it. */
+:root[data-view="conformance"] .fixture {
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 24px;
+}
+
+:root[data-view="conformance"] body[data-layout="bottom"] .fixture {
+  position: fixed;
+  bottom: 0;
+}
+
+:root[data-view="conformance"] body[data-layout="right"] .fixture {
+  position: fixed;
+  right: 0;
+}
+
+/* In their own cascade layer, so classes a test adds win over these. */
+@layer conformance {
+
+  :root[data-view="conformance"] :is(.popup, [data-slot="menu-content"]) {
+    min-width: 180px;
+    padding: 4px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+    outline: none;
+  }
+
+  body[data-animate] :is(.popup, [data-slot="menu-content"]) {
+    transition:
+      opacity 200ms,
+      transform 200ms;
+  }
+
+  body[data-animate] :is(.popup, [data-slot="menu-content"])[data-starting-style],
+  body[data-animate] :is(.popup, [data-slot="menu-content"])[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  :root[data-view="conformance"]
+    :is(.item, [data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"]) {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    cursor: default;
+    outline: none;
+    user-select: none;
+  }
+
+  :root[data-view="conformance"] :is(.item, [role^="menuitem"])[data-highlighted] {
+    background: #f5f5f5;
+  }
+
+  :root[data-view="conformance"] :is(.item, [role^="menuitem"])[data-disabled] {
+    opacity: 0.5;
+  }
+
+  :root[data-view="conformance"] :is(.label, [data-slot="menu-group-label"]) {
+    padding: 6px 8px;
+    font-size: 12px;
+    color: #525252;
+  }
+
+  :root[data-view="conformance"] :is(.separator, [data-slot="menu-separator"]) {
+    height: 1px;
+    margin: 4px 0;
+    background: #e5e5e5;
+  }
+
+  :root[data-view="conformance"] [data-slot="menu-shortcut"] {
+    color: #525252;
+  }
+
+  @keyframes conformance-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  body[data-animate="infinite"] [role="menu"][data-ending-style] {
+    animation: conformance-spin 300ms linear infinite;
+  }
+}

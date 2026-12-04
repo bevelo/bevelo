@@ -112,6 +112,43 @@ async function expectFocus(page: Page, name: string) {
   await expect.poll(() => focusedName(page)).toBe(name)
 }
 
+// Whether focus is inside an element with this role.
+async function focusIsWithin(page: Page, role: string) {
+  return page.evaluate(
+    (role) => !!document.activeElement?.closest(`[role="${role}"]`),
+    role
+  )
+}
+
+// Slows every transition, so a spec can read a popup partway in.
+async function slowTransitions(page: Page) {
+  await page.addStyleTag({
+    content:
+      "* { transition-duration: 10s !important; transition-timing-function: linear !important }",
+  })
+}
+
+// Waits until an element's enter transition has finished. Closing during it would
+// reverse it, which CSS shortens to how far it got. A sheet's held script
+// animations never end, so only transitions count.
+async function transitionedIn(locator: Locator) {
+  await expect
+    .poll(() =>
+      locator.evaluate(
+        (el) =>
+          !el.hasAttribute("data-starting-style") &&
+          !el
+            .getAnimations()
+            .some((animation) => "transitionProperty" in animation)
+      )
+    )
+    .toBe(true)
+}
+
+async function opacityOf(locator: Locator) {
+  return locator.evaluate((el) => Number(getComputedStyle(el).opacity))
+}
+
 async function lastAction(page: Page) {
   return page.getByRole("status", { name: "Last action" }).textContent()
 }
@@ -134,11 +171,15 @@ export {
   changeItems,
   expect,
   expectFocus,
+  focusIsWithin,
   focusedName,
   isSheet,
   lastAction,
   menuNamed,
+  opacityOf,
+  slowTransitions,
   tabKey,
   test,
+  transitionedIn,
   waitForStill,
 }

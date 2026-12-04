@@ -31,3 +31,19 @@ a Bevelo bug to fix. See [README.md](README.md).
 ## Date picker
 
 - Not yet supported, marked `test.fixme` in `date-picker.field.spec.ts`: "a required date left empty shows the field's error, which describes the input", "text that isn't a date shows the field's error until it's fixed" and "removing a date picker whose text isn't a date leaves the field valid". Bevelo's Field does not show a control's own validation message: `FieldError` renders only the field's `error` prop.
+
+## Menu
+
+- `onValueChange` is `onChange` on MenuRadioGroup: Bevelo's name for the change event.
+- `sideOffset` is `offset` and `collisionPadding` is `padding` on MenuContent: Bevelo's positioning prop names.
+- `controller.open({ focus: "first" })` is `controller.open()`: Bevelo's controller focuses the first row when it opens.
+- The fixtures drop the `className` props on items, labels and separators: Bevelo's menu parts are markers the core menu renders, so the fixture styles them through `data-slot`.
+- The fixture styles reset the playground's full-height `.fixture` box: the ported positioning specs place the trigger at the top and edges of the page.
+- `menuOptions()` reads `?modal`, `?presentation` and `?container` as in UI SDK, and the fixture spreads them onto Menu, which takes none of them: the specs that use them are marked fixme below.
+- The sheet spec opens `?conformance=menu` instead of `?fixture=menu`, as in the harness section.
+- Not yet supported, marked `test.fixme` in `menu.enhancements.spec.ts`:
+  - "an outside press only closes the menu by default" and "with modal true…": Bevelo's Menu takes no `modal` prop.
+  - "press, drag and release…" and "Enter on the trigger opens the menu after a drag…": Bevelo's trigger opens on click, not on press.
+  - "moving the highlight changes only two elements": Bevelo keeps the highlight in menu state, so moving it re-renders the rows.
+  - "on small touch screens the menu becomes a sheet": Bevelo's Menu takes no `presentation` prop.
+- Not yet supported, marked `test.fixme` for all of `menu.render.spec.ts`: Bevelo's MenuItem takes no `render` or `className`, because the core menu renders its rows.
