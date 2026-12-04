@@ -48,6 +48,13 @@ export async function renderConformance(root: HTMLElement, name: string, framewo
     root.textContent = `No ${name} conformance fixture for ${framework}.`;
     return;
   }
-  applyPageOptions(new URLSearchParams(location.search));
+  const params = new URLSearchParams(location.search);
+  applyPageOptions(params);
+  // ?sr puts a virtual screen reader on the page as `window.virtual`, which
+  // the .sr specs start and read.
+  if (params.has("sr")) {
+    const { virtual } = await import("@guidepup/virtual-screen-reader");
+    Object.assign(window, { virtual });
+  }
   await (await load()).mount(root);
 }

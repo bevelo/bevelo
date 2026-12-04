@@ -1,5 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
-import { test as base, expect, type Page } from "playwright/test"
+import { test as base, expect, type Locator, type Page } from "playwright/test"
 
 const test = base.extend<{
   framework: string
@@ -46,6 +46,72 @@ const test = base.extend<{
   },
 })
 
+/** Whether the project presents popups as sheets, like `react-sheet`. Specs that measure placement against a trigger skip there. */
+const isSheet = (fixtureOptions: Record<string, string>) =>
+  fixtureOptions.presentation === "sheet"
+
+/**
+ * Waits until nothing on the popup animates, like a sheet rising, for presses
+ * and measurements that can't wait for a still target. Effects tied to a
+ * scroll timeline follow the scroller and never finish, so they don't count.
+ */
+async function waitForStill(popup: Locator) {
+  await expect
+    .poll(() =>
+      popup.evaluate((el) =>
+        (el.closest('[data-slot$="-content"]') ?? el)
+          .getAnimations()
+          .every(
+            (animation) =>
+              animation.playState !== "running" ||
+              animation.timeline !== document.timeline
+          )
+      )
+    )
+    .toBe(true)
+}
+
+// Menus are found by name, which their trigger provides. Submenus may be DOM
+// children of their parent menu, so containment cannot identify them.
+function menuNamed(page: Page, name: string) {
+  return page.getByRole("menu", { name, exact: true })
+}
+
+// Swaps a list's items for the fixture's change of that name, without a press,
+// which would close the list. See fixtures/items.ts.
+async function changeItems(page: Page, change: string) {
+  await page.evaluate(
+    (detail) =>
+      document.dispatchEvent(new CustomEvent("fixture-items", { detail })),
+    change
+  )
+}
+
+// The focused element's name as the menu specs name items: its aria-label,
+// else its text without hidden parts like shortcuts.
+async function focusedName(page: Page) {
+  return page.evaluate(() => {
+    const el = document.activeElement
+    if (!el) {
+      return ""
+    }
+    const label = el.getAttribute("aria-label")
+    if (label !== null) {
+      return label
+    }
+    const copy = el.cloneNode(true) as Element
+    copy
+      .querySelectorAll('[aria-hidden="true"]')
+      .forEach((hidden) => hidden.remove())
+    return copy.textContent?.trim() ?? ""
+  })
+}
+
+// Waits until the focused element has this name.
+async function expectFocus(page: Page, name: string) {
+  await expect.poll(() => focusedName(page)).toBe(name)
+}
+
 async function lastAction(page: Page) {
   return page.getByRole("status", { name: "Last action" }).textContent()
 }
@@ -64,4 +130,15 @@ function tabKey(
   return [...modifiers, "Tab"].join("+")
 }
 
-export { expect, lastAction, tabKey, test }
+export {
+  changeItems,
+  expect,
+  expectFocus,
+  focusedName,
+  isSheet,
+  lastAction,
+  menuNamed,
+  tabKey,
+  test,
+  waitForStill,
+}
