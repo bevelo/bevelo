@@ -5,9 +5,8 @@
 <script setup lang="ts">
   import { ref } from "vue";
   import { Carousel } from "@bevelo/vue";
-  import type { Child } from "@bevelo/core";
 
-  const slides: Child[] = ["Slide one", "Slide two", "Slide three", "Slide four"];
+  const slides = ["Slide one", "Slide two", "Slide three", "Slide four"];
   const index = ref(0);
 
   function changed(next: number): void {
@@ -17,7 +16,9 @@
 
 <template>
   <div class="stack">
-    <Carousel label="Example gallery" :children="slides" @change="changed" />
+    <Carousel label="Example gallery" @change="changed">
+      <div v-for="slide in slides" :key="slide">{{ slide }}</div>
+    </Carousel>
     <p data-log>slide {{ index + 1 }} of {{ slides.length }}</p>
   </div>
 </template>

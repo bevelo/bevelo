@@ -4,8 +4,8 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, h, watch, watchPostEffect, onBeforeUnmount } from "vue";
-import type { VNodeChild } from "vue";
+import { Comment, defineComponent, Fragment, h, watch, watchPostEffect, onBeforeUnmount } from "vue";
+import type { VNode, VNodeChild } from "vue";
 import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
 import type { Scheduler } from "@bevelo/motion";
 import { carouselAutoplayMs, carouselControllerMethods, carouselPlayingReason, scheduleWithTimeout } from "@bevelo/core";
@@ -54,6 +54,15 @@ function chevron(direction: "previous" | "next"): VNodeChild {
   ]);
 }
 
+/** One entry per slide: a `v-for` arrives as a fragment and a false `v-if` as a comment. */
+function slideList(nodes: readonly VNode[]): VNode[] {
+  return nodes.flatMap((node) => {
+    if (node.type === Comment) return [];
+    if (node.type === Fragment && Array.isArray(node.children)) return slideList(node.children as VNode[]);
+    return [node];
+  });
+}
+
 export const Carousel = defineComponent({
   name: "Carousel",
   inheritAttrs: false,
@@ -84,7 +93,7 @@ export const Carousel = defineComponent({
     pageChangeComplete: (_page: number) => true,
   },
   setup(props, { attrs, slots, emit, expose }) {
-    const slideNodes = () => slots.default?.() ?? [];
+    const slideNodes = () => slideList(slots.default?.() ?? []);
     const autoplayMs = (): number =>
       carouselAutoplayMs(props.autoplayMs as number | undefined, props.playing, props.defaultPlaying);
     const handle = usePrimitive(carouselPrimitive, schema.bind(props, () => ({
