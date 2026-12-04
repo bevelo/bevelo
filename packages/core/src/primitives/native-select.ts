@@ -75,7 +75,11 @@ export type PrimitiveNativeSelectState = {
 export type PrimitiveNativeSelectApi = {
   /** The value currently in effect. */
   value(): string;
-  /** Applies a value the browser already produced (a native `change`). */
+  /**
+   * Chooses an option by its value, or by its label when no value matches.
+   * Throws for text that names no option, rather than leaving the browser to
+   * fall back to another one.
+   */
   setValue(value: string): void;
 };
 
@@ -90,6 +94,25 @@ const NO_OPTIONS: readonly NativeSelectOption[] = [];
 
 function optionsOf(options: PrimitiveNativeSelectOptions): readonly NativeSelectOption[] {
   return options.options ?? NO_OPTIONS;
+}
+
+/**
+ * The option value `requested` names. Options rendered by the host as children
+ * are not in the list, so an empty list accepts the text as it is.
+ */
+function optionValueOf(options: PrimitiveNativeSelectOptions, requested: string): string {
+  const list = optionsOf(options);
+  if (list.length === 0 || (requested === "" && (options.placeholder ?? "") !== "")) {
+    return requested;
+  }
+  const match =
+    list.find((option) => option.value === requested) ??
+    list.find((option) => option.label === requested);
+  if (match === undefined) {
+    const names = list.map((option) => `"${option.label}" (${option.value})`).join(", ");
+    throw new Error(`"${requested}" is not an option of this select; the options are ${names}`);
+  }
+  return match.value;
 }
 
 const SIZES: readonly PrimitiveNativeSelectSize[] = ["sm", "default"];
@@ -183,11 +206,12 @@ export const nativeSelectPrimitive = definePrimitive<
     required: options.required === true,
     invalid: options.invalid === true,
   }),
-  api: ({ get, set, emit }) => ({
+  api: ({ get, set, emit, options }) => ({
     value() {
       return get().value;
     },
-    setValue(value) {
+    setValue(requested) {
+      const value = optionValueOf(options(), requested);
       set({ value });
       // The browser only fires `change` for a real change, so a listener call is
       // already the report.
