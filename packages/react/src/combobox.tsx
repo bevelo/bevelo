@@ -1,21 +1,8 @@
 /**
  * @stable
  */
-import {
-  Fragment,
-  cloneElement,
-  createContext,
-  createElement,
-  isValidElement,
-  useCallback,
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
+import { Fragment, createElement, useMemo, useRef } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import {
   resolvePlacement,
   comboboxPrimitive,
@@ -39,9 +26,33 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { buildMatchSegments, nodeText } from "./compound-helpers";
 import type { ListData } from "./listbox";
 import * as ComboboxParts from "./combobox-parts";
+import {
+  FieldChip,
+  FieldChipRemove,
+  FieldChips,
+  FieldClear,
+  FieldContent,
+  FieldCreate,
+  FieldEmpty,
+  FieldGroup,
+  FieldGroupLabel,
+  FieldInput,
+  FieldItem,
+  FieldItemIndicator,
+  FieldItemText,
+  FieldLabel,
+  FieldList,
+  FieldSelectAll,
+  FieldStatus,
+  FieldTrigger,
+  FieldValue,
+  ListFieldRoot,
+  useListField,
+  useListFieldRoot,
+} from "./list-field";
+import type { InputState, ItemState, ListFieldProps, ListState, ListStatusState, ValueState } from "./list-field";
 
 // The headless path for Combobox: the primitive owns the query, the selection,
 // the filter, the create row, the open transitions and every attribute; React
@@ -116,6 +127,8 @@ export type ComboboxProps = PopupPlacementProps & {
   status?: string | undefined;
   valueIcon?: boolean | undefined;
   loop?: boolean | undefined;
+  /** Highlights the first match while typing, so Enter chooses it. */
+  autoHighlight?: boolean | undefined;
   /** Form field name: the selected value submits under it. */
   name?: string | undefined;
   /** Id of a form elsewhere on the page that this combobox belongs to. */
@@ -255,450 +268,137 @@ function ComboboxSection(props: SectionProps): ReactNode {
   );
 }
 
-type ComboboxMatchFilter = (option: ListboxOption, query: string) => boolean;
-
-function resolveComboboxFilter(filter: ComboboxFilterProp | undefined): ComboboxMatchFilter {
-  if (filter === false) return () => true;
-  if (typeof filter === "function") return filter;
-  if (filter === "startsWith") {
-    return (opt, q) => {
-      const needle = q.trim().toLowerCase();
-      if (!needle) return true;
-      if (opt.label.toLowerCase().startsWith(needle)) return true;
-      const kws = (opt as { readonly keywords?: readonly string[] }).keywords;
-      return kws?.some((kw) => kw.toLowerCase().startsWith(needle)) ?? false;
-    };
-  }
-  return (opt, q) => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return true;
-    if (opt.label.toLowerCase().includes(needle)) return true;
-    const kws = (opt as { readonly keywords?: readonly string[] }).keywords;
-    return kws?.some((kw) => kw.toLowerCase().includes(needle)) ?? false;
-  };
-}
-
-interface ComboboxCompoundScope {
-  readonly multiple: boolean;
-  readonly values: readonly string[];
-  readonly value: string | undefined;
-  readonly query: string;
-  readonly setQuery: (q: string) => void;
-  readonly open: boolean;
-  readonly setOpen: (o: boolean, reason?: string) => void;
-  readonly activeValue: string | undefined;
-  readonly setActiveValue: (v: string | undefined, idx?: number) => void;
-  /** The listbox element's id, the input's `aria-controls` target. */
-  readonly listboxId: string;
-  /** A stable, document-unique id for the option carrying `value`. */
-  readonly optionId: (value: string) => string;
-  readonly toggleValue: (v: string) => void;
-  readonly removeValue: (v: string) => void;
-  readonly selectAllValues: () => void;
-  readonly clear: () => void;
-  readonly disabled: boolean;
-  readonly readOnly: boolean;
-  readonly allowCustomValue: boolean;
-  readonly status: string;
-  readonly items: ListData;
-  readonly labels: readonly string[];
-  readonly labelFor: (v: string) => string;
-  readonly matchingCount: number;
-  readonly maxSelected: number | undefined;
-  readonly filter: ComboboxMatchFilter;
-  readonly registerItem: (
-    value: string,
-    label: string,
-    keywords?: readonly string[],
-    disabled?: boolean,
-  ) => () => void;
-}
-
-const ComboboxCompoundScopeContext = createContext<ComboboxCompoundScope | null>(null);
-const ComboboxItemScopeContext = createContext<{
-  readonly value: string;
-  readonly label: string;
-  readonly selected: boolean;
-} | null>(null);
 
 function ComboboxCompound(props: ComboboxProps): ReactNode {
   const {
-    value: valueProp,
+    value,
     defaultValue,
-    multiple = false,
+    multiple,
     maxSelected,
-    allowCustomValue = false,
-    open: openProp,
-    defaultOpen = false,
+    allowCustomValue,
+    open,
+    defaultOpen,
     inputValue,
-    defaultQuery = "",
+    defaultQuery,
     onHighlight,
-    disabled = false,
-    readOnly = false,
-    label = "",
+    disabled,
+    readOnly,
+    label,
     showLabel: _sl,
     trigger: _tr,
     clearable: _cl,
     create: _cr,
     onCreate: _oc,
     indicator: _ind,
-    status: statusProp = "idle",
+    status,
     valueIcon: _vi,
-    loop = true,
-    name: _nm,
-    form: _fm,
-    required: _rq,
-    placement: _pl,
-    offset: _of,
-    side: _si,
-    align: _al,
-    alignOffset: _ao,
-    padding: _pd,
-    boundary: _bd,
+    loop,
+    autoHighlight,
+    name,
+    form,
+    required,
+    placement,
+    offset,
+    side,
+    align,
+    alignOffset,
+    padding,
+    boundary,
     arrow: _ar,
     arrowPadding: _ap,
-    container: _ct,
+    container,
     options: _op,
-    items: itemsProp,
-    emptyItems: emptyItemsProp,
+    items,
+    emptyItems,
     itemToLabel,
-    filter: filterProp,
+    filter,
     onChange,
     onInput,
     onOpenChange,
-    className,
-    style,
-    ref,
     controller,
     children,
     id: _id,
     render: _r,
     ...element
   } = props;
-
-  const filter = useMemo(() => resolveComboboxFilter(filterProp), [filterProp]);
-  const [uncontrolledValues, setUncontrolledValues] = useState<string[]>(() => {
-    if (Array.isArray(defaultValue)) return [...defaultValue];
-    if (typeof defaultValue === "string" && defaultValue !== "") return [defaultValue];
-    return [];
+  const scope = useListFieldRoot({
+    kind: "combobox",
+    value,
+    defaultValue,
+    text: inputValue,
+    defaultText: defaultQuery,
+    multiple,
+    maxSelected,
+    allowCustomValue,
+    open,
+    defaultOpen,
+    disabled,
+    readOnly,
+    required,
+    name,
+    form,
+    loop,
+    autoHighlight,
+    status,
+    items,
+    emptyItems,
+    itemToLabel,
+    filter,
+    container,
+    placement,
+    offset,
+    side,
+    align,
+    alignOffset,
+    padding,
+    boundary,
+    onChange: onChange as ListFieldProps["onChange"],
+    onInput,
+    onOpenChange,
+    onHighlight,
   });
-  const values: readonly string[] = useMemo(() => {
-    if (valueProp === undefined) return uncontrolledValues;
-    if (valueProp === null) return [];
-    if (Array.isArray(valueProp)) return valueProp;
-    return typeof valueProp === "string" && valueProp !== "" ? [valueProp] : [];
-  }, [valueProp, uncontrolledValues]);
-  const singleValue = values[0];
-
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const isOpen = openProp ?? uncontrolledOpen;
-  const [activeValue, setActiveValueState] = useState<string | undefined>(undefined);
-  const [itemsVersion, setItemsVersion] = useState(0);
-  const labelMapRef = useRef<Map<string, string>>(new Map());
-  const rootElRef = useRef<HTMLDivElement | null>(null);
-  const itemsRef = useRef<
-    Array<{ value: string; label: string; keywords?: readonly string[] | undefined; disabled?: boolean | undefined }>
-  >([]);
-
-  const labelFor = useCallback(
-    (v: string) => itemToLabel?.(v) ?? labelMapRef.current.get(v) ?? v,
-    [itemToLabel],
-  );
-
-  const [uncontrolledQuery, setUncontrolledQuery] = useState(() => {
-    if (defaultQuery) return defaultQuery;
-    if (!multiple && typeof defaultValue === "string") return labelFor(defaultValue);
-    return "";
-  });
-  const currentQuery = inputValue ?? uncontrolledQuery;
-
-  const makeDetails = useCallback(
-    (reason: string): ChangeDetails<string> => ({
-      reason,
-      source: "programmatic",
-      event: undefined,
-      canceled: false,
-      cancel: () => {},
-    }),
-    [],
-  );
-
-  const emitValue = useCallback(
-    (nextArr: string[], reason: string) => {
-      if (valueProp === undefined) setUncontrolledValues(nextArr);
-      const emitted = multiple ? nextArr : nextArr[0] ?? undefined;
-      const details = makeDetails(reason);
-      onChange?.(emitted as never, details);
-    },
-    [valueProp, multiple, makeDetails, onChange],
-  );
-
-  const setOpen = useCallback(
-    (next: boolean, reason = "imperative") => {
-      if (disabled || (readOnly && next) || next === isOpen) return;
-      if (openProp === undefined) setUncontrolledOpen(next);
-      onOpenChange?.(next, makeDetails(reason));
-    },
-    [disabled, readOnly, isOpen, openProp, onOpenChange, makeDetails],
-  );
-
-  const idBase = useId().replace(/[^A-Za-z0-9_-]/gu, "");
-  const listboxId = idBase + "-listbox";
-  const optionIndexRef = useRef<Map<string, number>>(new Map());
-  const optionId = useCallback(
-    (v: string) => {
-      const known = optionIndexRef.current;
-      let index = known.get(v);
-      if (index === undefined) {
-        index = known.size;
-        known.set(v, index);
-      }
-      return idBase + "-option-" + String(index);
-    },
-    [idBase],
-  );
-
-  const setQuery = useCallback(
-    (next: string) => {
-      if (disabled || readOnly) return;
-      if (inputValue === undefined) {
-        setUncontrolledQuery(next);
-      }
-      onInput?.(next);
-    },
-    [disabled, readOnly, inputValue, onInput],
-  );
-
-  const setActiveValue = useCallback(
-    (next: string | undefined, idx?: number) => {
-      setActiveValueState(next);
-      const resolvedIdx =
-        idx ?? (next === undefined ? -1 : itemsRef.current.findIndex((i) => i.value === next));
-      onHighlight?.(next, { index: resolvedIdx });
-    },
-    [onHighlight],
-  );
-
-  const toggleValue = useCallback(
-    (v: string) => {
-      if (disabled || readOnly) return;
-      if (multiple) {
-        const exists = values.includes(v);
-        if (exists) {
-          emitValue(
-            values.filter((x) => x !== v),
-            "item-press",
-          );
-        } else {
-          if (maxSelected !== undefined && values.length >= maxSelected) return;
-          emitValue([...values, v], "item-press");
-        }
-        return;
-      }
-      emitValue([v], "item-press");
-      setQuery(labelFor(v));
-      setOpen(false, "item-press");
-    },
-    [disabled, readOnly, multiple, values, maxSelected, emitValue, setQuery, labelFor, setOpen],
-  );
-
-  const removeValue = useCallback(
-    (v: string) => {
-      if (disabled || readOnly) return;
-      emitValue(
-        values.filter((x) => x !== v),
-        "chip-remove",
-      );
-    },
-    [disabled, readOnly, values, emitValue],
-  );
-
-  const selectAllValues = useCallback(() => {
-    if (disabled || readOnly || !multiple) return;
-    const enabled = itemsRef.current.filter((i) => !i.disabled).map((i) => i.value);
-    const allSelected = enabled.length > 0 && enabled.every((v) => values.includes(v));
-    emitValue(allSelected ? [] : enabled, "select-all");
-  }, [disabled, readOnly, multiple, values, emitValue]);
-
-  const clear = useCallback(() => {
-    if (disabled || readOnly) return;
-    emitValue([], "clear");
-    setQuery("");
-  }, [disabled, readOnly, emitValue, setQuery]);
-
-  const registerItem = useCallback(
-    (value: string, itemLabel: string, keywords?: readonly string[], itemDisabled?: boolean) => {
-      labelMapRef.current.set(value, itemLabel);
-      const entry = { value, label: itemLabel, keywords, disabled: itemDisabled };
-      itemsRef.current = [...itemsRef.current.filter((i) => i.value !== value), entry];
-      setItemsVersion((v) => v + 1);
-      return () => {
-        itemsRef.current = itemsRef.current.filter((i) => i.value !== value);
-        setItemsVersion((v) => v + 1);
-      };
-    },
-    [],
-  );
-
-  const visibleItems = useMemo(() => {
-    void itemsVersion;
-    return itemsRef.current.filter(
-      (it) =>
-        !it.disabled &&
-        (!currentQuery ||
-          filter(
-            { value: it.value, label: it.label, ...(it.keywords ? { keywords: it.keywords } : {}) },
-            currentQuery,
-          )),
-    );
-  }, [itemsVersion, currentQuery, filter]);
 
   const controllerApi = useMemo<ComboboxApi>(
     () => ({
-      value: () => singleValue,
-      inputValue: () => currentQuery,
-      isOpen: () => isOpen,
-      open: () => setOpen(true, "imperative"),
-      close: () => setOpen(false, "imperative"),
-      dismiss: () => setOpen(false, "imperative"),
-      toggle: () => setOpen(!isOpen, "imperative"),
-      clear,
-      choose: toggleValue,
+      value: () => scope.values[0],
+      inputValue: () => scope.displayed,
+      isOpen: () => scope.open,
+      open: scope.imperative.open,
+      close: scope.imperative.close,
+      dismiss: scope.imperative.close,
+      toggle: () => (scope.open ? scope.imperative.close() : scope.imperative.open()),
+      clear: () => scope.clear(),
+      choose: (v: string) => scope.choose(v),
       chooseActive: () => {
-        if (activeValue !== undefined) toggleValue(activeValue);
+        if (scope.active !== undefined) scope.choose(scope.active);
       },
       createValue: () => {},
       moveActive: () => {},
-      typeText: setQuery,
-      setQuery,
-      setValue: (next) => {
-        if (next === null) emitValue([], "imperative");
-        else if (Array.isArray(next)) emitValue([...next], "imperative");
-        else if (typeof next === "string") {
-          emitValue([next], "imperative");
-          if (!multiple) setQuery(labelFor(next));
-        }
-      },
-      getValue: () => (multiple ? [...values] : singleValue),
-      displayedText: () => currentQuery,
+      typeText: scope.imperative.typeText,
+      setQuery: scope.imperative.typeText,
+      setValue: scope.imperative.setValue,
+      getValue: () => (scope.multiple ? [...scope.values] : scope.values[0]),
+      displayedText: () => scope.displayed,
       visible: () => [],
       sections: () => [],
       nav: () => [],
-      activeValue: () => activeValue,
+      activeValue: () => scope.active,
       activeEntry: () => undefined,
-      createText: () => "",
+      createText: () => scope.createText,
       instanceId: () => "",
-      listboxId: () => "",
+      listboxId: () => scope.ids.listbox,
       optionId: () => "",
-      focus: () => {
-        rootElRef.current?.querySelector<HTMLInputElement>("input")?.focus();
-      },
+      focus: () => scope.inputRef.current?.focus(),
     }),
-    [singleValue, currentQuery, isOpen, setOpen, clear, toggleValue, activeValue, setQuery, emitValue, multiple, labelFor, values],
+    [scope],
   );
   useControllerAttach(controller, controllerApi);
 
-  const resolvedItems: ListData = useMemo(() => {
-    if (!currentQuery.trim() && emptyItemsProp !== undefined) return emptyItemsProp;
-    return itemsProp ?? [];
-  }, [currentQuery, emptyItemsProp, itemsProp]);
-
-  const labels = useMemo(() => values.map(labelFor), [values, labelFor]);
-
-  const onKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLElement>) => {
-      if (disabled) return;
-      if (e.key === "Escape" && isOpen) {
-        e.preventDefault();
-        setOpen(false, "escape");
-        return;
-      }
-      // Closed content renders no items, so none are registered yet: open first.
-      if (e.key === "ArrowDown" && !isOpen && visibleItems.length === 0) {
-        e.preventDefault();
-        setOpen(true, "keyboard");
-        return;
-      }
-      if (e.key === "ArrowDown" && visibleItems.length > 0) {
-        e.preventDefault();
-        if (!isOpen) setOpen(true, "keyboard");
-        const curIdx = visibleItems.findIndex((i) => i.value === activeValue);
-        const nextIdx =
-          curIdx === -1 ? 0 : loop ? (curIdx + 1) % visibleItems.length : Math.min(curIdx + 1, visibleItems.length - 1);
-        setActiveValue(visibleItems[nextIdx]?.value, nextIdx);
-      } else if (e.key === "ArrowUp" && visibleItems.length > 0) {
-        e.preventDefault();
-        const curIdx = visibleItems.findIndex((i) => i.value === activeValue);
-        const nextIdx =
-          curIdx === -1
-            ? visibleItems.length - 1
-            : loop
-              ? (curIdx - 1 + visibleItems.length) % visibleItems.length
-              : Math.max(curIdx - 1, 0);
-        setActiveValue(visibleItems[nextIdx]?.value, nextIdx);
-      } else if (e.key === "Enter") {
-        if (activeValue !== undefined) {
-          e.preventDefault();
-          toggleValue(activeValue);
-        } else if (allowCustomValue && currentQuery.trim()) {
-          e.preventDefault();
-          toggleValue(currentQuery.trim());
-        }
-      }
-    },
-    [disabled, isOpen, setOpen, visibleItems, activeValue, loop, setActiveValue, toggleValue, allowCustomValue, currentQuery],
-  );
-
-  return createElement(
-    ComboboxCompoundScopeContext.Provider,
-    {
-      value: {
-        multiple,
-        values,
-        value: singleValue,
-        query: currentQuery,
-        setQuery,
-        open: isOpen,
-        setOpen,
-        activeValue,
-        setActiveValue,
-        listboxId,
-        optionId,
-        toggleValue,
-        removeValue,
-        selectAllValues,
-        clear,
-        disabled,
-        readOnly,
-        allowCustomValue,
-        status: statusProp,
-        items: resolvedItems,
-        labels,
-        labelFor,
-        matchingCount: visibleItems.length,
-        maxSelected,
-        filter,
-        registerItem,
-      },
-    },
-    createElement(
-      "div",
-      {
-        ...element,
-        "data-slot": "combobox",
-        "aria-label": label || undefined,
-        className,
-        style,
-        ref: (node: HTMLDivElement | null) => {
-          rootElRef.current = node;
-          if (typeof ref === "function") ref(node);
-          else if (ref && typeof ref === "object") (ref as { current: HTMLElement | null }).current = node;
-        },
-        onKeyDown,
-      },
-      children,
-    ),
-  );
+  return createElement(ListFieldRoot, {
+    scope,
+    element: { ...element, name, form, ...(label ? { "aria-label": label } : {}) },
+    children,
+  });
 }
 
 export function Combobox(
@@ -753,6 +453,7 @@ export function Combobox(props: ComboboxProps): ReactNode {
     status,
     valueIcon = false,
     loop: _lp,
+    autoHighlight: _ah,
     name,
     form,
     required = false,
@@ -947,56 +648,27 @@ export function createComboboxController<_Value = string>(): Controller<Combobox
   return createController<ComboboxApi>();
 }
 
-const ComboboxChipScopeContext = createContext<{ readonly value: string } | null>(null);
-
-export function ComboboxInput({
-  render,
-  onChange,
-  onFocus,
-  ...rest
-}: ComponentPropsWithoutRef<"input"> & {
-  readonly render?:
-    | ReactElement
-    | ((props: ComponentPropsWithoutRef<"input">) => ReactNode)
-    | undefined;
-}): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  const inputProps: ComponentPropsWithoutRef<"input"> = {
-    type: "text",
-    role: "combobox",
-    "aria-expanded": scope?.open ? "true" : "false",
-    "aria-autocomplete": "list",
-    "aria-controls": scope?.open ? scope.listboxId : undefined,
-    "aria-activedescendant":
-      scope?.open && scope.activeValue !== undefined ? scope.optionId(scope.activeValue) : undefined,
-    disabled: scope?.disabled,
-    readOnly: scope?.readOnly,
-    ...rest,
-    ...(scope === null
-      ? {}
-      : {
-          value: scope.query,
-          onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
-            onFocus?.(e);
-          },
-          onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-            scope.setQuery(e.target.value);
-            scope.setOpen(true, "input-change");
-            onChange?.(e);
-          },
-        }),
-  };
-  if (render !== undefined) {
-    if (typeof render === "function") return render(inputProps);
-    if (isValidElement(render)) return cloneElement(render as ReactElement<Record<string, unknown>>, inputProps);
+export function ComboboxInput(
+  props: Omit<ComponentPropsWithoutRef<"input">, "className"> & {
+    readonly className?: string | ((state: InputState) => string | undefined) | undefined;
+    readonly render?: ReactElement | ((props: Record<string, unknown>) => ReactNode) | undefined;
+    readonly ref?: Ref<HTMLInputElement> | undefined;
+  },
+): ReactNode {
+  const scope = useListField();
+  if (scope === null) {
+    const { className, render: _render, ...rest } = props;
+    return createElement("input", {
+      "data-part": "input",
+      ...rest,
+      className: typeof className === "function" ? className({ open: false, disabled: false }) : className,
+    });
   }
-  return createElement("input", { "data-part": "input", ...inputProps });
+  return createElement(FieldInput, { scope, ...props });
 }
 
 export function ComboboxTrigger({
   children,
-  onClick,
-  ref,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"button">, "children" | "type"> & {
   readonly ref?: Ref<HTMLButtonElement> | undefined;
@@ -1004,81 +676,34 @@ export function ComboboxTrigger({
     | ReactNode
     | ((state: { readonly open: boolean; readonly disabled: boolean }) => ReactNode);
 }): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
+  const scope = useListField();
   if (scope === null) {
     const content =
       typeof children === "function" ? children({ open: false, disabled: false }) : children;
-    return ComboboxParts.ComboboxTriggerPart({ children: content, onClick, ref, ...rest } as never);
+    return ComboboxParts.ComboboxTriggerPart({ children: content, ...rest } as never);
   }
-  const content =
-    typeof children === "function"
-      ? children({ open: scope.open, disabled: scope.disabled })
-      : children;
-  return createElement(
-    "button",
-    {
-      type: "button",
-      "data-part": "trigger",
-      disabled: scope.disabled,
-      ref,
-      ...rest,
-      onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
-        scope.setOpen(!scope.open);
-        onClick?.(e);
-      },
-    },
-    content,
-  );
+  return createElement(FieldTrigger, { scope, ...rest, children });
 }
 
-export function ComboboxClear({
-  children,
-  onClick,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  if (scope === null) {
-    return ComboboxParts.ComboboxClearPart({ children, onClick, ...rest } as never);
-  }
-  return createElement(
-    "button",
-    {
-      type: "button",
-      "data-part": "clear",
-      disabled: scope.disabled || scope.readOnly,
-      ...rest,
-      onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
-        scope.clear();
-        onClick?.(e);
-      },
-    },
-    children ?? "\u00d7",
-  );
+export function ComboboxClear(props: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
+  const scope = useListField();
+  if (scope === null) return ComboboxParts.ComboboxClearPart(props as never);
+  return createElement(FieldClear, { scope, ...props });
 }
 
 export function ComboboxLabel(props: ComponentPropsWithoutRef<"label">): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  if (scope === null) {
-    return ComboboxParts.ComboboxLabelPart(props as never);
-  }
-  return createElement("span", { "data-part": "label", ...props });
+  const scope = useListField();
+  if (scope === null) return ComboboxParts.ComboboxLabelPart(props as never);
+  return createElement(FieldLabel, { scope, ...props });
 }
 
 export function ComboboxStatus({
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly children?:
-    | ReactNode
-    | ((state: {
-        readonly status: string;
-        readonly loading: boolean;
-        readonly count: number;
-        readonly query: string;
-        readonly empty: boolean;
-      }) => ReactNode);
+  readonly children?: ReactNode | ((state: ListStatusState) => ReactNode);
 }): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
+  const scope = useListField();
   if (scope === null) {
     const content =
       typeof children === "function"
@@ -1086,23 +711,10 @@ export function ComboboxStatus({
         : children;
     return ComboboxParts.ComboboxStatusPart({ ...rest, children: content } as never);
   }
-  const content =
-    typeof children === "function"
-      ? children({
-          status: scope.status,
-          loading: scope.status === "loading",
-          count: scope.matchingCount,
-          query: scope.query,
-          empty: scope.matchingCount === 0,
-        })
-      : children;
-  return createElement("div", { role: "status", "data-part": "status", ...rest }, content);
+  return createElement(FieldStatus, { scope, ...rest, children });
 }
 
 export function ComboboxCreate({
-  minLength = 1,
-  onCreate,
-  onClick,
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
@@ -1110,363 +722,131 @@ export function ComboboxCreate({
   readonly onCreate?: ((query: string) => unknown) | undefined;
   readonly children?:
     | ReactNode
-    | ((state: {
-        readonly query: string;
-        readonly pending: boolean;
-        readonly error: unknown;
-      }) => ReactNode);
+    | ((state: { readonly query: string; readonly pending: boolean; readonly error: unknown }) => ReactNode);
 }): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<unknown>(undefined);
+  const scope = useListField();
   if (scope === null) {
+    const { minLength: _min, onCreate: _create, ...dom } = rest;
     const content =
       typeof children === "function" ? children({ query: "", pending: false, error: undefined }) : children;
-    return ComboboxParts.ComboboxCreatePart({ ...rest, children: content } as never);
+    return ComboboxParts.ComboboxCreatePart({ ...dom, children: content } as never);
   }
-  const trimmed = scope.query.trim();
-  if (trimmed.length < minLength) return null;
-  const content =
-    typeof children === "function"
-      ? children({ query: trimmed, pending, error })
-      : children;
-  return createElement(
-    "div",
-    {
-      role: "option",
-      "data-part": "create",
-      ...rest,
-      onClick: (e: React.MouseEvent<HTMLDivElement>) => {
-        if (onCreate) {
-          try {
-            const res = onCreate(trimmed);
-            if (res && typeof (res as Promise<unknown>).then === "function") {
-              setPending(true);
-              setError(undefined);
-              (res as Promise<unknown>).then(
-                () => setPending(false),
-                (err) => {
-                  setPending(false);
-                  setError(err);
-                },
-              );
-            }
-          } catch (err) {
-            setError(err);
-          }
-        }
-        onClick?.(e);
-      },
-    },
-    content,
-  );
+  return createElement(FieldCreate, { scope, ...rest, children });
 }
 
-export function ComboboxContent({
-  children,
-  keepMounted = false,
-  ...dom
-}: ComponentPropsWithoutRef<"div"> & {
-  /** Keeps the content in the page while the list is closed. */
-  readonly keepMounted?: boolean | undefined;
-}): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  if (scope !== null && !scope.open && !keepMounted) return null;
-  return createElement("div", { "data-part": "content", ...dom }, children);
+export function ComboboxContent(
+  props: ComponentPropsWithoutRef<"div"> & {
+    /** Keeps the content in the page while the list is closed. */
+    readonly keepMounted?: boolean | undefined;
+  },
+): ReactNode {
+  const scope = useListField();
+  if (scope === null) {
+    const { keepMounted: _keep, ...dom } = props;
+    return createElement("div", { "data-part": "content", ...dom });
+  }
+  return createElement(FieldContent, { scope, ...props });
 }
 
-export function ComboboxList({
-  children,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly children?:
-    | ReactNode
-    | ((state: {
-        readonly items: ListData;
-        readonly highlightedValue?: string | undefined;
-      }) => ReactNode);
-}): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  const content =
-    typeof children === "function"
-      ? children({
-          items: scope?.items ?? NO_ITEMS,
-          highlightedValue: scope?.activeValue,
-        })
-      : children;
-  return createElement(
-    "div",
-    { role: "listbox", "data-part": "list", id: scope?.listboxId, ...rest },
-    content,
-  );
+export function ComboboxList(
+  props: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
+    readonly children?: ReactNode | ((state: ListState) => ReactNode);
+  },
+): ReactNode {
+  const scope = useListField();
+  if (scope === null) {
+    const { children, ...rest } = props;
+    const content = typeof children === "function" ? children({ items: NO_ITEMS, highlightedValue: undefined }) : children;
+    return createElement("div", { role: "listbox", "data-part": "list", ...rest }, content);
+  }
+  return createElement(FieldList, { scope, ...props });
 }
 
-export function ComboboxEmpty({
-  children,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly children?:
-    | ReactNode
-    | ((state: {
-        readonly empty: boolean;
-        readonly loading: boolean;
-        readonly count: number;
-        readonly query: string;
-        readonly status: string;
-      }) => ReactNode);
-}): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  const empty = (scope?.matchingCount ?? 0) === 0;
-  if (typeof children === "function") {
-    const content = children({
-      empty,
-      loading: scope?.status === "loading",
-      count: scope?.matchingCount ?? 0,
-      query: scope?.query ?? "",
-      status: scope?.status ?? "idle",
-    });
-    if (content === null || content === undefined || content === false) return null;
+export function ComboboxEmpty(
+  props: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
+    readonly children?: ReactNode | ((state: ListStatusState) => ReactNode);
+  },
+): ReactNode {
+  const scope = useListField();
+  if (scope === null) {
+    const { children, ...rest } = props;
+    const content =
+      typeof children === "function"
+        ? children({ status: "idle", loading: false, count: 0, query: "", empty: true })
+        : children;
     return createElement("div", { "data-part": "empty", ...rest }, content);
   }
-  if (scope !== null && !empty) return null;
-  return createElement("div", { "data-part": "empty", ...rest }, children);
+  return createElement(FieldEmpty, { scope, ...props });
 }
 
-type ComboboxValueState = {
-  readonly value: string | readonly string[] | undefined;
-  readonly values: readonly string[];
-  readonly label: string;
-  readonly labels: readonly string[];
-  readonly placeholder: boolean;
-};
-
-export function ComboboxValue({
-  placeholder,
-  maxLabels,
-  getMoreLabel,
-  children,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
-  readonly placeholder?: string | undefined;
-  readonly maxLabels?: number | undefined;
-  readonly getMoreLabel?: ((count: number) => string) | undefined;
-  readonly children?: ReactNode | ((state: ComboboxValueState) => ReactNode);
-}): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  const values = scope?.values ?? [];
-  const labels = scope?.labels ?? [];
-  const fullLabel = labels.join(", ");
-  const truncatedLabel =
-    maxLabels !== undefined && labels.length > maxLabels
-      ? `${labels.slice(0, maxLabels).join(", ")} ${getMoreLabel ? getMoreLabel(labels.length - maxLabels) : `+${labels.length - maxLabels}`}`
-      : fullLabel;
-  const state: ComboboxValueState = {
-    value: scope?.multiple ? values : scope?.value,
-    values,
-    label: truncatedLabel,
-    labels,
-    placeholder: values.length === 0,
-  };
-  const content =
-    typeof children === "function"
-      ? children(state)
-      : children ?? (values.length > 0 ? truncatedLabel : placeholder);
-  return createElement("span", { "data-part": "value", ...rest }, content);
+export function ComboboxValue(
+  props: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
+    readonly placeholder?: string | undefined;
+    readonly maxLabels?: number | undefined;
+    readonly getMoreLabel?: ((count: number) => string) | undefined;
+    readonly children?: ReactNode | ((state: ValueState) => ReactNode);
+  },
+): ReactNode {
+  return createElement(FieldValue, { scope: useListField(), ...props });
 }
 
 export function ComboboxChips(props: ComponentPropsWithoutRef<"div">): ReactNode {
-  return createElement("div", { "data-part": "chips", ...props });
+  return createElement(FieldChips, { scope: useListField(), ...props });
 }
 
-export function ComboboxChip({
-  value,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"span"> & { readonly value?: string | undefined }): ReactNode {
-  return createElement(
-    ComboboxChipScopeContext.Provider,
-    { value: value === undefined ? null : { value } },
-    createElement("span", { "data-part": "chip", ...rest }, children),
-  );
+export function ComboboxChip(props: ComponentPropsWithoutRef<"span"> & { readonly value?: string | undefined }): ReactNode {
+  return createElement(FieldChip, { scope: useListField(), ...props });
 }
 
-export function ComboboxChipRemove({
-  children,
-  onClick,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  const chip = useContext(ComboboxChipScopeContext);
-  return createElement(
-    "button",
-    {
-      type: "button",
-      "data-part": "chip-remove",
-      ...rest,
-      onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
-        if (chip && scope) scope.removeValue(chip.value);
-        onClick?.(e);
-      },
-    },
-    children ?? "\u00d7",
-  );
+export function ComboboxChipRemove(props: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
+  return createElement(FieldChipRemove, { scope: useListField(), ...props });
 }
 
 export function ComboboxItem({
-  value,
-  label: labelProp,
-  keywords,
   index: _index,
-  disabled = false,
-  render,
-  onSelect,
-  onClick,
-  children,
-  ...rest
+  ...props
 }: Omit<ComponentPropsWithoutRef<"div">, "onSelect" | "children"> & {
   readonly value: string;
   readonly label?: string | undefined;
   readonly keywords?: readonly string[] | undefined;
   readonly index?: number | undefined;
   readonly disabled?: boolean | undefined;
-  readonly render?:
-    | ReactElement
-    | RenderProp<
-        PartElementProps<{ readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean; readonly maxReached: boolean }>,
-        { readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean; readonly maxReached: boolean }
-      >
-    | undefined;
+  readonly render?: ReactElement | ((props: Record<string, unknown>, state: ItemState) => ReactNode) | undefined;
   readonly onSelect?: ((value: string) => void) | undefined;
-  readonly children?:
-    | ReactNode
-    | ((state: { readonly selected: boolean; readonly highlighted: boolean; readonly disabled: boolean; readonly maxReached: boolean }) => ReactNode);
+  readonly children?: ReactNode | ((state: ItemState) => ReactNode);
 }): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  const textLabel =
-    labelProp ?? (typeof children === "function" ? value : nodeText(children) || value);
-  useEffect(() => {
-    if (scope === null) return;
-    return scope.registerItem(value, textLabel, keywords, disabled);
-  }, [scope?.registerItem, value, textLabel, keywords, disabled]);
-
-  if (scope !== null && scope.query) {
-    const matches = scope.filter(
-      { value, label: textLabel, ...(keywords ? { keywords } : {}) },
-      scope.query,
+  const scope = useListField();
+  if (scope === null) {
+    const { value, label: _label, keywords: _keywords, disabled, render: _render, onSelect: _onSelect, children, ...rest } = props;
+    const state = { selected: false, highlighted: false, disabled: disabled === true, maxReached: false };
+    return createElement(
+      "div",
+      { role: "option", "data-part": "option", "data-value": value, ...rest },
+      typeof children === "function" ? children(state) : children,
     );
-    if (!matches) return null;
   }
-
-  const selected = scope !== null && scope.values.includes(value);
-  const highlighted = scope !== null && scope.activeValue === value;
-  const limitReached =
-    scope !== null &&
-    scope.multiple &&
-    scope.maxSelected !== undefined &&
-    scope.values.length >= scope.maxSelected &&
-    !selected;
-  const effectiveDisabled = disabled || limitReached;
-  const itemState = { selected, highlighted, disabled: effectiveDisabled, maxReached: limitReached };
-  const body = typeof children === "function" ? children(itemState) : children;
-
-  const elementProps: Record<string, unknown> = {
-    role: "option",
-    "data-part": "option",
-    id: scope?.optionId(value),
-    "data-value": value,
-    "aria-selected": selected ? "true" : "false",
-    "data-selected": selected ? "" : undefined,
-    "data-highlighted": highlighted ? "" : undefined,
-    "aria-disabled": effectiveDisabled ? "true" : undefined,
-    "data-disabled": effectiveDisabled ? "" : undefined,
-    ...rest,
-    onPointerMove: () => {
-      if (scope !== null && !effectiveDisabled && scope.activeValue !== value) {
-        scope.setActiveValue(value);
-      }
-    },
-    onClick: (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!effectiveDisabled) {
-        scope?.toggleValue(value);
-        onSelect?.(value);
-      }
-      onClick?.(e);
-    },
-  };
-
-  let rendered: ReactNode;
-  if (render !== undefined) {
-    if (typeof render === "function") {
-      rendered = render(elementProps as never, itemState);
-    } else if (isValidElement(render)) {
-      rendered = cloneElement(render as ReactElement<Record<string, unknown>>, elementProps, body);
-    } else {
-      rendered = createElement("div", elementProps, body);
-    }
-  } else {
-    rendered = createElement("div", elementProps, body);
-  }
-
-  return createElement(
-    ComboboxItemScopeContext.Provider,
-    { value: { value, label: textLabel, selected } },
-    rendered,
-  );
+  return createElement(FieldItem, { scope, ...props });
 }
 
-export function ComboboxItemText({
-  children,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
-  readonly children?:
-    | ReactNode
-    | ((state: {
-        readonly segments: readonly { readonly text: string; readonly match: boolean }[];
-      }) => ReactNode);
-}): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  const item = useContext(ComboboxItemScopeContext);
-  const label = item?.label ?? "";
-  const content =
-    typeof children === "function"
-      ? children({ segments: buildMatchSegments(label, scope?.query ?? "") })
-      : children ?? label;
-  return createElement("span", { "data-part": "label", ...rest }, content);
+export function ComboboxItemText(
+  props: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
+    readonly children?:
+      | ReactNode
+      | ((state: { readonly segments: readonly { readonly text: string; readonly match: boolean }[] }) => ReactNode);
+  },
+): ReactNode {
+  return createElement(FieldItemText, { scope: useListField(), ...props });
 }
 
-export function ComboboxItemIndicator({
-  render,
-  keepMounted = false,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"span"> & {
-  readonly keepMounted?: boolean | undefined;
-  readonly render?:
-    | RenderProp<PartElementProps<{ readonly selected: boolean }>, { readonly selected: boolean }>
-    | undefined;
-}): ReactNode {
-  const item = useContext(ComboboxItemScopeContext);
-  const selected = Boolean(item?.selected);
-  if (render !== undefined) {
-    const props = {
-      "data-part": "indicator",
-      "aria-hidden": "true",
-      ...(selected ? { "data-selected": "" } : {}),
-      ...rest,
-    };
-    return typeof render === "function" ? render(props as never, { selected }) : render;
-  }
-  if (!selected && !keepMounted) return null;
-  return createElement(
-    "span",
-    {
-      "data-part": "indicator",
-      "aria-hidden": "true",
-      ...(selected ? { "data-selected": "" } : { hidden: true }),
-      ...rest,
-    },
-    children,
-  );
+export function ComboboxItemIndicator(
+  props: ComponentPropsWithoutRef<"span"> & {
+    readonly keepMounted?: boolean | undefined;
+    readonly render?:
+      | ((props: Record<string, unknown>, state: { readonly selected: boolean }) => ReactNode)
+      | undefined;
+  },
+): ReactNode {
+  return createElement(FieldItemIndicator, props);
 }
 
 export function ComboboxItemIcon({
@@ -1502,8 +882,8 @@ export function ComboboxChipsOverflow({
       ) => ReactNode)
     | undefined;
 }): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  const labels = scope?.labels ?? [];
+  const scope = useListField();
+  const labels = scope?.values.map(scope.labelFor) ?? [];
   const count = countProp ?? labels.length;
   if (render !== undefined) {
     return render({ "data-part": "chips-overflow", ...rest } as ComponentPropsWithoutRef<"span">, {
@@ -1514,50 +894,43 @@ export function ComboboxChipsOverflow({
   return createElement("span", { "data-part": "chips-overflow", ...rest }, children);
 }
 
-export function ComboboxGroup({
-  label: _label,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {
-  return createElement("div", { role: "group", "data-part": "group", ...rest }, children);
+export function ComboboxGroup(props: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {
+  const scope = useListField();
+  if (scope === null) {
+    const { label: _label, ...rest } = props;
+    return createElement("div", { role: "group", "data-part": "group", ...rest });
+  }
+  return createElement(FieldGroup, { scope, ...props });
 }
 
 export function ComboboxGroupLabel(props: ComponentPropsWithoutRef<"div">): ReactNode {
-  return createElement("div", { "data-part": "label", "data-scope": "group", ...props });
+  const scope = useListField();
+  if (scope === null) return createElement("div", { "data-part": "label", "data-scope": "group", ...props });
+  return createElement(FieldGroupLabel, { scope, ...props });
 }
 
 export function ComboboxSeparator(props: ComponentPropsWithoutRef<"div">): ReactNode {
-  return createElement("div", { role: "separator", "data-part": "separator", ...props });
+  return createElement("div", {
+    role: "separator",
+    "data-part": "separator",
+    "data-slot": "combobox-separator",
+    ...props,
+  });
 }
 
-export function ComboboxSelectAll({
-  children,
-  onClick,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly children?:
-    | ReactNode
-    | ((state: { readonly checked: boolean; readonly indeterminate: boolean }) => ReactNode);
-}): ReactNode {
-  const scope = useContext(ComboboxCompoundScopeContext);
-  const checked = Boolean(scope && scope.values.length > 0 && scope.values.length >= scope.matchingCount);
-  const indeterminate = Boolean(
-    scope && scope.values.length > 0 && scope.values.length < scope.matchingCount,
-  );
-  const content =
-    typeof children === "function" ? children({ checked, indeterminate }) : children ?? "Select all";
-  return createElement(
-    "div",
-    {
-      role: "option",
-      "data-part": "select-all",
-      ...rest,
-      onClick: (e: React.MouseEvent<HTMLDivElement>) => {
-        scope?.selectAllValues();
-        onClick?.(e);
-      },
-    },
-    content,
-  );
+export function ComboboxSelectAll(
+  props: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
+    readonly children?:
+      | ReactNode
+      | ((state: { readonly checked: boolean; readonly indeterminate: boolean }) => ReactNode);
+  },
+): ReactNode {
+  const scope = useListField();
+  if (scope === null) {
+    const { children, ...rest } = props;
+    const content =
+      typeof children === "function" ? children({ checked: false, indeterminate: false }) : (children ?? "Select all");
+    return createElement("div", { role: "option", "data-part": "select-all", ...rest }, content);
+  }
+  return createElement(FieldSelectAll, { scope, ...props });
 }
-

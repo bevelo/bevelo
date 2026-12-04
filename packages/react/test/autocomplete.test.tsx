@@ -168,7 +168,7 @@ describe("Autocomplete: interaction", () => {
     const view = render(<Autocomplete options={SUGGESTIONS} onChange={onChange} />);
     type(field(view.container), "blue");
     act(() => rows(view.container)[0]?.click());
-    expect(onChange).toHaveBeenCalledWith("Blueberry");
+    expect(onChange).toHaveBeenCalledWith("Blueberry", expect.objectContaining({ reason: "item-press" }));
     expect(field(view.container).value).toBe("Blueberry");
     expect(popup(view.container).hasAttribute("hidden")).toBe(true);
     view.unmount();
@@ -199,7 +199,7 @@ describe("Autocomplete: interaction", () => {
     pressKey(input, "ArrowDown");
     pressKey(input, "ArrowDown");
     pressKey(input, "Enter");
-    expect(onChange).toHaveBeenCalledWith("Apricot");
+    expect(onChange).toHaveBeenCalledWith("Apricot", expect.objectContaining({ reason: "item-press" }));
     expect(field(view.container).value).toBe("Apricot");
     expect(popup(view.container).hasAttribute("hidden")).toBe(true);
 
@@ -242,7 +242,7 @@ describe("Autocomplete: interaction", () => {
     );
     const clear = view.container.querySelector<HTMLElement>('[data-part="clear"]');
     act(() => clear?.click());
-    expect(onChange).toHaveBeenCalledWith("");
+    expect(onChange).toHaveBeenCalledWith("", expect.objectContaining({ reason: "clear-press" }));
     expect(onInput).toHaveBeenCalledWith("");
     expect(field(view.container).value).toBe("");
     expect(document.activeElement).toBe(field(view.container));
@@ -265,7 +265,7 @@ describe("Autocomplete: interaction", () => {
     const view = render(<Autocomplete value="Apple" options={SUGGESTIONS} onChange={onChange} />);
     type(field(view.container), "ban");
     act(() => rows(view.container)[0]?.click());
-    expect(onChange).toHaveBeenCalledWith("Banana");
+    expect(onChange).toHaveBeenCalledWith("Banana", expect.objectContaining({ reason: "item-press" }));
     expect(field(view.container).value).toBe("Banana");
 
     // The adapter resends the same prop on every render, which must not undo the

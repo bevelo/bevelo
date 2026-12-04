@@ -42,7 +42,8 @@ function render(node: ReactNode) {
   const root = createRoot(container);
   act(() => root.render(node));
   unmount = () => act(() => root.unmount());
-  return { container, rerender: (next: ReactNode) => act(() => root.render(next)) };
+  // The list portals into the body, so queries start there.
+  return { container: document.body, rerender: (next: ReactNode) => act(() => root.render(next)) };
 }
 
 afterEach(() => {
@@ -128,7 +129,7 @@ describe("compound Combobox, single value", () => {
     expect(input(view.container).getAttribute("aria-expanded")).toBe("true");
     expect(trigger.textContent).toBe("close");
     expect(options(view.container).map((el) => el.textContent)).toEqual(["Apple*", "Banana*", "Cherry*"].map((t) => t.slice(0, -1)));
-    expect(onOpenChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: "imperative" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: "trigger-press" }));
     click(trigger);
     expect(view.container.querySelector('[role="listbox"]')).toBeNull();
   });
@@ -141,8 +142,7 @@ describe("compound Combobox, single value", () => {
     const listbox = view.container.querySelector<HTMLElement>('[role="listbox"]') as HTMLElement;
     expect(listbox.id).not.toBe("");
     expect(field.getAttribute("aria-controls")).toBe(listbox.id);
-    expect(field.hasAttribute("aria-activedescendant")).toBe(false);
-    press(field, "ArrowDown");
+    expect(field.getAttribute("aria-activedescendant")).toBe(option(view.container, "apple").id);
     press(field, "ArrowDown");
     const ids = options(view.container).map((el) => el.id);
     expect(new Set(ids).size).toBe(3);
@@ -186,7 +186,7 @@ describe("compound Combobox, single value", () => {
     const chosen = option(view.container, "cherry");
     expect(chosen.getAttribute("aria-selected")).toBe("true");
     expect(chosen.querySelector('[data-part="indicator"]')?.textContent).toBe("*");
-    expect(options(view.container).map((el) => el.dataset.value)).toEqual(["cherry"]);
+    expect(options(view.container).map((el) => el.dataset.value)).toEqual(["apple", "banana", "cherry"]);
   });
 
   it("moves the highlight with the arrow keys, wrapping, and chooses with Enter", () => {
@@ -197,8 +197,6 @@ describe("compound Combobox, single value", () => {
     const open = press(field, "ArrowDown");
     expect(open.defaultPrevented).toBe(true);
     expect(field.getAttribute("aria-expanded")).toBe("true");
-    expect(view.container.querySelector("[data-highlighted]")).toBeNull();
-    press(field, "ArrowDown");
     expect(option(view.container, "apple").hasAttribute("data-highlighted")).toBe(true);
     expect(onHighlight).toHaveBeenLastCalledWith("apple", { index: 0 });
     press(field, "ArrowUp");
@@ -242,7 +240,7 @@ describe("compound Combobox, single value", () => {
     const view = render(<Single defaultOpen onOpenChange={onOpenChange} />);
     const escape = press(input(view.container), "Escape");
     expect(escape.defaultPrevented).toBe(true);
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "escape" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "escape-key" }));
     expect(view.container.querySelector('[role="listbox"]')).toBeNull();
   });
 
@@ -251,7 +249,7 @@ describe("compound Combobox, single value", () => {
     const view = render(<Single defaultValue="banana" itemToLabel={(v: string) => v.toUpperCase()} onChange={onChange} />);
     expect(input(view.container).value).toBe("BANANA");
     click(view.container.querySelector('[data-part="clear"]') as HTMLElement);
-    expect(onChange).toHaveBeenLastCalledWith(undefined, expect.objectContaining({ reason: "clear" }));
+    expect(onChange).toHaveBeenLastCalledWith(null, expect.objectContaining({ reason: "clear-press" }));
     expect(input(view.container).value).toBe("");
   });
 
@@ -335,7 +333,7 @@ describe("compound Combobox, single value", () => {
     expect(controller.inputValue()).toBe("Banana");
     expect(controller.getValue()).toBe("banana");
     act(() => controller.setValue(null));
-    expect(onChange).toHaveBeenLastCalledWith(undefined, expect.anything());
+    expect(onChange).toHaveBeenLastCalledWith(null, expect.anything());
     act(() => controller.setQuery("ch"));
     expect(controller.displayedText()).toBe("ch");
     act(() => controller.focus());

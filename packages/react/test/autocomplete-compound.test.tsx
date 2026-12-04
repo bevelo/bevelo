@@ -33,7 +33,8 @@ function render(node: ReactNode) {
   const root = createRoot(container);
   act(() => root.render(node));
   unmount = () => act(() => root.unmount());
-  return { container, rerender: (next: ReactNode) => act(() => root.render(next)) };
+  // The list portals into the body, so queries start there.
+  return { container: document.body, rerender: (next: ReactNode) => act(() => root.render(next)) };
 }
 
 afterEach(() => {
@@ -110,7 +111,6 @@ describe("compound Autocomplete", () => {
     const onOpenChange = vi.fn();
     const view = render(<City openOnFocus onOpenChange={onOpenChange} />);
     const root = view.container.querySelector('[data-slot="autocomplete"]') as HTMLElement;
-    expect(root.getAttribute("role")).toBe("group");
     expect(root.getAttribute("aria-label")).toBe("City");
     expect(input(view.container).getAttribute("aria-expanded")).toBe("false");
     act(() => input(view.container).focus());
@@ -118,7 +118,7 @@ describe("compound Autocomplete", () => {
     expect(optionTexts(view.container)).toEqual(cities);
     expect(view.container.querySelector('[role="separator"]')).not.toBeNull();
     click(view.container.querySelector('[data-part="trigger"]') as HTMLElement);
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything());
     expect(view.container.querySelector('[role="listbox"]')).toBeNull();
   });
 
@@ -128,7 +128,7 @@ describe("compound Autocomplete", () => {
     const view = render(<City onChange={onChange} onInput={onInput} />);
     type(input(view.container), "ber");
     expect(onInput).toHaveBeenLastCalledWith("ber");
-    expect(onChange).toHaveBeenLastCalledWith("ber");
+    expect(onChange).toHaveBeenLastCalledWith("ber", expect.anything());
     expect(optionTexts(view.container)).toEqual(["Berlin", "Bern"]);
     expect(view.container.querySelector('[role="status"]')?.textContent).toBe("2");
     type(input(view.container), "xyz");
@@ -155,7 +155,7 @@ describe("compound Autocomplete", () => {
     press(field, "ArrowDown");
     expect(highlighted(view.container)).toBe("Lisbon");
     press(field, "Enter");
-    expect(onChange).toHaveBeenLastCalledWith("Lisbon");
+    expect(onChange).toHaveBeenLastCalledWith("Lisbon", expect.anything());
     expect(field.value).toBe("Lisbon");
     expect(field.getAttribute("aria-expanded")).toBe("false");
   });
@@ -185,7 +185,7 @@ describe("compound Autocomplete", () => {
     click(option(view.container, "Bern"));
     expect(onChange).not.toHaveBeenCalled();
     click(option(view.container, "Berlin"));
-    expect(onChange).toHaveBeenLastCalledWith("Berlin");
+    expect(onChange).toHaveBeenLastCalledWith("Berlin", expect.anything());
     expect(onSubmit).toHaveBeenLastCalledWith("Berlin");
   });
 
@@ -197,7 +197,7 @@ describe("compound Autocomplete", () => {
     expect(escape.defaultPrevented).toBe(true);
     expect(view.container.querySelector('[role="listbox"]')).toBeNull();
     click(view.container.querySelector('[data-part="clear"]') as HTMLElement);
-    expect(onChange).toHaveBeenLastCalledWith("");
+    expect(onChange).toHaveBeenLastCalledWith("", expect.anything());
     expect(input(view.container).value).toBe("");
   });
 
@@ -219,7 +219,7 @@ describe("compound Autocomplete", () => {
     const onChange = vi.fn();
     const view = render(<City value="Lis" onChange={onChange} />);
     type(input(view.container), "Lisb");
-    expect(onChange).toHaveBeenLastCalledWith("Lisb");
+    expect(onChange).toHaveBeenLastCalledWith("Lisb", expect.anything());
     expect(input(view.container).value).toBe("Lis");
   });
 
@@ -295,7 +295,7 @@ describe("compound Autocomplete", () => {
     press(input(view.container), "ArrowDown");
     expect(controller.activeOption()).toBe("Lisbon");
     act(() => controller.commit());
-    expect(onChange).toHaveBeenLastCalledWith("Lisbon");
+    expect(onChange).toHaveBeenLastCalledWith("Lisbon", expect.anything());
     expect(controller.isOpen()).toBe(false);
     act(() => controller.toggle());
     expect(controller.isOpen()).toBe(true);

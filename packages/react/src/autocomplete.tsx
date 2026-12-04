@@ -25,22 +25,11 @@
 //
 // @stable — follows semver.
 
-import {
-  Fragment,
-  cloneElement,
-  createContext,
-  createElement,
-  isValidElement,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
+import { Fragment, createElement, useMemo } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import * as AutocompleteParts from "./autocomplete-parts";
-import type { AutocompleteFilter, Child, Description } from "@bevelo/core";
+import { createDetails } from "@bevelo/core";
+import type { AutocompleteFilter, ChangeDetails, Child, Description, Placement, PopupPlacementProps } from "@bevelo/core";
 import { autocompletePrimitive } from "@bevelo/core/primitives/autocomplete";
 import type {
   PrimitiveAutocompleteApi,
@@ -52,7 +41,25 @@ import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, PartOptions } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { buildMatchSegments, nodeText } from "./compound-helpers";
+import { nodeText } from "./compound-helpers";
+import {
+  FieldClear,
+  FieldContent,
+  FieldEmpty,
+  FieldGroup,
+  FieldGroupLabel,
+  FieldInput,
+  FieldItem,
+  FieldItemText,
+  FieldLabel,
+  FieldList,
+  FieldStatus,
+  FieldTrigger,
+  ListFieldRoot,
+  useListField,
+  useListFieldRoot,
+} from "./list-field";
+import type { InputState, ItemState, ListFieldProps, ListState, ListStatusState } from "./list-field";
 import type { ListData } from "./listbox";
 
 /** The filter contract, re-exported so a host names its predicate the same way. */
@@ -80,7 +87,7 @@ export interface AutocompletePartState {
   readonly active: string | undefined;
 }
 
-export type AutocompleteProps = {
+export type AutocompleteProps = PopupPlacementProps & {
   /** A present value makes the field's value controlled. */
   value?: string | undefined;
   /** The value before the host controls it. */
@@ -111,6 +118,14 @@ export type AutocompleteProps = {
   loop?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   submitOnSelect?: boolean | undefined;
+  /** Highlights the first match while typing, so Enter chooses it. */
+  autoHighlight?: boolean | undefined;
+  /** Fills in the rest of the first match after the caret, selected. */
+  inlineComplete?: boolean | undefined;
+  /** The element the suggestions portal into. Defaults to the document body. */
+  container?: HTMLElement | DocumentFragment | null | (() => HTMLElement | DocumentFragment | null | undefined) | undefined;
+  /** Preferred side of the suggestions; flips when there is no room. */
+  placement?: Placement | undefined;
   onSubmit?: ((value: string) => void) | undefined;
   items?: ListData | undefined;
   emptyItems?: ListData | undefined;
@@ -120,11 +135,12 @@ export type AutocompleteProps = {
   form?: string | undefined;
   /** Marks the input required for native form validation. */
   required?: boolean | undefined;
-  /** Reports a committed value. */
-  onChange?: ((value: string) => void) | undefined;
+  /** Reports the text as it changes. `details.reason` names the cause, and
+   * `details.cancel()` keeps the current text when the field owns it. */
+  onChange?: ((value: string, details: ChangeDetails<string>) => void) | undefined;
   /** Reports every keystroke, including text the host controls. */
   onInput?: ((query: string) => void) | undefined;
-  onOpenChange?: ((open: boolean) => void) | undefined;
+  onOpenChange?: ((open: boolean, details: ChangeDetails<string>) => void) | undefined;
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
   /** Overrides the case-insensitive substring match. */
   filter?: AutocompleteFilterProp | undefined;
@@ -205,78 +221,31 @@ function AutocompleteOptionRow(props: {
   );
 }
 
-type AutocompleteMatchFilter = (
-  option: { readonly value: string; readonly label: string; readonly keywords?: readonly string[] },
-  query: string,
-) => boolean;
-
-function resolveAutocompleteFilter(filter: AutocompleteFilterProp | undefined): AutocompleteMatchFilter {
-  if (filter === false) return () => true;
-  if (typeof filter === "function") {
-    return (opt, q) => filter(opt.label || opt.value, q);
-  }
-  if (filter === "startsWith") {
-    return (opt, q) => {
-      const needle = q.trim().toLowerCase();
-      if (!needle) return true;
-      if (opt.label.toLowerCase().startsWith(needle)) return true;
-      return opt.keywords?.some((kw) => kw.toLowerCase().startsWith(needle)) ?? false;
-    };
-  }
-  return (opt, q) => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return true;
-    if (opt.label.toLowerCase().includes(needle)) return true;
-    return opt.keywords?.some((kw) => kw.toLowerCase().includes(needle)) ?? false;
-  };
-}
-
-interface AutocompleteCompoundScope {
-  readonly query: string;
-  readonly setQuery: (q: string) => void;
-  readonly commitValue: (v: string) => void;
-  readonly clear: () => void;
-  readonly open: boolean;
-  readonly setOpen: (o: boolean) => void;
-  readonly openOnFocus: boolean;
-  readonly activeValue: string | undefined;
-  readonly setActiveValue: (v: string | undefined, idx?: number) => void;
-  readonly filter: AutocompleteMatchFilter;
-  readonly disabled: boolean;
-  readonly readOnly: boolean;
-  readonly status: string;
-  readonly items: ListData;
-  readonly emptyItems: ListData;
-  readonly matchingCount: number;
-  readonly registerItem: (value: string, label: string, keywords?: readonly string[], disabled?: boolean) => () => void;
-  readonly field: { readonly name?: string; readonly form?: string; readonly required?: boolean };
-}
-
-const AutocompleteCompoundContext = createContext<AutocompleteCompoundScope | null>(null);
-const AutocompleteItemScopeContext = createContext<{ readonly label: string } | null>(null);
 
 function AutocompleteCompound(props: AutocompleteProps): ReactNode {
   const {
-    value: valueProp,
-    defaultValue = "",
-    query: queryProp,
+    value,
+    defaultValue,
+    query,
     options: _o,
-    label = "",
+    label,
     showLabel: _sl,
     trigger: _tr,
     optionIcons: _oi,
-    disabled = false,
-    readOnly = false,
+    disabled,
+    readOnly,
     loading = false,
-    status: statusProp,
-    open: openProp,
-    defaultOpen = false,
+    status,
+    open,
+    defaultOpen,
     loop = false,
-    openOnFocus = false,
-    submitOnSelect = false,
+    openOnFocus,
+    submitOnSelect,
+    autoHighlight,
+    inlineComplete,
     onSubmit,
-    items: itemsProp,
-    emptyItems: emptyItemsProp,
+    items,
+    emptyItems,
     name,
     form,
     required,
@@ -284,10 +253,15 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
     onInput,
     onOpenChange,
     onHighlight,
-    filter: filterProp,
-    className,
-    style,
-    ref,
+    filter,
+    container,
+    placement,
+    side,
+    align,
+    offset,
+    alignOffset,
+    padding,
+    boundary,
     controller,
     children,
     id: _id,
@@ -295,213 +269,76 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
     render: _r,
     ...element
   } = props;
-
-  const filter = useMemo(() => resolveAutocompleteFilter(filterProp), [filterProp]);
-  const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
-  const currentText = queryProp ?? valueProp ?? uncontrolledValue;
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const isOpen = openProp ?? uncontrolledOpen;
-  const [activeValue, setActiveValueState] = useState<string | undefined>(undefined);
-  const [itemsVersion, setItemsVersion] = useState(0);
-  const rootElRef = useRef<HTMLDivElement | null>(null);
-  const itemsRef = useRef<
-    Array<{ value: string; label: string; keywords?: readonly string[] | undefined; disabled?: boolean | undefined }>
-  >([]);
-
-  const setOpen = useCallback(
-    (next: boolean) => {
-      if (disabled || (readOnly && next)) return;
-      if (openProp === undefined) setUncontrolledOpen(next);
-      onOpenChange?.(next);
-    },
-    [disabled, readOnly, openProp, onOpenChange],
-  );
-
-  const setQuery = useCallback(
-    (next: string) => {
-      if (disabled || readOnly) return;
-      if (queryProp === undefined && valueProp === undefined) {
-        setUncontrolledValue(next);
-      }
-      onInput?.(next);
-      onChange?.(next);
-    },
-    [disabled, readOnly, queryProp, valueProp, onInput, onChange],
-  );
-
-  const setActiveValue = useCallback(
-    (next: string | undefined, idx?: number) => {
-      setActiveValueState(next);
-      const resolvedIdx =
-        idx ?? (next === undefined ? -1 : itemsRef.current.findIndex((i) => i.value === next));
-      onHighlight?.(next, { index: resolvedIdx });
-    },
-    [onHighlight],
-  );
-
-  const commitValue = useCallback(
-    (next: string) => {
-      if (disabled || readOnly) return;
-      if (queryProp === undefined && valueProp === undefined) {
-        setUncontrolledValue(next);
-      }
-      onChange?.(next);
-      setOpen(false);
-      if (submitOnSelect) onSubmit?.(next);
-    },
-    [disabled, readOnly, queryProp, valueProp, onChange, setOpen, submitOnSelect, onSubmit],
-  );
-
-  const clear = useCallback(() => {
-    setQuery("");
-    setActiveValue(undefined, -1);
-  }, [setQuery, setActiveValue]);
-
-  const registerItem = useCallback(
-    (value: string, itemLabel: string, keywords?: readonly string[], itemDisabled?: boolean) => {
-      const entry = { value, label: itemLabel, keywords, disabled: itemDisabled };
-      itemsRef.current = [...itemsRef.current.filter((i) => i.value !== value), entry];
-      setItemsVersion((v) => v + 1);
-      return () => {
-        itemsRef.current = itemsRef.current.filter((i) => i.value !== value);
-        setItemsVersion((v) => v + 1);
-      };
-    },
-    [],
-  );
-
-  const visibleItems = useMemo(() => {
-    void itemsVersion;
-    return itemsRef.current.filter(
-      (it) =>
-        !it.disabled &&
-        (!currentText ||
-          filter(
-            { value: it.value, label: it.label, ...(it.keywords ? { keywords: it.keywords } : {}) },
-            currentText,
-          )),
-    );
-  }, [itemsVersion, currentText, filter]);
+  const scope = useListFieldRoot({
+    kind: "autocomplete",
+    value,
+    defaultValue,
+    text: query,
+    open,
+    defaultOpen,
+    disabled,
+    readOnly,
+    required,
+    name,
+    form,
+    loop,
+    autoHighlight,
+    inlineComplete,
+    openOnFocus,
+    submitOnSelect,
+    status: status ?? (loading ? "loading" : "idle"),
+    items,
+    emptyItems,
+    filter: typeof filter === "function" ? (option, text) => filter(option.label || option.value, text) : filter,
+    container,
+    placement,
+    side,
+    align,
+    offset,
+    alignOffset,
+    padding,
+    boundary,
+    onChange: onChange as ListFieldProps["onChange"],
+    onInput,
+    onOpenChange,
+    onHighlight,
+    onSubmit,
+  });
 
   const controllerApi = useMemo<AutocompleteApi>(
     () => ({
-      open: () => setOpen(true),
-      close: () => setOpen(false),
-      toggle: () => setOpen(!isOpen),
-      text: () => currentText,
-      typeText: setQuery,
-      value: () => currentText,
-      isOpen: () => isOpen,
-      setValue: commitValue,
-      select: commitValue,
-      clear,
-      visible: () => visibleItems.map((i) => i.value),
-      activeOption: () => activeValue,
+      open: scope.imperative.open,
+      close: scope.imperative.close,
+      toggle: () => (scope.open ? scope.imperative.close() : scope.imperative.open()),
+      text: () => scope.displayed,
+      typeText: scope.imperative.typeText,
+      value: () => scope.displayed,
+      isOpen: () => scope.open,
+      setValue: (v: string) => scope.imperative.setValue(v),
+      select: (v: string) => scope.imperative.setValue(v),
+      clear: () => scope.clear(),
+      visible: scope.imperative.visible,
+      activeOption: () => scope.active,
       move: () => {},
       commit: () => {
-        if (activeValue !== undefined) commitValue(activeValue);
+        if (scope.active !== undefined) scope.choose(scope.active);
       },
-      inputId: () => "",
-      listboxId: () => "",
+      inputId: () => scope.ids.input,
+      listboxId: () => scope.ids.listbox,
       popupId: () => "",
-      labelId: () => "",
+      labelId: () => scope.ids.label,
       optionId: () => "",
-      focus: () => {
-        rootElRef.current?.querySelector<HTMLInputElement>("input")?.focus();
-      },
+      focus: () => scope.inputRef.current?.focus(),
     }),
-    [setOpen, isOpen, currentText, setQuery, commitValue, clear, visibleItems, activeValue],
+    [scope],
   );
   useControllerAttach(controller, controllerApi);
 
-  const status = statusProp ?? (loading ? "loading" : "idle");
-  const resolvedItems: ListData = useMemo(() => {
-    if (!currentText.trim() && emptyItemsProp !== undefined) return emptyItemsProp;
-    return itemsProp ?? [];
-  }, [currentText, emptyItemsProp, itemsProp]);
-
-  const onKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLElement>) => {
-      if (disabled) return;
-      if (e.key === "Escape" && isOpen) {
-        e.preventDefault();
-        setOpen(false);
-        return;
-      }
-      // Closed content renders no items, so none are registered yet: open first.
-      if (e.key === "ArrowDown" && !isOpen && visibleItems.length === 0) {
-        e.preventDefault();
-        setOpen(true);
-        return;
-      }
-      if (visibleItems.length === 0) return;
-      const curIdx = visibleItems.findIndex((i) => i.value === activeValue);
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        if (!isOpen) setOpen(true);
-        const nextIdx =
-          curIdx === -1 ? 0 : loop ? (curIdx + 1) % visibleItems.length : Math.min(curIdx + 1, visibleItems.length - 1);
-        setActiveValue(visibleItems[nextIdx]?.value, nextIdx);
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        const nextIdx =
-          curIdx === -1
-            ? visibleItems.length - 1
-            : loop
-              ? (curIdx - 1 + visibleItems.length) % visibleItems.length
-              : Math.max(curIdx - 1, 0);
-        setActiveValue(visibleItems[nextIdx]?.value, nextIdx);
-      } else if (e.key === "Enter" && activeValue !== undefined) {
-        e.preventDefault();
-        commitValue(activeValue);
-      }
-    },
-    [disabled, isOpen, setOpen, visibleItems, activeValue, loop, setActiveValue, commitValue],
-  );
-
-  return createElement(
-    AutocompleteCompoundContext.Provider,
-    {
-      value: {
-        query: currentText,
-        setQuery,
-        commitValue,
-        clear,
-        open: isOpen,
-        setOpen,
-        openOnFocus,
-        activeValue,
-        setActiveValue,
-        filter,
-        disabled,
-        readOnly,
-        status,
-        items: resolvedItems,
-        emptyItems: emptyItemsProp ?? NO_ITEMS,
-        matchingCount: visibleItems.length,
-        registerItem,
-        field: fieldAttributes(name, form, required),
-      },
-    },
-    createElement(
-      "div",
-      {
-        ...element,
-        role: "group",
-        "aria-label": label || undefined,
-        "data-slot": "autocomplete",
-        className,
-        style,
-        ref: (node: HTMLDivElement | null) => {
-          rootElRef.current = node;
-          if (typeof ref === "function") ref(node);
-          else if (ref && typeof ref === "object") (ref as { current: HTMLElement | null }).current = node;
-        },
-        onKeyDown,
-      },
-      children,
-    ),
-  );
+  return createElement(ListFieldRoot, {
+    scope,
+    element: { ...element, ...(label ? { "aria-label": label } : {}) },
+    children,
+  });
 }
 
 export function Autocomplete(props: AutocompleteProps): ReactNode {
@@ -528,6 +365,16 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
     loop: _lp,
     openOnFocus = false,
     submitOnSelect: _sos,
+    autoHighlight: _ah,
+    inlineComplete: _ic,
+    container: _ct,
+    placement: _pl,
+    side: _si,
+    align: _al,
+    offset: _of,
+    alignOffset: _ao,
+    padding: _pd,
+    boundary: _bd,
     onSubmit: _osub,
     items: _its,
     emptyItems: _eits,
@@ -563,7 +410,9 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
     ...(optionIcons === undefined ? {} : { optionIcons }),
     disabled,
     loading,
-    ...(onChange === undefined ? {} : { onChange }),
+    ...(onChange === undefined
+      ? {}
+      : { onChange: (next: string) => onChange(next, createDetails({ reason: next === "" ? "clear-press" : "item-press" })) }),
     ...(onInput === undefined ? {} : { onInput }),
     ...(normalizedFilter === undefined ? {} : { filter: normalizedFilter }),
     id,
@@ -635,221 +484,145 @@ export function createAutocompleteController(): Controller<AutocompleteApi> {
   return createController<AutocompleteApi>();
 }
 
-export function AutocompleteContent({
-  children,
-  keepMounted = false,
-  ...rest
-}: ComponentPropsWithoutRef<"div"> & {
-  /** Keeps the content in the page while the list is closed. */
-  readonly keepMounted?: boolean | undefined;
-}): ReactNode {
-  const ctx = useContext(AutocompleteCompoundContext);
-  if (ctx !== null && !ctx.open && !keepMounted) return null;
-  return createElement("div", { "data-part": "popup", ...rest }, children);
-}
-export function AutocompleteList({
-  children,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly children?:
-    | ReactNode
-    | ((state: {
-        readonly items: ListData;
-        readonly highlightedValue?: string | undefined;
-      }) => ReactNode);
-}): ReactNode {
-  const ctx = useContext(AutocompleteCompoundContext);
-  const content =
-    typeof children === "function"
-      ? children({
-          items: ctx?.items ?? NO_ITEMS,
-          highlightedValue: ctx?.activeValue,
-        })
-      : children;
-  return createElement("div", { role: "listbox", "data-part": "listbox", ...rest }, content);
-}
-export function AutocompleteInput(props: ComponentPropsWithoutRef<"input">): ReactNode {
-  const ctx = useContext(AutocompleteCompoundContext);
-  if (ctx === null) {
-    return AutocompleteParts.AutocompleteInputPart(props as never);
+export function AutocompleteContent(
+  props: ComponentPropsWithoutRef<"div"> & {
+    /** Keeps the content in the page while the list is closed. */
+    readonly keepMounted?: boolean | undefined;
+  },
+): ReactNode {
+  const scope = useListField();
+  if (scope === null) {
+    const { keepMounted: _keep, ...dom } = props;
+    return createElement("div", { "data-part": "popup", ...dom });
   }
-  const { onChange, onFocus, onClick, ...rest } = props;
-  return createElement("input", {
-    type: "text",
-    role: "combobox",
-    "aria-expanded": ctx.open ? "true" : "false",
-    "data-part": "input",
-    disabled: ctx.disabled,
-    readOnly: ctx.readOnly,
-    ...ctx.field,
-    ...rest,
-    value: ctx.query,
-    onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
-      if (ctx.openOnFocus) ctx.setOpen(true);
-      onFocus?.(e);
-    },
-    onClick: (e: React.MouseEvent<HTMLInputElement>) => {
-      if (ctx.openOnFocus) ctx.setOpen(true);
-      onClick?.(e);
-    },
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-      ctx.setQuery(e.target.value);
-      ctx.setOpen(true);
-      onChange?.(e);
-    },
-  });
+  return createElement(FieldContent, { scope, ...props });
 }
+
+export function AutocompleteList(
+  props: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
+    readonly children?: ReactNode | ((state: ListState) => ReactNode);
+  },
+): ReactNode {
+  const scope = useListField();
+  if (scope === null) {
+    const { children, ...rest } = props;
+    const content = typeof children === "function" ? children({ items: NO_ITEMS, highlightedValue: undefined }) : children;
+    return createElement("div", { role: "listbox", "data-part": "listbox", ...rest }, content);
+  }
+  return createElement(FieldList, { scope, ...props });
+}
+
+export function AutocompleteInput(
+  props: Omit<ComponentPropsWithoutRef<"input">, "className"> & {
+    readonly className?: string | ((state: InputState) => string | undefined) | undefined;
+    readonly ref?: Ref<HTMLInputElement> | undefined;
+  },
+): ReactNode {
+  const scope = useListField();
+  if (scope === null) {
+    const { className, ...rest } = props;
+    return AutocompleteParts.AutocompleteInputPart({
+      ...rest,
+      className: typeof className === "function" ? className({ open: false, disabled: false }) : className,
+    } as never);
+  }
+  return createElement(FieldInput, { scope, ...props });
+}
+
 export function AutocompleteTrigger({
-  onClick,
   children,
   ...rest
-}: ComponentPropsWithoutRef<"button">): ReactNode {
-  const ctx = useContext(AutocompleteCompoundContext);
-  if (ctx === null) {
-    return AutocompleteParts.AutocompleteTriggerPart({ onClick, children, ...rest } as never);
+}: Omit<ComponentPropsWithoutRef<"button">, "children"> & {
+  readonly children?: ReactNode | ((state: { readonly open: boolean; readonly disabled: boolean }) => ReactNode);
+}): ReactNode {
+  const scope = useListField();
+  if (scope === null) {
+    const content = typeof children === "function" ? children({ open: false, disabled: false }) : children;
+    return AutocompleteParts.AutocompleteTriggerPart({ ...rest, children: content } as never);
   }
-  return createElement(
-    "button",
-    {
-      type: "button",
-      "data-part": "trigger",
-      disabled: ctx.disabled,
-      ...rest,
-      onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
-        ctx.setOpen(!ctx.open);
-        onClick?.(e);
-      },
-    },
-    children,
-  );
+  return createElement(FieldTrigger, { scope, ...rest, children });
 }
-export function AutocompleteClear({
-  onClick,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"button">): ReactNode {
-  const ctx = useContext(AutocompleteCompoundContext);
-  if (ctx === null) {
-    return AutocompleteParts.AutocompleteClearPart({ onClick, children, ...rest } as never);
-  }
-  return createElement(
-    "button",
-    {
-      type: "button",
-      "data-part": "clear",
-      disabled: ctx.disabled || ctx.readOnly,
-      ...rest,
-      onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
-        ctx.clear();
-        onClick?.(e);
-      },
-    },
-    children,
-  );
+
+export function AutocompleteClear(props: ComponentPropsWithoutRef<"button">): ReactNode {
+  const scope = useListField();
+  if (scope === null) return AutocompleteParts.AutocompleteClearPart(props as never);
+  return createElement(FieldClear, { scope, ...props });
 }
+
 export function AutocompleteLabel(props: ComponentPropsWithoutRef<"label">): ReactNode {
-  const ctx = useContext(AutocompleteCompoundContext);
-  if (ctx === null) {
-    return AutocompleteParts.AutocompleteLabelPart(props as never);
-  }
-  return createElement("span", { "data-part": "label", ...props });
+  const scope = useListField();
+  if (scope === null) return AutocompleteParts.AutocompleteLabelPart(props as never);
+  return createElement(FieldLabel, { scope, ...props });
 }
+
 export function AutocompleteEmpty({
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly children?:
-    | ReactNode
-    | ((state: {
-        readonly empty: boolean;
-        readonly loading: boolean;
-        readonly count: number;
-        readonly query: string;
-        readonly status: string;
-      }) => ReactNode);
+  readonly children?: ReactNode | ((state: ListStatusState) => ReactNode);
 }): ReactNode {
-  const ctx = useContext(AutocompleteCompoundContext);
-  if (ctx === null) {
+  const scope = useListField();
+  if (scope === null) {
     const content =
       typeof children === "function"
         ? children({ empty: false, loading: false, count: 0, query: "", status: "idle" })
         : children;
     return AutocompleteParts.AutocompleteEmptyPart({ ...rest, children: content } as never);
   }
-  const empty = ctx.matchingCount === 0;
-  if (typeof children === "function") {
-    const content = children({
-      empty,
-      loading: ctx.status === "loading",
-      count: ctx.matchingCount,
-      query: ctx.query,
-      status: ctx.status,
-    });
-    if (content === null || content === undefined || content === false) return null;
-    return createElement("div", { "data-part": "empty", ...rest }, content);
-  }
-  if (!empty) return null;
-  return createElement("div", { "data-part": "empty", ...rest }, children);
+  return createElement(FieldEmpty, { scope, ...rest, children });
 }
+
 export function AutocompleteStatus({
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly children?:
-    | ReactNode
-    | ((state: {
-        readonly loading: boolean;
-        readonly count: number;
-        readonly query: string;
-        readonly empty: boolean;
-        readonly status: string;
-      }) => ReactNode);
+  readonly children?: ReactNode | ((state: ListStatusState) => ReactNode);
 }): ReactNode {
-  const ctx = useContext(AutocompleteCompoundContext);
-  const content =
-    typeof children === "function"
-      ? children({
-          loading: ctx?.status === "loading",
-          count: ctx?.matchingCount ?? 0,
-          query: ctx?.query ?? "",
-          empty: (ctx?.matchingCount ?? 0) === 0,
-          status: ctx?.status ?? "idle",
-        })
-      : children;
-  return createElement("div", { role: "status", "data-part": "status", ...rest }, content);
+  const scope = useListField();
+  if (scope === null) {
+    const content =
+      typeof children === "function"
+        ? children({ loading: false, count: 0, query: "", empty: true, status: "idle" })
+        : children;
+    return createElement("div", { role: "status", "data-part": "status", ...rest }, content);
+  }
+  return createElement(FieldStatus, { scope, ...rest, children });
 }
-export function AutocompleteGroup({
-  label: _label,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {
-  return createElement("div", { role: "group", "data-part": "group", ...rest }, children);
+
+export function AutocompleteGroup(props: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {
+  const scope = useListField();
+  if (scope === null) {
+    const { label: _label, ...rest } = props;
+    return createElement("div", { role: "group", "data-part": "group", ...rest });
+  }
+  return createElement(FieldGroup, { scope, ...props });
 }
+
 export function AutocompleteGroupLabel(props: ComponentPropsWithoutRef<"div">): ReactNode {
-  return createElement("div", { "data-part": "label", "data-scope": "group", ...props });
+  const scope = useListField();
+  if (scope === null) return createElement("div", { "data-part": "label", "data-scope": "group", ...props });
+  return createElement(FieldGroupLabel, { scope, ...props });
 }
+
 export function AutocompleteSeparator(props: ComponentPropsWithoutRef<"div">): ReactNode {
-  return createElement("div", { role: "separator", "data-part": "separator", ...props });
+  return createElement("div", {
+    role: "separator",
+    "data-part": "separator",
+    "data-slot": "autocomplete-separator",
+    ...props,
+  });
 }
-export function AutocompleteItemText({
-  children,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
-  readonly children?:
-    | ReactNode
-    | ((state: {
-        readonly segments: readonly { readonly text: string; readonly match: boolean }[];
-      }) => ReactNode);
-}): ReactNode {
-  const ctx = useContext(AutocompleteCompoundContext);
-  const itemCtx = useContext(AutocompleteItemScopeContext);
-  const label = itemCtx?.label ?? "";
-  const content =
-    typeof children === "function"
-      ? children({ segments: buildMatchSegments(label, ctx?.query ?? "") })
-      : children ?? label;
-  return createElement("span", { "data-part": "label", ...rest }, content);
+
+export function AutocompleteItemText(
+  props: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
+    readonly children?:
+      | ReactNode
+      | ((state: { readonly segments: readonly { readonly text: string; readonly match: boolean }[] }) => ReactNode);
+  },
+): ReactNode {
+  return createElement(FieldItemText, { scope: useListField(), ...props });
 }
+
 export function AutocompleteItemIcon({
   mirror,
   ...props
@@ -864,17 +637,17 @@ export function AutocompleteItemIcon({
     ...props,
   });
 }
+
+/** An item's render state; `active` and `highlighted` both say the item is highlighted. */
+type AutocompleteItemState = ItemState & { readonly active: boolean };
+
 export function AutocompleteItem({
   value,
-  label: labelProp,
-  keywords,
-  disabled = false,
   index: _index,
   render,
   onSelect,
-  onClick,
   children,
-  ...rest
+  ...props
 }: Omit<ComponentPropsWithoutRef<"div">, "onSelect"> & {
   readonly value?: string | undefined;
   readonly label?: string | undefined;
@@ -883,63 +656,29 @@ export function AutocompleteItem({
   readonly index?: number | undefined;
   readonly render?:
     | ReactElement
-    | RenderProp<PartElementProps<{ readonly active: boolean; readonly disabled: boolean }>, { readonly active: boolean; readonly disabled: boolean }>
+    | ((props: Record<string, unknown>, state: AutocompleteItemState) => ReactNode)
     | undefined;
   readonly onSelect?: (() => void) | undefined;
 }): ReactNode {
-  const ctx = useContext(AutocompleteCompoundContext);
-  const textLabel = labelProp ?? nodeText(children) ?? value ?? "";
-  const id = value ?? textLabel;
-  useEffect(() => {
-    if (ctx === null) return;
-    return ctx.registerItem(id, textLabel, keywords, disabled);
-  }, [ctx?.registerItem, id, textLabel, keywords, disabled]);
-
-  if (ctx !== null && ctx.query) {
-    const matches = ctx.filter(
-      { value: id, label: textLabel, ...(keywords ? { keywords } : {}) },
-      ctx.query,
-    );
-    if (!matches) return null;
+  const scope = useListField();
+  const key = value ?? props.label ?? nodeText(children);
+  if (scope === null) {
+    const { label: _label, keywords: _keywords, disabled: _disabled, ...rest } = props;
+    return createElement("div", { role: "option", "data-part": "option", ...rest }, children);
   }
-
-  const active = ctx !== null && ctx.activeValue === id;
-  const elementProps: Record<string, unknown> = {
-    role: "option",
-    "data-part": "option",
-    "data-highlighted": active ? "" : undefined,
-    "aria-disabled": disabled ? "true" : undefined,
-    "data-disabled": disabled ? "" : undefined,
-    ...rest,
-    onPointerMove: () => {
-      if (ctx !== null && !disabled && ctx.activeValue !== id) ctx.setActiveValue(id);
-    },
-    onClick: (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!disabled) {
-        ctx?.commitValue(id);
-        onSelect?.();
-      }
-      onClick?.(e);
-    },
-  };
-
-  let rendered: ReactNode;
-  if (render !== undefined) {
-    if (typeof render === "function") {
-      rendered = render(elementProps as never, { active, disabled });
-    } else if (isValidElement(render)) {
-      rendered = cloneElement(render as ReactElement<Record<string, unknown>>, elementProps, children);
-    } else {
-      rendered = createElement("div", elementProps, children);
-    }
-  } else {
-    rendered = createElement("div", elementProps, children);
-  }
-
-  return createElement(
-    AutocompleteItemScopeContext.Provider,
-    { value: { label: textLabel } },
-    rendered,
-  );
+  return createElement(FieldItem, {
+    scope,
+    value: key,
+    ...props,
+    children,
+    ...(onSelect === undefined ? {} : { onSelect: () => onSelect() }),
+    ...(render === undefined
+      ? {}
+      : {
+          render:
+            typeof render === "function"
+              ? (p: Record<string, unknown>, state: ItemState) => render(p, { ...state, active: state.highlighted })
+              : render,
+        }),
+  });
 }
-
