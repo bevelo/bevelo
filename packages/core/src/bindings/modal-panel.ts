@@ -101,7 +101,16 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
     releasePanelTopLayer = promoteTopLayer(node);
     layer = pushLayer(node, { modal });
     layerModal = modal;
-    releaseDismissals = bindDismissals(node, (reason, event) => api.dismiss(reason, event));
+    releaseDismissals = bindDismissals(node, (reason, event) => api.dismiss(reason, event), {
+      // A press that starts on the backdrop and ends inside, or a text
+      // selection dragged out of a field, is not an outside press.
+      outsidePress: "click",
+      // A modal panel keeps an outside press off the page entirely.
+      consume: modal ? "all" : "none",
+      // A non-modal panel is part of the page: Escape is its own only while
+      // focus is inside it.
+      takesEscape: () => modal || node.contains(node.ownerDocument.activeElement),
+    });
     if (modal) releaseTrap = trapFocus(node);
   };
 
