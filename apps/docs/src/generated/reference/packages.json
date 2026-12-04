@@ -63,8 +63,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 211,
-      "modules": 373,
-      "lines": 94136,
+      "modules": 371,
+      "lines": 91628,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -105,8 +105,8 @@
       "path": "packages/dnd",
       "description": "Drag and drop: pure drag reducer, tree projection, drop apply helpers and announcements, the createDnd coordinator, sensors, gestures and reorder maths.",
       "entryPoints": 10,
-      "modules": 24,
-      "lines": 3773,
+      "modules": 27,
+      "lines": 4242,
       "dependsOn": [
         "@bevelo/motion",
         "@bevelo/runtime"
@@ -119,8 +119,8 @@
       "path": "packages/motion",
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
       "entryPoints": 5,
-      "modules": 39,
-      "lines": 12447,
+      "modules": 38,
+      "lines": 12174,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -146,7 +146,7 @@
       "description": null,
       "entryPoints": 172,
       "modules": 199,
-      "lines": 44559,
+      "lines": 44558,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -167,7 +167,7 @@
       "description": null,
       "entryPoints": 93,
       "modules": 180,
-      "lines": 28621,
+      "lines": 28620,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -185,7 +185,7 @@
       "description": null,
       "entryPoints": 95,
       "modules": 202,
-      "lines": 14784,
+      "lines": 14788,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
@@ -205,7 +205,7 @@
       "description": null,
       "entryPoints": 92,
       "modules": 183,
-      "lines": 17926,
+      "lines": 17922,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
@@ -265,7 +265,7 @@
       "description": "Design tokens for the kit's attribute contract, plus an optional base layer.",
       "entryPoints": 3,
       "modules": 3,
-      "lines": 5701,
+      "lines": 5732,
       "dependsOn": []
     },
     {
@@ -333,7 +333,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 382,
-      "lines": 30029,
+      "lines": 30027,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
