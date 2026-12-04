@@ -168,7 +168,7 @@ export const drawerPrimitive = definePrimitive<
     idSeed: "",
     description: "",
     children: [],
-    side: "right",
+    side: "bottom",
     size: 0,
     swipeToDismiss: true,
     handleLabel: "Drag to close",
@@ -209,7 +209,7 @@ export const drawerPrimitive = definePrimitive<
   api: (context) => createDrawerApi(context),
   slots: (state, options) => {
     const size = Number.isFinite(options.size) ? Math.max(0, options.size ?? 0) : 0;
-    const style = panelStyle(options.side ?? "right", size, state.dragOffset);
+    const style = panelStyle(options.side ?? "bottom", size, state.dragOffset);
     return {
       ...dialogFamilySlots<
         PrimitiveDrawerOptions,
@@ -243,14 +243,14 @@ export const drawerPrimitive = definePrimitive<
           open: current.open,
           state: current.open ? "open" : "closed",
           phase: current.phase,
-          side: options.side ?? "right",
+          side: options.side ?? "bottom",
           size,
           dragging: current.dragOffset > 0,
           dragOffset: current.dragOffset,
         }),
         attrs: (current): Record<string, AttrValue> => ({
           ...dialogPanelAttrs("drawer", options, current),
-          "data-side": options.side ?? "right",
+          "data-side": options.side ?? "bottom",
           "data-size": size,
           style,
         }),
@@ -367,7 +367,7 @@ function createDrawerApi(
     travelled = false;
     drag = {
       pointerId: event.pointerId,
-      side: current.side ?? "right",
+      side: current.side ?? "bottom",
       startX: event.clientX,
       startY: event.clientY,
       x: event.clientX,
