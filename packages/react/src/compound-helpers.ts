@@ -15,7 +15,7 @@ import {
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import type { HeadlessHandle } from "./headless";
 import type { RegisterEntry } from "./compound-registry";
-import type { ToggleGroupItem } from "@bevelo/core";
+import type { ChangeSource, ToggleGroupItem } from "@bevelo/core";
 
 /** Options passed when opening an imperative overlay controller. */
 export interface OverlayOpenOptions<TPayload = unknown> {
@@ -26,7 +26,22 @@ export interface OverlayOpenOptions<TPayload = unknown> {
 /** Resolution returned by `controller.open(...)` when the overlay closes. */
 export interface OverlayResult<TReturn = unknown> {
   readonly reason: string;
+  /** How the user closed it: "keyboard", "mouse", "touch", or "programmatic" with no event. */
+  readonly source: ChangeSource;
   readonly returnValue?: TReturn | undefined;
+}
+
+/** Why a trigger asked: its press or its shortcut, and the event behind it. */
+export interface OverlayPressDetails {
+  readonly reason: string;
+  readonly event?: Event | undefined;
+}
+
+/** What an overlay root hands its controller. */
+export interface OverlayControllerHandlers<TPayload = unknown, TReturn = unknown> {
+  open: (options?: OverlayOpenOptions<TPayload>) => void;
+  close: (returnValue?: TReturn, reason?: string) => void;
+  toggle: (options?: OverlayOpenOptions<TPayload>, details?: OverlayPressDetails) => void;
 }
 
 /** Snapshot stored on an overlay controller for detached triggers and panels. */
@@ -41,12 +56,10 @@ export interface OverlayController<TPayload = unknown, TReturn = unknown> {
   open(options?: OverlayOpenOptions<TPayload>): Promise<OverlayResult<TReturn>>;
   close(returnValue?: TReturn, reason?: string): void;
   toggle(options?: OverlayOpenOptions<TPayload>): void;
+  /** @internal A trigger connected through the controller was pressed. */
+  _press(options: OverlayOpenOptions<TPayload> | undefined, details: OverlayPressDetails): void;
   /** @internal */
-  _attach(handlers: {
-    open: (options?: OverlayOpenOptions<TPayload>) => void;
-    close: (returnValue?: TReturn, reason?: string) => void;
-    toggle: (options?: OverlayOpenOptions<TPayload>) => void;
-  }): () => void;
+  _attach(handlers: OverlayControllerHandlers<TPayload, TReturn>): () => void;
   /** @internal */
   _getState(): OverlayControllerState<TPayload>;
   /** @internal */
@@ -54,7 +67,7 @@ export interface OverlayController<TPayload = unknown, TReturn = unknown> {
   /** @internal */
   _subscribe(fn: () => void): () => void;
   /** @internal */
-  _resolve(reason: string, returnValue?: TReturn): void;
+  _resolve(reason: string, returnValue?: TReturn, source?: ChangeSource): void;
 }
 
 /** Creates an imperative controller for a compound Dialog, Popover, Tooltip, Drawer, or AlertDialog. */
@@ -62,11 +75,7 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
   TPayload,
   TReturn
 > {
-  let api: {
-    open: (options?: OverlayOpenOptions<TPayload>) => void;
-    close: (returnValue?: TReturn, reason?: string) => void;
-    toggle: (options?: OverlayOpenOptions<TPayload>) => void;
-  } | null = null;
+  let api: OverlayControllerHandlers<TPayload, TReturn> | null = null;
   let pending: {
     action: "open" | "close";
     options?: OverlayOpenOptions<TPayload> | undefined;
@@ -85,11 +94,15 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
     for (const fn of listeners) fn();
   };
 
-  const resolvePending = (reason: string, returnValue?: TReturn) => {
+  const resolvePending = (
+    reason: string,
+    returnValue?: TReturn,
+    source: ChangeSource = "programmatic",
+  ) => {
     const fn = pendingResolve;
     if (!fn) return;
     pendingResolve = null;
-    fn(returnValue === undefined ? { reason } : { reason, returnValue });
+    fn(returnValue === undefined ? { reason, source } : { reason, source, returnValue });
   };
 
   return {
@@ -120,6 +133,9 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
     toggle(options) {
       if (api) api.toggle(options);
     },
+    _press(options, details) {
+      if (api) api.toggle(options, details);
+    },
     _attach(next) {
       api = next;
       if (pending?.action === "open") next.open(pending.options);
@@ -149,8 +165,8 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
         listeners.delete(fn);
       };
     },
-    _resolve(reason, returnValue) {
-      resolvePending(reason, returnValue);
+    _resolve(reason, returnValue, source) {
+      resolvePending(reason, returnValue, source);
     },
   };
 }

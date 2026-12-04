@@ -1,7 +1,7 @@
 // The element layer under the compound `Dialog` in ./dialog.
 //
 // Internal: not exported from any public subpath.
-import type { CSSProperties, ReactNode, Ref } from "react";
+import type { CSSProperties, FormEvent, ReactNode, Ref } from "react";
 import type { Child, DialogInitialFocus } from "@bevelo/core";
 import type {
   PrimitiveDialogChangeDetails,
@@ -31,6 +31,7 @@ export type DialogProps = {
   backdropStyle?: CSSProperties | undefined;
   backdropElement?: Record<string, unknown> | undefined;
   ref?: Ref<HTMLElement> | undefined;
+  onSubmit?: ((event: FormEvent<HTMLElement>) => void) | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };

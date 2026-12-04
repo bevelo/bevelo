@@ -44,12 +44,20 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import type {
+  ComponentPropsWithoutRef,
+  CSSProperties,
+  FormEvent,
+  ReactElement,
+  ReactNode,
+  Ref,
+} from "react";
 import { createDetails } from "@bevelo/core";
 import type { ChangeDetails, DialogInitialFocus, DismissAttemptDetails } from "@bevelo/core";
 import { Dialog as DialogSurface } from "./dialog-surface";
 import { reactAttributes } from "./describe";
 import { renderElement } from "./primitive";
+import { useShortcut, useShortcutHint } from "./shortcuts";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 import {
   createOverlayController,
@@ -63,6 +71,7 @@ import {
   useSurfaceRegistration,
   type OverlayController,
   type OverlayOpenOptions,
+  type OverlayPressDetails,
   type PanelLabelling,
   type SurfaceProps,
 } from "./compound-helpers";
@@ -197,18 +206,34 @@ interface DialogRoot {
   readonly open: boolean;
   readonly titleId: string;
   readonly descriptionId: string;
-  readonly modal: boolean;
+  readonly modal: boolean | "trap-focus";
   readonly dismissible: boolean;
   readonly closeOnOutsidePress: boolean | undefined;
   readonly initialFocus: DialogInitialFocus;
   readonly payload: unknown;
   readonly nested: boolean;
+  /** How many dialogs are open above this one. */
+  readonly stack: number;
+  /** Opened by a touch press, so the panel takes focus rather than a field. */
+  readonly touchOpened: boolean;
+  /** The open value has reached the panel: a nested dialog opens above it from then on. */
+  readonly shown: boolean;
+  readonly addNested: (nested: NestedDialog) => () => void;
+  readonly restack: () => void;
   readonly labelling: PanelLabelling;
   readonly backdrop: SurfaceProps | undefined;
   readonly setBackdrop: (next: SurfaceProps | undefined) => void;
   readonly request: (next: boolean, details: DialogChangeDetails<unknown>) => void;
-  readonly close: (returnValue?: unknown) => void;
+  readonly close: (returnValue?: unknown, event?: Event) => void;
   readonly onDismissAttempt: ((details: DismissAttemptDetails<string>) => void) | undefined;
+}
+
+/** What a dialog nested inside another tells its parent. */
+interface NestedDialog {
+  /** Closes it with reason "parent-close" when it is open. */
+  readonly close: () => void;
+  /** Its own stack while open; undefined while closed. */
+  readonly stack: () => number | undefined;
 }
 
 const DialogContext = createContext<DialogRoot | null>(null);
@@ -263,42 +288,66 @@ export function DialogTrigger<TPayload = unknown>(
   const hostRef = useRef<Ref<unknown> | undefined>(undefined);
   hostRef.current = singleChild ? (singleChild.props as { ref?: Ref<unknown> }).ref : undefined;
   const [element, setElement] = useState<HTMLElement | null>(null);
+  const elementRef = useRef<HTMLElement | null>(null);
   const latest = useRef({ ctx, controller, payload, hasPayload: "payload" in props });
   latest.current = { ctx, controller, payload, hasPayload: "payload" in props };
 
   const setRef = useCallback((value: unknown) => {
     const resolved = resolveElement(value);
+    elementRef.current = resolved;
     setElement((previous) => (previous === resolved ? previous : resolved));
     assignRef(hostRef.current, value);
   }, []);
 
+  // A press or a shortcut: opens the dialog, or closes one that is open.
+  const press = useCallback((reason: "trigger-press" | "shortcut", event: Event): void => {
+    const { ctx: currentCtx, controller: currentCtrl, payload: curPayload, hasPayload } = latest.current;
+    if (currentCtrl) {
+      const opts: OverlayOpenOptions<TPayload> = { anchor: elementRef.current };
+      currentCtrl._press(hasPayload ? { ...opts, payload: curPayload as TPayload } : opts, {
+        reason,
+        event,
+      });
+    } else if (currentCtx) {
+      currentCtx.request(!currentCtx.open, createDetails({ reason, event }));
+    }
+  }, []);
+
+  useShortcut(shortcut, (event) => press("shortcut", event), { layer: elementRef });
+  const hint = useShortcutHint(shortcut);
+
   const open = ctx?.open ?? false;
+  // A modal dialog's trigger is inert while it is open, and "collapsed" once it
+  // closes says nothing useful, so only a non-modal one reports aria-expanded.
+  const expanded = ctx !== null && ctx.modal !== true ? (open ? "true" : "false") : undefined;
+  const keyshortcuts = hint.ariaKeyshortcuts === "" ? undefined : hint.ariaKeyshortcuts;
   useLayoutEffect(() => {
     if (!element) return;
     element.setAttribute("aria-haspopup", "dialog");
-    element.setAttribute("aria-expanded", open ? "true" : "false");
+    if (expanded !== undefined) element.setAttribute("aria-expanded", expanded);
+    if (keyshortcuts !== undefined) element.setAttribute("aria-keyshortcuts", keyshortcuts);
     element.setAttribute("data-state", open ? "open" : "closed");
     return () => {
       element.removeAttribute("data-state");
+      element.removeAttribute("aria-keyshortcuts");
       element.removeAttribute("aria-expanded");
       element.removeAttribute("aria-haspopup");
     };
-  }, [element, open]);
+  }, [element, open, expanded, keyshortcuts]);
 
   useLayoutEffect(() => {
     if (!element) return;
-    const handleClick = (event: MouseEvent): void => {
-      const { ctx: currentCtx, controller: currentCtrl, payload: curPayload, hasPayload } = latest.current;
-      if (currentCtrl) {
-        const opts: OverlayOpenOptions<TPayload> = { anchor: element };
-        currentCtrl.toggle(hasPayload ? { ...opts, payload: curPayload as TPayload } : opts);
-      } else if (currentCtx) {
-        currentCtx.request(!currentCtx.open, createDetails({ reason: "imperative", event }));
-      }
-    };
+    const handleClick = (event: MouseEvent): void => press("trigger-press", event);
     element.addEventListener("click", handleClick, true);
     return () => element.removeEventListener("click", handleClick, true);
-  }, [element]);
+  }, [element, press]);
+
+  const withShortcut = (node: ReactElement): ReactElement =>
+    shortcut === undefined ? (
+      node
+    ) : (
+      <DialogShortcutContext.Provider value={shortcut}>{node}</DialogShortcutContext.Provider>
+    );
 
   if (render !== undefined) {
     const triggerState: PrimitiveState = {
@@ -319,46 +368,35 @@ export function DialogTrigger<TPayload = unknown>(
       ...(style ? { style } : {}),
       ...reactAttributes("button", {
         "aria-haspopup": "dialog",
-        "aria-expanded": open ? "true" : "false",
+        "aria-expanded": expanded,
+        "aria-keyshortcuts": keyshortcuts,
         "data-state": open ? "open" : "closed",
       }),
       ref: setRef,
     };
-    const rendered = renderElement("button", part as never, render as never, triggerState) as ReactElement;
-    if (shortcut !== undefined) {
-      return (
-        <DialogShortcutContext.Provider value={shortcut}>
-          {rendered}
-        </DialogShortcutContext.Provider>
-      );
-    }
-    return rendered;
+    return withShortcut(
+      renderElement("button", part as never, render as never, triggerState) as ReactElement,
+    );
   }
 
   if (singleChild && !className && !style && Object.keys(rest).length === 0) {
-    return cloneElement(singleChild, { ref: setRef });
+    return withShortcut(cloneElement(singleChild, { ref: setRef }));
   }
   if (singleChild) {
-    return cloneElement(singleChild, {
-      ...rest,
-      ...(className ? { className: joinClassNames(className, singleChild.props["className"] as string | undefined) } : {}),
-      ...(style ? { style: { ...(singleChild.props["style"] as CSSProperties | undefined), ...style } } : {}),
-      ref: setRef,
-    });
-  }
-  const btn = (
-    <button {...rest} type="button" className={className} style={style} ref={setRef} onClick={hostOnClick}>
-      {children}
-    </button>
-  );
-  if (shortcut !== undefined) {
-    return (
-      <DialogShortcutContext.Provider value={shortcut}>
-        {btn}
-      </DialogShortcutContext.Provider>
+    return withShortcut(
+      cloneElement(singleChild, {
+        ...rest,
+        ...(className ? { className: joinClassNames(className, singleChild.props["className"] as string | undefined) } : {}),
+        ...(style ? { style: { ...(singleChild.props["style"] as CSSProperties | undefined), ...style } } : {}),
+        ref: setRef,
+      }),
     );
   }
-  return btn;
+  return withShortcut(
+    <button {...rest} type="button" className={className} style={style} ref={setRef} onClick={hostOnClick}>
+      {children}
+    </button>,
+  );
 }
 DialogTrigger.displayName = "DialogTrigger";
 
@@ -380,21 +418,38 @@ export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPay
       : children;
   const ids = root.labelling.ids;
   const name = label !== undefined && label !== "" ? label : ids.title === null ? "Dialog" : "";
+  const nestedAttrs = {
+    ...(root.nested ? { "data-nested": "" } : {}),
+    ...(root.stack > 0 ? { "data-nested-open": "" } : {}),
+  };
+  // A form with method="dialog" closes the dialog it sits in, reporting the
+  // button that submitted it.
+  const onSubmit = (event: FormEvent<HTMLElement>): void => {
+    const form = event.target as HTMLFormElement;
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const method = submitter?.getAttribute("formmethod") ?? form.getAttribute("method");
+    if (method?.toLowerCase() !== "dialog") return;
+    if (form.closest('[role="dialog"], [role="alertdialog"]') !== event.currentTarget) return;
+    event.preventDefault();
+    root.close(submitter?.value || undefined, event.nativeEvent);
+  };
   return (
     <DialogSurface
       open={root.open}
-      modal={root.modal}
+      modal={root.modal !== false}
       dismissible={root.dismissible}
       {...(root.closeOnOutsidePress === undefined ? {} : { closeOnOutsidePress: root.closeOnOutsidePress })}
-      initialFocus={root.initialFocus}
+      initialFocus={root.touchOpened && root.initialFocus === "first" ? "panel" : root.initialFocus}
       label={name}
       onOpenChange={root.request}
+      onSubmit={onSubmit}
       className={className}
-      style={style}
+      style={{ ...style, "--dialog-stack": String(root.stack) } as CSSProperties}
       backdropClassName={root.backdrop?.className}
       backdropStyle={root.backdrop?.style}
-      backdropElement={root.backdrop?.attrs}
+      backdropElement={{ ...root.backdrop?.attrs, ...nestedAttrs }}
       {...pickDOMAttrs(rest)}
+      {...nestedAttrs}
       {...(instant === true ? { "data-instant": "" } : {})}
       {...panelLabelAttrs(ids)}
       {...(root.onDismissAttempt === undefined ? {} : { onDismissAttempt: root.onDismissAttempt })}
@@ -448,14 +503,13 @@ export function DialogActions(props: DialogActionsProps): ReactNode {
 }
 DialogActions.displayName = "DialogActions";
 
-/** Optional inline keyboard shortcut label (e.g. inside DialogTrigger). */
+/** The trigger's shortcut, formatted for the platform (e.g. inside DialogTrigger). */
 export function DialogShortcut(props: DialogShortcutProps): ReactElement {
   const { children, ...rest } = props;
-  const ctxShortcut = useContext(DialogShortcutContext);
+  const raw = useContext(DialogShortcutContext);
+  const { text } = useShortcutHint(raw);
   const content =
-    typeof children === "function"
-      ? children({ text: ctxShortcut, raw: ctxShortcut })
-      : (children ?? ctxShortcut);
+    typeof children === "function" ? children({ text, raw }) : (children ?? text);
   return (
     <span aria-hidden="true" data-slot="shortcut" {...rest}>
       {content}
@@ -479,7 +533,7 @@ export function DialogClose(props: DialogCloseProps): ReactElement {
       ...(render === undefined ? { type: "button" } : {}),
       "data-part": "close",
       onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
-        root.close(value);
+        root.close(value, event.nativeEvent);
         onClick?.(event);
       },
       children: children ?? "Close",
@@ -517,54 +571,107 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
     onDismissAttempt,
   } = props;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const open = controlledOpen ?? uncontrolledOpen;
+  // A nested dialog opens once its parent's panel is on screen, so it stacks above it.
+  const open = (controlledOpen ?? uncontrolledOpen) && (parentDialog === null || parentDialog.shown);
+  const [shown, setShown] = useState(false);
+  const [touchOpened, setTouchOpened] = useState(false);
+  const [stack, setStack] = useState(0);
   const [payload, setPayload] = useState<TPayload | undefined>(() => controller?._getState().payload);
   const titleId = "ui-dialog-title-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const descriptionId = "ui-dialog-description-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const labelling = usePanelLabelling();
   const [backdrop, setBackdrop] = useRegisteredSurface();
+  const nestedDialogs = useRef(new Set<NestedDialog>());
+
+  const restack = useCallback(() => {
+    let next = 0;
+    for (const nested of nestedDialogs.current) {
+      const above = nested.stack();
+      if (above !== undefined) next = Math.max(next, above + 1);
+    }
+    setStack(next);
+  }, []);
+  const addNested = useCallback(
+    (nested: NestedDialog) => {
+      nestedDialogs.current.add(nested);
+      return () => {
+        nestedDialogs.current.delete(nested);
+        restack();
+      };
+    },
+    [restack],
+  );
 
   const request = (next: boolean, details: DialogChangeDetails<TReturn>): void => {
-    if (controlledOpen === undefined && !details.canceled) {
+    onOpenChange?.(next, details);
+    if (details.canceled) return;
+    if (!next) {
+      // Nested dialogs close first, so their focus returns inside this one before it leaves.
+      for (const nested of nestedDialogs.current) nested.close();
+    } else {
+      setTouchOpened(details.source === "touch");
+    }
+    if (controlledOpen === undefined) {
       setUncontrolledOpen(next);
     }
-    onOpenChange?.(next, details);
-    if (!details.canceled) {
-      controller?._setState({ open: next, payload, anchor: null });
-      if (!next) {
-        controller?._resolve(details.reason, details.returnValue);
-      }
+    controller?._setState({ open: next, payload, anchor: null });
+    if (!next) {
+      controller?._resolve(details.reason, details.returnValue, details.source);
     }
   };
-  const close = (returnValue?: unknown): void =>
+  const close = (returnValue?: unknown, event?: Event): void =>
     request(false, {
-      ...createDetails({ reason: "close-press" }),
+      ...createDetails({ reason: "close-press", event }),
       returnValue: returnValue as TReturn | undefined,
     });
 
-  const latestRef = useRef({ open, payload, request });
-  latestRef.current = { open, payload, request };
+  const latestRef = useRef({ open, payload, stack, request });
+  latestRef.current = { open, payload, stack, request };
+
+  useLayoutEffect(() => {
+    setShown(open);
+  }, [open]);
+
+  const parentAddNested = parentDialog?.addNested;
+  const parentRestack = parentDialog?.restack;
+  useLayoutEffect(() => {
+    if (parentAddNested === undefined) return undefined;
+    return parentAddNested({
+      close: () => {
+        if (latestRef.current.open) {
+          latestRef.current.request(false, createDetails({ reason: "parent-close" }));
+        }
+      },
+      stack: () => (latestRef.current.open ? latestRef.current.stack : undefined),
+    });
+  }, [parentAddNested]);
+  useLayoutEffect(() => {
+    parentRestack?.();
+  }, [parentRestack, open, stack]);
 
   useEffect(() => {
     if (!controller) return;
+    const openWith = (
+      next: boolean,
+      options: OverlayOpenOptions<TPayload> | undefined,
+      details: OverlayPressDetails | undefined,
+    ): void => {
+      if (next && options && "payload" in options) {
+        setPayload(options.payload);
+      }
+      latestRef.current.request(
+        next,
+        createDetails({ reason: details?.reason ?? "imperative", event: details?.event }),
+      );
+    };
     return controller._attach({
-      open: (options) => {
-        if (options && "payload" in options) {
-          setPayload(options.payload);
-        }
-        latestRef.current.request(true, createDetails({ reason: "imperative" }));
-      },
+      open: (options) => openWith(true, options, undefined),
       close: (returnValue, reason = "imperative") =>
         latestRef.current.request(false, {
           ...createDetails({ reason }),
           returnValue,
         }),
-      toggle: (options) => {
-        if (options && "payload" in options) {
-          setPayload(options.payload);
-        }
-        latestRef.current.request(!latestRef.current.open, createDetails({ reason: "imperative" }));
-      },
+      toggle: (options, details) => openWith(!latestRef.current.open, options, details),
     });
   }, [controller]);
 
@@ -574,12 +681,17 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
         open,
         titleId,
         descriptionId,
-        modal: modal === true || modal === "trap-focus",
+        modal,
         dismissible,
         closeOnOutsidePress,
         initialFocus,
         payload,
         nested: parentDialog !== null,
+        stack,
+        touchOpened,
+        shown,
+        addNested,
+        restack,
         labelling,
         backdrop,
         setBackdrop,
