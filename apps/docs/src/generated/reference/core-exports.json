@@ -58,7 +58,7 @@
       "name": "act",
       "layer": "kernel",
       "signature": "act(action)",
-      "text": "Does the one thing a user would do next, or a list of them in order. Every action dispatches the event the component already listens for and then flushes the render, so the caller can snapshot again and see the result. A refused action says why (`unknown-target`, `disabled`, `confirmation-required`, …) instead of silently doing nothing. A batch stops at the first refusal and says which step it was.",
+      "text": "Does the one thing a user would do next, or a list of them in order. Every action dispatches the event the component already listens for, then waits for the UI to commit what it caused before it reads `changes`: React, Vue and Svelte render a microtask or a frame after the event, and a diff read any earlier reports nothing. Calls run one at a time in the order they were made, so two callers never read each other's half-committed state. A refused action says why (`ambiguous`, `disabled`, `confirmation-required`, `invalid-args`, `no-effect`, …) with a `message`, instead of silently doing nothing. A batch stops at the first refusal.",
       "type": false,
       "experimental": false,
       "members": []
@@ -2062,10 +2062,28 @@
       "members": []
     },
     {
+      "name": "datePickerDateName",
+      "layer": "kernel",
+      "signature": "datePickerDateName(date, locale)",
+      "text": "A date in words, like \"Tuesday, October 20, 2026\", as a calendar day's name reads.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "datePickerPrimitive",
       "layer": "kernel",
       "signature": "datePickerPrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "datePickerText",
+      "layer": "kernel",
+      "signature": "datePickerText(date, locale)",
+      "text": "A date as its field shows it: the locale's numeric date, like \"10/20/2026\".",
       "type": false,
       "experimental": false,
       "members": []
@@ -2795,6 +2813,15 @@
       "layer": "focus",
       "signature": "fieldKeepsKey(key, field)",
       "text": "Whether a text field inside a group keeps a key for its caret instead of letting the group move focus. Home and End always belong to the caret. Left and Right belong to it until it reaches the end it points at, and a field with a selection keeps them because the first press collapses the selection — the behaviour every text field has and every toolbar has to not break. A field with no caret (a checkbox inside a toolbar) keeps nothing, so the toolbar still works.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "fieldLinks",
+      "layer": "kernel",
+      "signature": "fieldLinks(tag, attrs, field)",
+      "text": "The attributes that tie one element inside a field to it: a control or composite group with no name of its own is named by the field's label and described by its hint and error. The label's `for` cannot do this: the control keeps the id its primitive gave it, and a non-native role is not labelable. Returns only the attributes to add; the element's own win.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3826,6 +3853,15 @@
       "members": []
     },
     {
+      "name": "INVALID_DATE_MESSAGE",
+      "layer": "kernel",
+      "signature": "INVALID_DATE_MESSAGE",
+      "text": "The message an input whose text is not a date that can be picked reports.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "invalidFields",
       "layer": "forms",
       "signature": "invalidFields(state)",
@@ -4037,6 +4073,15 @@
       "layer": "kernel",
       "signature": "isItemDisabled(element)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "isLaidOutAsBlock",
+      "layer": "kernel",
+      "signature": "isLaidOutAsBlock(element)",
+      "text": "Whether the page lays an element out as its own box, which a browser's name computation spaces like a block. An inline span styled `display: block` or placed in a flex row reads as its own words. Without a layout (a server, a detached tree) the tag decides alone.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6814,6 +6859,15 @@
       "members": []
     },
     {
+      "name": "setComponentValidity",
+      "layer": "kernel",
+      "signature": "setComponentValidity(input, message)",
+      "text": "Sets the component's message on an input, or with \"\" takes it away. The app's message, set before the component's, comes back when the component's goes.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "setInertOuter",
       "layer": "kernel",
       "signature": "setInertOuter(inert, except?, doc?)",
@@ -8829,6 +8883,35 @@
       "members": []
     },
     {
+      "name": "AgentActionSpec",
+      "layer": "kernel",
+      "signature": "type AgentActionSpec<Api>",
+      "text": "One api method a primitive publishes to agents.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "args?",
+          "type": "Readonly<Record<string, AgentArgSpec>>",
+          "text": "The arguments in call order, by name. Omitted for a method that takes none."
+        },
+        {
+          "name": "confirm?",
+          "type": "(args: readonly unknown[], api: Api) => string | undefined",
+          "text": "What a person must approve before an agent runs this call, or undefined when these arguments need no approval."
+        }
+      ]
+    },
+    {
+      "name": "AgentActionSpecs",
+      "layer": "kernel",
+      "signature": "type AgentActionSpecs<Api>",
+      "text": "The actions a primitive publishes, keyed by api method name.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "AgentAllow",
       "layer": "kernel",
       "signature": "type AgentAllow",
@@ -8836,6 +8919,54 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "AgentArgSpec",
+      "layer": "kernel",
+      "signature": "type AgentArgSpec",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "AgentArgType",
+      "layer": "kernel",
+      "signature": "type AgentArgType",
+      "text": "The type of one action argument. `date` takes an ISO `YYYY-MM-DD` string and hands the method a `{ year, month, day }`; `json` passes any JSON value through. A `?` suffix makes the argument optional. A list of strings is the literal values the argument accepts.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "AgentCandidate",
+      "layer": "kernel",
+      "signature": "type AgentCandidate",
+      "text": "One node a target could mean.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "ref",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "component?",
+          "type": "string",
+          "text": ""
+        }
+      ]
     },
     {
       "name": "AgentChange",
@@ -8867,7 +8998,7 @@
         },
         {
           "name": "change",
-          "type": "\"focus\" | \"value\" | \"checked\" | \"selected\" | \"expanded\" | \"pressed\" | \"disabled\" | \"added\" | \"removed\"",
+          "type": "\"focus\" | \"value\" | \"text\" | \"checked\" | \"selected\" | \"expanded\" | \"pressed\" | \"disabled\" | \"added\" | \"removed\"",
           "text": ""
         },
         {
@@ -8879,6 +9010,11 @@
           "name": "to?",
           "type": "string | boolean",
           "text": ""
+        },
+        {
+          "name": "text?",
+          "type": "string",
+          "text": "An added node's text, so a confirmation line that appeared reads in the change itself."
         }
       ]
     },
@@ -8898,7 +9034,12 @@
         {
           "name": "api",
           "type": "Record<string, unknown>",
-          "text": "Its imperative api; the function-valued keys become `actions`."
+          "text": "The methods an agent may call. The function-valued keys become `actions`."
+        },
+        {
+          "name": "specs?",
+          "type": "Readonly<Record<string, AgentActionSpec<Record<string, unknown>>>>",
+          "text": "The published signature of each method in `api`. A method without one is published as taking any arguments."
         },
         {
           "name": "agent?",
@@ -8982,8 +9123,8 @@
         },
         {
           "name": "undo",
-          "type": "() => AgentUndoReport",
-          "text": "Takes back the newest undoable entry: inverse gestures in reverse order. What cannot be taken back is named in `skipped`, never silently dropped."
+          "type": "() => Promise<AgentUndoReport>",
+          "text": "Takes back the newest undoable entry: inverse gestures in reverse order. What cannot be taken back is named in `skipped`, never silently dropped. Settles once the UI has committed the restore, in turn with `act`."
         },
         {
           "name": "subscribe",
@@ -9128,12 +9269,22 @@
         {
           "name": "component?",
           "type": "string",
-          "text": "The kit component behind this element, and the api methods it offers now. Absent for a node a host wrote itself."
+          "text": "The kit component behind this element. Absent for a node a host wrote itself, and on the nodes inside a component: only the component's own node carries it."
         },
         {
           "name": "actions?",
           "type": "readonly string[]",
-          "text": ""
+          "text": "The methods `invoke` can call on the component, as signatures such as `goTo(page: number)`. `invoke` takes the name before the parenthesis."
+        },
+        {
+          "name": "keyshortcuts?",
+          "type": "string",
+          "text": "The keys that run this node from anywhere, from `aria-keyshortcuts`."
+        },
+        {
+          "name": "key?",
+          "type": "string",
+          "text": "What this item stands for in its component's actions (its `data-value`): the id `toggle`, `select` or `remove` take, which is not always its name."
         },
         {
           "name": "items?",
@@ -9208,6 +9359,15 @@
       ]
     },
     {
+      "name": "AgentRefusal",
+      "layer": "kernel",
+      "signature": "type AgentRefusal",
+      "text": "Why an action was refused.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "AgentResult",
       "layer": "kernel",
       "signature": "type AgentResult",
@@ -9222,18 +9382,23 @@
         },
         {
           "name": "reason?",
+          "type": "AgentRefusal",
+          "text": "Present when `ok` is false."
+        },
+        {
+          "name": "message?",
           "type": "string",
-          "text": "Present when `ok` is false: \"unknown-ref\", \"unknown-target\", \"ambiguous-target\", \"disabled\", \"not-a-field\", \"read-only\", \"confirmation-required\", \"nothing-focused\"."
+          "text": "Why, in a sentence a model can act on: what is disabled, which signature an action takes, what the arguments got wrong."
         },
         {
           "name": "confirm?",
           "type": "string",
-          "text": "What the target's `data-agent-confirm` said, for a confirmation the caller has to put in front of a person."
+          "text": "What a person has to approve, for a confirmation the caller has to put in front of them."
         },
         {
           "name": "value?",
           "type": "string",
-          "text": "The value the action left behind, when it wrote one."
+          "text": "The value the action left behind when it wrote one, or what an `invoke` returned (JSON for anything but a string). A secret field reads `\"[redacted]\"`."
         },
         {
           "name": "ref?",
@@ -9243,7 +9408,17 @@
         {
           "name": "changes?",
           "type": "readonly AgentChange[]",
-          "text": "What the action actually changed. Empty when it changed nothing visible."
+          "text": "What the action changed, read after the UI committed it. Empty when it changed nothing visible."
+        },
+        {
+          "name": "candidates?",
+          "type": "readonly AgentCandidate[]",
+          "text": "For `ambiguous`: every node the target named. Act again with one `ref`."
+        },
+        {
+          "name": "suggestions?",
+          "type": "readonly string[]",
+          "text": "For `unknown-target`: the names closest to what was asked for."
         }
       ]
     },
@@ -9348,6 +9523,16 @@
         {
           "name": "valueText?",
           "type": "string",
+          "text": ""
+        },
+        {
+          "name": "orientation?",
+          "type": "\"horizontal\" | \"vertical\"",
+          "text": ""
+        },
+        {
+          "name": "required?",
+          "type": "boolean",
           "text": ""
         }
       ]
@@ -13643,6 +13828,15 @@
       "members": []
     },
     {
+      "name": "DatePickerOpenChangeReason",
+      "layer": "kernel",
+      "signature": "type DatePickerOpenChangeReason",
+      "text": "Why a date picker's panel opened or closed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "DatePickerPartState",
       "layer": "kernel",
       "signature": "type DatePickerPartState",
@@ -13691,6 +13885,15 @@
           "text": ""
         }
       ]
+    },
+    {
+      "name": "DatePickerValueChangeReason",
+      "layer": "kernel",
+      "signature": "type DatePickerValueChangeReason",
+      "text": "Why a date picker's value changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "DateSegment",
@@ -14027,6 +14230,11 @@
           "name": "label?",
           "type": "string",
           "text": "The text of the `<label>` that names this control, when one does."
+        },
+        {
+          "name": "block?",
+          "type": "boolean",
+          "text": "True when layout puts the element on its own line or in its own box (a block, a flex or grid item) whatever its tag, so its text is spaced from its neighbours'. Left out where there is no layout to ask."
         }
       ]
     },
@@ -14769,6 +14977,26 @@
           "name": "index?",
           "type": "number",
           "text": "The index of the failing item, for a rule that ran over a list."
+        }
+      ]
+    },
+    {
+      "name": "FieldLinks",
+      "layer": "kernel",
+      "signature": "type FieldLinks",
+      "text": "The naming attributes `fieldLinks` adds.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "aria-labelledby?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "aria-describedby?",
+          "type": "string",
+          "text": ""
         }
       ]
     },
@@ -22834,8 +23062,8 @@
         },
         {
           "name": "actions?",
-          "type": "readonly string[]",
-          "text": "Api method names an agent may invoke directly."
+          "type": "AgentActionSpecs<Api>",
+          "text": "The api methods an agent may invoke, with their arguments. A method left out is not published: a primitive with no `actions` offers agents gestures only."
         },
         {
           "name": "secret?",
@@ -24083,7 +24311,7 @@
         },
         {
           "name": "handleKey",
-          "type": "(key: string) => boolean",
+          "type": "(key: string, modifiers?: CalendarKeyModifiers | undefined) => boolean",
           "text": "Runs the grid's keyboard grammar and reports whether the key was handled (the adapter calls preventDefault when it was)."
         }
       ]
@@ -24165,6 +24393,11 @@
           "name": "max?",
           "type": "CivilDate",
           "text": "Latest day people may pick; also bounds the month/year selects."
+        },
+        {
+          "name": "months?",
+          "type": "number",
+          "text": "How many months show side by side; keys turn the calendar only past the last."
         },
         {
           "name": "onMonthChange?",
@@ -26076,7 +26309,7 @@
         {
           "name": "commitField",
           "type": "() => void",
-          "text": "Parses the typed text; a value outside the bounds is left in place."
+          "text": "Reads the typed text: a date that can be picked becomes the value, anything else marks the field invalid."
         },
         {
           "name": "visibleMonth",
@@ -26090,12 +26323,12 @@
         },
         {
           "name": "open",
-          "type": "() => void",
+          "type": "(reason?: DatePickerOpenChangeReason | undefined) => void",
           "text": "Opens the panel, as the field's keys do."
         },
         {
           "name": "close",
-          "type": "() => void",
+          "type": "(reason?: DatePickerOpenChangeReason | undefined) => void",
           "text": "Closes the panel."
         },
         {
@@ -26105,7 +26338,7 @@
         },
         {
           "name": "fieldKey",
-          "type": "(key: string) => boolean",
+          "type": "(key: string, modifiers?: { readonly altKey?: boolean | undefined; } | undefined) => boolean",
           "text": "Runs the field's key grammar; true when the key was handled."
         },
         {
@@ -26115,7 +26348,7 @@
         },
         {
           "name": "choose",
-          "type": "(date: CivilDate) => void",
+          "type": "(date: CivilDate, options?: { readonly close?: boolean | undefined; } | undefined) => void",
           "text": "Selects a calendar day, then closes the panel."
         },
         {
@@ -26125,8 +26358,13 @@
         },
         {
           "name": "clearDate",
-          "type": "() => void",
+          "type": "(reason?: DatePickerValueChangeReason | undefined) => void",
           "text": "Empties the field."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Puts the starting value back, as a form reset does."
         },
         {
           "name": "stepMonth",
@@ -26151,7 +26389,7 @@
         {
           "name": "isInvalid",
           "type": "() => boolean",
-          "text": "Whether the text currently shown would be refused at a commit."
+          "text": "Whether the committed text is not a date that can be picked."
         }
       ]
     },
@@ -26245,8 +26483,8 @@
         },
         {
           "name": "onChange?",
-          "type": "(date: CivilDate | undefined) => void",
-          "text": "Reports a committed date."
+          "type": "(date: CivilDate | undefined, details: { readonly reason: DatePickerValueChangeReason; }) => void",
+          "text": "Reports a committed date, and why it changed."
         },
         {
           "name": "open?",
@@ -26260,7 +26498,7 @@
         },
         {
           "name": "onOpenChange?",
-          "type": "(open: boolean) => void",
+          "type": "(open: boolean, details: { readonly reason: DatePickerOpenChangeReason; }) => void",
           "text": ""
         },
         {
@@ -26322,6 +26560,11 @@
           "name": "visibleMonth",
           "type": "CivilDate",
           "text": "The month the panel's calendar shows."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "text": "The text was committed and is not a date that can be picked."
         },
         {
           "name": "instanceId",
@@ -26930,6 +27173,11 @@
           "name": "describedBy",
           "type": "() => string",
           "text": "Space-separated hint/error ids for the control's `aria-describedby`."
+        },
+        {
+          "name": "linksFor",
+          "type": "(tag: string, attrs: Readonly<Record<string, unknown>>) => FieldLinks",
+          "text": "The naming attributes one element rendered inside the field takes: a control or composite group with no name of its own is named by the label and described by the hint and error. Adapters apply it to every part they render under a field."
         }
       ]
     },
@@ -27599,7 +27847,7 @@
         },
         {
           "name": "pointer",
-          "type": "(event: unknown, type: \"up\" | \"down\" | \"cancel\" | \"move\") => void",
+          "type": "(event: unknown, type: \"up\" | \"down\" | \"move\" | \"cancel\") => void",
           "text": "Feeds one pointer event to the sensor."
         },
         {
@@ -29431,7 +29679,12 @@
         {
           "name": "shortcut?",
           "type": "string",
-          "text": "Shortcut hint rendered after the label; keyboard handling is the host's."
+          "text": "Shortcut hint rendered after the label, and the item's `aria-keyshortcuts`; keyboard handling is the host's."
+        },
+        {
+          "name": "confirm?",
+          "type": "string",
+          "text": "What a person must approve before an agent activates this item, for a destructive one. People are not asked; the menu renders it as `data-agent-confirm`."
         },
         {
           "name": "checked?",
@@ -29921,7 +30174,7 @@
         {
           "name": "setValue",
           "type": "(value: string) => void",
-          "text": "Applies a value the browser already produced (a native `change`)."
+          "text": "Chooses an option by its value, or by its label when no value matches. Throws for text that names no option, rather than leaving the browser to fall back to another one."
         }
       ]
     },
@@ -40835,7 +41088,7 @@
       "members": [
         {
           "name": "kind?",
-          "type": "\"number\" | \"decimal\" | \"name\" | \"text\" | \"email\" | \"search\" | \"tel\" | \"url\" | \"one-time-code\" | \"username\" | \"current-password\" | \"new-password\" | \"postal-code\" | \"message\"",
+          "type": "\"number\" | \"text\" | \"decimal\" | \"name\" | \"email\" | \"search\" | \"tel\" | \"url\" | \"one-time-code\" | \"username\" | \"current-password\" | \"new-password\" | \"postal-code\" | \"message\"",
           "text": "Platform keyboard and autofill kind. Omit it for a host-managed plain input."
         },
         {
@@ -42953,7 +43206,7 @@
         },
         {
           "name": "kind?",
-          "type": "\"number\" | \"text\" | \"date\" | \"actions\"",
+          "type": "\"number\" | \"date\" | \"text\" | \"actions\"",
           "text": "What sort of value the column shows; stylesheets hook data-kind."
         },
         {

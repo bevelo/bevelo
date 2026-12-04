@@ -63,8 +63,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 211,
-      "modules": 371,
-      "lines": 91691,
+      "modules": 373,
+      "lines": 93151,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -82,7 +82,7 @@
       "description": "Dates: civil date arithmetic, calendars, ranges, formatting.",
       "entryPoints": 2,
       "modules": 9,
-      "lines": 1989,
+      "lines": 2222,
       "dependsOn": []
     },
     {
@@ -120,7 +120,7 @@
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
       "entryPoints": 5,
       "modules": 38,
-      "lines": 12174,
+      "lines": 12201,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -133,7 +133,7 @@
       "description": "Virtualisation: range maths with variable sizes, keyed measurement and anchoring, bound to a runtime scroller.",
       "entryPoints": 2,
       "modules": 10,
-      "lines": 2091,
+      "lines": 2097,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -145,8 +145,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 172,
-      "modules": 199,
-      "lines": 44558,
+      "modules": 200,
+      "lines": 45746,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -166,8 +166,8 @@
       "path": "packages/solid",
       "description": null,
       "entryPoints": 93,
-      "modules": 180,
-      "lines": 28620,
+      "modules": 181,
+      "lines": 28645,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -185,7 +185,7 @@
       "description": null,
       "entryPoints": 95,
       "modules": 202,
-      "lines": 14788,
+      "lines": 14823,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
@@ -204,8 +204,8 @@
       "path": "packages/vue",
       "description": null,
       "entryPoints": 92,
-      "modules": 183,
-      "lines": 17922,
+      "modules": 184,
+      "lines": 17958,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
@@ -225,7 +225,7 @@
       "description": null,
       "entryPoints": 94,
       "modules": 108,
-      "lines": 12037,
+      "lines": 12072,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -332,8 +332,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 445,
-      "lines": 31999,
+      "modules": 545,
+      "lines": 34518,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
