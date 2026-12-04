@@ -142,9 +142,9 @@ describe("overlay controllers", () => {
     };
     app.api().show();
     await settle();
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     app.api().close();
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: expect.any(String) }));
   });
 
   it("capability(hover-card.container) portals the card into the given container", async () => {

@@ -1,7 +1,7 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { Child, PrimitiveHoverCardOptions } from "@bevelo/core";
+  import type { Child, HoverPopupChangeDetails, PrimitiveHoverCardOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** Props for `HoverCard`. `open` is bindable. */
@@ -40,9 +40,9 @@
       open,
       children,
       canHover: split.options.canHover ?? hoverCapability,
-      onOpenChange: (next: boolean) => {
+      onOpenChange: (next: boolean, details: HoverPopupChangeDetails) => {
         open = next;
-        report?.(next);
+        report?.(next, details);
       },
     };
   }, _uid);

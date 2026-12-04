@@ -1,7 +1,7 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { Child, PrimitiveTooltipOptions } from "@bevelo/core";
+  import type { Child, HoverPopupChangeDetails, PrimitiveTooltipOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
   import type { OverlayController, OverlaySnippetProps } from "./overlay.svelte.js";
 
@@ -57,9 +57,9 @@
       open,
       children,
       canHover: split.options.canHover ?? hoverCapability,
-      onOpenChange: (next: boolean) => {
+      onOpenChange: (next: boolean, details: HoverPopupChangeDetails) => {
         open = next;
-        report?.(next);
+        report?.(next, details);
         overlay.connection.report(next);
       },
     };
