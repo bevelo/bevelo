@@ -1,0 +1,77 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  font: 14px/1.2 system-ui, sans-serif;
+}
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list {
+  width: 360px;
+  margin-left: 40px;
+}
+.list > li,
+.board li {
+  height: 32px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #ddd;
+  background: #fff;
+  user-select: none;
+  touch-action: none;
+}
+.board {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+}
+.board > ul {
+  width: 220px;
+  height: 720px;
+  overflow: auto;
+  border: 1px solid #bbb;
+}
+.scroller {
+  position: relative;
+  width: 480px;
+  height: 720px;
+  overflow: auto;
+  overflow-anchor: none;
+  margin-left: 40px;
+  border: 1px solid #bbb;
+}
+.scroller [data-row] {
+  position: absolute;
+  inset-inline: 0;
+  padding: 6px 12px;
+  border-bottom: 1px solid #ddd;
+  background: #fff;
+  user-select: none;
+  touch-action: none;
+}
+.presence li {
+  height: 24px;
+  padding: 4px 12px;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes exit {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.presence li[data-state="entering"] {
+  animation: enter 200ms ease-out;
+}
+.presence li[data-state="exiting"] {
+  animation: exit 200ms ease-in forwards;
+}

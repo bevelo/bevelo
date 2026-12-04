@@ -1,0 +1,78 @@
+{
+  "platforms": {
+    "darwin-arm64": {
+      "recorded": "2026-12-04T04:21:33.412Z",
+      "cpu": "Apple M1 Pro",
+      "browser": "158.0.8127.89",
+      "values": {
+        "micro:dragReducer pointer move, 1,000-row list": {
+          "kind": "micro",
+          "raw": 2321.87,
+          "value": 160.5588
+        },
+        "micro:dragReducer keyboard step, 1,000-row list": {
+          "kind": "micro",
+          "raw": 1029.75,
+          "value": 109.21983
+        },
+        "micro:Fenwick set (measure), 100k rows": {
+          "kind": "micro-memory",
+          "raw": 81.52,
+          "value": 6.67741
+        },
+        "micro:Fenwick offsetOf, 100k rows": {
+          "kind": "micro-memory",
+          "raw": 63.98,
+          "value": 5.47713
+        },
+        "micro:Fenwick indexAt (range start), 100k rows": {
+          "kind": "micro-memory",
+          "raw": 275.42,
+          "value": 25.76258
+        },
+        "dnd-list-1000:moveMs": {
+          "kind": "browser",
+          "unit": "ms",
+          "raw": 2.3,
+          "value": 0.00765
+        },
+        "dnd-list-1000:stepMs": {
+          "kind": "browser",
+          "unit": "ms",
+          "raw": 4.14,
+          "value": 0.01377
+        },
+        "dnd-list-1000:dropMs": {
+          "kind": "browser",
+          "unit": "ms",
+          "raw": 18.67,
+          "value": 0.06209
+        },
+        "virtual-100k-variable:frameMs": {
+          "kind": "browser",
+          "unit": "ms",
+          "raw": 5.58,
+          "value": 0.01856
+        },
+        "chat-prepend:jumpPx": {
+          "kind": "browser",
+          "unit": "px",
+          "raw": 0,
+          "value": 0
+        },
+        "presence-200:enterMs": {
+          "kind": "browser",
+          "unit": "ms",
+          "raw": 71.14,
+          "value": 0.23658
+        },
+        "presence-200:exitMs": {
+          "kind": "browser",
+          "unit": "ms",
+          "raw": 55.44,
+          "value": 0.18437
+        }
+      }
+    }
+  }
+}

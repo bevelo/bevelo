@@ -32,6 +32,8 @@ green when nobody is touching it. One job runs, in order:
 | --- | --- | --- |
 | Gates | `pnpm run ci` (verify, then e2e) | 65 min |
 | Docs build | `pnpm --filter @bevelo/docs build`, then `dist/server/server.js` and `dist/client` must exist | 25 min |
+| Perf gate | `pnpm check:perf` (bench/perf against `bench/perf/baseline.json`), even when the gates failed | 15 min |
+| Upload the perf report | `bench/perf/results/check.*` and `baseline-candidate.json`, on every run | none |
 | Upload the Playwright report | `e2e/playwright-report` and `e2e/test-results`, on every run | none |
 | Summary of durations | each phase's wall clock and outcome in the run's step summary | none |
 

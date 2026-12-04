@@ -37,7 +37,9 @@
     "check:payload-fallbacks": "node scripts/check-payload-fallbacks.mjs",
     "check:framework-exports": "node scripts/check-framework-export-parity.mjs",
     "check:packed-types": "node scripts/check-packed-types.mjs",
-    "check:hygiene": "node scripts/check-hygiene.mjs"
+    "check:hygiene": "node scripts/check-hygiene.mjs",
+    "bench:perf": "pnpm --filter @bevelo/perf-bench perf",
+    "check:perf": "pnpm --filter @bevelo/perf-bench check"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.0",

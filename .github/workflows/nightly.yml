@@ -130,6 +130,38 @@ jobs:
           fi
           exit "$status"
 
+      # The runtime perf gate (bench/perf): engine micro-benchmarks plus a short
+      # Bevelo-only Chrome run, held against bench/perf/baseline.json. It is here and
+      # not in ci.yml because it needs a quiet machine more than a fast answer: shared
+      # runners are noisy, and a regression found within a day is soon enough for
+      # numbers that need medians over several runs. Runs even when the gates failed,
+      # so a red night still says whether it also got slower. Until baseline.json has
+      # a linux-x64 entry it reports without gating and uploads the candidate entry.
+      - name: Perf gate - pnpm check:perf
+        id: perf
+        if: always() && steps.gates.outcome != 'skipped'
+        timeout-minutes: 15
+        run: |
+          start=$(date +%s)
+          status=0
+          pnpm check:perf || status=$?
+          end=$(date +%s)
+          echo "seconds=$((end - start))" >> "$GITHUB_OUTPUT"
+          exit "$status"
+
+      # The perf gate's JSON and markdown report, on every run: a green night's
+      # numbers are the series a later regression is read against.
+      - name: Upload the perf report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: perf-nightly-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: |
+            bench/perf/results/check.*
+            bench/perf/results/baseline-candidate.json
+          if-no-files-found: ignore
+          retention-days: 30
+
       # Always: on a green night this is the report of what ran; on a red one it
       # is the traces and screenshots that explain it.
       - name: Upload the Playwright report
@@ -154,6 +186,8 @@ jobs:
           GATES_OUTCOME: ${{ steps.gates.outcome }}
           DOCS_SECONDS: ${{ steps.docs.outputs.seconds }}
           DOCS_OUTCOME: ${{ steps.docs.outcome }}
+          PERF_SECONDS: ${{ steps.perf.outputs.seconds }}
+          PERF_OUTCOME: ${{ steps.perf.outcome }}
         run: |
           # Seconds as "2m25s", or the reason there are none. The outcome is its
           # own column, so this prints time only.
@@ -174,8 +208,10 @@ jobs:
             echo "| --- | --- | --- |"
             echo "| pnpm run ci (verify + e2e) | $(duration "$GATES_SECONDS" "$GATES_OUTCOME") | $GATES_OUTCOME |"
             echo "| @bevelo/docs build | $(duration "$DOCS_SECONDS" "$DOCS_OUTCOME") | $DOCS_OUTCOME |"
+            echo "| pnpm check:perf | $(duration "$PERF_SECONDS" "$PERF_OUTCOME") | $PERF_OUTCOME |"
             echo "| whole job | $(( total / 60 ))m$(printf '%02d' $(( total % 60 )))s | done |"
             echo
             echo "Playwright report: the playwright-nightly-... artefact of this run."
+            echo "Perf report: the perf-nightly-... artefact of this run."
           } >> "$GITHUB_STEP_SUMMARY"
           cat "$GITHUB_STEP_SUMMARY"

@@ -104,6 +104,40 @@ keyboard input in every adapter that has the feature. Run only that project with
 `pnpm --filter @bevelo/playground build`. Each new test must fail when you break the
 behaviour it covers; check that once before you commit.
 
+### Runtime performance
+
+`bench/perf` measures the dnd, virtual and presence engines in headless Chrome
+against the libraries they replace (dnd-kit, `@tanstack/react-virtual`,
+`motion/react`), plus Node micro-benchmarks of the drag reducer and the Fenwick
+size index. [bench/perf/README.md](./bench/perf/README.md) lists the scenarios,
+the method and what limits each number.
+
+```sh
+pnpm bench:perf                 # every scenario, both sides; writes bench/perf/results/report.{json,md}
+pnpm bench:perf --only virtual  # scenarios whose id contains "virtual"
+pnpm check:perf                 # the regression gate; writes bench/perf/results/check.{json,md}
+```
+
+`check:perf` is not in `verify`. The nightly workflow runs it. It runs the micro
+cases and a short Bevelo-only browser subset, and fails when a median is more than
+1.15x (micro; 2x for the memory-bound Fenwick ops) or 1.25x (browser) its entry in `bench/perf/baseline.json`, or when
+any run ends in the wrong state. Times are divided by a calibration workload
+measured in the same run, so a busy machine moves both sides of the ratio.
+
+The baseline is per platform (`darwin-arm64`, `linux-x64`, ...). A platform with
+no entry is reported, not gated, and the run writes
+`bench/perf/results/baseline-candidate.json`. To update the baseline after an
+intended change, run on a quiet machine (no other builds, load average under half
+the core count), check the run's `check.md`, then:
+
+```sh
+pnpm check:perf --update        # rewrites this platform's entry in bench/perf/baseline.json
+```
+
+For the nightly runner's platform, copy the entry from the `baseline-candidate.json`
+in the nightly's `perf-nightly-...` artefact into `baseline.json`. Commit the
+baseline change with the change that moved it, and say why in the commit message.
+
 ## Adding a component
 
 A component ships in core and all five adapters (React, Vue, Solid, Svelte, web
