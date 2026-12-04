@@ -217,6 +217,8 @@ interface DialogRoot {
   readonly stack: number;
   /** Opened by a touch press, so the panel takes focus rather than a field. */
   readonly touchOpened: boolean;
+  /** Why it last closed; null while open. */
+  readonly closeReason: string | null;
   /** The open value has reached the panel: a nested dialog opens above it from then on. */
   readonly shown: boolean;
   readonly addNested: (nested: NestedDialog) => () => void;
@@ -452,7 +454,13 @@ export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPay
       className={className}
       style={{ ...style, "--dialog-stack": String(root.stack) } as CSSProperties}
       backdropClassName={root.backdrop?.className}
-      backdropStyle={root.backdrop?.style}
+      backdropStyle={
+        // While it animates out, the backdrop lets presses reach the page,
+        // unless a press on it closed the dialog: that press's follow-ups stay off the page.
+        root.open || root.closeReason === "outside-press"
+          ? root.backdrop?.style
+          : { ...root.backdrop?.style, pointerEvents: "none" }
+      }
       backdropElement={{ ...root.backdrop?.attrs, ...nestedAttrs }}
       {...pickDOMAttrs(rest)}
       {...nestedAttrs}
@@ -592,6 +600,7 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
   const open = (controlledOpen ?? uncontrolledOpen) && (parentDialog === null || parentDialog.shown);
   const [shown, setShown] = useState(false);
   const [touchOpened, setTouchOpened] = useState(false);
+  const [closeReason, setCloseReason] = useState<string | null>(null);
   const [stack, setStack] = useState(0);
   const [payload, setPayload] = useState<TPayload | undefined>(() => controller?._getState().payload);
   const titleId = "ui-dialog-title-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -628,6 +637,7 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
     } else {
       setTouchOpened(details.source === "touch");
     }
+    setCloseReason(next ? null : details.reason);
     if (controlledOpen === undefined) {
       setUncontrolledOpen(next);
     }
@@ -706,6 +716,7 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
         nested: parentDialog !== null,
         stack,
         touchOpened,
+        closeReason,
         shown,
         addNested,
         restack,
