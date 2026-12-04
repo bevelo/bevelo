@@ -53,15 +53,6 @@ const DIVERGENT = new Map([
   ["item:web", "the web example puts an Open button in the item; React's has no control, so no role an agent sees"],
 ]);
 
-/**
- * Fixtures that throw while they render, by `<fixture>:<framework>`, each with
- * why. A page error leaves nothing to compare, so the gate fails on one unless it
- * is listed here; an entry whose fixture renders cleanly fails the gate too.
- */
-const CRASHING = new Map([
-  ["empty-state:react", "EmptyState passes fresh icon and action arrays to usePrimitive every render: Maximum update depth exceeded"],
-]);
-
 const argument = (flag) => {
   const index = process.argv.indexOf(flag);
   return index === -1 ? undefined : process.argv[index + 1];
@@ -202,17 +193,11 @@ async function worker() {
     const results = {};
     for (const framework of Object.keys(job.variants)) {
       results[framework] = await load(page, job.component, framework);
-      const key = `${job.component}:${framework}`;
       const { error, pageError } = results[framework];
       if (error !== undefined) {
         failures.push(`${job.component} (${framework}): ${error}`);
       }
-      if (CRASHING.has(key)) {
-        if (pageError === undefined) {
-          failures.push(`${job.component} (${framework}): renders cleanly now; remove "${key}" from CRASHING`);
-        }
-        results[framework] = { crashed: true };
-      } else if (pageError !== undefined) {
+      if (pageError !== undefined) {
         failures.push(`${job.component} (${framework}): page error: ${pageError}`);
       }
     }
