@@ -70,8 +70,8 @@
 {#if root}
   {@const control = root}
   {#if state.labelled === true && labelPart}
-    <svelte:element this={labelPart.tag} {...partProps(labelPart, split.attrs)}>{#if labelText}<svelte:element this={labelText.tag} {...partProps(labelText)}>{label}</svelte:element>{/if}<svelte:element this={control.tag} {...partProps(control)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{@render thumbContent()}</svelte:element>{/if}<HiddenInput part={input} {handle} extra={carrier} /></svelte:element></svelte:element>
+    <svelte:element this={labelPart.tag} {...partProps(labelPart, split.attrs)}>{#if labelText}<svelte:element this={labelText.tag} {...partProps(labelText)}>{label}</svelte:element>{/if}<svelte:element this={control.tag} {...partProps(control)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{@render thumbContent()}</svelte:element>{/if}<HiddenInput part={input} extra={carrier} /></svelte:element></svelte:element>
   {:else}
-    <svelte:element this={control.tag} {...partProps(control, split.attrs)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{@render thumbContent()}</svelte:element>{/if}<HiddenInput part={input} {handle} extra={carrier} /></svelte:element>
+    <svelte:element this={control.tag} {...partProps(control, split.attrs)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{@render thumbContent()}</svelte:element>{/if}<HiddenInput part={input} extra={carrier} /></svelte:element>
   {/if}
 {/if}

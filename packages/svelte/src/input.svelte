@@ -23,7 +23,7 @@
   import { inputPrimitive } from "@bevelo/core";
   import type { PrimitiveInputApi } from "@bevelo/core";
   import { fieldApi } from "./field-api.js";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   let { value = $bindable(), clearIcon = "×", ...rest }: InputProps = $props();
 
@@ -59,5 +59,5 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if control}<svelte:element this={control.tag} bind:this={controlElement} use:bindPartAction={{ handle, name: "control", revision: handle.revision }} {...partProps(control)}></svelte:element>{/if}{#if clear}<svelte:element this={clear.tag} use:bindPartAction={{ handle, name: "clear", revision: handle.revision }} {...partProps(clear)}>{#if clearIconPart}<svelte:element this={clearIconPart.tag} {...partProps(clearIconPart)}>{@render clearMark()}</svelte:element>{:else}{@render clearMark()}{/if}</svelte:element>{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if control}<svelte:element this={control.tag} bind:this={controlElement} {...partProps(control)}></svelte:element>{/if}{#if clear}<svelte:element this={clear.tag} {...partProps(clear)}>{#if clearIconPart}<svelte:element this={clearIconPart.tag} {...partProps(clearIconPart)}>{@render clearMark()}</svelte:element>{:else}{@render clearMark()}{/if}</svelte:element>{/if}</svelte:element>
 {/if}

@@ -37,7 +37,7 @@
   // A change the host cancels through `details.cancel()` is not written back.
   import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
   import type { PrimitiveFileInputApi } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   let {
     value = $bindable(),
@@ -82,8 +82,8 @@
 
 {#if root}
   <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
-    {#if native}<svelte:element this={native.tag} use:bindPartAction={{ handle, name: "input-input", revision: handle.revision }} {...partProps(native)}></svelte:element>{/if}
-    {#if trigger}<svelte:element this={trigger.tag} use:bindPartAction={{ handle, name: "input-trigger", revision: handle.revision }} {...partProps(trigger)}>{pickerLabel}</svelte:element>{/if}
+    {#if native}<svelte:element this={native.tag} {...partProps(native)}></svelte:element>{/if}
+    {#if trigger}<svelte:element this={trigger.tag} {...partProps(trigger)}>{pickerLabel}</svelte:element>{/if}
     {#if zone}<svelte:element this={zone.tag} {...partProps(zone)}>{#if typeof dropLabel === "function"}{@render dropLabel()}{:else}{dropLabel}{/if}</svelte:element>{/if}
     {#if list}
       <svelte:element this={list.tag} {...partProps(list)}>

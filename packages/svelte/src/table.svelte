@@ -36,7 +36,7 @@
   // it names.
   import { tablePrimitive, tableCellValue } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { usePrimitive, partProps, bindPartAction, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const EMPTY_COLUMNS: readonly TableColumn[] = [];
@@ -93,7 +93,7 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if captionPart}<svelte:element this={captionPart.tag} {...partProps(captionPart)}>{captionText}</svelte:element>{/if}
     {#if head}
       <svelte:element this={head.tag} {...partProps(head)}>

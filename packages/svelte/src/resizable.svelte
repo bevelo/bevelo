@@ -34,7 +34,7 @@
   // the panels. Panel content is the host's snippet, or its description list
   // dealt by index.
   import { resizableController, resizablePrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const EMPTY_PANELS: readonly ResizablePanel[] = [];
@@ -68,7 +68,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#each panelList as panel, index (panel.id)}
       {#if index > 0}
         {@const separator = handle.part("handle", { index: index - 1 })}

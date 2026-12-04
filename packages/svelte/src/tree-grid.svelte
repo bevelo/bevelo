@@ -47,7 +47,7 @@
   // keydown is the primitive saying the cursor moved, and the DOM probe puts
   // the ring on the row it names.
   import { treeGridPrimitive, treeGridColumns, treeGridCellValue } from "@bevelo/core";
-  import { usePrimitive, partProps, bindPartAction, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let { expanded = $bindable(), selected = $bindable(), item, cell, header, ...rest }: TreeGridProps = $props();
@@ -96,7 +96,7 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if captionPart}<svelte:element this={captionPart.tag} {...partProps(captionPart)}>{captionText}</svelte:element>{/if}
     {#if head}
       <svelte:element this={head.tag} {...partProps(head)}>

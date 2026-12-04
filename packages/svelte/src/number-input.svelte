@@ -29,7 +29,7 @@
   import { setContext } from "svelte";
   import { SCRUB_TARGET } from "./number-input-scrub.js";
   import type { ScrubTarget } from "./number-input-scrub.js";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import HiddenInput from "./hidden-input.svelte";
 
   let { value = $bindable(), largeStep, form, children, ...rest }: NumberInputProps = $props();
@@ -81,5 +81,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{@render children?.()}{#if group}<svelte:element this={group.tag} {...partProps(group)}>{#if control}<svelte:element this={control.tag} bind:this={controlElement} use:bindPartAction={{ handle, name: "control", revision: handle.revision }} {...partProps(control)}></svelte:element>{/if}{#if decrement}<svelte:element this={decrement.tag} use:bindPartAction={{ handle, name: "decrement", revision: handle.revision }} {...partProps(decrement)}></svelte:element>{/if}{#if increment}<svelte:element this={increment.tag} use:bindPartAction={{ handle, name: "increment", revision: handle.revision }} {...partProps(increment)}></svelte:element>{/if}</svelte:element>{/if}<HiddenInput part={input} {handle} extra={form === undefined ? undefined : { form }} /></svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{@render children?.()}{#if group}<svelte:element this={group.tag} {...partProps(group)}>{#if control}<svelte:element this={control.tag} bind:this={controlElement} {...partProps(control)}></svelte:element>{/if}{#if decrement}<svelte:element this={decrement.tag} {...partProps(decrement)}></svelte:element>{/if}{#if increment}<svelte:element this={increment.tag} {...partProps(increment)}></svelte:element>{/if}</svelte:element>{/if}<HiddenInput part={input} extra={form === undefined ? undefined : { form }} /></svelte:element>
 {/if}

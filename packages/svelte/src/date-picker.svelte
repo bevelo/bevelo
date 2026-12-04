@@ -109,7 +109,7 @@
   import { compare, formatISODate, startOfMonth } from "@bevelo/date";
   import type { CivilDate } from "@bevelo/date";
   import { onDestroy } from "svelte";
-  import { usePrimitive, partProps, portal, bindPartAction, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Calendar from "./calendar.svelte";
 
@@ -462,9 +462,9 @@
       />
       {#if (startName ?? split.options.name) }<input type="hidden" name={startName ?? split.options.name} required={split.options.required === true || undefined} value={isoOf(pair.start)} />{/if}
       {#if (endName ?? split.options.name) }<input type="hidden" name={endName ?? split.options.name} required={split.options.required === true || undefined} value={isoOf(pair.end)} />{/if}
-    {:else if input}<svelte:element this={input.tag} bind:this={fieldNode} use:bindPartAction={{ handle, name: "input", revision: handle.revision }} {...partProps(input, id !== undefined ? { id } : {})}></svelte:element>{/if}
+    {:else if input}<svelte:element this={input.tag} bind:this={fieldNode} {...partProps(input, id !== undefined ? { id } : {})}></svelte:element>{/if}
     {#if clear}<svelte:element this={clear.tag} {...partProps(clear, { "aria-label": clearLabel })}>{#if clearIconPart}<svelte:element this={clearIconPart.tag} {...partProps(clearIconPart)}>{@render content(clearIcon)}</svelte:element>{:else}{@render content(clearIcon)}{/if}</svelte:element>{/if}
-    {#if trigger}<svelte:element this={trigger.tag} bind:this={triggerNode} use:bindPartAction={{ handle, name: "trigger", revision: handle.revision }} {...partProps(trigger)}>{#if triggerIconPart}<svelte:element this={triggerIconPart.tag} {...partProps(triggerIconPart)}>{@render content(triggerIcon)}</svelte:element>{:else}{@render content(triggerIcon)}{/if}</svelte:element>{/if}
+    {#if trigger}<svelte:element this={trigger.tag} bind:this={triggerNode} {...partProps(trigger)}>{#if triggerIconPart}<svelte:element this={triggerIconPart.tag} {...partProps(triggerIconPart)}>{@render content(triggerIcon)}</svelte:element>{:else}{@render content(triggerIcon)}{/if}</svelte:element>{/if}
     {#if composed}
       <span data-part="hint" data-slot="date-picker-hint" data-placeholder={hintValue === undefined && !split.options.hint ? "" : undefined}
         >{#if hintContent}{@render hintContent({ example: hintExample })}{:else if hintValue !== undefined}{longDateText(hintValue, (split.options.locale as string | undefined) ?? "en-US")}{:else}{hintExample}{/if}</span

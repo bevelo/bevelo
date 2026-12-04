@@ -31,7 +31,7 @@
   // roving focus movement, and indicator box measurement; Svelte owns the
   // elements.
   import { tabsPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const NO_ITEMS: readonly PrimitiveTabsItem[] = [];
@@ -77,23 +77,23 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root" }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if list}
-      <svelte:element this={list.tag} use:bindPartAction={{ handle, name: "list" }} {...partProps(list)}>
+      <svelte:element this={list.tag} {...partProps(list)}>
         {#each itemList as item, index (item.value)}
           {@const tab = handle.part("tab", { index })}
           {@const icon = handle.part("icon", { index })}
           {#if tab}
-            <svelte:element this={tab.tag} use:bindPartAction={{ handle, name: "tab", address: { index } }} {...partProps(tab)}>{#if icon && item.icon !== undefined}<svelte:element this={icon.tag} {...partProps(icon)}>{#each item.icon as child}<Describe node={child} />{/each}</svelte:element>{/if}{#if itemSnippet}{@render itemSnippet(itemState(item, index))}{:else}{item.label}{/if}</svelte:element>
+            <svelte:element this={tab.tag} {...partProps(tab)}>{#if icon && item.icon !== undefined}<svelte:element this={icon.tag} {...partProps(icon)}>{#each item.icon as child}<Describe node={child} />{/each}</svelte:element>{/if}{#if itemSnippet}{@render itemSnippet(itemState(item, index))}{:else}{item.label}{/if}</svelte:element>
           {/if}
         {/each}
-        {#if indicatorPart}<svelte:element this={indicatorPart.tag} use:bindPartAction={{ handle, name: "indicator" }} {...partProps(indicatorPart)}></svelte:element>{/if}
+        {#if indicatorPart}<svelte:element this={indicatorPart.tag} {...partProps(indicatorPart)}></svelte:element>{/if}
       </svelte:element>
     {/if}
     {#each itemList as item, index ("panel:" + item.value)}
       {@const panel = handle.part("panel", { index })}
       {#if panel}
-        <svelte:element this={panel.tag} use:bindPartAction={{ handle, name: "panel", address: { index } }} {...partProps(panel)}>{#if panelSnippet}{@render panelSnippet(itemState(item, index))}{:else if item.content !== undefined}{#each item.content as child}<Describe node={child} />{/each}{/if}</svelte:element>
+        <svelte:element this={panel.tag} {...partProps(panel)}>{#if panelSnippet}{@render panelSnippet(itemState(item, index))}{:else if item.content !== undefined}{#each item.content as child}<Describe node={child} />{/each}{/if}</svelte:element>
       {/if}
     {/each}
   </svelte:element>

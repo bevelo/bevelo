@@ -9,13 +9,13 @@
   // context flows through the render tree, so a part inside the snippet still
   // resolves the instance this root provides. The root part's binding (the
   // DOM effects a primitive declares, such as a sortable's input and
-  // measurement) attaches to the element through `bindPartAction`.
+  // measurement) attaches to the element through the same spread.
   //
   // @experimental — may change in any minor release.
   import { setContext } from "svelte";
   import type { Snippet } from "svelte";
   import type { PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte.js";
+  import { usePrimitive, partProps } from "./headless.svelte.js";
 
   let {
     factory,
@@ -67,7 +67,6 @@
 {:else if root}
   <svelte:element
     this={as ?? root.tag}
-    use:bindPartAction={{ handle, name: "root", revision: handle.revision }}
     {...partProps(root, domProps)}
   >
     {#if children}{@render children()}{/if}

@@ -100,7 +100,7 @@
   import { onDestroy } from "svelte";
   import { selectPrimitive, resolvePlacement } from "@bevelo/core";
   import type { PrimitiveSelectState } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
@@ -262,22 +262,22 @@
   {@const indicatorPart = handle.part("indicator", { index: entry.index, scope: "item" })}
   {#if optionPart}
     {@const optionState = { ...(optionPart.state as unknown as SelectOptionState), active: activeValue === entry.option.value }}
-    <svelte:element this={optionPart.tag} use:bindPartAction={{ handle, name: "option", address: { index: entry.index }, revision: handle.revision }} {...partProps(optionPart)}>{#if icon && entry.option.icon !== undefined}<svelte:element this={icon.tag} {...partProps(icon)}><Describe node={entry.option.icon} /></svelte:element>{/if}{#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{#if item}{@render item(entry.option, optionState)}{:else}{entry.option.label}{/if}</svelte:element>{:else if item}{@render item(entry.option, optionState)}{:else}{entry.option.label}{/if}{#if indicatorPart}<svelte:element this={indicatorPart.tag} {...partProps(indicatorPart)}>{#if typeof checkmark === "function"}{@render checkmark()}{:else}{checkmark}{/if}</svelte:element>{/if}</svelte:element>
+    <svelte:element this={optionPart.tag} {...partProps(optionPart)}>{#if icon && entry.option.icon !== undefined}<svelte:element this={icon.tag} {...partProps(icon)}><Describe node={entry.option.icon} /></svelte:element>{/if}{#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{#if item}{@render item(entry.option, optionState)}{:else}{entry.option.label}{/if}</svelte:element>{:else if item}{@render item(entry.option, optionState)}{:else}{entry.option.label}{/if}{#if indicatorPart}<svelte:element this={indicatorPart.tag} {...partProps(indicatorPart)}>{#if typeof checkmark === "function"}{@render checkmark()}{:else}{checkmark}{/if}</svelte:element>{/if}</svelte:element>
   {/if}
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     <div data-slot="select-trigger-group">
       {#if button}
-        <svelte:element this={button.tag} bind:this={trigger} use:bindPartAction={{ handle, name: "button", revision: handle.revision }} {...partProps(button)}>{#if valueIconPart && selectedOption?.icon !== undefined}<svelte:element this={valueIconPart.tag} {...partProps(valueIconPart)}><Describe node={selectedOption.icon} /></svelte:element>{/if}{#if valuePart}<svelte:element this={valuePart.tag} {...partProps(valuePart)}>{#if selection}{@render selection(valueState)}{:else}{rootState.text ?? ""}{/if}</svelte:element>{/if}</svelte:element>
+        <svelte:element this={button.tag} bind:this={trigger} {...partProps(button)}>{#if valueIconPart && selectedOption?.icon !== undefined}<svelte:element this={valueIconPart.tag} {...partProps(valueIconPart)}><Describe node={selectedOption.icon} /></svelte:element>{/if}{#if valuePart}<svelte:element this={valuePart.tag} {...partProps(valuePart)}>{#if selection}{@render selection(valueState)}{:else}{rootState.text ?? ""}{/if}</svelte:element>{/if}</svelte:element>
       {/if}
       {#if clear}
         <svelte:element this={clear.tag} {...partProps(clear)}>{#if typeof clearIcon === "function"}{@render clearIcon()}{:else}{clearIcon}{/if}</svelte:element>
       {/if}
     </div>
     {#if content}
-      <svelte:element this={content.tag} use:portal={portalTarget} use:bindPartAction={{ handle, name: "content", revision: handle.revision }} {...partProps(content, { style: "position:fixed;left:0;top:0;margin:0;" })}>{#if input}<svelte:element this={input.tag} use:bindPartAction={{ handle, name: "input", revision: handle.revision }} {...partProps(input, { onchange: () => {} })}></svelte:element>{/if}{#if empty && listState.empty}<div data-part="empty">{@render empty(listState)}</div>{/if}{#if listbox}<svelte:element this={listbox.tag} {...partProps(listbox)}>{#if all}<svelte:element this={all.tag} use:bindPartAction={{ handle, name: "all", revision: handle.revision }} {...partProps(all)}>{selectAllLabel}</svelte:element>{/if}{#each sections as section, index (section.group ?? "section:" + index)}{#if section.group === undefined}{#each section.options as entry (entry.option.value)}{@render optionRow(entry)}{/each}{:else}{@const group = handle.part("group", { index })}{@const groupLabel = handle.part("label", { index, scope: "group" })}{#if group}<svelte:element this={group.tag} {...partProps(group)}>{#if groupLabel}<svelte:element this={groupLabel.tag} {...partProps(groupLabel)}>{section.group}</svelte:element>{/if}{#each section.options as entry (entry.option.value)}{@render optionRow(entry)}{/each}</svelte:element>{/if}{/if}{/each}</svelte:element>{/if}{#if statusPart}<svelte:element this={statusPart.tag} {...partProps(statusPart)}>{#if statusText}{@render statusText(listState)}{:else}{split.options.status ?? ""}{/if}</svelte:element>{/if}</svelte:element>
+      <svelte:element this={content.tag} use:portal={portalTarget} {...partProps(content, { style: "position:fixed;left:0;top:0;margin:0;" })}>{#if input}<svelte:element this={input.tag} {...partProps(input, { onchange: () => {} })}></svelte:element>{/if}{#if empty && listState.empty}<div data-part="empty">{@render empty(listState)}</div>{/if}{#if listbox}<svelte:element this={listbox.tag} {...partProps(listbox)}>{#if all}<svelte:element this={all.tag} {...partProps(all)}>{selectAllLabel}</svelte:element>{/if}{#each sections as section, index (section.group ?? "section:" + index)}{#if section.group === undefined}{#each section.options as entry (entry.option.value)}{@render optionRow(entry)}{/each}{:else}{@const group = handle.part("group", { index })}{@const groupLabel = handle.part("label", { index, scope: "group" })}{#if group}<svelte:element this={group.tag} {...partProps(group)}>{#if groupLabel}<svelte:element this={groupLabel.tag} {...partProps(groupLabel)}>{section.group}</svelte:element>{/if}{#each section.options as entry (entry.option.value)}{@render optionRow(entry)}{/each}</svelte:element>{/if}{/if}{/each}</svelte:element>{/if}{#if statusPart}<svelte:element this={statusPart.tag} {...partProps(statusPart)}>{#if statusText}{@render statusText(listState)}{:else}{split.options.status ?? ""}{/if}</svelte:element>{/if}</svelte:element>
     {/if}
     {#each selected as selectedValue, index ("carrier:" + selectedValue + ":" + index)}
       {@const carrier = handle.part("carrier", { index })}

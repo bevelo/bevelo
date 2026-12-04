@@ -55,7 +55,7 @@ Every component behavior is authored once with `definePrimitive(...)`:
 1. `pnpm typecheck` — every package and app.
 2. `pnpm check:hygiene` — comments and docs describe the current code, not its history.
 3. `pnpm test` — unit, integration, render-count, SSR and DOM tests, including per-adapter schema-coverage tests that require every component to accept every option its primitive declares.
-4. Static and architectural gates: `check:deps`, `check:purity`, `check:svelte-bindings`, `check:svelte-part-names`, `check:payload-fallbacks`, `check:stability`, `check:parts`, `check:parity`, `check:exports`, `check:framework-exports`, `check:size`, `check:css`.
+4. Static and architectural gates: `check:deps`, `check:purity`, `check:svelte-part-names`, `check:payload-fallbacks`, `check:stability`, `check:parts`, `check:parity`, `check:exports`, `check:framework-exports`, `check:size`, `check:css`.
 5. Server and accessibility gates: `check:ssr`, `check:a11y`.
 6. Packaging: `build:packages` builds every package to `dist/`, and `check:packed-types` installs the packed tarballs into a scratch project and type-checks every published subpath as a strict consumer.
 7. Browser gates: `check:examples`, `check:browser`, `check:reorder`, then `coverage`.

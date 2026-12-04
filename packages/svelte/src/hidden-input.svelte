@@ -6,21 +6,14 @@
   // as checkbox's indeterminate sync cannot be stranded inside this helper.
   //
   // Internal: not exported from any public subpath.
-  import type { PrimitivePart, PartAddress } from "@bevelo/core";
-  import { bindPartAction, partProps } from "./headless.svelte.js";
-  import type { PrimitiveHandle } from "./headless.svelte.js";
+  import type { PrimitivePart } from "@bevelo/core";
+  import { partProps } from "./headless.svelte.js";
 
   let {
     part,
-    handle,
-    name = "input",
-    address = undefined,
     extra = undefined,
   }: {
     part: PrimitivePart<{ checked?: boolean; indeterminate?: boolean }> | undefined;
-    handle: PrimitiveHandle<unknown>;
-    name?: string;
-    address?: PartAddress;
     /** Attributes the wrapper adds that the primitive does not describe, such as `required`. */
     extra?: Readonly<Record<string, unknown>> | undefined;
   } = $props();
@@ -45,5 +38,5 @@
 </script>
 
 {#if part}
-  <svelte:element this={part.tag} use:bindPartAction={{ handle, name, address, revision: handle.revision }} {...inputProps}></svelte:element>
+  <svelte:element this={part.tag} {...inputProps}></svelte:element>
 {/if}

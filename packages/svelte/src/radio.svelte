@@ -27,7 +27,7 @@
   // the machine moves the tab stop, the probe puts the focus ring on it.
   import { radioPrimitive } from "@bevelo/core";
   import type { PrimitiveRadioApi } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
@@ -65,7 +65,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#each rows as row, index (row.value)}
       {@const address = { index }}
       {@const labelPart = handle.part("label", address)}
@@ -76,7 +76,7 @@
       {@const descriptionPart = handle.part("description", address)}
       {@const input = handle.part("input", address)}
       {#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{#if control}<svelte:element this={control.tag} {...partProps(control)}>{#if mark}<svelte:element this={mark.tag} {...partProps(mark)}>{#if indicatorContent}{#each indicatorContent as child}<Describe node={child} />{/each}{/if}</svelte:element>{/if}</svelte:element>{/if}{#if iconPart && row.icon !== undefined && row.icon.length > 0}<svelte:element this={iconPart.tag} {...partProps(iconPart)}>{#each row.icon as child}<Describe node={child} />{/each}</svelte:element>{/if}{#if text}<svelte:element this={text.tag} {...partProps(text)}>{#if item}{@render item(row)}{:else}{row.label}{/if}</svelte:element>{/if}{#if descriptionPart && (row.description ?? "") !== ""}<svelte:element this={descriptionPart.tag} {...partProps(descriptionPart)}>{row.description}</svelte:element>{/if}</svelte:element>{/if}
-      <HiddenInput part={input} {handle} {address} extra={form === undefined ? undefined : { form }} />
+      <HiddenInput part={input} extra={form === undefined ? undefined : { form }} />
     {/each}
   </svelte:element>
 {/if}

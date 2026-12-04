@@ -110,7 +110,7 @@
     matchSegments,
   } from "@bevelo/core";
   import type { Child, PrimitiveAutocompleteState } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
@@ -291,14 +291,14 @@
   {#if optionPart}
     {@const highlighted = active !== undefined && active === option}
     {@const optionState = { option, index, active: highlighted, selected: highlighted, segments: matchSegments(option, text) }}
-    <svelte:element this={optionPart.tag} use:bindPartAction={{ handle, name: "option", address: { index }, revision: handle.revision }} {...partProps(optionPart)}>{#if iconPart && icons?.[option] !== undefined}<svelte:element this={iconPart.tag} {...partProps(iconPart)}><Describe node={icons[option]} /></svelte:element>{/if}{#if textPart}<svelte:element this={textPart.tag} {...partProps(textPart)}>{#if item}{@render item(option, optionState)}{:else}{option}{/if}</svelte:element>{:else if item}{@render item(option, optionState)}{:else}{option}{/if}</svelte:element>
+    <svelte:element this={optionPart.tag} {...partProps(optionPart)}>{#if iconPart && icons?.[option] !== undefined}<svelte:element this={iconPart.tag} {...partProps(iconPart)}><Describe node={icons[option]} /></svelte:element>{/if}{#if textPart}<svelte:element this={textPart.tag} {...partProps(textPart)}>{#if item}{@render item(option, optionState)}{:else}{option}{/if}</svelte:element>{:else if item}{@render item(option, optionState)}{:else}{option}{/if}</svelte:element>
   {/if}
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, { ...split.attrs, onkeydown: onRootKeydown })}>
+  <svelte:element this={root.tag} {...partProps(root, { ...split.attrs, onkeydown: onRootKeydown })}>
     {#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{split.options.label ?? ""}</svelte:element>{/if}
-    {#if inputPart}<svelte:element this={inputPart.tag} bind:this={inputElement} use:bindPartAction={{ handle, name: "input", revision: handle.revision }} {...partProps(inputPart, { placeholder, name, form, required: required === true ? true : undefined, readonly: readOnly ? true : undefined, "aria-readonly": readOnly ? "true" : undefined, onchange: () => {} })}></svelte:element>{/if}
+    {#if inputPart}<svelte:element this={inputPart.tag} bind:this={inputElement} {...partProps(inputPart, { placeholder, name, form, required: required === true ? true : undefined, readonly: readOnly ? true : undefined, "aria-readonly": readOnly ? "true" : undefined, onchange: () => {} })}></svelte:element>{/if}
     {#if triggerPart}<svelte:element this={triggerPart.tag} {...partProps(triggerPart)}><span aria-hidden="true">{@render glyph(chevron)}</span></svelte:element>{/if}
     {#if clearPart && !readOnly}<svelte:element this={clearPart.tag} {...partProps(clearPart)}>{@render glyph(clearIcon)}</svelte:element>{/if}
     {#if popup}

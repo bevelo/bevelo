@@ -41,7 +41,7 @@
   // owns the page machine; `paginationRange` computes the folded page list;
   // Svelte owns the elements.
   import { paginationPrimitive, paginationRange } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   const LEADING = ["first", "previous"] as const;
   const TRAILING = ["next", "last"] as const;
@@ -105,7 +105,7 @@
 {#snippet content(value: string | Snippet)}{#if typeof value === "function"}{@render value()}{:else}{value}{/if}{/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     <ul data-slot="pagination-list">
       {#each LEADING as direction}
         {@const part = handle.part(direction)}

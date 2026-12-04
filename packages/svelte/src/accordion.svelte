@@ -40,7 +40,7 @@
   // keydown runs after the primitive's own handler, so a prevented default is
   // the machine saying it moved, and only then does focus have somewhere to go.
   import { accordionPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let { value = $bindable(), item: itemContent, panel: panelContent, ...rest }: AccordionProps = $props();
@@ -84,7 +84,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#each rows as item, index (item.value)}
       {@const address = { index }}
       {@const itemPart = handle.part("item", address)}

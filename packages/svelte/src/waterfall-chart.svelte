@@ -36,7 +36,7 @@
   // roves focus over the rows; Svelte owns the grid.
   import { waterfallChartPrimitive } from "@bevelo/core";
   import type { Child } from "@bevelo/core";
-  import { usePrimitive, partProps, bindPartAction, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let { selectedId = $bindable(), expanded = $bindable(), item, ...rest }: WaterfallChartProps = $props();
@@ -84,7 +84,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if headerRow}
       {@const labelHeader = handle.part("column-header", { index: 0 })}
       {@const axisHeader = handle.part("column-header", { index: 1 })}

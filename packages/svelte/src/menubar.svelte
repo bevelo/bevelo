@@ -29,7 +29,7 @@
   // the open machine and the roving tab stop; Svelte owns the item buttons and
   // focus orchestration.
   import { menubarPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   const NO_ITEMS: readonly MenubarItem[] = [];
 
@@ -64,7 +64,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#each itemList as entry, index (entry.value)}
       {@const trigger = handle.part("menu-trigger", { index })}
       {#if trigger}

@@ -410,7 +410,7 @@
   },
   "sideEffects": false,
   "peerDependencies": {
-    "svelte": ">=5.0"
+    "svelte": ">=5.29"
   },
   "license": "MIT",
   "homepage": "https://github.com/bevelo/bevelo#readme",

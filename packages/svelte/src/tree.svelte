@@ -95,7 +95,7 @@
     treeSelectStep,
   } from "@bevelo/core";
   import { initialTreeExpanded } from "@bevelo/core/primitives/tree";
-  import { usePrimitive, partProps, bindPartAction, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   let {
     expanded = $bindable(),
@@ -210,7 +210,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#each rowIds as id, index (id)}
       {@const address = { index }}
       {@const rowPart = handle.part("row", address)}

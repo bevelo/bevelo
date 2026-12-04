@@ -2,7 +2,7 @@
   // One part of a Svelte composition surface: the element is the tag the
   // primitive chose for the part (or `as` when the host names one), and its
   // attributes and listeners are the part's own, spread through `partProps`,
-  // and the part's binding attaches through `bindPartAction`. The `children`
+  // which also attaches the part's binding. The `children`
   // snippet receives the part's state, so a host can render content the
   // primitive computes (a sortable's instructions text, for one).
   //
@@ -10,7 +10,7 @@
   import { getContext } from "svelte";
   import type { Snippet } from "svelte";
   import type { PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
-  import { bindPartAction, partProps } from "./headless.svelte.js";
+  import { partProps } from "./headless.svelte.js";
   import type { PrimitiveHandle } from "./headless.svelte.js";
 
   let {
@@ -55,7 +55,6 @@
 {#if part}
   <svelte:element
     this={as ?? part.tag}
-    use:bindPartAction={{ handle, name, address, revision: handle.revision }}
     {...partProps(part, rest)}
   >
     {#if children}{@render children(part.state as Record<string, unknown>)}{/if}

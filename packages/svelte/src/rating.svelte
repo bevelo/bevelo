@@ -31,7 +31,7 @@
   // to spans — same part, an element that cannot be activated.
   import { ratingPrimitive } from "@bevelo/core";
   import type { PrimitiveRatingApi } from "@bevelo/core/primitives/rating";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import HiddenInput from "./hidden-input.svelte";
 
   let { value = $bindable(), star = "★", ...rest }: RatingProps = $props();
@@ -82,5 +82,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} bind:this={rootElement} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#each indexes as index (index)}{@const starPart = handle.part("star", { index })}{#if starPart}<svelte:element this={machine.readOnly === true ? "span" : starPart.tag} {...partProps(starPart)}>{#if typeof star === "function"}{@render star(starPart.state as unknown as RatingStarView)}{:else}{star}{/if}</svelte:element>{/if}{/each}<HiddenInput part={input} {handle} /></svelte:element>
+  <svelte:element this={root.tag} bind:this={rootElement} {...partProps(root, split.attrs)}>{#each indexes as index (index)}{@const starPart = handle.part("star", { index })}{#if starPart}<svelte:element this={machine.readOnly === true ? "span" : starPart.tag} {...partProps(starPart)}>{#if typeof star === "function"}{@render star(starPart.state as unknown as RatingStarView)}{:else}{star}{/if}</svelte:element>{/if}{/each}<HiddenInput part={input} /></svelte:element>
 {/if}

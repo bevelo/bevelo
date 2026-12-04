@@ -32,7 +32,7 @@
   // `ResizeObserver`; Svelte owns the elements.
   import { scrollAreaControllerMethods, scrollAreaPrimitive } from "@bevelo/core";
   import type { ScrollAreaExtent } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let { children, type, ...rest }: ScrollAreaProps = $props();
@@ -62,5 +62,5 @@
 {#snippet body()}{#if Array.isArray(children)}{#each children as child}<Describe node={child} />{/each}{:else if typeof children === "function"}{@render children()}{/if}{/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, type === undefined ? split.attrs : { "data-type": type, ...split.attrs })}>{#if viewport}<svelte:element this={viewport.tag} use:bindPartAction={{ handle, name: "viewport", revision: handle.revision }} {...partProps(viewport)}>{#if content}<svelte:element this={content.tag} {...partProps(content)}>{@render body()}</svelte:element>{:else}{@render body()}{/if}</svelte:element>{/if}{#if barX}<svelte:element this={barX.tag} use:bindPartAction={{ handle, name: "scrollbar", address: { scope: "x" }, revision: handle.revision }} {...partProps(barX)}>{#if thumbX}<svelte:element this={thumbX.tag} use:bindPartAction={{ handle, name: "thumb", address: { scope: "x" }, revision: handle.revision }} {...partProps(thumbX)}></svelte:element>{/if}</svelte:element>{/if}{#if barY}<svelte:element this={barY.tag} use:bindPartAction={{ handle, name: "scrollbar", address: { scope: "y" }, revision: handle.revision }} {...partProps(barY)}>{#if thumbY}<svelte:element this={thumbY.tag} use:bindPartAction={{ handle, name: "thumb", address: { scope: "y" }, revision: handle.revision }} {...partProps(thumbY)}></svelte:element>{/if}</svelte:element>{/if}{#if corner}<svelte:element this={corner.tag} {...partProps(corner)}></svelte:element>{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, type === undefined ? split.attrs : { "data-type": type, ...split.attrs })}>{#if viewport}<svelte:element this={viewport.tag} {...partProps(viewport)}>{#if content}<svelte:element this={content.tag} {...partProps(content)}>{@render body()}</svelte:element>{:else}{@render body()}{/if}</svelte:element>{/if}{#if barX}<svelte:element this={barX.tag} {...partProps(barX)}>{#if thumbX}<svelte:element this={thumbX.tag} {...partProps(thumbX)}></svelte:element>{/if}</svelte:element>{/if}{#if barY}<svelte:element this={barY.tag} {...partProps(barY)}>{#if thumbY}<svelte:element this={thumbY.tag} {...partProps(thumbY)}></svelte:element>{/if}</svelte:element>{/if}{#if corner}<svelte:element this={corner.tag} {...partProps(corner)}></svelte:element>{/if}</svelte:element>
 {/if}

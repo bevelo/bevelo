@@ -25,7 +25,7 @@
   // the cells exist — `focusRequest` is 0 until a gesture asks, so a mount
   // never steals focus.
   import { otpInputPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import HiddenInput from "./hidden-input.svelte";
 
   let { value = $bindable(), separator = "–", form, ...rest }: OtpInputProps = $props();
@@ -70,7 +70,7 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if grouping > 0 && count > grouping}
       {#each runs as run, runIndex ("group-" + runIndex)}
         {#if runIndex > 0}
@@ -91,6 +91,6 @@
         {@render cell(index)}
       {/each}
     {/if}
-    <HiddenInput part={input} {handle} extra={form === undefined ? undefined : { form }} />
+    <HiddenInput part={input} extra={form === undefined ? undefined : { form }} />
   </svelte:element>
 {/if}

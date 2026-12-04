@@ -42,7 +42,7 @@
   // trigger's aria-controls still names it.
   import { navigationMenuPrimitive } from "@bevelo/core";
   import { untrack } from "svelte";
-  import { bindPartAction, setPortalTarget, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { setPortalTarget, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
@@ -126,7 +126,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if list}
       <svelte:element this={list.tag} {...partProps(list)}>
         {#each itemList as item, index ("item:" + item.id)}
@@ -134,19 +134,19 @@
           {@const trigger = handle.part("trigger", { index })}
           {#if itemPart}
             <svelte:element this={itemPart.tag} {...partProps(itemPart)}>
-              {#if trigger}<svelte:element this={trigger.tag} use:bindPartAction={{ handle, name: "trigger", address: { index }, revision: handle.revision }} {...partProps(trigger)}>{#if itemContent}{@render itemContent({ item, open: item.id === open })}{:else}{item.label}{/if}</svelte:element>{/if}
+              {#if trigger}<svelte:element this={trigger.tag} {...partProps(trigger)}>{#if itemContent}{@render itemContent({ item, open: item.id === open })}{:else}{item.label}{/if}</svelte:element>{/if}
             </svelte:element>
           {/if}
         {/each}
       </svelte:element>
     {/if}
-    {#if indicator}<svelte:element this={indicator.tag} use:bindPartAction={{ handle, name: "indicator", revision: handle.revision }} {...partProps(indicator)}></svelte:element>{/if}
+    {#if indicator}<svelte:element this={indicator.tag} {...partProps(indicator)}></svelte:element>{/if}
     {#if viewport}
-      <svelte:element this={viewport.tag} use:bindPartAction={{ handle, name: "viewport", revision: handle.revision }} {...partProps(viewport)}>
+      <svelte:element this={viewport.tag} {...partProps(viewport)}>
         {#each itemList as item, index ("panel:" + item.id)}
           {@const panel = handle.part("panel", { index })}
           {#if panel}
-            <svelte:element this={panel.tag} use:bindPartAction={{ handle, name: "panel", address: { index }, revision: handle.revision }} {...partProps(panel)}>{#if item.id === open}{#if panelContent}{@render panelContent({ item, open: true })}{:else if item.content !== undefined}{#each item.content as child}<Describe node={child} />{/each}{/if}{/if}</svelte:element>
+            <svelte:element this={panel.tag} {...partProps(panel)}>{#if item.id === open}{#if panelContent}{@render panelContent({ item, open: true })}{:else if item.content !== undefined}{#each item.content as child}<Describe node={child} />{/each}{/if}{/if}</svelte:element>
           {/if}
         {/each}
       </svelte:element>

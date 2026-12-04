@@ -37,7 +37,7 @@
   // The canonical sortable list on Svelte: accepts string id arrays, optional
   // drag handle chrome, controller API, and external announcement callbacks.
   import { sortableStrictPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   let {
     items = $bindable([]),
@@ -110,7 +110,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if instructions}<svelte:element this={instructions.tag} {...partProps(instructions)}></svelte:element>{/if}
     {#if announce === undefined && announcer}<svelte:element this={announcer.tag} {...partProps(announcer)}></svelte:element>{/if}
     {#each items as rowId, index (rowId)}

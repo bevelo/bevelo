@@ -79,7 +79,7 @@
     waterfallTraceRange,
   } from "@bevelo/core";
   import type { WaterfallData } from "@bevelo/core";
-  import { usePrimitive, partProps, bindPartAction, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
   import { setWaterfallTrace } from "./waterfall-trace.js";
 
@@ -166,7 +166,7 @@
     {#if typeof children === "function"}{@render children()}{/if}
   </div>
 {:else if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#each placements as placement, position (placement.id)}
       {@const itemPart = handle.part("item", { index: position })}
       {@const content = descriptions?.[position]}

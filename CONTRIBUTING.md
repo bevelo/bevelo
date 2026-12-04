@@ -40,7 +40,6 @@ pull request. Each gate is also a script you can run alone:
 | `test` | failing unit, integration and DOM tests in every package |
 | `check:deps` | a package depending on a package in its own or a higher tier |
 | `check:purity` | DOM or upward imports in modules that must stay pure |
-| `check:svelte-bindings` | a Svelte part that renders a slot without attaching its DOM binding |
 | `check:svelte-part-names` | a Svelte part lookup that names a slot the primitive does not declare |
 | `check:payload-fallbacks` | a fresh `?? []` or `?? {}` in adapter options, which re-renders forever |
 | `check:stability` | a public module with no `@stable` or `@experimental` tag |

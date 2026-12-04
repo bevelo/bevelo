@@ -80,7 +80,7 @@
 </script>
 
 {#snippet controlBody()}
-  {#if !asButton}<HiddenInput part={input} {handle} />{/if}{#if indicatorPart}<svelte:element this={indicatorPart.tag} {...partProps(indicatorPart)}>{#if Array.isArray(mark)}{#each mark as child}<Describe node={child} />{/each}{:else if typeof mark === "function"}{@render mark()}{/if}</svelte:element>{/if}
+  {#if !asButton}<HiddenInput part={input} />{/if}{#if indicatorPart}<svelte:element this={indicatorPart.tag} {...partProps(indicatorPart)}>{#if Array.isArray(mark)}{#each mark as child}<Describe node={child} />{/each}{:else if typeof mark === "function"}{@render mark()}{/if}</svelte:element>{/if}
 {/snippet}
 
 {#if root}

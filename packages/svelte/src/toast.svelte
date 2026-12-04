@@ -47,7 +47,7 @@
   import { createSubscriber } from "svelte/reactivity";
   import { toastPrimitive, toastStatusGlyph } from "@bevelo/core";
   import type { Child, PrimitiveToastApi, ToastMessage } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const NO_MESSAGES: readonly ToastMessage[] = [];
@@ -130,12 +130,12 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:portal use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} use:portal {...partProps(root, split.attrs)}>
     {#each items as item, index (item.id)}
       {@const address = { index }}
       {@const toastPart = handle.part("toast", address)}
       {#if toastPart}
-        <svelte:element this={toastPart.tag} use:bindPartAction={{ handle, name: "toast", address, revision: handle.revision }} {...partProps(toastPart)}>
+        <svelte:element this={toastPart.tag} {...partProps(toastPart)}>
           {#if itemSnippet}
             {@render itemSnippet(item, controlsFor(item.id))}
           {:else}

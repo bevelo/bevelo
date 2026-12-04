@@ -41,7 +41,7 @@
   // selection, and the reveal swap restores it after the type flip.
   import { passwordInputPrimitive } from "@bevelo/core";
   import type { PrimitivePasswordInputApi } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   let {
     value = $bindable(),
@@ -125,5 +125,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if control}<svelte:element this={control.tag} bind:this={controlElement} use:bindPartAction={{ handle, name: "control", revision: handle.revision }} {...partProps(control, field)}></svelte:element>{/if}{#if toggle}<svelte:element this={toggle.tag} use:bindPartAction={{ handle, name: "toggle", revision: handle.revision }} {...partProps(toggle)}>{#if typeof toggleContent === "function"}{@render toggleContent()}{:else}{toggleContent}{/if}</svelte:element>{/if}{#if strength}<svelte:element this={strength.tag} {...partProps(strength)}>{#each [0, 1, 2, 3] as index (index)}{@const bar = handle.part("strength-level", { index })}{#if bar}<svelte:element this={bar.tag} {...partProps(bar)}></svelte:element>{/if}{/each}</svelte:element>{/if}{#if capsLock}<svelte:element this={capsLock.tag} {...partProps(capsLock)}>{#if typeof capsLockMessage === "function"}{@render capsLockMessage()}{:else}{capsLockMessage}{/if}</svelte:element>{/if}{#if hint}<svelte:element this={hint.tag} {...partProps(hint)}>{hintState?.text ?? ""}</svelte:element>{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if control}<svelte:element this={control.tag} bind:this={controlElement} {...partProps(control, field)}></svelte:element>{/if}{#if toggle}<svelte:element this={toggle.tag} {...partProps(toggle)}>{#if typeof toggleContent === "function"}{@render toggleContent()}{:else}{toggleContent}{/if}</svelte:element>{/if}{#if strength}<svelte:element this={strength.tag} {...partProps(strength)}>{#each [0, 1, 2, 3] as index (index)}{@const bar = handle.part("strength-level", { index })}{#if bar}<svelte:element this={bar.tag} {...partProps(bar)}></svelte:element>{/if}{/each}</svelte:element>{/if}{#if capsLock}<svelte:element this={capsLock.tag} {...partProps(capsLock)}>{#if typeof capsLockMessage === "function"}{@render capsLockMessage()}{:else}{capsLockMessage}{/if}</svelte:element>{/if}{#if hint}<svelte:element this={hint.tag} {...partProps(hint)}>{hintState?.text ?? ""}</svelte:element>{/if}</svelte:element>
 {/if}

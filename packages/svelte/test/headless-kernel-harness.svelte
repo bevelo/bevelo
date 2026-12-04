@@ -1,6 +1,6 @@
 <script lang="ts">
   import { definePrimitive } from "@bevelo/core";
-  import { bindPartAction, partProps, usePrimitive } from "../src/headless.svelte.js";
+  import { partProps, usePrimitive } from "../src/headless.svelte.js";
 
   let {
     label,
@@ -84,7 +84,7 @@
   }
 </script>
 
-<button use:bindPartAction={{ handle, name: "root" }} {...rootProps}>probe</button>
-<span use:bindPartAction={{ handle, name: "item", address: { index: 0 } }} {...item0}>0</span>
-<span use:bindPartAction={{ handle, name: "item", address: { index: 1 } }} {...item1}>1</span>
-<span use:bindPartAction={{ handle, name: "item", address: { index: 2 } }} {...item2}>2</span>
+<button {...rootProps}>probe</button>
+<span {...item0}>0</span>
+<span {...item1}>1</span>
+<span {...item2}>2</span>

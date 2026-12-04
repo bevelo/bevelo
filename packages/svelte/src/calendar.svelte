@@ -98,7 +98,7 @@
   } from "@bevelo/core";
   import { addMonths, formatISODate, startOfMonth } from "@bevelo/date";
   import type { CivilDate } from "@bevelo/date";
-  import { usePrimitive, partProps, bindPartAction, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   let {
     selected = $bindable(),
@@ -423,7 +423,7 @@
     </div>
     <div data-slot="row">
       {#if root}
-        <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, rootAttrs)}>{@render grid()}</svelte:element>
+        <svelte:element this={root.tag} {...partProps(root, rootAttrs)}>{@render grid()}</svelte:element>
       {/if}
       {#each Array.from({ length: count - 1 }, (_, i) => i + 1) as offset (offset)}
         {@render offsetGrid(offset)}
@@ -454,9 +454,9 @@
       </svelte:element>
     {/if}
     {#if root}
-      <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, rootAttrs)}>{@render grid()}</svelte:element>
+      <svelte:element this={root.tag} {...partProps(root, rootAttrs)}>{@render grid()}</svelte:element>
     {/if}
   </svelte:element>
 {:else if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, { ...split.attrs, ...rootAttrs })}>{@render grid()}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, { ...split.attrs, ...rootAttrs })}>{@render grid()}</svelte:element>
 {/if}

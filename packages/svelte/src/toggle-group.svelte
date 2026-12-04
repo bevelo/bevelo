@@ -31,7 +31,7 @@
   // so in a right-to-left subtree the keys swap direction before it ever sees
   // them, and the adapter does the stepping itself.
   import { toggleGroupPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const NO_ITEMS: readonly PrimitiveToggleGroupItem[] = [];
@@ -65,7 +65,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#each rows as item, index (item.value)}
       {@const address = { index }}
       {@const toggle = handle.part("toggle", address)}

@@ -26,7 +26,7 @@
   import { hoverCardPrimitive } from "@bevelo/core";
   import type { PrimitiveHoverCardApi } from "@bevelo/core";
   import { hoverCapability } from "@bevelo/dom";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let { open = $bindable(), children, container, ...rest }: HoverCardProps = $props();
@@ -65,5 +65,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:portal={target} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, { ...split.attrs, style: mergedStyle })}>{#if state.showing === true}{#if description}{#each description as child}<Describe node={child} />{/each}{:else if snippet}{@render snippet()}{/if}{/if}</svelte:element>
+  <svelte:element this={root.tag} use:portal={target} {...partProps(root, { ...split.attrs, style: mergedStyle })}>{#if state.showing === true}{#if description}{#each description as child}<Describe node={child} />{/each}{:else if snippet}{@render snippet()}{/if}{/if}</svelte:element>
 {/if}

@@ -8,13 +8,16 @@
 //   removed), injects `idSeed`, and exposes a reactive `revision`.
 // - `partProps` turns one part into spreadable element props: attributes as
 //   they are, listeners as Svelte's lowercase event props, host props merged
-//   with host-first listener chaining (host `preventDefault()` vetoes kit).
-// - `bindPartAction` connects mounted DOM elements to Core's `bindPart` (`slot.bind`,
-//   `slot.live`, and `agent.ts` registration).
+//   with host-first listener chaining (host `preventDefault()` vetoes kit),
+//   and an attachment that connects the element to Core's `bindPart`
+//   (`slot.bind`, `slot.live`, and `agent.ts` registration). Every element
+//   that spreads a part is bound, the way React's `usePart` and Vue's
+//   `renderPart` bind every part they render.
 //
 // Internal: not exported from any public subpath.
 
 import { getContext, onDestroy, setContext, untrack } from "svelte";
+import { createAttachmentKey } from "svelte/attachments";
 import { createSubscriber } from "svelte/reactivity";
 import { bindPart, layerRoot, unwatched } from "@bevelo/core";
 import type {
@@ -150,7 +153,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
     instance.dispose();
   });
 
-  return {
+  const handle: PrimitiveHandle<Api> = {
     instance,
     api: (instance as unknown as { api: Api }).api,
     get revision() {
@@ -162,9 +165,14 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
     },
     part(name, address) {
       trackPart(name, address);
-      return instance.part(name, address);
+      const part = instance.part(name, address);
+      if (part !== undefined) {
+        partBindings.set(part, { handle, name, address: normalizeAddress(address) });
+      }
+      return part;
     },
   };
+  return handle;
 }
 
 /**
@@ -214,8 +222,13 @@ export function partProps(
   part: PrimitivePart | undefined,
   host: Record<string, unknown> = {},
 ): Record<string, unknown> {
-  const props: Record<string, unknown> = {};
+  const props: Record<string | symbol, unknown> = {};
   if (part !== undefined) {
+    const binding = partBindings.get(part);
+    if (binding !== undefined) {
+      const { key, attach } = attachmentFor(binding);
+      props[key] = attach;
+    }
     for (const [key, value] of Object.entries(part.attrs)) {
       if (value === undefined || value === false) continue;
       props[key] = value === true ? "" : value;
@@ -253,53 +266,64 @@ export function partProps(
   return props;
 }
 
-/** Svelte action attaching Core's `bindPart` (`slot.bind`, `slot.live`, `agent`). */
-export function bindPartAction(
-  node: HTMLElement,
-  params: {
-    readonly handle: PrimitiveHandle<unknown>;
-    readonly name: string;
-    readonly address?: PartAddress | undefined;
-    readonly revision?: number | undefined;
-  },
-): {
-  update(next: {
-    readonly handle: PrimitiveHandle<unknown>;
-    readonly name: string;
-    readonly address?: PartAddress | undefined;
-    readonly revision?: number | undefined;
-  }): void;
-  destroy(): void;
-} {
-  let current = params;
-  let bound: BoundPartHandle = bindPart(
-    current.handle.instance as never,
-    current.name,
-    node,
-    current.address,
-    { attaches: "all" },
-  );
+interface PartBinding {
+  readonly handle: PrimitiveHandle<unknown>;
+  readonly name: string;
+  readonly address: PartAddress | undefined;
+}
+
+/** Which handle, part name and address produced a part, for `partProps`. */
+const partBindings = new WeakMap<PrimitivePart, PartBinding>();
+
+function normalizeAddress(address: number | PartAddress | undefined): PartAddress | undefined {
+  if (typeof address === "number") {
+    return { index: address };
+  }
+  if (address === undefined || (address.index === undefined && address.scope === undefined)) {
+    return undefined;
+  }
   return {
-    update(next) {
-      if (next.handle !== current.handle || next.name !== current.name) {
-        bound.dispose();
-        current = next;
-        bound = bindPart(
-          current.handle.instance as never,
-          current.name,
-          node,
-          current.address,
-          { attaches: "all" },
-        );
-      } else {
-        current = next;
-        bound.sync(next.address);
-      }
-    },
-    destroy() {
-      bound.dispose();
-    },
+    ...(address.index === undefined ? {} : { index: address.index }),
+    ...(address.scope === undefined ? {} : { scope: address.scope }),
   };
+}
+
+type PartAttachment = { readonly key: symbol; readonly attach: (node: Element) => () => void };
+
+// Svelte re-runs an attachment whenever its key or function changes, so one
+// part keeps the same pair across renders: otherwise every state change would
+// unbind and rebind the element.
+const attachments = new WeakMap<object, Map<string, PartAttachment>>();
+
+function attachmentFor(binding: PartBinding): PartAttachment {
+  const { handle, name, address } = binding;
+  let byPart = attachments.get(handle.instance);
+  if (byPart === undefined) {
+    byPart = new Map();
+    attachments.set(handle.instance, byPart);
+  }
+  const id = `${name}:${address?.index ?? ""}:${address?.scope ?? ""}`;
+  let entry = byPart.get(id);
+  if (entry === undefined) {
+    entry = {
+      key: createAttachmentKey(),
+      attach(node) {
+        if (!(node instanceof HTMLElement)) {
+          return () => {};
+        }
+        const bound: BoundPartHandle = untrack(() =>
+          bindPart(handle.instance as never, name, node, address, { attaches: "all" }),
+        );
+        $effect(() => {
+          void handle.revision;
+          untrack(() => bound.sync(address));
+        });
+        return () => bound.dispose();
+      },
+    };
+    byPart.set(id, entry);
+  }
+  return entry;
 }
 
 /** The portal as a Svelte action, honoring ancestor `setPortalTarget` if set. */

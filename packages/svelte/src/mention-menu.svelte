@@ -33,7 +33,7 @@
   // the field, a controlled host text writes back into the machine.
   import { mentionMenuPrimitive } from "@bevelo/core";
   import type { PrimitiveMentionMenuApi } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
@@ -85,10 +85,10 @@
 {#if root}
   <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if input}
-      <svelte:element this={fieldTag} use:bindPartAction={{ handle, name: "input", revision: handle.revision }} {...partProps(input, { onchange: () => {} })}></svelte:element>
+      <svelte:element this={fieldTag} {...partProps(input, { onchange: () => {} })}></svelte:element>
     {/if}
     {#if panel}
-      <svelte:element this={panel.tag} use:portal use:bindPartAction={{ handle, name: "panel", revision: handle.revision }} {...partProps(panel)}>
+      <svelte:element this={panel.tag} use:portal {...partProps(panel)}>
         {#if statusPart}<svelte:element this={statusPart.tag} {...partProps(statusPart)}>{split.options.status ?? ""}</svelte:element>{/if}
         {#if emptyPart}<svelte:element this={emptyPart.tag} {...partProps(emptyPart)}>{#if typeof emptyText === "function"}{@render emptyText()}{:else}{emptyText}{/if}</svelte:element>{/if}
         {#if listPart}
@@ -108,7 +108,7 @@
                     {@const hint = handle.part("hint", address)}
                     {#if itemPart}
                       {@const itemState = itemPart.state as unknown as MentionMenuItemState}
-                      <svelte:element this={itemPart.tag} use:bindPartAction={{ handle, name: "item", address, revision: handle.revision }} {...partProps(itemPart)}>{#if iconPart && entry.item.icon !== undefined}<svelte:element this={iconPart.tag} {...partProps(iconPart)}><Describe node={entry.item.icon} /></svelte:element>{/if}{#if labelNode}<svelte:element this={labelNode.tag} {...partProps(labelNode)}>{#if item}{@render item(entry.item, itemState)}{:else}{entry.item.label}{/if}</svelte:element>{:else if item}{@render item(entry.item, itemState)}{:else}{entry.item.label}{/if}{#if hint}<svelte:element this={hint.tag} {...partProps(hint)}>{entry.item.description ?? ""}</svelte:element>{/if}</svelte:element>
+                      <svelte:element this={itemPart.tag} {...partProps(itemPart)}>{#if iconPart && entry.item.icon !== undefined}<svelte:element this={iconPart.tag} {...partProps(iconPart)}><Describe node={entry.item.icon} /></svelte:element>{/if}{#if labelNode}<svelte:element this={labelNode.tag} {...partProps(labelNode)}>{#if item}{@render item(entry.item, itemState)}{:else}{entry.item.label}{/if}</svelte:element>{:else if item}{@render item(entry.item, itemState)}{:else}{entry.item.label}{/if}{#if hint}<svelte:element this={hint.tag} {...partProps(hint)}>{entry.item.description ?? ""}</svelte:element>{/if}</svelte:element>
                     {/if}
                   {/if}
                 {/each}

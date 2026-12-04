@@ -33,7 +33,7 @@
   // focus binding) turns the tab stop into real focus; Svelte owns the row.
   import { toolbarPrimitive } from "@bevelo/core";
   import type { PrimitivePart, ToolbarItem } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import ToolbarItemNode from "./toolbar-item.svelte";
 
   const NO_ITEMS: readonly ToolbarItem[] = [];
@@ -70,5 +70,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#each rows as entry (entry.value)}<ToolbarItemNode item={entry} {partOf} label={item} />{/each}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#each rows as entry (entry.value)}<ToolbarItemNode item={entry} {partOf} label={item} />{/each}</svelte:element>
 {/if}

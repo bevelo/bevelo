@@ -23,11 +23,11 @@
 
 <script lang="ts">
   // The Svelte adapter for `Sheet` on the headless path: `sheetPrimitive` owns
-  // detents, drag gestures, layer, focus trap, and scroll lock; Svelte attaches
-  // bindings via `use:bindPartAction` and teleports via `use:portal`.
+  // detents, drag gestures, layer, focus trap, and scroll lock; Svelte spreads
+  // the parts, which attaches their bindings, and teleports via `use:portal`.
   import { isDescriptionList } from "@bevelo/core";
   import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let { open = $bindable(), children, closeIcon = "×", controller, ...rest }: SheetProps = $props();
@@ -82,11 +82,11 @@
 </script>
 
 {#if backdrop}
-  <svelte:element this={backdrop.tag} use:portal use:bindPartAction={{ handle, name: "backdrop", revision: handle.revision }} {...partProps(backdrop)}></svelte:element>
+  <svelte:element this={backdrop.tag} use:portal {...partProps(backdrop)}></svelte:element>
 {/if}
 {#if root}
-  <svelte:element this={root.tag} use:portal use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, hostAttrs)}>
-    {#if grabber}<svelte:element this={grabber.tag} use:bindPartAction={{ handle, name: "handle", revision: handle.revision }} {...partProps(grabber)}></svelte:element>{/if}
+  <svelte:element this={root.tag} use:portal {...partProps(root, hostAttrs)}>
+    {#if grabber}<svelte:element this={grabber.tag} {...partProps(grabber)}></svelte:element>{/if}
     {#if body}
       <svelte:element this={body.tag} {...partProps(body)}>
         {#if content}

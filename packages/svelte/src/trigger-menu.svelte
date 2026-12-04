@@ -38,7 +38,7 @@
   import { untrack } from "svelte";
   import { triggerMenuPrimitive } from "@bevelo/core";
   import type { ChangeDetails, PrimitiveMenuApi } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Menu from "./menu.svelte";
   import TriggerMenuEditor from "./trigger-menu-editor.svelte";
@@ -129,7 +129,7 @@
 {#if editorMode}
   <TriggerMenuEditor bind:this={editorPanel} {...split.attrs} {open} {editor} {triggers} {onSelect} {onQueryChange} {children} />
 {:else if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#if trigger}<svelte:element this={trigger.tag} bind:this={buttonElement} {...partProps(trigger, split.options.id !== undefined ? { id: split.options.id } : {})}>{triggerLabel}</svelte:element>{/if}{#if menuHost}<svelte:element this={menuHost.tag} {...partProps(menuHost)}></svelte:element>{/if}<Menu
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if trigger}<svelte:element this={trigger.tag} bind:this={buttonElement} {...partProps(trigger, split.options.id !== undefined ? { id: split.options.id } : {})}>{triggerLabel}</svelte:element>{/if}{#if menuHost}<svelte:element this={menuHost.tag} {...partProps(menuHost)}></svelte:element>{/if}<Menu
     controller={menuController}
     {anchor}
     items={split.options.items}

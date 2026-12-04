@@ -24,7 +24,7 @@
   // root into value commits; Svelte owns the elements.
   import { sliderPrimitive } from "@bevelo/core";
   import type { PrimitiveSliderApi } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import HiddenInput from "./hidden-input.svelte";
 
   let { value = $bindable(), form, thumb: thumbContent, ...rest }: SliderProps = $props();
@@ -69,5 +69,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} bind:this={controlElement} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#if track}<svelte:element this={track.tag} {...partProps(track)}>{#if fill}<svelte:element this={fill.tag} {...partProps(fill)}></svelte:element>{/if}</svelte:element>{/if}{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{#if thumbContent}{@render thumbContent((thumb.state ?? {}) as Record<string, unknown>)}{/if}</svelte:element>{/if}<HiddenInput part={input} {handle} extra={form === undefined ? undefined : { form }} /></svelte:element>
+  <svelte:element this={root.tag} bind:this={controlElement} {...partProps(root, split.attrs)}>{#if track}<svelte:element this={track.tag} {...partProps(track)}>{#if fill}<svelte:element this={fill.tag} {...partProps(fill)}></svelte:element>{/if}</svelte:element>{/if}{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{#if thumbContent}{@render thumbContent((thumb.state ?? {}) as Record<string, unknown>)}{/if}</svelte:element>{/if}<HiddenInput part={input} extra={form === undefined ? undefined : { form }} /></svelte:element>
 {/if}

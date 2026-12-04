@@ -27,7 +27,7 @@
   // layer, the focus trap and the scroll lock; Svelte owns the elements and
   // the pointer capture the swipe needs.
   import { drawerPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   import type { PrimitiveDrawerApi, PrimitiveDrawerDismissReason } from "@bevelo/core";
@@ -80,8 +80,8 @@
 </script>
 
 {#if backdrop}
-  <svelte:element this={backdrop.tag} use:portal use:bindPartAction={{ handle, name: "backdrop", revision: handle.revision }} {...partProps(backdrop)}></svelte:element>
+  <svelte:element this={backdrop.tag} use:portal {...partProps(backdrop)}></svelte:element>
 {/if}
 {#if root}
-  <svelte:element this={root.tag} use:portal use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#if grabber}<svelte:element this={grabber.tag} use:bindPartAction={{ handle, name: "handle", revision: handle.revision }} {...partProps(grabber)}></svelte:element>{/if}{#if title}<svelte:element this={title.tag} {...partProps(title)}>{titleText}</svelte:element>{/if}{#if descriptionPart}<svelte:element this={descriptionPart.tag} {...partProps(descriptionPart)}>{descriptionText}</svelte:element>{/if}{#if content}<svelte:element this={content.tag} {...partProps(content)}>{#if description}{#each description as child}<Describe node={child} />{/each}{:else if snippet}{@render snippet(overlay.scope)}{/if}</svelte:element>{/if}{#if panelContent}<svelte:element this={panelContent.tag} {...partProps(panelContent)}></svelte:element>{/if}{#if close}<svelte:element this={close.tag} {...partProps(close)}>{#if typeof closeIcon === "function"}{@render closeIcon()}{:else}{closeIcon}{/if}</svelte:element>{/if}</svelte:element>
+  <svelte:element this={root.tag} use:portal {...partProps(root, split.attrs)}>{#if grabber}<svelte:element this={grabber.tag} {...partProps(grabber)}></svelte:element>{/if}{#if title}<svelte:element this={title.tag} {...partProps(title)}>{titleText}</svelte:element>{/if}{#if descriptionPart}<svelte:element this={descriptionPart.tag} {...partProps(descriptionPart)}>{descriptionText}</svelte:element>{/if}{#if content}<svelte:element this={content.tag} {...partProps(content)}>{#if description}{#each description as child}<Describe node={child} />{/each}{:else if snippet}{@render snippet(overlay.scope)}{/if}</svelte:element>{/if}{#if panelContent}<svelte:element this={panelContent.tag} {...partProps(panelContent)}></svelte:element>{/if}{#if close}<svelte:element this={close.tag} {...partProps(close)}>{#if typeof closeIcon === "function"}{@render closeIcon()}{:else}{closeIcon}{/if}</svelte:element>{/if}</svelte:element>
 {/if}

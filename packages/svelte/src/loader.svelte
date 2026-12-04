@@ -9,9 +9,9 @@
 
 <script lang="ts">
   // The Svelte adapter for `Loader` on the headless path: `loaderPrimitive`
-  // owns delay/min-duration timers and state transitions via `bindPartAction`.
+  // owns delay/min-duration timers and state transitions through the root's binding.
   import { loaderPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   let { ...rest }: LoaderProps = $props();
 
@@ -27,7 +27,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if status}
       <svelte:element this={status.tag} {...partProps(status)}>
         {#if spinner}<svelte:element this={spinner.tag} {...partProps(spinner)}></svelte:element>{/if}

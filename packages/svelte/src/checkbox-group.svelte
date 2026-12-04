@@ -35,7 +35,7 @@
   import { setContext } from "svelte";
   import { CHECKBOX_GROUP_SCOPE } from "./checkbox-group-scope.js";
   import type { CheckboxGroupScope } from "./checkbox-group-scope.js";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   const NO_ITEMS: readonly PrimitiveCheckboxGroupItem[] = [];
 
@@ -78,7 +78,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {@render children?.()}
     {#each rows as row, index (row.id)}
       {@const address = { index }}

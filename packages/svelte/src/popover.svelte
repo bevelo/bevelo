@@ -30,7 +30,7 @@
   // is left alone: it decides whether the panel closes.
   import { popoverPrimitive } from "@bevelo/core";
   import type { PrimitivePopoverApi } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
   import { useOverlay } from "./overlay.svelte.js";
 
@@ -81,5 +81,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:portal={target} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, { ...split.attrs, style: mergedStyle })}><div data-slot="content">{#if snippet}{@render snippet(overlay.scope)}{/if}</div>{#if state.showing === true && description}{#each description as child}<Describe node={child} />{/each}{/if}<div data-slot="panel-content"></div></svelte:element>
+  <svelte:element this={root.tag} use:portal={target} {...partProps(root, { ...split.attrs, style: mergedStyle })}><div data-slot="content">{#if snippet}{@render snippet(overlay.scope)}{/if}</div>{#if state.showing === true && description}{#each description as child}<Describe node={child} />{/each}{/if}<div data-slot="panel-content"></div></svelte:element>
 {/if}

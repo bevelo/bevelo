@@ -45,7 +45,7 @@
   // the chips is it saying where the ring goes.
   import { tokenInputPrimitive } from "@bevelo/core";
   import type { PrimitiveTokenInputApi } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import TokenInputSegmentsRoot from "./token-input-segments-root.svelte";
 
   const NO_TOKENS: readonly PrimitiveToken[] = [];
@@ -134,7 +134,7 @@
 {:else if root}
   <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if chips}
-      <svelte:element this={chips.tag} use:bindPartAction={{ handle, name: "chips", revision: handle.revision }} {...partProps(chips)}>
+      <svelte:element this={chips.tag} {...partProps(chips)}>
         {#each tokens as entry, index (entry.id)}
           {@const chip = handle.part("input-token", { index })}
           {@const remove = handle.part("input-token-remove", { index })}
@@ -144,7 +144,7 @@
         {/each}
       </svelte:element>
     {/if}
-    {#if editor}<svelte:element this={editor.tag} bind:this={editorElement} use:bindPartAction={{ handle, name: "input-editor", revision: handle.revision }} {...partProps(editor, { onkeydowncapture: submitOnEnter, ...(readOnly ? { readonly: true } : {}) })}></svelte:element>{/if}
+    {#if editor}<svelte:element this={editor.tag} bind:this={editorElement} {...partProps(editor, { onkeydowncapture: submitOnEnter, ...(readOnly ? { readonly: true } : {}) })}></svelte:element>{/if}
     {#if listbox}
       <svelte:element this={listbox.tag} {...partProps(listbox)}>
         {#each visible as suggestion, index (index)}

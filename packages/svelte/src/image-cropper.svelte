@@ -14,7 +14,7 @@
   // pointer and settle drags; Svelte owns the elements.
   import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@bevelo/core";
   import type { CropChange } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   let { zoom = $bindable(), offsetX = $bindable(), offsetY = $bindable(), ...rest }: ImageCropperProps = $props();
 
@@ -53,8 +53,8 @@
 {#if root}
   <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if viewport}
-      <svelte:element this={viewport.tag} use:bindPartAction={{ handle, name: "viewport", revision: handle.revision }} {...partProps(viewport)}>
-        {#if image}<svelte:element this={image.tag} use:bindPartAction={{ handle, name: "image", revision: handle.revision }} {...partProps(image)}></svelte:element>{/if}
+      <svelte:element this={viewport.tag} {...partProps(viewport)}>
+        {#if image}<svelte:element this={image.tag} {...partProps(image)}></svelte:element>{/if}
         {#if crop}
           <svelte:element this={crop.tag} {...partProps(crop)}>
             {#if grid}<svelte:element this={grid.tag} {...partProps(grid)}></svelte:element>{/if}

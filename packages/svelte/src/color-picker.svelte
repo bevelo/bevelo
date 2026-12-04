@@ -30,7 +30,7 @@
   // The switch is a prop because `children` already means panel content in the
   // whole form.
   import { colorPickerPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import { buildColorPickerApi, setColorPickerScope } from "./color-picker-context.js";
   import type { ColorPickerApi } from "./color-picker-context.js";
 
@@ -84,15 +84,15 @@
 </script>
 
 {#if root && composed}
-  <svelte:element this={root.tag} bind:this={rootElement} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} bind:this={rootElement} {...partProps(root, split.attrs)}>
     {#if children}{@render children()}{/if}
   </svelte:element>
 {:else if root}
-  <svelte:element this={root.tag} bind:this={rootElement} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} bind:this={rootElement} {...partProps(root, split.attrs)}>
     {#if row}
       <svelte:element this={row.tag} {...partProps(row)}>
         {#if trigger}
-          <svelte:element this={trigger.tag} use:bindPartAction={{ handle, name: "trigger", revision: handle.revision }} {...partProps(trigger)}>
+          <svelte:element this={trigger.tag} {...partProps(trigger)}>
             {#if triggerSwatch}<svelte:element this={triggerSwatch.tag} {...partProps(triggerSwatch)}></svelte:element>{/if}
           </svelte:element>
         {/if}
@@ -100,16 +100,16 @@
       </svelte:element>
     {/if}
     {#if panel}
-      <svelte:element this={panel.tag} use:portal use:bindPartAction={{ handle, name: "panel", revision: handle.revision }} {...partProps(panel, { style: "position:fixed;left:0;top:0;margin:0;" })}>
+      <svelte:element this={panel.tag} use:portal {...partProps(panel, { style: "position:fixed;left:0;top:0;margin:0;" })}>
         {#if open}
           <div>
             {#if area}
-              <svelte:element this={area.tag} use:bindPartAction={{ handle, name: "area", revision: handle.revision }} {...partProps(area)}>
+              <svelte:element this={area.tag} {...partProps(area)}>
                 {#if areaThumb}<svelte:element this={areaThumb.tag} {...partProps(areaThumb)}></svelte:element>{/if}
               </svelte:element>
             {/if}
             {#if slider}
-              <svelte:element this={slider.tag} use:bindPartAction={{ handle, name: "slider", revision: handle.revision }} {...partProps(slider)}>
+              <svelte:element this={slider.tag} {...partProps(slider)}>
                 {#if sliderThumb}<svelte:element this={sliderThumb.tag} {...partProps(sliderThumb)}></svelte:element>{/if}
               </svelte:element>
             {/if}

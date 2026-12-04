@@ -53,7 +53,7 @@
     Child,
   } from "@bevelo/core";
   import { onDestroy, untrack } from "svelte";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
@@ -174,12 +174,12 @@
       {@const shortcut = handle.part("shortcut", { index: commandNode.index })}
       {@const arrowPart = handle.part("arrow", { index: commandNode.index })}
       {#if itemPart}
-        <svelte:element this={itemPart.tag} use:bindPartAction={{ handle, name: "item", address: { index: commandNode.index }, revision: handle.revision }} {...partProps(itemPart)}>{#if (commandNode.kind === "checkbox" || commandNode.kind === "radio") && indicator}<svelte:element this={indicator.tag} {...partProps(indicator)}>{@render glyph(commandNode.kind === "radio" ? radioMark : checkmark)}</svelte:element>{/if}{#if iconPart && commandNode.item.icon !== undefined && (commandNode.item.icon as readonly Child[]).length > 0}<svelte:element this={iconPart.tag} {...partProps(iconPart)}>{#each commandNode.item.icon as readonly Child[] as child}<Describe node={child} />{/each}</svelte:element>{/if}<span data-menu-label="">{#if item}{@render item(commandNode)}{:else}{commandNode.item.label}{/if}</span>{#if (commandNode.item.shortcut ?? "") !== "" && shortcut}<svelte:element this={shortcut.tag} {...partProps(shortcut)}>{commandNode.item.shortcut}</svelte:element>{/if}{#if commandNode.kind === "submenu"}{#if arrowPart}<svelte:element this={arrowPart.tag} {...partProps(arrowPart)}>{@render glyph(submenuArrow)}</svelte:element>{/if}{#if commandNode.panel !== undefined}{@const panel = commandNode.panel as PrimitiveMenuPanelNode}{@const submenu = handle.part("submenu", { index: panel.index })}{#if submenu}<svelte:element this={submenu.tag} use:portal use:bindPartAction={{ handle, name: "submenu", address: { index: panel.index }, revision: handle.revision }} {...partProps(submenu)}>{@render menuNodes(panel.children)}</svelte:element>{/if}{/if}{/if}</svelte:element>
+        <svelte:element this={itemPart.tag} {...partProps(itemPart)}>{#if (commandNode.kind === "checkbox" || commandNode.kind === "radio") && indicator}<svelte:element this={indicator.tag} {...partProps(indicator)}>{@render glyph(commandNode.kind === "radio" ? radioMark : checkmark)}</svelte:element>{/if}{#if iconPart && commandNode.item.icon !== undefined && (commandNode.item.icon as readonly Child[]).length > 0}<svelte:element this={iconPart.tag} {...partProps(iconPart)}>{#each commandNode.item.icon as readonly Child[] as child}<Describe node={child} />{/each}</svelte:element>{/if}<span data-menu-label="">{#if item}{@render item(commandNode)}{:else}{commandNode.item.label}{/if}</span>{#if (commandNode.item.shortcut ?? "") !== "" && shortcut}<svelte:element this={shortcut.tag} {...partProps(shortcut)}>{commandNode.item.shortcut}</svelte:element>{/if}{#if commandNode.kind === "submenu"}{#if arrowPart}<svelte:element this={arrowPart.tag} {...partProps(arrowPart)}>{@render glyph(submenuArrow)}</svelte:element>{/if}{#if commandNode.panel !== undefined}{@const panel = commandNode.panel as PrimitiveMenuPanelNode}{@const submenu = handle.part("submenu", { index: panel.index })}{#if submenu}<svelte:element this={submenu.tag} use:portal {...partProps(submenu)}>{@render menuNodes(panel.children)}</svelte:element>{/if}{/if}{/if}</svelte:element>
       {/if}
     {/if}
   {/each}
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:portal use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, rootAttrs)}>{@render menuNodes(nodes)}</svelte:element>
+  <svelte:element this={root.tag} use:portal {...partProps(root, rootAttrs)}>{@render menuNodes(nodes)}</svelte:element>
 {/if}

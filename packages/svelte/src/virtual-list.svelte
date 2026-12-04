@@ -39,7 +39,7 @@
   // `renderRow` rendered through the description channel. `api()` reaches
   // `scrollToIndex` and `visibleRange` through `bind:this`.
   import { virtualListPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let { row, renderRow, empty, ...rest }: VirtualListProps = $props();
@@ -73,7 +73,7 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#each indices as index ("row:" + index)}
       {@const rowPart = handle.part("row", { index })}
       {#if rowPart}

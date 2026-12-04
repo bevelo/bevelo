@@ -24,11 +24,11 @@
 <script lang="ts">
   // The Svelte adapter for `Dialog` and `AlertDialog` on the headless path:
   // Core owns the open graph, dismissal policy, focus trap, scroll lock, and
-  // layer stacking via `bindPartAction`; Svelte owns the elements and portal.
+  // layer stacking through the parts' bindings; Svelte owns the elements and portal.
   // The visible title and the two answers read their text from the parts, so
   // `label`, `cancelLabel` and `confirmLabel` carry the primitive's defaults.
   import { alertDialogPrimitive, dialogPrimitive } from "@bevelo/core/primitives/dialog";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
   import type { PrimitiveDialogApi, PrimitiveDialogReason } from "@bevelo/core/primitives/dialog";
   import { useOverlay } from "./overlay.svelte.js";
@@ -84,8 +84,8 @@
 </script>
 
 {#if backdrop}
-  <svelte:element this={backdrop.tag} use:portal use:bindPartAction={{ handle, name: "backdrop", revision: handle.revision }} {...partProps(backdrop)}></svelte:element>
+  <svelte:element this={backdrop.tag} use:portal {...partProps(backdrop)}></svelte:element>
 {/if}
 {#if root}
-  <svelte:element this={root.tag} use:portal use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#if content}<svelte:element this={content.tag} {...partProps(content)}>{#if snippet}{@render snippet(overlay.scope)}{/if}</svelte:element>{/if}{#if panel}<svelte:element this={panel.tag} {...partProps(panel)}></svelte:element>{/if}{#if title}<svelte:element this={title.tag} {...partProps(title)}>{textOf(title, "label")}</svelte:element>{/if}{#if descriptionPart}<svelte:element this={descriptionPart.tag} {...partProps(descriptionPart)}>{textOf(descriptionPart, "text")}</svelte:element>{/if}{#if descriptionList}{#each descriptionList as child}<Describe node={child} />{/each}{/if}{#if alert === true && actions}<svelte:element this={actions.tag} {...partProps(actions)}>{#if cancel}<svelte:element this={cancel.tag} {...partProps(cancel)}>{textOf(cancel, "label")}</svelte:element>{/if}{#if confirm}<svelte:element this={confirm.tag} {...partProps(confirm)}>{textOf(confirm, "label")}</svelte:element>{/if}</svelte:element>{/if}</svelte:element>
+  <svelte:element this={root.tag} use:portal {...partProps(root, split.attrs)}>{#if content}<svelte:element this={content.tag} {...partProps(content)}>{#if snippet}{@render snippet(overlay.scope)}{/if}</svelte:element>{/if}{#if panel}<svelte:element this={panel.tag} {...partProps(panel)}></svelte:element>{/if}{#if title}<svelte:element this={title.tag} {...partProps(title)}>{textOf(title, "label")}</svelte:element>{/if}{#if descriptionPart}<svelte:element this={descriptionPart.tag} {...partProps(descriptionPart)}>{textOf(descriptionPart, "text")}</svelte:element>{/if}{#if descriptionList}{#each descriptionList as child}<Describe node={child} />{/each}{/if}{#if alert === true && actions}<svelte:element this={actions.tag} {...partProps(actions)}>{#if cancel}<svelte:element this={cancel.tag} {...partProps(cancel)}>{textOf(cancel, "label")}</svelte:element>{/if}{#if confirm}<svelte:element this={confirm.tag} {...partProps(confirm)}>{textOf(confirm, "label")}</svelte:element>{/if}</svelte:element>{/if}</svelte:element>
 {/if}

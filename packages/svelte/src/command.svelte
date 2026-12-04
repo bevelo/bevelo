@@ -62,7 +62,7 @@
   import { untrack } from "svelte";
   import { commandPrimitive } from "@bevelo/core";
   import type { CommandDismissReason } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
   import CommandInline from "./command-inline.svelte";
@@ -186,8 +186,8 @@
     {children}
   />
 {:else if root}
-  <svelte:element this={root.tag} use:portal use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>
-    {#if input}<svelte:element this={input.tag} use:bindPartAction={{ handle, name: "input", revision: handle.revision }} {...partProps(input, { onchange: () => {} })}></svelte:element>{/if}
+  <svelte:element this={root.tag} use:portal {...partProps(root, split.attrs)}>
+    {#if input}<svelte:element this={input.tag} {...partProps(input, { onchange: () => {} })}></svelte:element>{/if}
     {#if status}<svelte:element this={status.tag} {...partProps(status)}>{#if total > 0}{countLabel(total)}{/if}</svelte:element>{/if}
     {#if list}
       <svelte:element this={list.tag} {...partProps(list)}>
@@ -205,7 +205,7 @@
                 {@const shortcutPart = handle.part("option-shortcut", address)}
                 {#if option}
                   {@const optionState = option.state as unknown as CommandOptionState}
-                  <svelte:element this={option.tag} use:bindPartAction={{ handle, name: "option", address, revision: handle.revision }} {...partProps(option)}>{#if iconPart && entry.icon !== undefined}<svelte:element this={iconPart.tag} {...partProps(iconPart)}>{#each entry.icon as child}<Describe node={child} />{/each}</svelte:element>{/if}{#if labelNode}<svelte:element this={labelNode.tag} {...partProps(labelNode)}>{#if item}{@render item(entry, optionState)}{:else}{entry.label}{/if}</svelte:element>{:else if item}{@render item(entry, optionState)}{:else}{entry.label}{/if}{#if shortcutPart}<svelte:element this={shortcutPart.tag} {...partProps(shortcutPart)}>{entry.shortcut ?? ""}</svelte:element>{/if}</svelte:element>
+                  <svelte:element this={option.tag} {...partProps(option)}>{#if iconPart && entry.icon !== undefined}<svelte:element this={iconPart.tag} {...partProps(iconPart)}>{#each entry.icon as child}<Describe node={child} />{/each}</svelte:element>{/if}{#if labelNode}<svelte:element this={labelNode.tag} {...partProps(labelNode)}>{#if item}{@render item(entry, optionState)}{:else}{entry.label}{/if}</svelte:element>{:else if item}{@render item(entry, optionState)}{:else}{entry.label}{/if}{#if shortcutPart}<svelte:element this={shortcutPart.tag} {...partProps(shortcutPart)}>{entry.shortcut ?? ""}</svelte:element>{/if}</svelte:element>
                 {/if}
               {/each}
             </svelte:element>

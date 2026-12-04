@@ -29,7 +29,7 @@
   import { tooltipPrimitive } from "@bevelo/core";
   import type { PrimitiveTooltipApi } from "@bevelo/core";
   import { hoverCapability } from "@bevelo/dom";
-  import { bindPartAction, usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
   import { useOverlay } from "./overlay.svelte.js";
 
@@ -80,5 +80,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:portal use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, { ...split.attrs, style: mergedStyle, id: split.options.id })}>{#if content}<svelte:element this={content.tag} {...partProps(content)}>{#if snippet}{@render snippet(overlay.scope)}{/if}</svelte:element>{/if}{#if description}{#each description as child}<Describe node={child} />{/each}{:else if label !== ""}{label}{/if}</svelte:element>
+  <svelte:element this={root.tag} use:portal {...partProps(root, { ...split.attrs, style: mergedStyle, id: split.options.id })}>{#if content}<svelte:element this={content.tag} {...partProps(content)}>{#if snippet}{@render snippet(overlay.scope)}{/if}</svelte:element>{/if}{#if description}{#each description as child}<Describe node={child} />{/each}{:else if label !== ""}{label}{/if}</svelte:element>
 {/if}

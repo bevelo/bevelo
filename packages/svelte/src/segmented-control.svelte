@@ -42,7 +42,7 @@
   // prevented default on keydown is the machine saying it moved — the probe
   // puts focus on the active segment.
   import { bindSegmentedIndicator, segmentedControlPrimitive } from "@bevelo/core";
-  import { bindPartAction, usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
 
   const NO_ITEMS: readonly PrimitiveSegmentedControlItem[] = [];
 
@@ -80,5 +80,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} use:bindPartAction={{ handle, name: "root", revision: handle.revision }} {...partProps(root, split.attrs)}>{#each rows as item, index (item.value)}{@const part = handle.part("control-item", { index })}{#if part}{@const state = part.state as unknown as { checked: boolean; disabled: boolean }}<svelte:element this={part.tag} {...partProps(part)}>{#if itemSnippet}{@render itemSnippet({ item, index, checked: state.checked, disabled: state.disabled })}{:else}{item.label}{/if}</svelte:element>{/if}{/each}{#if indicator}<span use:measured data-slot="segmented-control-indicator" data-part="indicator" aria-hidden="true"></span>{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#each rows as item, index (item.value)}{@const part = handle.part("control-item", { index })}{#if part}{@const state = part.state as unknown as { checked: boolean; disabled: boolean }}<svelte:element this={part.tag} {...partProps(part)}>{#if itemSnippet}{@render itemSnippet({ item, index, checked: state.checked, disabled: state.disabled })}{:else}{item.label}{/if}</svelte:element>{/if}{/each}{#if indicator}<span use:measured data-slot="segmented-control-indicator" data-part="indicator" aria-hidden="true"></span>{/if}</svelte:element>
 {/if}

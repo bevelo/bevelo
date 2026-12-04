@@ -5,7 +5,7 @@
   //
   // Internal: not exported from any public subpath.
   import type { Snippet } from "svelte";
-  import { bindPartAction, partProps } from "./headless.svelte.js";
+  import { partProps } from "./headless.svelte.js";
   import { colorPickerScope } from "./color-picker-context.js";
 
   let {
@@ -32,7 +32,7 @@
 </script>
 
 {#if part}
-  <svelte:element this={part.tag} use:bindPartAction={{ handle, name, address, revision: handle.revision }} {...partProps(part, rest)}>
+  <svelte:element this={part.tag} {...partProps(part, rest)}>
     {#if children}{@render children()}{/if}
   </svelte:element>
 {/if}
