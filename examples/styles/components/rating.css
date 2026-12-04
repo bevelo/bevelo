@@ -13,7 +13,11 @@
     --rating-color: var(--ink);
     --rating-direction: to right;
 
+    position: relative;
     display: inline-flex;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--line);
 
     &:dir(rtl) {

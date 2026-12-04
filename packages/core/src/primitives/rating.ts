@@ -170,6 +170,12 @@ export const ratingPrimitive = definePrimitive<
     const count = (): number => ratingStarCount(options.max ?? 5);
     const displayed = (current: PrimitiveRatingState): number =>
       ratingValue(current.value, options.max ?? 5, options.allowHalf === true);
+    // How much of a star the score on show covers, 0 to 1: the hovered score
+    // while a pointer previews one, the value otherwise.
+    const fillOf = (current: PrimitiveRatingState, index: number): number => {
+      const shown = current.preview !== null ? current.preview + 1 : displayed(current);
+      return Math.min(1, Math.max(0, shown - index));
+    };
 
     return {
       root: {
@@ -297,6 +303,7 @@ export const ratingPrimitive = definePrimitive<
             index < ratingStarCount(opts.max ?? 5),
             ratingStarState(index, value, opts.allowHalf === true),
             current.preview !== null && index <= current.preview,
+            fillOf(current, index),
             opts.disabled === true,
             opts.readOnly === true,
           ];
@@ -321,6 +328,7 @@ export const ratingPrimitive = definePrimitive<
           const highlighted = current.preview !== null && index <= current.preview;
           const readOnly = options.readOnly === true;
           const disabled = options.disabled === true;
+          const fill = fillOf(current, index);
           return {
             // A read-only star is the slider's picture: no role, no tab stop and
             // no name of its own.
@@ -330,6 +338,9 @@ export const ratingPrimitive = definePrimitive<
             "data-index": index,
             "data-state": starState,
             "data-highlighted": highlighted ? "" : undefined,
+            "data-filled": fill === 1 ? "" : undefined,
+            "data-partial": fill > 0 && fill < 1 ? "" : undefined,
+            style: `--rating-fill: ${String(fill)};`,
             "aria-hidden": readOnly ? "true" : undefined,
             // Not a tab stop of its own: the slider is the tab stop, and the
             // stars are reached with the arrows or the pointer.
