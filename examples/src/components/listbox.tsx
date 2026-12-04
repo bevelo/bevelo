@@ -9,7 +9,7 @@ const fruits = [
   { value: "cherry", label: "Cherry" },
 ];
 
-const describe = (next: string | string[] | undefined): string => {
+const describe = (next: string | string[] | null | undefined): string => {
   if (Array.isArray(next)) {
     return next.length === 0 ? "nothing selected" : next.join(", ");
   }
