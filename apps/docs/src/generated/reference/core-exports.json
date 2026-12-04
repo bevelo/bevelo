@@ -9473,6 +9473,11 @@
           "text": ""
         },
         {
+          "name": "advance",
+          "type": "() => void",
+          "text": "Moves the panel's phase to the primitive's open value. Call it when that value changes, before the commit renders it, so the closing commit already carries the exit."
+        },
+        {
           "name": "dispose",
           "type": "() => void",
           "text": ""
@@ -9525,7 +9530,7 @@
         {
           "name": "focusOnOpen?",
           "type": "boolean",
-          "text": "Moves focus into the panel on open: its first tabbable, or the panel itself."
+          "text": "Moves focus into the panel on open (its first tabbable, or the panel itself) and hands it back to the element that had it on close."
         },
         {
           "name": "reducedMotion?",
@@ -18308,7 +18313,7 @@
         {
           "name": "update",
           "type": "() => void",
-          "text": "Reconciles the phase with the layer's current open state. Call it after every patch, from the layer element's `ref`: a ref runs after the renderer applied attributes and children, which is exactly when an open/close (and the content it rendered) is visible in the DOM. It reads rather than subscribes on purpose. An effect that watched the same state would be ordered against the render effect by subscription time, which changes every time an effect reruns; a ref has no such problem, and the phase it writes reaches the view through the component's own signal."
+          "text": "Reconciles the phase with the layer's current open state. It does nothing when the open state is the one it last acted on, so a caller may run it as often as it likes. Call it when the open state changes, before the renderer commits it: the phase then reaches the same render as the open value, and the closing render already carries the exit instead of `hidden`. A renderer that commits first hides the layer, and any style read before the next commit (a focus move, a top-layer change, this helper's own motion check) records it as `display: none`, which a CSS transition cannot start from. Call it after every patch too, from the layer element's `ref`, for a host that has no hook on the state change."
         },
         {
           "name": "stop",
@@ -19762,6 +19767,11 @@
           "name": "sync",
           "type": "(panel: HTMLElement | null, backdrop: HTMLElement | null, options: ModalPanelOptions) => void",
           "text": "Applies one commit: the panel and backdrop as rendered now, and the current options."
+        },
+        {
+          "name": "advance",
+          "type": "() => void",
+          "text": "Moves the panel and backdrop phases to the primitive's open value. Call it when that value changes, before the commit renders it, so the closing commit already carries the exit."
         },
         {
           "name": "dispose",
@@ -23727,6 +23737,11 @@
           "name": "subscribeLive",
           "type": "(listener: () => void) => () => void",
           "text": ""
+        },
+        {
+          "name": "subscribeFirst?",
+          "type": "(listener: () => void) => () => void",
+          "text": "Hears a render change before every `subscribe` listener, the renderers included. A binding that answers a change with state of its own, like an exit phase for a close, uses it so the renderer commits both in one pass."
         },
         {
           "name": "update",
@@ -28156,6 +28171,11 @@
           "name": "subscribe",
           "type": "(listener: () => void) => () => void",
           "text": ""
+        },
+        {
+          "name": "subscribeFirst",
+          "type": "(listener: () => void) => () => void",
+          "text": "Like `subscribe`, but heard before every `subscribe` listener."
         },
         {
           "name": "subscribeLive",
@@ -39456,6 +39476,11 @@
           "name": "subscribe",
           "type": "(listener: () => void) => () => void",
           "text": ""
+        },
+        {
+          "name": "subscribeFirst",
+          "type": "(listener: () => void) => () => void",
+          "text": "Like `subscribe`, but heard before every `subscribe` listener."
         },
         {
           "name": "subscribeLive",
