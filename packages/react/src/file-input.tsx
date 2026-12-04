@@ -216,7 +216,8 @@ export function FileInput(props: FileInputProps): ReactNode {
     maxSize,
     minSize,
     maxFiles,
-    dropzone,
+    // Composed, the host's FileInputDropzone is the request for a drop target.
+    dropzone: dropzone || children !== undefined,
     ...(value === undefined ? {} : { value }),
     ...(defaultValue === undefined ? {} : { defaultValue }),
     ...(validate === undefined ? {} : { validate }),
