@@ -217,7 +217,8 @@ describe("switch: a data<boolean> prop", () => {
     control.click();
     flush();
 
-    expect(details).toEqual([false]);
+    // The detail is the value and the change details.
+    expect(details).toEqual([[false, expect.objectContaining({ reason: "press" })]]);
     // The host owns the value: the component reports and does not flip alone.
     expect(control.getAttribute("aria-checked")).toBe("true");
 
@@ -314,7 +315,7 @@ describe("checkbox: a boolean report from the native control", () => {
     input.click();
     flush();
 
-    expect(details).toEqual([true]);
+    expect(details).toEqual([[true, expect.objectContaining({ reason: "press" })]]);
     expect((element.instance.api as { checked(): boolean }).checked()).toBe(true);
   });
 });

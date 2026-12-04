@@ -21,12 +21,16 @@ import type {
   PrimitiveRadioOptions,
   PrimitiveRadioState,
 } from "@bevelo/core/primitives/radio";
-import type { Child } from "@bevelo/core";
+import { createDetails } from "@bevelo/core";
+import type { ChangeDetails, Child, RadioChangeReason } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { FieldContext } from "./field-context";
+import type { FieldHandleOf } from "./field-context";
+import { useMarkPresence } from "./mark-presence";
 import { renderElement, useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 import * as RadioParts from "./radio-parts";
@@ -85,7 +89,8 @@ export type RadioProps = {
   /** Id of a form the hidden radios join when the group is not inside it. */
   form?: string;
   controller?: Controller<RadioGroupApi> | undefined;
-  onChange?: ((value: string) => void) | undefined;
+  /** Reports the next selection and why. `details.cancel()` keeps the current one. */
+  onChange?: ((value: string, details: ChangeDetails<RadioChangeReason>) => void) | undefined;
   /** Replace the group element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   /** The group element. */
@@ -202,12 +207,16 @@ interface RadioGroupScope {
   readonly indexByValue: Map<string, number>;
   readonly itemCount: number;
   readonly registerItem: RegisterEntry<PrimitiveRadioItem>;
-  readonly selectValue: (value: string) => void;
+  readonly selectValue: (value: string, event?: Event) => void;
+  /** The field around the whole group, which names the group rather than one radio. */
+  readonly field: FieldHandleOf | null;
 }
 const RadioGroupContext = createContext<RadioGroupScope | null>(null);
 interface RadioItemIndicatorScope {
   readonly handle: RadioHandle;
   readonly index: number;
+  /** The radio's value. */
+  readonly value: string;
   /** A `RadioIndicator` anywhere inside the radio claims the mark, hiding the default one. */
   readonly claim: () => () => void;
 }
@@ -275,6 +284,7 @@ export function RadioGroup(props: RadioProps): ReactElement {
   } = props;
 
   const isCompound = itemsProp === undefined && children !== undefined;
+  const groupField = useContext(FieldContext);
   const collected = useMemo(
     () => (itemsProp !== undefined ? itemsProp : collectRadioItems(children)),
     [itemsProp, children],
@@ -294,11 +304,11 @@ export function RadioGroup(props: RadioProps): ReactElement {
   // controller clear it.
   const [ownValue, setOwnValue] = useState(props.defaultValue ?? "");
   const isControlled = props.value !== undefined;
-  const reportChange = (next: string): void => {
-    if (!isControlled) {
+  const reportChange = (next: string, details: ChangeDetails<RadioChangeReason>): void => {
+    props.onChange?.(next, details);
+    if (!isControlled && !details.canceled) {
       setOwnValue(next);
     }
-    props.onChange?.(next);
   };
   const reportChangeRef = useRef(reportChange);
   reportChangeRef.current = reportChange;
@@ -318,7 +328,7 @@ export function RadioGroup(props: RadioProps): ReactElement {
         if (next !== null && next !== "") {
           kernel.select(next);
         } else if (!blocked && kernel.value() !== "") {
-          reportChangeRef.current("");
+          reportChangeRef.current("", createDetails<RadioChangeReason>({ reason: "imperative" }));
         }
       },
     }),
@@ -328,8 +338,8 @@ export function RadioGroup(props: RadioProps): ReactElement {
   const typedHandle = handle as unknown as RadioHandle;
 
   const selectValue = useCallback(
-    (val: string) => {
-      typedHandle.api.select(val);
+    (val: string, event?: Event) => {
+      typedHandle.api.select(val, event);
     },
     [typedHandle],
   );
@@ -345,6 +355,7 @@ export function RadioGroup(props: RadioProps): ReactElement {
             itemCount: items.length,
             registerItem,
             selectValue,
+            field: groupField,
           },
         },
         children,
@@ -390,7 +401,15 @@ function RadioItemInGroup(props: {
   readonly render?: RadioProps["render"];
   readonly [key: string]: unknown;
 }): ReactElement {
-  const { scope, value, disabled = false, children, render, onClick, ref: hostRef, ...rest } = props;
+  const { scope, value, disabled: ownDisabled = false, children, render, onClick, ref: hostRef, ...rest } = props;
+  // A field around this radio alone names it, and disables it with the field.
+  const nearest = useContext(FieldContext);
+  const field = nearest !== null && nearest !== scope.field ? nearest : null;
+  const disabled = ownDisabled || (field !== null && (field.state as { disabled?: boolean }).disabled === true);
+  const fieldLinks =
+    field === null
+      ? {}
+      : { id: rest["id"] ?? field.api.controlId(), "aria-labelledby": rest["aria-labelledby"] ?? field.api.labelId() };
   // The tree walk reads a wrapping label's text before mount; a radio nested in
   // another component reads it from the DOM, so both register the same name.
   const [enclosing, setEnclosing] = useState("");
@@ -419,7 +438,7 @@ function RadioItemInGroup(props: {
         return;
       }
       if (!disabled) {
-        scope.selectValue(value);
+        scope.selectValue(value, event);
       }
     };
     parentLabel.addEventListener("click", onLabelClick);
@@ -436,8 +455,8 @@ function RadioItemInGroup(props: {
   const ownsMark = claimed || hasDirectIndicator(children);
   const defaultIndicator = usePart(scope.handle, "indicator", {}, undefined, address);
   const indicatorScope = useMemo(
-    () => ({ handle: scope.handle, index, claim }),
-    [scope.handle, index, claim],
+    () => ({ handle: scope.handle, index, value, claim }),
+    [scope.handle, index, value, claim],
   );
   const inner =
     index < 0
@@ -452,6 +471,7 @@ function RadioItemInGroup(props: {
     scope.handle,
     "radio",
     {
+      ...fieldLinks,
       ...rest,
       ref: assignRef,
       onClick: (event: React.MouseEvent<HTMLElement>) => {
@@ -459,7 +479,7 @@ function RadioItemInGroup(props: {
           (onClick as (e: React.MouseEvent<HTMLElement>) => void)(event);
         }
         if (!event.defaultPrevented && !disabled) {
-          scope.selectValue(value);
+          scope.selectValue(value, event.nativeEvent);
         }
       },
       ...(inner !== null ? { children: inner } : {}),
@@ -498,27 +518,35 @@ export function RadioIndicator(
   if (ctx === null) {
     return RadioParts.RadioIndicatorPart(props as never);
   }
-  const { render, keepMounted = false, children, ...rest } = props;
-  return usePart<{ checked: boolean; state: string }>(
-    ctx.handle,
+  return createElement(BoundRadioIndicator, { ...props, scope: ctx });
+}
+
+function BoundRadioIndicator(
+  props: PartHostProps<PrimitiveState> & { keepMounted?: boolean | undefined; readonly scope: RadioItemIndicatorScope },
+): ReactNode {
+  const { scope, render, keepMounted = false, children, ...rest } = props;
+  const checked = (scope.handle.api as PrimitiveRadioApi).value() === scope.value;
+  const presence = useMarkPresence(checked, keepMounted);
+  const mark = usePart<{ checked: boolean; state: string }>(
+    scope.handle,
     "indicator",
     {
       ...rest,
       children,
     },
     (partProps, state) => {
-      if (!keepMounted && !state.checked) {
-        return null;
-      }
       const nextProps: Record<string, unknown> = {
         ...partProps,
+        ref: presence.ref,
         "data-checked": state.checked ? "" : undefined,
         "data-unchecked": state.checked ? undefined : "",
+        "data-ending-style": presence.exiting ? "" : undefined,
       };
       return renderElement("span", nextProps, render as never, state);
     },
-    { index: ctx.index },
+    { index: scope.index },
   );
+  return presence.mounted ? mark : null;
 }
 
 /** Creates an imperative controller for a `RadioGroup`. */

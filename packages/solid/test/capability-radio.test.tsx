@@ -30,7 +30,7 @@ describe("capability parity: Solid Radio", () => {
 
     api().setValue("l");
     
-    expect(onChange).toHaveBeenLastCalledWith("l");
+    expect(onChange).toHaveBeenLastCalledWith("l", expect.objectContaining({ reason: expect.any(String) }));
     expect(api().value()).toBe("l");
     expect(view.querySelectorAll("[role='radio']")[1]?.getAttribute("aria-checked")).toBe("true");
 

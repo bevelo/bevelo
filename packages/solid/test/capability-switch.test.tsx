@@ -28,7 +28,7 @@ describe("capability parity: Solid form controls", () => {
     const controller = createSwitchController();
     const view = renderView(() => <Switch ariaLabel="Wi-Fi" controller={controller} onChange={onChange} />);
     controller.toggle();
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(controller.checked()).toBe(true);
     expect(view.querySelector("[role='switch']")?.getAttribute("aria-checked")).toBe("true");
     controller.setChecked(false);

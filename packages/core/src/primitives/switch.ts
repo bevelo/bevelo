@@ -36,6 +36,12 @@ import { inputKey, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { formValueCarrier } from "../foundation/forms";
+import { bindFormCarrier, controlOf, formOf, registerControl, submitImplicitly } from "../bindings/form-carrier";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
+
+/** Why a switch's checked state changed. */
+export type SwitchChangeReason = "press" | "reset" | "imperative";
 
 export type PrimitiveSwitchOptions = {
   /** Controlled checked state. Left out, the switch keeps its own. */
@@ -65,8 +71,11 @@ export type PrimitiveSwitchOptions = {
    * (`data-indicator` instead of `data-thumb`).
    */
   indicator?: boolean;
-  /** Reports the next checked state. */
-  onChange?: (checked: boolean) => void;
+  /**
+   * Reports the next checked state and why. `details.cancel()` keeps the
+   * current state when the switch owns it.
+   */
+  onChange?: (checked: boolean, details: ChangeDetails<SwitchChangeReason>) => void;
 };
 
 export type PrimitiveSwitchState = {
@@ -76,11 +85,18 @@ export type PrimitiveSwitchState = {
   invalid: boolean;
   /** The shape this instance was created with: a `label` row or the bare control. */
   labelled: boolean;
+  /** Disabled by a fieldset around it. */
+  formDisabled: boolean;
 };
 
 export type PrimitiveSwitchApi = {
-  toggle(): void;
-  setChecked(checked: boolean): void;
+  /** Toggles it. With an event, the change reports a press that event caused. */
+  toggle(event?: unknown): void;
+  setChecked(checked: boolean, event?: unknown): void;
+  /** Returns to the default checked state, as a form reset does. */
+  reset(): void;
+  /** A fieldset around the switch disabled it, or enabled it again. */
+  setFormDisabled(disabled: boolean): void;
   getChecked(): boolean;
   /** Same as `getChecked`. */
   checked(): boolean;
@@ -92,6 +108,7 @@ function controlAttributes(
   options: PrimitiveSwitchOptions,
   marked: boolean,
 ): Record<string, AttrValue> {
+  const disabled = state.disabled || state.formDisabled;
   const attrs: Record<string, AttrValue> = {
     type: "button",
     role: "switch",
@@ -102,13 +119,14 @@ function controlAttributes(
     // host that composes its own row uses one of these two channels.
     "aria-label": options.ariaLabel || undefined,
     "aria-labelledby": options.labelledBy || undefined,
-    "aria-disabled": state.disabled ? "true" : undefined,
+    "aria-disabled": disabled ? "true" : undefined,
     // Focusable but not tabbable while disabled, the button pattern: a switch
     // that becomes disabled under the pointer does not throw focus away.
-    tabindex: state.disabled ? -1 : 0,
+    tabindex: disabled ? -1 : 0,
     "data-state": state.checked ? "on" : "off",
     "data-checked": state.checked ? "" : undefined,
-    "data-disabled": state.disabled ? "" : undefined,
+    "data-unchecked": state.checked ? undefined : "",
+    "data-disabled": disabled ? "" : undefined,
     "data-readonly": state.readOnly ? "" : undefined,
     "data-invalid": state.invalid ? "" : undefined,
     "aria-readonly": state.readOnly ? "true" : undefined,
@@ -119,20 +137,25 @@ function controlAttributes(
 
 function controlListeners(
   api: PrimitiveSwitchApi,
+  options: PrimitiveSwitchOptions,
 ) {
   return {
-    click: () => api.toggle(),
+    click: (event: unknown) => api.toggle(event),
     keydown: (event: unknown) => {
       const key = inputKey(event);
       if (key === " " || key === "Spacebar") {
         preventInputDefault(event);
-        api.toggle();
+        api.toggle(event);
         return;
       }
       if (key === "Enter") {
-        // APG: the switch pattern toggles on Space only, so a button's native
-        // Enter activation is suppressed rather than handled.
+        // APG: the switch pattern toggles on Space only. Enter submits the
+        // form instead, as on a native switch.
         preventInputDefault(event);
+        const target = (event as { target?: unknown }).target;
+        if (target instanceof Element && (event as { repeat?: boolean }).repeat !== true) {
+          submitImplicitly(formOf(target, options.form));
+        }
       }
     },
   };
@@ -179,38 +202,56 @@ export const switchPrimitive = definePrimitive<
     invalid: options.invalid === true,
     // Creation-time: `sync` deliberately never writes this.
     labelled: (options.label ?? "") !== "",
+    formDisabled: false,
   }),
   sync: (options) => ({
     disabled: options.disabled === true,
     readOnly: options.readOnly === true,
     invalid: options.invalid === true,
   }),
-  api: ({ get, set, options, emit }) => ({
-    toggle() {
-      if (options().disabled === true || options().readOnly === true) {
-        return;
+  api: ({ get, set, options, emit }) => {
+    const commit = (checked: boolean, reason: SwitchChangeReason, event?: unknown): void => {
+      const details = createDetails<SwitchChangeReason>({
+        reason,
+        ...(event === undefined ? {} : { event }),
+      });
+      emit("onChange", checked, details);
+      if (!details.canceled) {
+        set({ checked });
       }
-      const next = !get().checked;
-      set({ checked: next });
-      emit("onChange", next);
-    },
-    setChecked(checked) {
-      if (options().disabled === true || options().readOnly === true) {
-        return;
-      }
-      if (get().checked === checked) {
-        return;
-      }
-      set({ checked });
-      emit("onChange", checked);
-    },
-    getChecked() {
-      return get().checked;
-    },
-    checked() {
-      return get().checked;
-    },
-  }),
+    };
+    const blocked = (): boolean =>
+      options().disabled === true || options().readOnly === true || get().formDisabled;
+    return {
+      toggle(event) {
+        if (!blocked()) {
+          commit(!get().checked, event === undefined ? "imperative" : "press", event);
+        }
+      },
+      setChecked(checked, event) {
+        if (!blocked() && get().checked !== checked) {
+          commit(checked, event === undefined ? "imperative" : "press", event);
+        }
+      },
+      reset() {
+        const initial = options().defaultChecked === true;
+        if (options().checked === undefined && get().checked !== initial) {
+          commit(initial, "reset");
+        }
+      },
+      setFormDisabled(disabled) {
+        if (get().formDisabled !== disabled) {
+          set({ formDisabled: disabled });
+        }
+      },
+      getChecked() {
+        return get().checked;
+      },
+      checked() {
+        return get().checked;
+      },
+    };
+  },
   slots: (_state, options) => {
     return {
       // Always the control, so a composed surface that only names `root` still
@@ -228,7 +269,8 @@ export const switchPrimitive = definePrimitive<
           state: current.checked ? "on" : "off",
         }),
         attrs: (current) => controlAttributes(current, options, current.labelled),
-        on: (_current, _options, ctx) => controlListeners(ctx.api),
+        on: (_current, _options, ctx) => controlListeners(ctx.api, options),
+        bind: (el, ctx) => registerControl(ctx.api, el),
       },
       // The row: the convenience shape, and the reason `root` has no part marker
       // there. The text is a `[data-label]` span so a host keeps the hook it
@@ -275,6 +317,7 @@ export const switchPrimitive = definePrimitive<
           "data-slot": "switch-thumb",
           "data-state": current.checked ? "on" : "off",
           "data-checked": current.checked ? "" : undefined,
+          "data-unchecked": current.checked ? undefined : "",
         }),
       },
       input: {
@@ -303,6 +346,12 @@ export const switchPrimitive = definePrimitive<
             form: options.form || undefined,
           } as Record<string, AttrValue>;
         },
+        bind: (el, ctx) =>
+          bindFormCarrier(el as HTMLInputElement, {
+            focus: () => controlOf(ctx.api)?.focus(),
+            reset: () => ctx.api.reset(),
+            setFormDisabled: (disabled) => ctx.api.setFormDisabled(disabled),
+          }),
       },
     };
   },

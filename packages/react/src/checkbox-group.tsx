@@ -1,12 +1,13 @@
 /**
  * @stable
  */
-import { createElement, Fragment, useMemo, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { createElement, Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { checkboxGroupPrimitive } from "@bevelo/core";
-import type { CheckboxGroupItem } from "@bevelo/core";
+import type { ChangeDetails, CheckboxGroupChangeReason, CheckboxGroupItem } from "@bevelo/core";
 import { CheckboxGroupScopeContext } from "./checkbox-group-context";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { mergeRefs } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 
 // The headless path for a checkbox group.
@@ -48,7 +49,8 @@ export type CheckboxGroupProps = {
   name?: string;
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
-  onChange?: (ids: string[]) => void;
+  /** Reports the next chosen list and why. `details.cancel()` keeps the current one. */
+  onChange?: (ids: string[], details: ChangeDetails<CheckboxGroupChangeReason>) => void;
   children?: ReactNode;
   id?: string;
   className?: string;
@@ -60,6 +62,8 @@ export type CheckboxGroupProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
+
+const NO_ITEMS: readonly CheckboxGroupItem[] = [];
 
 type GroupHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 
@@ -105,7 +109,7 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
     value,
     defaultValue,
     label = "",
-    items = [],
+    items = NO_ITEMS,
     allValues,
     name,
     orientation = "vertical",
@@ -122,13 +126,34 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
   const [uncontrolledIds, setUncontrolledIds] = useState<readonly string[]>(() => defaultValue ?? []);
   const currentIds = value ?? uncontrolledIds;
   const knownAll = useMemo(() => allValues ?? [], [allValues]);
+  // The chosen values in the order `allValues` gives them.
+  const inOrder = (ids: string[]): string[] =>
+    knownAll.length === 0
+      ? ids
+      : [...knownAll.filter((id) => ids.includes(id)), ...ids.filter((id) => !knownAll.includes(id))];
 
-  const setGroupIds = (next: string[]): void => {
+  // A form reset returns a compound group to its default value. The reset
+  // event comes before the form resets its own controls.
+  const rootRef = useRef<HTMLElement | null>(null);
+  const initialIds = useRef(defaultValue ?? []);
+  useEffect(() => {
+    const form = rootRef.current?.closest("form");
+    if (children === undefined || form === null || form === undefined) {
+      return undefined;
+    }
+    const onReset = (): void => {
+      setTimeout(() => setUncontrolledIds(initialIds.current), 0);
+    };
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, [children === undefined]);
+
+  const setGroupIds = (next: string[], details: ChangeDetails): void => {
     if (disabled) return;
-    if (value === undefined) {
+    onChange?.(next, details as ChangeDetails<CheckboxGroupChangeReason>);
+    if (value === undefined && !details.canceled) {
       setUncontrolledIds(next);
     }
-    onChange?.(next);
   };
 
   const scope = useMemo(
@@ -141,15 +166,15 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
         const count = knownAll.filter((id) => currentIds.includes(id)).length;
         return count > 0 && count < knownAll.length;
       },
-      toggleValue: (id: string) => {
+      toggleValue: (id: string, details: ChangeDetails) => {
         const exists = currentIds.includes(id);
         const next = exists ? currentIds.filter((item) => item !== id) : [...currentIds, id];
-        setGroupIds(next);
+        setGroupIds(inOrder(next), details);
       },
-      toggleAll: () => {
+      toggleAll: (details: ChangeDetails) => {
         if (knownAll.length === 0) return;
         const allSelected = knownAll.every((id) => currentIds.includes(id));
-        setGroupIds(allSelected ? [] : [...knownAll]);
+        setGroupIds(allSelected ? [] : [...knownAll], details);
       },
       disabled,
       name,
@@ -182,7 +207,7 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
   const root = usePart<Record<string, unknown>>(
     handle as never,
     "root",
-    { ...element, className, style, ...(hostRef === undefined ? {} : { ref: hostRef }), children: rows },
+    { ...element, className, style, ref: mergeRefs(rootRef, hostRef), children: rows },
     render,
   );
 

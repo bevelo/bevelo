@@ -65,7 +65,7 @@ describe("Solid CheckboxGroup", () => {
     const view = renderView(() => <CheckboxGroup items={ITEMS} onChange={onChange} />);
     expect(controlFor(view, "email").getAttribute("tabindex")).toBe("0");
     controlFor(view, "push").click();
-    expect(onChange).toHaveBeenCalledWith(["push"]);
+    expect(onChange).toHaveBeenCalledWith(["push"], expect.objectContaining({ reason: expect.any(String) }));
     expect(controlFor(view, "push").getAttribute("tabindex")).toBe("0");
     expect(controlFor(view, "email").getAttribute("tabindex")).toBe("-1");
   });
@@ -75,7 +75,7 @@ describe("Solid CheckboxGroup", () => {
     const view = renderView(() => <CheckboxGroup items={ITEMS} onChange={onChange} />);
     controlFor(view, "push").click();
     controlFor(view, "email").click();
-    expect(onChange).toHaveBeenLastCalledWith(["email", "push"]);
+    expect(onChange).toHaveBeenLastCalledWith(["email", "push"], expect.objectContaining({ reason: expect.any(String) }));
   });
 
   it("keeps a controlled list", () => {
@@ -86,7 +86,7 @@ describe("Solid CheckboxGroup", () => {
     ));
     expect(controlFor(view, "email").getAttribute("aria-checked")).toBe("true");
     controlFor(view, "sms").click();
-    expect(onChange).toHaveBeenCalledWith(["email", "sms"]);
+    expect(onChange).toHaveBeenCalledWith(["email", "sms"], expect.objectContaining({ reason: expect.any(String) }));
     expect(controlFor(view, "sms").getAttribute("aria-checked")).toBe("false");
     setValue(["email", "sms"]);
     expect(controlFor(view, "sms").getAttribute("aria-checked")).toBe("true");
@@ -124,7 +124,7 @@ describe("Solid CheckboxGroup", () => {
     const email = controlFor(view, "email");
     email.focus();
     key(email, " ");
-    expect(onChange).toHaveBeenCalledWith(["email"]);
+    expect(onChange).toHaveBeenCalledWith(["email"], expect.objectContaining({ reason: expect.any(String) }));
   });
 
   it("has no tab stop while the group is disabled", () => {

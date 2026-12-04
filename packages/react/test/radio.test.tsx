@@ -79,7 +79,7 @@ describe("Radio", () => {
       target?.click();
     });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith("lg");
+    expect(onChange).toHaveBeenLastCalledWith("lg", expect.objectContaining({ reason: expect.any(String) }));
     expect(checked(view.container)).toEqual(["lg"]);
     view.unmount();
   });
@@ -93,7 +93,7 @@ describe("Radio", () => {
     act(() => {
       target?.click();
     });
-    expect(onChange).toHaveBeenLastCalledWith("lg");
+    expect(onChange).toHaveBeenLastCalledWith("lg", expect.objectContaining({ reason: expect.any(String) }));
     expect(checked(view.container)).toEqual(["sm"]);
     view.rerender(<Radio label="Size" items={ITEMS} value="lg" onChange={onChange} />);
     expect(checked(view.container)).toEqual(["lg"]);
@@ -111,7 +111,7 @@ describe("Radio", () => {
         new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }),
       );
     });
-    expect(onChange).toHaveBeenLastCalledWith("md");
+    expect(onChange).toHaveBeenLastCalledWith("md", expect.objectContaining({ reason: expect.any(String) }));
     expect(checked(view.container)).toEqual(["md"]);
     const active = document.activeElement;
     expect(active?.getAttribute("role")).toBe("radio");
@@ -232,9 +232,10 @@ describe("Radio", () => {
     act(() => {
       vueLabel.click();
     });
-    expect(onChange).toHaveBeenCalledWith("vue");
+    expect(onChange).toHaveBeenCalledWith("vue", expect.objectContaining({ reason: expect.any(String) }));
     expect(view.container.querySelector('[data-testid="check-vue"]')).not.toBeNull();
-    expect(view.container.querySelector('[data-testid="check-react"]')).toBeNull();
+    // The unchecked mark plays its exit before it unmounts.
+    expect(view.container.querySelector('[data-testid="check-react"]')?.parentElement?.hasAttribute("data-ending-style")).toBe(true);
     expect(radios(view.container)[1]?.hasAttribute("data-checked")).toBe(true);
     view.unmount();
   });
@@ -251,7 +252,7 @@ describe("Radio", () => {
     act(() => controller.setValue(null));
     expect(checked(view.container)).toEqual([]);
     expect(controller.value()).toBe("");
-    expect(onChange).toHaveBeenLastCalledWith("");
+    expect(onChange).toHaveBeenLastCalledWith("", expect.objectContaining({ reason: expect.any(String) }));
     view.unmount();
   });
 
@@ -262,7 +263,7 @@ describe("Radio", () => {
       <Radio label="Size" items={ITEMS} value="md" controller={controller} onChange={onChange} />,
     );
     act(() => controller.setValue(null));
-    expect(onChange).toHaveBeenCalledWith("");
+    expect(onChange).toHaveBeenCalledWith("", expect.objectContaining({ reason: expect.any(String) }));
     expect(checked(view.container)).toEqual(["md"]);
     view.unmount();
   });

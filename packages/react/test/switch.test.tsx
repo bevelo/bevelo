@@ -84,7 +84,7 @@ describe("Switch", () => {
     const view = render(<Switch onChange={onChange} />);
     const control = controlOf(view.container);
     act(() => control.click());
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(control.getAttribute("aria-checked")).toBe("true");
     expect(control.getAttribute("data-state")).toBe("on");
     view.unmount();
@@ -95,7 +95,7 @@ describe("Switch", () => {
     const view = render(<Switch checked={false} onChange={onChange} />);
     const control = controlOf(view.container);
     act(() => control.click());
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(control.getAttribute("aria-checked")).toBe("false");
     view.rerender(<Switch checked onChange={onChange} />);
     expect(controlOf(view.container).getAttribute("aria-checked")).toBe("true");

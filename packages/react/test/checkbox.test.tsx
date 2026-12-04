@@ -76,11 +76,11 @@ describe("Checkbox (native shape)", () => {
     const view = render(<Checkbox onChange={onChange} />);
     const input = inputOf(view.container);
     act(() => input.click());
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(input.checked).toBe(true);
     expect(input.getAttribute("data-state")).toBe("checked");
     act(() => input.click());
-    expect(onChange).toHaveBeenLastCalledWith(false);
+    expect(onChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: expect.any(String) }));
     expect(input.checked).toBe(false);
     view.unmount();
   });
@@ -90,7 +90,7 @@ describe("Checkbox (native shape)", () => {
     const view = render(<Checkbox checked={false} onChange={onChange} />);
     const input = inputOf(view.container);
     act(() => input.click());
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(input.checked).toBe(false);
     view.rerender(<Checkbox checked onChange={onChange} />);
     expect(inputOf(view.container).checked).toBe(true);
@@ -163,7 +163,7 @@ describe("Checkbox (button shape)", () => {
     const view = render(<Checkbox renderAsButton onChange={onChange} />);
     const control = view.container.querySelector<HTMLElement>('[role="checkbox"]')!;
     act(() => control.click());
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(control.getAttribute("aria-checked")).toBe("true");
 
     const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });

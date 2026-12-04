@@ -54,8 +54,8 @@ describe("v-model", () => {
     const wrapper = mount(Switch, { props: { label: "Wifi", onChange }, attachTo: document.body });
     document.body.querySelector<HTMLElement>("[role='switch']")!.click();
     await nextTick();
-    expect(onChange).toHaveBeenCalledWith(true);
-    expect(wrapper.emitted("change")?.[0]).toEqual([true]);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
+    expect(wrapper.emitted("change")?.[0]).toEqual([true, expect.objectContaining({ reason: "press" })]);
     wrapper.unmount();
   });
 

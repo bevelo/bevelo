@@ -267,7 +267,7 @@ describe("collection parts inside host components", () => {
     const radios = host.querySelectorAll<HTMLElement>('[role="radio"]');
     act(() => radios[0]?.focus());
     press(radios[0] as Element, "ArrowDown");
-    expect(onChange).toHaveBeenLastCalledWith("l");
+    expect(onChange).toHaveBeenLastCalledWith("l", expect.objectContaining({ reason: expect.any(String) }));
   });
 
   it("Rating: wrapped stars without a value are numbered in order", () => {

@@ -2018,6 +2018,7 @@ export {
 export {
   switchPrimitive,
   type PrimitiveSwitchApi,
+  type SwitchChangeReason,
   type PrimitiveSwitchOptions,
   type PrimitiveSwitchState,
 } from "./primitives/switch";
@@ -2109,6 +2110,7 @@ export {
 export {
   type PrimitiveCheckboxGroupItem,
   type PrimitiveCheckboxGroupOrientation,
+  type CheckboxGroupChangeReason,
   type PrimitiveCheckboxGroupOptions,
   type PrimitiveCheckboxGroupState,
   type PrimitiveCheckboxGroupApi,
@@ -2116,6 +2118,7 @@ export {
 } from "./primitives/checkbox-group";
 export {
   type PrimitiveCheckboxStateName,
+  type CheckboxChangeReason,
   type PrimitiveCheckboxOptions,
   type PrimitiveCheckboxState,
   type PrimitiveCheckboxApi,
@@ -2446,6 +2449,7 @@ export {
 export {
   type PrimitiveRadioItem,
   type PrimitiveRadioOrientation,
+  type RadioChangeReason,
   type PrimitiveRadioOptions,
   type PrimitiveRadioState,
   type PrimitiveRadioApi,

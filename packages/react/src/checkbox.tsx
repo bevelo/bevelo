@@ -12,11 +12,13 @@ import {
   type Ref,
 } from "react";
 import { checkboxPrimitive, isDescriptionList } from "@bevelo/core";
-import type { Child, Description } from "@bevelo/core";
+import type { ChangeDetails, CheckboxChangeReason, Child, Description } from "@bevelo/core";
 import { CheckboxGroupScopeContext } from "./checkbox-group-context";
+import { FieldContext } from "./field-context";
 import * as CheckboxParts from "./checkbox-parts";
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
+import { useMarkPresence } from "./mark-presence";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
 
@@ -71,7 +73,8 @@ export type CheckboxProps = {
   label?: string;
   /** Render `button[role=checkbox]` instead of the native input. */
   renderAsButton?: boolean;
-  onChange?: (checked: boolean) => void;
+  /** Reports the next checked state and why. `details.cancel()` keeps the current one. */
+  onChange?: (checked: boolean, details: ChangeDetails<CheckboxChangeReason>) => void;
   /**
    * Custom content for the drawn mark. React nodes render as they are; a
    * `Child[]` (the description list a `@bevelo/icons` icon returns) is converted
@@ -133,6 +136,10 @@ export function Checkbox(props: CheckboxProps): ReactNode {
   } = props;
 
   const groupScope = useContext(CheckboxGroupScopeContext);
+  // A checkbox that is a field's control takes the field's control id, so the
+  // field's label names it and a click on the label toggles it.
+  const field = useContext(FieldContext);
+  const fieldId = groupScope === null && field !== null && element.id === undefined ? field.api.controlId() : undefined;
   const inGroup = groupScope !== null && (parent || value !== "");
   const effectiveChecked = inGroup
     ? parent
@@ -146,9 +153,9 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     : indeterminate || checked === "indeterminate";
   const effectiveDisabled = disabled || (inGroup && groupScope.disabled);
   const effectiveOnChange = inGroup
-    ? () => {
-        if (parent) groupScope.toggleAll();
-        else groupScope.toggleValue(value);
+    ? (_checked: boolean, details: ChangeDetails<CheckboxChangeReason>) => {
+        if (parent) groupScope.toggleAll(details);
+        else groupScope.toggleValue(value, details);
       }
     : onChange;
 
@@ -160,7 +167,8 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     readOnly,
     invalid,
     required,
-    name: name ?? (inGroup ? groupScope.name : undefined) ?? "",
+    // The parent box stands for the others and submits nothing itself.
+    name: name ?? (inGroup && !parent ? groupScope.name : undefined) ?? "",
     value,
     ...(form === undefined ? {} : { form }),
     label,
@@ -190,6 +198,7 @@ export function Checkbox(props: CheckboxProps): ReactNode {
       // The live value; `defaultChecked` below is the primitive's attribute
       // translation, which React would treat as initial state only.
       checked: state.checked === true,
+      ...(fieldId === undefined || asButton ? {} : { id: fieldId }),
       // React's controlled-field contract: a `checked` prop with no change
       // handler is a read-only field and warns. The primitive's own change
       // listener is attached natively (the adapter's event table has no
@@ -205,10 +214,11 @@ export function Checkbox(props: CheckboxProps): ReactNode {
   const markSlot = ownMark ? children : markElement;
   const controlContent = asButton ? markSlot : createElement(Fragment, null, inputElement, markSlot);
 
-  const control = usePart<CheckboxPartState>(
+  const box = usePart<CheckboxPartState>(
     handle as never,
     asButton ? "control" : "root",
     {
+      ...(fieldId === undefined || !asButton ? {} : { id: fieldId }),
       ...element,
       className,
       style,
@@ -216,6 +226,8 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     },
     render,
   );
+  // The button shape's form input sits beside the button, which cannot hold it.
+  const control = asButton ? createElement(Fragment, null, box, inputElement) : box;
 
   // The row: the convenience shape. `label` and `label-text` are `when`-gated in
   // the primitive, so they render nothing in the bare-control shape.
@@ -233,19 +245,37 @@ export function Checkbox(props: CheckboxProps): ReactNode {
 export function CheckboxIndicator(
   props: ComponentPropsWithoutRef<"span"> & {
     readonly render?: RenderProp<PartElementProps<CheckboxPartState>, CheckboxPartState>;
+    /** Keeps the mark in the page while unchecked. Without it, the mark mounts when checked and unmounts after its exit. */
+    readonly keepMounted?: boolean;
   },
 ): ReactNode {
   const handle = useContext(CheckboxCompoundContext);
   if (handle === null) {
-    return CheckboxParts.CheckboxIndicatorPart(props as never);
+    const { keepMounted: _keepMounted, ...partProps } = props;
+    return CheckboxParts.CheckboxIndicatorPart(partProps as never);
   }
-  const { render, children, ...rest } = props;
-  return usePart<CheckboxPartState>(
+  return createElement(BoundCheckboxIndicator, { ...props, handle });
+}
+
+function BoundCheckboxIndicator(
+  props: Parameters<typeof CheckboxIndicator>[0] & { readonly handle: CheckboxHandle },
+): ReactNode {
+  const { handle, render, children, keepMounted = false, ...rest } = props;
+  const state = handle.instance.get() as { checked?: boolean; indeterminate?: boolean };
+  const presence = useMarkPresence(state.checked === true || state.indeterminate === true, keepMounted);
+  const mark = usePart<CheckboxPartState>(
     handle as never,
     "indicator",
-    children === undefined ? rest : { ...rest, children },
+    {
+      ...rest,
+      ref: presence.ref,
+      ...(presence.exiting ? { "data-ending-style": "" } : {}),
+      ...(state.checked === true ? {} : { "data-unchecked": "" }),
+      ...(children === undefined ? {} : { children }),
+    },
     render,
   );
+  return presence.mounted ? mark : null;
 }
 
 export { CheckboxGroup, type CheckboxGroupProps } from "./checkbox-group";

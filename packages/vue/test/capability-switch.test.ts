@@ -36,7 +36,7 @@ describe("capability parity: Vue form controls", () => {
     });
     api().toggle();
     await nextTick();
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(api().checked()).toBe(true);
     expect(wrapper.find("[role='switch']").attributes("aria-checked")).toBe("true");
     api().setChecked(false);

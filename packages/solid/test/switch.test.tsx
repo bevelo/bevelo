@@ -42,7 +42,7 @@ describe("Solid Switch", () => {
     expect(control.getAttribute("aria-checked")).toBe("false");
     expect(control.querySelector('[data-part="thumb"]')).not.toBeNull();
     control.click();
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(controlOf(view).getAttribute("aria-checked")).toBe("true");
   });
 
@@ -68,7 +68,7 @@ describe("Solid Switch", () => {
     const onChange = vi.fn();
     const view = renderView(() => <Switch checked={false} onChange={onChange} />);
     controlOf(view).click();
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(controlOf(view).getAttribute("aria-checked")).toBe("false");
   });
 

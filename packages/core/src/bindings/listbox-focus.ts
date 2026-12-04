@@ -11,6 +11,7 @@
 //
 // Internal module: not a public subpath.
 
+import { inDisabledFieldset } from "./form-carrier";
 import type { PrimitiveBoundContext } from "../primitive";
 import type {
   PrimitiveListboxApi,
@@ -55,20 +56,6 @@ function reveal(list: HTMLElement, target: HTMLElement): void {
       list.scrollLeft += box.right - right;
     }
   }
-}
-
-/** Whether a disabled fieldset disables `el`: one around it, outside its first legend. */
-function inDisabledFieldset(el: HTMLElement): boolean {
-  for (let fieldset = el.parentElement?.closest("fieldset"); fieldset; fieldset = fieldset.parentElement?.closest("fieldset")) {
-    if (!(fieldset as HTMLFieldSetElement).disabled) {
-      continue;
-    }
-    const legend = fieldset.querySelector(":scope > legend");
-    if (legend === null || !legend.contains(el)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 /** Binds a listbox root: focus tracking, focus moves, reveal, reset and fieldset. */

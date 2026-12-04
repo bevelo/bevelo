@@ -39,12 +39,19 @@
 // @stable
 
 import { bindCheckboxInput } from "../bindings/checkbox-behavior";
+import { bindFormCarrier, controlOf, formOf, registerControl, submitImplicitly } from "../bindings/form-carrier";
+import { formValueCarrier } from "../foundation/forms";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
 import { inputKey, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 
 /** What `data-state` reports, in the vocabulary a stylesheet needs. */
 export type PrimitiveCheckboxStateName = "checked" | "unchecked" | "indeterminate";
+
+/** Why a checkbox's checked state changed. */
+export type CheckboxChangeReason = "press" | "reset" | "imperative";
 
 export type PrimitiveCheckboxOptions = {
   /** Controlled checked state. Left out, the checkbox keeps its own. */
@@ -70,8 +77,11 @@ export type PrimitiveCheckboxOptions = {
    * has no children, so the adapter puts the host's nodes inside `indicator`.
    */
   indicator?: boolean;
-  /** Reports the next checked state. */
-  onChange?: (checked: boolean) => void;
+  /**
+   * Reports the next checked state and why. `details.cancel()` keeps the
+   * current state when the checkbox owns it.
+   */
+  onChange?: (checked: boolean, details: ChangeDetails<CheckboxChangeReason>) => void;
 };
 
 export type PrimitiveCheckboxState = {
@@ -87,12 +97,19 @@ export type PrimitiveCheckboxState = {
   labelled: boolean;
   /** The last `indeterminate` option this instance synced from. */
   indeterminateSource: boolean;
+  /** Disabled by a fieldset around it. */
+  formDisabled: boolean;
 };
 
 export type PrimitiveCheckboxApi = {
-  toggle(): void;
+  /** Toggles it. With an event, the change reports a press that event caused. */
+  toggle(event?: unknown): void;
   /** Applies a state the browser already produced (a native `change`). */
-  setChecked(checked: boolean): void;
+  setChecked(checked: boolean, event?: unknown): void;
+  /** Returns to the default checked state, as a form reset does. */
+  reset(): void;
+  /** A fieldset around the checkbox disabled it, or enabled it again. */
+  setFormDisabled(disabled: boolean): void;
   getChecked(): boolean;
   getIndeterminate(): boolean;
   /** Aliases of `getChecked` and `getIndeterminate`. */
@@ -110,6 +127,7 @@ function buttonAttributes(
   options: PrimitiveCheckboxOptions,
 ): Record<string, AttrValue> {
   const name = checkboxStateName(state);
+  const disabled = state.disabled || state.formDisabled;
   return {
     type: "button",
     role: "checkbox",
@@ -118,12 +136,12 @@ function buttonAttributes(
     // Inert on a `type=button`, written so a host may read them back.
     name: options.name || undefined,
     value: options.value || undefined,
-    "aria-disabled": state.disabled ? "true" : undefined,
+    "aria-disabled": disabled ? "true" : undefined,
     // Focusable but not tabbable while disabled: a focused checkbox that becomes
     // disabled does not lose focus to the document body.
-    tabindex: state.disabled ? -1 : 0,
+    tabindex: disabled ? -1 : 0,
     "data-state": name,
-    "data-disabled": state.disabled ? "" : undefined,
+    "data-disabled": disabled ? "" : undefined,
     "data-readonly": state.readOnly ? "" : undefined,
     "data-invalid": state.invalid ? "" : undefined,
     "data-required": state.required ? "" : undefined,
@@ -134,6 +152,29 @@ function buttonAttributes(
     "aria-readonly": state.readOnly ? "true" : undefined,
     "aria-invalid": state.invalid ? "true" : undefined,
   };
+}
+
+/**
+ * The button shape's form input: hidden, checked with the checkbox, and
+ * required with it, so the form submits and validates it as a native one.
+ */
+function carrierAttributes(
+  state: PrimitiveCheckboxState,
+  options: PrimitiveCheckboxOptions,
+): Record<string, AttrValue> {
+  const carrier = formValueCarrier({
+    name: options.name ?? "",
+    type: "checkbox",
+    value: options.value || undefined,
+    checked: state.checked,
+    disabled: state.disabled,
+    slot: "checkbox-input",
+  });
+  return {
+    ...(carrier ?? {}),
+    required: state.required ? true : undefined,
+    form: options.form || undefined,
+  } as Record<string, AttrValue>;
 }
 
 /** The native box: a plain span around the input and the mark. */
@@ -196,6 +237,7 @@ export const checkboxPrimitive = definePrimitive<
     asButton: options.renderAsButton === true,
     labelled: (options.label ?? "") !== "",
     indeterminateSource: options.indeterminate === true,
+    formDisabled: false,
   }),
   sync: (options, state) => {
     const synced = {
@@ -213,20 +255,40 @@ export const checkboxPrimitive = definePrimitive<
     return synced;
   },
   api: ({ get, set, options, emit }) => {
-    const apply = (checked: boolean): void => {
-      if (options().disabled === true || options().readOnly === true) {
+    const commit = (checked: boolean, reason: CheckboxChangeReason, event?: unknown): void => {
+      const details = createDetails<CheckboxChangeReason>({
+        reason,
+        ...(event === undefined ? {} : { event }),
+      });
+      emit("onChange", checked, details);
+      if (!details.canceled) {
+        set({ checked, indeterminate: false });
+      }
+    };
+    const apply = (checked: boolean, event?: unknown): void => {
+      if (options().disabled === true || options().readOnly === true || get().formDisabled) {
         return;
       }
-      set({ checked, indeterminate: false });
-      emit("onChange", checked);
+      commit(checked, event === undefined ? "imperative" : "press", event);
     };
     return {
-      toggle() {
+      toggle(event) {
         // A mixed checkbox becomes checked; it never becomes unchecked.
-        apply(get().indeterminate ? true : !get().checked);
+        apply(get().indeterminate ? true : !get().checked, event);
       },
-      setChecked(checked) {
-        apply(checked);
+      setChecked(checked, event) {
+        apply(checked, event);
+      },
+      reset() {
+        const initial = options().defaultChecked === true;
+        if (options().checked === undefined && get().checked !== initial) {
+          commit(initial, "reset");
+        }
+      },
+      setFormDisabled(disabled) {
+        if (get().formDisabled !== disabled) {
+          set({ formDisabled: disabled });
+        }
       },
       getChecked() {
         return get().checked;
@@ -274,32 +336,39 @@ export const checkboxPrimitive = definePrimitive<
       }),
       attrs: (current) => buttonAttributes(current, options),
       on: (_current, _options, ctx) => ({
-        click: () => ctx.api.toggle(),
+        click: (event) => ctx.api.toggle(event),
         keydown: (event) => {
           const key = inputKey(event);
           if (key === " " || key === "Spacebar") {
             preventInputDefault(event);
-            ctx.api.toggle();
+            ctx.api.toggle(event);
             return;
           }
           if (key === "Enter") {
-            // A button activates on Enter by default; a checkbox does not.
+            // Enter submits the form, as on a native checkbox, and never toggles.
             preventInputDefault(event);
+            const target = (event as { target?: unknown }).target;
+            if (target instanceof Element && (event as { repeat?: boolean }).repeat !== true) {
+              submitImplicitly(formOf(target, options.form));
+            }
           }
         },
       }),
+      bind: (el, ctx) => registerControl(ctx.api, el),
     },
     // The native input: the element the browser toggles, so the listener reads
-    // the value the DOM already produced instead of toggling again.
+    // the value the DOM already produced instead of toggling again. In the
+    // button shape, a named checkbox renders it hidden, as what the form submits.
     input: {
       tag: "input",
-      when: (current) => !current.asButton,
+      when: (current) => !current.asButton || (options.name ?? "") !== "",
       state: (current) => ({
         checked: current.checked,
         indeterminate: current.indeterminate,
         disabled: current.disabled,
       }),
-      attrs: (current): Record<string, AttrValue> => ({
+      attrs: (current): Record<string, AttrValue> =>
+        current.asButton ? carrierAttributes(current, options) : {
         type: "checkbox",
         "data-slot": "checkbox-input",
         checked: current.checked ? true : undefined,
@@ -313,9 +382,12 @@ export const checkboxPrimitive = definePrimitive<
         value: options.value || undefined,
         form: options.form || undefined,
         "data-state": checkboxStateName(current),
-      }),
-      on: (_current, _options, ctx) => ({
-        change: () => {
+      },
+      on: (current, _options, ctx) => ({
+        change: (event) => {
+          if (current.asButton) {
+            return;
+          }
           // A readonly checkbox refuses the edit. The adapter keeps the element
           // in step with the state, so the browser's flip is undone on the next
           // render.
@@ -328,10 +400,22 @@ export const checkboxPrimitive = definePrimitive<
           // fields restore the DOM property as part of the same gesture, and an
           // adapter that attaches this listener after that restore would read the
           // old value back.
-          ctx.api.toggle();
+          ctx.api.toggle(event);
         },
       }),
-      bind: (el, ctx) => bindCheckboxInput(el, ctx),
+      bind: (el, ctx) => {
+        const offIndeterminate = bindCheckboxInput(el, ctx);
+        // The native input is the control itself; the carrier sends focus to the button.
+        const offCarrier = bindFormCarrier(el as HTMLInputElement, {
+          focus: () => (controlOf(ctx.api) ?? el).focus(),
+          reset: () => ctx.api.reset(),
+          setFormDisabled: (disabled) => ctx.api.setFormDisabled(disabled),
+        });
+        return () => {
+          offIndeterminate();
+          offCarrier();
+        };
+      },
     },
     // The mark: the same element in both shapes, and the one a host may own.
     indicator: {

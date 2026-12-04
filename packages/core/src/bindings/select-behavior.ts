@@ -14,6 +14,7 @@ import { resolvePlacement } from "../engines/placement-props";
 import type { Placement } from "../engines/positioning";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
+import { inDisabledFieldset } from "./form-carrier";
 import type { AnchoredPanel } from "./anchored-panel";
 
 interface SelectBindApi {
@@ -88,20 +89,6 @@ function activeElementIn(panel: HTMLElement, api: SelectBindApi): HTMLElement | 
     }
   }
   return panel.matches('[role="listbox"]') ? panel : panel.querySelector<HTMLElement>('[role="listbox"]');
-}
-
-/** Whether a disabled fieldset disables `el`: one around it, outside its first legend. */
-function inDisabledFieldset(el: HTMLElement): boolean {
-  for (let fieldset = el.parentElement?.closest("fieldset"); fieldset; fieldset = fieldset.parentElement?.closest("fieldset")) {
-    if (!(fieldset as HTMLFieldSetElement).disabled) {
-      continue;
-    }
-    const legend = fieldset.querySelector(":scope > legend");
-    if (legend === null || !legend.contains(el)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 /**

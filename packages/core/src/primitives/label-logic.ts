@@ -32,6 +32,11 @@ export interface LabelPartsOptions {
   readonly part?: string;
 }
 
+/** Whether a `<label>` activates and names this element by itself. */
+function isLabelable(el: Element): boolean {
+  return ["BUTTON", "INPUT", "METER", "OUTPUT", "PROGRESS", "SELECT", "TEXTAREA"].includes(el.tagName);
+}
+
 /** Builds a `<label>` description. Exported so `field` renders the same label
  * instead of re-deriving its ARIA. */
 export function labelParts(options: LabelPartsOptions): Description {
@@ -52,6 +57,18 @@ export function labelParts(options: LabelPartsOptions): Description {
         // the click stops at the label.
         if (options.disabled) {
           event.preventDefault();
+          return;
+        }
+        // A control the browser cannot label, like a `span[role=radio]`, gets
+        // the click and the focus the label would give a native one.
+        const label = (event.target as Element | null)?.closest?.("label");
+        const control =
+          options.controlId === undefined || options.controlId === ""
+            ? null
+            : (label?.ownerDocument.getElementById(options.controlId) ?? null);
+        if (control instanceof HTMLElement && !isLabelable(control) && !control.contains(event.target as Node)) {
+          control.click();
+          control.focus();
         }
       },
     },

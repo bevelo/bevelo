@@ -88,7 +88,7 @@ describe("switch primitive", () => {
     const instance = switchPrimitive({ onChange });
     rootOf(instance).on["click"]?.(new Event("click"));
     expect(instance.get().checked).toBe(true);
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(rootOf(instance).attrs["aria-checked"]).toBe("true");
   });
 
@@ -96,7 +96,7 @@ describe("switch primitive", () => {
     const onChange = vi.fn();
     const instance = switchPrimitive({ checked: false, onChange });
     instance.api.toggle();
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(instance.get().checked).toBe(false);
     instance.update({ checked: true });
     expect(instance.get().checked).toBe(true);

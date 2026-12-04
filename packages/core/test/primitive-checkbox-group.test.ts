@@ -72,13 +72,13 @@ describe("checkbox-group primitive", () => {
     const onChange = vi.fn();
     const instance = checkboxGroupPrimitive({ items: ITEMS, defaultValue: ["sms"], onChange });
     instance.api.toggle("push");
-    expect(onChange).toHaveBeenLastCalledWith(["sms", "push"]);
+    expect(onChange).toHaveBeenLastCalledWith(["sms", "push"], expect.objectContaining({ reason: expect.any(String) }));
     instance.api.toggle("email");
     // Item order, never click order.
-    expect(onChange).toHaveBeenLastCalledWith(["email", "sms", "push"]);
+    expect(onChange).toHaveBeenLastCalledWith(["email", "sms", "push"], expect.objectContaining({ reason: "imperative" }));
     expect(instance.api.values()).toEqual(["email", "sms", "push"]);
     instance.api.toggle("sms");
-    expect(onChange).toHaveBeenLastCalledWith(["email", "push"]);
+    expect(onChange).toHaveBeenLastCalledWith(["email", "push"], expect.objectContaining({ reason: "imperative" }));
     expect(instance.api.values()).toEqual(["email", "push"]);
   });
 
@@ -94,7 +94,7 @@ describe("checkbox-group primitive", () => {
     const onChange = vi.fn();
     const instance = checkboxGroupPrimitive({ items: ITEMS, value: ["email"], onChange });
     instance.api.toggle("sms");
-    expect(onChange).toHaveBeenCalledWith(["email", "sms"]);
+    expect(onChange).toHaveBeenCalledWith(["email", "sms"], expect.objectContaining({ reason: expect.any(String) }));
     expect(instance.api.values()).toEqual(["email"]);
     instance.update({ value: ["email", "sms"] });
     expect(instance.api.values()).toEqual(["email", "sms"]);
@@ -111,7 +111,7 @@ describe("checkbox-group primitive", () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(partOf(instance, "checkbox", 1).attrs["aria-disabled"]).toBe("true");
     instance.api.toggle("a");
-    expect(onChange).toHaveBeenCalledWith(["a"]);
+    expect(onChange).toHaveBeenCalledWith(["a"], expect.objectContaining({ reason: expect.any(String) }));
 
     const disabled = checkboxGroupPrimitive({ items, disabled: true, onChange });
     disabled.api.toggle("a");
@@ -164,7 +164,7 @@ describe("checkbox-group primitive", () => {
     const space = new KeyboardEvent("keydown", { key: " ", cancelable: true });
     control.on["keydown"]?.(space);
     expect(space.defaultPrevented).toBe(true);
-    expect(onChange).toHaveBeenCalledWith(["email"]);
+    expect(onChange).toHaveBeenCalledWith(["email"], expect.objectContaining({ reason: expect.any(String) }));
 
     const down = new KeyboardEvent("keydown", { key: "ArrowDown", cancelable: true });
     partOf(instance, "checkbox", 0).on["keydown"]?.(down);
@@ -191,7 +191,7 @@ describe("checkbox-group primitive", () => {
     const onChange = vi.fn();
     const instance = checkboxGroupPrimitive({ items: ITEMS, onChange });
     partOf(instance, "item", 1).on["click"]?.(new Event("click"));
-    expect(onChange).toHaveBeenCalledWith(["sms"]);
+    expect(onChange).toHaveBeenCalledWith(["sms"], expect.objectContaining({ reason: expect.any(String) }));
     expect(instance.get().activeId).toBe("sms");
   });
 

@@ -3,13 +3,14 @@
 // Internal: not exported from any public subpath.
 
 import { createContext } from "react";
+import type { ChangeDetails } from "@bevelo/core";
 
 export interface CheckboxGroupScope {
   readonly isChecked: (value: string) => boolean;
   readonly isParentChecked: () => boolean;
   readonly isParentIndeterminate: () => boolean;
-  readonly toggleValue: (value: string) => void;
-  readonly toggleAll: () => void;
+  readonly toggleValue: (value: string, details: ChangeDetails) => void;
+  readonly toggleAll: (details: ChangeDetails) => void;
   readonly disabled: boolean;
   readonly name: string | undefined;
 }

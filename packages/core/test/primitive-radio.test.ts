@@ -67,7 +67,7 @@ describe("radio primitive: structure", () => {
     expect(b?.attrs["tabindex"]).toBe(0);
     // The disabled radio is never the tab stop and says so.
     expect(c?.attrs["aria-disabled"]).toBe("true");
-    expect(c?.attrs["tabindex"]).toBe(-1);
+    expect(c?.attrs["tabindex"]).toBeUndefined();
     expect(instance.part("radio", 3)).toBeUndefined();
   });
 
@@ -105,7 +105,7 @@ describe("radio primitive: selection", () => {
     expect(instance.api.value()).toBe("a");
     expect(instance.api.focused()).toBe("a");
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith("a");
+    expect(onChange).toHaveBeenLastCalledWith("a", expect.objectContaining({ reason: expect.any(String) }));
     expect(instance.part("radio", 0)?.attrs["aria-checked"]).toBe("true");
     expect(instance.part("radio", 1)?.attrs["tabindex"]).toBe(-1);
   });
@@ -115,7 +115,7 @@ describe("radio primitive: selection", () => {
     const instance = radioPrimitive({ items: ITEMS, value: "b", onChange });
     instance.api.select("a");
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith("a");
+    expect(onChange).toHaveBeenLastCalledWith("a", expect.objectContaining({ reason: expect.any(String) }));
     expect(instance.api.value()).toBe("b");
     // The kernel latches the controlled field: dropping the prop does not turn
     // the group uncontrolled.
@@ -191,16 +191,16 @@ describe("radio primitive: keyboard", () => {
     root.dispatchEvent(down);
     expect(down.defaultPrevented).toBe(true);
     expect(instance.api.value()).toBe("b");
-    expect(onChange).toHaveBeenLastCalledWith("b");
+    expect(onChange).toHaveBeenLastCalledWith("b", expect.objectContaining({ reason: expect.any(String) }));
   });
 
-  it("ignores the cross axis in a vertical group", () => {
+  it("moves on the cross axis too, as native radios do", () => {
     const instance = radioPrimitive({ items: ITEMS, defaultValue: "a" });
     const root = mountGroup(instance);
     const right = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
     root.dispatchEvent(right);
-    expect(right.defaultPrevented).toBe(false);
-    expect(instance.api.value()).toBe("a");
+    expect(right.defaultPrevented).toBe(true);
+    expect(instance.api.value()).toBe("b");
   });
 
   it("jumps focus on Home and End and selects the tab stop on Space", () => {

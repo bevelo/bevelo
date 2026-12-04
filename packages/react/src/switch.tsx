@@ -14,7 +14,7 @@ import {
   type Ref,
 } from "react";
 import { isDescriptionList, switchPrimitive } from "@bevelo/core";
-import type { Child, Description } from "@bevelo/core";
+import type { ChangeDetails, Child, Description, SwitchChangeReason } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNode } from "./describe";
@@ -85,7 +85,8 @@ export type SwitchProps = {
   value?: string;
   /** Associates the form carrier with a form the switch is not inside. */
   form?: string;
-  onChange?: (checked: boolean) => void;
+  /** Reports the next checked state and why. `details.cancel()` keeps the current one. */
+  onChange?: (checked: boolean, details: ChangeDetails<SwitchChangeReason>) => void;
   /**
    * Custom content for the moving mark; it replaces the drawn thumb. React nodes
    * render as they are; a `Child[]` (the description list a `@bevelo/icons` icon

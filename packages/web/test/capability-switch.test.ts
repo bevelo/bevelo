@@ -65,7 +65,7 @@ describe("capability parity: form-control elements", () => {
     element.addEventListener("bevelo-change", (event) => onChange((event as CustomEvent).detail));
     element.api.toggle();
     flush();
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith([true, expect.objectContaining({ reason: expect.any(String) })]);
     expect(element.api.checked()).toBe(true);
     expect(element.querySelector("[role='switch']")?.getAttribute("aria-checked")).toBe("true");
     expect(submitted(element)).toEqual(["on"]);

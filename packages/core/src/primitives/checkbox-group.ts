@@ -41,6 +41,8 @@
 
 import { bindRovingGroup } from "../bindings/roving-dom";
 import { inputKey, preventInputDefault } from "../kernel/input";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 
@@ -55,6 +57,9 @@ export interface PrimitiveCheckboxGroupItem {
   /** A disabled box cannot be toggled or reached with the arrows. */
   readonly disabled?: boolean;
 }
+
+/** Why a checkbox group's chosen list changed. */
+export type CheckboxGroupChangeReason = "press" | "imperative";
 
 /** Which arrow pair moves between boxes. */
 export type PrimitiveCheckboxGroupOrientation = "horizontal" | "vertical";
@@ -72,7 +77,7 @@ export type PrimitiveCheckboxGroupOptions = {
   /** Disables every box at once. */
   disabled?: boolean;
   /** Reports the next chosen list; the host owns what follows. */
-  onChange?: (ids: string[]) => void;
+  onChange?: (ids: string[], details: ChangeDetails<CheckboxGroupChangeReason>) => void;
 };
 
 export type PrimitiveCheckboxGroupState = {
@@ -90,8 +95,8 @@ export type PrimitiveCheckboxGroupState = {
 export type PrimitiveCheckboxGroupApi = {
   /** The chosen ids, in item order, as the group renders them. */
   values(): string[];
-  /** Toggles one box, exactly as a click on it would. */
-  toggle(id: string): void;
+  /** Toggles one box, exactly as a click on it would. With an event, the change reports a press. */
+  toggle(id: string, event?: unknown): void;
   /** Makes one box the tab stop without focusing it. */
   setActive(id: string): void;
   /** Moves the tab stop one enabled box forward or back; clamps at the ends. */
@@ -184,7 +189,7 @@ export const checkboxGroupPrimitive = definePrimitive<
       values() {
         return chosen();
       },
-      toggle(id) {
+      toggle(id, event) {
         const opts = options();
         if (opts.disabled === true) {
           return;
@@ -201,12 +206,16 @@ export const checkboxGroupPrimitive = definePrimitive<
           next.add(id);
         }
         const ids = orderIds(items, [...next]);
+        const details = createDetails<CheckboxGroupChangeReason>({
+          reason: event === undefined ? "imperative" : "press",
+          ...(event === undefined ? {} : { event }),
+        });
+        emit("onChange", ids, details);
         // A controlled group never renders a value the host did not send: the
-        // kernel refuses the write and the report is still emitted.
-        if (get().value === undefined) {
+        // kernel refuses the write.
+        if (get().value === undefined && !details.canceled) {
           set({ selected: ids });
         }
-        emit("onChange", ids);
         // Clicking a box also makes it the tab stop, as pointer focus does.
         setActive(id);
       },
@@ -327,7 +336,7 @@ export const checkboxGroupPrimitive = definePrimitive<
             return {};
           }
           return {
-            click: () => ctx.api.toggle(item.id),
+            click: (event) => ctx.api.toggle(item.id, event),
           };
         },
       },
@@ -386,7 +395,7 @@ export const checkboxGroupPrimitive = definePrimitive<
                 // A `span[role=checkbox]` has no native activation, so Space is
                 // this handler's; preventDefault keeps the page from scrolling.
                 preventInputDefault(event);
-                ctx.api.toggle(item.id);
+                ctx.api.toggle(item.id, event);
                 return;
               }
               if (key === forward) {

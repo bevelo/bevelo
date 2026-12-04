@@ -137,9 +137,9 @@ describe("form controls: onChange feeds the value callback", () => {
     const view = render(<Checkbox label="Accept" onChange={onChange} />);
     const input = bySelector<HTMLInputElement>(view, "input");
     press(input);
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     press(input);
-    expect(onChange).toHaveBeenLastCalledWith(false);
+    expect(onChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: expect.any(String) }));
     view.unmount();
   });
 
@@ -155,7 +155,7 @@ describe("form controls: onChange feeds the value callback", () => {
     const onChange = vi.fn();
     const view = render(<Switch label="Wifi" onChange={onChange} />);
     press(bySelector(view, "[role=switch]"));
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     view.unmount();
   });
 
@@ -181,7 +181,7 @@ describe("form controls: onChange feeds the value callback", () => {
     );
     const radios = view.container.querySelectorAll("[role=radio]");
     press(radios[1]!);
-    expect(onChange).toHaveBeenLastCalledWith("lg");
+    expect(onChange).toHaveBeenLastCalledWith("lg", expect.objectContaining({ reason: expect.any(String) }));
     view.unmount();
   });
 

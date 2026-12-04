@@ -50,10 +50,10 @@ describe("Solid Checkbox (native shape)", () => {
     const view = renderView(() => <Checkbox onChange={onChange} />);
     const input = inputOf(view);
     input.click();
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(inputOf(view).checked).toBe(true);
     inputOf(view).click();
-    expect(onChange).toHaveBeenLastCalledWith(false);
+    expect(onChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: expect.any(String) }));
     expect(inputOf(view).checked).toBe(false);
   });
 
@@ -61,7 +61,7 @@ describe("Solid Checkbox (native shape)", () => {
     const onChange = vi.fn();
     const view = renderView(() => <Checkbox checked={false} onChange={onChange} />);
     inputOf(view).click();
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(inputOf(view).checked).toBe(false);
   });
 
@@ -104,10 +104,10 @@ describe("Solid Checkbox (button shape)", () => {
     const view = renderView(() => <Checkbox renderAsButton onChange={onChange} />);
     const control = view.querySelector<HTMLElement>('[role="checkbox"]')!;
     control.click();
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     control.dispatchEvent(
       new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }),
     );
-    expect(onChange).toHaveBeenLastCalledWith(false);
+    expect(onChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: expect.any(String) }));
   });
 });

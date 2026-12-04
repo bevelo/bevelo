@@ -100,12 +100,12 @@ describe("CheckboxGroup", () => {
     const onChange = vi.fn();
     const view = render(<CheckboxGroup items={ITEMS} onChange={onChange} />);
     act(() => controlFor(view.container, "push").click());
-    expect(onChange).toHaveBeenLastCalledWith(["push"]);
+    expect(onChange).toHaveBeenLastCalledWith(["push"], expect.objectContaining({ reason: expect.any(String) }));
     // A second box clicked first still reports in item order.
     act(() => controlFor(view.container, "email").click());
-    expect(onChange).toHaveBeenLastCalledWith(["email", "push"]);
+    expect(onChange).toHaveBeenLastCalledWith(["email", "push"], expect.objectContaining({ reason: expect.any(String) }));
     act(() => controlFor(view.container, "push").click());
-    expect(onChange).toHaveBeenLastCalledWith(["email"]);
+    expect(onChange).toHaveBeenLastCalledWith(["email"], expect.objectContaining({ reason: expect.any(String) }));
     expect(controlFor(view.container, "email").getAttribute("aria-checked")).toBe("true");
     view.unmount();
   });
@@ -115,7 +115,7 @@ describe("CheckboxGroup", () => {
     const view = render(<CheckboxGroup items={ITEMS} value={["email"]} onChange={onChange} />);
     expect(controlFor(view.container, "email").getAttribute("aria-checked")).toBe("true");
     act(() => controlFor(view.container, "sms").click());
-    expect(onChange).toHaveBeenCalledWith(["email", "sms"]);
+    expect(onChange).toHaveBeenCalledWith(["email", "sms"], expect.objectContaining({ reason: expect.any(String) }));
     // The host did not send the new list, so it does not render.
     expect(controlFor(view.container, "sms").getAttribute("aria-checked")).toBe("false");
     view.rerender(<CheckboxGroup items={ITEMS} value={["email", "sms"]} onChange={onChange} />);
@@ -184,7 +184,7 @@ describe("CheckboxGroup", () => {
     act(() => email.focus());
     const event = key(email, " ");
     expect(event.defaultPrevented).toBe(true);
-    expect(onChange).toHaveBeenCalledWith(["email"]);
+    expect(onChange).toHaveBeenCalledWith(["email"], expect.objectContaining({ reason: expect.any(String) }));
     view.unmount();
   });
 

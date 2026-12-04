@@ -59,7 +59,7 @@ describe("Vue form and input controls", () => {
     const firstBox = group.element.querySelector('[role="checkbox"]') as HTMLElement;
     firstBox.click();
     await nextTick();
-    expect(onGroupChange).toHaveBeenCalledWith(["cheese"]);
+    expect(onGroupChange).toHaveBeenCalledWith(["cheese"], expect.objectContaining({ reason: expect.any(String) }));
     group.unmount();
 
     const onRadioChange = vi.fn();
@@ -77,7 +77,7 @@ describe("Vue form and input controls", () => {
     const items = radio.element.querySelectorAll('[role="radio"], input');
     (items[1] as HTMLElement).click();
     await nextTick();
-    expect(onRadioChange).toHaveBeenCalledWith("pro");
+    expect(onRadioChange).toHaveBeenCalledWith("pro", expect.objectContaining({ reason: expect.any(String) }));
     radio.unmount();
   });
 

@@ -68,7 +68,7 @@ describe("checkbox primitive (native shape)", () => {
     const instance = checkboxPrimitive({ onChange });
     partOf(instance, "input").on["change"]?.(new Event("change"));
     expect(instance.get().checked).toBe(true);
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(partOf(instance, "root").attrs["data-state"]).toBe("checked");
   });
 
@@ -111,7 +111,11 @@ describe("checkbox primitive (button shape)", () => {
     expect(control.attrs["name"]).toBe("terms");
     expect(control.attrs["tabindex"]).toBe(0);
     expect(instance.part("root")).toBeUndefined();
-    expect(instance.part("input")).toBeUndefined();
+    // A named button-shape checkbox submits through a hidden checkbox.
+    const input = partOf(instance, "input");
+    expect(input.attrs["type"]).toBe("checkbox");
+    expect(input.attrs["name"]).toBe("terms");
+    expect(input.attrs["hidden"]).toBe(true);
   });
 
   it("reports mixed through aria-checked", () => {
@@ -126,7 +130,7 @@ describe("checkbox primitive (button shape)", () => {
     const instance = checkboxPrimitive({ renderAsButton: true, onChange });
     const control = partOf(instance, "control");
     control.on["click"]?.(new Event("click"));
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(partOf(instance, "control").attrs["aria-checked"]).toBe("true");
 
     const enter = new KeyboardEvent("keydown", { key: "Enter", cancelable: true });
@@ -175,7 +179,7 @@ describe("checkbox primitive contract", () => {
     const onChange = vi.fn();
     const instance = checkboxPrimitive({ checked: false, onChange });
     instance.api.toggle();
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(instance.get().checked).toBe(false);
     instance.update({ checked: true });
     expect(instance.get().checked).toBe(true);

@@ -67,7 +67,7 @@ describe("Solid Radio", () => {
     const onChange = vi.fn();
     const view = renderView(() => <Radio label="Size" items={ITEMS} onChange={onChange} />);
     radios(view)[2]?.click();
-    expect(onChange).toHaveBeenLastCalledWith("lg");
+    expect(onChange).toHaveBeenLastCalledWith("lg", expect.objectContaining({ reason: expect.any(String) }));
     expect(checked(view)).toEqual(["lg"]);
   });
 
@@ -78,7 +78,7 @@ describe("Solid Radio", () => {
       <Radio label="Size" items={ITEMS} value={value()} onChange={onChange} />
     ));
     radios(view)[2]?.click();
-    expect(onChange).toHaveBeenLastCalledWith("lg");
+    expect(onChange).toHaveBeenLastCalledWith("lg", expect.objectContaining({ reason: expect.any(String) }));
     expect(checked(view)).toEqual(["sm"]);
     setValue("lg");
     expect(checked(view)).toEqual(["lg"]);
@@ -91,7 +91,7 @@ describe("Solid Radio", () => {
     ));
     const group = view.firstElementChild as HTMLElement;
     key(group, "ArrowDown");
-    expect(onChange).toHaveBeenLastCalledWith("md");
+    expect(onChange).toHaveBeenLastCalledWith("md", expect.objectContaining({ reason: expect.any(String) }));
     expect(checked(view)).toEqual(["md"]);
     expect(document.activeElement?.getAttribute("data-value")).toBe("md");
     expect(radios(view).map((radio) => radio.tabIndex)).toEqual([-1, 0, -1]);

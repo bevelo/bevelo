@@ -37,10 +37,16 @@ import { definePrimitive } from "../primitive";
 import type { ReadingDirectionProbe } from "../kernel/input";
 import type { AttrValue } from "../description";
 import { formValueCarrier } from "../foundation/forms";
+import { formOf, submitImplicitly } from "../bindings/form-carrier";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
 import type { RadioItem } from "./radio-logic";
 
 /** One radio in the group. */
 export type PrimitiveRadioItem = RadioItem;
+
+/** Why a radio group's selection changed. */
+export type RadioChangeReason = "press" | "keyboard" | "imperative";
 
 /** Which arrow pair moves between radios. */
 export type PrimitiveRadioOrientation = "horizontal" | "vertical";
@@ -79,8 +85,11 @@ export type PrimitiveRadioOptions = {
   name?: string;
   /** Adapter-owned probe for the reading direction of one keyboard input. */
   directionForKey?: ReadingDirectionProbe;
-  /** Reports the next selection. */
-  onChange?: (value: string) => void;
+  /**
+   * Reports the next selection and why. `details.cancel()` keeps the current
+   * one when the group owns it.
+   */
+  onChange?: (value: string, details: ChangeDetails<RadioChangeReason>) => void;
 };
 
 export type PrimitiveRadioState = {
@@ -102,10 +111,10 @@ export type PrimitiveRadioApi = {
   value(): string;
   /** The value whose radio currently carries the tabindex. */
   focused(): string | undefined;
-  /** Chooses a value, reports it and records where focus belongs. */
-  select(value: string): void;
-  /** Moves the tab stop one enabled radio forward or back. */
-  step(direction: 1 | -1): void;
+  /** Chooses a value, reports it and records where focus belongs. With an event, the change reports what that event was. */
+  select(value: string, event?: unknown): void;
+  /** Moves the tab stop one enabled radio forward or back, and chooses it. */
+  step(direction: 1 | -1, event?: unknown): void;
   /** Moves the tab stop to the first or last enabled radio, without selecting. */
   jump(to: "first" | "last"): void;
 };
@@ -214,7 +223,7 @@ export const radioPrimitive = definePrimitive<
       }
     };
 
-    const select = (value: string): void => {
+    const select = (value: string, event?: unknown): void => {
       const current = options();
       if (current.disabled === true) {
         return;
@@ -230,13 +239,20 @@ export const radioPrimitive = definePrimitive<
         return;
       }
       if (get().value !== value) {
-        set({ value });
-        emit("onChange", value);
+        const type = (event as { type?: unknown } | undefined)?.type;
+        const details = createDetails<RadioChangeReason>({
+          reason: event === undefined ? "imperative" : typeof type === "string" && type.startsWith("key") ? "keyboard" : "press",
+          ...(event === undefined ? {} : { event }),
+        });
+        emit("onChange", value, details);
+        if (!details.canceled) {
+          set({ value });
+        }
       }
       focus(value, true);
     };
 
-    const step = (direction: 1 | -1): void => {
+    const step = (direction: 1 | -1, event?: unknown): void => {
       const current = options();
       if (current.disabled === true) {
         return;
@@ -260,7 +276,7 @@ export const radioPrimitive = definePrimitive<
       }
       const target = usable[nextIndex];
       if (target !== undefined) {
-        select(target.value);
+        select(target.value, event);
       }
     };
 
@@ -290,7 +306,6 @@ export const radioPrimitive = definePrimitive<
   slots: (_state, options) => {
     const items = options.items ?? [];
     const orientation = options.orientation ?? "vertical";
-    const horizontal = orientation === "horizontal";
 
     const checkedOf = (
       current: PrimitiveRadioState,
@@ -356,35 +371,28 @@ export const radioPrimitive = definePrimitive<
             const direction = options.directionForKey?.(event) ?? "ltr";
             const rtl = direction === "rtl";
             let handled = true;
+            // Both arrow pairs move in either orientation, as native radios do.
             switch (key) {
               case "ArrowRight":
-                if (horizontal) {
-                  ctx.api.step(rtl ? -1 : 1);
-                } else {
-                  handled = false;
-                }
+                ctx.api.step(rtl ? -1 : 1, event);
                 break;
               case "ArrowLeft":
-                if (horizontal) {
-                  ctx.api.step(rtl ? 1 : -1);
-                } else {
-                  handled = false;
-                }
+                ctx.api.step(rtl ? 1 : -1, event);
                 break;
               case "ArrowDown":
-                if (horizontal) {
-                  handled = false;
-                } else {
-                  ctx.api.step(1);
-                }
+                ctx.api.step(1, event);
                 break;
               case "ArrowUp":
-                if (horizontal) {
-                  handled = false;
-                } else {
-                  ctx.api.step(-1);
+                ctx.api.step(-1, event);
+                break;
+              case "Enter": {
+                // Enter submits the form, as on a native radio, and never checks.
+                const target = (event as { target?: unknown }).target;
+                if (target instanceof Element && (event as { repeat?: boolean }).repeat !== true) {
+                  submitImplicitly(formOf(target));
                 }
                 break;
+              }
               case "Home":
                 ctx.api.jump("first");
                 break;
@@ -395,7 +403,7 @@ export const radioPrimitive = definePrimitive<
               case "Spacebar": {
                 const value = ctx.api.focused();
                 if (value !== undefined) {
-                  ctx.api.select(value);
+                  ctx.api.select(value, event);
                 }
                 break;
               }
@@ -442,7 +450,7 @@ export const radioPrimitive = definePrimitive<
           if (item === undefined) {
             return {};
           }
-          return { click: () => ctx.api.select(item.value) };
+          return { click: (event: unknown) => ctx.api.select(item.value, event) };
         },
       },
       // The control: the dot alone. `[data-slot="radio"]` is what the stylesheet
@@ -490,7 +498,8 @@ export const radioPrimitive = definePrimitive<
             "data-unchecked": checked ? undefined : "",
             "aria-readonly": current.readOnly ? "true" : undefined,
             "aria-invalid": current.invalid ? "true" : undefined,
-            tabindex: disabled ? -1 : item.value === resolveRoving(items, current.focus, current.value) ? 0 : -1,
+            // A disabled radio takes no focus, from the keyboard or a click.
+            tabindex: disabled ? undefined : item.value === resolveRoving(items, current.focus, current.value) ? 0 : -1,
           };
         },
       },
