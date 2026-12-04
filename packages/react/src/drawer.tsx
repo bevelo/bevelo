@@ -572,7 +572,7 @@ export function Drawer(props: DrawerProps): ReactNode {
         setBackdrop,
         registerPart: shape.register,
         setOpen,
-        toggle: () => setOpen(!open),
+        toggle: () => setOpen(!open, "trigger-press"),
         close: closeWithResult,
         titleId,
         descriptionId,

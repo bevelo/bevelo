@@ -60,8 +60,8 @@ import type { AttrValue } from "../description";
 /** The edges a drawer can be anchored to. */
 export type PrimitiveDrawerSide = "top" | "right" | "bottom" | "left";
 
-/** Why a drawer closed: the dialog family's reasons, plus the one a swipe adds. */
-export type PrimitiveDrawerDismissReason = DialogFamilyReason | "swipe";
+/** Why a drawer opened or closed: the dialog family's reasons, plus a swipe and a press on its trigger. */
+export type PrimitiveDrawerDismissReason = DialogFamilyReason | "swipe" | "trigger-press";
 
 export type PrimitiveDrawerOptions = DialogFamilyOptions<PrimitiveDrawerDismissReason> & {
   /** The viewport edge the drawer is anchored to. */
