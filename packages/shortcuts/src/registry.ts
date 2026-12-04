@@ -9,8 +9,10 @@
 //      in the bubble phase. A focused control therefore sees the key first and a
 //      preventDefault there means "this keystroke was mine".
 //   2. Dispatch is layered like the rest of the kit: a shortcut registered for an
-//      element runs only while the platform's top layer contains that element, so
-//      a modal pauses page shortcuts without any component telling it to.
+//      element runs only while the platform's top layer contains that element and
+//      no hidden or inert ancestor takes it out of use; a shortcut with no element
+//      is the page's, and pauses while a modal layer is open. A modal therefore
+//      pauses page shortcuts without any component telling it to.
 //   3. Scopes are host policy, not DOM state: "palette" can be switched off while
 //      a modal owns the keyboard without the shortcuts knowing why. They start
 //      off, so a scoped shortcut cannot fire before the surface that owns it is
@@ -179,10 +181,15 @@ export function createShortcuts(options: ShortcutsOptions = {}): Shortcuts {
    * toolbar button works normally and is paused the moment any overlay opens.
    */
   const isElementActive = (element: Element | undefined): boolean => {
-    if (element === undefined) {
-      return true;
-    }
     const stacked = layers();
+    if (element === undefined) {
+      // A page shortcut belongs to the page, which a modal layer takes out of use.
+      return !stacked.some((layer) => layer.getAttribute("aria-modal") === "true");
+    }
+    // An element that is hidden or inert is out of use, and so is its shortcut.
+    if (element.closest("[hidden], [inert]") !== null) {
+      return false;
+    }
     const top = stacked[stacked.length - 1];
     if (top === undefined) {
       return true;
