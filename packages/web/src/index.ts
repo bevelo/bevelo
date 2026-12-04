@@ -209,6 +209,7 @@ export {
 export type {
   AgentAction,
   AgentAllow,
+  AgentCandidate,
   AgentChange,
   AgentComponentInfo,
   AgentContract,
@@ -218,6 +219,7 @@ export type {
   AgentInstance,
   AgentNode,
   AgentQuery,
+  AgentRefusal,
   AgentResult,
   AgentSnapshot,
   AgentStates,

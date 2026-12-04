@@ -90,6 +90,7 @@ export type {
 export {
   accessibleName,
   accessibleRole,
+  isLaidOutAsBlock,
 } from "./a11y";
 export {
   childrenToMarkup,
