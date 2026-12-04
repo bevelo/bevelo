@@ -63,8 +63,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 211,
-      "modules": 373,
-      "lines": 93151,
+      "modules": 375,
+      "lines": 95308,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -145,8 +145,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 172,
-      "modules": 200,
-      "lines": 45746,
+      "modules": 201,
+      "lines": 47998,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -167,7 +167,7 @@
       "description": null,
       "entryPoints": 93,
       "modules": 181,
-      "lines": 28645,
+      "lines": 28658,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -185,7 +185,7 @@
       "description": null,
       "entryPoints": 95,
       "modules": 202,
-      "lines": 14823,
+      "lines": 14814,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
@@ -205,7 +205,7 @@
       "description": null,
       "entryPoints": 92,
       "modules": 184,
-      "lines": 17958,
+      "lines": 17933,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
@@ -225,7 +225,7 @@
       "description": null,
       "entryPoints": 94,
       "modules": 108,
-      "lines": 12072,
+      "lines": 12040,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -252,7 +252,7 @@
       "description": "Keyboard shortcuts: one listener, named scopes, layer awareness, aria-keyshortcuts.",
       "entryPoints": 0,
       "modules": 3,
-      "lines": 749,
+      "lines": 759,
       "dependsOn": [
         "@bevelo/core"
       ]
@@ -332,8 +332,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 545,
-      "lines": 34518,
+      "modules": 577,
+      "lines": 37561,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

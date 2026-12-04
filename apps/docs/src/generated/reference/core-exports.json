@@ -103,7 +103,7 @@
       "name": "alertDialogPrimitive",
       "layer": "kernel",
       "signature": "alertDialogPrimitive(options?)",
-      "text": "An alert dialog: the same panel, but a decision the user must answer. Two defaults differ, and both are deliberate: it is not dismissible (Escape and outside presses are deferred, so the panel cannot disappear by accident), and it opens onto its first control (Cancel, rendered first), so a keyboard user answers it instead of hunting for the panel.",
+      "text": "An alert dialog: the same panel, but a decision the user must answer. It never closes on an outside press, so the panel cannot disappear by an accidental click, while Escape still closes it as a cancellation. It opens onto its first control (Cancel, rendered first), so a keyboard user answers it instead of hunting for the panel.",
       "type": false,
       "experimental": false,
       "members": []
@@ -148,7 +148,7 @@
       "name": "applyInertRegions",
       "layer": "kernel",
       "signature": "applyInertRegions(doc, options?)",
-      "text": "Make the page unreachable behind a modal. The decision is {@link inertKeys}'s: the layer root and live regions are never inerted, an exception and anything containing it is skipped, and a region that already carries `inert` is left to whoever set it — this call only removes what it added. Nesting is the caller's: a second call adds nothing and its release would remove the first call's attributes, so a modal stack calls this once per top layer rather than once per layer.",
+      "text": "Make the page unreachable behind a modal. Everything becomes inert except the kept elements, their ancestors and the page's live regions: along each kept element's path to the body, every sibling goes inert, across shadow roots. Inerting siblings rather than whole top-level regions is what keeps a live region inside the app announcing, and what leaves each sibling's `inert` a fact a page can read on the element itself. An element that already carries `inert` belongs to whoever set it and is left alone, so the release removes only what this call added. Nesting is the caller's: a second call adds nothing and its release would remove the first call's attributes, so a modal stack calls this once per top layer rather than once per layer.",
       "type": false,
       "experimental": true,
       "members": []
@@ -435,8 +435,8 @@
     {
       "name": "bindDismissals",
       "layer": "kernel",
-      "signature": "bindDismissals(element, onDismiss)",
-      "text": "Binds Escape and outside-press dismissal to one element. The element is the boundary: a press inside it (or inside a node portalled from it) is not an outside press. When the element is already a layer this adds a dismissal handler to it instead of stacking a second entry, so an overlay that used `pushLayer` for modal behaviour keeps one place in the stack. Escape is delivered only when this element is the top layer. An outside press is likewise handled only by the top layer, so a press can never dismiss an overlay and the one beneath it in the same gesture.",
+      "signature": "bindDismissals(element, onDismiss, options?)",
+      "text": "Binds Escape and outside-press dismissal to one element. The element is the boundary: a press inside it (or inside a node portalled from it, or an `inside` element) is not an outside press. When the element is already a layer this adds a dismissal handler to it instead of stacking a second entry, so an overlay that used `pushLayer` for modal behaviour keeps one place in the stack. Escape is delivered only when this element is the top layer. An outside press goes to every layer it is outside of, top down, until a layer that contains it or one that shields the layers beneath, so a press outside a popover and the menu open from it closes both.",
       "type": false,
       "experimental": false,
       "members": []
@@ -508,7 +508,7 @@
       "name": "bindLayerPresence",
       "layer": "kernel",
       "signature": "bindLayerPresence(element, options)",
-      "text": "Binds a layer element's open/closed state to its entry and exit phases. The element is not written to here: the phase the component stores is what its view renders, so `data-starting-style`, `data-ending-style`, `inert` and the deferred `hidden` all survive a patch during the exit (a host re-render would otherwise hide the layer halfway through its own animation). A stylesheet that declares no motion gets no exit window at all: hiding immediately is what the user sees, and a window there would only flash the closed layer for a frame. An environment that cannot say what its stylesheets declare (jsdom) gets the timeout, so the lifecycle stays testable.",
+      "text": "Binds a layer element's open/closed state to its entry and exit phases. The element is not written to here: the phase the component stores is what its view renders, so `data-starting-style`, `data-ending-style`, `inert` and the deferred `hidden` all survive a patch during the exit (a host re-render would otherwise hide the layer halfway through its own animation). A stylesheet that declares no motion for the closed layer gets a one-frame exit: the motion is read on the frame after the close, since only the closed element shows what the closed state animates. An environment that cannot say what its stylesheets declare (jsdom) gets the timeout, so the lifecycle stays testable.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3028,7 +3028,7 @@
       "name": "focusables",
       "layer": "kernel",
       "signature": "focusables(root)",
-      "text": "The tabbable elements inside a root, in document order. Tabbable, not merely focusable: tabindex -1 is skipped (it is focusable programmatically, which is what an overlay root and its items use), hidden, inert, aria-hidden and disabled elements are skipped, and a native control's browser-imposed tabindex is respected.",
+      "text": "The tabbable elements inside a root, in document order, shadow trees included. Tabbable, not merely focusable: tabindex -1 is skipped (it is focusable programmatically, which is what an overlay root and its items use), hidden, inert, aria-hidden and disabled elements are skipped, a radio group is one stop, and a native control's browser-imposed tabindex is respected.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4078,6 +4078,15 @@
       "members": []
     },
     {
+      "name": "isKeyboardFocus",
+      "layer": "kernel",
+      "signature": "isKeyboardFocus(doc)",
+      "text": "Whether focus that just landed in `doc` came from the keyboard: the last input was a key, it did not press or dismiss anything, and the window has not been left since. A tooltip opens on that focus only.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "isLaidOutAsBlock",
       "layer": "kernel",
       "signature": "isLaidOutAsBlock(element)",
@@ -4321,6 +4330,15 @@
       "members": []
     },
     {
+      "name": "keepHiddenPanelsHidden",
+      "layer": "kernel",
+      "signature": "keepHiddenPanelsHidden(el)",
+      "text": "Writes, once per document or shadow root, the rule that keeps a closed tooltip or hover card out of the layout. The element is kept while closed (a closed tooltip still names or describes its anchor), and `hidden` alone loses to any author rule that sets `display`. An important declaration in a layer wins over every normal author declaration.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "keepInstance",
       "layer": "kernel",
       "signature": "keepInstance(instance)",
@@ -4415,6 +4433,15 @@
       "layer": "lists",
       "signature": "lastEnabledId(rows)",
       "text": "The id of the last row that can be reached, or null when no row can.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "lastEnabledIndex",
+      "layer": "kernel",
+      "signature": "lastEnabledIndex(panel)",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -5605,6 +5632,15 @@
       "text": "The state after one event. Three rules: - An event type the tracker does not own leaves everything alone. `pointerenter` and `pointerleave` are not activity, and a component that passes every event it receives must not have its hint kept alive by the one that means \"gone\". - The clock is only written when it can be read. A broken clock still updates the press and the device: losing those makes a drag look abandoned, while losing the timestamp only makes the next idle check answer from the last good reading. - A press keeps the tracker awake through {@link pointerIdle}, not here: this function reports the state, and the decision about idleness belongs to the question.",
       "type": false,
       "experimental": true,
+      "members": []
+    },
+    {
+      "name": "pointerBridge",
+      "layer": "kernel",
+      "signature": "pointerBridge(trigger, panel, padding?)",
+      "text": "The area a pointer may cross between a trigger and its overlay: either box, or anywhere between them, as the convex hull of both grown by `padding`. The pointer can then leave the trigger by any edge, even sideways, on its way to the overlay. Returns a point test, built once.",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -6871,7 +6907,7 @@
       "name": "setInertOuter",
       "layer": "kernel",
       "signature": "setInertOuter(inert, except?, doc?)",
-      "text": "Makes everything outside the layer root inert, or restores it. Scoped per `Document` and stacked: nested modals push onto the document's modal stack, updating the exempt regions to the topmost modal and restoring the previous modal's exemptions (or the full page when empty) on release.",
+      "text": "Makes everything outside the given elements inert, or restores it. Live regions stay usable, and so does anything portalled from a kept element. Scoped per `Document` and stacked: nested modals push onto the document's modal stack, updating the exempt regions to the topmost modal and restoring the previous modal's exemptions (or the full page when empty) on release.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7777,6 +7813,15 @@
       "members": []
     },
     {
+      "name": "trackKeyboardFocus",
+      "layer": "kernel",
+      "signature": "trackKeyboardFocus(doc)",
+      "text": "Starts telling keyboard focus apart in `doc`. Call it when a trigger mounts, before the focus it has to judge can arrive. Safe to call often.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "trackPointer",
       "layer": "kernel",
       "signature": "trackPointer(view, options?)",
@@ -7807,7 +7852,7 @@
       "name": "trapFocus",
       "layer": "kernel",
       "signature": "trapFocus(root)",
-      "text": "Keeps Tab inside a root and pulls back focus that escaped it. The listeners are on the document, capture phase, because focus can leave the root without a keydown inside it (a programmatic focus, or a pointer landing on a page area that is not inert). Tab wraps only at the ends, so the browser keeps its normal behaviour for every other tab stop. Each layer owns its trap, and the traps of a document share one rule: the innermost connected trap is the only one that may move focus or claim Tab. That is what keeps two modal overlays from calling each other's focus handler in a loop; a single modal behaves exactly as before, because it is the only trap and therefore the innermost one.",
+      "text": "Keeps Tab inside a root and pulls back focus that escaped it. The listeners are on the document, capture phase, because focus can leave the root without a keydown inside it (a programmatic focus, or a pointer landing on a page area that is not inert). Tab wraps at the ends of Tab order, not document order: a positive tabindex comes first, a shadow root orders its own stops, and a radio group is one stop. Between the ends the browser moves focus, except across a positive tabindex, which the trap steps onto and off itself because the browser would leave for the page's own positive stops. Focus in a layer portalled from the root (a menu opened inside it) is inside the root: the trap neither pulls it back nor takes that layer's Tab. Each layer owns its trap, and the traps of a document share one rule: the innermost connected trap is the only one that may move focus or claim Tab. That is what keeps two modal overlays from calling each other's focus handler in a loop; a single modal behaves exactly as before, because it is the only trap and therefore the innermost one.",
       "type": false,
       "experimental": false,
       "members": []
@@ -9691,6 +9736,16 @@
           "name": "dismiss?",
           "type": "(reason: DismissReason, event: Event) => boolean | void",
           "text": "Handles Escape and outside presses while open; answer false to decline. Omitted, the panel owns no dismissal."
+        },
+        {
+          "name": "anchorHidden?",
+          "type": "() => void",
+          "text": "Hears an anchor still on the page stop rendering while open."
+        },
+        {
+          "name": "focusOut?",
+          "type": "(event: Event) => void",
+          "text": "Hears focus leave a non-modal panel that moves focus in: to an element outside it and its anchor, out of the page by Tab, or into an iframe."
         }
       ]
     },
@@ -9715,7 +9770,7 @@
         {
           "name": "focusOnOpen?",
           "type": "boolean",
-          "text": "Moves focus into the panel on open (its first tabbable, or the panel itself) and hands it back to the element that had it on close."
+          "text": "Moves focus into the panel on open (its first tabbable, or the panel itself; the panel itself after a touch press, so no on-screen keyboard appears) and hands it back to the element that had it on close."
         },
         {
           "name": "reducedMotion?",
@@ -9750,12 +9805,17 @@
         {
           "name": "arrow?",
           "type": "() => Element | undefined",
-          "text": "The arrow element, read on every update. When present the binding measures it and positions it against the anchor-facing edge; a missing element only skips the arrow that update. The caller owns its stylesheet (size, border, rotation); the binding writes `transform` and `data-arrow-clamped`."
+          "text": "The arrow element, read on every update. When present the binding measures it and positions it against the anchor-facing edge; a missing element only skips the arrow that update. The caller owns its stylesheet (size, border, rotation); the binding writes `position: absolute`, `left` or `top`, `data-side`, `data-align` and `data-arrow-clamped`."
         },
         {
           "name": "arrowPadding?",
           "type": "number",
           "text": "Distance kept between the arrow and the floating element's corners."
+        },
+        {
+          "name": "onAnchorHidden?",
+          "type": "() => void",
+          "text": "Runs once each time an anchor still on the page stops rendering (hidden, or inside a hidden ancestor). The floating element stays where it was rather than jumping to a corner."
         }
       ]
     },
@@ -10757,8 +10817,8 @@
         },
         {
           "name": "dispose",
-          "type": "() => void",
-          "text": "Unbind listeners, slot effects, and agent registration."
+          "type": "(options?: { readonly leaving?: boolean | undefined; } | undefined) => void",
+          "text": "Unbind listeners, slot effects, and agent registration. With `leaving`, the element leaves the page with its owner, so its live attributes stay as they are rather than change on their way out."
         }
       ]
     },
@@ -11040,6 +11100,26 @@
           "name": "fixedWeeks?",
           "type": "boolean",
           "text": "Whether to pad every month to six rows. Defaults to false."
+        }
+      ]
+    },
+    {
+      "name": "CalendarKeyModifiers",
+      "layer": "kernel",
+      "signature": "type CalendarKeyModifiers",
+      "text": "What changes a key's meaning: Shift turns Page keys into years, and RTL swaps Left and Right.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "shiftKey?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "rtl?",
+          "type": "boolean",
+          "text": ""
         }
       ]
     },
@@ -14712,7 +14792,7 @@
       "name": "DrawerDismissReason",
       "layer": "kernel",
       "signature": "type DrawerDismissReason",
-      "text": "Why a drawer closed: the dialog reasons, plus the swipe gesture.",
+      "text": "Why a drawer opened or closed: the dialog reasons, plus the swipe gesture and a press on its trigger.",
       "type": true,
       "experimental": false,
       "members": []
@@ -17295,6 +17375,35 @@
       ]
     },
     {
+      "name": "HoverPopupChangeDetails",
+      "layer": "kernel",
+      "signature": "type HoverPopupChangeDetails",
+      "text": "What a hover overlay's onOpenChange reports next to the open value.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "HoverPopupChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "Event",
+          "text": "The event that caused the change, when one did."
+        }
+      ]
+    },
+    {
+      "name": "HoverPopupChangeReason",
+      "layer": "kernel",
+      "signature": "type HoverPopupChangeReason",
+      "text": "Why a hover overlay opened or closed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "HoverPopupOptions",
       "layer": "kernel",
       "signature": "type HoverPopupOptions",
@@ -17565,7 +17674,12 @@
         {
           "name": "except?",
           "type": "readonly Element[]",
-          "text": "Regions that stay interactive: a modal root that is not portalled, or a region that contains it."
+          "text": "Elements that stay interactive, with their ancestors: the modal's own root, wherever it renders."
+        },
+        {
+          "name": "keeps?",
+          "type": "(element: Element) => boolean",
+          "text": "Keeps an element the walk would make inert, like a node portalled from inside a kept one, which the DOM alone cannot tell belongs to it."
         }
       ]
     },
@@ -18786,6 +18900,15 @@
       ]
     },
     {
+      "name": "ListboxChangeReason",
+      "layer": "kernel",
+      "signature": "type ListboxChangeReason",
+      "text": "Why a listbox's selection changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ListboxOption",
       "layer": "kernel",
       "signature": "type ListboxOption",
@@ -18819,6 +18942,24 @@
           "text": "An icon shown before the label and hidden from assistive technology, so it never joins the row's name, its typeahead or its label. The host opts in per row; a row without one leaves the text untouched."
         }
       ]
+    },
+    {
+      "name": "ListboxValue",
+      "layer": "kernel",
+      "signature": "type ListboxValue",
+      "text": "A listbox's selection as it reports it: a value, the values with `multiple`, or `null` for none.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ListboxValueChange",
+      "layer": "kernel",
+      "signature": "type ListboxValueChange",
+      "text": "Reports a listbox's next selection and why. `details.cancel()` keeps the current one.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "ListFieldBinding",
@@ -19739,6 +19880,16 @@
           "text": "A disabled item is visible and announced but cannot be activated."
         },
         {
+          "name": "closeOnSelect?",
+          "type": "boolean",
+          "text": "Whether choosing this item closes the menu. A command follows the menu's `closeOnSelect`; a checkbox or radio item keeps the menu open."
+        },
+        {
+          "name": "loop?",
+          "type": "boolean",
+          "text": "For a submenu: whether its arrows wrap at the ends. Defaults to true."
+        },
+        {
           "name": "shortcut?",
           "type": "string",
           "text": "Shortcut hint rendered after the label; keyboard handling is the host's."
@@ -19831,6 +19982,11 @@
           "name": "handlers?",
           "type": "PanelHandlers",
           "text": ""
+        },
+        {
+          "name": "loop?",
+          "type": "boolean",
+          "text": "Whether the arrows wrap at the ends. Defaults to true."
         }
       ]
     },
@@ -20060,6 +20216,11 @@
           "name": "reducedMotion?",
           "type": "() => boolean",
           "text": "The host's reduced-motion answer; omitted, the document's media query decides."
+        },
+        {
+          "name": "trigger?",
+          "type": "() => HTMLElement | null | undefined",
+          "text": "The element that opens the panel. Focus returns to it on close when the element focused before the open is gone, and a non-modal panel sits right after it in the Tab order."
         }
       ]
     },
@@ -22197,12 +22358,17 @@
         {
           "name": "arrow?",
           "type": "() => Element | undefined",
-          "text": "The arrow element, read on every update. When present the binding measures it and positions it against the anchor-facing edge; a missing element only skips the arrow that update. The caller owns its stylesheet (size, border, rotation); the binding writes `transform` and `data-arrow-clamped`."
+          "text": "The arrow element, read on every update. When present the binding measures it and positions it against the anchor-facing edge; a missing element only skips the arrow that update. The caller owns its stylesheet (size, border, rotation); the binding writes `position: absolute`, `left` or `top`, `data-side`, `data-align` and `data-arrow-clamped`."
         },
         {
           "name": "arrowPadding?",
           "type": "number",
           "text": "Distance kept between the arrow and the floating element's corners."
+        },
+        {
+          "name": "onAnchorHidden?",
+          "type": "() => void",
+          "text": "Runs once each time an anchor still on the page stops rendering (hidden, or inside a hidden ancestor). The floating element stays where it was rather than jumping to a corner."
         }
       ]
     },
@@ -23131,9 +23297,19 @@
           "text": "When false, Escape and outside presses are deferred, not handled."
         },
         {
+          "name": "closeOnOutsidePress?",
+          "type": "boolean",
+          "text": "Whether an outside press closes the dialog. Defaults to closing a modal dialog and leaving a non-modal one open; an alert dialog never closes on one."
+        },
+        {
           "name": "initialFocus?",
           "type": "PrimitiveDialogInitialFocus",
           "text": "What receives focus when the panel opens."
+        },
+        {
+          "name": "trigger?",
+          "type": "() => HTMLElement | null | undefined",
+          "text": "The element that opens the dialog. Focus returns to it on close when the element focused before the open is gone, and a non-modal panel sits right after it in the Tab order."
         },
         {
           "name": "label?",
@@ -26791,9 +26967,19 @@
           "text": "When false, Escape and outside presses are deferred, not handled."
         },
         {
+          "name": "closeOnOutsidePress?",
+          "type": "boolean",
+          "text": "Whether an outside press closes the dialog. Defaults to closing a modal dialog and leaving a non-modal one open; an alert dialog never closes on one."
+        },
+        {
           "name": "initialFocus?",
           "type": "PrimitiveDialogInitialFocus",
           "text": "What receives focus when the panel opens."
+        },
+        {
+          "name": "trigger?",
+          "type": "() => HTMLElement | null | undefined",
+          "text": "The element that opens the dialog. Focus returns to it on close when the element focused before the open is gone, and a non-modal panel sits right after it in the Tab order."
         },
         {
           "name": "label?",
@@ -27013,7 +27199,7 @@
       "name": "PrimitiveDrawerDismissReason",
       "layer": "kernel",
       "signature": "type PrimitiveDrawerDismissReason",
-      "text": "Why a drawer closed: the dialog family's reasons, plus the one a swipe adds.",
+      "text": "Why a drawer opened or closed: the dialog family's reasons, plus a swipe and a press on its trigger.",
       "type": true,
       "experimental": false,
       "members": []
@@ -27534,18 +27720,18 @@
       "members": [
         {
           "name": "show",
-          "type": "() => void",
+          "type": "(details?: HoverPopupChangeDetails | undefined) => void",
           "text": "Opens after openDelay; a pending close is cancelled."
         },
         {
           "name": "hide",
-          "type": "() => void",
+          "type": "(details?: HoverPopupChangeDetails | undefined) => void",
           "text": "Closes after closeDelay; a pending open is cancelled."
         },
         {
           "name": "close",
-          "type": "() => void",
-          "text": "Closes now, without a delay: the Escape dismissal the adapter binds."
+          "type": "(details?: HoverPopupChangeDetails | undefined) => void",
+          "text": "Closes now, without a delay: the Escape dismissal the adapter binds, or focus leaving. The reason defaults to \"escape-key\"."
         },
         {
           "name": "isOpen",
@@ -27604,8 +27790,8 @@
         },
         {
           "name": "onOpenChange?",
-          "type": "(open: boolean) => void",
-          "text": "Reported whenever the open value changes, whoever changed it."
+          "type": "(open: boolean, details: HoverPopupChangeDetails) => void",
+          "text": "Reported whenever the open value changes, whoever changed it, with why."
         },
         {
           "name": "schedule?",
@@ -28784,12 +28970,17 @@
         {
           "name": "activeValue",
           "type": "() => string | undefined",
-          "text": "The row aria-activedescendant currently names."
+          "text": "The option focused or highlighted last."
+        },
+        {
+          "name": "stop",
+          "type": "() => string | undefined",
+          "text": "The option that holds the tab stop."
         },
         {
           "name": "select",
-          "type": "(value: string) => void",
-          "text": "Selects a value through the same path a press takes."
+          "type": "(value: string, event?: unknown) => void",
+          "text": "Selects a value as a press on its option would, without moving focus."
         },
         {
           "name": "setActive",
@@ -28823,8 +29014,63 @@
         },
         {
           "name": "writeSelection",
-          "type": "(next: readonly string[], reported: string | string[]) => void",
-          "text": "Writes a selection and reports it. The Ctrl+A path lives on the api because the key handler is a module function and the selection policy must stay one."
+          "type": "(next: readonly string[], reason?: ListboxChangeReason | undefined, event?: unknown) => boolean",
+          "text": "Asks for a selection and reports it; returns whether it went through."
+        },
+        {
+          "name": "selectAll",
+          "type": "() => boolean",
+          "text": "Selects every enabled option of a multiple list."
+        },
+        {
+          "name": "clear",
+          "type": "() => boolean",
+          "text": "Selects nothing."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to `defaultValue`, as a form reset does."
+        },
+        {
+          "name": "keyDown",
+          "type": "(event: unknown) => void",
+          "text": "The key model, for the root's keydown."
+        },
+        {
+          "name": "press",
+          "type": "(value: string, event?: unknown) => void",
+          "text": "A press on an option."
+        },
+        {
+          "name": "focused",
+          "type": "(value: string) => void",
+          "text": "Focus landed on an option."
+        },
+        {
+          "name": "enter",
+          "type": "() => void",
+          "text": "Focus landed on the list itself: virtual focus highlights the tab stop, real focus asks to move to it."
+        },
+        {
+          "name": "leave",
+          "type": "() => void",
+          "text": "Focus left the list."
+        },
+        {
+          "name": "requestFocus",
+          "type": "() => void",
+          "text": "Asks the bound root to move focus to the tab stop, or to the list with virtual focus."
+        },
+        {
+          "name": "setFormDisabled",
+          "type": "(disabled: boolean) => void",
+          "text": "Whether a disabled fieldset disables the list."
+        },
+        {
+          "name": "isDisabled",
+          "type": "() => boolean",
+          "text": "Whether the list takes no input: disabled, or in a disabled fieldset."
         },
         {
           "name": "setTyped",
@@ -28848,28 +29094,73 @@
       "members": [
         {
           "name": "value?",
-          "type": "string | readonly string[]",
-          "text": "The host's selection. A present value makes selection controlled."
+          "type": "string | readonly string[] | null",
+          "text": "The host's selection. A present value makes selection controlled; `null` is none."
         },
         {
           "name": "defaultValue?",
-          "type": "string | readonly string[]",
-          "text": "What is selected when the host does not control it."
+          "type": "string | readonly string[] | null",
+          "text": "What is selected when the host does not control it, and what a form reset returns to."
         },
         {
           "name": "multiple?",
           "type": "boolean",
-          "text": "Whether more than one row can be selected."
+          "text": "Whether more than one option can be selected."
         },
         {
           "name": "disabled?",
           "type": "boolean",
-          "text": "Disables the whole list: no tab stop, no keys, no selection."
+          "text": "Disables the whole list: no tab stop, no keys, no selection, nothing submitted."
+        },
+        {
+          "name": "readOnly?",
+          "type": "boolean",
+          "text": "Keeps the selection: keys and presses still move focus."
+        },
+        {
+          "name": "required?",
+          "type": "boolean",
+          "text": "Blocks the form's submission while nothing is selected."
+        },
+        {
+          "name": "activation?",
+          "type": "\"automatic\" | \"manual\"",
+          "text": "Whether the selection follows the keys (\"automatic\") or waits for Space and Enter (\"manual\"). Defaults to automatic for one value, manual with `multiple`."
+        },
+        {
+          "name": "deselectable?",
+          "type": "boolean",
+          "text": "Whether a press on the selected option of a single list unselects it."
+        },
+        {
+          "name": "loop?",
+          "type": "boolean",
+          "text": "Whether the arrows wrap from one end to the other. Defaults to true."
+        },
+        {
+          "name": "virtualFocus?",
+          "type": "boolean",
+          "text": "Keeps focus on the list, which names the highlighted option through aria-activedescendant."
+        },
+        {
+          "name": "orientation?",
+          "type": "\"horizontal\" | \"vertical\"",
+          "text": "Axis for arrow navigation."
         },
         {
           "name": "label?",
           "type": "string",
           "text": "Accessible name of the listbox."
+        },
+        {
+          "name": "name?",
+          "type": "string",
+          "text": "Form field name: each selected value is submitted under it."
+        },
+        {
+          "name": "form?",
+          "type": "string",
+          "text": "Id of a form elsewhere on the page that the list belongs to."
         },
         {
           "name": "options?",
@@ -28883,8 +29174,13 @@
         },
         {
           "name": "onChange?",
-          "type": "ValueChange",
+          "type": "ListboxValueChange",
           "text": "Reports a new selection."
+        },
+        {
+          "name": "directionForKey?",
+          "type": "ReadingDirectionProbe",
+          "text": "Reads the writing direction a key was pressed in, for a horizontal list."
         },
         {
           "name": "id?",
@@ -28908,13 +29204,28 @@
       "members": [
         {
           "name": "value",
-          "type": "string | readonly string[] | undefined",
+          "type": "string | readonly string[] | null | undefined",
           "text": "The selection in effect: the host's value, or the uncontrolled copy."
         },
         {
           "name": "active",
           "type": "string | undefined",
-          "text": "The id of the active row (an option's value), or undefined."
+          "text": "The option focused or highlighted last, by value."
+        },
+        {
+          "name": "inside",
+          "type": "boolean",
+          "text": "Whether focus is in the list."
+        },
+        {
+          "name": "focusRequest",
+          "type": "number",
+          "text": "Bumped to ask the bound root to move focus to the tab stop."
+        },
+        {
+          "name": "formDisabled",
+          "type": "boolean",
+          "text": "Whether a disabled fieldset around the list disables it."
         },
         {
           "name": "typed",
@@ -29392,7 +29703,7 @@
         {
           "name": "setHighlighted",
           "type": "(key: string | undefined) => void",
-          "text": "Records the row the keyboard landed on (the adapter's focus handlers)."
+          "text": "Records the row focus landed on (the adapter's focus handlers), closing any submenu another row of its panel had open."
         },
         {
           "name": "endSubmenuExit",
@@ -29677,6 +29988,16 @@
           "text": "A disabled item is visible and announced but cannot be activated."
         },
         {
+          "name": "closeOnSelect?",
+          "type": "boolean",
+          "text": "Whether activating this item closes the menu. A command follows the menu's `closeOnSelect`; a checkbox or radio item keeps the menu open, so several can be set in one visit."
+        },
+        {
+          "name": "loop?",
+          "type": "boolean",
+          "text": "For a submenu: whether its arrows wrap at the ends. Defaults to true."
+        },
+        {
           "name": "shortcut?",
           "type": "string",
           "text": "Shortcut hint rendered after the label, and the item's `aria-keyshortcuts`; keyboard handling is the host's."
@@ -29809,6 +30130,11 @@
           "text": "Accessible name of the root panel."
         },
         {
+          "name": "onBeforeSelect?",
+          "type": "(id: string, details: ChangeDetails<\"select\">) => void",
+          "text": "Asked when an item is chosen, by id, before it toggles or the menu closes. `details.cancel()` refuses the choice: nothing toggles, `onSelect` is not reported, and the menu stays open."
+        },
+        {
           "name": "onSelect?",
           "type": "(id: string) => void",
           "text": "Reported when an item is activated, by id."
@@ -29827,6 +30153,11 @@
           "name": "closeOnSelect?",
           "type": "boolean",
           "text": "Whether activating an item closes the panel."
+        },
+        {
+          "name": "focusOnOpen?",
+          "type": "\"first\" | \"last\"",
+          "text": "Which row the next open focuses: the first, or the last as ArrowUp on a trigger asks. Defaults to the first."
         },
         {
           "name": "hoverDelay?",
@@ -32345,9 +32676,14 @@
           "text": "Whether the panel is on screen right now."
         },
         {
+          "name": "isDisabled",
+          "type": "() => boolean",
+          "text": "Whether the select takes no input: disabled, or in a disabled fieldset."
+        },
+        {
           "name": "open",
-          "type": "() => void",
-          "text": ""
+          "type": "(focus?: SelectOpenFocus | undefined) => void",
+          "text": "Opens with the highlight on the selected option, or the first or last one."
         },
         {
           "name": "close",
@@ -32366,23 +32702,83 @@
         },
         {
           "name": "clear",
-          "type": "() => void",
+          "type": "(event?: unknown) => void",
           "text": "Clears the selection through the same path the clear button takes."
         },
         {
           "name": "select",
-          "type": "(value: string) => void",
+          "type": "(value: string, event?: unknown) => void",
           "text": "Selects a value through the same path a press takes."
         },
         {
           "name": "chooseActive",
-          "type": "() => void",
+          "type": "(event?: unknown) => void",
           "text": "Selects the active row."
+        },
+        {
+          "name": "chooseAndClose",
+          "type": "(event?: unknown) => void",
+          "text": "Chooses the active row of a single select and closes, as Alt+ArrowUp does."
         },
         {
           "name": "moveActive",
           "type": "(step: ListStep) => void",
           "text": "Moves the active row one step of the list's keyboard model."
+        },
+        {
+          "name": "highlight",
+          "type": "(value: string) => void",
+          "text": "Moves the highlight to a row under the pointer."
+        },
+        {
+          "name": "setModality",
+          "type": "(modality: \"keyboard\" | \"pointer\") => void",
+          "text": "Records whether the keyboard or a pointer is in use."
+        },
+        {
+          "name": "typeHighlight",
+          "type": "(text: string, event?: unknown) => boolean",
+          "text": "Highlights the next row whose label starts with what was typed. Returns whether one did."
+        },
+        {
+          "name": "typeSelect",
+          "type": "(text: string, event?: unknown) => boolean",
+          "text": "Selects the next row whose label starts with what was typed, with the list closed. Returns whether one did."
+        },
+        {
+          "name": "typing",
+          "type": "(event?: unknown) => boolean",
+          "text": "Whether a first-letter search is under way."
+        },
+        {
+          "name": "press",
+          "type": "() => boolean",
+          "text": "A primary press on the trigger: opens or closes now, and the click after it is ignored. Returns whether it opened."
+        },
+        {
+          "name": "triggerClick",
+          "type": "() => void",
+          "text": "A click on the trigger: toggles, unless a press already did."
+        },
+        {
+          "name": "releasePress",
+          "type": "() => void",
+          "text": "A press ended off the trigger, so no click follows it."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to `defaultValue`, as a form reset does."
+        },
+        {
+          "name": "focus",
+          "type": "() => void",
+          "text": "Asks the binding to focus the trigger, or the list while it is open."
+        },
+        {
+          "name": "setFormDisabled",
+          "type": "(disabled: boolean) => void",
+          "text": "Whether a disabled fieldset disables the select."
         },
         {
           "name": "setQuery",
@@ -32391,7 +32787,7 @@
         },
         {
           "name": "toggleAll",
-          "type": "() => void",
+          "type": "(event?: unknown) => void",
           "text": "Checks every covered row, or clears them once they are all checked."
         },
         {
@@ -32518,6 +32914,21 @@
           "name": "searchable?",
           "type": "boolean",
           "text": "Puts a search field at the top of the panel that filters the rows."
+        },
+        {
+          "name": "filter?",
+          "type": "boolean",
+          "text": "Whether the search field filters the rows; false leaves them to the host."
+        },
+        {
+          "name": "virtualFocus?",
+          "type": "boolean",
+          "text": "Keeps focus on the trigger while the list is open, which names the active option with aria-activedescendant."
+        },
+        {
+          "name": "alignItemWithTrigger?",
+          "type": "boolean",
+          "text": "Places the panel so its selected option sits over the trigger."
         },
         {
           "name": "selectAll?",
@@ -32660,6 +33071,26 @@
           "text": "Bumped whenever a gesture would move DOM focus."
         },
         {
+          "name": "typed",
+          "type": "string",
+          "text": "What was typed in the current first-letter search."
+        },
+        {
+          "name": "typedAt",
+          "type": "number",
+          "text": "When the last letter of that search was typed, in event time."
+        },
+        {
+          "name": "modality",
+          "type": "\"keyboard\" | \"pointer\"",
+          "text": "Whether the keyboard or a pointer last moved the highlight."
+        },
+        {
+          "name": "formDisabled",
+          "type": "boolean",
+          "text": "Whether a disabled fieldset around the select disables it."
+        },
+        {
           "name": "valueControlled",
           "type": "boolean",
           "text": "Whether the host has ever supplied `value`."
@@ -32675,7 +33106,7 @@
       "name": "PrimitiveSelectValueChange",
       "layer": "kernel",
       "signature": "type PrimitiveSelectValueChange",
-      "text": "A value report. `null` is a controlled single select's cleared state; `undefined` is an uncontrolled single select's.",
+      "text": "A value report: a single select's value or `null`, or a multiple one's list. `details.cancel()` keeps the selection.",
       "type": true,
       "experimental": false,
       "members": []
@@ -35702,18 +36133,18 @@
       "members": [
         {
           "name": "show",
-          "type": "() => void",
-          "text": "Opens after delayDuration; a pending close is cancelled."
+          "type": "(details?: HoverPopupChangeDetails | undefined) => void",
+          "text": "Opens after delayDuration; a pending close is cancelled. Keyboard focus (reason \"trigger-focus\") opens at once, and so does any show while another tooltip is open or closed less than a moment ago."
         },
         {
           "name": "hide",
-          "type": "() => void",
+          "type": "(details?: HoverPopupChangeDetails | undefined) => void",
           "text": "Closes after closeDelay; a pending open is cancelled."
         },
         {
           "name": "close",
-          "type": "() => void",
-          "text": "Closes now, without a delay. This is the dismissal the adapter binds to the document (Escape): the gesture is the pane's, not a hover leaving, so it is not subject to closeDelay."
+          "type": "(details?: HoverPopupChangeDetails | undefined) => void",
+          "text": "Closes now, without a delay. This is the dismissal the adapter binds to the document (Escape), and a press on the trigger: the gesture is the user's, not a hover leaving, so it is not subject to closeDelay. The reason defaults to \"escape-key\"."
         },
         {
           "name": "isOpen",
@@ -35782,8 +36213,8 @@
         },
         {
           "name": "onOpenChange?",
-          "type": "(open: boolean) => void",
-          "text": "Reported whenever the open value changes, whoever changed it."
+          "type": "(open: boolean, details: HoverPopupChangeDetails) => void",
+          "text": "Reported whenever the open value changes, whoever changed it, with why."
         },
         {
           "name": "schedule?",
@@ -35873,6 +36304,11 @@
           "name": "phase",
           "type": "PrimitiveTooltipPhase",
           "text": ""
+        },
+        {
+          "name": "instant",
+          "type": "boolean",
+          "text": "Whether the last open skipped its delay because another tooltip was open a moment ago."
         },
         {
           "name": "autoId",
@@ -37724,6 +38160,11 @@
           "text": "Whether the ends wrap. Defaults to false, which clamps at the ends."
         },
         {
+          "name": "focusableWhenDisabled?",
+          "type": "boolean",
+          "text": "Whether movement stops on disabled items, as a menu's does so a person can hear that a command exists but is unavailable. Defaults to false."
+        },
+        {
           "name": "onFocus?",
           "type": "(item: HTMLElement, event: KeyboardEvent) => void",
           "text": "Called after a keyboard move lands on an item, never for a pointer focus."
@@ -38742,6 +39183,15 @@
       ]
     },
     {
+      "name": "SelectChangeReason",
+      "layer": "kernel",
+      "signature": "type SelectChangeReason",
+      "text": "What made a select's value change.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "Selection",
       "layer": "lists",
       "signature": "type Selection",
@@ -38864,6 +39314,15 @@
           "text": "Bottom edge."
         }
       ]
+    },
+    {
+      "name": "SelectOpenFocus",
+      "layer": "kernel",
+      "signature": "type SelectOpenFocus",
+      "text": "Where the highlight starts when the list opens.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "SelectValueChange",
@@ -46291,6 +46750,7 @@
         "isItemDisabled",
         "labelOf",
         "enabledIndex",
+        "lastEnabledIndex",
         "isInsideMenu",
         "handlePanelKeyDown",
         "handlePanelFocusIn",
