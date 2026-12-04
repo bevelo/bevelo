@@ -19,7 +19,7 @@ import type {
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
-import { FieldContext, type FieldHandleOf } from "./field-context";
+import { FieldContext, FieldNameContext, type FieldHandleOf } from "./field-context";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { RenderProp } from "./primitive";
@@ -330,9 +330,13 @@ function FieldComposition(props: FieldProps): ReactElement {
   useControllerAttach(controller, handle.api);
   const channels = hostChannelProps(props as unknown as Record<string, unknown>);
   return createElement(
-    FieldContext.Provider,
-    { value: handle },
-    usePart(handle as never, "root", { ...channels, ...(dir === undefined ? {} : { dir }), ref, children }) as ReactNode,
+    FieldNameContext.Provider,
+    { value: props.name },
+    createElement(
+      FieldContext.Provider,
+      { value: handle },
+      usePart(handle as never, "root", { ...channels, ...(dir === undefined ? {} : { dir }), ref, children }) as ReactNode,
+    ),
   ) as ReactElement;
 }
 

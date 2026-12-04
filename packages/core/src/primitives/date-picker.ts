@@ -35,16 +35,16 @@ import {
   focusDatePickerField,
   focusDatePickerOpener,
 } from "../bindings/collection-behavior";
-import { addMonths, formatISODate, parseDate, startOfMonth } from "@bevelo/date";
+import { addMonths, formatDateInput, formatISODate, parseTypedDate, startOfMonth } from "@bevelo/date";
 import type { CivilDate } from "@bevelo/date";
 import { DEFAULT_TODAY } from "./calendar-logic";
-import { dateFieldText, isDateInRange } from "./date-input-logic";
+import { isDateInRange } from "./date-input-logic";
 import { formValueCarrier } from "../foundation/forms";
+import { setComponentValidity } from "../bindings/component-validity";
 import { definePrimitive } from "../primitive";
-import type { SlotDefinition } from "../primitive";
-import { inputKey, preventInputDefault } from "../kernel/input";
+import type { PrimitiveBoundContext, SlotDefinition } from "../primitive";
+import { inputKey, inputKeyStroke, preventInputDefault } from "../kernel/input";
 import type { AttrValue } from "../description";
-import { dateTextInvalid } from "./date-input";
 
 /** A quick choice in the panel, like "Last 7 days". */
 export interface PrimitiveDatePickerPreset {
@@ -53,6 +53,59 @@ export interface PrimitiveDatePickerPreset {
 }
 
 const NO_PRESETS: readonly PrimitiveDatePickerPreset[] = [];
+
+/** Why a date picker's value changed. */
+export type DatePickerValueChangeReason =
+  | "item-press"
+  | "input-commit"
+  | "preset-press"
+  | "clear-press"
+  | "reset"
+  | "imperative";
+
+/** Why a date picker's panel opened or closed. */
+export type DatePickerOpenChangeReason =
+  | "trigger-press"
+  | "item-press"
+  | "preset-press"
+  | "outside-press"
+  | "escape-key"
+  | "imperative";
+
+/** The message an input whose text is not a date that can be picked reports. */
+export const INVALID_DATE_MESSAGE = "Enter a valid date.";
+
+/** A date as its field shows it: the locale's numeric date, like "10/20/2026". */
+export function datePickerText(date: CivilDate | null | undefined, locale: string): string {
+  if (date === undefined || date === null) {
+    return "";
+  }
+  return formatDateInput(date, locale) ?? formatISODate(date);
+}
+
+const fullDateFormatters = new Map<string, Intl.DateTimeFormat | null>();
+
+/** A date in words, like "Tuesday, October 20, 2026", as a calendar day's name reads. */
+export function datePickerDateName(date: CivilDate, locale: string): string {
+  let formatter = fullDateFormatters.get(locale);
+  if (formatter === undefined) {
+    try {
+      formatter = new Intl.DateTimeFormat(locale, {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        timeZone: "UTC",
+      });
+    } catch {
+      formatter = null;
+    }
+    fullDateFormatters.set(locale, formatter);
+  }
+  return formatter === null
+    ? formatISODate(date)
+    : formatter.format(new Date(Date.UTC(date.year, date.month - 1, date.day)));
+}
 
 export type PrimitiveDatePickerOptions = {
   /** Controlled date. When left out, the picker keeps its own copy. */
@@ -86,12 +139,16 @@ export type PrimitiveDatePickerOptions = {
   clearable?: boolean | undefined;
   /** Buttons at the bottom of the panel that select a value they hold. */
   presets?: readonly PrimitiveDatePickerPreset[] | undefined;
-  /** Reports a committed date. */
-  onChange?: ((date: CivilDate | undefined) => void) | undefined;
+  /** Reports a committed date, and why it changed. */
+  onChange?:
+    | ((date: CivilDate | undefined, details: { readonly reason: DatePickerValueChangeReason }) => void)
+    | undefined;
   /** Controlled panel state; leave out for the picker to own it. */
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
-  onOpenChange?: ((open: boolean) => void) | undefined;
+  onOpenChange?:
+    | ((open: boolean, details: { readonly reason: DatePickerOpenChangeReason }) => void)
+    | undefined;
   /** The adapter's stable id seed for the hint's generated id. */
   idSeed?: string | undefined;
 };
@@ -104,6 +161,8 @@ export type PrimitiveDatePickerState = {
   internalOpen: boolean;
   /** The month the panel's calendar shows. */
   visibleMonth: CivilDate;
+  /** The text was committed and is not a date that can be picked. */
+  invalid: boolean;
   /**
    * The instance's id seed: the adapter's stable seed when it gave one, else a
    * creation counter. Only an id is generated from it (the hint's), so the value
@@ -131,28 +190,30 @@ export type PrimitiveDatePickerApi = {
   text(): string;
   /** Replaces the raw text, as typing does. */
   setText(text: string): void;
-  /** Parses the typed text; a value outside the bounds is left in place. */
+  /** Reads the typed text: a date that can be picked becomes the value, anything else marks the field invalid. */
   commitField(): void;
   /** The month the panel is showing. */
   visibleMonth(): CivilDate;
   /** Whether the panel is open (and not vetoed by `disabled`). */
   isOpen(): boolean;
   /** Opens the panel, as the field's keys do. */
-  open(): void;
+  open(reason?: DatePickerOpenChangeReason): void;
   /** Closes the panel. */
-  close(): void;
+  close(reason?: DatePickerOpenChangeReason): void;
   /** The disclosure button toggled the panel. */
   toggleFromButton(): void;
   /** Runs the field's key grammar; true when the key was handled. */
-  fieldKey(key: string): boolean;
+  fieldKey(key: string, modifiers?: { readonly altKey?: boolean }): boolean;
   /** Which control opened the panel, for the adapter's focus return. */
   openedFrom(): "field" | "button";
   /** Selects a calendar day, then closes the panel. */
-  choose(date: CivilDate): void;
+  choose(date: CivilDate, options?: { readonly close?: boolean }): void;
   /** Selects a preset by position, then closes the panel. */
   choosePreset(index: number): void;
   /** Empties the field. */
-  clearDate(): void;
+  clearDate(reason?: DatePickerValueChangeReason): void;
+  /** Puts the starting value back, as a form reset does. */
+  reset(): void;
   /** Moves the visible month by whole months. */
   stepMonth(delta: number): void;
   /** The bounds plus the host's predicate, as the panel's calendar needs it. */
@@ -161,7 +222,7 @@ export type PrimitiveDatePickerApi = {
   calendarLabel(): string;
   /** The hint element's id (and the field's `aria-describedby`). */
   hintId(): string;
-  /** Whether the text currently shown would be refused at a commit. */
+  /** Whether the committed text is not a date that can be picked. */
   isInvalid(): boolean;
 };
 
@@ -189,6 +250,48 @@ function formatPanelHeading(month: CivilDate, locale: string): string {
   return formatter.format(new Date(Date.UTC(month.year, month.month - 1, 1)));
 }
 
+/**
+ * The field's binding: it registers the input for focus return, reports text
+ * that is not a date as the input's own validity, so it blocks its form until
+ * fixed, and puts the starting value back when its form resets.
+ */
+function bindPickerInput(
+  el: Element,
+  ctx: PrimitiveBoundContext<PrimitiveDatePickerOptions, PrimitiveDatePickerState, PrimitiveDatePickerApi>,
+): () => void {
+  const unregister = bindDatePickerInput(el, ctx);
+  if (typeof HTMLInputElement !== "function" || !(el instanceof HTMLInputElement)) {
+    return unregister;
+  }
+  const input = el;
+  const report = (): void => {
+    setComponentValidity(input, ctx.get().invalid ? INVALID_DATE_MESSAGE : "");
+  };
+  const onReset = (event: Event): void => {
+    if (event.target !== input.form) {
+      return;
+    }
+    ctx.api.reset();
+    // The browser writes the input's default text after this event; the value goes back over it.
+    setTimeout(() => {
+      if (input.isConnected) {
+        input.value = ctx.api.text();
+      }
+    });
+  };
+  report();
+  const unsubscribe = ctx.subscribe(report);
+  input.ownerDocument.addEventListener("reset", onReset, true);
+  return () => {
+    unsubscribe();
+    input.ownerDocument.removeEventListener("reset", onReset, true);
+    unregister();
+    if (!input.isConnected) {
+      setComponentValidity(input, "");
+    }
+  };
+}
+
 export const datePickerPrimitive = definePrimitive<
   PrimitiveDatePickerOptions,
   PrimitiveDatePickerState,
@@ -200,7 +303,7 @@ export const datePickerPrimitive = definePrimitive<
     readOnly: false,
     name: "",
     required: false,
-    label: "Date",
+    label: "",
     locale: "en-US",
     weekStartsOn: 0,
     today: DEFAULT_TODAY,
@@ -233,8 +336,8 @@ export const datePickerPrimitive = definePrimitive<
     idSeed: "string",
   },
   state: (options) => {
-    const initial = options.value ?? options.defaultValue;
-    const text = dateFieldText(initial);
+    const initial = options.value ?? options.defaultValue ?? undefined;
+    const text = datePickerText(initial, options.locale ?? "en-US");
     return {
       internal: initial === undefined ? undefined : { ...initial },
       text,
@@ -245,6 +348,7 @@ export const datePickerPrimitive = definePrimitive<
         options.disabled !== true &&
         (options.open ?? (options.defaultOpen === true)) === true,
       visibleMonth: startOfMonth(initial ?? options.today ?? DEFAULT_TODAY),
+      invalid: false,
       instanceId:
         (options.idSeed ?? "") !== ""
           ? (options.idSeed as string)
@@ -254,10 +358,11 @@ export const datePickerPrimitive = definePrimitive<
   sync: (options, state) => {
     const partial: Partial<PrimitiveDatePickerState> = {};
     const value = options.value ?? state.internal;
-    const next = dateFieldText(value);
+    const next = datePickerText(value, options.locale ?? "en-US");
     if (next !== state.synced) {
       partial.text = next;
       partial.synced = next;
+      partial.invalid = false;
     }
     if (options.open !== undefined) {
       // A controlled open enters the state the same way the internal toggle
@@ -280,46 +385,63 @@ export const datePickerPrimitive = definePrimitive<
       return current.open ?? get().internalOpen;
     };
 
+    const isoOf = (date: CivilDate | undefined): string =>
+      date === undefined ? "" : formatISODate(date);
+
     /** Writes a value into the field and reports it when it changed. */
-    const writeValue = (next: CivilDate | undefined): void => {
+    const writeValue = (next: CivilDate | undefined, reason: DatePickerValueChangeReason): void => {
       const current = options();
       // Read-only refuses the write, not the render: the field keeps showing the
       // date the host gave it, and no change is reported.
       if (current.readOnly === true) {
         return;
       }
-      const changed = dateFieldText(readValue()) !== dateFieldText(next);
+      const changed = isoOf(readValue()) !== isoOf(next);
       const copy = next === undefined ? undefined : { ...next };
-      const text = dateFieldText(copy);
+      const text = datePickerText(copy, current.locale ?? "en-US");
       set({
         text,
         synced: text,
+        invalid: false,
         ...(current.value === undefined ? { internal: copy } : {}),
       });
       if (changed) {
-        emit("onChange", copy);
+        emit("onChange", copy, { reason });
       }
     };
 
-    /** Parses the typed text; a value outside the bounds is left in place. */
+    const blocked = (date: CivilDate): boolean => {
+      const current = options();
+      return (
+        !isDateInRange(date, current.min, current.max) || current.isDateDisabled?.(date) === true
+      );
+    };
+
     const commitField = (): void => {
       const current = options();
       if (current.disabled === true || current.readOnly === true) {
         return;
       }
       const raw = get().text;
+      if (raw === get().synced && !get().invalid) {
+        return;
+      }
       if (raw.trim() === "") {
-        writeValue(undefined);
+        writeValue(undefined, "input-commit");
         return;
       }
-      const parsed = parseDate(raw, { locale: current.locale ?? "en-US" });
-      if (parsed === undefined || !isDateInRange(parsed, current.min, current.max)) {
+      const parsed = parseTypedDate(raw, current.locale ?? "en-US", {
+        referenceDate: current.today ?? DEFAULT_TODAY,
+      });
+      if (parsed === undefined || blocked(parsed)) {
+        set({ invalid: true });
         return;
       }
-      writeValue(parsed);
+      writeValue(parsed, "input-commit");
+      set({ visibleMonth: startOfMonth(parsed) });
     };
 
-    const setOpen = (next: boolean): void => {
+    const setOpen = (next: boolean, reason: DatePickerOpenChangeReason): void => {
       const current = options();
       if (next && current.disabled === true) {
         return;
@@ -328,7 +450,7 @@ export const datePickerPrimitive = definePrimitive<
         return;
       }
       set({ internalOpen: next });
-      emit("onOpenChange", next);
+      emit("onOpenChange", next, { reason });
       if (next) {
         const value = readValue();
         if (value !== undefined) {
@@ -346,49 +468,46 @@ export const datePickerPrimitive = definePrimitive<
       commitField,
       visibleMonth: () => get().visibleMonth,
       isOpen,
-      open() {
+      open(reason = "imperative") {
         // The imperative open has no trigger; closing returns to the field.
         openedFrom = "field";
-        setOpen(true);
+        setOpen(true, reason);
       },
-      close() {
-        setOpen(false);
+      close(reason = "imperative") {
+        setOpen(false, reason);
       },
       toggleFromButton() {
         if (options().disabled === true) {
           return;
         }
         if (isOpen()) {
-          setOpen(false);
+          setOpen(false, "trigger-press");
           return;
         }
         openedFrom = "button";
-        setOpen(true);
+        setOpen(true, "trigger-press");
       },
-      fieldKey(key) {
+      fieldKey(key, modifiers) {
         if (key === "Enter") {
-          // Commit first, then open, so the panel shows the committed month.
           commitField();
-          openedFrom = "field";
-          setOpen(true);
           return true;
         }
-        if (key === " " || key === "Spacebar" || key === "ArrowDown") {
+        if (key === "ArrowDown" && modifiers?.altKey === true && !isOpen()) {
           openedFrom = "field";
-          setOpen(true);
+          setOpen(true, "trigger-press");
           return true;
         }
         return false;
       },
       openedFrom: () => openedFrom,
-      choose(date) {
-        writeValue(date);
+      choose(date, chooseOptions) {
+        writeValue(date, "item-press");
         set({ visibleMonth: startOfMonth(date) });
-        // Choosing a day continues in the field, whichever control opened the
-        // panel: that is where the value is shown.
-        openedFrom = "field";
-        setOpen(false);
-        focusDatePickerField(apiObj);
+        if (chooseOptions?.close === false) {
+          return;
+        }
+        setOpen(false, "item-press");
+        focusDatePickerOpener(apiObj, openedFrom);
       },
       choosePreset(index) {
         const current = options();
@@ -399,17 +518,23 @@ export const datePickerPrimitive = definePrimitive<
         if (current.disabled === true || !isDateInRange(preset.value, current.min, current.max)) {
           return;
         }
-        writeValue({ ...preset.value });
+        writeValue({ ...preset.value }, "preset-press");
         set({ visibleMonth: startOfMonth(preset.value) });
-        openedFrom = "field";
-        setOpen(false);
-        focusDatePickerField(apiObj);
+        setOpen(false, "preset-press");
+        focusDatePickerOpener(apiObj, openedFrom);
       },
-      clearDate() {
+      clearDate(reason = "clear-press") {
         if (options().disabled === true) {
           return;
         }
-        writeValue(undefined);
+        writeValue(undefined, reason);
+      },
+      reset() {
+        const current = options();
+        if (current.value !== undefined) {
+          return;
+        }
+        writeValue(current.defaultValue, "reset");
       },
       stepMonth(delta) {
         set({ visibleMonth: addMonths(get().visibleMonth, delta) });
@@ -426,7 +551,7 @@ export const datePickerPrimitive = definePrimitive<
         return label === "" ? "Calendar" : `${label} calendar`;
       },
       hintId: () => `${get().instanceId}-hint`,
-      isInvalid: () => dateTextInvalid(get().text, options()),
+      isInvalid: () => get().invalid,
     };
     return apiObj;
   },
@@ -448,14 +573,17 @@ export const datePickerPrimitive = definePrimitive<
       !disabled && (options.open === undefined ? state.internalOpen : options.open);
     const text = state.text;
     const empty = text === "";
-    const invalid = dateTextInvalid(text, options);
+    const invalid = state.invalid;
     const value = options.value ?? state.internal;
     const hintId = `${state.instanceId}-hint`;
 
-    /** A host override wins; otherwise the field's own label names the button. */
+    // English by default, like the calendar's Previous and Next; a host passes
+    // `aria-label` in another language.
     const pickerName =
-      label === "" ? "Choose date" : `Choose date, ${label}`;
-    const panelLabel = label === "" ? "Choose date" : `${label} calendar`;
+      value === undefined
+        ? "Choose date"
+        : `Choose date, ${datePickerDateName(value, options.locale ?? "en-US")}`;
+    const panelLabel = "Choose date";
 
     const pickerState: DatePickerPartState = {
       text,
@@ -473,6 +601,7 @@ export const datePickerPrimitive = definePrimitive<
         tag: "div",
         selects: (current, currentOptions) => [
           current.text,
+          current.invalid,
           currentOptions.disabled === true ? false : (currentOptions.open ?? current.internalOpen),
           currentOptions.disabled,
         ],
@@ -495,7 +624,7 @@ export const datePickerPrimitive = definePrimitive<
               return;
             }
             preventInputDefault(event);
-            ctx.api.close();
+            ctx.api.close("escape-key");
             focusDatePickerOpener(ctx.api, ctx.api.openedFrom());
           },
         }),
@@ -504,10 +633,12 @@ export const datePickerPrimitive = definePrimitive<
         tag: "input",
         selects: (current, currentOptions) => [
           current.text,
+          current.invalid,
           currentOptions.disabled === true ? false : (currentOptions.open ?? current.internalOpen),
           currentOptions.disabled,
           currentOptions.label,
           currentOptions.hint,
+          currentOptions.required,
         ],
         state: () => pickerState,
         attrs: (): Record<string, AttrValue> => ({
@@ -516,7 +647,9 @@ export const datePickerPrimitive = definePrimitive<
           autocomplete: "off",
           value: text,
           disabled: disabled ? true : undefined,
-          "aria-label": label === "" ? "Date" : label,
+          readonly: readOnly ? true : undefined,
+          required: options.required === true ? true : undefined,
+          "aria-label": label === "" ? undefined : label,
           "aria-haspopup": "dialog",
           "aria-expanded": open ? "true" : "false",
           "aria-invalid": invalid ? "true" : undefined,
@@ -524,7 +657,7 @@ export const datePickerPrimitive = definePrimitive<
           "data-invalid": invalid ? "" : undefined,
           "data-slot": "date-picker-input",
         }),
-        bind: bindDatePickerInput,
+        bind: bindPickerInput,
         on: (_current, _options, ctx) => ({
           input: (event) => {
             const next = (event.target as { value?: unknown } | null)?.value;
@@ -533,8 +666,8 @@ export const datePickerPrimitive = definePrimitive<
             }
           },
           keydown: (event) => {
-            const key = inputKey(event);
-            if (key !== undefined && ctx.api.fieldKey(key)) {
+            const stroke = inputKeyStroke(event);
+            if (stroke !== undefined && ctx.api.fieldKey(stroke.key, { altKey: stroke.altKey })) {
               preventInputDefault(event);
             }
           },
@@ -619,10 +752,7 @@ export const datePickerPrimitive = definePrimitive<
             disabled,
             slot: "date-picker-input",
           });
-          return {
-            ...(carrier ?? {}),
-            required: options.required === true ? true : undefined,
-          };
+          return carrier ?? {};
         },
       },
       panel: {
@@ -630,7 +760,6 @@ export const datePickerPrimitive = definePrimitive<
         role: "dialog",
         selects: (current, currentOptions) => [
           currentOptions.disabled === true ? false : (currentOptions.open ?? current.internalOpen),
-          currentOptions.label,
         ],
         when: () => open,
         state: () => ({ label: panelLabel, open }),
@@ -651,7 +780,7 @@ export const datePickerPrimitive = definePrimitive<
               return;
             }
             preventInputDefault(event);
-            ctx.api.close();
+            ctx.api.close("escape-key");
             focusDatePickerOpener(ctx.api, ctx.api.openedFrom());
           },
         }),
@@ -728,7 +857,7 @@ export const datePickerPrimitive = definePrimitive<
             return {};
           }
           const selected =
-            value !== undefined && dateFieldText(value) === dateFieldText(preset.value);
+            value !== undefined && formatISODate(value) === formatISODate(preset.value);
           return {
             index: address.index ?? 0,
             label: preset.label,
@@ -743,7 +872,7 @@ export const datePickerPrimitive = definePrimitive<
             return {};
           }
           const selected =
-            value !== undefined && dateFieldText(value) === dateFieldText(preset.value);
+            value !== undefined && formatISODate(value) === formatISODate(preset.value);
           const blocked = !isDateInRange(preset.value, options.min, options.max);
           return {
             type: "button",

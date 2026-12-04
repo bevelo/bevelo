@@ -19,7 +19,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement, 
 import { createDetails } from "@bevelo/core";
 import type { ChangeDetails } from "@bevelo/core";
 import { daysInMonth, parseDateInput } from "@bevelo/date";
-import { FieldContext } from "./field-context";
+import { FieldContext, FieldNameContext } from "./field-context";
 
 export type SegmentKind = "date" | "time";
 export type SegmentGranularity = "day" | "hour" | "minute" | "second";
@@ -997,6 +997,8 @@ export function useSegmentedInput(options: SegmentedInputOptions): {
   readonly element: ReactElement;
 } {
   const field = useContext(FieldContext);
+  const fieldName = useContext(FieldNameContext);
+  const name = options.name ?? fieldName;
   const [, rerender] = useReducer((tick: number) => tick + 1, 0);
   const latest = useRef(options);
   latest.current = options;
@@ -1194,11 +1196,11 @@ export function useSegmentedInput(options: SegmentedInputOptions): {
           engine.nearestSegment(event.nativeEvent)?.focus({ preventScroll: true }),
       },
       options.children === undefined ? segments.map((segment) => renderSegment(segment)) : options.children(segments),
-      options.name === undefined
+      name === undefined
         ? null
         : createElement("input", {
             type: "hidden",
-            name: options.name,
+            name,
             value: store.value ?? "",
             disabled,
             ref: hidden,

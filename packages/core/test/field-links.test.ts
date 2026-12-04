@@ -42,7 +42,7 @@ describe("fieldLinks", () => {
     }
   });
 
-  it("keeps an element's own name and description", () => {
+  it("keeps an element's own name, and adds the field's description to its own", () => {
     expect(fieldLinks("div", { role: "slider", "aria-label": "Master" }, field)).toEqual({
       "aria-describedby": "volume-hint",
     });
@@ -50,6 +50,10 @@ describe("fieldLinks", () => {
       "aria-describedby": "volume-hint",
     });
     expect(fieldLinks("div", { role: "slider", "aria-describedby": "mine" }, field)).toEqual({
+      "aria-labelledby": "volume-label",
+      "aria-describedby": "mine volume-hint",
+    });
+    expect(fieldLinks("div", { role: "slider", "aria-describedby": "volume-hint" }, field)).toEqual({
       "aria-labelledby": "volume-label",
     });
   });

@@ -2173,6 +2173,11 @@ export {
   type PrimitiveDatePickerState,
   type DatePickerPartState,
   type PrimitiveDatePickerApi,
+  type DatePickerOpenChangeReason,
+  type DatePickerValueChangeReason,
+  INVALID_DATE_MESSAGE,
+  datePickerDateName,
+  datePickerText,
   datePickerPrimitive,
 } from "./primitives/date-picker";
 export {
@@ -2631,6 +2636,7 @@ export { bindControl, bindFormCarrier } from "./bindings/control";
 export { bindListField } from "./bindings/list-field";
 export type { ListFieldBinding, ListFieldBindingOptions, ListFieldState, ListFieldValidationTiming } from "./bindings/list-field";
 export { bindForm } from "./bindings/form";
+export { setComponentValidity } from "./bindings/component-validity";
 export { bindTabs } from "./bindings/tabs";
 export type { TabsBinding, TabsBindingOptions } from "./bindings/tabs";
 export { bindRadioGroup } from "./bindings/radio-group";

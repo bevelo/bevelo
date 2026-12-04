@@ -230,3 +230,236 @@ function parseIso(value: string): CivilDate | undefined {
   const candidate = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
   return isValidDate(candidate) ? candidate : undefined;
 }
+
+/** Options for `parseTypedDate`. */
+export type ParseTypedDateOptions = {
+  /** The date whose year a date typed without one takes. Defaults to the clock's year. */
+  readonly referenceDate?: CivilDate | undefined;
+};
+
+// Marks that set text direction, which right-to-left locales put around
+// separators. They are invisible, so neither a hint nor a reader keeps them.
+const DIRECTION_MARKS = /[‎‏؜]/g;
+
+/**
+ * Reads a date a person typed or pasted into a date field.
+ *
+ * Wider than `parseDateInput`: besides the locale's numeric order with any
+ * separator, it reads digits alone ("10202026"), a month by name or by an
+ * unambiguous start of three letters ("dec 3", "3 December 2026"), weekday
+ * names beside the date, and a date with no year, which takes the year of
+ * `referenceDate`. A two-digit year lands in the hundred years that end
+ * twenty years after that year.
+ *
+ * Returns undefined for anything that is not one real date. Never throws.
+ */
+export function parseTypedDate(
+  text: string,
+  locale: string,
+  options: ParseTypedDateOptions = {},
+): CivilDate | undefined {
+  if (typeof text !== "string") {
+    return undefined;
+  }
+  const value = text.replace(DIRECTION_MARKS, "").trim();
+  if (value === "") {
+    return undefined;
+  }
+  const iso = parseIso(value);
+  if (iso !== undefined) {
+    return iso;
+  }
+  const referenceYear = options.referenceDate?.year ?? new Date().getFullYear();
+  const words = wordsFor(locale);
+  const numbers: string[] = [];
+  let namedMonth: number | undefined;
+  for (const token of value.toLocaleLowerCase(locale).match(/\d+|[\p{L}\p{M}]+/gu) ?? []) {
+    if (/^\d+$/.test(token)) {
+      numbers.push(token);
+      continue;
+    }
+    const month = monthFromName(token, words.months);
+    if (month !== undefined && namedMonth === undefined) {
+      namedMonth = month;
+    } else if (!words.other.has(token)) {
+      return undefined;
+    }
+  }
+  const order = layoutFor(locale).order;
+  const fields: Partial<Record<DateField, string>> = {};
+  if (namedMonth !== undefined) {
+    if (numbers.length === 0 || numbers.length > 2) {
+      return undefined;
+    }
+    fields.month = String(namedMonth);
+    const rest: readonly DateField[] =
+      numbers.length === 1 ? ["day"] : words.namedOrder.filter((field) => field !== "month");
+    rest.forEach((field, index) => (fields[field] = numbers[index] ?? ""));
+  } else if (numbers.length === 1) {
+    const digits = numbers[0] ?? "";
+    if (digits.length !== 8 && digits.length !== 6) {
+      return undefined;
+    }
+    let offset = 0;
+    for (const field of order) {
+      const length = field === "year" ? digits.length - 4 : 2;
+      fields[field] = digits.slice(offset, (offset += length));
+    }
+  } else if (numbers.length === 2 || numbers.length === 3) {
+    const typed = numbers.length === 3 ? order : order.filter((field) => field !== "year");
+    typed.forEach((field, index) => (fields[field] = numbers[index] ?? ""));
+  } else {
+    return undefined;
+  }
+  const year = fields.year === undefined ? referenceYear : typedYear(fields.year, referenceYear);
+  const candidate = { year, month: Number(fields.month), day: Number(fields.day) };
+  return isValidDate(candidate) ? candidate : undefined;
+}
+
+/**
+ * The format a locale's numeric date is typed in, as a placeholder: "MM/DD/YYYY"
+ * in American English, "TT.MM.JJJJ" in German. Each field repeats the first
+ * letter of its name in the locale when the script has capitals, else the
+ * English letter.
+ */
+export function datePlaceholder(locale: string): string {
+  const cached = placeholders.get(locale);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const { order, before, after } = layoutFor(locale);
+  const letters = fieldLetters(locale);
+  const field = (name: DateField): string => letters[name].repeat(name === "year" ? 4 : 2);
+  const placeholder = (
+    before[0] +
+    field(order[0]) +
+    before[1] +
+    field(order[1]) +
+    before[2] +
+    field(order[2]) +
+    after
+  ).replace(DIRECTION_MARKS, "");
+  placeholders.set(locale, placeholder);
+  return placeholder;
+}
+
+const placeholders = new Map<string, string>();
+const ENGLISH_LETTERS: Record<DateField, string> = { year: "Y", month: "M", day: "D" };
+
+function fieldLetters(locale: string): Record<DateField, string> {
+  if (!hasIntl() || typeof Intl.DisplayNames !== "function") {
+    return ENGLISH_LETTERS;
+  }
+  try {
+    const names = new Intl.DisplayNames(locale, { type: "dateTimeField" });
+    const letter = (field: DateField): string => {
+      const first = names.of(field)?.[0]?.toLocaleUpperCase(locale);
+      return first !== undefined && first !== first.toLocaleLowerCase(locale) ? first : ENGLISH_LETTERS[field];
+    };
+    return { year: letter("year"), month: letter("month"), day: letter("day") };
+  } catch {
+    return ENGLISH_LETTERS;
+  }
+}
+
+function typedYear(token: string, referenceYear: number): number {
+  const year = Number(token);
+  if (token.length !== 2) {
+    return year;
+  }
+  const century = Math.floor((referenceYear + 20) / 100) * 100;
+  return century + year > referenceYear + 20 ? century - 100 + year : century + year;
+}
+
+interface DateWords {
+  /** Month names, long and short, in the locale and in English, lowercased. */
+  readonly months: ReadonlyMap<string, number>;
+  /** Words a date may carry beside its numbers: weekday names and the locale's literals. */
+  readonly other: ReadonlySet<string>;
+  /** The order a date with a month name writes its fields in. */
+  readonly namedOrder: readonly DateField[];
+}
+
+const dateWords = new Map<string, DateWords>();
+
+function wordsFor(locale: string): DateWords {
+  const cached = dateWords.get(locale);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const months = new Map<string, number>();
+  const other = new Set<string>();
+  let namedOrder: DateField[] = ["month", "day", "year"];
+  const addWords = (text: string): void => {
+    for (const word of text.toLocaleLowerCase(locale).match(/[\p{L}\p{M}]+/gu) ?? []) {
+      other.add(word);
+    }
+  };
+  if (hasIntl()) {
+    for (const tag of [locale, "en-US"]) {
+      try {
+        for (const width of ["long", "short"] as const) {
+          const standalone = new Intl.DateTimeFormat(tag, { month: width, timeZone: "UTC" });
+          const inDate = new Intl.DateTimeFormat(tag, { month: width, day: "numeric", timeZone: "UTC" });
+          const weekday = new Intl.DateTimeFormat(tag, { weekday: width, timeZone: "UTC" });
+          for (let index = 0; index < 12; index++) {
+            const at = Date.UTC(2001, index, 16);
+            const name = inDate.formatToParts(at).find((part) => part.type === "month")?.value ?? "";
+            for (const text of [standalone.format(at), name]) {
+              const key = text.toLocaleLowerCase(locale).replace(/\.$/, "");
+              if (/\p{L}/u.test(key) && !months.has(key)) {
+                months.set(key, index + 1);
+              }
+            }
+          }
+          for (let index = 0; index < 7; index++) {
+            addWords(weekday.format(Date.UTC(2001, 0, 7 + index)));
+          }
+        }
+        const named = new Intl.DateTimeFormat(tag, {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          weekday: "long",
+          timeZone: "UTC",
+        }).formatToParts(PROBE);
+        if (tag === locale) {
+          namedOrder = named
+            .map((part) => part.type)
+            .filter((type): type is DateField => type === "year" || type === "month" || type === "day");
+        }
+        for (const part of named) {
+          if (part.type === "literal") {
+            addWords(part.value);
+          }
+        }
+      } catch {
+        // A malformed tag reads English names only.
+      }
+    }
+  }
+  const words = { months, other, namedOrder };
+  dateWords.set(locale, words);
+  return words;
+}
+
+/** The month a word names: a whole name, or the start of exactly one month's names, three letters or more. */
+function monthFromName(word: string, months: ReadonlyMap<string, number>): number | undefined {
+  const exact = months.get(word);
+  if (exact !== undefined) {
+    return exact;
+  }
+  if (word.length < 3) {
+    return undefined;
+  }
+  let found: number | undefined;
+  for (const [name, month] of months) {
+    if (name.startsWith(word)) {
+      if (found !== undefined && found !== month) {
+        return undefined;
+      }
+      found = month;
+    }
+  }
+  return found;
+}

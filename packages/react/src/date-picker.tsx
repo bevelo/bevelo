@@ -26,8 +26,14 @@ import type {
   Ref,
 } from "react";
 import {
+  INVALID_DATE_MESSAGE,
   calendarPrimitive,
+  datePickerDateName,
   datePickerPrimitive,
+  datePickerText,
+  setComponentValidity,
+  type DatePickerOpenChangeReason,
+  type DatePickerValueChangeReason,
   positionElement,
   resolvePlacement,
   type DatePickerPartState,
@@ -37,7 +43,7 @@ import {
   type PositionElementOptions,
   type PrimitiveDatePickerApi,
 } from "@bevelo/core";
-import { addMonths, compare, dateOrder, formatISODate, startOfMonth } from "@bevelo/date";
+import { addMonths, compare, datePlaceholder, formatISODate, parseTypedDate, startOfMonth } from "@bevelo/date";
 import type { CivilDate } from "@bevelo/date";
 import { Calendar } from "./calendar";
 import {
@@ -51,6 +57,7 @@ import {
   type LooseCalendarHandle,
 } from "./calendar-context";
 import * as DatePickerParts from "./date-picker-parts";
+import { FieldContext, FieldNameContext } from "./field-context";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
@@ -113,7 +120,7 @@ export type DatePickerProps = PopupPlacementProps & {
   onChange?: (date: any, details?: any) => void;
   open?: boolean;
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void | boolean;
+  onOpenChange?: (open: boolean, details: { readonly reason: DatePickerOpenChangeReason }) => void | boolean;
   placement?: Placement;
   offset?: number;
   arrowPadding?: number;
@@ -151,8 +158,8 @@ function DatePickerPresetRow(props: {
   return usePart(handle, "preset", { children: label }, undefined, { index });
 }
 
-function civilDateKey(input: CivilDate | string | undefined): string {
-  if (input === undefined) return "";
+function civilDateKey(input: CivilDate | string | null | undefined): string {
+  if (input === undefined || input === null) return "";
   return typeof input === "string" ? input : `${input.year}-${input.month}-${input.day}`;
 }
 
@@ -178,11 +185,32 @@ function isObjectValue(input: DatePickerValueInput): boolean {
   return typeof input === "object" && input !== null && !Array.isArray(input) && "year" in input;
 }
 
-function defaultPlaceholderForLocale(locale: string): string {
-  const order = dateOrder(locale);
-  return order
-    .map((part) => (part === "month" ? "MM" : part === "day" ? "DD" : "YYYY"))
-    .join("/");
+type RangeEnd = 0 | 1;
+
+/**
+ * What a range's inputs hold while they differ from its value: the text typed
+ * in each, which of them was read and is not a date, and a start picked in the
+ * calendar that waits for its end. `for` names the value they were made over,
+ * so a value set from anywhere else leaves them behind.
+ */
+interface RangeDraft {
+  readonly for: string;
+  readonly texts: readonly [string | null, string | null];
+  readonly invalid: readonly [boolean, boolean];
+  readonly anchor: CivilDate | undefined;
+}
+
+const NO_DRAFT: RangeDraft = { for: "", texts: [null, null], invalid: [false, false], anchor: undefined };
+
+function rangeKeyOf(start: CivilDate | undefined, end: CivilDate | undefined): string {
+  return `${start ? formatISODate(start) : ""}/${end ? formatISODate(end) : ""}`;
+}
+
+function hasHintPart(node: ReactNode): boolean {
+  if (Array.isArray(node)) return node.some((c) => hasHintPart(c as ReactNode));
+  if (!isValidElement(node)) return false;
+  if (node.type === DatePickerHint) return true;
+  return hasHintPart((node.props as { children?: ReactNode }).children);
 }
 
 interface DatePickerCompoundScope {
@@ -211,12 +239,14 @@ interface DatePickerCompoundScope {
   readonly rangeStart: CivilDate | undefined;
   readonly rangeEnd: CivilDate | undefined;
   readonly singleValue: CivilDate | undefined;
-  readonly startText: string;
-  readonly setStartText: (text: string) => void;
-  readonly commitStartText: () => void;
-  readonly endText: string;
-  readonly setEndText: (text: string) => void;
-  readonly commitEndText: () => void;
+  readonly rangeTexts: readonly [string, string];
+  readonly rangeInvalid: readonly [boolean, boolean];
+  readonly setRangeText: (index: RangeEnd, text: string) => void;
+  readonly commitRangeText: (index: RangeEnd) => void;
+  readonly required: boolean;
+  readonly describedBy: string | undefined;
+  readonly fieldId: string | undefined;
+  readonly triggerLabel: string | undefined;
   readonly onSelectDay: (date: CivilDate) => void;
   readonly onChoosePreset: (val: CivilDate | string | readonly (CivilDate | string)[]) => void;
   readonly onClear: () => void;
@@ -273,13 +303,13 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     pageBy = "month",
     monthFormat = "long",
     weekdayFormat = "short",
-    disabled = false,
+    disabled: disabledProp = false,
     readOnly = false,
-    name = "",
+    name: nameProp,
     startName,
     endName,
     required = false,
-    label = "Date",
+    label = "",
     locale = "en-US",
     weekStartsOn = 0,
     today: todayInput,
@@ -311,7 +341,13 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     ...element
   } = props;
 
+  const fieldHandle = useContext(FieldContext);
+  const fieldName = useContext(FieldNameContext);
+  const fieldState = (fieldHandle?.state ?? {}) as { readonly disabled?: boolean };
+  const disabled = disabledProp || fieldState.disabled === true;
+  const name = nameProp ?? fieldName ?? "";
   const isCompound = hasCompoundParts(children);
+  const hinted = isCompound && hasHintPart(children);
   const resolved = resolvePlacement({
     placement: placementProp,
     side,
@@ -331,6 +367,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     (typeof valueInput === "string" ||
       valueInput === null ||
       typeof defaultValueInput === "string" ||
+      defaultValueInput === null ||
       (isCompound && valueInput === undefined && defaultValueInput === undefined));
 
   const initialPair = useMemo(() => extractRangePair(defaultValueInput), []);
@@ -370,21 +407,25 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     [],
   );
 
-  const emitReasonRef = useRef<string>("change");
+  const reasonOverride = useRef<DatePickerValueChangeReason | undefined>(undefined);
   const emitSingleRef = useRef({ onChange, singleStringMode });
   emitSingleRef.current = { onChange, singleStringMode };
-  const handleKernelChange = useCallback((next: CivilDate | undefined) => {
-    const s = emitSingleRef.current;
-    if (!s.onChange) return;
-    const emitted = s.singleStringMode && !isObjectValue(valueInput)
-      ? (next ? formatISODate(next) : null)
-      : next;
-    if (s.onChange.length >= 2) {
-      s.onChange(emitted, { reason: emitReasonRef.current });
-    } else {
-      s.onChange(emitted);
-    }
-  }, [valueInput]);
+  const handleKernelChange = useCallback(
+    (next: CivilDate | undefined, details: { readonly reason: DatePickerValueChangeReason }) => {
+      const s = emitSingleRef.current;
+      if (!s.onChange) return;
+      const emitted = s.singleStringMode && !isObjectValue(valueInput)
+        ? (next ? formatISODate(next) : null)
+        : next;
+      const reason = reasonOverride.current ?? details.reason;
+      if (s.onChange.length >= 2) {
+        s.onChange(emitted, { reason });
+      } else {
+        s.onChange(emitted);
+      }
+    },
+    [valueInput],
+  );
 
   const primitiveValue =
     mode === "range" ? effectiveRange.start : singleValue;
@@ -413,7 +454,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     label,
     locale,
     weekStartsOn,
-    hint,
+    hint: hint !== "" ? hint : hinted ? datePlaceholder(locale) : "",
     clearable,
     presets,
     defaultOpen,
@@ -425,23 +466,16 @@ export function DatePicker(props: DatePickerProps): ReactElement {
   const state = handle.state as unknown as DatePickerPartState;
   const panelOpen = state.open;
 
-  const [startText, setStartText] = useState<string>(() =>
-    initialPair.start ? formatISODate(initialPair.start) : "",
-  );
-  useEffect(() => {
-    if (mode === "range" && controlledPair !== undefined) {
-      setStartText(controlledPair.start ? formatISODate(controlledPair.start) : "");
-    }
-  }, [mode, controlledPair?.start?.year, controlledPair?.start?.month, controlledPair?.start?.day]);
-
-  const [endText, setEndText] = useState<string>(() =>
-    initialPair.end ? formatISODate(initialPair.end) : "",
-  );
-  useEffect(() => {
-    if (mode === "range" && controlledPair !== undefined) {
-      setEndText(controlledPair.end ? formatISODate(controlledPair.end) : "");
-    }
-  }, [mode, controlledPair?.end?.year, controlledPair?.end?.month, controlledPair?.end?.day]);
+  const rangeKey = rangeKeyOf(effectiveRange.start, effectiveRange.end);
+  const [storedDraft, setDraft] = useState<RangeDraft>(NO_DRAFT);
+  const draft = mode === "range" && storedDraft.for === rangeKey ? storedDraft : NO_DRAFT;
+  const anchor = draft.anchor;
+  const rangeDateAt = (index: RangeEnd): CivilDate | undefined =>
+    anchor !== undefined ? (index === 0 ? anchor : undefined) : index === 0 ? effectiveRange.start : effectiveRange.end;
+  const rangeTexts: readonly [string, string] = [
+    draft.texts[0] ?? datePickerText(rangeDateAt(0), locale),
+    draft.texts[1] ?? datePickerText(rangeDateAt(1), locale),
+  ];
 
   const [compoundMonth, setCompoundMonth] = useState<CivilDate | undefined>(undefined);
   const rawMonth = compoundMonth ?? kernel.visibleMonth();
@@ -474,7 +508,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       const target = event.target;
       if (!(target instanceof Node)) return;
       if (rootNode.current?.contains(target) || panelNode.current?.contains(target)) return;
-      kernel.close();
+      kernel.close("outside-press");
     };
     document.addEventListener("pointerdown", onPointerDown, true);
     return () => document.removeEventListener("pointerdown", onPointerDown, true);
@@ -516,31 +550,55 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     arrowPadding,
   ]);
 
+  const rangeRef = useRef({ effectiveRange, rangeKey, draft, onChange, valueInput });
+  rangeRef.current = { effectiveRange, rangeKey, draft, onChange, valueInput };
+
+  /** Sets a range's value, reporting it when it changed; both ends or neither. */
   const emitRange = useCallback(
-    (start: CivilDate | undefined, end: CivilDate | undefined, reason = "change") => {
-      if (valueInput === undefined) {
-        setUncontrolledRange({ start, end });
+    (start: CivilDate | undefined, end: CivilDate | undefined, reason: DatePickerValueChangeReason) => {
+      const current = rangeRef.current;
+      const pair = start && end ? { start, end } : { start: undefined, end: undefined };
+      if (current.valueInput === undefined) {
+        setUncontrolledRange(pair);
       }
-      const startIso = start ? formatISODate(start) : "";
-      const endIso = end ? formatISODate(end) : "";
-      let tuple: string[] | null = null;
-      if (start && end) {
-        tuple = [startIso, endIso];
-      } else if (start) {
-        tuple = [startIso];
-      }
-      if (onChange) {
-        if (onChange.length >= 2) {
-          onChange(tuple, { reason });
+      const changed = rangeKeyOf(pair.start, pair.end) !== current.rangeKey;
+      const handler = current.onChange;
+      if (changed && handler) {
+        const tuple = pair.start && pair.end ? [formatISODate(pair.start), formatISODate(pair.end)] : null;
+        if (handler.length >= 2) {
+          handler(tuple, { reason });
         } else {
-          onChange(tuple);
+          handler(tuple);
         }
       }
-      setStartText(startIso);
-      kernel.setText(startIso);
-      setEndText(endIso);
+      return rangeKeyOf(pair.start, pair.end);
     },
-    [valueInput, onChange, kernel],
+    [],
+  );
+
+  const focusOpener = useCallback(() => {
+    if (kernel.openedFrom() === "button" && trigger.current !== null) {
+      trigger.current.focus();
+    } else {
+      field.current?.focus();
+    }
+  }, [kernel]);
+
+  const rangeAllowed = useCallback(
+    (s: CivilDate, e: CivilDate): boolean => {
+      if (
+        !allowUnavailable &&
+        rangeHasUnavailable(s, e, isUnavailable, (d) => kernel.calendarDisabled(d), false)
+      ) {
+        return false;
+      }
+      const daysCount =
+        Math.round((Date.parse(formatISODate(e)) - Date.parse(formatISODate(s))) / 86_400_000) + 1;
+      if (minDays !== undefined && daysCount < minDays) return false;
+      if (maxDays !== undefined && daysCount > maxDays) return false;
+      return true;
+    },
+    [allowUnavailable, isUnavailable, kernel, minDays, maxDays],
   );
 
   const controllerApi = useMemo<DatePickerApi>(
@@ -551,17 +609,18 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       commitField: () => kernel.commitField(),
       visibleMonth: () => kernel.visibleMonth(),
       isOpen: () => kernel.isOpen(),
-      open: () => kernel.open(),
-      close: () => {
-        kernel.close();
+      open: (reason) => kernel.open(reason),
+      close: (reason) => {
+        kernel.close(reason);
         field.current?.focus();
       },
       toggleFromButton: () => kernel.toggleFromButton(),
-      fieldKey: (k) => kernel.fieldKey(k),
+      fieldKey: (k, modifiers) => kernel.fieldKey(k, modifiers),
       openedFrom: () => kernel.openedFrom(),
-      choose: (date) => kernel.choose(date),
+      choose: (date, options) => kernel.choose(date, options),
       choosePreset: (index) => kernel.choosePreset(index),
-      clearDate: () => kernel.clearDate(),
+      clearDate: (reason) => kernel.clearDate(reason),
+      reset: () => kernel.reset(),
       stepMonth: (delta) => kernel.stepMonth(delta),
       calendarDisabled: (date) => kernel.calendarDisabled(date),
       calendarLabel: () => kernel.calendarLabel(),
@@ -569,21 +628,26 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       isInvalid: () => kernel.isInvalid(),
       focus: () => field.current?.focus(),
       setValue: (next) => {
-        emitReasonRef.current = "imperative";
         if (mode === "range") {
           const pair = extractRangePair(next);
           emitRange(pair.start, pair.end, "imperative");
+          setDraft(NO_DRAFT);
           if (pair.start) {
             setCompoundMonth(startOfMonth(pair.start));
           }
           return;
         }
-        const parsed = next === null || next === undefined || next === "" ? undefined : toCivilDate(next as CivilDate | string);
-        if (parsed) {
-          kernel.choose(parsed);
-          setCompoundMonth(startOfMonth(parsed));
-        } else if (next === null || next === undefined || next === "") {
-          kernel.clearDate();
+        reasonOverride.current = "imperative";
+        try {
+          const parsed = next === null || next === undefined || next === "" ? undefined : toCivilDate(next as CivilDate | string);
+          if (parsed) {
+            kernel.choose(parsed, { close: false });
+            setCompoundMonth(startOfMonth(parsed));
+          } else if (next === null || next === undefined || next === "") {
+            kernel.clearDate("imperative");
+          }
+        } finally {
+          reasonOverride.current = undefined;
         }
       },
     }),
@@ -597,44 +661,32 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       if (!allowUnavailable && isUnavailable(date)) return;
       if (kernel.calendarDisabled(date)) return;
       if (mode === "range") {
-        const curStart = effectiveRange.start;
-        const curEnd = effectiveRange.end;
-        if (!curStart || (curStart && curEnd)) {
-          emitRange(date, undefined, "day-press");
-        } else {
-          const [s, e] = compare(date, curStart) < 0 ? [date, curStart] : [curStart, date];
-          if (
-            !allowUnavailable &&
-            rangeHasUnavailable(s, e, isUnavailable, (d) => kernel.calendarDisabled(d), false)
-          ) {
-            emitRange(date, undefined, "day-press");
-            return;
-          }
-          const daysCount =
-            Math.round((Date.parse(formatISODate(e)) - Date.parse(formatISODate(s))) / 86_400_000) + 1;
-          if (minDays !== undefined && daysCount < minDays) return;
-          if (maxDays !== undefined && daysCount > maxDays) return;
-          emitRange(s, e, "day-press");
-          if (closeOnSelect) {
-            kernel.close();
-            field.current?.focus();
-          }
+        const current = rangeRef.current;
+        const start = current.draft.anchor;
+        if (start === undefined) {
+          setDraft({ ...NO_DRAFT, for: current.rangeKey, anchor: date });
+          return;
+        }
+        const [s, e] = compare(date, start) < 0 ? [date, start] : [start, date];
+        if (!rangeAllowed(s, e)) {
+          setDraft({ ...NO_DRAFT, for: current.rangeKey, anchor: date });
+          return;
+        }
+        emitRange(s, e, "item-press");
+        setDraft(NO_DRAFT);
+        if (closeOnSelect) {
+          kernel.close("item-press");
+          focusOpener();
         }
         return;
       }
-      emitReasonRef.current = "day-press";
       const cur = kernel.value();
       if (deselectable && cur && compare(cur, date) === 0) {
-        kernel.clearDate();
-        if (closeOnSelect) kernel.close();
+        kernel.clearDate("item-press");
+        if (closeOnSelect) kernel.close("item-press");
         return;
       }
-      if (closeOnSelect) {
-        kernel.choose(date);
-      } else {
-        kernel.setText(formatISODate(date));
-        kernel.commitField();
-      }
+      kernel.choose(date, { close: closeOnSelect });
       setCompoundMonth(startOfMonth(date));
     },
     [
@@ -644,13 +696,11 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       isUnavailable,
       kernel,
       mode,
-      effectiveRange.start,
-      effectiveRange.end,
-      minDays,
-      maxDays,
+      rangeAllowed,
       closeOnSelect,
       deselectable,
       emitRange,
+      focusOpener,
     ],
   );
 
@@ -660,61 +710,179 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       if (Array.isArray(presetVal)) {
         const s = toCivilDate(presetVal[0]);
         const e = toCivilDate(presetVal[1]);
-        if (s) {
-          emitRange(s, e, "preset");
+        if (s && e) {
+          emitRange(s, e, "preset-press");
+          setDraft(NO_DRAFT);
           setCompoundMonth(startOfMonth(s));
         }
-        if (closeOnSelect) kernel.close();
+        if (closeOnSelect) {
+          kernel.close("preset-press");
+          focusOpener();
+        }
         return;
       }
       const d = toCivilDate(presetVal as CivilDate | string);
       if (d) {
-        emitReasonRef.current = "preset";
-        kernel.choose(d);
+        kernel.choose(d, { close: false });
         setCompoundMonth(startOfMonth(d));
+        if (closeOnSelect) {
+          kernel.close("preset-press");
+          focusOpener();
+        }
       }
     },
-    [disabled, readOnly, emitRange, kernel, closeOnSelect],
+    [disabled, readOnly, emitRange, kernel, closeOnSelect, focusOpener],
   );
 
   const onClear = useCallback(() => {
     if (disabled || readOnly) return;
     if (mode === "range") {
-      emitRange(undefined, undefined, "clear");
+      emitRange(undefined, undefined, "clear-press");
+      setDraft(NO_DRAFT);
       field.current?.focus();
       return;
     }
-    emitReasonRef.current = "clear";
-    kernel.clearDate();
+    kernel.clearDate("clear-press");
     field.current?.focus();
   }, [disabled, readOnly, mode, emitRange, kernel]);
 
-  const commitStartText = useCallback(() => {
-    if (mode !== "range") return;
-    const parsed = toCivilDate(startText);
-    if (parsed) {
-      const end = effectiveRange.end;
-      if (end && compare(parsed, end) > 0) emitRange(end, parsed, "input");
-      else emitRange(parsed, end, "input");
-      setCompoundMonth(startOfMonth(parsed));
-    } else if (startText.trim() === "") {
-      emitRange(undefined, effectiveRange.end, "input");
-    }
-  }, [mode, startText, effectiveRange.end, emitRange]);
+  const readTyped = useCallback(
+    (text: string): CivilDate | null | undefined =>
+      text.trim() === ""
+        ? null
+        : parseTypedDate(text, locale, today === undefined ? {} : { referenceDate: today }),
+    [locale, today],
+  );
 
-  const commitEndText = useCallback(() => {
+  const setRangeText = useCallback((index: RangeEnd, text: string) => {
+    const current = rangeRef.current;
+    const fresh = current.draft.for === current.rangeKey ? current.draft : { ...NO_DRAFT, for: current.rangeKey };
+    const texts: [string | null, string | null] = [fresh.texts[0], fresh.texts[1]];
+    texts[index] = text;
+    setDraft({ ...fresh, texts });
+  }, []);
+
+  /** Enter or blur in a range's input: both ends that are dates become the value; anything else marks that input. */
+  const commitRangeText = useCallback(
+    (index: RangeEnd) => {
+      if (disabled || readOnly) return;
+      const current = rangeRef.current;
+      const { draft: drafted, rangeKey: key } = current;
+      const text = drafted.texts[index];
+      if (text === null) return;
+      const markInvalid = () => {
+        const invalid: [boolean, boolean] = [drafted.invalid[0], drafted.invalid[1]];
+        invalid[index] = true;
+        setDraft({ ...drafted, for: key, invalid });
+      };
+      const blockedDay = (d: CivilDate) =>
+        kernel.calendarDisabled(d) || (!allowUnavailable && isUnavailable(d));
+      const parsed = readTyped(text);
+      if (parsed === undefined || (parsed !== null && blockedDay(parsed))) {
+        markInvalid();
+        return;
+      }
+      const held = (at: RangeEnd): CivilDate | undefined =>
+        drafted.anchor !== undefined
+          ? at === 0
+            ? drafted.anchor
+            : undefined
+          : at === 0
+            ? current.effectiveRange.start
+            : current.effectiveRange.end;
+      const ends = ([0, 1] as const).map((at) => {
+        if (at === index) return parsed;
+        const other = drafted.texts[at];
+        return other === null ? (held(at) ?? null) : readTyped(other);
+      });
+      const [start, end] = ends;
+      if (start && end) {
+        if (compare(start, end) > 0 || !rangeAllowed(start, end)) {
+          markInvalid();
+          return;
+        }
+        emitRange(start, end, "input-commit");
+        setDraft(NO_DRAFT);
+        if (parsed) setCompoundMonth(startOfMonth(parsed));
+        return;
+      }
+      const nextKey = emitRange(undefined, undefined, "input-commit");
+      if (start === null && end === null) {
+        setDraft(NO_DRAFT);
+        return;
+      }
+      // One end: no value yet. The other end waits in its input, and a start waits in the calendar for its end.
+      const texts = ends.map((date, at) =>
+        date ? datePickerText(date, locale) : date === null ? "" : drafted.texts[at as RangeEnd] ?? null,
+      ) as [string | null, string | null];
+      const invalid: [boolean, boolean] = [false, false];
+      invalid[index === 0 ? 1 : 0] = drafted.invalid[index === 0 ? 1 : 0];
+      setDraft({ for: nextKey, texts, invalid, anchor: start ?? undefined });
+      if (parsed) setCompoundMonth(startOfMonth(parsed));
+    },
+    [disabled, readOnly, kernel, allowUnavailable, isUnavailable, readTyped, rangeAllowed, emitRange, locale],
+  );
+
+  // A range's inputs report text that is not a date as their own validity, so it blocks their form until fixed.
+  const startInvalid = draft.invalid[0];
+  const endInvalid = draft.invalid[1];
+  useIsomorphicLayoutEffect(() => {
     if (mode !== "range") return;
-    const parsed = toCivilDate(endText);
-    if (parsed) {
-      const start = effectiveRange.start;
-      if (start && compare(parsed, start) < 0) emitRange(parsed, start, "input");
-      else emitRange(start, parsed, "input");
-    } else if (endText.trim() === "") {
-      emitRange(effectiveRange.start, undefined, "input");
+    if (field.current !== null) setComponentValidity(field.current, startInvalid ? INVALID_DATE_MESSAGE : "");
+    if (endField.current !== null) setComponentValidity(endField.current, endInvalid ? INVALID_DATE_MESSAGE : "");
+  });
+
+  // A form reset puts a range's starting value back.
+  useEffect(() => {
+    if (mode !== "range") return;
+    const form = field.current?.form;
+    if (!form) return;
+    const onReset = () => {
+      emitRange(initialPair.start, initialPair.end, "reset");
+      setDraft(NO_DRAFT);
+    };
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, [mode, emitRange, initialPair]);
+
+  // Each open shows the selected date's month, wherever browsing left it, in
+  // the same render that opens the panel, so focus lands in the right month.
+  const [seenOpen, setSeenOpen] = useState(panelOpen);
+  if (seenOpen !== panelOpen) {
+    setSeenOpen(panelOpen);
+    if (panelOpen) {
+      const shown = mode === "range" ? (anchor ?? effectiveRange.start) : undefined;
+      setCompoundMonth(shown === undefined ? undefined : startOfMonth(shown));
     }
-  }, [mode, endText, effectiveRange.start, emitRange]);
+  }
+
+  // An open after the first render moves focus into the calendar: to the
+  // selected date, else today, else the first day that can be picked.
+  const openedBefore = useRef(panelOpen);
+  useIsomorphicLayoutEffect(() => {
+    const opening = panelOpen && !openedBefore.current;
+    openedBefore.current = panelOpen;
+    const panel = panelNode.current;
+    if (!opening || panel === null) return;
+    const preferred = mode === "range" ? (anchor ?? effectiveRange.start) : kernel.value();
+    const candidates = [preferred, today].filter((d): d is CivilDate => d !== undefined);
+    const day =
+      candidates
+        .map((d) => panel.querySelector<HTMLElement>(`[data-date="${formatISODate(d)}"]:not([data-outside])`))
+        .find((cell) => cell !== null && cell.getAttribute("aria-disabled") !== "true") ??
+      panel.querySelector<HTMLElement>('[data-date]:not([data-outside]):not([aria-disabled="true"])');
+    day?.focus();
+  }, [panelOpen]);
 
   if (isCompound) {
+    const rangeStartShown = mode === "range" ? (anchor ?? effectiveRange.start) : undefined;
+    const rangeEndShown = mode === "range" && anchor === undefined ? effectiveRange.end : undefined;
+    const triggerLabel =
+      mode !== "range"
+        ? undefined
+        : effectiveRange.start && effectiveRange.end
+          ? `Choose dates, ${datePickerDateName(effectiveRange.start, locale)} to ${datePickerDateName(effectiveRange.end, locale)}`
+          : "Choose dates";
     const startCarrierName = mode === "range" ? (startName ?? name) : name;
     const endCarrierName = mode === "range" ? (endName ?? name) : "";
     const curSingle = kernel.value();
@@ -744,15 +912,17 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       isUnavailable,
       isDayDisabled: (d) => kernel.calendarDisabled(d),
       allowUnavailable,
-      rangeStart: effectiveRange.start,
-      rangeEnd: effectiveRange.end,
+      rangeStart: rangeStartShown,
+      rangeEnd: rangeEndShown,
       singleValue: curSingle,
-      startText,
-      setStartText,
-      commitStartText,
-      endText,
-      setEndText,
-      commitEndText,
+      rangeTexts,
+      rangeInvalid: draft.invalid,
+      setRangeText,
+      commitRangeText,
+      required,
+      describedBy: hint !== "" || hinted ? kernel.hintId() : undefined,
+      fieldId: fieldHandle?.api.controlId(),
+      triggerLabel,
       onSelectDay: onCompoundSelectDay,
       onChoosePreset,
       onClear,
@@ -779,7 +949,6 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       ? createElement("input", {
           type: "hidden",
           name: startCarrierName,
-          required: required ? true : undefined,
           disabled: disabled ? true : undefined,
           value:
             mode === "range"
@@ -795,7 +964,6 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       ? createElement("input", {
           type: "hidden",
           name: endCarrierName,
-          required: required ? true : undefined,
           disabled: disabled ? true : undefined,
           value: effectiveRange.end ? formatISODate(effectiveRange.end) : "",
         })
@@ -857,7 +1025,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
         locale,
         label: kernel.calendarLabel(),
         isDateDisabled: (date: CivilDate) => kernel.calendarDisabled(date),
-        onSelect: (date: CivilDate) => kernel.choose(date),
+        onSelect: (date: CivilDate) => kernel.choose(date, { close: closeOnSelect }),
         ...(selectedValue === undefined ? {} : { selected: selectedValue }),
         ...(today === undefined ? {} : { today }),
       })
@@ -922,93 +1090,54 @@ export function DatePickerInput({
   if (scope === null) {
     return createElement("input", { "data-part": "input", "data-slot": "date-picker-input", ...props });
   }
-  if (end) {
-    return createElement("input", {
-      type: "text",
-      inputMode: "numeric",
-      autoComplete: "off",
-      disabled: scope.disabled ? true : undefined,
-      readOnly: scope.readOnly ? true : undefined,
-      "aria-haspopup": "dialog",
-      "aria-expanded": scope.panelOpen ? "true" : "false",
-      "data-slot": "date-picker-input",
-      "data-end": "",
-      placeholder: defaultPlaceholderForLocale(scope.locale),
-      ...props,
-      value: scope.endText,
-      ref: elementRef(scope.endField, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
-      onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-        onChange?.(event);
-        scope.setEndText(event.currentTarget.value);
-      },
-      onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => {
-        onKeyDown?.(event);
-        if (event.defaultPrevented) return;
-        if (event.key === "Enter") {
-          event.preventDefault();
-          scope.commitEndText();
-          scope.openPanel();
-        } else if (event.key === "ArrowDown") {
-          event.preventDefault();
-          scope.openPanel();
-        } else if (event.key === "Escape") {
-          event.preventDefault();
-          scope.closePanel();
-        }
-      },
-      onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
-        onBlur?.(event);
-        scope.commitEndText();
-      },
-    });
-  }
   if (scope.mode === "range") {
+    const index: RangeEnd = end ? 1 : 0;
+    const invalid = scope.rangeInvalid[index];
     return createElement("input", {
       type: "text",
-      inputMode: "numeric",
       autoComplete: "off",
       disabled: scope.disabled ? true : undefined,
       readOnly: scope.readOnly ? true : undefined,
+      required: scope.required ? true : undefined,
       "aria-haspopup": "dialog",
       "aria-expanded": scope.panelOpen ? "true" : "false",
+      "aria-invalid": invalid ? "true" : undefined,
+      "aria-describedby": scope.describedBy,
+      "data-invalid": invalid ? "" : undefined,
       "data-slot": "date-picker-input",
-      placeholder: defaultPlaceholderForLocale(scope.locale),
+      ...(end ? { "data-end": "" } : {}),
+      placeholder: datePlaceholder(scope.locale),
       ...props,
-      id: props.id ?? scope.id,
-      value: scope.startText,
-      ref: elementRef(scope.field, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
+      ...(end ? {} : { id: props.id ?? scope.id ?? scope.fieldId }),
+      value: scope.rangeTexts[index],
+      ref: elementRef(end ? scope.endField : scope.field, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
       onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
         onChange?.(event);
-        scope.setStartText(event.currentTarget.value);
+        scope.setRangeText(index, event.currentTarget.value);
       },
       onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => {
         onKeyDown?.(event);
         if (event.defaultPrevented) return;
         if (event.key === "Enter") {
-          event.preventDefault();
-          scope.commitStartText();
-          scope.openPanel();
-        } else if (event.key === "ArrowDown") {
+          scope.commitRangeText(index);
+        } else if (event.key === "ArrowDown" && event.altKey && !scope.panelOpen) {
           event.preventDefault();
           scope.openPanel();
-        } else if (event.key === "Escape") {
-          event.preventDefault();
-          scope.closePanel();
         }
       },
       onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
         onBlur?.(event);
-        scope.commitStartText();
+        scope.commitRangeText(index);
       },
     });
   }
   return usePart<DatePickerPartState>(scope.handle as never, "input", {
-    placeholder: defaultPlaceholderForLocale(scope.locale),
+    placeholder: datePlaceholder(scope.locale),
     ...props,
     ...(onChange ? { onChange } : {}),
     ...(onKeyDown ? { onKeyDown } : {}),
     ...(onBlur ? { onBlur } : {}),
-    id: props.id ?? scope.id,
+    id: props.id ?? scope.id ?? scope.fieldId,
     ref: elementRef(scope.field, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
   });
 }
@@ -1026,6 +1155,7 @@ export function DatePickerTrigger({ children, ...rest }: ComponentPropsWithoutRe
     return createElement("button", { type: "button", "data-part": "trigger", ...rest }, children);
   }
   return usePart(scope.handle as never, "trigger", {
+    ...(scope.triggerLabel === undefined ? {} : { "aria-label": scope.triggerLabel }),
     ...rest,
     ref: elementRef(scope.trigger, (node): node is HTMLButtonElement => node instanceof HTMLButtonElement),
     children: children ?? DEFAULT_TRIGGER_ICON,
@@ -1209,6 +1339,7 @@ export function DatePickerContent({
     scope.handle as never,
     "panel",
     {
+      ...(scope.mode === "range" ? { "aria-label": "Choose dates" } : {}),
       ...rest,
       ref: scope.panelRef,
       style: { position: "fixed", left: 0, top: 0, ...(style ?? {}) },
@@ -1223,40 +1354,23 @@ export function DatePickerHint({
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
-  readonly children?: ReactNode | ((state: { readonly example: string }) => ReactNode);
+  readonly children?:
+    | ReactNode
+    | ((state: { readonly example: string; readonly placeholder: string }) => ReactNode);
 }): ReactNode {
   const scope = useContext(DatePickerCompoundContext);
   if (scope === null) {
     return DatePickerParts.DatePickerHintPart({
-      children: typeof children === "function" ? children({ example: "" }) : children,
+      children: typeof children === "function" ? children({ example: "", placeholder: "" }) : children,
       ...rest,
     } as never);
   }
-  const val = scope.mode === "range" ? scope.rangeStart : scope.singleValue;
-  const formatted =
-    val === undefined
-      ? undefined
-      : new Intl.DateTimeFormat(scope.locale, {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-          year: "numeric",
-          timeZone: "UTC",
-        }).format(new Date(Date.UTC(val.year, val.month - 1, val.day)));
-  const placeholder = scope.hint || defaultPlaceholderForLocale(scope.locale);
-  const isPlaceholder = val === undefined && !scope.hint;
+  const placeholder = datePlaceholder(scope.locale);
   const content =
-    typeof children === "function" ? children({ example: placeholder }) : (children ?? formatted ?? placeholder);
-  return createElement(
-    "span",
-    {
-      "data-part": "hint",
-      "data-slot": "date-picker-hint",
-      ...(isPlaceholder ? { "data-placeholder": "" } : {}),
-      ...rest,
-    },
-    content,
-  );
+    typeof children === "function"
+      ? children({ example: placeholder, placeholder })
+      : (children ?? (scope.hint === "" ? placeholder : scope.hint));
+  return usePart(scope.handle as never, "hint", { ...rest, children: content });
 }
 
 export function DatePickerClear({

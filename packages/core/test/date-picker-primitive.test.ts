@@ -1,6 +1,6 @@
-// The date picker's contract without a view: the open/close machine, the field
-// commit-before-open rule, choosing a day or a preset, the visible month, the
-// form carrier and the hint id.
+// The date picker's contract without a view: the open/close machine, reading
+// typed text, choosing a day or a preset, the visible month, the form carrier
+// and the hint id.
 
 import { describe, expect, it, vi } from "vite-plus/test";
 import { datePickerPrimitive } from "../src/primitives/date-picker";
@@ -18,7 +18,7 @@ describe("date-picker primitive panel", () => {
     expect(picker.part("input")?.attrs["aria-haspopup"]).toBe("dialog");
     expect(picker.part("input")?.attrs["aria-expanded"]).toBe("false");
     expect(picker.part("input")?.attrs["aria-label"]).toBe("Start date");
-    expect(picker.part("trigger")?.attrs["aria-label"]).toBe("Choose date, Start date");
+    expect(picker.part("trigger")?.attrs["aria-label"]).toBe("Choose date");
     expect(picker.part("trigger")?.attrs["aria-expanded"]).toBe("false");
     picker.dispose();
   });
@@ -28,7 +28,7 @@ describe("date-picker primitive panel", () => {
     const panel = picker.part("panel");
     expect(panel?.attrs["role"]).toBe("dialog");
     expect(panel?.attrs["aria-modal"]).toBe("false");
-    expect(panel?.attrs["aria-label"]).toBe("Date calendar");
+    expect(panel?.attrs["aria-label"]).toBe("Choose date");
     expect(panel?.attrs["data-calendar-panel"]).toBe("");
     expect(picker.part("input")?.attrs["aria-expanded"]).toBe("true");
     expect(picker.part("root")?.attrs["data-state"]).toBe("open");
@@ -38,27 +38,49 @@ describe("date-picker primitive panel", () => {
     picker.dispose();
   });
 
-  it("opens from the field with Enter, committing the text first", () => {
+  it("commits typed text on Enter without opening, in the locale's order or by month name", () => {
     const onChange = vi.fn();
     const onOpenChange = vi.fn();
     const picker = datePickerPrimitive({ ...january, onChange, onOpenChange });
-    picker.api.setText("2024-06-20");
+    picker.api.setText("06/20/2024");
     expect(picker.api.fieldKey("Enter")).toBe(true);
-    expect(onChange).toHaveBeenCalledWith(date(2024, 6, 20));
-    expect(picker.api.isOpen()).toBe(true);
+    expect(onChange).toHaveBeenCalledWith(date(2024, 6, 20), { reason: "input-commit" });
+    expect(picker.api.isOpen()).toBe(false);
     expect(picker.api.visibleMonth()).toEqual(date(2024, 6, 1));
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
-    expect(picker.api.openedFrom()).toBe("field");
+    picker.api.setText("dec 3");
+    picker.api.commitField();
+    expect(picker.api.value()).toEqual(date(2024, 12, 3));
+    expect(picker.api.text()).toBe("12/03/2024");
+    expect(onOpenChange).not.toHaveBeenCalled();
     picker.dispose();
   });
 
-  it("opens from Space without committing", () => {
+  it("keeps text that isn't a date and marks it invalid until a date is committed", () => {
     const onChange = vi.fn();
-    const picker = datePickerPrimitive({ ...january, onChange });
-    picker.api.setText("2024-06-20");
-    expect(picker.api.fieldKey(" ")).toBe(true);
+    const picker = datePickerPrimitive({ ...january, defaultValue: date(2024, 1, 5), onChange });
+    picker.api.setText("not a date");
+    expect(picker.api.isInvalid()).toBe(false);
+    picker.api.commitField();
+    expect(picker.api.isInvalid()).toBe(true);
+    expect(picker.api.text()).toBe("not a date");
+    expect(picker.part("input")?.attrs["aria-invalid"]).toBe("true");
     expect(onChange).not.toHaveBeenCalled();
+    picker.api.setText("01/06/2024");
+    picker.api.commitField();
+    expect(picker.api.isInvalid()).toBe(false);
+    expect(picker.api.value()).toEqual(date(2024, 1, 6));
+    picker.dispose();
+  });
+
+  it("opens from Alt+ArrowDown and leaves Space to the text", () => {
+    const onOpenChange = vi.fn();
+    const picker = datePickerPrimitive({ ...january, onOpenChange });
+    expect(picker.api.fieldKey(" ")).toBe(false);
+    expect(picker.api.fieldKey("ArrowDown")).toBe(false);
+    expect(picker.api.fieldKey("ArrowDown", { altKey: true })).toBe(true);
     expect(picker.api.isOpen()).toBe(true);
+    expect(picker.api.openedFrom()).toBe("field");
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, { reason: "trigger-press" });
     picker.dispose();
   });
 
@@ -106,11 +128,12 @@ describe("date-picker primitive selection", () => {
     const onOpenChange = vi.fn();
     const picker = datePickerPrimitive({ ...january, defaultOpen: true, onChange, onOpenChange });
     picker.api.choose(date(2024, 1, 20));
-    expect(onChange).toHaveBeenCalledWith(date(2024, 1, 20));
+    expect(onChange).toHaveBeenCalledWith(date(2024, 1, 20), { reason: "item-press" });
     expect(picker.api.value()).toEqual(date(2024, 1, 20));
-    expect(picker.part("input")?.attrs["value"]).toBe("2024-01-20");
+    expect(picker.part("input")?.attrs["value"]).toBe("01/20/2024");
+    expect(picker.part("trigger")?.attrs["aria-label"]).toBe("Choose date, Saturday, January 20, 2024");
     expect(picker.api.isOpen()).toBe(false);
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: "item-press" });
     expect(picker.api.visibleMonth()).toEqual(date(2024, 1, 1));
     picker.dispose();
   });
@@ -135,7 +158,7 @@ describe("date-picker primitive selection", () => {
     expect(picker.api.isOpen()).toBe(true);
 
     picker.part("preset", 0)?.on.click?.(new Event("click"));
-    expect(onChange).toHaveBeenCalledWith(date(2024, 1, 1));
+    expect(onChange).toHaveBeenCalledWith(date(2024, 1, 1), { reason: "preset-press" });
     expect(picker.api.isOpen()).toBe(false);
     picker.dispose();
   });
@@ -144,7 +167,7 @@ describe("date-picker primitive selection", () => {
     const onChange = vi.fn();
     const picker = datePickerPrimitive({ defaultValue: date(2024, 1, 5), onChange });
     picker.api.clearDate();
-    expect(onChange).toHaveBeenCalledWith(undefined);
+    expect(onChange).toHaveBeenCalledWith(undefined, { reason: "clear-press" });
     expect(picker.api.text()).toBe("");
     picker.dispose();
   });
@@ -197,7 +220,7 @@ describe("date-picker primitive controlled state", () => {
     const picker = datePickerPrimitive({ ...january, open: true, onOpenChange });
     expect(picker.api.isOpen()).toBe(true);
     picker.api.close();
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: "imperative" });
     expect(picker.api.isOpen()).toBe(true);
     picker.dispose();
   });
@@ -224,12 +247,12 @@ describe("date-picker primitive controlled state", () => {
 
   it("follows a controlled value without discarding typed text", () => {
     const picker = datePickerPrimitive({ value: date(2024, 1, 1) });
-    expect(picker.api.text()).toBe("2024-01-01");
-    picker.api.setText("2024-01-0");
+    expect(picker.api.text()).toBe("01/01/2024");
+    picker.api.setText("01/01/202");
     picker.update({ label: "Other" });
-    expect(picker.api.text()).toBe("2024-01-0");
+    expect(picker.api.text()).toBe("01/01/202");
     picker.update({ value: date(2024, 2, 2) });
-    expect(picker.api.text()).toBe("2024-02-02");
+    expect(picker.api.text()).toBe("02/02/2024");
     expect(picker.api.value()).toEqual(date(2024, 2, 2));
     picker.dispose();
   });
@@ -251,7 +274,8 @@ describe("date-picker primitive form and hint", () => {
     expect(carrier?.attrs["type"]).toBe("hidden");
     expect(carrier?.attrs["name"]).toBe("start");
     expect(carrier?.attrs["value"]).toBe("2024-01-05");
-    expect(carrier?.attrs["required"]).toBe(true);
+    // The hidden input takes no part in validation; the field carries `required`.
+    expect(named.part("input")?.attrs["required"]).toBe(true);
     expect(carrier?.attrs["data-slot"]).toBe("date-picker-input");
     named.dispose();
   });
@@ -297,7 +321,7 @@ describe("date-picker primitive form and hint", () => {
     expect(picker.api.calendarDisabled(date(2024, 1, 5))).toBe(true);
     expect(picker.api.calendarDisabled(date(2024, 1, 12))).toBe(true);
     expect(picker.api.calendarDisabled(date(2024, 1, 15))).toBe(false);
-    expect(picker.api.calendarLabel()).toBe("Date calendar");
+    expect(picker.api.calendarLabel()).toBe("Calendar");
     picker.dispose();
   });
 });

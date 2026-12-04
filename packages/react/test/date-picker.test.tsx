@@ -75,11 +75,12 @@ function type(input: HTMLInputElement, value: string): void {
   });
 }
 
-function key(element: Element, name: string): KeyboardEvent {
+function key(element: Element, name: string, init: KeyboardEventInit = {}): KeyboardEvent {
   const event = new KeyboardEvent("keydown", {
     key: name,
     bubbles: true,
     cancelable: true,
+    ...init,
   });
   act(() => {
     element.dispatchEvent(event);
@@ -104,13 +105,13 @@ describe("DatePicker", () => {
     expect(field.getAttribute("aria-expanded")).toBe("false");
     expect(panelOf(view.container)).toBeNull();
     expect(view.container.firstElementChild?.getAttribute("data-state")).toBe("closed");
-    expect(triggerOf(view.container).getAttribute("aria-label")).toBe("Choose date, Start date");
+    expect(triggerOf(view.container).getAttribute("aria-label")).toBe("Choose date");
     view.unmount();
   });
 
-  it("opens from the field with Enter and shows the real calendar", () => {
+  it("opens from the field with Alt+ArrowDown and shows the real calendar", () => {
     const view = render(<DatePicker today={date(2024, 1, 15)} />);
-    expect(key(fieldOf(view.container), "Enter").defaultPrevented).toBe(true);
+    expect(key(fieldOf(view.container), "ArrowDown", { altKey: true }).defaultPrevented).toBe(true);
     const panel = panelOf(view.container);
     expect(panel?.getAttribute("aria-modal")).toBe("false");
     expect(panel?.querySelector('[role="grid"]')).not.toBeNull();
@@ -120,12 +121,14 @@ describe("DatePicker", () => {
     view.unmount();
   });
 
-  it("commits typed text before opening, and shows that month", () => {
+  it("commits typed text on Enter, and opens on that month", () => {
     const onChange = vi.fn();
     const view = render(<DatePicker onChange={onChange} />);
-    type(fieldOf(view.container), "2024-06-20");
+    type(fieldOf(view.container), "06/20/2024");
     key(fieldOf(view.container), "Enter");
     expect(onChange).toHaveBeenCalledWith(date(2024, 6, 20));
+    expect(panelOf(view.container)).toBeNull();
+    key(fieldOf(view.container), "ArrowDown", { altKey: true });
     expect(panelOf(view.container)).not.toBeNull();
     expect(cellFor(view.container, "2024-06-20")?.getAttribute("aria-selected")).toBe("true");
     expect(cellFor(view.container, "2024-05-26")).not.toBeNull();
@@ -145,9 +148,9 @@ describe("DatePicker", () => {
     );
     act(() => cellFor(view.container, "2024-01-20")?.click());
     expect(onChange).toHaveBeenCalledWith(date(2024, 1, 20));
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: "item-press" });
     expect(panelOf(view.container)).toBeNull();
-    expect(fieldOf(view.container).value).toBe("2024-01-20");
+    expect(fieldOf(view.container).value).toBe("01/20/2024");
     expect(document.activeElement).toBe(fieldOf(view.container));
     view.unmount();
   });
@@ -172,10 +175,10 @@ describe("DatePicker", () => {
     trigger.focus();
     act(() => trigger.click());
     expect(panelOf(view.container)).not.toBeNull();
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, { reason: "trigger-press" });
     act(() => triggerOf(view.container).click());
     expect(panelOf(view.container)).toBeNull();
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: "trigger-press" });
     expect(document.activeElement).toBe(triggerOf(view.container));
     view.unmount();
   });
@@ -189,7 +192,7 @@ describe("DatePicker", () => {
     view.rerender(<DatePicker open today={date(2024, 1, 15)} onOpenChange={onOpenChange} />);
     expect(panelOf(view.container)).not.toBeNull();
     key(fieldOf(view.container), "Escape");
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: "escape-key" });
     // The host still says open, so the panel stays until the prop changes.
     expect(panelOf(view.container)).not.toBeNull();
     view.rerender(
@@ -217,7 +220,7 @@ describe("DatePicker", () => {
       'input[type="hidden"][name="start"]',
     );
     expect(carrier?.value).toBe("2024-05-12");
-    expect(carrier?.hasAttribute("required")).toBe(true);
+    expect(fieldOf(named.container).hasAttribute("required")).toBe(true);
     expect(carrier?.getAttribute("data-slot")).toBe("date-picker-input");
     named.unmount();
 
@@ -278,10 +281,10 @@ describe("DatePicker", () => {
     invalid.unmount();
   });
 
-  it("opens on ArrowDown, renders month heading, and dismisses on outside pointerdown", () => {
+  it("opens on Alt+ArrowDown, renders month heading, and dismisses on outside pointerdown", () => {
     const view = render(<DatePicker today={date(2024, 3, 15)} />);
     const field = fieldOf(view.container);
-    expect(key(field, "ArrowDown").defaultPrevented).toBe(true);
+    expect(key(field, "ArrowDown", { altKey: true }).defaultPrevented).toBe(true);
     const panel = panelOf(view.container);
     expect(panel).not.toBeNull();
     expect(panel?.querySelector('[data-slot="calendar-heading"]')?.textContent).toBe("March 2024");
@@ -396,11 +399,11 @@ describe("DatePicker", () => {
 
     const inputs = [...view.container.querySelectorAll<HTMLInputElement>('input[data-slot="date-picker-input"]')];
     expect(inputs.length).toBe(2);
-    expect(inputs[0]?.value).toBe("2026-10-12");
-    expect(inputs[1]?.value).toBe("2026-10-16");
+    expect(inputs[0]?.value).toBe("10/12/2026");
+    expect(inputs[1]?.value).toBe("10/16/2026");
 
     // Typing a new start date updates the range start cleanly.
-    type(inputs[0]!, "2026-10-10");
+    type(inputs[0]!, "10/10/2026");
     blur(inputs[0]!);
     expect(onChange).toHaveBeenLastCalledWith(["2026-10-10", "2026-10-16"]);
 
@@ -408,12 +411,15 @@ describe("DatePicker", () => {
     act(() => triggerOf(view.container).click());
     const panel = panelOf(view.container);
     expect(panel).not.toBeNull();
-    act(() => panel?.querySelector<HTMLElement>('[data-date="2026-10-28"]')?.click());
-    expect(onChange).toHaveBeenLastCalledWith(["2026-10-28"]);
-    act(() => panel?.querySelector<HTMLElement>('[data-date="2026-11-04"]')?.click());
+    onChange.mockClear();
+    act(() => panel?.querySelector<HTMLElement>('[data-date="2026-10-28"]:not([data-outside])')?.click());
+    // The first press starts the range in the start input; the value waits for its end.
+    expect(onChange).not.toHaveBeenCalled();
+    expect(inputs[0]?.value).toBe("10/28/2026");
+    act(() => panel?.querySelector<HTMLElement>('[data-date="2026-11-04"]:not([data-outside])')?.click());
     expect(onChange).toHaveBeenLastCalledWith(["2026-10-28", "2026-11-04"]);
-    expect(inputs[0]?.value).toBe("2026-10-28");
-    expect(inputs[1]?.value).toBe("2026-11-04");
+    expect(inputs[0]?.value).toBe("10/28/2026");
+    expect(inputs[1]?.value).toBe("11/04/2026");
     expect(panelOf(view.container)).toBeNull();
     view.unmount();
   });

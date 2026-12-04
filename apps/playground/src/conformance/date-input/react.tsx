@@ -33,7 +33,6 @@ function Fixture() {
           <FieldLabel>{f.date.label}</FieldLabel>
           <DateInput
             className="date-input"
-            name={f.date.name}
             controller={controller}
             {...(date as object)}
             {...shared}
@@ -50,7 +49,6 @@ function Fixture() {
           <FieldLabel>{f.time.label}</FieldLabel>
           <TimeInput
             className="date-input"
-            name={f.time.name}
             {...(time as object)}
             {...shared}
             onChange={(value: { hour: number; minute: number } | string | null | undefined, details: TimeInputChangeDetails) =>

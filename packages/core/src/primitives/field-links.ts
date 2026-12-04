@@ -63,8 +63,16 @@ export function fieldLinks(
     links["aria-labelledby"] = field.labelId();
   }
   const describedBy = field.describedBy();
-  if (attrs["aria-describedby"] === undefined && describedBy !== "") {
+  const own = attrs["aria-describedby"];
+  if (describedBy !== "" && own === undefined) {
     links["aria-describedby"] = describedBy;
+  } else if (describedBy !== "" && typeof own === "string" && own !== "") {
+    // A control that describes itself, like a date picker's format hint, keeps that and gains the field's.
+    const ids = own.split(/\s+/);
+    const added = describedBy.split(" ").filter((id) => !ids.includes(id));
+    if (added.length > 0) {
+      links["aria-describedby"] = [...ids, ...added].join(" ");
+    }
   }
   return links;
 }

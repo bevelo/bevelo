@@ -11,7 +11,7 @@ export function mount(root: HTMLElement) {
     { label: "End of May", value: { year: 2026, month: 5, day: 31 } },
   ];
   picker.addEventListener("bevelo-change", (event) => {
-    const date = event.detail;
+    const [date] = event.detail;
     log(root, date === undefined ? "cleared" : "due " + date.year + "-" + date.month + "-" + date.day);
   });
   root.append(picker);

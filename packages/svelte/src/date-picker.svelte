@@ -247,9 +247,9 @@
         report(reported, why);
         void reportValue;
       },
-      onOpenChange: (next) => {
+      onOpenChange: (next, details) => {
         open = next;
-        reportOpen?.(next);
+        reportOpen?.(next, details);
       },
     };
   }, _uid);

@@ -42,8 +42,9 @@ function Fixture() {
           onChange={(next: unknown, details: { reason: string }) =>
             setAction(datePickerAction("value", next, details.reason))
           }
-          onOpenChange={((next: boolean, details: { reason: string }) =>
-            setAction(datePickerAction("open", next, details.reason))) as (open: boolean) => void}
+          onOpenChange={(next: boolean, details: { reason: string }) =>
+            setAction(datePickerAction("open", next, details.reason))
+          }
         >
           <DatePickerInput id="date-start" {...(range ? { "aria-label": "Start date" } : {})} />
           {range && <DatePickerInput end aria-label="End date" />}

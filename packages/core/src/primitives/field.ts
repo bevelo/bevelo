@@ -170,7 +170,8 @@ export const fieldPrimitive = definePrimitive<
       describedBy: () => {
         const current = get();
         const described: string[] = [];
-        if (current.hint) {
+        // A composed field's description part holds its own words, which the hint option leaves empty.
+        if (current.hint || current.composed) {
           described.push(current.hintId);
         }
         if (current.error) {

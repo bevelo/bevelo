@@ -25,8 +25,8 @@ export type DateMatcher =
     };
 
 /** Parses an ISO date string or passes through a CivilDate. */
-export function toCivilDate(input: CivilDate | string | undefined): CivilDate | undefined {
-  if (input === undefined) return undefined;
+export function toCivilDate(input: CivilDate | string | null | undefined): CivilDate | undefined {
+  if (input === undefined || input === null) return undefined;
   if (typeof input !== "string") return input;
   const parsed = parseDate(input);
   if (parsed) return parsed;

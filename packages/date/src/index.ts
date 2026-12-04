@@ -75,8 +75,8 @@ export type {
 // date.locale-order: which field a locale writes first, read from Intl rather
 // than shipped as a table, with the parse/format pair a date input needs to read
 // and write that order.
-export { dateOrder, formatDateInput, parseDateInput } from "./pattern";
-export type { DateField, DateOrder } from "./pattern";
+export { dateOrder, datePlaceholder, formatDateInput, parseDateInput, parseTypedDate } from "./pattern";
+export type { DateField, DateOrder, ParseTypedDateOptions } from "./pattern";
 
 // Time-zone arithmetic: Intl carries the tz database, so this owns the contract
 // without shipping data. `startOfDay` is exported as `startOfDayInZone` because

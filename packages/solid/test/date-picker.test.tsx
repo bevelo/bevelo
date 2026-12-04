@@ -44,11 +44,12 @@ function type(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-function key(element: Element, name: string): KeyboardEvent {
+function key(element: Element, name: string, init: KeyboardEventInit = {}): KeyboardEvent {
   const event = new KeyboardEvent("keydown", {
     key: name,
     bubbles: true,
     cancelable: true,
+    ...init,
   });
   element.dispatchEvent(event);
   return event;
@@ -65,12 +66,12 @@ describe("Solid DatePicker", () => {
     expect(field.getAttribute("aria-expanded")).toBe("false");
     expect(panelOf(view)).toBeNull();
     expect(view.firstElementChild?.getAttribute("data-state")).toBe("closed");
-    expect(triggerOf(view).getAttribute("aria-label")).toBe("Choose date, Start date");
+    expect(triggerOf(view).getAttribute("aria-label")).toBe("Choose date");
   });
 
-  it("opens from the field with Enter and shows the real calendar", () => {
+  it("opens from the field with Alt+ArrowDown and shows the real calendar", () => {
     const view = renderView(() => <DatePicker today={date(2024, 1, 15)} />);
-    expect(key(fieldOf(view), "Enter").defaultPrevented).toBe(true);
+    expect(key(fieldOf(view), "ArrowDown", { altKey: true }).defaultPrevented).toBe(true);
     const panel = panelOf(view);
     expect(panel?.getAttribute("aria-modal")).toBe("false");
     expect(panel?.querySelector('[role="grid"]')).not.toBeNull();
@@ -79,12 +80,14 @@ describe("Solid DatePicker", () => {
     expect(fieldOf(view).getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("commits typed text before opening, and shows that month", () => {
+  it("commits typed text on Enter, and opens on that month", () => {
     const onChange = vi.fn();
     const view = renderView(() => <DatePicker onChange={onChange} />);
-    type(fieldOf(view), "2024-06-20");
+    type(fieldOf(view), "06/20/2024");
     key(fieldOf(view), "Enter");
     expect(onChange).toHaveBeenCalledWith(date(2024, 6, 20));
+    expect(panelOf(view)).toBeNull();
+    key(fieldOf(view), "ArrowDown", { altKey: true });
     expect(panelOf(view)).not.toBeNull();
     expect(cellFor(view, "2024-06-20")?.getAttribute("aria-selected")).toBe("true");
     expect(cellFor(view, "2024-05-26")).not.toBeNull();
@@ -103,9 +106,9 @@ describe("Solid DatePicker", () => {
     ));
     cellFor(view, "2024-01-20")?.click();
     expect(onChange).toHaveBeenCalledWith(date(2024, 1, 20));
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: "item-press" });
     expect(panelOf(view)).toBeNull();
-    expect(fieldOf(view).value).toBe("2024-01-20");
+    expect(fieldOf(view).value).toBe("01/20/2024");
     expect(document.activeElement).toBe(fieldOf(view));
   });
 
@@ -128,10 +131,10 @@ describe("Solid DatePicker", () => {
     trigger.focus();
     trigger.click();
     expect(panelOf(view)).not.toBeNull();
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, { reason: "trigger-press" });
     triggerOf(view).click();
     expect(panelOf(view)).toBeNull();
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: "trigger-press" });
     expect(document.activeElement).toBe(triggerOf(view));
   });
 
@@ -145,7 +148,7 @@ describe("Solid DatePicker", () => {
     setOpen(true);
     expect(panelOf(view)).not.toBeNull();
     key(fieldOf(view), "Escape");
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: "escape-key" });
     expect(panelOf(view)).not.toBeNull();
     setOpen(false);
     expect(panelOf(view)).toBeNull();
@@ -177,7 +180,7 @@ describe("Solid DatePicker", () => {
     ));
     const carrier = named.querySelector<HTMLInputElement>('input[type="hidden"][name="start"]');
     expect(carrier?.value).toBe("2024-05-12");
-    expect(carrier?.hasAttribute("required")).toBe(true);
+    expect(fieldOf(named).hasAttribute("required")).toBe(true);
     expect(carrier?.getAttribute("data-slot")).toBe("date-picker-input");
     dispose?.();
 
