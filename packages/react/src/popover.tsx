@@ -59,10 +59,12 @@ import {
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { useSyncExternalStore } from "react";
-import type { Placement, PopupPlacementProps } from "@bevelo/core";
+import { createDetails } from "@bevelo/core";
+import type { ChangeDetails, Placement, PopupPlacementProps } from "@bevelo/core";
 import { Popover as PopoverSurface } from "./popover-surface";
 import { reactAttributes } from "./describe";
 import { renderElement } from "./primitive";
+import { registerShortcut, useShortcutHint } from "./shortcuts";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 import {
   asHTMLElement,
@@ -77,6 +79,7 @@ import {
   type OverlayController,
   type PanelLabelling,
   type OverlayOpenOptions,
+  type OverlayPressDetails,
 } from "./compound-helpers";
 
 export type PopoverController<TPayload = unknown, TReturn = unknown> = OverlayController<
@@ -90,6 +93,11 @@ export const createPopoverController = createOverlayController;
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
+
+/** Change details reported alongside Popover `onOpenChange`. */
+export type PopoverChangeDetails<TReturn = unknown> = ChangeDetails<string> & {
+  readonly returnValue?: TReturn | undefined;
+};
 
 /** The root's props. */
 export interface PopoverProps<TPayload = unknown, TReturn = unknown> extends PopupPlacementProps {
@@ -116,8 +124,12 @@ export interface PopoverProps<TPayload = unknown, TReturn = unknown> extends Pop
     | undefined;
   /** Imperative open/close/toggle controller. */
   readonly controller?: PopoverController<TPayload, TReturn> | undefined;
-  /** Reported whenever the open value changes, whoever changed it. */
-  readonly onOpenChange?: ((open: boolean) => void) | undefined;
+  /**
+   * Reported whenever the open value changes, whoever changed it, with why:
+   * `"trigger-press"`, `"shortcut"`, `"close-press"`, `"submit"`, `"dismiss"`
+   * or `"imperative"`. `details.cancel()` keeps the current value.
+   */
+  readonly onOpenChange?: ((open: boolean, details: PopoverChangeDetails<TReturn>) => void) | undefined;
   /** Reported whenever an imperative trigger or open() changes the active payload. */
   readonly onPayloadChange?: ((payload: TPayload | undefined) => void) | undefined;
 }
@@ -129,6 +141,7 @@ export interface PopoverTriggerProps<TPayload = unknown>
   /** A class name, or one computed from the trigger's open state. */
   readonly className?: string | ((state: PrimitiveState) => string | undefined) | undefined;
   readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  /** Keys that toggle the popover from anywhere on the page, like `"mod+i"`. */
   readonly shortcut?: string | undefined;
   readonly controller?: PopoverController<TPayload, any> | undefined;
   readonly payload?: TPayload | undefined;
@@ -215,9 +228,10 @@ interface PopoverRoot {
   readonly placement: Record<string, unknown>;
   readonly container: HTMLElement | DocumentFragment | null | undefined;
   readonly arrow: () => HTMLElement | undefined;
-  readonly toggle: () => void;
-  readonly close: () => void;
-  readonly request: (next: boolean, reason?: string, returnValue?: unknown) => void;
+  /** Opens or closes from a trigger's press or shortcut. */
+  readonly press: (details: OverlayPressDetails) => void;
+  readonly close: (event?: Event) => void;
+  readonly request: (next: boolean, details: PopoverChangeDetails) => void;
   readonly registerAnchor: (element: HTMLElement | null) => void;
   readonly registerArrow: (element: HTMLElement | null) => void;
   /** The title and description the panel renders, which name and describe it. */
@@ -327,11 +341,13 @@ export function PopoverTrigger<TPayload = unknown>(
   const resolvedClassName =
     typeof className === "function" ? className(triggerState(isTriggerOpen)) : className;
 
-  const latest = useRef({ root, controller, payload, element });
-  latest.current = { root, controller, payload, element };
+  const latest = useRef({ root, controller, payload, hasPayload: "payload" in props });
+  latest.current = { root, controller, payload, hasPayload: "payload" in props };
+  const elementRef = useRef<HTMLElement | null>(null);
 
   const setRef = useCallback((value: unknown) => {
     const resolved = resolveElement(value);
+    elementRef.current = resolved;
     setElement((prev) => (prev === resolved ? prev : resolved));
     if (!latest.current.controller) {
       latest.current.root?.registerAnchor(resolved);
@@ -376,24 +392,57 @@ export function PopoverTrigger<TPayload = unknown>(
     };
   }, [element, isTriggerOpen, panelId]);
 
+  // A press or the shortcut: opens the popover, or closes one that is open.
+  const press = useCallback((reason: "trigger-press" | "shortcut", event: Event): void => {
+    const cur = latest.current;
+    if (cur.controller) {
+      const opts: OverlayOpenOptions<TPayload> = { anchor: elementRef.current };
+      cur.controller._press(cur.hasPayload ? { ...opts, payload: cur.payload as TPayload } : opts, {
+        reason,
+        event,
+      });
+    } else {
+      cur.root?.press({ reason, event });
+    }
+  }, []);
+
+  // Closed, the shortcut lives in the trigger's layer and pauses under any
+  // layer above it. Open, its own popover is that layer, so it belongs to the
+  // page and still closes what it opened.
+  useEffect(() => {
+    if (!shortcut || (!isTriggerOpen && !element)) {
+      return;
+    }
+    return registerShortcut(shortcut, (event) => press("shortcut", event), {
+      ...(isTriggerOpen || !element ? {} : { element }),
+    });
+  }, [shortcut, isTriggerOpen, element, press]);
+  const hint = useShortcutHint(shortcut);
+  const keyshortcuts = hint.ariaKeyshortcuts === "" ? undefined : hint.ariaKeyshortcuts;
+
+  useLayoutEffect(() => {
+    if (!element || keyshortcuts === undefined) {
+      return;
+    }
+    element.setAttribute("aria-keyshortcuts", keyshortcuts);
+    return () => element.removeAttribute("aria-keyshortcuts");
+  }, [element, keyshortcuts]);
+
   useLayoutEffect(() => {
     if (!element) {
       return;
     }
-    const onClick = (): void => {
-      const cur = latest.current;
-      if (cur.controller) {
-        const opts: OverlayOpenOptions<TPayload> = { anchor: element };
-        cur.controller.toggle(
-          "payload" in props ? { ...opts, payload: cur.payload as TPayload } : opts,
-        );
-      } else {
-        cur.root?.toggle();
-      }
-    };
+    const onClick = (event: MouseEvent): void => press("trigger-press", event);
     element.addEventListener("click", onClick, true);
     return () => element.removeEventListener("click", onClick, true);
-  }, [element]);
+  }, [element, press]);
+
+  const withShortcut = (node: ReactElement): ReactElement =>
+    shortcut === undefined ? (
+      node
+    ) : (
+      <PopoverShortcutContext.Provider value={shortcut}>{node}</PopoverShortcutContext.Provider>
+    );
 
   if (render !== undefined) {
     const part: PartElementProps<PrimitiveState> = {
@@ -403,6 +452,7 @@ export function PopoverTrigger<TPayload = unknown>(
         "aria-haspopup": "dialog",
         "aria-expanded": isTriggerOpen ? "true" : "false",
         ...(panelId && isTriggerOpen ? { "aria-controls": panelId } : {}),
+        ...(keyshortcuts === undefined ? {} : { "aria-keyshortcuts": keyshortcuts }),
         ...(isTriggerOpen ? { "data-open": "" } : {}),
         "data-state": isTriggerOpen ? "open" : "closed",
       }),
@@ -410,23 +460,12 @@ export function PopoverTrigger<TPayload = unknown>(
       ...(style === undefined ? {} : { style }),
       ref: setRef,
     };
-    const rendered = renderElement(
-      "button",
-      part as never,
-      render as never,
-      triggerState(isTriggerOpen),
-    ) as ReactElement;
-    if (shortcut !== undefined) {
-      return (
-        <PopoverShortcutContext.Provider value={shortcut}>
-          {rendered}
-        </PopoverShortcutContext.Provider>
-      );
-    }
-    return rendered;
+    return withShortcut(
+      renderElement("button", part as never, render as never, triggerState(isTriggerOpen)) as ReactElement,
+    );
   }
   if (cloneTarget) {
-    return cloneElement(cloneTarget, {
+    return withShortcut(cloneElement(cloneTarget, {
       ...rest,
       ...(resolvedClassName
         ? { className: joinClassNames(resolvedClassName, cloneTarget.props["className"] as string | undefined) }
@@ -435,12 +474,12 @@ export function PopoverTrigger<TPayload = unknown>(
         ? { style: { ...(cloneTarget.props["style"] as CSSProperties | undefined), ...style } }
         : {}),
       ref: setRef,
-    });
+    }));
   }
-  return (
+  return withShortcut(
     <button {...rest} type="button" className={resolvedClassName} style={style} ref={setRef} onClick={hostOnClick}>
       {children}
-    </button>
+    </button>,
   );
 }
 PopoverTrigger.displayName = "PopoverTrigger";
@@ -464,11 +503,10 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       }
       event.preventDefault();
       const submitter = event.submitter as HTMLButtonElement | null;
-      latest.current.request(
-        false,
-        submitter?.value === "cancel" ? "close-press" : "submit",
-        submitter?.value,
-      );
+      latest.current.request(false, {
+        ...createDetails({ reason: submitter?.value === "cancel" ? "close-press" : "submit", event }),
+        returnValue: submitter?.value,
+      });
     };
     el.addEventListener("submit", onSubmit);
     return () => el.removeEventListener("submit", onSubmit);
@@ -518,7 +556,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       {...panelLabelAttrs(label !== undefined && label !== "" ? { ...ids, title: null } : ids)}
       {...naming}
       label={label ?? ""}
-      onOpenChange={(next) => latest.current.request(next)}
+      onOpenChange={(next) => latest.current.request(next, createDetails({ reason: "dismiss" }))}
       children={content}
     />
   );
@@ -569,20 +607,25 @@ export function PopoverDescription({ children, ...props }: PopoverDescriptionPro
 }
 PopoverDescription.displayName = "PopoverDescription";
 
-/** Inline keyboard shortcut hint rendered inside a popover trigger. */
+/**
+ * A shortcut's keys formatted for the platform, like `⌘I`: the trigger's it sits
+ * in, or its own `shortcut`. Hidden from screen readers, which hear the
+ * trigger's `aria-keyshortcuts`.
+ */
 export function PopoverShortcut(
   props: Omit<ComponentPropsWithoutRef<"kbd">, "children"> & {
+    /** Keys to show instead of the enclosing trigger's. */
+    readonly shortcut?: string | undefined;
     readonly children?:
       | ReactNode
       | ((shortcut: { readonly text: string; readonly raw: string }) => ReactNode);
   },
 ): ReactElement {
-  const { children, ...rest } = props;
-  const ctxShortcut = useContext(PopoverShortcutContext);
-  const content =
-    typeof children === "function"
-      ? children({ text: ctxShortcut, raw: ctxShortcut })
-      : (children ?? ctxShortcut);
+  const { children, shortcut, ...rest } = props;
+  const inherited = useContext(PopoverShortcutContext);
+  const raw = shortcut ?? inherited;
+  const { text } = useShortcutHint(raw);
+  const content = typeof children === "function" ? children({ text, raw }) : (children ?? text);
   return (
     <kbd aria-hidden="true" data-slot="popover-shortcut" {...rest}>
       {content}
@@ -600,7 +643,7 @@ export function PopoverClose({ children, render, onClick, ...props }: PopoverClo
       ...(render === undefined ? { type: "button" } : {}),
       "data-part": "close",
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
-        root?.close();
+        root?.close(e.nativeEvent);
         onClick?.(e);
       },
       children: children ?? "Close",
@@ -645,14 +688,15 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
     onPayloadChange?.(nextPayload);
   };
 
-  const request = (next: boolean, reason = "dismiss", returnValue?: TReturn): void => {
+  const request = (next: boolean, details: PopoverChangeDetails<TReturn>): void => {
+    onOpenChange?.(next, details);
+    if (details.canceled) return;
     if (controlledOpen === undefined) {
       setUncontrolledOpen(next);
     }
-    onOpenChange?.(next);
     controller?._setState({ open: next, payload, anchor: effectiveAnchor });
     if (!next) {
-      controller?._resolve(reason, returnValue);
+      controller?._resolve(details.reason, details.returnValue, details.source);
     }
   };
   const registerAnchor = useCallback((element: HTMLElement | null) => {
@@ -680,12 +724,12 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         const nextPayload =
           options && "payload" in options ? options.payload : latestRef.current.payload;
         controller._setState({ open: true, payload: nextPayload, anchor: nextAnchor });
-        latestRef.current.request(true, "imperative");
+        latestRef.current.request(true, createDetails({ reason: "imperative" }));
       },
       close: (returnValue, reason = "imperative") => {
-        latestRef.current.request(false, reason, returnValue);
+        latestRef.current.request(false, { ...createDetails({ reason }), returnValue });
       },
-      toggle: (options) => {
+      toggle: (options, details) => {
         const optionAnchor = asHTMLElement(options?.anchor);
         const nextAnchor = optionAnchor ?? latestRef.current.effectiveAnchor;
         const switchingAnchor =
@@ -712,7 +756,10 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         const nextPayload =
           options && "payload" in options ? options.payload : latestRef.current.payload;
         controller._setState({ open: willOpen, payload: nextPayload, anchor: nextAnchor });
-        latestRef.current.request(willOpen, "imperative");
+        latestRef.current.request(
+          willOpen,
+          createDetails({ reason: details?.reason ?? "imperative", event: details?.event }),
+        );
       },
     });
   }, [controller]);
@@ -728,9 +775,9 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         placement: pickPlacement(props),
         container: typeof container === "function" ? container() : container,
         arrow,
-        toggle: () => request(!open, "imperative"),
-        close: () => request(false, "close-press"),
-        request: request as (next: boolean, reason?: string, returnValue?: unknown) => void,
+        press: (details) => request(!open, createDetails(details)),
+        close: (event) => request(false, createDetails({ reason: "close-press", event })),
+        request: request as (next: boolean, details: PopoverChangeDetails) => void,
         registerAnchor,
         registerArrow,
         labelling,
