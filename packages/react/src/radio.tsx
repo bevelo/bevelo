@@ -27,7 +27,7 @@ import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { renderElement } from "./primitive";
+import { renderElement, useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 import * as RadioParts from "./radio-parts";
 import { nodeText } from "./compound-helpers";
@@ -213,32 +213,38 @@ interface RadioItemIndicatorScope {
 }
 const RadioItemIndicatorContext = createContext<RadioItemIndicatorScope | null>(null);
 
-function radioEntry(value: string, children: ReactNode, disabled: unknown): PrimitiveRadioItem {
+/**
+ * A radio's name: its own text, else the text of the `<label>` around it,
+ * else its value. The primitive writes it as `aria-label`, which a wrapping
+ * label could not reach on a non-native radio anyway.
+ */
+function radioEntry(value: string, children: ReactNode, disabled: unknown, enclosing = ""): PrimitiveRadioItem {
   return {
     value,
-    label: nodeText(children) || value,
+    label: nodeText(children).trim() || enclosing || value,
     ...(disabled === true ? { disabled: true } : {}),
   };
 }
 
-function collectRadioItems(node: ReactNode, out: PrimitiveRadioItem[] = []): PrimitiveRadioItem[] {
+function collectRadioItems(node: ReactNode, out: PrimitiveRadioItem[] = [], enclosing = ""): PrimitiveRadioItem[] {
   if (Array.isArray(node)) {
-    for (const c of node) collectRadioItems(c as ReactNode, out);
+    for (const c of node) collectRadioItems(c as ReactNode, out, enclosing);
     return out;
   }
   if (!isValidElement(node)) return out;
   const el = node as ReactElement<Record<string, unknown>>;
   if (el.type === Fragment) {
-    collectRadioItems(el.props["children"] as ReactNode, out);
+    collectRadioItems(el.props["children"] as ReactNode, out, enclosing);
     return out;
   }
   if (el.type === Radio) {
     const val = typeof el.props["value"] === "string" ? el.props["value"] : String(out.length);
-    out.push(radioEntry(val, el.props["children"] as ReactNode, el.props["disabled"]));
+    out.push(radioEntry(val, el.props["children"] as ReactNode, el.props["disabled"], enclosing));
     return out;
   }
   if (el.props["children"] !== undefined) {
-    collectRadioItems(el.props["children"] as ReactNode, out);
+    const label = el.type === "label" ? nodeText(el.props["children"] as ReactNode).trim() : enclosing;
+    collectRadioItems(el.props["children"] as ReactNode, out, label);
   }
   return out;
 }
@@ -385,7 +391,13 @@ function RadioItemInGroup(props: {
   readonly [key: string]: unknown;
 }): ReactElement {
   const { scope, value, disabled = false, children, render, onClick, ref: hostRef, ...rest } = props;
-  const nodeRef = useCollectionItem(scope.registerItem, radioEntry(value, children, disabled));
+  // The tree walk reads a wrapping label's text before mount; a radio nested in
+  // another component reads it from the DOM, so both register the same name.
+  const [enclosing, setEnclosing] = useState("");
+  const nodeRef = useCollectionItem(scope.registerItem, radioEntry(value, children, disabled, enclosing));
+  useIsomorphicLayoutEffect(() => {
+    setEnclosing(nodeRef.current?.closest("label")?.textContent?.trim() ?? "");
+  });
   const assignRef = useCallback(
     (node: HTMLElement | null) => {
       nodeRef.current = node;
