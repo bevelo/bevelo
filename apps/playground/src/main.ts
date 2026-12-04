@@ -52,6 +52,13 @@ await Promise.all([
   import("@bevelo/examples/experiments.css"),
 ]);
 
+// `?agent` publishes the agent surface on `window.bevelo` so an outside driver (a test
+// harness or a model) can read and operate the page through `snapshot`, `query` and `act`.
+if (params.has("agent")) {
+  const { snapshot, query, act, agentTools } = await import("@bevelo/core/agent");
+  (window as unknown as { bevelo: unknown }).bevelo = { snapshot, query, act, agentTools };
+}
+
 /** The module path a fixture and framework name, when the generator wrote one. */
 function entryFor(name: string, candidate: string): string | undefined {
   return Object.keys(fixtures).find((path) => path.startsWith(`./fixtures/${name}/${candidate}.`));

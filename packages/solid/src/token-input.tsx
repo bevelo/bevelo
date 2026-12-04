@@ -200,13 +200,18 @@ function OptionRow(props: { readonly handle: TokenHandle; readonly index: number
   );
 }
 
-/** A token field: committed chips, one text input, and an optional suggestion list. */
-export function TokenInput(props: TokenInputListProps): JSX.Element;
-export function TokenInput(props: TokenInputSegmentsProps): JSX.Element;
-export function TokenInput(props: TokenInputProps): JSX.Element {
+/**
+ * A token field: committed chips, one text input, and an optional suggestion list.
+ * Its two call signatures are a typed const, not function overloads: Solid's hot-reload
+ * transform rewrites each overload declaration into a binding of its own and fails to parse.
+ */
+export const TokenInput: {
+  (props: TokenInputListProps): JSX.Element;
+  (props: TokenInputSegmentsProps): JSX.Element;
+} = (props: TokenInputProps): JSX.Element => {
   if ("children" in props) return TokenInputSegments(props as TokenInputSegmentsProps);
   return TokenInputList(props);
-}
+};
 
 function TokenInputList(props: TokenInputListProps): JSX.Element {
   const [local, element] = splitProps(props, OPTION_KEYS);
