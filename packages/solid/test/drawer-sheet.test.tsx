@@ -168,7 +168,7 @@ describe("drawer on Solid", () => {
   });
 
   it("keeps the inline size when the host also passes a style", () => {
-    mount(() => <Drawer open label="Filters" size={320} style={{ color: "red" }} />);
+    mount(() => <Drawer open side="right" label="Filters" size={320} style={{ color: "red" }} />);
     const root = panel();
     expect(root.style.width).toBe("320px");
     expect(root.style.color).toBe("red");

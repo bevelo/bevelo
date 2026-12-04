@@ -40,7 +40,7 @@ export const Drawer = defineComponent({
     id: { type: String, required: false },
     description: { type: String, default: "" },
     children: { type: Array, required: false },
-    side: { type: String, default: "right" },
+    side: { type: String, default: "bottom" },
     size: { type: Number, default: 0 },
     swipeToDismiss: { type: Boolean, default: true },
     handleLabel: { type: String, default: "Drag to close" },

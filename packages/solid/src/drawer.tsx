@@ -189,7 +189,7 @@ export function Drawer(props: DrawerProps): JSX.Element {
       label: props.label ?? "Drawer",
       ...(props.id === undefined ? {} : { id: props.id }),
       description: props.description ?? "",
-      side: props.side ?? "right",
+      side: props.side ?? "bottom",
       size: props.size ?? 0,
       swipeToDismiss: props.swipeToDismiss ?? true,
       handleLabel: props.handleLabel ?? "Drag to close",
