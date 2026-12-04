@@ -370,7 +370,8 @@ describe("positionElement binding", () => {
       arrowPadding: 6,
     });
     // Anchor centre 190 minus the box's left edge 140 minus half the arrow.
-    expect(arrow.style.transform).toBe("translate(46px, 0px)");
+    expect(arrow.style.position).toBe("absolute");
+    expect(arrow.style.left).toBe("46px");
     expect(arrow.getAttribute("data-side")).toBe("bottom");
     expect(arrow.getAttribute("data-align")).toBe("center");
     expect(arrow.hasAttribute("data-arrow-clamped")).toBe(false);

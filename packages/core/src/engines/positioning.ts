@@ -24,11 +24,12 @@
 //   pinch-zoom, has not fitted anything the user can see. The platform
 //   foundation's viewport module decides that rectangle, so a component that
 //   already asks it for another reason gets the same answer.
-// - The binding writes `transform`, `data-placement` and the two custom
-//   properties a stylesheet caps with (`--available-width`/`--available-height`,
-//   the room the chosen side leaves). It writes no layout property: a max-height
-//   written from here would change the measurement the next update reads, and the
-//   two would chase each other.
+// - The binding writes `transform` (snapped to device pixels), `data-placement`
+//   and the custom properties a stylesheet reads: `--available-width` and
+//   `--available-height` (the room the chosen side leaves), `--anchor-width`,
+//   `--anchor-height`, `--transform-origin` and `--arrow-offset`. It writes no
+//   layout property on the popup: a max-height written from here would change
+//   the measurement the next update reads, and the two would chase each other.
 //
 // Alignment is physical: "start" is the left/top edge regardless of writing
 // direction. A positioning engine that guessed at direction would have to read
@@ -37,6 +38,7 @@
 // @stable
 
 import {
+  DEFAULT_ARROW_PADDING,
   DEFAULT_OFFSET as SOLVER_OFFSET,
   DEFAULT_PADDING as SOLVER_PADDING,
 } from "../foundation/popups/axis";
@@ -150,7 +152,8 @@ export interface PositionElementOptions {
    * The arrow element, read on every update. When present the binding measures
    * it and positions it against the anchor-facing edge; a missing element only
    * skips the arrow that update. The caller owns its stylesheet (size, border,
-   * rotation); the binding writes `transform` and `data-arrow-clamped`.
+   * rotation); the binding writes `position: absolute`, `left` or `top`,
+   * `data-side`, `data-align` and `data-arrow-clamped`.
    */
   readonly arrow?: (() => Element | undefined) | undefined;
   /** Distance kept between the arrow and the floating element's corners. */
@@ -190,6 +193,36 @@ function resizeObserverFor(doc: Document): typeof ResizeObserver | undefined {
     return globalThis.ResizeObserver;
   }
   return undefined;
+}
+
+/**
+ * The point on the popup its scale animates from: the anchor's aligned edge or
+ * centre on the edge that faces the anchor, relative to the popup's corner.
+ */
+function transformOrigin(
+  side: Side,
+  align: Alignment,
+  anchor: Rect,
+  size: Size,
+  x: number,
+  y: number,
+): readonly [number, number] {
+  if (side === "top" || side === "bottom") {
+    const along =
+      align === "center"
+        ? anchor.x + anchor.width / 2 - x
+        : align === "start"
+          ? anchor.x - x
+          : anchor.x + anchor.width - x;
+    return [along, side === "bottom" ? 0 : size.height];
+  }
+  const along =
+    align === "center"
+      ? anchor.y + anchor.height / 2 - y
+      : align === "start"
+        ? anchor.y - y
+        : anchor.y + anchor.height - y;
+  return [side === "right" ? 0 : size.width, along];
 }
 
 /** The rectangle a popup must stay inside: what the user can actually see. */
@@ -274,10 +307,29 @@ export function positionElement(
     // kit positions (an HTML overlay panel) does; a non-HTML element simply has
     // no style declaration to write.
     const styled = floating as Element & { style?: CSSStyleDeclaration };
+    // On the device's pixel grid, so text inside renders the same each time.
+    const ratio = doc.defaultView?.devicePixelRatio || 1;
+    const snap = (value: number): number => Math.round(value * ratio) / ratio;
+    const x = snap(position.x);
+    const y = snap(position.y);
+    const vertical = position.side === "top" || position.side === "bottom";
     if (styled.style) {
-      styled.style.transform = `translate(${position.x}px, ${position.y}px)`;
+      styled.style.transform = `translate(${x}px, ${y}px)`;
       styled.style.setProperty("--available-width", `${room.maxWidth}px`);
       styled.style.setProperty("--available-height", `${room.maxHeight}px`);
+      styled.style.setProperty("--anchor-width", `${anchorBox.width}px`);
+      styled.style.setProperty("--anchor-height", `${anchorBox.height}px`);
+      const [originX, originY] = transformOrigin(position.side, position.alignment, anchorBox, content, x, y);
+      styled.style.setProperty("--transform-origin", `${Math.round(originX)}px ${Math.round(originY)}px`);
+      // Where the anchor's centre falls along the edge facing it, from the start
+      // of the padding box, so a ::before can draw the arrow without an element.
+      const padding = options.arrowPadding ?? DEFAULT_ARROW_PADDING;
+      const centre = vertical
+        ? anchorBox.x + anchorBox.width / 2 - x - floating.clientLeft
+        : anchorBox.y + anchorBox.height / 2 - y - floating.clientTop;
+      const length = vertical ? floating.clientWidth : floating.clientHeight;
+      const edge = Math.min(Math.max(centre, padding), Math.max(padding, length - padding));
+      styled.style.setProperty("--arrow-offset", `${Math.round(edge)}px`);
     }
     setChanged(floating, "data-placement", current);
     setChanged(floating, "data-side", position.side);
@@ -285,15 +337,16 @@ export function positionElement(
 
     if (arrowElement !== undefined && position.arrow !== undefined) {
       const arrowStyled = arrowElement as Element & { style?: CSSStyleDeclaration };
-      // The solver reports the arrow's offset along the edge facing the anchor.
-      // The axis the side chose is the cross axis here: a bottom/top popup moves
-      // its arrow along x, a left/right one along y.
-      const alongX = position.side === "top" || position.side === "bottom";
-      const translate = alongX
-        ? `translate(${position.arrow.offset}px, 0px)`
-        : `translate(0px, ${position.arrow.offset}px)`;
+      // The solver reports the arrow's offset from the popup's border-box corner
+      // along the edge facing the anchor; an absolutely positioned arrow is
+      // placed from the padding box, inside the border. The arrow keeps its
+      // `transform` for the stylesheet (a rotation, an entrance).
       if (arrowStyled.style) {
-        arrowStyled.style.transform = translate;
+        const inset = vertical ? floating.clientLeft : floating.clientTop;
+        const offset = `${position.arrow.offset - inset}px`;
+        arrowStyled.style.position = "absolute";
+        arrowStyled.style.left = vertical ? offset : "";
+        arrowStyled.style.top = vertical ? "" : offset;
       }
       if (position.arrow.clamped) {
         arrowElement.setAttribute("data-arrow-clamped", "");
