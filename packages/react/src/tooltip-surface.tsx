@@ -10,6 +10,7 @@ import type {
   PrimitiveTooltipApi,
   Schedule,
 } from "@bevelo/core";
+import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
 import { descriptionNodes } from "./describe";
 import { descriptionChannel } from "./slot-content";
 import { usePart, usePrimitive } from "./headless";
@@ -93,7 +94,7 @@ export type TooltipProps = PopupPlacementProps & {
   /** The bubble's id, for aria-describedby. Generated when empty. */
   id?: string | undefined;
   /** Reported whenever the open value changes. */
-  onOpenChange?: ((open: boolean) => void) | undefined;
+  onOpenChange?: ((open: boolean, details: HoverPopupChangeDetails) => void) | undefined;
   /** The clock the delays run on. Defaults to setTimeout. */
   schedule?: Schedule | undefined;
   className?: string | undefined;

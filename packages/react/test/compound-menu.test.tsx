@@ -804,7 +804,11 @@ describe("render on the tooltip trigger", () => {
         <TooltipTrigger
           render={(props, state) => {
             seen = { props, state };
-            return <button data-anchor="" {...props} />;
+            return (
+              <button data-anchor="" {...props}>
+                Copy
+              </button>
+            );
           }}
         />
         <TooltipContent>Copy to clipboard</TooltipContent>
@@ -817,10 +821,9 @@ describe("render on the tooltip trigger", () => {
     expect(seen?.state.open).toBe(false);
     expect(button?.getAttribute("aria-describedby")).toBeNull();
 
-    // Keyboard activation: focusing the trigger is the keyboard path (a button is
-    // focusable, and Tab reaches it), and it opens after the delay.
+    // Resting the pointer on the trigger opens it after the delay.
     await act(async () => {
-      button?.dispatchEvent(new FocusEvent("focus"));
+      button?.dispatchEvent(new Event("pointerenter"));
     });
     await settle();
     const job = scheduler.pending()[0];

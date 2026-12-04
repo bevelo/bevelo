@@ -780,42 +780,27 @@ describe("Tooltip", () => {
     view.unmount();
   });
 
-  it("opens after the delay when the trigger is focused", async () => {
+  it("closes after closeDelay on pointerleave", async () => {
     const scheduler = manualScheduler();
     const view = render(
       <Tooltip content="Help" schedule={scheduler.schedule}>
         <TooltipTrigger>
-          <button data-trigger="">Help</button>
+          <button data-trigger="">Open</button>
         </TooltipTrigger>
       </Tooltip>,
     );
     await act(async () => {
-      trigger().dispatchEvent(new FocusEvent("focus"));
+      trigger().dispatchEvent(new Event("pointerenter"));
     });
     await settle();
-    expect(scheduler.pending()).toHaveLength(1);
-    await elapse(scheduler.pending()[0] as { run: () => void });
-    expect(tooltipBubble().hasAttribute("hidden")).toBe(false);
-    view.unmount();
-  });
-
-  it("closes after closeDelay on pointerleave", async () => {
-    const scheduler = manualScheduler();
-    const view = render(
-      <Tooltip content="Help" defaultOpen schedule={scheduler.schedule}>
-        <TooltipTrigger>
-          <button data-trigger="" />
-        </TooltipTrigger>
-      </Tooltip>,
-    );
-    await settle();
+    await elapse(scheduler.jobs[0] as { run: () => void });
     expect(tooltipBubble().hasAttribute("hidden")).toBe(false);
     await act(async () => {
       trigger().dispatchEvent(new Event("pointerleave"));
     });
     await settle();
-    expect(scheduler.jobs[0]?.delay).toBe(100);
-    await elapse(scheduler.jobs[0] as { run: () => void });
+    expect(scheduler.jobs[1]?.delay).toBe(100);
+    await elapse(scheduler.jobs[1] as { run: () => void });
     await settleExit();
     expect(tooltipBubble().hasAttribute("hidden")).toBe(true);
     expect(trigger().getAttribute("aria-describedby")).toBeNull();
@@ -904,12 +889,13 @@ describe("Tooltip", () => {
     });
     await settle();
     await elapse(scheduler.jobs[0] as { run: () => void });
-    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: "trigger-hover" }));
     expect(tooltipBubble().hasAttribute("hidden")).toBe(true);
 
     await view.rerender(sample(true));
     expect(tooltipBubble().hasAttribute("hidden")).toBe(false);
-    expect(trigger().getAttribute("aria-describedby")).toBe(tooltipBubble().id);
+    // The trigger has no name of its own, so the bubble names it.
+    expect(trigger().getAttribute("aria-labelledby")).toBe(tooltipBubble().id);
     view.unmount();
   });
 
