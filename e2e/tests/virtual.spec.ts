@@ -80,7 +80,9 @@ for (const framework of ENGINE_FRAMEWORKS) {
         await expect(last).toBeInViewport({ ratio: 1, timeout: 1_000 });
       }).toPass();
       expect((await rowsOf(scroller)).length).toBeLessThan(40);
-      expect(await atBottom(scroller)).toBe(true);
+      // The rows the jump rendered report their first sizes a frame after it: the view
+      // keeps to the end as they replace the estimate.
+      await expect.poll(() => atBottom(scroller)).toBe(true);
       await expect(async () => expectContiguous(await rowsOf(scroller))).toPass({ timeout: 5_000 });
 
       await expect(async () => {

@@ -261,9 +261,15 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     view.start = start;
   }
 
-  /** A size arrived for `key`. Growth above the view shifts it; growth at the end follows. */
+  /**
+   * A size arrived for `key`. Growth above the view shifts it. A view resting at the end
+   * follows growth there when the list is end-anchored, and in any list when the size is a
+   * row's first: that replaces the engine's estimate rather than changing the content, so a
+   * reader who reached the end stays there.
+   */
   function record(key: string, size: number): void {
     if (sizes.get(key) === size || !(size >= 0)) return;
+    const first = !sizes.has(key);
     sizes.set(key, size);
     const slot = slotOf(key);
     if (slot < 0) return;
@@ -272,7 +278,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     const after = rowSize(row);
     if (after !== before) {
       const above = index.offsetOf(row) < view.start;
-      if ((opts.anchor ?? "start") === "end" && (follow || isAtEnd())) follow = true;
+      if (follow || (isAtEnd() && (first || (opts.anchor ?? "start") === "end"))) follow = true;
       else if (above) shift += after - before;
       index.set(row, after);
       version += 1;

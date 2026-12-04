@@ -222,6 +222,29 @@ describe("anchoring", () => {
     tick();
     expect(backing.y).toBe(400);
   });
+
+  it("keeps a view that reached the end there when the last rows' first sizes beat the estimate", async () => {
+    const { v, backing, scrollTo, tick } = setup({ count: 20 });
+    scrollTo(300);
+    expect(v.get().atEnd).toBe(true);
+    const last = mount(v, "k19");
+    await resize(last, 50);
+    tick();
+    expect(v.get().total - (backing.y + 100)).toBe(0);
+    expect(v.get().atEnd).toBe(true);
+  });
+
+  it("lets a row at the end that grows again extend below the view", async () => {
+    const { v, backing, scrollTo, tick } = setup({ count: 20 });
+    scrollTo(300);
+    const last = mount(v, "k19");
+    await resize(last, 50);
+    tick();
+    const settled = backing.y;
+    await resize(last, 80);
+    tick();
+    expect(backing.y).toBe(settled);
+  });
 });
 
 describe("end anchoring", () => {
