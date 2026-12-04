@@ -163,7 +163,7 @@ test.describe("toggleable", { tag: "@enhancement" }, () => {
     page,
   }) => {
     await info(page).click()
-    await expect(page.locator("[data-ui-sdk-announcer]")).toHaveText(
+    await expect(page.locator("[data-bevelo-announcer]")).toHaveText(
       "Billing runs on the first of the month."
     )
   })

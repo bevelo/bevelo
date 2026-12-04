@@ -11,7 +11,7 @@ function Fixture() {
       <button>Before</button>
       <HoverCard openDelay={100} closeDelay={100} render={<section aria-label="Repository" />}>
         <HoverCardTrigger href="#repo">
-          ui-sdk <span aria-hidden="true">▼</span>
+          bevelo <span aria-hidden="true">▼</span>
         </HoverCardTrigger>
         <HoverCardContent className="hover-card">A headless UI kit.</HoverCardContent>
       </HoverCard>

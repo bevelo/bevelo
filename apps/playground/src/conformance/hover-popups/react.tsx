@@ -14,8 +14,7 @@ type Change = (payload: unknown, details: { event?: Event }) => void;
 
 // Bevelo has no `onPayloadChange` on Tooltip or HoverCard, no `payload` on
 // HoverCardTrigger, no function child on HoverCardContent and no `openOnHover`
-// on Popover; those props are passed through as UI SDK writes them, for the
-// specs marked fixme.
+// on Popover; those props are passed through for the specs marked fixme.
 function Fixture() {
   const [change, setChange] = React.useState("");
   const tooltipPayload = {

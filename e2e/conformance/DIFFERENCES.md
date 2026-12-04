@@ -124,6 +124,7 @@ a Bevelo bug to fix. See [README.md](README.md).
 ## Hover card
 
 - `delay` is `openDelay` on HoverCard: Bevelo's name for the open delay.
+- The `hover-card-render` link reads `bevelo` where UI SDK's reads `ui-sdk`, and `tooltip.enhancements.spec.ts` finds the announcer by `[data-bevelo-announcer]`: the repo's hygiene gate rejects the other names, and the attribute is Bevelo's.
 - In `hover-card-render`, `render` goes on HoverCard: HoverCardContent reads its `render` from the root.
 - Not yet supported, marked `test.fixme` in `hover-card.render.spec.ts`: "render functions receive the part's state" and "class names follow the part's state". HoverCardTrigger takes no `render` and only a string `className`.
 

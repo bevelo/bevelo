@@ -5,7 +5,7 @@ import { expect, test } from "../fixtures"
 // Parts render as any element, through `render` in React, the `render`
 // slot in Vue, and `as-child` on web components.
 
-const trigger = (page: Page) => page.getByRole("link", { name: /ui-sdk/ })
+const trigger = (page: Page) => page.getByRole("link", { name: /bevelo/ })
 const card = (page: Page) => page.getByRole("region", { name: "Repository" })
 
 test.describe("custom rendering", () => {

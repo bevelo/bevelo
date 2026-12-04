@@ -13,6 +13,20 @@
       "svelte": true,
       "solid": true,
       "web": true
+    },
+    "closeOnPress": {
+      "react": ["closeOnPress"],
+      "vue": "this adapter's tooltip binds its own trigger listeners, which do not take the option yet",
+      "svelte": "this adapter's tooltip binds its own trigger listeners, which do not take the option yet",
+      "solid": "this adapter's tooltip binds its own trigger listeners, which do not take the option yet",
+      "web": "this adapter's tooltip binds its own trigger listeners, which do not take the option yet"
+    },
+    "type": {
+      "react": ["type"],
+      "vue": "this adapter's tooltip always describes its trigger; it does not name an icon-only trigger yet",
+      "svelte": "this adapter's tooltip always describes its trigger; it does not name an icon-only trigger yet",
+      "solid": "this adapter's tooltip always describes its trigger; it does not name an icon-only trigger yet",
+      "web": "this adapter's tooltip always describes its trigger; it does not name an icon-only trigger yet"
     }
   },
   "reactOnly": {

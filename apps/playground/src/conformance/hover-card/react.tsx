@@ -14,7 +14,7 @@ import {
 } from "../../../../../e2e/conformance/fixtures/hover-card";
 import "../tooltip/styles.css";
 
-// UI SDK's hover card options, under Bevelo's names: `delay` is `openDelay`.
+// The fixture's hover card options under HoverCard's names: `delay` is `openDelay`.
 function beveloOptions() {
   const { delay, container, ...rest } = hoverCardOptions();
   return { openDelay: delay, ...rest, ...(container ? { container } : {}) };

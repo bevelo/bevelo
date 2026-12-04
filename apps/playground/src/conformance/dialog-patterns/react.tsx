@@ -30,7 +30,7 @@ import "../dialog/styles.css";
 
 const rename = createDialogController();
 
-// Bevelo's Dialog takes no `persistentElements`; the fixture passes it as UI SDK does.
+// Dialog takes no `persistentElements`; it is passed through for the spec marked fixme.
 const persistent = { persistentElements: ["#chat"] } as object;
 
 function Fixture() {

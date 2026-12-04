@@ -442,6 +442,7 @@ export {
 } from "./popover";
 export type {
   PopoverArrowProps,
+  PopoverChangeDetails,
   PopoverCloseProps,
   PopoverContentProps,
   PopoverController,
@@ -644,6 +645,7 @@ export type {
   TooltipArrowProps,
   TooltipContentProps,
   TooltipController,
+  TooltipOpenChangeReason,
   TooltipProps,
   TooltipShortcutProps,
   TooltipTriggerProps,
