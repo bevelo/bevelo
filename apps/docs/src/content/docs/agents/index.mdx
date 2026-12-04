@@ -7,8 +7,8 @@ description: The agent surface reads what is on screen, does what a user would d
 
 Four verbs cover the loop:
 
-- **Read** — `snapshot(scope)` describes the UI as nodes (role, accessible name, ARIA state, value, focus, and for kit components the `component`, its `actions` and any `confirm` a person must approve). `query(...)` finds nodes without listing the page.
-- **Act** — `act(...)` clicks, focuses, presses a key or types, naming a node by `ref` or by `target`. It stops at the first refusal and says why.
+- **Read** — `snapshot(scope)` describes the UI as nodes (role, accessible name, text, ARIA state, value, focus, and for kit components the `component`, the signatures of its published `actions` and any `confirm` a person must approve). `query(...)` finds nodes without listing the page.
+- **Act** — `await act(...)` clicks, focuses, presses a key, types or invokes a published action, naming a node by `ref` or by `target`. It settles after the UI commits, so the `changes` it reports are what rendered. It stops at the first refusal and says why in a `message`.
 - **Observe** — `observe(listener)` is the change feed: every committed change inside a scope, batched per gesture, with `meta.source` telling a person's input from the agent's own `act` calls.
 - **Undo** — `createHistory(...)` journals `act` calls and takes them back, gesture-symmetric where it can and honestly `skipped` where it cannot.
 

@@ -26,7 +26,7 @@ The first scan is a silent baseline: subscribing is not a change.
 
 ## What a change carries
 
-An `AgentChange` names the node (`ref`, `role`, `name`, `component`) and the `change` kind — `value`, `checked`, `selected`, `expanded`, `pressed`, `disabled`, `focus`, `added` or `removed` — with `from`/`to` when the change has two sides.
+An `AgentChange` names the node (`ref`, `role`, `name`, `component`) and the `change` kind — `value`, `text` (a leaf's text, such as a status line), `checked`, `selected`, `expanded`, `pressed`, `disabled`, `focus`, `added` or `removed` — with `from`/`to` when the change has two sides. An `added` change carries the new node's `text`. Nameless groups that only hold siblings together are not reported as added or removed.
 
 ## Source attribution
 

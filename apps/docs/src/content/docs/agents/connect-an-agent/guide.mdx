@@ -157,12 +157,12 @@ Open your browser's developer tools and select **Console**. Run:
 window.agent.snapshot()
 ```
 
-The result has a `tree` of described nodes, an `outline` of the same page as text, and the `focus` ref. Find the Select: a node with `role: "combobox"`, `name: "Region"`, `value: "europe"`, `component: "select"` and the api verbs it offers in `actions`. Its `ref` is a handle the snapshot assigns; we'll use the name **Region** in this guide.
+The result has a `tree` of described nodes, an `outline` of the same page as text, and the `focus` ref. Find the Select: a node with `role: "combobox"`, `name: "Region"`, `value: "europe"`, `component: "select"` and the methods it publishes in `actions`, as signatures such as `open()` and `select(value: string)`. Its `ref` is a handle the snapshot assigns; we'll use the name **Region** in this guide.
 
-The three choices are not in the tree yet — the panel renders its options only while open. Ask the agent to open it, then look again:
+The three choices are not in the tree yet — the panel renders its options only while open. Ask the agent to open it, then look again. `act` returns a promise that settles once the UI has rendered what the step caused, so `await` it before you read the page:
 
 ```js
-window.agent.act({ kind: "press", target: "Region", key: "Enter" });
+await window.agent.act({ kind: "press", target: "Region", key: "Enter" });
 window.agent.snapshot();
 ```
 
@@ -177,30 +177,30 @@ window.agent.query({ kind: "select" });
 
 ## Change the Selection
 
-`act` takes one step or an ordered list. Each step names its node by `ref` or by `target` (its accessible name or component), and asks for `click`, `focus`, `press` with a `key`, `type` with `text`, or `invoke` — which calls one of the component's api methods by name. Run this in the same console:
+`act` takes one step or an ordered list. Each step names its node by `ref` or by `target` (its accessible name or component), and asks for `click`, `focus`, `press` with a `key`, `type` with `text`, or `invoke` — which calls one of the component's published api methods by name. Run this in the same console:
 
 ```js
-window.agent.act([
+await window.agent.act([
   { kind: "press", target: "Region", key: "Enter" },
   { kind: "click", target: "Asia Pacific" },
 ]);
 ```
 
-The first step opens the panel; the second clicks the **Asia Pacific** row. The result is one entry per step, each with `ok`, the `ref` it ran against and the `changes` it caused — here a `value` change on the Select. The trigger now shows **Asia Pacific**.
+The first step opens the panel; the second clicks the **Asia Pacific** row. The result is one entry per step, each with `ok`, the `ref` it ran against and the `changes` it caused, read after the Select rendered — here a `value` change on the Select. The trigger now shows **Asia Pacific**.
 
 The same choice through the keyboard path, the way a person would make it:
 
 ```js
-window.agent.act([
+await window.agent.act([
   { kind: "press", target: "Region", key: "Enter" },
   { kind: "press", key: "ArrowDown" },
   { kind: "press", key: "Enter" },
 ]);
 ```
 
-`press` without a target goes to whatever has focus. Steps run in order and stop at the first refusal, with `reason` saying why.
+`press` without a target goes to whatever has focus. Steps run in order and stop at the first refusal, with `reason` naming it and `message` saying what to do about it.
 
-For what one gesture cannot express, `invoke` calls the component's own api: `act({ kind: "invoke", target: "Region", action: "open" })` opens the panel without dispatching a key.
+For what one gesture cannot express, `invoke` calls the component's own api: `await window.agent.act({ kind: "invoke", target: "Region", action: "open" })` opens the panel without dispatching a key. Arguments follow the signature, so `{ kind: "invoke", target: "Region", action: "select", args: ["europe"] }` chooses **Europe** by its value. A call with the wrong arguments is refused `invalid-args` and its `message` names the signature.
 
 Choose **Europe** yourself, then run `window.agent.snapshot()` again. The surface reads the same selection you see on the page.
 

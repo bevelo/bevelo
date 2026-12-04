@@ -13,7 +13,15 @@ import { snapshot } from "@bevelo/core";
 const page = snapshot(); // document.body by default; pass an Element to scope
 ```
 
-`snapshot(scope?)` walks the described UI once and returns an `AgentSnapshot`: the page's nodes plus the focused ref. Each `AgentNode` carries its ARIA `role`, accessible `name`, `states` (checked, expanded, disabled, busy, ...), a field's `value`, the `outline` when text is easier than the tree, and — for kit components — `component`, the `actions` its api offers, and `confirm` when a change needs a person's approval. Nodes also carry `items` (flattened option/menuitem/radio/tab/row descendants), `buttons`, `pending` (a subtree reporting `aria-busy`), `error` and `row`, so a grid cell arrives with its row's context already attached.
+`snapshot(scope?)` walks the described UI once and returns an `AgentSnapshot`: the page's `tree`, the focused ref, and an `outline` with one line per node for a model that reads text more easily than a tree. Each `AgentNode` carries its ARIA `role`, accessible `name`, `states` (checked, expanded, disabled, busy, current, orientation, required, ...), a field's `value`, and `confirm` when a change needs a person's approval. Nodes also carry `items` (flattened option/menuitem/radio/tab/row descendants), `buttons`, `pending` (a subtree reporting `aria-busy`), `error` and `row`, so a grid cell arrives with its row's context already attached.
+
+- **`text`** is a leaf's own text: a paragraph, a cell, a status line. Block-level children, and children laid out as blocks, are separated by spaces, so "Step 1" above "Done" reads `"Step 1 Done"`. `aria-hidden` content is left out.
+- **`value`** is what a native field shows — a combobox's typed query, one code box's digit — before the component's contract value. A password field reads `"[redacted]"`.
+- **`component`** and **`actions`** appear only on the component's own node, not on every node inside it. `actions` lists the published methods as signatures, such as `goTo(page: number)`.
+- **`key`** is an item's `data-value` when it differs from its name: the id `select`, `toggle` and `remove` take.
+- **`keyshortcuts`** is the node's `aria-keyshortcuts`, the keys that run it from anywhere.
+
+The `outline` line for a node prints its role, name and `[component]`, then `text="..."` (clipped to 80 characters), `value="..."`, `key="..."`, `keys="..."` for `keyshortcuts`, `current=...`, `vertical` or `horizontal`, `required`, the other states, `confirm="..."`, and `actions=` with the signatures.
 
 Refs are stable within a session: the same element keeps the same `ref` across snapshots until it leaves the page.
 
@@ -32,14 +40,50 @@ const matches = query({ text: "save", kind: "button", within: "dialog", limit: 1
 ```ts
 import { act } from "@bevelo/core";
 
-act({ kind: "click", ref: "n12" });
-act([
+await act({ kind: "click", ref: "n12" });
+await act([
   { kind: "click", target: "account tab" },
   { kind: "type", target: "search", text: "invoice" },
   { kind: "press", target: "search", key: "Enter" },
 ]);
 ```
 
-`act` takes one `AgentAction` or an ordered list of them. Each step names its node by `ref` (from a snapshot or query) or by `target` (its accessible name or component kind), and asks for one of five kinds: `click`, `focus`, `press` with a `key`, `type` with `text`, or `invoke` — which calls one of the component's own api methods by the name in its `actions` list, the escape hatch for what one gesture cannot express.
+`act` takes one `AgentAction` and returns `Promise<AgentResult>`, or an ordered list and returns `Promise<AgentResult[]>`. Each step names its node by `ref` (from a snapshot or query) or by `target` (its accessible name or component kind), and asks for one of five kinds: `click`, `focus`, `press` with a `key`, `type` with `text`, or `invoke` — which calls one of the component's published api methods, the escape hatch for what one gesture cannot express.
 
-It runs the real event path — a click is a click, a press dispatches keydown/keyup — so whatever a person triggers, the agent triggers. The `AgentResult` reports `ok`, the `ref` it ran against, the `value` it left, and the `changes` it caused; on failure `reason` says why (`unknown-ref`, `unknown-target`, `ambiguous-target`, `disabled`, `not-a-field`, `read-only`, `confirmation-required`, `nothing-focused`, ...). A step on a node carrying `confirm` is refused with `confirmation-required` unless the step sets `confirmed: true` — the contract's way of saying a person approved the change, which an agent cannot self-approve.
+It runs the real event path — a click is a click, a press dispatches keydown/keyup — so whatever a person triggers, the agent triggers. The promise settles after the frameworks commit what the step caused (their microtasks, then a frame), so `changes` describes what rendered. Calls run one at a time, in the order they were made; a list stops at the first refusal.
+
+`type` into a read-only segmented field, such as a date's month, presses the text's keys one by one, the way a person edits it. It is refused `read-only` only when neither typing nor those keys change the field.
+
+### invoke
+
+`invoke` takes the method's name in `action` — a signature copied from `actions`, such as `goTo(page: number)`, also works — and its arguments in `args`, in signature order. Only methods a component publishes can be called; any other name is refused `unknown-action`, with a `message` listing what the component offers.
+
+The arguments are checked against the signature before the method runs:
+
+- A wrong count or a wrong type is refused `invalid-args`, with a `message` that names the signature.
+- A number given as a string is coerced, and `"true"`/`"false"` become booleans. A bare `args` that is not an array is the single argument.
+- A `date` argument takes an ISO `YYYY-MM-DD` string and must be a real date.
+
+A call that changed nothing visible and returned nothing is refused `no-effect`, never reported as `ok: true`. When the method returns something, it comes back as `value`: a string as it is, anything else as JSON.
+
+### AgentResult
+
+| Field | Meaning |
+| --- | --- |
+| `ok` | Whether the step ran. |
+| `ref` | The node it ran against, to snapshot or act on again. |
+| `value` | The value the step left in a field, or what an `invoke` returned. A password or secret field reads `"[redacted]"`. |
+| `changes` | What changed, read after the UI committed. Empty when nothing visible changed. |
+| `reason` | Why the step was refused, an `AgentRefusal`. |
+| `message` | The refusal as a sentence a model can act on: what is disabled and by which ancestor, which signature an action takes, what the arguments got wrong. |
+| `confirm` | What a person must approve, for `confirmation-required`. |
+| `candidates` | For `ambiguous`: every node the target named, each with `ref`, `role`, `name` and `component`. Act again with one `ref`. |
+| `suggestions` | For `unknown-target`: the names closest to the target. |
+
+A `target` that matches more than one node is refused `ambiguous`, never resolved by document order. The `AgentRefusal` values are `unknown-ref`, `unknown-target`, `ambiguous`, `off-page`, `disabled`, `not-a-field`, `not-focusable`, `read-only`, `confirmation-required`, `nothing-focused`, `no-component`, `unknown-action`, `invalid-args`, `action-failed`, `no-effect` and `refused`.
+
+A step on a node carrying `confirm` is refused with `confirmation-required` unless the step sets `confirmed: true` — the contract's way of saying a person approved the change, which an agent cannot self-approve. A published action can ask for approval too, for the arguments of one call: a menu's `activateItem` asks for it when the item it names carries `confirm`.
+
+### AgentChange
+
+Each entry in `changes` names the node (`ref`, `role`, `name`, `component`) and the `change` kind: `value`, `text` (a leaf's text, such as a status line), `checked`, `selected`, `expanded`, `pressed`, `disabled`, `focus`, `added` or `removed`, with `from`/`to` when the change has two sides. An `added` change carries the new node's `text`, so a confirmation line that appeared reads in the change itself. Nameless groups the snapshot makes to hold siblings together are not reported as added or removed.

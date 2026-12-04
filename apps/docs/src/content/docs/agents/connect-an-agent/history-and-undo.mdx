@@ -12,7 +12,7 @@ const history = createHistory({ within: document.querySelector("#panel") });
 
 // ...the agent works through act()...
 
-const report = history.undo();
+const report = await history.undo();
 report.ok;       // false with reason "nothing-to-undo" when the journal is empty
 report.restored; // the AgentChanges undo put back
 report.skipped;  // { change, reason } pairs undo could not take back
@@ -24,6 +24,6 @@ Every `act` call inside `within` records an `AgentHistoryEntry` — the action, 
 
 ## How undo works
 
-`undo()` takes back the newest undoable entry by re-issuing the inverse gesture — a click toggles a checkable back, a host field gets its old value written through the same route a user's input takes. Inverse gestures run in reverse order, and what cannot be taken back is named in `skipped`, never silently dropped.
+`undo()` takes back the newest undoable entry by re-issuing the inverse gesture — a click toggles a checkable back, a host field gets its old value written through the same route a user's input takes. Inverse gestures run in reverse order, and what cannot be taken back is named in `skipped`, never silently dropped. The promise settles once the UI has committed the restore, in turn with any `act` still running.
 
 The honesty rule: a component that offers an `AgentContract` (see [Your components](/docs/agents/connect-an-agent/your-components)) gets semantic restore — its own `state()`/`restore()` pair decides what "back" means. Everything else falls back to gesture symmetry, and entries with no honest inverse are reported as skipped rather than faked.

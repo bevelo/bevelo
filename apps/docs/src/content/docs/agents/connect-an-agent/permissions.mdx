@@ -20,18 +20,18 @@ Add `data-agent-confirm` with a sentence that says what the control does:
 The snapshot lists the button with `confirm: "Deletes the project and its history"`, so the agent knows before it tries. A step on that node is refused:
 
 ```js
-window.agent.act({ kind: "click", target: "Delete project" });
-// { ok: false, reason: "confirmation-required", confirm: "Deletes the project and its history" }
+await window.agent.act({ kind: "click", target: "Delete project" });
+// { ok: false, reason: "confirmation-required", confirm: "Deletes the project and its history", message: "A person must approve this; ..." }
 ```
 
 To run it, the caller asks the person and retries the same step with `confirmed: true` — the flag is the caller's claim that someone approved, which the kit cannot verify:
 
 ```ts
-function actConfirmed(action) {
-  const result = act(action);
+async function actConfirmed(action) {
+  const result = await act(action);
   if (!result.ok && result.reason === "confirmation-required" && result.confirm) {
     if (window.confirm(result.confirm)) {
-      return act({ ...action, confirmed: true });
+      return await act({ ...action, confirmed: true });
     }
   }
   return result;
@@ -41,6 +41,10 @@ function actConfirmed(action) {
 The nearest mark wins: a `data-agent-confirm` on the button itself overrides one on a wrapping form. For a list of steps, each gated step needs its own `confirmed: true` — set it only on the steps the person approved, not on the whole call. If the person says no, don't retry; the refusal stands.
 
 The mark covers its element and everything inside it, for any action kind. Put it on a form or section to cover every control in it, or on a dialog's content to cover the buttons inside, wherever the dialog renders.
+
+An empty mark, `data-agent-confirm=""`, takes its text from the enclosing dialog: the control's name, then the dialog's name and description. An alert dialog's confirm button carries one, so an agent answering "Delete project" is asked for something like `"Delete: Delete project. The project and its history are removed for everyone."`. Outside a dialog, an empty mark asks with the control's name.
+
+Menu items take a `confirm` string, rendered as the item's `data-agent-confirm`. It gates a click on the item and also `invoke` of the menu's `activateItem` or `selectItem` for that item's key, so the approval cannot be skipped by calling the api.
 
 ## Redact a Field's Value
 
@@ -53,7 +57,9 @@ The mark covers its element and everything inside it, for any action kind. Put i
 </div>
 ```
 
-The node still appears — role, name, actions — but its `value` reads `"[redacted]"` in `snapshot`, in `act` results and in the off-page record a disposed component leaves behind. The agent can still type into the field; it just can't read what it wrote. Password fields are treated as secret without a mark: `type="password"` is never described at all.
+The node still appears — role, name, actions — but its `value` reads `"[redacted]"` in `snapshot`, in `act` results and in the off-page record a disposed component leaves behind. The agent can still type into the field; it just can't read what it wrote. An empty field reads `""`, so the agent can tell whether it is filled.
+
+Password fields are secret without a mark. A field that has ever been `type="password"`, or whose `autocomplete` contains `password`, reads `"[redacted]"` in snapshots, in `act` results (`value` and `changes`) and in off-page records — also after a show-password toggle reveals it as text.
 
 ## Leave a Subtree Out
 

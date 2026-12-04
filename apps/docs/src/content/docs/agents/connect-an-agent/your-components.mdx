@@ -14,6 +14,9 @@ import { registerAgentComponent, unregisterAgentComponent } from "@bevelo/core";
 registerAgentComponent(element, {
   component: "rating",       // the name snapshots and query report
   api,                       // function-valued keys become the node's `actions`
+  specs: {                   // optional: each method's published signature
+    setValue: { args: { value: "number" } },
+  },
   agent: {                   // optional AgentContract
     state: () => currentValue(),
     restore: (value) => writeValue(value),
@@ -24,7 +27,40 @@ registerAgentComponent(element, {
 unregisterAgentComponent(element);
 ```
 
-From then on `snapshot` reports the element with `component: "rating"`, `query({ kind: "rating" })` finds it, and `act({ kind: "invoke", action: "setValue", args: [4] })` calls the api method by name.
+From then on `snapshot` reports the element with `component: "rating"` and `actions: ["setValue(value: number)"]`, `query({ kind: "rating" })` finds it, and `await act({ kind: "invoke", target: "rating", action: "setValue", args: [4] })` calls the api method by name. `specs` gives each method's signature, and `invoke` checks the arguments against it. A method without a spec shows as `setValue(...args)` and takes any arguments.
+
+## Published actions
+
+A primitive built on the kernel publishes only the methods its definition declares in `agent.actions`, a record keyed by api method name. A method left out is never published, so a model cannot reach a private helper by guessing its name:
+
+```ts
+agent: {
+  actions: {
+    goTo: { args: { page: "number" } },
+    toggle: {},
+    remove: {
+      args: { key: "string" },
+      confirm: ([key]) => `Remove ${String(key)}`,
+    },
+  },
+},
+```
+
+`args` lists the arguments in call order, by name. Each one is typed:
+
+| Type | Accepts |
+| --- | --- |
+| `"string"` | A string. A number is turned into a string. |
+| `"number"` | A number. A numeric string is coerced. |
+| `"boolean"` | `true` or `false`, or the strings `"true"` and `"false"`. |
+| `"string[]"` | A list of strings. A single string becomes a list of one. |
+| `"date"` | An ISO `"YYYY-MM-DD"` string. The method receives `{ year, month, day }`. |
+| `"json"` | Any JSON value, passed through. |
+| `["a", "b"]` | One of the listed literal strings. |
+
+A `?` suffix, such as `"number?"`, makes an argument optional. The snapshot shows the declaration as `goTo(page: number)`, and `invoke` refuses a call that does not fit it with `invalid-args`.
+
+`confirm(args, api)` returns the text a person must approve for that call, or `undefined` when these arguments need no approval. A call it answers is refused `confirmation-required` until the step sets `confirmed: true`.
 
 ## AgentContract
 

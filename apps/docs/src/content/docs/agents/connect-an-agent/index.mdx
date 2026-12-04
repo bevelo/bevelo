@@ -17,7 +17,7 @@ import { snapshot } from "@bevelo/core";
 const page = snapshot();
 ```
 
-`snapshot` walks the described UI once and returns the page's nodes plus the focused ref. Each node carries its ARIA `role`, accessible `name`, `states`, a field's `value`, and — for kit components — the `component` it is, the `actions` its api offers, and `confirm` when a change needs a person's approval. Refs are stable within a session: the same element keeps the same `ref` across snapshots until it leaves the page.
+`snapshot` walks the described UI once and returns the page's nodes plus the focused ref. Each node carries its ARIA `role`, accessible `name`, `states`, a leaf's `text`, a field's `value`, and `confirm` when a change needs a person's approval. A kit component's own node also carries the `component` it is and its published `actions`, as signatures such as `goTo(page: number)`. Refs are stable within a session: the same element keeps the same `ref` across snapshots until it leaves the page.
 
 ## Find the Field
 
@@ -33,18 +33,18 @@ const fields = query({ text: "project name", kind: "textbox" });
 
 ## Change the Value
 
-`act` takes one action or an ordered list of them. Each step names its node by `ref` or by `target` — its accessible name or component kind — and asks for one of five kinds: `click`, `focus`, `press` with a `key`, `type` with `text`, or `invoke`, which calls one of the component's own api methods.
+`act` takes one action or an ordered list of them and returns a promise. Each step names its node by `ref` or by `target` — its accessible name or component kind — and asks for one of five kinds: `click`, `focus`, `press` with a `key`, `type` with `text`, or `invoke`, which calls one of the component's published api methods.
 
 ```ts
 import { act } from "@bevelo/core";
 
-const result = act([
+const results = await act([
   { kind: "click", target: "project name" },
   { kind: "type", target: "project name", text: "Atlas" },
 ]);
 ```
 
-The `AgentResult` reports `ok`, the `ref` it ran against, the `value` it left, and the `changes` it caused; on failure `reason` says why. A step on a node carrying `confirm` is refused with `confirmation-required` unless the step sets `confirmed: true` — the contract's way of saying a person approved the change, which an agent cannot self-approve.
+The promise settles after the UI commits what the steps caused, so each `AgentResult` reports what rendered: `ok`, the `ref` it ran against, the `value` it left, and the `changes` it caused. On failure, `reason` names the refusal and `message` says what to do about it. A step on a node carrying `confirm` is refused with `confirmation-required` unless the step sets `confirmed: true` — the contract's way of saying a person approved the change, which an agent cannot self-approve.
 
 ## Go Further
 
