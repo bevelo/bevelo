@@ -41,6 +41,12 @@ export interface AnchoredPanelOptions extends PositionElementOptions {
 
 export interface AnchoredPanel {
   sync(panel: HTMLElement | null, options: AnchoredPanelOptions): void;
+  /**
+   * Moves the panel's phase to the primitive's open value. Call it when that
+   * value changes, before the commit renders it, so the closing commit already
+   * carries the exit.
+   */
+  advance(): void;
   dispose(): void;
 }
 
@@ -166,6 +172,9 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
 
       presence?.update();
     },
+    advance() {
+      presence?.update();
+    },
     dispose() {
       presence?.stop();
       presence = undefined;
@@ -247,8 +256,10 @@ export function bindAnchoredPanel<Options extends PrimitiveOptions, State, Api e
   };
   sync();
   const offCommit = ctx.onCommit?.(sync);
+  const offState = ctx.subscribeFirst?.(() => panel.advance());
   return () => {
     offCommit?.();
+    offState?.();
     panel.dispose();
   };
 }

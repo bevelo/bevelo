@@ -35,6 +35,12 @@ export interface ModalPanel {
   /** Applies one commit: the panel and backdrop as rendered now, and the current options. */
   sync(panel: HTMLElement | null, backdrop: HTMLElement | null, options: ModalPanelOptions): void;
   /**
+   * Moves the panel and backdrop phases to the primitive's open value. Call it
+   * when that value changes, before the commit renders it, so the closing
+   * commit already carries the exit.
+   */
+  advance(): void;
+  /**
    * Releases everything and hands focus back. `focusInside` is passed when the
    * panel is already detached, because the document can no longer answer it.
    */
@@ -165,6 +171,10 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
         // when nothing inside is tabbable.
         else if (options.initialFocus === "first") focusFirst(panel);
       }
+    },
+    advance() {
+      presence?.update();
+      backdropPresence?.update();
     },
     dispose(focusInside) {
       presence?.stop();

@@ -161,9 +161,13 @@ function bindPopupRoot<Options extends PopupBindOptions, State, Api extends Popu
   const stopCommit = ctx.onCommit?.(() => {
     ctrl.sync(typedCtx);
   });
+  const stopState = ctx.subscribeFirst?.(() => {
+    if (ctrl.panelEl === panelEl && panelEl.isConnected) ctrl.binding.advance();
+  });
 
   return () => {
     stopCommit?.();
+    stopState?.();
     if (ctrl.panelEl === panelEl) {
       ctrl.panelEl = null;
       ctrl.dispose(typedCtx);

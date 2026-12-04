@@ -697,15 +697,18 @@ export function beginEnter(element: HTMLElement): Cleanup {
 /** What a layer's presence helper exposes. */
 export interface LayerPresence {
   /**
-   * Reconciles the phase with the layer's current open state. Call it after
-   * every patch, from the layer element's `ref`: a ref runs after the renderer
-   * applied attributes and children, which is exactly when an open/close (and
-   * the content it rendered) is visible in the DOM.
+   * Reconciles the phase with the layer's current open state. It does nothing
+   * when the open state is the one it last acted on, so a caller may run it as
+   * often as it likes.
    *
-   * It reads rather than subscribes on purpose. An effect that watched the same
-   * state would be ordered against the render effect by subscription time, which
-   * changes every time an effect reruns; a ref has no such problem, and the
-   * phase it writes reaches the view through the component's own signal.
+   * Call it when the open state changes, before the renderer commits it: the
+   * phase then reaches the same render as the open value, and the closing
+   * render already carries the exit instead of `hidden`. A renderer that
+   * commits first hides the layer, and any style read before the next commit
+   * (a focus move, a top-layer change, this helper's own motion check) records
+   * it as `display: none`, which a CSS transition cannot start from. Call it
+   * after every patch too, from the layer element's `ref`, for a host that has
+   * no hook on the state change.
    */
   update(): void;
   /** Stops pending timers and clears the attributes this helper set. */

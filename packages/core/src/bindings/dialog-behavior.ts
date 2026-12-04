@@ -71,6 +71,7 @@ interface DialogBindController {
   disposePending: boolean;
   lastCtx: PrimitiveBoundContext<DialogBindOptions, unknown, DialogBindApi>;
   sync(): void;
+  advance(): void;
   deferDispose(focusInside: boolean | undefined): void;
   disposeNow(): void;
 }
@@ -121,6 +122,11 @@ function controllerFor<Options extends DialogBindOptions, State, Api extends Dia
         reducedMotion: () => opts.reducedMotion ?? readReducedMotion(doc),
       });
     },
+    advance() {
+      if (controller.panelEl !== null && controller.panelEl.isConnected) {
+        panelBinding.advance();
+      }
+    },
     deferDispose(focusInside) {
       controller.disposePending = true;
       queueMicrotask(() => {
@@ -164,8 +170,12 @@ export function bindDialogRoot<
   const offCommit = ctx.onCommit?.(() => {
     ctrl.sync();
   });
+  const offState = ctx.subscribeFirst?.(() => {
+    ctrl.advance();
+  });
   return () => {
     offCommit?.();
+    offState?.();
     const doc = panelEl.ownerDocument;
     const focusInside = doc ? panelEl.contains(doc.activeElement) : undefined;
     if (ctrl.panelEl === panelEl) {

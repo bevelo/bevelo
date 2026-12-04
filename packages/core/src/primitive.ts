@@ -96,6 +96,12 @@ export interface PrimitiveBoundContext<Options extends PrimitiveOptions, State, 
   readonly address: () => PartAddress;
   readonly subscribe: (listener: () => void) => () => void;
   readonly subscribeLive: (listener: () => void) => () => void;
+  /**
+   * Hears a render change before every `subscribe` listener, the renderers
+   * included. A binding that answers a change with state of its own, like an
+   * exit phase for a close, uses it so the renderer commits both in one pass.
+   */
+  readonly subscribeFirst?: (listener: () => void) => () => void;
   /** Folds input into the instance's options; a binding's channel for platform facts. */
   readonly update: (next: PrimitiveInput<Options>) => void;
   /** Runs after an adapter commits updated part attributes to DOM (`bound.sync()`). */
@@ -262,6 +268,8 @@ export interface PrimitiveInstance<Options extends PrimitiveOptions, State, Api>
   emit: PrimitiveEmit<Options>;
   update(next: PrimitiveInput<Options>): void;
   subscribe(listener: () => void): () => void;
+  /** Like `subscribe`, but heard before every `subscribe` listener. */
+  subscribeFirst(listener: () => void): () => void;
   /** Subscribe to live-only and render state transitions without bumping version(). */
   subscribeLive(listener: () => void): () => void;
   /** Subscribe to a single part; respects `slot.selects` when declared. */
@@ -314,6 +322,7 @@ export function definePrimitive<
     let revision = 0;
     let awake = definition.asleep === undefined ? true : !definition.asleep(options);
     let kept = false;
+    const firstListeners = new Set<() => void>();
     const listeners = new Set<() => void>();
     const liveListeners = new Set<() => void>();
     const keptHooks: (() => (() => void) | void)[] = [];
@@ -326,6 +335,9 @@ export function definePrimitive<
 
     const notify = (): void => {
       revision += 1;
+      for (const listener of [...firstListeners]) {
+        listener();
+      }
       for (const listener of [...listeners]) {
         listener();
       }
@@ -623,6 +635,12 @@ export function definePrimitive<
           listeners.add(listener);
           return () => {
             listeners.delete(listener);
+          };
+        },
+        subscribeFirst(listener) {
+          firstListeners.add(listener);
+          return () => {
+            firstListeners.delete(listener);
           };
         },
         subscribeLive(listener) {

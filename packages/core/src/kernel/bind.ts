@@ -173,6 +173,7 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
         address: () => address,
         subscribe: instance.subscribe,
         subscribeLive: instance.subscribeLive,
+        subscribeFirst: instance.subscribeFirst,
         update: instance.update,
         onCommit: (listener) => {
           commitListeners.add(listener);
