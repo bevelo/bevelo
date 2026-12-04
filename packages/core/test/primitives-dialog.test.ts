@@ -259,7 +259,7 @@ describe("alertDialogPrimitive", () => {
     expect(root?.attrs["data-role"]).toBe("alertdialog");
     expect(root?.attrs["data-slot"]).toBe("alert-dialog-content");
     expect(root?.attrs["aria-modal"]).toBe("true");
-    expect(root?.attrs["data-dismissible"]).toBeUndefined();
+    expect(root?.attrs["data-dismissible"]).toBe("");
     expect(root?.attrs["aria-label"]).toBeUndefined();
 
     const title = instance.part("title");
@@ -371,27 +371,25 @@ describe("alertDialogPrimitive", () => {
     instance.dispose();
   });
 
-  it("defers Escape by default and reports a cancellation when made dismissible", () => {
+  it("refuses an outside press and closes on Escape as a cancellation", () => {
     const onCancel = vi.fn();
     const onOpenChange = vi.fn();
-    const deferred = alertDialogPrimitive({ defaultOpen: true, onCancel, onOpenChange });
-    expect(deferred.api.dismiss("escape-key")).toBe(false);
-    expect(deferred.api.isOpen()).toBe(true);
-    expect(onCancel).not.toHaveBeenCalled();
+    const onDismissAttempt = vi.fn();
+    const instance = alertDialogPrimitive({ defaultOpen: true, onCancel, onOpenChange, onDismissAttempt });
+    expect(instance.api.dismiss("outside-press")).toBe(false);
+    expect(instance.api.isOpen()).toBe(true);
     expect(onOpenChange).not.toHaveBeenCalled();
-    deferred.dispose();
-
-    const dismissible = alertDialogPrimitive({
-      defaultOpen: true,
-      dismissible: true,
-      onCancel,
-      onOpenChange,
-    });
-    expect(dismissible.api.dismiss("outside-press")).toBe(true);
-    expect(dismissible.api.isOpen()).toBe(false);
+    expect(onDismissAttempt).toHaveBeenCalledWith(expect.objectContaining({ reason: "outside-press" }));
+    expect(instance.api.dismiss("escape-key")).toBe(true);
+    expect(instance.api.isOpen()).toBe(false);
     expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "outside-press" }));
-    dismissible.dispose();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "escape-key" }));
+    instance.dispose();
+
+    const refusing = alertDialogPrimitive({ defaultOpen: true, dismissible: false });
+    expect(refusing.api.dismiss("escape-key")).toBe(false);
+    expect(refusing.api.isOpen()).toBe(true);
+    refusing.dispose();
   });
 
   it("lets the host cancel a close through details", () => {

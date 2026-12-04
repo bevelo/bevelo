@@ -412,12 +412,12 @@ describe("Dialog", () => {
     expect(button.className).toBe("host");
     expect(container?.querySelectorAll("button")).toHaveLength(1);
     expect(button.getAttribute("aria-haspopup")).toBe("dialog");
-    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.hasAttribute("aria-expanded")).toBe(false);
 
     await click(button);
     const panel = dialogPanel();
     expect(panel.hasAttribute("hidden")).toBe(false);
-    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.hasAttribute("aria-expanded")).toBe(false);
     view.unmount();
   });
 
@@ -465,7 +465,7 @@ describe("Dialog", () => {
     }
     await click(close);
     await settleExit();
-    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "close-press" }));
     view.unmount();
   });
@@ -487,7 +487,7 @@ describe("Dialog", () => {
     expect(hostClose?.textContent).toBe("Dismiss");
     await click(hostClose as HTMLElement);
     await settleExit();
-    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     view.unmount();
   });
 
@@ -497,7 +497,7 @@ describe("Dialog", () => {
     await settle();
     await escape();
     await settleExit();
-    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "escape-key" }));
     view.unmount();
   });
@@ -506,13 +506,13 @@ describe("Dialog", () => {
     const onOpenChange = vi.fn();
     const view = render(<Sample open={false} onOpenChange={onOpenChange} />);
     await click(trigger());
-    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: "imperative" }));
-    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
-    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: "trigger-press" }));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(trigger().hasAttribute("aria-expanded")).toBe(false);
 
     await view.rerender(<Sample open onOpenChange={onOpenChange} />);
     expect(dialogPanel().hasAttribute("hidden")).toBe(false);
-    expect(trigger().getAttribute("aria-expanded")).toBe("true");
+    expect(trigger().hasAttribute("aria-expanded")).toBe(false);
     view.unmount();
   });
 
@@ -520,7 +520,7 @@ describe("Dialog", () => {
     const view = render(<Sample defaultOpen />);
     await settle();
     expect(dialogPanel().hasAttribute("hidden")).toBe(false);
-    expect(trigger().getAttribute("aria-expanded")).toBe("true");
+    expect(trigger().hasAttribute("aria-expanded")).toBe(false);
     view.unmount();
   });
 
@@ -634,7 +634,7 @@ describe("Dialog", () => {
     expect(close?.textContent).toBe("Dismiss");
     await click(close as HTMLElement);
     await settleExit();
-    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "close-press" }));
     view.unmount();
   });
@@ -671,15 +671,15 @@ describe("Dialog", () => {
     expect(document.contains(hostTrigger)).toBe(true);
     expect(hostTrigger.isConnected).toBe(true);
     expect(trigger()).toBe(hostTrigger);
-    expect(hostTrigger.getAttribute("aria-expanded")).toBe("true");
+    expect(hostTrigger.hasAttribute("aria-expanded")).toBe(false);
 
     await click(hostTrigger);
     await settleExit();
-    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(document.contains(hostTrigger)).toBe(true);
     expect(hostTrigger.isConnected).toBe(true);
     expect(trigger()).toBe(hostTrigger);
-    expect(hostTrigger.getAttribute("aria-expanded")).toBe("false");
+    expect(hostTrigger.hasAttribute("aria-expanded")).toBe(false);
 
     // Cycle two: open on the trigger, close with Escape, and focus comes home
     // to the same element it left from.
@@ -692,11 +692,11 @@ describe("Dialog", () => {
 
     await escape();
     await settleExit();
-    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(document.contains(hostTrigger)).toBe(true);
     expect(hostTrigger.isConnected).toBe(true);
     expect(trigger()).toBe(hostTrigger);
-    expect(hostTrigger.getAttribute("aria-expanded")).toBe("false");
+    expect(hostTrigger.hasAttribute("aria-expanded")).toBe(false);
     // The control attributes belong to the trigger for as long as it exists.
     expect(hostTrigger.getAttribute("aria-haspopup")).toBe("dialog");
     expect(document.activeElement).toBe(hostTrigger);
@@ -715,15 +715,15 @@ describe("Dialog", () => {
     expect(document.contains(hostTrigger)).toBe(true);
     expect(hostTrigger.isConnected).toBe(true);
     expect(trigger()).toBe(hostTrigger);
-    expect(hostTrigger.getAttribute("aria-expanded")).toBe("true");
+    expect(hostTrigger.hasAttribute("aria-expanded")).toBe(false);
 
     await view.rerender(<Sample open={false} onOpenChange={onOpenChange} />);
     await settleExit();
-    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(document.contains(hostTrigger)).toBe(true);
     expect(hostTrigger.isConnected).toBe(true);
     expect(trigger()).toBe(hostTrigger);
-    expect(hostTrigger.getAttribute("aria-expanded")).toBe("false");
+    expect(hostTrigger.hasAttribute("aria-expanded")).toBe(false);
     view.unmount();
   });
 

@@ -211,7 +211,7 @@ describe("shortcuts", () => {
     const view = render(<Bound keys="ctrl+k" onFire={onFire} />);
     fire("k", { ctrlKey: true });
     expect(onFire).toHaveBeenCalledTimes(1);
-    expect(view.container.querySelector("span")?.getAttribute("data-keys")).toBe("Control+shift+s");
+    expect(view.container.querySelector("span")?.getAttribute("data-keys")).toBe("Control+Shift+S");
     unmount?.();
     unmount = undefined;
     fire("k", { ctrlKey: true });

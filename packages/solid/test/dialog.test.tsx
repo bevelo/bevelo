@@ -85,6 +85,8 @@ async function pressOutside(target: Element = document.body): Promise<MouseEvent
     composed: true,
   });
   target.dispatchEvent(event);
+  target.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, cancelable: true, composed: true }));
+  target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true }));
   await settle();
   return event;
 }
@@ -263,7 +265,8 @@ describe("Dialog layer and dismissal", () => {
     document.body.append(outside);
     const press = await pressOutside(outside);
     expect(event.defaultPrevented).toBe(false);
-    expect(press.defaultPrevented).toBe(false);
+    // A modal panel keeps a refused outside press off the page too.
+    expect(press.defaultPrevented).toBe(true);
     expect(panel().hasAttribute("hidden")).toBe(false);
     expect(onOpenChange).not.toHaveBeenCalled();
   });

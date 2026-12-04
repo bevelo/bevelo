@@ -133,7 +133,7 @@ const SURFACES: Record<string, { module: Record<string, unknown>; primitive: str
 const PROPS: Record<string, Record<string, unknown>> = {
   accordion: { items: [{ id: "a", label: "A" }] },
   alert: { title: "Saved", description: "All good" },
-  "alert-dialog": { description: "Delete it?" },
+  "alert-dialog": { description: "Delete it?", defaultOpen: true },
   breadcrumb: { items: [{ id: "a", label: "A" }] },
   carousel: { label: "Slides" },
   collapsible: { label: "More" },
@@ -145,7 +145,7 @@ const PROPS: Record<string, Record<string, unknown>> = {
     status: "idle",
     create: "New",
   },
-  dialog: { description: "Details" },
+  dialog: { description: "Details", defaultOpen: true },
   drawer: { label: "Drawer" },
   "image-cropper": { alt: "A picture", src: "" },
   image: { alt: "A picture", src: "" },

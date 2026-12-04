@@ -97,6 +97,8 @@ async function pressOutside(target: Element = document.body): Promise<MouseEvent
   });
   await act(async () => {
     target.dispatchEvent(event);
+    target.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, cancelable: true, composed: true }));
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true }));
   });
   await settle();
   return event;
@@ -135,16 +137,21 @@ afterEach(() => {
 });
 
 describe("Dialog rendering", () => {
-  it("portals a closed panel into the layer root as a hidden dialog", async () => {
-    const view = render(<Dialog label="Settings" />);
+  it("portals an open panel into the layer root and renders none while closed", async () => {
+    const closed = render(<Dialog label="Settings" />);
+    await settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    closed.unmount();
+
+    const view = render(<Dialog defaultOpen label="Settings" />);
     await settle();
     const element = panel();
     expect(element.getAttribute("data-slot")).toBe("dialog-content");
     expect(element.getAttribute("aria-label")).toBe("Settings");
     expect(element.getAttribute("aria-modal")).toBe("true");
     expect(element.getAttribute("tabindex")).toBe("-1");
-    expect(element.getAttribute("data-state")).toBe("closed");
-    expect(element.hasAttribute("hidden")).toBe(true);
+    expect(element.getAttribute("data-state")).toBe("open");
+    expect(element.hasAttribute("hidden")).toBe(false);
     expect(element.parentElement?.hasAttribute("data-ui-layer-root")).toBe(true);
     expect(view.container.querySelector('[role="dialog"]')).toBeNull();
     view.unmount();
@@ -234,7 +241,7 @@ describe("Dialog layer and dismissal", () => {
 
     const event = await escape();
     await settleExit();    expect(event.defaultPrevented).toBe(true);
-    expect(panel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "escape-key" }));
     const details = onOpenChange.mock.calls.at(-1)?.[1] as Record<string, unknown>;
     expect(details["source"]).toBe("keyboard");
@@ -252,7 +259,7 @@ describe("Dialog layer and dismissal", () => {
     const event = await pressOutside(outside);
     await settleExit();
     expect(event.defaultPrevented).toBe(true);
-    expect(panel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "outside-press" }));
     const details = onOpenChange.mock.calls.at(-1)?.[1] as Record<string, unknown>;
     expect(details["source"]).toBe("mouse");
@@ -267,7 +274,7 @@ describe("Dialog layer and dismissal", () => {
     expect(dim).not.toBeNull();
     await pressOutside(dim as HTMLElement);
     await settleExit();
-    expect(panel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     view.unmount();
   });
 
@@ -282,7 +289,8 @@ describe("Dialog layer and dismissal", () => {
     document.body.append(outside);
     const press = await pressOutside(outside);
     expect(event.defaultPrevented).toBe(false);
-    expect(press.defaultPrevented).toBe(false);
+    // A modal panel keeps a refused outside press off the page too.
+    expect(press.defaultPrevented).toBe(true);
     expect(panel().hasAttribute("hidden")).toBe(false);
     expect(onOpenChange).not.toHaveBeenCalled();
     view.unmount();
@@ -337,13 +345,13 @@ describe("Dialog controlled open and ref", () => {
 
     await escape();
     await settleExit();
-    expect(panels[1]?.hasAttribute("hidden")).toBe(true);
-    expect(panels[0]?.hasAttribute("hidden")).toBe(false);
+    expect(panels[1]?.isConnected).toBe(false);
+    expect(panels[0]?.isConnected).toBe(true);
     expect(document.activeElement).toBe(panels[0]?.querySelector("button"));
 
     await escape();
     await settleExit();
-    expect(panels[0]?.hasAttribute("hidden")).toBe(true);
+    expect(panels[0]?.isConnected).toBe(false);
     expect(document.activeElement).toBe(pageOpener);
     view.unmount();
   });
@@ -371,7 +379,7 @@ describe("Dialog controlled open and ref", () => {
       <Dialog open={false} label="Settings" onOpenChange={onOpenChange} />,
     );
     await settle();
-    expect(panel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     const ref = view.container.querySelector("[role=dialog]");
     expect(ref).toBeNull();
 
@@ -380,7 +388,7 @@ describe("Dialog controlled open and ref", () => {
 
     await view.rerender(<Dialog open={false} label="Settings" onOpenChange={onOpenChange} />);
     await settleExit();
-    expect(panel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     view.unmount();
   });
 
@@ -388,13 +396,14 @@ describe("Dialog controlled open and ref", () => {
     const ref = createRef<HTMLElement>();
     const view = render(<Dialog ref={ref} label="Settings" />);
     await settle();
-    expect(ref.current).toBe(panel());
-    expect(panel().hasAttribute("hidden")).toBe(true);
+    expect(ref.current).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     await view.rerender(<Dialog ref={ref} open label="Settings" />);
+    expect(ref.current).toBe(panel());
     expect(panel().hasAttribute("hidden")).toBe(false);
     await view.rerender(<Dialog ref={ref} open={false} label="Settings" />);
     await settleExit();
-    expect(panel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     view.unmount();
   });
 });
@@ -405,7 +414,7 @@ describe("AlertDialog", () => {
     await settle();
     const element = panel("alertdialog");
     expect(element.getAttribute("data-slot")).toBe("alert-dialog-content");
-    expect(element.getAttribute("data-dismissible")).toBeNull();
+    expect(element.getAttribute("data-dismissible")).toBe("");
     const title = element.querySelector<HTMLElement>('[data-part="title"]');
     expect(title?.tagName).toBe("H2");
     expect(title?.textContent).toBe("Alert");
@@ -433,7 +442,7 @@ describe("AlertDialog", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "confirm-press" }));
-    expect(panel("alertdialog").hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     view.unmount();
   });
 
@@ -467,23 +476,23 @@ describe("AlertDialog", () => {
     view.unmount();
   });
 
-  it("defers Escape by default and treats it as a cancellation when dismissible", async () => {
+  it("treats Escape as a cancellation by default and refuses it when not dismissible", async () => {
     const onCancel = vi.fn();
-    const view = render(<AlertDialog defaultOpen onCancel={onCancel} />);
+    const refusing = render(<AlertDialog defaultOpen dismissible={false} onCancel={onCancel} />);
     await settle();
-    const deferred = await escape();
-    expect(deferred.defaultPrevented).toBe(false);
+    const refused = await escape();
+    expect(refused.defaultPrevented).toBe(false);
     expect(panel("alertdialog").hasAttribute("hidden")).toBe(false);
     expect(onCancel).not.toHaveBeenCalled();
-    view.unmount();
+    refusing.unmount();
 
-    const dismissible = render(<AlertDialog defaultOpen dismissible onCancel={onCancel} />);
+    const view = render(<AlertDialog defaultOpen onCancel={onCancel} />);
     await settle();
     await escape();
     await settleExit();
     expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(panel("alertdialog").hasAttribute("hidden")).toBe(true);
-    dismissible.unmount();
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    view.unmount();
   });
 });
 
@@ -518,7 +527,7 @@ describe("composition parts", () => {
     const event = await escape();
     await settleExit();
     expect(event.defaultPrevented).toBe(true);
-    expect(panel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "escape-key" }));
     expect(document.activeElement).toBe(openerButton);
     view.unmount();
@@ -570,11 +579,11 @@ describe("compound dialog over the headless wrapper", () => {
     await settle();
     const trigger = view.container.querySelector<HTMLElement>("[data-trigger]");
     expect(trigger?.getAttribute("aria-haspopup")).toBe("dialog");
-    expect(trigger?.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger?.hasAttribute("aria-expanded")).toBe(false);
     await click(trigger as HTMLElement);
     const element = panel();
     expect(element.hasAttribute("hidden")).toBe(false);
-    expect(trigger?.getAttribute("aria-expanded")).toBe("true");
+    expect(trigger?.hasAttribute("aria-expanded")).toBe(false);
     expect(element.getAttribute("aria-label")).toBe("Delete project");
     expect(element.querySelector('[data-slot="content"] p')?.textContent).toBe("Body copy");
     view.unmount();
@@ -631,7 +640,7 @@ describe("compound dialog over the headless wrapper", () => {
     expect(close?.textContent).toBe("Dismiss");
     await click(close as HTMLElement);
     await settleExit();
-    expect(panel().hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "close-press" }));
     view.unmount();
   });

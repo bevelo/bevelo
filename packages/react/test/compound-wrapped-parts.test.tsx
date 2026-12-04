@@ -231,10 +231,10 @@ describe("wrapped alert dialog parts", () => {
     const trigger = only<HTMLElement>('[aria-haspopup="dialog"]');
     expect(trigger.closest('[role="dialog"], [role="alertdialog"]')).toBeNull();
     await click(trigger);
-    const panel = only<HTMLElement>('[role="dialog"]');
+    const panel = only<HTMLElement>('[role="alertdialog"]');
     expect(panel.getAttribute("data-state")).toBe("open");
     expect(panel.getAttribute("aria-labelledby")).toBe(only('[data-part="title"]').id);
-    expect(only('[data-slot="dialog-backdrop"]').classList.contains("scrim")).toBe(true);
+    expect(only('[data-slot="alert-dialog-backdrop"]').classList.contains("scrim")).toBe(true);
     await click(only('[data-part="close"]'));
     expect(panel.getAttribute("data-state")).toBe("closed");
   });

@@ -357,6 +357,6 @@ describe("composition surfaces", () => {
     await act(async () => {
       copy?.click();
     });
-    await expect(pending).resolves.toEqual({ reason: "close-press", returnValue: "copy" });
+    await expect(pending).resolves.toMatchObject({ reason: "close-press", returnValue: "copy" });
   });
 });

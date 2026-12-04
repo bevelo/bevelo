@@ -43,7 +43,7 @@ describe("svelte alert dialog", () => {
   it("renders an alertdialog named by its title with the two answers", async () => {
     await mountAlert({ defaultOpen: true, confirmLabel: "Delete", cancelLabel: "Keep" });
     expect(panel().getAttribute("data-slot")).toBe("alert-dialog-content");
-    expect(panel().getAttribute("data-dismissible")).toBeNull();
+    expect(panel().getAttribute("data-dismissible")).toBe("");
     expect(panel().querySelector("[data-part='title']")?.textContent).toBe("Alert");
     expect(part("cancel").textContent).toBe("Keep");
     expect(part("confirm").textContent).toBe("Delete");
@@ -78,17 +78,17 @@ describe("svelte alert dialog", () => {
     expect(document.activeElement).toBe(part("cancel"));
   });
 
-  it("defers Escape by default and treats it as cancellation when dismissible", async () => {
+  it("refuses Escape when not dismissible", async () => {
     const onCancel = vi.fn();
-    await mountAlert({ defaultOpen: true, onCancel });
+    await mountAlert({ defaultOpen: true, dismissible: false, onCancel });
     await escape();
     expect(panel().hasAttribute("hidden")).toBe(false);
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it("closes on Escape when dismissible and reports cancellation", async () => {
+  it("closes on Escape by default and reports cancellation", async () => {
     const onCancel = vi.fn();
-    await mountAlert({ defaultOpen: true, dismissible: true, onCancel });
+    await mountAlert({ defaultOpen: true, onCancel });
     await escape();
     await settleExit();
     expect(onCancel).toHaveBeenCalledTimes(1);
