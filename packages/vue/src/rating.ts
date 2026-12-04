@@ -35,7 +35,6 @@ export const Rating = defineComponent({
   emits: schema.emits,
   setup(props, { attrs, slots, expose }) {
     const handle = usePrimitive(ratingPrimitive, schema.bind(props, () => ({
-      value: props.value ?? 0,
       max: props.max ?? 5,
       readOnly: props.readOnly === true,
       disabled: props.disabled === true,
