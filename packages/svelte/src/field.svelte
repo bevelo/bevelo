@@ -47,7 +47,7 @@
   // React's `FieldControl`.
   import { fieldPrimitive } from "@bevelo/core";
   import type { PrimitiveFieldApi } from "@bevelo/core";
-  import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { usePrimitive, partProps, setField, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   let {
@@ -62,6 +62,7 @@
   const split = $derived(splitOptions(fieldPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(fieldPrimitive, () => split.options, _uid);
+  setField(handle);
 
   /** The field's ids: the control's id, the caption's id and what describes the control. */
   export function api(): PrimitiveFieldApi {

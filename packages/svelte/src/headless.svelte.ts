@@ -24,13 +24,20 @@ import type {
   BoundPartHandle,
   PartAddress,
   PrimitiveFactory,
+  PrimitiveFieldApi,
   PrimitiveInput,
   PrimitiveOptions,
   PrimitivePart,
 } from "@bevelo/core";
 
 const PORTAL_TARGET_KEY = Symbol("bevelo.svelte.portal-target");
+const FIELD_KEY = Symbol("bevelo.svelte.field");
 let nextSeed = 0;
+
+/** Publish a `Field`'s handle to the components inside it, so it names their controls. */
+export function setField(handle: PrimitiveHandle<PrimitiveFieldApi>): void {
+  setContext(FIELD_KEY, handle);
+}
 
 /** Provide a custom portal target container for descendant Svelte overlays. */
 export function setPortalTarget(target: () => HTMLElement | undefined): void {
@@ -63,6 +70,8 @@ export interface PrimitiveHandle<Api = unknown> {
   readonly revision: number;
   /** The root part's state, or the machine state when there is no root. */
   readonly state: unknown;
+  /** The `Field` this component renders inside, which names its controls. */
+  readonly field?: PrimitiveHandle<PrimitiveFieldApi> | undefined;
   part(name: string, address?: number | PartAddress): PrimitivePart | undefined;
 }
 
@@ -156,6 +165,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
   const handle: PrimitiveHandle<Api> = {
     instance,
     api: (instance as unknown as { api: Api }).api,
+    field: getContext<PrimitiveHandle<PrimitiveFieldApi> | undefined>(FIELD_KEY),
     get revision() {
       return revision;
     },
@@ -262,6 +272,13 @@ export function partProps(
       continue;
     }
     props[key] = value;
+  }
+  // A control inside a `Field` with no name of its own is named and described by it.
+  const owner = part === undefined ? undefined : partBindings.get(part)?.handle;
+  const field = owner?.field;
+  if (part !== undefined && field !== undefined && field.instance !== owner?.instance) {
+    void field.revision;
+    Object.assign(props, field.api.linksFor(part.tag, props as Record<string, unknown>));
   }
   return props;
 }

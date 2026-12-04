@@ -92,7 +92,6 @@ import { reactAttributes } from "./describe";
 import { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
 import { usePortalTarget } from "./portal-context";
 import { FieldContext } from "./field-context";
-import type { FieldHandleOf } from "./field-context";
 
 export interface HeadlessHandle<
   Options extends PrimitiveOptions,
@@ -433,45 +432,6 @@ function resolvePartOptions(
   };
 }
 
-/** The roles a `Field`'s label names: a field control, or the group a composite control is. A checkbox, radio or switch carries a label of its own. */
-const FIELD_NAMED_ROLES = new Set(["textbox", "searchbox", "combobox", "listbox", "slider", "spinbutton", "radiogroup", "group"]);
-const FIELD_UNNAMED_INPUT_TYPES = new Set(["hidden", "checkbox", "radio", "file", "button", "submit", "reset", "image"]);
-
-function namedByField(props: Record<string, unknown>, tag: string): boolean {
-  if (props["aria-hidden"] === "true" || props["aria-hidden"] === true || props["hidden"] === true || props["hidden"] === "") {
-    return false;
-  }
-  const role = props["role"];
-  if (typeof role === "string") {
-    return FIELD_NAMED_ROLES.has(role);
-  }
-  if (tag === "textarea" || tag === "select") {
-    return true;
-  }
-  return tag === "input" && !FIELD_UNNAMED_INPUT_TYPES.has(String(props["type"] ?? "text"));
-}
-
-/**
- * A control inside a `Field` that has no name of its own is named by the
- * field's label and described by its description and error. The label's `for`
- * cannot reach it: the control keeps the id its primitive gave it, and a
- * non-native role is not labelable.
- */
-function linkToField(props: Record<string, unknown>, tag: string, field: FieldHandleOf): void {
-  if (!namedByField(props, tag)) {
-    return;
-  }
-  const label = props["aria-label"];
-  const labelledBy = props["aria-labelledby"];
-  if ((typeof label !== "string" || label === "") && (typeof labelledBy !== "string" || labelledBy === "")) {
-    props["aria-labelledby"] = field.api.labelId();
-  }
-  const describedBy = field.api.describedBy();
-  if (props["aria-describedby"] === undefined && describedBy !== "") {
-    props["aria-describedby"] = describedBy;
-  }
-}
-
 /**
  * Renders one part of a primitive. The host's props win per mergeProps' rules:
  * className joins, style merges, events chain, refs chain. `render` replaces
@@ -597,8 +557,9 @@ export function usePart<State = Record<string, unknown>>(
   // overwritten (mergeProps sends both through mergeRefs).
   base["ref"] = internalRef;
   const merged = mergeProps(base, hostForMerge) as Record<string, unknown>;
+  // A control inside a `Field` with no name of its own is named and described by it.
   if (field !== null && field.instance !== instance) {
-    linkToField(merged, resolved.tag ?? part.tag, field);
+    Object.assign(merged, field.api.linksFor(resolved.tag ?? part.tag, merged));
   }
   const content = renderElement(
     resolved.tag ?? part.tag,

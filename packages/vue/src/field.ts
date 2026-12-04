@@ -13,11 +13,13 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment } from "vue";
+import { defineComponent, h, Fragment, provide } from "vue";
 import type { VNodeChild } from "vue";
 import { fieldPrimitive } from "@bevelo/core";
 import type { Child, PrimitiveFieldApi } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
+import { fieldKey } from "./field-context";
+import type { FieldHandle } from "./field-context";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { vueOptions } from "./options";
 
@@ -71,6 +73,7 @@ export const Field = defineComponent({
     const handle = usePrimitive(fieldPrimitive, schema.bind(props));
     const api = handle.api as unknown as PrimitiveFieldApi;
     expose({ api });
+    provide(fieldKey, handle as unknown as FieldHandle);
 
     /** The attributes that wire the host's control to the field's ids and state. */
     const controlAttrs = (state: FieldState): Record<string, unknown> => ({

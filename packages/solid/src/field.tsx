@@ -16,7 +16,6 @@
 
 import {
   children,
-  createContext,
   createMemo,
   mergeProps,
   Show,
@@ -35,11 +34,8 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { isDescriptionContent, renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
-import type { HeadlessHandle } from "./headless";
-
-type FieldHandle = HeadlessHandle<PrimitiveFieldOptions, PrimitiveFieldState, PrimitiveFieldApi>;
-
-const FieldContext = createContext<FieldHandle | undefined>(undefined);
+import { FieldContext } from "./field-context";
+import type { FieldHandle } from "./field-context";
 
 /** The props one field part accepts: the host's element props plus children. */
 export type FieldPartProps = {

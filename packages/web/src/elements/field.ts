@@ -6,8 +6,8 @@
 // @stable — follows semver.
 
 import { fieldPrimitive } from "@bevelo/core/primitives/field";
-import type { Child } from "@bevelo/core";
-import { defineStrictElement } from "../strict/element";
+import type { Child, PrimitiveFieldApi } from "@bevelo/core";
+import { defineStrictElement, provideField } from "../strict/element";
 
 interface FieldState {
   label: string;
@@ -84,7 +84,8 @@ export const UiFieldElement = defineStrictElement(fieldPrimitive, {
       instance.get() as unknown as FieldState,
     );
   },
-  compose: ({ part, slot, instance, options }) => {
+  compose: ({ part, slot, instance, options, host }) => {
+    if (host !== undefined) provideField(host, instance, instance.api as PrimitiveFieldApi);
     const state = instance.get() as unknown as FieldState;
     const labelChildren: Child[] = [state.label];
     if (state.required === true) {

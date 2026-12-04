@@ -29,7 +29,7 @@
 //
 // Internal: not exported from any public subpath.
 
-import { Teleport, h, onBeforeUnmount, onMounted, ref, shallowRef, useId, watchEffect } from "vue";
+import { Teleport, h, inject, onBeforeUnmount, onMounted, ref, shallowRef, useId, watchEffect } from "vue";
 import type { Ref, ShallowRef, VNodeChild } from "vue";
 import { bindPart, unwatched } from "@bevelo/core";
 import type {
@@ -42,6 +42,8 @@ import type {
   PrimitiveOptions,
 } from "@bevelo/core";
 import { usePortalTarget } from "./portal";
+import { fieldKey } from "./field-context";
+import type { FieldHandle } from "./field-context";
 
 /** One instance's handle: the instance, plus reactive readers. */
 export interface HeadlessHandle<Options extends PrimitiveOptions, State, Api> {
@@ -61,6 +63,8 @@ export interface HeadlessHandle<Options extends PrimitiveOptions, State, Api> {
   readonly revision: Ref<number>;
   /** Reads the revision, then the root part's state: calling inside a render tracks it. */
   readonly state: Record<string, unknown>;
+  /** The `<Field>` this component renders inside, which names its controls. */
+  readonly field: FieldHandle | null;
 }
 
 type OptionsSource<_Options> = (() => Record<string, unknown>) | Record<string, unknown>;
@@ -186,6 +190,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
     mounted,
     live,
     revision,
+    field: inject(fieldKey, null),
     get state() {
       void revision.value;
       return (instance.part("root")?.state ?? instance.get()) as Record<string, unknown>;
@@ -341,6 +346,11 @@ export function renderPart<Options extends PrimitiveOptions, State, Api>(
   // A host `tag` replaces the part's own, the readOnly-star case: same part,
   // same attributes, an element that cannot be activated.
   const tag = typeof hostTag === "string" ? hostTag : part.tag;
+  const field = handle.field;
+  if (field !== null && field.instance !== (handle.instance as unknown)) {
+    void field.revision.value;
+    Object.assign(props, field.api.linksFor(tag, props));
+  }
   const vnode = h(tag, props, children === undefined || children === null ? undefined : (children));
   // A portalled part renders into the layer root (or the host's container),
   // the way React's createPortal does per part. The address flag is the

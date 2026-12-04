@@ -22,6 +22,8 @@
 // @stable
 
 import { labelParts } from "./label-logic";
+import { fieldLinks } from "./field-links";
+import type { FieldLinks } from "./field-links";
 import { definePrimitive } from "../primitive";
 import type { Description } from "../description";
 
@@ -70,6 +72,13 @@ export type PrimitiveFieldApi = {
   labelId: () => string;
   /** Space-separated hint/error ids for the control's `aria-describedby`. */
   describedBy: () => string;
+  /**
+   * The naming attributes one element rendered inside the field takes: a
+   * control or composite group with no name of its own is named by the label
+   * and described by the hint and error. Adapters apply it to every part they
+   * render under a field.
+   */
+  linksFor: (tag: string, attrs: Readonly<Record<string, unknown>>) => FieldLinks;
 };
 
 // Field ids must be unique per instance and stable across renders, or a control
@@ -155,21 +164,27 @@ export const fieldPrimitive = definePrimitive<
   },
   state: (options) => stateOf(options),
   sync: (options, state) => stateOf(options, state.controlId),
-  api: ({ get }) => ({
-    controlId: () => get().controlId,
-    labelId: () => get().labelId,
-    describedBy: () => {
-      const current = get();
-      const ids: string[] = [];
-      if (current.hint) {
-        ids.push(current.hintId);
-      }
-      if (current.error) {
-        ids.push(current.errorId);
-      }
-      return ids.join(" ");
-    },
-  }),
+  api: ({ get }) => {
+    const ids = {
+      labelId: () => get().labelId,
+      describedBy: () => {
+        const current = get();
+        const described: string[] = [];
+        if (current.hint) {
+          described.push(current.hintId);
+        }
+        if (current.error) {
+          described.push(current.errorId);
+        }
+        return described.join(" ");
+      },
+    };
+    return {
+      controlId: () => get().controlId,
+      ...ids,
+      linksFor: (tag, attrs) => fieldLinks(tag, attrs, ids),
+    };
+  },
   slots: (_state) => ({
     root: {
       tag: "div",

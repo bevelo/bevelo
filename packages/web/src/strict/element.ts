@@ -17,6 +17,7 @@ import type {
   Child,
   PartAddress,
   PrimitiveFactory,
+  PrimitiveFieldApi,
   PrimitiveInput,
   PrimitiveInstance,
   PrimitiveOptions,
@@ -30,6 +31,27 @@ import type { Rendered } from "./render";
 
 const hostPortalContainers = new WeakMap<HTMLElement, HTMLElement>();
 const portalContainerHosts = new WeakMap<HTMLElement, HTMLElement>();
+
+interface FieldEntry {
+  readonly instance: object;
+  readonly api: PrimitiveFieldApi;
+}
+
+const fieldHosts = new WeakMap<Element, FieldEntry>();
+
+/** Marks a field element, so the controls rendered inside it are named by its label. */
+export function provideField(host: Element, instance: object, api: PrimitiveFieldApi): void {
+  fieldHosts.set(host, { instance, api });
+}
+
+/** The nearest field element around a host. */
+function fieldAround(host: Element): FieldEntry | undefined {
+  for (let node = host.parentElement; node !== null; node = node.parentElement) {
+    const entry = fieldHosts.get(node);
+    if (entry !== undefined) return entry;
+  }
+  return undefined;
+}
 
 /** Returns the per-instance portal container created for a strict custom element. */
 export function portalContainerOf(host: HTMLElement): HTMLElement | undefined {
@@ -741,14 +763,21 @@ export function defineStrictElement<
     private context(): StrictElementContext {
       const instance = this.inner;
       if (instance === undefined) throw new Error(`${definition.tag} is not connected`);
+      const field = fieldAround(this);
       return {
         instance,
         part: (name, children, extraAttrs, address) => {
           const child = partChild(instance, name, children, extraAttrs, address) as {
+            tag: string;
+            attrs: Record<string, unknown>;
             on?: Record<string, (event: Event) => void>;
             ref?: (el: HTMLElement | null) => void;
           } | null;
           if (child !== null) {
+            // A control inside a field with no name of its own is named and described by it.
+            if (field !== undefined && field.instance !== instance) {
+              Object.assign(child.attrs, field.api.linksFor(child.tag, child.attrs));
+            }
             if (child.on !== undefined) {
               for (const [key, listener] of Object.entries(child.on)) {
                 child.on[key] = (event: Event): void => {

@@ -100,6 +100,7 @@ import {
 import type { Accessor, JSX } from "solid-js";
 import { Dynamic, Portal, assign, isServer } from "solid-js/web";
 import { bindPart, layerRoot, sameSelects, unwatched } from "@bevelo/core";
+import { FieldContext } from "./field-context";
 import type {
   BoundPartHandle,
   PartAddress,
@@ -736,6 +737,16 @@ export function usePart<State = Record<string, unknown>>(
 
   const merge = createPropMerger();
 
+  // A control inside a `Field` with no name of its own is named and described by it.
+  const field = useContext(FieldContext);
+  const linked = (merged: Record<string, unknown>): Record<string, unknown> => {
+    if (field === undefined || field.instance === (handle.instance as unknown)) {
+      return merged;
+    }
+    field.revision();
+    return Object.assign(merged, field.api.linksFor(tag(), merged));
+  };
+
   const stateProxy = reactiveRecord<State>(
     () => (readPart()?.state ?? {}) as Record<string, unknown>,
   );
@@ -796,7 +807,7 @@ export function usePart<State = Record<string, unknown>>(
     if (part === undefined) {
       return {};
     }
-    return merge(partProps(part), hostElementProps(readHost()), [nodeRef]);
+    return linked(merge(partProps(part), hostElementProps(readHost()), [nodeRef]));
   };
 
   const renderProps = (): Record<string, unknown> => {
@@ -804,7 +815,7 @@ export function usePart<State = Record<string, unknown>>(
     if (part === undefined) {
       return {};
     }
-    return merge(partProps(part), hostElementProps(readHost()));
+    return linked(merge(partProps(part), hostElementProps(readHost())));
   };
 
   // The render function sees the host's `children` as React's does, but reading

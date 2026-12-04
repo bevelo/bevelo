@@ -2225,6 +2225,7 @@ export {
   type PrimitiveFieldApi,
   fieldPrimitive,
 } from "./primitives/field";
+export { type FieldLinks, fieldLinks } from "./primitives/field-links";
 export {
   type PrimitiveFileInputOptions,
   type PrimitiveFileInputState,
