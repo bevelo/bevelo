@@ -10,12 +10,14 @@
 //
 // Three decisions shape the rest:
 //
-// 1. Dismissal belongs to the top layer. An overlay never asks whether it is the
-//    innermost one; the stack answers that, so Escape and outside presses cannot
-//    dismiss two overlays at once.
-// 2. Portalled content is still logically part of the component that rendered
-//    it. `registerPortal` records the natural parent of every portalled node,
-//    so a press inside one reads as inside even though the DOM says otherwise.
+// 1. Dismissal is the stack's. An overlay never asks whether it is the
+//    innermost one: Escape goes to the top layer only, and an outside press goes
+//    to every layer it is outside of, top down, until one contains it or shields
+//    the layers beneath.
+// 2. A layer opened from inside another is part of it, wherever it renders: the
+//    stack records which layer held its opener, and `registerPortal` records the
+//    natural parent of a portalled node, so a press or focus inside a child reads
+//    as inside its parent even though the DOM says otherwise.
 // 3. The page is the host's. Nothing here changes a style without remembering
 //    what it was, and counted helpers (inert, scroll lock) only restore on the
 //    last release.
@@ -39,6 +41,7 @@ import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "./layer";
 import type { LayerPhase } from "./layer";
 import {
   applyInertRegions,
+  type InertRegionsOptions,
   focusPull,
   lockPageScroll,
   readMediaSnapshot,
@@ -46,12 +49,23 @@ import {
 } from "./foundation/platform";
 import { decideFocusRestore } from "./foundation/popups";
 import type { Cleanup } from "./signal";
+import {
+  composedContains,
+  deepActiveElement,
+  focusables,
+  isDisabledForFocus,
+  isRendered,
+  nextTabbable,
+  parentOrShadowHost,
+  positiveTabStops,
+  radioGroup,
+  tabOrder,
+} from "./focus-order";
+
+export { focusables, isTabbable, nextTabbable, tabOrder } from "./focus-order";
 
 const ESCAPE_KEYS = new Set(["Escape", "Esc"]);
-/** The two channels the inert pass reads: the root the overlays live in, and the
- * live regions an announcement needs to stay reachable. They are the contract
- * between this module (which creates them) and `foundation/platform`'s adapter
- * (which classifies them), so the strings are stated in both and may not drift. */
+/** The root the overlays live in, and the kit's live regions. */
 const PORTAL_ROOT_ATTRIBUTE = "data-ui-layer-root";
 const ANNOUNCER_ATTRIBUTE = "data-bevelo-announcer";
 /** Hidden from sight, not from assistive technology: the opposite of what a
@@ -203,6 +217,13 @@ export function portalOwnerOf(node: Element): Element | undefined {
 // model is the one this module promises: "the handler returned false, so the key
 // is left unprevented for the page". A decision module that cannot say "deferred"
 // would silently turn that into "consumed".
+interface PressPolicy {
+  readonly outsidePress: "pointerdown" | "click";
+  readonly shield: boolean;
+  readonly consume: OutsidePressConsumption;
+  readonly inside: () => readonly (Element | null | undefined)[];
+}
+
 interface LayerRecord {
   readonly id: number;
   readonly element: HTMLElement;
@@ -211,17 +232,33 @@ interface LayerRecord {
   readonly handlers: Set<DismissHandler>;
   readonly restores: (() => void)[];
   released: boolean;
+  /** Set while `bindDismissals` holds the layer: how outside presses reach it. */
+  press: PressPolicy | undefined;
+  /** Whether Escape is this layer's right now; unset means always. */
+  takesEscape: (() => boolean) | undefined;
+  /**
+   * The layer this one opened from: the one that held its opener. A press or
+   * focus inside a child layer is inside its parent too, wherever the child
+   * renders.
+   */
+  parent: LayerRecord | undefined;
 }
+
+/** The last press in each document, for telling which layer a new one opened from. */
+const lastPresses = new WeakMap<Document, { readonly target: Node | null; readonly at: number }>();
+
+/** How long after a press a layer that opens counts as opened by it. */
+const PRESS_OPENS_WITHIN = 1000;
 
 const stack: LayerRecord[] = [];
 let sequence = 0;
 
-interface EscapeBinding {
-  readonly handler: (event: KeyboardEvent) => void;
+interface DocumentListeners {
   count: number;
+  readonly stop: () => void;
 }
 
-const escapeBindings = new WeakMap<Document, EscapeBinding>();
+const documentListeners = new WeakMap<Document, DocumentListeners>();
 
 function topRecord(doc: Document): LayerRecord | undefined {
   for (let index = stack.length - 1; index >= 0; index -= 1) {
@@ -233,34 +270,276 @@ function topRecord(doc: Document): LayerRecord | undefined {
   return undefined;
 }
 
-function acquireEscapeListener(doc: Document): void {
-  const existing = escapeBindings.get(doc);
-  if (existing) {
-    existing.count += 1;
-    return;
+/** The real target of an event. `event.target` is retargeted to the shadow host
+ * for a press inside a shadow tree; the composed path still names the node the
+ * user actually hit. */
+function composedTarget(event: Event): Node | null {
+  if (typeof event.composedPath === "function") {
+    const first = event.composedPath()[0];
+    if (first instanceof Node) {
+      return first;
+    }
   }
-  const handler = (event: KeyboardEvent): void => {
-    dispatchEscape(doc, event);
+  return event.target instanceof Node ? event.target : null;
+}
+
+/** The logical parent: a portalled node's owner, else its parent or shadow host. */
+function logicalParent(element: Element): Element | null {
+  return portalOwners.get(element) ?? parentOrShadowHost(element);
+}
+
+/** Whether `node` sits inside `root`, following portalled nodes back to their owners. */
+function logicallyContains(root: Element, node: Node | null): boolean {
+  let current: Element | null = node instanceof Element ? node : (node?.parentElement ?? null);
+  while (current) {
+    if (current === root) {
+      return true;
+    }
+    current = logicalParent(current);
+  }
+  return false;
+}
+
+/** Whether a node counts as inside a layer: its element, anything portalled
+ * from it, and whatever its dismissal binding names as inside (its trigger). */
+function insideRecord(record: LayerRecord, node: Node | null, event?: Event): boolean {
+  if (logicallyContains(record.element, node)) {
+    return true;
+  }
+  for (const extra of record.press?.inside() ?? []) {
+    if (extra && logicallyContains(extra, node)) {
+      return true;
+    }
+  }
+  for (const other of stack) {
+    if (!other.released && other.parent === record && insideRecord(other, node, event)) {
+      return true;
+    }
+  }
+  return event !== undefined && typeof event.composedPath === "function" && event.composedPath().includes(record.element);
+}
+
+/** The topmost open layer that holds one of the nodes, other than `self`. */
+function layerHolding(doc: Document, nodes: readonly (Node | null | undefined)[], self: LayerRecord): LayerRecord | undefined {
+  for (let index = stack.length - 1; index >= 0; index -= 1) {
+    const record = stack[index];
+    if (!record || record === self || record.released || record.doc !== doc) {
+      continue;
+    }
+    if (nodes.some((node) => node !== null && node !== undefined && insideRecord(record, node))) {
+      return record;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The layer a new one opened from: the one holding the press that just opened
+ * it, else the one holding focus, which is where a keyboard opened it from.
+ */
+function openerLayer(record: LayerRecord): LayerRecord | undefined {
+  const doc = record.doc;
+  const press = lastPresses.get(doc);
+  const pressed = press !== undefined && performance.now() - press.at < PRESS_OPENS_WITHIN ? press.target : null;
+  return layerHolding(doc, [pressed], record) ?? layerHolding(doc, [deepActiveElement(doc)], record);
+}
+
+/** Whether `node` is inside the layer held by `element`, or any layer opened
+ * from it; an element that is not a layer is asked about its subtree. */
+function layerTreeContains(element: Element, node: Node | null): boolean {
+  const record = stack.find((entry) => !entry.released && entry.element === element);
+  return record === undefined ? logicallyContains(element, node) : insideRecord(record, node);
+}
+
+/**
+ * The layers an outside press dismisses, top down: every layer the press is
+ * outside of, until one that contains it or one that shields the layers
+ * beneath it. A press inside a child layer is inside its parent too, because
+ * the child is portalled from it.
+ */
+function pressPlan(doc: Document, target: Node | null, event: Event): LayerRecord[] {
+  const dismissed: LayerRecord[] = [];
+  for (let index = stack.length - 1; index >= 0; index -= 1) {
+    const record = stack[index];
+    if (!record || record.released || record.doc !== doc || record.press === undefined) {
+      continue;
+    }
+    if (insideRecord(record, target, event)) {
+      break;
+    }
+    dismissed.push(record);
+    if (record.press.shield) {
+      break;
+    }
+  }
+  return dismissed;
+}
+
+const CONSUMPTION_RANK: Record<OutsidePressConsumption, number> = { none: 0, pointerdown: 1, all: 2 };
+
+/** Delivers an outside press to each planned layer, and answers how much of
+ * the press the layers that accepted it consume. */
+function dismissPlanned(records: readonly LayerRecord[], event: Event): OutsidePressConsumption {
+  let consume: OutsidePressConsumption = "none";
+  for (const record of records) {
+    const policy = record.press;
+    if (
+      policy !== undefined &&
+      dismissRecord(record, "outside-press", event) &&
+      CONSUMPTION_RANK[policy.consume] > CONSUMPTION_RANK[consume]
+    ) {
+      consume = policy.consume;
+    }
+  }
+  return consume;
+}
+
+function swallow(event: Event): void {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+/**
+ * The document's listeners, shared by every layer in it and installed while
+ * one is open: Escape for whatever no layer's own element heard, and the
+ * outside presses.
+ *
+ * A mouse or pen press dismisses on pointerdown, or, for a layer that asks for
+ * "click", once it has also been released outside, so a text selection dragged
+ * out of a field never dismisses. Only the primary button arms a "click"
+ * dismissal. A touch always waits for its click, so a scroll that starts on the
+ * page is not a press.
+ */
+function listenIn(doc: Document): DocumentListeners {
+  let swallowClick = false;
+  let touch: { readonly x: number; readonly y: number; readonly target: Node | null } | undefined;
+  let pending: { readonly first: LayerRecord; readonly target: Node | null } | undefined;
+
+  const onKeyDown = (event: KeyboardEvent): void => dispatchEscape(doc, event);
+
+  const onPointerDown = (event: PointerEvent): void => {
+    lastPresses.set(doc, { target: composedTarget(event), at: performance.now() });
+    swallowClick = false;
+    pending = undefined;
+    touch = undefined;
+    if (event.defaultPrevented) {
+      return;
+    }
+    const target = composedTarget(event);
+    if (event.pointerType === "touch") {
+      touch = { x: event.clientX, y: event.clientY, target };
+      return;
+    }
+    const dismissed = pressPlan(doc, target, event);
+    const first = dismissed[0];
+    if (first === undefined) {
+      return;
+    }
+    if (first.press?.outsidePress === "click") {
+      if (event.button !== 0) {
+        return;
+      }
+      pending = { first, target };
+      if (first.press.consume !== "none") {
+        // Keeps the press from moving focus while it is undecided.
+        event.preventDefault();
+        swallowClick = first.press.consume === "all";
+      }
+      return;
+    }
+    const consume = dismissPlanned(dismissed, event);
+    if (consume !== "none") {
+      swallow(event);
+      swallowClick = consume === "all";
+    }
   };
-  // Bubble phase on purpose: a focused control inside the top layer may handle
-  // Escape first (preventDefault) and the layer must not also close.
-  doc.addEventListener("keydown", handler);
-  escapeBindings.set(doc, { handler, count: 1 });
+
+  const onPointerUp = (event: PointerEvent): void => {
+    const press = pending;
+    pending = undefined;
+    if (press === undefined || press.first.released) {
+      return;
+    }
+    if (insideRecord(press.first, composedTarget(event), event)) {
+      return;
+    }
+    dismissPlanned(pressPlan(doc, press.target, event), event);
+  };
+
+  const onClick = (event: MouseEvent): void => {
+    // A key's click (detail 0), like Space on a trigger, was never the press's.
+    if (swallowClick && event.detail > 0) {
+      swallowClick = false;
+      swallow(event);
+      return;
+    }
+    swallowClick = false;
+    const press = touch;
+    touch = undefined;
+    if (press === undefined || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) {
+      return;
+    }
+    if (dismissPlanned(pressPlan(doc, press.target, event), event) !== "none") {
+      swallow(event);
+    }
+  };
+
+  doc.addEventListener("keydown", onKeyDown);
+  doc.addEventListener("pointerdown", onPointerDown, true);
+  doc.addEventListener("pointerup", onPointerUp, true);
+  doc.addEventListener("click", onClick, true);
+  return {
+    count: 0,
+    stop() {
+      doc.removeEventListener("keydown", onKeyDown);
+      doc.removeEventListener("pointerdown", onPointerDown, true);
+      doc.removeEventListener("pointerup", onPointerUp, true);
+      if (!swallowClick) {
+        doc.removeEventListener("click", onClick, true);
+        return;
+      }
+      // The press that closed the last layer still owes its click, which would
+      // reach the page: it is swallowed when it comes, and forgotten at the next press.
+      const off = (): void => {
+        doc.removeEventListener("click", onClick, true);
+        doc.removeEventListener("click", off, true);
+        doc.removeEventListener("pointerdown", off, true);
+      };
+      doc.addEventListener("click", off, true);
+      doc.addEventListener("pointerdown", off, true);
+    },
+  };
 }
 
-function releaseEscapeListener(doc: Document): void {
-  const binding = escapeBindings.get(doc);
-  if (!binding) {
-    return;
+function acquireDocumentListeners(doc: Document): void {
+  let entry = documentListeners.get(doc);
+  if (entry === undefined) {
+    entry = listenIn(doc);
+    documentListeners.set(doc, entry);
   }
-  binding.count -= 1;
-  if (binding.count > 0) {
-    return;
-  }
-  doc.removeEventListener("keydown", binding.handler);
-  escapeBindings.delete(doc);
+  entry.count += 1;
 }
 
+function releaseDocumentListeners(doc: Document): void {
+  const entry = documentListeners.get(doc);
+  if (entry === undefined) {
+    return;
+  }
+  entry.count -= 1;
+  if (entry.count > 0) {
+    return;
+  }
+  documentListeners.delete(doc);
+  entry.stop();
+}
+
+/**
+ * Escape goes to the top layer of the document. The layer's own element hears
+ * it first, in the bubble phase, so a control inside that handled the key
+ * (preventDefault) keeps it, and an ancestor of the layer hears it already
+ * handled. The document hears what no layer's element saw, like Escape with
+ * focus on the body.
+ */
 function dispatchEscape(doc: Document, event: KeyboardEvent): void {
   if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) {
     return;
@@ -269,7 +548,7 @@ function dispatchEscape(doc: Document, event: KeyboardEvent): void {
     return;
   }
   const top = topRecord(doc);
-  if (!top) {
+  if (!top || top.takesEscape?.() === false) {
     return;
   }
   if (dismissRecord(top, "escape-key", event)) {
@@ -311,17 +590,17 @@ function releaseRecord(record: LayerRecord): void {
       restore();
     }
   }
-  releaseEscapeListener(record.doc);
+  releaseDocumentListeners(record.doc);
 }
 
 /**
  * Puts an element on the layer stack, bottom to top.
  *
- * This registers the document's Escape listener (one per document, shared by
- * every layer, installed on demand) and, for a modal layer, makes the rest of
- * the page inert and locks page scroll until the layer is released. The
- * alternative — each overlay installing its own Escape listener and asking
- * "am I topmost?" — makes every overlay aware of every other.
+ * This registers the document's listeners (one set per document, shared by
+ * every layer, installed on demand) and the element's own Escape listener and,
+ * for a modal layer, makes the rest of the page inert and locks page scroll
+ * until the layer is released. The alternative — each overlay installing its
+ * own listeners and asking "am I topmost?" — makes every overlay aware of every other.
  */
 function pushRecord(element: HTMLElement, options: LayerOptions): LayerRecord {
   const doc = element.ownerDocument;
@@ -333,9 +612,21 @@ function pushRecord(element: HTMLElement, options: LayerOptions): LayerRecord {
     handlers: new Set(),
     restores: [],
     released: false,
+    press: undefined,
+    takesEscape: undefined,
+    parent: undefined,
   };
+  record.parent = openerLayer(record);
   stack.push(record);
-  acquireEscapeListener(doc);
+  refreshInert(doc);
+  acquireDocumentListeners(doc);
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (topRecord(doc) === record) {
+      dispatchEscape(doc, event);
+    }
+  };
+  element.addEventListener("keydown", onKeyDown);
+  record.restores.push(() => element.removeEventListener("keydown", onKeyDown));
   if (options.modal === true) {
     record.restores.push(setInertOuter(true, [element], doc));
     record.restores.push(lockScroll(doc));
@@ -827,94 +1118,183 @@ export function bindLayerPresence(
 // Dismissal
 // ---------------------------------------------------------------------------
 
-/** The real target of an event. `event.target` is retargeted to the shadow host
- * for a press inside a shadow tree; the composed path still names the node the
- * user actually hit. */
-function composedTarget(event: Event): Node | null {
-  if (typeof event.composedPath === "function") {
-    const first = event.composedPath()[0];
-    if (first instanceof Node) {
-      return first;
-    }
-  }
-  return event.target instanceof Node ? event.target : null;
+/** How much of an outside press a layer keeps from the page. See {@link DismissalOptions.consume}. */
+export type OutsidePressConsumption = "all" | "pointerdown" | "none";
+
+/** How a layer bound with {@link bindDismissals} hears its dismissals. */
+export interface DismissalOptions {
+  /**
+   * When an outside press dismisses: at `"pointerdown"`, or at `"click"`, once
+   * a primary-button press that started outside is also released outside, so a
+   * text selection dragged out of a field or a press that ends inside keeps the
+   * layer open. A dialog over a backdrop wants `"click"`.
+   * @defaultValue "pointerdown"
+   */
+  readonly outsidePress?: "pointerdown" | "click";
+  /**
+   * Stops an outside press at this layer, so the layers beneath it stay open,
+   * like a modal dialog whose backdrop was pressed.
+   * @defaultValue true for a layer pushed with `modal: true`, else false
+   */
+  readonly shield?: boolean;
+  /**
+   * How much of an outside press this layer accepted is kept from the page.
+   * `"all"`: it moves no focus and its click is swallowed, so it only closes
+   * the layer, as a modal layer wants. `"pointerdown"`: it moves no focus, but
+   * its click still lands. `"none"`: the press both closes the layer and does
+   * what the user aimed at, as a non-modal popover wants.
+   * @defaultValue "pointerdown"
+   */
+  readonly consume?: OutsidePressConsumption;
+  /**
+   * Elements that count as inside the layer besides its element, like its
+   * trigger: a press or focus there is neither an outside press nor focus leaving.
+   */
+  readonly inside?: () => readonly (Element | null | undefined)[];
+  /**
+   * Whether Escape is this layer's right now, asked while it is the top layer.
+   * When not, the key is left to the page. A non-modal dialog answers whether
+   * focus is inside it.
+   */
+  readonly takesEscape?: () => boolean;
+  /**
+   * Called when focus leaves the layer: it moves to an element outside the
+   * layer, its `inside` elements and the layers portalled from it, or Tab moves
+   * it out of the page. With `windowBlur`, also when the window loses focus.
+   * Omitted, focus leaving closes nothing.
+   */
+  readonly onFocusOut?: (event: Event) => void;
+  /**
+   * What the window losing focus means, delivered through `onFocusOut`:
+   * `"iframe"` only when focus went into an iframe outside the layer (a click
+   * into an embed never reaches the page), `"always"` for any window blur, so
+   * switching windows closes it too.
+   * @defaultValue "never"
+   */
+  readonly windowBlur?: "always" | "iframe" | "never";
 }
 
-function parentOrShadowHost(element: Element): Element | null {
-  const parent = element.parentElement;
-  if (parent) {
-    return parent;
-  }
-  const root = element.getRootNode();
-  if (typeof ShadowRoot !== "undefined" && root instanceof ShadowRoot) {
-    return root.host;
-  }
-  return null;
-}
-
-/** Walks the logical ancestry: a portalled node's owner first, then its parent. */
-function isInside(record: LayerRecord, event: Event): boolean {
-  const target = composedTarget(event);
-  let current: Element | null = target instanceof Element ? target : (target?.parentElement ?? null);
-  while (current) {
-    if (current === record.element) {
-      return true;
+/**
+ * Listens for focus leaving a layer, for {@link DismissalOptions.onFocusOut}.
+ *
+ * Focus moving to an element outside is a focusin elsewhere. Tab out of the
+ * page lands on the body, which fires no focusin, so a focusout from the layer
+ * with nowhere to go counts too, but only when Tab caused it: a focused control
+ * that goes away or turns disabled also blurs to nothing, and that is not the
+ * user leaving.
+ */
+function watchFocusOut(record: LayerRecord, options: DismissalOptions, onFocusOut: (event: Event) => void): () => void {
+  const doc = record.doc;
+  const view = doc.defaultView;
+  let tabbing = false;
+  const offs: (() => void)[] = [];
+  const listen = <K extends keyof DocumentEventMap>(target: Document | HTMLElement, type: K, run: (event: DocumentEventMap[K]) => void, capture = false): void => {
+    target.addEventListener(type, run as EventListener, capture);
+    offs.push(() => target.removeEventListener(type, run as EventListener, capture));
+  };
+  const leaves = (event: Event): void => {
+    if (!record.released) {
+      onFocusOut(event);
     }
-    current = portalOwners.get(current) ?? parentOrShadowHost(current);
+  };
+  listen(doc, "keydown", (event) => {
+    tabbing = event.key === "Tab";
+  }, true);
+  listen(doc, "pointerdown", () => {
+    tabbing = false;
+  }, true);
+  listen(doc, "focusin", (event) => {
+    tabbing = false;
+    if (!insideRecord(record, composedTarget(event))) {
+      leaves(event);
+    }
+  });
+  listen(record.element, "focusout", (event) => {
+    if (!tabbing || event.relatedTarget !== null) {
+      return;
+    }
+    setTimeout(() => {
+      const now = deepActiveElement(doc);
+      if (now === null || now === doc.body || !insideRecord(record, now)) {
+        leaves(event);
+      }
+    });
+  });
+  const blur = options.windowBlur ?? "never";
+  if (view !== null && blur !== "never") {
+    const onBlur = (event: Event): void => {
+      if (blur === "always") {
+        leaves(event);
+        return;
+      }
+      // Focus moving into an iframe blurs the window first; activeElement
+      // points at the iframe only once the blur has run.
+      setTimeout(() => {
+        const active = doc.activeElement;
+        if (active instanceof HTMLIFrameElement && !insideRecord(record, active)) {
+          leaves(event);
+        }
+      });
+    };
+    view.addEventListener("blur", onBlur);
+    offs.push(() => view.removeEventListener("blur", onBlur));
   }
-  if (typeof event.composedPath === "function") {
-    return event.composedPath().includes(record.element);
-  }
-  return false;
+  return () => {
+    for (const off of offs) {
+      off();
+    }
+  };
 }
 
 /**
  * Binds Escape and outside-press dismissal to one element.
  *
  * The element is the boundary: a press inside it (or inside a node portalled
- * from it) is not an outside press. When the element is already a layer this
- * adds a dismissal handler to it instead of stacking a second entry, so an
- * overlay that used `pushLayer` for modal behaviour keeps one place in the
- * stack.
+ * from it, or an `inside` element) is not an outside press. When the element
+ * is already a layer this adds a dismissal handler to it instead of stacking a
+ * second entry, so an overlay that used `pushLayer` for modal behaviour keeps
+ * one place in the stack.
  *
  * Escape is delivered only when this element is the top layer. An outside press
- * is likewise handled only by the top layer, so a press can never dismiss an
- * overlay and the one beneath it in the same gesture.
+ * goes to every layer it is outside of, top down, until a layer that contains
+ * it or one that shields the layers beneath, so a press outside a popover and
+ * the menu open from it closes both.
  */
 export function bindDismissals(
   element: HTMLElement,
   onDismiss: (reason: DismissReason, event: Event) => boolean | void,
+  options: DismissalOptions = {},
 ): () => void {
-  const doc = element.ownerDocument;
   const existing = stack.find((record) => !record.released && record.element === element);
   const record = existing ?? pushRecord(element, {});
   const handler: DismissHandler = (reason, event) => onDismiss(reason, event);
   record.handlers.add(handler);
-
-  const onPointerDown = (event: PointerEvent): void => {
-    if (event.defaultPrevented) {
-      return;
-    }
-    if (topRecord(doc) !== record) {
-      return;
-    }
-    if (isInside(record, event)) {
-      return;
-    }
-    if (!dismissRecord(record, "outside-press", event)) {
-      // Declined: the press belongs to whatever the user aimed at.
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
+  const press: PressPolicy = {
+    outsidePress: options.outsidePress ?? "pointerdown",
+    shield: options.shield ?? record.options.modal === true,
+    consume: options.consume ?? "pointerdown",
+    inside: options.inside ?? (() => []),
   };
-  // Capture so the press can be swallowed before it reaches the page beneath a
-  // modal overlay; a dismissal that declines leaves it untouched.
-  doc.addEventListener("pointerdown", onPointerDown, true);
+  record.press = press;
+  // A named trigger says exactly which layer this one opened from.
+  const fromTrigger = options.inside === undefined ? undefined : layerHolding(record.doc, options.inside(), record);
+  if (fromTrigger !== undefined && fromTrigger !== record.parent) {
+    record.parent = fromTrigger;
+    refreshInert(record.doc);
+  }
+  const takesEscape = options.takesEscape;
+  record.takesEscape = takesEscape;
+  const stopFocusOut = options.onFocusOut === undefined ? undefined : watchFocusOut(record, options, options.onFocusOut);
 
   return () => {
-    doc.removeEventListener("pointerdown", onPointerDown, true);
+    stopFocusOut?.();
     record.handlers.delete(handler);
+    if (record.press === press) {
+      record.press = undefined;
+    }
+    if (record.takesEscape === takesEscape) {
+      record.takesEscape = undefined;
+    }
     if (!existing) {
       releaseRecord(record);
     }
@@ -924,103 +1304,6 @@ export function bindDismissals(
 // ---------------------------------------------------------------------------
 // Focus
 // ---------------------------------------------------------------------------
-
-/** The elements the APG treats as tabbable, before filtering. */
-const FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "area[href]",
-  "button",
-  "input",
-  "select",
-  "textarea",
-  "iframe",
-  "object",
-  "embed",
-  "summary",
-  "audio[controls]",
-  "video[controls]",
-  "[contenteditable]:not([contenteditable='false'])",
-  "[tabindex]",
-].join(",");
-
-function isDisabledForFocus(element: HTMLElement): boolean {
-  // The kit expresses "disabled but still focusable" as aria-disabled, so it has
-  // to count here as well as the native attribute.
-  if (element.getAttribute("aria-disabled") === "true") {
-    return true;
-  }
-  try {
-    return element.matches(":disabled");
-  } catch {
-    // An engine without :disabled support; nothing else declares disabledness.
-    return false;
-  }
-}
-
-function isRendered(element: HTMLElement): boolean {
-  if (!element.isConnected) {
-    return false;
-  }
-  const view = element.ownerDocument.defaultView;
-  let node: Element | null = element;
-  while (node) {
-    if (node.hasAttribute("hidden") || node.hasAttribute("inert")) {
-      return false;
-    }
-    if (node.getAttribute("aria-hidden") === "true") {
-      return false;
-    }
-    const style = view?.getComputedStyle(node);
-    if (style) {
-      // display is not inherited, so every ancestor has to be checked; visibility
-      // is inherited, but jsdom reports it the same way and one walk serves both.
-      if (style.display === "none") {
-        return false;
-      }
-      if (style.visibility === "hidden" || style.visibility === "collapse") {
-        return false;
-      }
-    }
-    node = parentOrShadowHost(node);
-  }
-  // The conventional `offsetParent !== null` test is deliberately absent: jsdom
-  // never implements offsetParent, and a position:fixed element has a null
-  // offsetParent in a real browser, so that test would hide exactly the content
-  // overlays are made of. Computed style is what a stylesheet actually says.
-  return true;
-}
-
-function deepActiveElement(doc: Document): Element | null {
-  let current = doc.activeElement;
-  while (current !== null && "shadowRoot" in current && current.shadowRoot?.activeElement) {
-    current = current.shadowRoot.activeElement;
-  }
-  return current;
-}
-
-function composedContains(root: Node, target: Node): boolean {
-  let current: Node | null = target;
-  while (current !== null) {
-    if (current === root) {
-      return true;
-    }
-    if (current instanceof Element) {
-      current = parentOrShadowHost(current);
-    } else {
-      const parent: Node | null = current.parentNode;
-      if (parent !== null) {
-        current = parent;
-      } else {
-        const rootNode = current.getRootNode();
-        current =
-          typeof ShadowRoot !== "undefined" && rootNode instanceof ShadowRoot
-            ? rootNode.host
-            : null;
-      }
-    }
-  }
-  return false;
-}
 
 /**
  * The element the document has focus in, or null.
@@ -1043,51 +1326,6 @@ export function activeElement(doc: Document = document): Element | null {
  */
 export function isFocused(element: Element): boolean {
   return element.ownerDocument.activeElement === element || element.matches(":focus");
-}
-
-function collectFocusables(container: Element | ShadowRoot, out: HTMLElement[]): void {
-  const rawChildren = container.children as unknown;
-  const children: Iterable<Element> =
-    rawChildren !== undefined &&
-    rawChildren !== null &&
-    typeof (rawChildren as { [Symbol.iterator]?: unknown })[Symbol.iterator] === "function"
-      ? (rawChildren as Iterable<Element>)
-      : Array.from(container.childNodes).filter((node): node is Element => node.nodeType === 1);
-  for (const child of children) {
-    if (
-      child.hasAttribute("hidden") ||
-      child.hasAttribute("inert") ||
-      child.getAttribute("aria-hidden") === "true"
-    ) {
-      continue;
-    }
-    if (child instanceof HTMLElement && child.matches(FOCUSABLE_SELECTOR)) {
-      if (child.tabIndex >= 0 && !isDisabledForFocus(child) && isRendered(child)) {
-        out.push(child);
-      }
-    }
-    if (child.shadowRoot) {
-      collectFocusables(child.shadowRoot, out);
-    }
-    collectFocusables(child, out);
-  }
-}
-
-/**
- * The tabbable elements inside a root, in document order.
- *
- * Tabbable, not merely focusable: tabindex -1 is skipped (it is focusable
- * programmatically, which is what an overlay root and its items use), hidden,
- * inert, aria-hidden and disabled elements are skipped, and a native control's
- * browser-imposed tabindex is respected.
- */
-export function focusables(root: Element): HTMLElement[] {
-  const found: HTMLElement[] = [];
-  if (root.shadowRoot) {
-    collectFocusables(root.shadowRoot, found);
-  }
-  collectFocusables(root, found);
-  return found;
 }
 
 function canReceiveFocus(element: Element): element is HTMLElement {
@@ -1179,13 +1417,90 @@ function moveFocusInto(root: HTMLElement): void {
   }
 }
 
+const FRAME_GUARD_STYLE = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;outline:none";
+
+/**
+ * Takes Tab back from an iframe inside a root.
+ *
+ * Tab inside an iframe moves focus in the iframe's document, where a trap on
+ * this one cannot hear it, and out of its ends to the page or the browser.
+ * While an iframe in `root` has focus, a hidden stop on each side of it
+ * catches that Tab and sends focus on to the root's neighbouring stop,
+ * wrapping at the ends.
+ */
+function guardFrames(root: HTMLElement): () => void {
+  const doc = root.ownerDocument;
+  const view = doc.defaultView;
+  let frame: HTMLIFrameElement | undefined;
+  let guards: HTMLElement[] = [];
+  const remove = (): void => {
+    for (const guard of guards) {
+      guard.remove();
+    }
+    guards = [];
+    frame = undefined;
+  };
+  const guard = (): HTMLElement => {
+    const element = doc.createElement("span");
+    element.tabIndex = 0;
+    element.setAttribute("aria-hidden", "true");
+    element.setAttribute("style", FRAME_GUARD_STYLE);
+    return element;
+  };
+  const watch = (): void => {
+    const active = doc.activeElement;
+    if (guards.length > 0 || !(active instanceof HTMLIFrameElement) || !root.contains(active)) {
+      return;
+    }
+    frame = active;
+    const before = guard();
+    const after = guard();
+    guards = [before, after];
+    active.before(before);
+    active.after(after);
+  };
+  // Focus moving into an iframe blurs the window and moves no focus in this
+  // document; some browsers point activeElement at the iframe only after the blur.
+  const later = (): void => {
+    watch();
+    setTimeout(watch);
+  };
+  const onFocusIn = (event: FocusEvent): void => {
+    const side = guards.indexOf(event.target as HTMLElement);
+    const from = frame;
+    remove();
+    if (side < 0 || from === undefined) {
+      return;
+    }
+    const stops = tabOrder(root);
+    const index = stops.indexOf(from);
+    const next = side === 0 ? stops.at(index - 1) : stops.at((index + 1) % stops.length);
+    (next ?? root).focus({ preventScroll: true });
+  };
+  view?.addEventListener("blur", later);
+  doc.addEventListener("focusout", later);
+  doc.addEventListener("focusin", onFocusIn, true);
+  return () => {
+    view?.removeEventListener("blur", later);
+    doc.removeEventListener("focusout", later);
+    doc.removeEventListener("focusin", onFocusIn, true);
+    remove();
+  };
+}
+
 /**
  * Keeps Tab inside a root and pulls back focus that escaped it.
  *
  * The listeners are on the document, capture phase, because focus can leave the
  * root without a keydown inside it (a programmatic focus, or a pointer landing
- * on a page area that is not inert). Tab wraps only at the ends, so the browser
- * keeps its normal behaviour for every other tab stop.
+ * on a page area that is not inert). Tab wraps at the ends of Tab order, not
+ * document order: a positive tabindex comes first, a shadow root orders its own
+ * stops, and a radio group is one stop. Between the ends the browser moves
+ * focus, except across a positive tabindex, which the trap steps onto and off
+ * itself because the browser would leave for the page's own positive stops.
+ *
+ * Focus in a layer portalled from the root (a menu opened inside it) is inside
+ * the root: the trap neither pulls it back nor takes that layer's Tab.
  *
  * Each layer owns its trap, and the traps of a document share one rule: the
  * innermost connected trap is the only one that may move focus or claim Tab.
@@ -1205,9 +1520,9 @@ export function trapFocus(root: HTMLElement): () => void {
       // Tab belongs to the innermost layer: an outer trap must not take it.
       return;
     }
-    const items = focusables(root);
-    const first = items[0];
-    const last = items[items.length - 1];
+    const stops = tabOrder(root);
+    const first = stops[0];
+    const last = stops[stops.length - 1];
     if (!first || !last) {
       if (canReceiveFocus(root)) {
         event.preventDefault();
@@ -1215,22 +1530,46 @@ export function trapFocus(root: HTMLElement): () => void {
       }
       return;
     }
+    const shift = event.shiftKey;
     const active = deepActiveElement(doc);
-    if (!(active instanceof Node) || !composedContains(root, active)) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-      return;
-    }
-    if (event.shiftKey) {
-      if (active === first || active === root) {
-        event.preventDefault();
-        last.focus();
+    if (!(active instanceof HTMLElement) || !composedContains(root, active)) {
+      if (active instanceof Node && layerTreeContains(root, active)) {
+        return;
       }
+      event.preventDefault();
+      (shift ? last : first).focus();
       return;
     }
-    if (active === last) {
+    const list = focusables(root);
+    const tree = root.getRootNode();
+    const ahead = positiveTabStops(list, root);
+    if (ahead.length > 0) {
+      const light = list.filter((element) => element.getRootNode() === tree);
+      const order = [...ahead, ...light.filter((element) => !ahead.includes(element))];
+      const index = order.indexOf(active);
+      const next = active === root ? order.at(shift ? -1 : 0) : order.at((index + (shift ? -1 : 1)) % order.length);
+      const crossing = ahead.includes(active) || (next !== undefined && ahead.includes(next));
+      const entersShadow = !shift && active.shadowRoot !== null && focusables(active).length > 0;
+      if (active !== root && (index < 0 || !crossing || entersShadow)) {
+        return;
+      }
       event.preventDefault();
-      first.focus();
+      next?.focus();
+      return;
+    }
+    if (shift ? active === first || active === root : active === last) {
+      event.preventDefault();
+      (shift ? last : first).focus();
+      return;
+    }
+    // Some engines skip a radio group whose checked radio is behind the
+    // modal, so the trap steps into such a group itself.
+    const index = list.indexOf(active);
+    const next = index < 0 ? undefined : list[index + (shift ? -1 : 1)];
+    const group = next instanceof HTMLInputElement && !next.checked ? radioGroup(next) : [];
+    if (group.some((radio) => radio.checked) && !group.includes(active as HTMLInputElement)) {
+      event.preventDefault();
+      next?.focus();
     }
   };
 
@@ -1248,7 +1587,7 @@ export function trapFocus(root: HTMLElement): () => void {
       connected: root.isConnected,
       visible: doc.visibilityState !== "hidden",
       innermost: innermostTrap(doc) === record,
-      focusInside: target instanceof Node && composedContains(root, target),
+      focusInside: target instanceof Node && layerTreeContains(root, target),
     });
     if (verdict === "pull") {
       moveFocusInto(root);
@@ -1259,6 +1598,7 @@ export function trapFocus(root: HTMLElement): () => void {
   traps.push(record);
   doc.addEventListener("keydown", onKeyDown, true);
   doc.addEventListener("focusin", onFocusIn, true);
+  const stopGuards = guardFrames(root);
   return () => {
     if (!record) {
       return;
@@ -1269,7 +1609,63 @@ export function trapFocus(root: HTMLElement): () => void {
     }
     doc.removeEventListener("keydown", onKeyDown, true);
     doc.removeEventListener("focusin", onFocusIn, true);
+    stopGuards();
     record = undefined;
+  };
+}
+
+/**
+ * Moves Tab between a trigger and a panel portalled away from it, so the panel
+ * sits in the page's Tab order right after its trigger, wherever it renders.
+ *
+ * While bound: Tab from the trigger enters the panel's first stop, Shift+Tab
+ * from the panel's first stop (or the panel itself) goes back to the trigger,
+ * and Tab from its last stop goes to the first tabbable element after the
+ * trigger in document order. With nothing after the trigger, Tab is left to the
+ * browser, which moves focus out of the page. Call it while the panel is open
+ * and non-modal; the returned cleanup removes the listeners.
+ */
+export function bindFocusFlow(panel: HTMLElement, trigger: () => HTMLElement | null | undefined): () => void {
+  const doc = panel.ownerDocument;
+  const onTriggerKeyDown = (event: KeyboardEvent): void => {
+    const from = trigger();
+    if (event.key !== "Tab" || event.shiftKey || event.defaultPrevented || from === null || from === undefined) {
+      return;
+    }
+    const target = composedTarget(event);
+    if (!(target instanceof Node) || !composedContains(from, target)) {
+      return;
+    }
+    event.preventDefault();
+    (tabOrder(panel)[0] ?? panel).focus();
+  };
+  const onPanelKeyDown = (event: KeyboardEvent): void => {
+    const from = trigger();
+    if (event.key !== "Tab" || event.defaultPrevented || event.isComposing || from === null || from === undefined || !from.isConnected) {
+      return;
+    }
+    const stops = tabOrder(panel);
+    const active = deepActiveElement(doc);
+    if (event.shiftKey) {
+      if (stops.length === 0 || active === stops[0] || active === panel) {
+        event.preventDefault();
+        from.focus();
+      }
+      return;
+    }
+    if (stops.length === 0 || active === stops[stops.length - 1]) {
+      const next = nextTabbable(from, panel);
+      if (next !== undefined) {
+        event.preventDefault();
+        next.focus();
+      }
+    }
+  };
+  doc.addEventListener("keydown", onTriggerKeyDown, true);
+  panel.addEventListener("keydown", onPanelKeyDown);
+  return () => {
+    doc.removeEventListener("keydown", onTriggerKeyDown, true);
+    panel.removeEventListener("keydown", onPanelKeyDown);
   };
 }
 
@@ -1301,6 +1697,72 @@ interface FocusHandBack {
    * user moving focus.
    */
   readonly focusInside?: boolean;
+  /**
+   * Where focus goes when the opener is gone or cannot take it, before the
+   * opener's place in the page is tried.
+   */
+  readonly fallback?: () => HTMLElement | null | undefined;
+}
+
+/** One step of the path from an opener up to the body, with the element
+ * siblings that mark its place once it is gone. */
+interface PlaceStep {
+  readonly node: Element;
+  readonly next: Element | null;
+  readonly previous: Element | null;
+}
+
+function readPlace(element: Element): PlaceStep[] {
+  const body = element.ownerDocument.body;
+  const path: PlaceStep[] = [];
+  for (let node: Element | null = element; node !== null && node !== body; node = node.parentElement) {
+    path.push({ node, next: node.nextElementSibling, previous: node.previousElementSibling });
+  }
+  return path;
+}
+
+/**
+ * The element that took the opener's place in Tab order: the first tabbable
+ * after where it was, in document order (a positive tabindex later in the page
+ * is not "after" it), else the last one before. An opener still in the page
+ * that cannot take focus hands focus to what follows it, as one that left does.
+ */
+function neighbourOf(opener: Element, place: readonly PlaceStep[], panel: Element): HTMLElement | undefined {
+  const doc = opener.ownerDocument;
+  const body = doc.body;
+  if (body === null) {
+    return undefined;
+  }
+  const candidates = focusables(body).filter((element) => !logicallyContains(panel, element));
+  const position = (node: Node, candidate: Node): number => node.compareDocumentPosition(candidate);
+  const after = (node: Node) => (candidate: Node): boolean =>
+    node.contains(candidate) || (position(node, candidate) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  const before = (node: Node) => (candidate: Node): boolean =>
+    !node.contains(candidate) && (position(node, candidate) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+  if (opener.isConnected) {
+    return (
+      candidates.find((candidate) => after(opener)(candidate) && !opener.contains(candidate)) ??
+      candidates.filter(before(opener)).pop()
+    );
+  }
+  const index = place.findIndex((step, at) => !step.node.isConnected && (place[at + 1]?.node ?? body).isConnected);
+  const step = place[index];
+  if (step === undefined) {
+    return undefined;
+  }
+  const parent = place[index + 1]?.node ?? body;
+  const inPlace = (sibling: Element | null): sibling is Element => sibling !== null && sibling.parentNode === parent;
+  if (inPlace(step.next)) {
+    return candidates.find(after(step.next)) ?? candidates.filter(before(step.next)).pop();
+  }
+  if (inPlace(step.previous)) {
+    const previous = step.previous;
+    return (
+      candidates.find((candidate) => !previous.contains(candidate) && after(previous)(candidate)) ??
+      candidates.filter((candidate) => previous.contains(candidate) || before(previous)(candidate)).pop()
+    );
+  }
+  return candidates.find(after(parent)) ?? candidates.filter(before(parent)).pop();
 }
 
 /**
@@ -1333,11 +1795,12 @@ function canHoldFocus(element: Element): boolean {
  * is not taken back — restoring unconditionally could undo a deliberate move to
  * another field in the same click.
  *
- * `"opener"` focuses the trigger, `"body"` blurs what is left so focus falls to
- * the document (the page's own fallback when the opener is gone or unfocusable),
- * and `"none"` leaves focus exactly where it is.
+ * `"opener"` focuses the trigger. `"body"`, the answer when the opener is gone
+ * or cannot take focus, focuses the caller's fallback, else the element that
+ * took the opener's place in Tab order, else blurs what is left so focus falls
+ * to the document. `"none"` leaves focus exactly where it is.
  */
-function handBackFocus(opener: Element | undefined, handBack: FocusHandBack): void {
+function handBackFocus(opener: Element | undefined, place: readonly PlaceStep[], handBack: FocusHandBack): void {
   const doc = handBack.panel.ownerDocument;
   const active = deepActiveElement(doc);
   const focusInside =
@@ -1355,7 +1818,21 @@ function handBackFocus(opener: Element | undefined, handBack: FocusHandBack): vo
   });
   if (decision.to === "opener" && opener instanceof HTMLElement) {
     opener.focus();
-  } else if (decision.to === "body" && active instanceof HTMLElement) {
+    return;
+  }
+  if (decision.to !== "body") {
+    return;
+  }
+  const explicit = handBack.fallback?.();
+  const target =
+    explicit !== null && explicit !== undefined && canHoldFocus(explicit)
+      ? explicit
+      : opener === undefined
+        ? undefined
+        : neighbourOf(opener, place, handBack.panel);
+  if (target !== undefined) {
+    target.focus();
+  } else if (active instanceof HTMLElement) {
     active.blur();
   }
 }
@@ -1382,6 +1859,9 @@ export function rememberFocus(doc: Document = document): (handBack?: FocusHandBa
   } else {
     lastRememberedByDoc.set(doc, target);
   }
+  // Read now, while the opener is in the page: a closing popup whose trigger
+  // went away needs to know where it was.
+  const place = target === undefined ? [] : readPlace(target);
   let released = false;
   return (handBack?: FocusHandBack) => {
     if (released) {
@@ -1392,7 +1872,7 @@ export function rememberFocus(doc: Document = document): (handBack?: FocusHandBa
       restoreElement(target);
       return;
     }
-    handBackFocus(target, handBack);
+    handBackFocus(target, place, handBack);
   };
 }
 
@@ -1478,8 +1958,30 @@ function restoreInert(doc: Document): void {
   state.stack.length = 0;
 }
 
+/** A layer opened from a kept element, or a node portalled from inside one,
+ * belongs to it, like a menu a modal popover opened: it stays usable. */
+function inertOptions(except: readonly HTMLElement[]): InertRegionsOptions {
+  return {
+    except,
+    keeps: (element) => except.some((kept) => layerTreeContains(kept, element)),
+  };
+}
+
+/** Applies the document's inert pass again, for a layer that just opened from
+ * a kept one and may have been made inert while it was closed. */
+function refreshInert(doc: Document): void {
+  const state = inertStates.get(doc);
+  const top = state?.stack[state.stack.length - 1];
+  if (state === undefined || top === undefined) {
+    return;
+  }
+  state.release?.();
+  state.release = applyInertRegions(doc, inertOptions(top.except));
+}
+
 /**
- * Makes everything outside the layer root inert, or restores it.
+ * Makes everything outside the given elements inert, or restores it. Live
+ * regions stay usable, and so does anything portalled from a kept element.
  *
  * Scoped per `Document` and stacked: nested modals push onto the document's
  * modal stack, updating the exempt regions to the topmost modal and restoring
@@ -1498,7 +2000,7 @@ export function setInertOuter(
   const entry = { except: [...except] };
   state.stack.push(entry);
   state.release?.();
-  state.release = applyInertRegions(doc, { except: entry.except });
+  state.release = applyInertRegions(doc, inertOptions(entry.except));
   let released = false;
   return () => {
     if (released) {
@@ -1513,7 +2015,7 @@ export function setInertOuter(
     state.release = undefined;
     const top = state.stack[state.stack.length - 1];
     if (top !== undefined) {
-      state.release = applyInertRegions(doc, { except: top.except });
+      state.release = applyInertRegions(doc, inertOptions(top.except));
     }
   };
 }

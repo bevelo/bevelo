@@ -307,17 +307,19 @@ describe("bindDismissals", () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
-  it("lets only the top bound layer handle a press", () => {
+  it("dismisses every layer a press is outside of, top first, until one shields", () => {
     const bottom = make();
     const top = make();
-    const onBottom = vi.fn();
-    const onTop = vi.fn();
-    track(bindDismissals(bottom, onBottom));
-    track(bindDismissals(top, onTop));
-    const outside = make();
-    pointer(outside);
-    expect(onTop).toHaveBeenCalledTimes(1);
-    expect(onBottom).not.toHaveBeenCalled();
+    const calls: string[] = [];
+    track(bindDismissals(bottom, () => void calls.push("bottom")));
+    track(bindDismissals(top, () => void calls.push("top")));
+    pointer(make());
+    expect(calls).toEqual(["top", "bottom"]);
+    const shielded = make();
+    track(bindDismissals(shielded, () => void calls.push("shielded"), { shield: true }));
+    calls.length = 0;
+    pointer(make());
+    expect(calls).toEqual(["shielded"]);
   });
 
   it("hears Escape from inside the layer element", () => {
