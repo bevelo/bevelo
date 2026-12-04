@@ -46,9 +46,9 @@ function Fixture() {
       <HoverCard
         openDelay={0}
         closeDelay={0}
-        onOpenChange={(open: boolean, details?: { event?: Event }) =>
-          open && setChange(describeChange("hover card", "open", details?.event))
-        }
+        onOpenChange={(open, { event }) => {
+          if (open) setChange(describeChange("hover card", "open", event));
+        }}
         {...hoverCardExtra}
       >
         {fixture.people.map((person) => (
@@ -62,9 +62,9 @@ function Fixture() {
       </HoverCard>
       <Popover
         {...popoverExtra}
-        onOpenChange={(open: boolean, details?: { event?: Event }) =>
-          open && setChange(describeChange("popover", "open", details?.event))
-        }
+        onOpenChange={(open, { event }) => {
+          if (open) setChange(describeChange("popover", "open", event as Event | undefined));
+        }}
       >
         <PopoverTrigger>{fixture.popover.trigger}</PopoverTrigger>
         <PopoverContent className="popup">{fixture.popover.content}</PopoverContent>
