@@ -51,7 +51,6 @@ describe("Listbox capabilities (Vue)", () => {
     const wrapper = mount(Listbox, { props: { label: "Fruit", options: FRUIT, onHighlight }, attachTo: document.body });
     const root = document.querySelector<HTMLElement>('[role="listbox"]')!;
     await key(root, "ArrowDown");
-    await key(root, "ArrowDown");
     expect(onHighlight).toHaveBeenLastCalledWith("pear", { index: 1 });
     wrapper.unmount();
   });
@@ -94,12 +93,12 @@ describe("Listbox capabilities (Vue)", () => {
     api.selectAll();
     await nextTick();
     expect(api.values()).toEqual(["apple", "pear", "plum"]);
-    expect(onChange).toHaveBeenLastCalledWith(["apple", "pear", "plum"]);
+    expect(onChange).toHaveBeenLastCalledWith(["apple", "pear", "plum"], expect.objectContaining({ reason: "imperative" }));
     api.clear();
     await nextTick();
     expect(api.values()).toEqual([]);
     api.focus();
-    expect(document.activeElement?.getAttribute("role")).toBe("listbox");
+    expect(document.activeElement?.getAttribute("role")).toBe("option");
     wrapper.unmount();
   });
 });

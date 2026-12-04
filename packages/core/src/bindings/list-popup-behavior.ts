@@ -22,46 +22,6 @@ function syncInputValue(el: HTMLInputElement | null, expected: string): void {
 }
 
 // ---------------------------------------------------------------------------
-// Listbox
-// ---------------------------------------------------------------------------
-
-interface ListboxBindOptions extends PrimitiveOptions {
-  disabled?: boolean;
-}
-
-/** Keeps DOM focus on the listbox root when a non-disabled option row is clicked. */
-export function bindListboxRoot<
-  Options extends ListboxBindOptions,
-  State extends object,
-  Api,
->(
-  el: HTMLElement,
-  ctx: PrimitiveBoundContext<Options, State, Api>,
-): () => void {
-  const onClick = (event: Event): void => {
-    if (ctx.options().disabled === true) {
-      return;
-    }
-    const target = event.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const row = target.closest('[role="option"]');
-    if (
-      row !== null &&
-      el.contains(row) &&
-      row.getAttribute("aria-disabled") !== "true"
-    ) {
-      el.focus();
-    }
-  };
-  el.addEventListener("click", onClick, true);
-  return () => {
-    el.removeEventListener("click", onClick, true);
-  };
-}
-
-// ---------------------------------------------------------------------------
 // Combobox
 // ---------------------------------------------------------------------------
 

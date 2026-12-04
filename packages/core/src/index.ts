@@ -2316,6 +2316,9 @@ export {
   labelPrimitive,
 } from "./primitives/label";
 export {
+  type ListboxChangeReason,
+  type ListboxValue,
+  type ListboxValueChange,
   type PrimitiveListboxOptions,
   type PrimitiveListboxState,
   type PrimitiveListboxApi,

@@ -55,7 +55,6 @@ describe("Listbox capabilities (Svelte)", () => {
     const onHighlight = vi.fn();
     const { root } = view({ label: "Fruit", options: FRUIT, onHighlight });
     key(root, "ArrowDown");
-    key(root, "ArrowDown");
     expect(onHighlight).toHaveBeenLastCalledWith("pear", { index: 1 });
   });
 
@@ -86,11 +85,11 @@ describe("Listbox capabilities (Svelte)", () => {
     api.selectAll();
     flushSync();
     expect(api.values()).toEqual(["apple", "pear", "plum"]);
-    expect(onChange).toHaveBeenLastCalledWith(["apple", "pear", "plum"]);
+    expect(onChange).toHaveBeenLastCalledWith(["apple", "pear", "plum"], expect.objectContaining({ reason: "imperative" }));
     api.clear();
     flushSync();
     expect(api.values()).toEqual([]);
     api.focus();
-    expect(document.activeElement?.getAttribute("role")).toBe("listbox");
+    expect(document.activeElement?.getAttribute("role")).toBe("option");
   });
 });

@@ -32,7 +32,7 @@ import type {
   PrimitiveListboxApi,
   PrimitiveListboxOptions,
   PrimitiveListboxState,
-  ValueChange,
+  ListboxValueChange,
 } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
@@ -56,11 +56,9 @@ export interface ListboxHandle {
   readonly element: HTMLDivElement;
 }
 
-/** The imperative surface a `controller` receives. */
+/** The imperative surface a `controller` receives: the primitive's api (`selectAll`, `clear`, ...) plus focus. */
 export type ListboxApi = PrimitiveListboxApi & {
   focus(): void;
-  selectAll(): void;
-  clear(): void;
 };
 
 /** One row's state, as `item` receives it. */
@@ -74,10 +72,24 @@ export interface ListboxOptionState {
 }
 
 export interface ListboxProps {
-  /** Shows the selection but refuses every change. */
+  /** Keeps the selection: keys and presses still move focus. */
   readOnly?: boolean | undefined;
-  /** The axis the rows are laid out on, written as `data-orientation`. */
+  /** Axis for arrow navigation. */
   orientation?: "horizontal" | "vertical" | undefined;
+  /** Blocks the form's submission while nothing is selected. */
+  required?: boolean | undefined;
+  /** Whether the selection follows the keys or waits for Space and Enter. */
+  activation?: "automatic" | "manual" | undefined;
+  /** Whether a press on the selected option of a single list unselects it. */
+  deselectable?: boolean | undefined;
+  /** Whether the arrows wrap from one end to the other. Defaults to true. */
+  loop?: boolean | undefined;
+  /** Keeps focus on the list, which names the highlighted option through aria-activedescendant. */
+  virtualFocus?: boolean | undefined;
+  /** Form field name: each selected value is submitted under it. */
+  name?: string | undefined;
+  /** Id of a form elsewhere on the page that the list belongs to. */
+  form?: string | undefined;
   /** Reports the row the keyboard moves to. */
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
   /** Receives the api while the list is mounted. */
@@ -88,14 +100,14 @@ export interface ListboxProps {
   checkmark?: JSX.Element | undefined;
   /** Renders a visible heading inside each group. */
   groupLabel?: ((group: string, index: number) => JSX.Element) | undefined;
-  value?: string | readonly string[] | undefined;
-  defaultValue?: string | readonly string[] | undefined;
+  value?: string | readonly string[] | null | undefined;
+  defaultValue?: string | readonly string[] | null | undefined;
   multiple?: boolean | undefined;
   disabled?: boolean | undefined;
   label?: string | undefined;
   options?: readonly ListboxOption[] | undefined;
   indicator?: boolean | undefined;
-  onChange?: ValueChange | undefined;
+  onChange?: ListboxValueChange | undefined;
   id?: string | undefined;
   class?: string | undefined;
   /** The React spelling, accepted for hosts porting a wrapper. */
@@ -132,6 +144,13 @@ const OWNED = [
   "ref",
   "readOnly",
   "orientation",
+  "required",
+  "activation",
+  "deselectable",
+  "loop",
+  "virtualFocus",
+  "name",
+  "form",
   "onHighlight",
   "controller",
   "item",
@@ -226,17 +245,24 @@ export function Listbox(props: ListboxProps): JSX.Element {
 
   // A function, not an object: the adapter reads it inside its update effect, so
   // every option is tracked and a changed array reaches the primitive.
-  const pinned = () =>
-    local.readOnly === true ? (local.value ?? local.defaultValue ?? (local.multiple === true ? [] : "")) : local.value;
   const handle = usePrimitive(listboxPrimitive, () => ({
-    ...(pinned() === undefined ? {} : { value: pinned() }),
+    ...(local.value === undefined ? {} : { value: local.value }),
     ...(local.defaultValue === undefined ? {} : { defaultValue: local.defaultValue }),
     multiple: local.multiple === true,
     disabled: local.disabled === true,
     label: local.label ?? "",
     options: local.options ?? EMPTY_OPTIONS,
     indicator: local.indicator === true,
-    ...(local.onChange === undefined || local.readOnly === true ? {} : { onChange: local.onChange }),
+    readOnly: local.readOnly === true,
+    required: local.required === true,
+    deselectable: local.deselectable === true,
+    loop: local.loop !== false,
+    virtualFocus: local.virtualFocus === true,
+    ...(local.activation === undefined ? {} : { activation: local.activation }),
+    ...(local.orientation === undefined ? {} : { orientation: local.orientation }),
+    ...(local.name === undefined ? {} : { name: local.name }),
+    ...(local.form === undefined ? {} : { form: local.form }),
+    ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
     ...(local.id === undefined ? {} : { id: local.id }),
   }));
 
@@ -262,19 +288,9 @@ export function Listbox(props: ListboxProps): JSX.Element {
   onCleanup(handle.instance.subscribe(reportHighlight));
   onCleanup(handle.instance.subscribeLive(reportHighlight));
 
-  const selectable = (): string[] =>
-    api
-      .entries()
-      .filter((entry) => entry.option.disabled !== true)
-      .map((entry) => entry.option.value);
   useControllerAttach(local.controller, {
     ...api,
-    focus: () => root?.focus(),
-    selectAll: () => {
-      const all = selectable();
-      api.writeSelection(all, local.multiple === true ? all : (all[0] ?? ""));
-    },
-    clear: () => api.writeSelection([], local.multiple === true ? [] : ""),
+    focus: () => api.requestFocus(),
   });
 
   createEffect(() => {
@@ -284,7 +300,7 @@ export function Listbox(props: ListboxProps): JSX.Element {
       return;
     }
     target({
-      api: { ...api, focus: () => root?.focus() },
+      api: { ...api, focus: () => api.requestFocus() },
       element: root as HTMLDivElement,
     });
     onCleanup(() => target(null));
@@ -315,9 +331,6 @@ export function Listbox(props: ListboxProps): JSX.Element {
       ref: (node: HTMLDivElement | null) => {
         root = node ?? undefined;
       },
-      "data-orientation": local.orientation,
-      "aria-readonly": local.readOnly === true ? "true" : undefined,
-      "data-readonly": local.readOnly === true ? "" : undefined,
       children: renderChildren(),
     }),
     local.render,

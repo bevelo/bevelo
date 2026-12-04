@@ -52,7 +52,6 @@ describe("Listbox capabilities (Solid)", () => {
     const onHighlight = vi.fn();
     const root = mount(() => <Listbox label="Fruit" options={FRUIT} onHighlight={onHighlight} />);
     key(root, "ArrowDown");
-    key(root, "ArrowDown");
     expect(onHighlight).toHaveBeenLastCalledWith("pear", { index: 1 });
   });
 
@@ -76,16 +75,17 @@ describe("Listbox capabilities (Solid)", () => {
     expect(plum.querySelector('[data-part="indicator"]')?.textContent).toBe("●");
   });
 
-  it("capability(listbox.controller) the controller selects all, clears and focuses", () => {
+  it("capability(listbox.controller) the controller selects all, clears and focuses", async () => {
     const controller = createListboxController();
     const onChange = vi.fn();
     mount(() => <Listbox label="Fruit" options={FRUIT} multiple controller={controller} onChange={onChange} />);
     controller.selectAll();
     expect(controller.values()).toEqual(["apple", "pear", "plum"]);
-    expect(onChange).toHaveBeenLastCalledWith(["apple", "pear", "plum"]);
+    expect(onChange).toHaveBeenLastCalledWith(["apple", "pear", "plum"], expect.objectContaining({ reason: "imperative" }));
     controller.clear();
     expect(controller.values()).toEqual([]);
     controller.focus();
-    expect(document.activeElement?.getAttribute("role")).toBe("listbox");
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(document.activeElement?.getAttribute("role")).toBe("option");
   });
 });

@@ -1,17 +1,16 @@
-// The Vue adapter for `Listbox`: the primitive owns the
-// selection machine and the sections; Vue owns the rows and the focus gesture
-// a press on a row implies (focus stays on the list).
+// The Vue adapter for `Listbox`: the primitive owns the selection machine,
+// the focus and the sections; Vue owns the rows.
 //
 // `v-model` is the value (an array when `multiple`). The `option` slot renders
 // a row's content; `checkIcon` replaces the selected row's glyph; `groupLabel`
 // draws a visible heading inside each group (the group is already named by
 // its `aria-label`, so the heading is hidden from assistive technology).
-// `readOnly` pins the selection, `@highlight` reports the keyboard's row, and a
-// template ref reaches `api` with `focus`, `selectAll` and `clear` added.
+// `@highlight` reports the keyboard's row, and a template ref reaches `api`
+// with `focus` added.
 //
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment, onBeforeUnmount, shallowRef } from "vue";
+import { defineComponent, h, Fragment, onBeforeUnmount } from "vue";
 import type { PropType, SlotsType, VNodeChild } from "vue";
 import { listboxPrimitive } from "@bevelo/core";
 import type { IndexedOption, ListboxOption } from "@bevelo/core";
@@ -35,10 +34,6 @@ export const Listbox = defineComponent({
     ...schema.props,
     options: { type: Array as PropType<readonly ListboxOption[]>, required: false },
     label: { type: String, default: "" },
-    /** Shows the selection but refuses every change. */
-    readOnly: { type: Boolean, default: false },
-    /** The axis the rows are laid out on, written as `data-orientation`. */
-    orientation: { type: String as PropType<"horizontal" | "vertical">, required: false },
   },
   emits: { ...schema.emits, highlight: (_value: string | undefined, _details: { readonly index: number }) => true },
   slots: Object as SlotsType<{
@@ -49,14 +44,9 @@ export const Listbox = defineComponent({
   setup(props, { attrs, slots, emit, expose }) {
     const handle = usePrimitive(
       listboxPrimitive,
-      schema.bind(props, () => {
-        if (!props.readOnly) return { options: props.options ?? EMPTY_OPTIONS };
-        const pinned = props.modelValue ?? props.value ?? props.defaultValue ?? (props.multiple ? [] : "");
-        return { options: props.options ?? EMPTY_OPTIONS, value: pinned, onChange: undefined };
-      }),
+      schema.bind(props, () => ({ options: props.options ?? EMPTY_OPTIONS })),
     );
     const api = handle.api;
-    const root = shallowRef<HTMLElement | null>(null);
 
     // The keyboard's row changes on the live channel, which does not bump the
     // revision, so the report listens to both channels.
@@ -72,20 +62,10 @@ export const Listbox = defineComponent({
       for (const stop of stops) stop();
     });
 
-    const selectable = (): string[] =>
-      api
-        .entries()
-        .filter((entry) => entry.option.disabled !== true)
-        .map((entry) => entry.option.value);
     expose({
       api: {
         ...api,
-        focus: () => root.value?.focus(),
-        selectAll: () => {
-          const all = selectable();
-          api.writeSelection(all, props.multiple ? all : (all[0] ?? ""));
-        },
-        clear: () => api.writeSelection([], props.multiple ? [] : ""),
+        focus: () => api.requestFocus(),
       },
     });
 
@@ -137,12 +117,7 @@ export const Listbox = defineComponent({
       return renderPart(
         handle,
         "root",
-        {
-          ...attrs,
-          ref: root,
-          ...(props.orientation === undefined ? {} : { "data-orientation": props.orientation }),
-          ...(props.readOnly ? { "aria-readonly": "true", "data-readonly": "" } : {}),
-        },
+        attrs,
         rows,
       );
     };

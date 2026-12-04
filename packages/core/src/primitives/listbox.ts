@@ -1,67 +1,68 @@
-// A listbox on the headless kernel: one tab stop, one active row, no DOM.
+// A listbox on the headless kernel: one tab stop, real focus on the options,
+// no DOM of its own.
 //
-// This is the shared option model select and combobox are built on. The helpers
-// that decide where a key takes the highlight, which rows a query leaves, how
-// consecutive groups are bucketed and what a press selects live in
-// ./listbox-logic (foundation/lists behind it), and they are re-exported here
-// unchanged: a primitive file must not fork the option contract.
+// It follows the APG listbox pattern. Each option is focusable and exactly one
+// holds the list's tab stop: the option focused last, else the first enabled
+// selected one, else the first enabled one. With `virtualFocus`, focus stays on
+// the list and aria-activedescendant names the highlighted option instead.
 //
 // What the primitive owns:
 //
-// - **Selection.** `value` is controlled when the host supplies it; the kernel's
-//   controlled latch keeps the local write out, and the gesture is still
-//   reported through `onChange`, one call per gesture. `defaultValue` seeds the uncontrolled copy.
-// - **The active row.** It is the option's *value*, not its position, because
-//   that is what the foundation navigates by and what aria-activedescendant is
-//   resolved from. A row a re-render removed, or one that is disabled, has no
-//   highlight, and the next key starts from an edge.
-// - **The keyboard model.** Arrows, PageUp/PageDown, Home/End and Ctrl+A come
-//   from foundation/lists' `listIntent`/`moveTarget`, type-ahead from
-//   `typeaheadStep` (so "typing restarts on a failed prefix" needs no clock).
-//   Only the keystroke that moved the highlight is claimed, because a listbox is
-//   also the panel of a select and a combobox.
-// - **The attributes and listeners.** root, one `option` per host-array position,
-//   `icon`/`indicator` inside a row, and the `group` wrapper for a run of
-//   consecutive rows that share a heading.
+// - **Selection.** `value` is controlled when the host supplies it; the
+//   kernel's controlled latch keeps the local write out. Every change goes
+//   through `onChange(value, details)` with a reason, and `details.cancel()`
+//   refuses it. A single list reports `null` for no selection, which a
+//   controlled host can pass back as is.
+// - **Activation.** With "automatic" (a single list's default) the selection
+//   follows the keys; with "manual" (a multiple list's default) Space and Enter
+//   choose. A multiple list takes Shift ranges from an anchor, Ctrl or Cmd to
+//   move or toggle without replacing, and Ctrl+A for everything
+//   (./listbox-selection holds the maths).
+// - **The active option.** It is the option's value, so it survives a
+//   re-render that moves or removes rows. `focusRequest` asks the bound root to
+//   move DOM focus to the tab stop, which only the binding can do.
+// - **The form.** One hidden input per selected value under `name`, and with
+//   `required` a hidden input that blocks submission while nothing is chosen.
 //
-// What it does not own, because the kernel has no element: moving
-// DOM focus. `api.select` is the imperative half; the adapter focuses the root
-// after a press because only it holds the node.
+// The DOM facts (which option took focus, focus that left the list, a form
+// reset, a disabled fieldset, scrolling an option into view) live in
+// ../bindings/listbox-focus.
 //
-// Option ids are derived from the position in the host's array, not from the
-// visible order, so a combobox that filters keeps an option's id stable. The
-// seed comes from the adapter (`idSeed`) so a server render and hydration agree.
+// Option ids are derived from the position in the host's array, so an id stays
+// stable while the rows around it change. The seed comes from the adapter
+// (`idSeed`) so a server render and hydration agree.
 //
 // @stable
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";
-import { bindListboxRoot } from "../bindings/list-popup-behavior";
+import type { ReadingDirectionProbe } from "../kernel/input";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
+import { bindListboxFocus } from "../bindings/listbox-focus";
+import { readDirectionForKey } from "../bindings/roving-dom";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
 import {
   asValues,
-  enabledValues,
-  firstEnabled,
-  firstSelectedEnabled,
   groupOptionSections,
   indexOptions,
   isSelected,
   optionDomId,
   resolveActive,
 } from "./listbox-logic";
-import type { IndexedOption, ListboxOption, OptionSection, ValueChange } from "./listbox-logic";
+import type { IndexedOption, ListboxOption, OptionSection } from "./listbox-logic";
 import {
-  listIntent,
-  moveTarget,
-  rowIndex,
-  selectAllIn,
-  selectRow,
-  selectionOf,
-  toggleRow,
-  typeaheadStep,
-} from "../foundation/lists";
+  allToggled,
+  listboxStep,
+  rangeSelection,
+  sameValues,
+  stepFrom,
+  toggledValues,
+} from "./listbox-selection";
+import type { ListboxStep, RangeAnchor, StepRow } from "./listbox-selection";
+import { isTypeaheadKey, typeaheadStep } from "../foundation/lists";
 import type { TypeaheadRow } from "../foundation/lists";
 
 // ---------------------------------------------------------------------------
@@ -86,23 +87,55 @@ export {
 } from "./listbox-logic";
 export type { IndexedOption, ListboxOption, OptionSection, ValueChange } from "./listbox-logic";
 
+/** Why a listbox's selection changed. */
+export type ListboxChangeReason = "item-press" | "list-navigation" | "reset" | "imperative";
+
+/** A listbox's selection as it reports it: a value, the values with `multiple`, or `null` for none. */
+export type ListboxValue = string | string[] | null;
+
+/** Reports a listbox's next selection and why. `details.cancel()` keeps the current one. */
+export type ListboxValueChange = (
+  value: ListboxValue,
+  details: ChangeDetails<ListboxChangeReason>,
+) => void;
+
 export type PrimitiveListboxOptions = {
-  /** The host's selection. A present value makes selection controlled. */
-  value?: string | readonly string[];
-  /** What is selected when the host does not control it. */
-  defaultValue?: string | readonly string[];
-  /** Whether more than one row can be selected. */
+  /** The host's selection. A present value makes selection controlled; `null` is none. */
+  value?: string | readonly string[] | null;
+  /** What is selected when the host does not control it, and what a form reset returns to. */
+  defaultValue?: string | readonly string[] | null;
+  /** Whether more than one option can be selected. */
   multiple?: boolean;
-  /** Disables the whole list: no tab stop, no keys, no selection. */
+  /** Disables the whole list: no tab stop, no keys, no selection, nothing submitted. */
   disabled?: boolean;
+  /** Keeps the selection: keys and presses still move focus. */
+  readOnly?: boolean;
+  /** Blocks the form's submission while nothing is selected. */
+  required?: boolean;
+  /** Whether the selection follows the keys ("automatic") or waits for Space and Enter ("manual"). Defaults to automatic for one value, manual with `multiple`. */
+  activation?: "automatic" | "manual";
+  /** Whether a press on the selected option of a single list unselects it. */
+  deselectable?: boolean;
+  /** Whether the arrows wrap from one end to the other. Defaults to true. */
+  loop?: boolean;
+  /** Keeps focus on the list, which names the highlighted option through aria-activedescendant. */
+  virtualFocus?: boolean;
+  /** Axis for arrow navigation. */
+  orientation?: "horizontal" | "vertical";
   /** Accessible name of the listbox. */
   label?: string;
+  /** Form field name: each selected value is submitted under it. */
+  name?: string;
+  /** Id of a form elsewhere on the page that the list belongs to. */
+  form?: string;
   /** The rows. */
   options?: readonly ListboxOption[];
   /** Publishes the indicator part for a selected row. */
   indicator?: boolean;
   /** Reports a new selection. */
-  onChange?: ValueChange;
+  onChange?: ListboxValueChange;
+  /** Reads the writing direction a key was pressed in, for a horizontal list. */
+  directionForKey?: ReadingDirectionProbe;
   /** Id prefix for the option ids. A host value wins over a generated id. */
   id?: string;
   /**
@@ -114,9 +147,15 @@ export type PrimitiveListboxOptions = {
 
 export type PrimitiveListboxState = {
   /** The selection in effect: the host's value, or the uncontrolled copy. */
-  value: string | readonly string[] | undefined;
-  /** The id of the active row (an option's value), or undefined. */
+  value: string | readonly string[] | null | undefined;
+  /** The option focused or highlighted last, by value. */
   active: string | undefined;
+  /** Whether focus is in the list. */
+  inside: boolean;
+  /** Bumped to ask the bound root to move focus to the tab stop. */
+  focusRequest: number;
+  /** Whether a disabled fieldset around the list disables it. */
+  formDisabled: boolean;
   /** The type-ahead buffer, extended/restarted/emptied per keystroke. */
   typed: string;
   /** The id this instance's option ids are built from when the host gave none. */
@@ -128,10 +167,12 @@ export type PrimitiveListboxApi = {
   values(): string[];
   /** The single selected value, or the first of a multi-select. */
   value(): string | undefined;
-  /** The row aria-activedescendant currently names. */
+  /** The option focused or highlighted last. */
   activeValue(): string | undefined;
-  /** Selects a value through the same path a press takes. */
-  select(value: string): void;
+  /** The option that holds the tab stop. */
+  stop(): string | undefined;
+  /** Selects a value as a press on its option would, without moving focus. */
+  select(value: string, event?: unknown): void;
   /** Moves the highlight without selecting anything. */
   setActive(value: string | undefined): void;
   /** The host's rows, indexed by position in its array. */
@@ -144,32 +185,40 @@ export type PrimitiveListboxApi = {
   optionId(index: number): string;
   /** The id prefix the option ids use. */
   instanceId(): string;
-  /**
-   * Writes a selection and reports it. The Ctrl+A path lives on the api because
-   * the key handler is a module function and the selection policy must stay one.
-   */
-  writeSelection(next: readonly string[], reported: string | string[]): void;
+  /** Asks for a selection and reports it; returns whether it went through. */
+  writeSelection(next: readonly string[], reason?: ListboxChangeReason, event?: unknown): boolean;
+  /** Selects every enabled option of a multiple list. */
+  selectAll(): boolean;
+  /** Selects nothing. */
+  clear(): boolean;
+  /** Returns to `defaultValue`, as a form reset does. */
+  reset(): void;
+  /** The key model, for the root's keydown. */
+  keyDown(event: unknown): void;
+  /** A press on an option. */
+  press(value: string, event?: unknown): void;
+  /** Focus landed on an option. */
+  focused(value: string): void;
+  /** Focus landed on the list itself: virtual focus highlights the tab stop, real focus asks to move to it. */
+  enter(): void;
+  /** Focus left the list. */
+  leave(): void;
+  /** Asks the bound root to move focus to the tab stop, or to the list with virtual focus. */
+  requestFocus(): void;
+  /** Whether a disabled fieldset disables the list. */
+  setFormDisabled(disabled: boolean): void;
+  /** Whether the list takes no input: disabled, or in a disabled fieldset. */
+  isDisabled(): boolean;
   /** Advances the type-ahead buffer the key handler keeps across keystrokes. */
   setTyped(typed: string): void;
   /** The current type-ahead buffer. */
   typed(): string;
 };
 
-
 /** The id prefix for an instance: the host's when it gave one. */
 function instanceIdOf(state: PrimitiveListboxState, options: PrimitiveListboxOptions): string {
   const host = options.id;
   return host !== undefined && host !== "" ? host : state.autoId;
-}
-
-/** The rows the foundation navigates. Built per call: the host's array is the
- * only truth about which rows exist, and a cache would go stale on a filter. */
-function navigableRows(entries: readonly IndexedOption[]): TypeaheadRow[] {
-  return entries.map((entry) => ({
-    id: entry.option.value,
-    label: entry.option.label,
-    disabled: entry.option.disabled === true,
-  }));
 }
 
 /** The option a slot address names; no address means the first repetition. */
@@ -180,100 +229,54 @@ function optionAt(
   return index === undefined ? options.options?.[0] : options.options?.[index];
 }
 
+/** The activation in effect: the host's, or the APG's default for the mode. */
+function activationOf(options: PrimitiveListboxOptions): "automatic" | "manual" {
+  return options.activation ?? (options.multiple === true ? "manual" : "automatic");
+}
+
 /**
- * The root's key model. It is a module function over the public api so the api's
- * transition helpers exist once: `select` writes and reports, `setActive` moves
- * the highlight, and the buffer is the state field the kernel keeps across the
- * render that follows a keystroke.
+ * The option that holds the tab stop: the one focused last while it is in the
+ * list, else the first enabled selected one, else the first enabled one, else
+ * the first.
  */
-function rootKeyDown(
-  event: unknown,
-  options: PrimitiveListboxOptions,
-  api: PrimitiveListboxApi,
-): void {
-  const stroke = inputKeyStroke(event);
-  if (stroke === undefined || options.disabled === true) {
-    return;
+function stopOf(
+  options: readonly ListboxOption[],
+  active: string | undefined,
+  selected: readonly string[],
+): string | undefined {
+  if (active !== undefined && options.some((option) => option.value === active)) {
+    return active;
   }
-  const key = stroke.key;
-
-  if ((stroke.ctrlKey || stroke.metaKey) && (key === "a" || key === "A")) {
-    if (options.multiple !== true) {
-      return;
-    }
-    preventInputDefault(event);
-    // Ctrl+A is "choose every enabled row", or "clear them" once all are
-    // chosen: foundation/lists' `selectAllIn` over the rows that exist.
-    const entries = api.entries();
-    const next = selectAllIn(selectionOf(api.values()), enabledValues(entries));
-    const selected = api.values();
-    const unchanged =
-      next.ids.length === selected.length &&
-      next.ids.every((id, index) => id === selected[index]);
-    if (!unchanged) {
-      api.writeSelection(next.ids, [...next.ids]);
-    }
-    return;
-  }
-
-  const intent = listIntent(stroke);
-  if (intent === undefined) {
-    api.setTyped("");
-    return;
-  }
-  const entries = api.entries();
-  const rows = navigableRows(entries);
-  const from = highlightId(api.activeValue(), rows);
-
-  if (intent.kind === "type") {
-    const step = typeaheadStep(rows, from, api.typed(), intent.text);
-    api.setTyped(step.buffer);
-    if (!step.claimed) {
-      return;
-    }
-    preventInputDefault(event);
-    api.setActive(step.target ?? undefined);
-    return;
-  }
-
-  preventInputDefault(event);
-  api.setTyped("");
-  if (intent.kind === "activate") {
-    if (from !== null) {
-      api.select(from);
-    }
-    return;
-  }
-  api.setActive(moveTarget(rows, from, intent.step, { wrap: false }) ?? undefined);
+  const enabled = options.filter((option) => option.disabled !== true);
+  const chosen = enabled.find((option) => selected.includes(option.value));
+  return (chosen ?? enabled[0] ?? options[0])?.value;
 }
 
-/** The highlighted id, or null when the rendered rows cannot reach it. */
-function highlightId(
-  current: string | undefined,
-  rows: readonly TypeaheadRow[],
-): string | null {
-  if (current === undefined) {
-    return null;
-  }
-  const index = rowIndex(rows, current);
-  if (index === -1 || rows[index]?.disabled === true) {
-    return null;
-  }
-  return current;
+/** Ctrl on Windows and Linux, Cmd on Apple platforms. */
+function withModifier(event: unknown): boolean {
+  const raw = event as { ctrlKey?: unknown; metaKey?: unknown } | null | undefined;
+  return raw?.ctrlKey === true || raw?.metaKey === true;
 }
 
-/** The root's focus model: opening on the value, else the first enabled row. */
-function rootFocus(
-  options: PrimitiveListboxOptions,
-  api: PrimitiveListboxApi,
-): void {
-  if (options.disabled === true || api.activeValue() !== undefined) {
-    return;
+/** Whether a press came from a pointer that has modifier keys, unlike touch or a screen reader. */
+function hasModifierKeys(event: unknown): boolean {
+  const raw = event as { pointerType?: unknown; detail?: unknown; type?: unknown } | null | undefined;
+  if (raw === undefined || raw === null || raw.type !== "click") {
+    return false;
   }
-  const entries = api.entries();
-  const index = firstSelectedEnabled(entries, api.values()) ?? firstEnabled(entries);
-  api.setActive(index === undefined ? undefined : entries[index]?.option.value);
-  api.setTyped("");
+  if (raw.pointerType === "touch" || raw.pointerType === "pen") {
+    return false;
+  }
+  // A click a screen reader or a key synthesized has no pointer behind it.
+  return raw.pointerType === "mouse" || raw.detail !== 0;
+}
+
+/** Whether a keydown landed on an option rendered as a link, which follows itself on Enter. */
+function onLink(event: unknown): boolean {
+  const target = (event as { target?: unknown } | null)?.target as
+    | { matches?: (selector: string) => boolean }
+    | undefined;
+  return typeof target?.matches === "function" && target.matches("a[href]");
 }
 
 export const listboxPrimitive = definePrimitive<
@@ -285,69 +288,337 @@ export const listboxPrimitive = definePrimitive<
   defaults: {
     multiple: false,
     disabled: false,
+    readOnly: false,
+    required: false,
+    deselectable: false,
+    loop: true,
+    virtualFocus: false,
     label: "",
     options: [],
     indicator: false,
+    directionForKey: readDirectionForKey,
   },
   options: {
     value: "value",
     defaultValue: "value",
     multiple: "boolean",
     disabled: "boolean",
+    readOnly: "boolean",
+    required: "boolean",
+    activation: "string",
+    deselectable: "boolean",
+    loop: "boolean",
+    virtualFocus: "boolean",
+    orientation: "string",
     label: "string",
+    name: "string",
+    form: "string",
     options: "value",
     indicator: "boolean",
     onChange: "callback",
+    directionForKey: "callback",
     id: "id",
     idSeed: "id",
   },
-  live: ["active"],
+  live: ["inside", "typed"],
   controlled: ["value"],
   state: (options) => ({
     value: options.value !== undefined ? options.value : options.defaultValue,
     active: undefined,
+    inside: false,
+    focusRequest: 0,
+    formDisabled: false,
     typed: "",
     autoId:
       options.id !== undefined && options.id !== "" ? "" : generateId("listbox", options.idSeed),
   }),
   api: ({ get, set, options, emit }) => {
-    const entriesNow = (): IndexedOption[] => indexOptions(options().options ?? []);
+    const rows = (): readonly ListboxOption[] => options().options ?? [];
+    const entriesNow = (): IndexedOption[] => indexOptions(rows());
     const currentValues = (): readonly string[] => asValues(get().value);
     const instanceId = (): string => instanceIdOf(get(), options());
+    const isDisabled = (): boolean => options().disabled === true || get().formDisabled;
+    const order = (): string[] => rows().map((option) => option.value);
+    const selectable = (value: string): boolean =>
+      rows().some((option) => option.value === value && option.disabled !== true);
+    const stop = (): string | undefined => stopOf(rows(), get().active, currentValues());
 
-    const write = (_next: readonly string[], reported: string | string[]): void => {
-      if (options().disabled === true) {
-        return;
+    // Where Shift ranges start, set by every choice made without Shift.
+    let anchor: RangeAnchor | null = null;
+
+    const commit = (
+      next: readonly string[],
+      reason: ListboxChangeReason,
+      event?: unknown,
+    ): boolean => {
+      if (reason !== "reset" && (isDisabled() || options().readOnly === true)) {
+        return false;
       }
-      // The kernel refuses the local write on a controlled field; the callback
-      // still fires, so the host hears the gesture and decides.
+      const reported: ListboxValue =
+        options().multiple === true ? [...next] : (next[0] ?? null);
+      const details = createDetails<ListboxChangeReason>({
+        reason,
+        ...(event === undefined ? {} : { event }),
+      });
+      emit("onChange", reported, details);
+      if (details.canceled) {
+        return false;
+      }
       set({ value: reported });
-      emit("onChange", reported);
+      if (next.length === 0) {
+        anchor = null;
+      }
+      // A selection set from outside the list starts ranges and the tab stop over.
+      if (reason === "reset" || reason === "imperative") {
+        anchor = null;
+        if (!get().inside) {
+          set({ active: undefined });
+        }
+      }
+      return true;
     };
 
-    const choose = (value: string): void => {
+    // Chooses an option of a single list. Choosing the selected one again
+    // keeps it, or unselects it with `deselectable`.
+    const choose = (value: string, reason: ListboxChangeReason, event?: unknown): void => {
+      if (!selectable(value)) {
+        return;
+      }
+      if (currentValues().includes(value)) {
+        if (options().deselectable === true && reason === "item-press") {
+          commit([], reason, event);
+        }
+        return;
+      }
+      commit([value], reason, event);
+    };
+
+    const toggle = (value: string, reason: ListboxChangeReason, event?: unknown): void => {
+      if (!selectable(value)) {
+        return;
+      }
+      const next = toggledValues(currentValues(), value);
+      if (commit(next, reason, event)) {
+        anchor = { value, base: next };
+      }
+    };
+
+    const replace = (value: string, reason: ListboxChangeReason, event?: unknown): void => {
+      if (!selectable(value)) {
+        return;
+      }
+      if (!sameValues(currentValues(), [value]) && !commit([value], reason, event)) {
+        return;
+      }
+      anchor = { value, base: [value] };
+    };
+
+    // Selects from the anchor to `to`. Without an anchor, the range starts at
+    // `from`, the option focus was on, or at `to` itself.
+    const extend = (
+      to: string,
+      from: string | undefined,
+      additive: boolean,
+      reason: ListboxChangeReason,
+      event?: unknown,
+    ): void => {
+      const list = order();
+      if (anchor === null || !list.includes(anchor.value)) {
+        anchor = { value: from ?? to, base: [...currentValues()] };
+      }
+      const next = rangeSelection(list, anchor, to, additive, selectable);
+      if (!sameValues(next, currentValues())) {
+        commit(next, reason, event);
+      }
+    };
+
+    const activate = (value: string): void => {
+      if (get().active !== value) {
+        set({ active: value });
+      }
+    };
+
+    const requestFocus = (): void => {
+      set({ focusRequest: get().focusRequest + 1 });
+    };
+
+    // Moves to an option from a key, and focus with it.
+    const moveTo = (value: string): void => {
+      activate(value);
+      requestFocus();
+    };
+
+    // A range adds to the selection always when choosing waits for Space, and
+    // with Ctrl or Cmd when a press replaces it.
+    const additive = (event: unknown): boolean =>
+      activationOf(options()) === "manual" || withModifier(event);
+
+    const navigate = (event: unknown, step: ListboxStep, current: string | undefined, shiftKey: boolean): void => {
       const p = options();
-      if (p.disabled === true) {
+      const extending = shiftKey && p.multiple === true;
+      const stepRows: StepRow[] = rows().map((option) => ({
+        value: option.value,
+        disabled: option.disabled === true,
+      }));
+      const next = stepFrom(stepRows, current, step, extending ? false : p.loop !== false);
+      if (next === undefined) {
         return;
       }
-      const option = (p.options ?? []).find((candidate) => candidate.value === value);
-      if (option === undefined || option.disabled === true) {
+      preventInputDefault(event);
+      if (next !== current) {
+        moveTo(next);
+      }
+      if (extending) {
+        extend(next, current, additive(event), "list-navigation", event);
         return;
       }
-      const selected = currentValues();
+      if (activationOf(p) !== "automatic" || withModifier(event)) {
+        return;
+      }
       if (p.multiple === true) {
-        // foundation/lists decides what a toggle does; the order ids are reported
-        // in is the order they were chosen.
-        const next = toggleRow(selectionOf(selected), value);
-        write(next.ids, [...next.ids]);
+        replace(next, "list-navigation", event);
+      } else {
+        choose(next, "list-navigation", event);
+      }
+    };
+
+    // Space or Enter on the focused option.
+    const activateKey = (event: unknown, current: string | undefined, shiftKey: boolean): void => {
+      if (current === undefined) {
         return;
       }
-      if (selected.length === 1 && selected[0] === value) {
-        // Report policy, not selection maths: re-choosing the chosen row of a
-        // single-select list is not a change.
+      if (onLink(event)) {
         return;
       }
-      write(selectRow(selectionOf(selected), value).ids, value);
+      preventInputDefault(event);
+      const p = options();
+      if (p.multiple !== true) {
+        choose(current, "item-press", event);
+        return;
+      }
+      if (shiftKey) {
+        extend(current, anchor?.value, additive(event), "item-press", event);
+        return;
+      }
+      if (activationOf(p) === "manual" || withModifier(event)) {
+        toggle(current, "item-press", event);
+        return;
+      }
+      replace(current, "item-press", event);
+    };
+
+    // Moves to the next option whose label starts with what was typed, and
+    // selects it when the selection follows focus. Returns whether one matched.
+    const typed = (event: unknown, text: string, current: string | undefined): boolean => {
+      const typeRows: TypeaheadRow[] = rows().map((option) => ({
+        id: option.value,
+        label: option.label,
+        disabled: option.disabled === true,
+      }));
+      const buffer = get().typed;
+      // A longer search matches from the top, so the option it started on can match again.
+      let step = buffer === "" ? undefined : typeaheadStep(typeRows, null, buffer, text);
+      if (step === undefined || step.buffer !== buffer + text) {
+        step = typeaheadStep(typeRows, current ?? null, "", text);
+      }
+      set({ typed: step.buffer });
+      if (!step.claimed || step.target === null) {
+        return false;
+      }
+      preventInputDefault(event);
+      moveTo(step.target);
+      const p = options();
+      if (activationOf(p) !== "automatic") {
+        return true;
+      }
+      if (p.multiple === true) {
+        replace(step.target, "list-navigation", event);
+      } else {
+        choose(step.target, "list-navigation", event);
+      }
+      return true;
+    };
+
+    const keyDown = (event: unknown): void => {
+      const stroke = inputKeyStroke(event);
+      if (stroke === undefined || isDisabled() || stroke.altKey) {
+        return;
+      }
+      const p = options();
+      const current = stop();
+      const key = stroke.key;
+      if (withModifier(stroke) && key.toLowerCase() === "a" && !stroke.shiftKey) {
+        if (p.multiple !== true) {
+          return;
+        }
+        preventInputDefault(event);
+        const next = allToggled(currentValues(), order().filter(selectable));
+        if (!sameValues(next, currentValues())) {
+          commit(next, "list-navigation", event);
+        }
+        return;
+      }
+      const orientation = p.orientation ?? "vertical";
+      let step = listboxStep(key, orientation);
+      if (step !== undefined && orientation === "horizontal" && typeof step === "number") {
+        if (p.directionForKey?.(event) === "rtl") {
+          step = -step;
+        }
+      }
+      if (step !== undefined) {
+        set({ typed: "" });
+        navigate(event, step, current, stroke.shiftKey);
+        return;
+      }
+      if (key === " " && get().typed !== "") {
+        // Space continues a search while it still matches.
+        if (typed(event, key, current)) {
+          return;
+        }
+        set({ typed: "" });
+      }
+      if (key === " " || key === "Enter") {
+        set({ typed: "" });
+        activateKey(event, current, stroke.shiftKey);
+        return;
+      }
+      if (isTypeaheadKey(stroke)) {
+        typed(event, key, current);
+        return;
+      }
+      set({ typed: "" });
+    };
+
+    // A click, a tap or a screen reader's activation on an option. Touch and
+    // screen readers have no modifier keys, so where a press would replace the
+    // selection, theirs toggles.
+    const pressSelect = (value: string, event?: unknown): void => {
+      const p = options();
+      if (p.multiple !== true) {
+        choose(value, "item-press", event);
+        return;
+      }
+      const modifiers = hasModifierKeys(event);
+      const shiftKey = (event as { shiftKey?: unknown } | undefined)?.shiftKey === true;
+      if (modifiers && shiftKey) {
+        extend(value, undefined, additive(event), "item-press", event);
+        return;
+      }
+      if (activationOf(p) === "manual" || !modifiers || withModifier(event)) {
+        toggle(value, "item-press", event);
+        return;
+      }
+      replace(value, "item-press", event);
+    };
+
+    // A press also moves focus to the option, or to the list with virtual focus.
+    const press = (value: string, event?: unknown): void => {
+      if (isDisabled()) {
+        return;
+      }
+      activate(value);
+      requestFocus();
+      pressSelect(value, event);
     };
 
     return {
@@ -360,8 +631,11 @@ export const listboxPrimitive = definePrimitive<
       activeValue() {
         return get().active;
       },
-      select(value) {
-        choose(value);
+      stop,
+      select(value, event) {
+        if (!isDisabled()) {
+          pressSelect(value, event);
+        }
       },
       setActive(value) {
         if (get().active !== value) {
@@ -381,12 +655,58 @@ export const listboxPrimitive = definePrimitive<
         return optionDomId(instanceId(), index);
       },
       instanceId,
-      writeSelection(next, reported) {
-        write(next, reported);
+      writeSelection(next, reason = "imperative", event) {
+        return commit(next, reason, event);
       },
-      setTyped(typed) {
-        if (get().typed !== typed) {
-          set({ typed });
+      selectAll() {
+        if (options().multiple !== true) {
+          return false;
+        }
+        const selected = currentValues();
+        const missing = order().filter((value) => selectable(value) && !selected.includes(value));
+        return missing.length > 0 && commit([...selected, ...missing], "imperative");
+      },
+      clear() {
+        return commit([], "imperative");
+      },
+      reset() {
+        const p = options();
+        if (p.value !== undefined && p.defaultValue === undefined) {
+          return;
+        }
+        const next = asValues(p.defaultValue);
+        if (!sameValues(next, currentValues())) {
+          commit(next, "reset");
+        }
+      },
+      keyDown,
+      press,
+      focused(value) {
+        set({ active: value, inside: true });
+      },
+      enter() {
+        if (isDisabled()) {
+          return;
+        }
+        if (options().virtualFocus === true) {
+          set({ inside: true, ...(get().active === undefined ? { active: stop() } : {}) });
+          return;
+        }
+        requestFocus();
+      },
+      leave() {
+        set({ inside: false, typed: "" });
+      },
+      requestFocus,
+      setFormDisabled(disabled) {
+        if (get().formDisabled !== disabled) {
+          set({ formDisabled: disabled });
+        }
+      },
+      isDisabled,
+      setTyped(value) {
+        if (get().typed !== value) {
+          set({ typed: value });
         }
       },
       typed() {
@@ -397,10 +717,21 @@ export const listboxPrimitive = definePrimitive<
   slots: (state, options) => {
     const values = asValues(state.value);
     const instanceId = (): string => instanceIdOf(state, options);
+    const listDisabled = options.disabled === true || state.formDisabled;
+    const virtual = options.virtualFocus === true;
+    const orientation = options.orientation ?? "vertical";
+    const stop = stopOf(options.options ?? [], state.active, values);
     const disabledRow = (option: ListboxOption | undefined): boolean =>
-      options.disabled === true || option?.disabled === true;
+      listDisabled || option?.disabled === true;
     const groupAt = (index: number | undefined): OptionSection | undefined =>
       groupOptionSections(indexOptions(options.options ?? []))[index ?? 0];
+    const name = options.name ?? "";
+    const optionTabIndex = (option: ListboxOption): number | undefined => {
+      if (listDisabled || virtual) {
+        return undefined;
+      }
+      return option.value === stop ? 0 : -1;
+    };
 
     const slots: Record<
       string,
@@ -413,24 +744,37 @@ export const listboxPrimitive = definePrimitive<
           const entries = indexOptions(options.options ?? []);
           return {
             value: state.value,
-            values: asValues(state.value),
+            values,
             activeValue: state.active,
             activeIndex: resolveActive(entries, state.active),
             multiple: options.multiple === true,
-            disabled: options.disabled === true,
+            disabled: listDisabled,
           };
         },
         attrs: (): Record<string, AttrValue> => {
+          // The list takes focus itself only with virtual focus, or when no
+          // option is left to hold the tab stop. Otherwise a press on its
+          // padding focuses it, and it hands focus to the tab stop.
+          const tabindex = listDisabled
+            ? undefined
+            : virtual || stop === undefined
+              ? 0
+              : -1;
           return {
             role: "listbox",
             "data-slot": "listbox",
             "aria-multiselectable": options.multiple === true ? "true" : "false",
+            "aria-orientation": orientation,
             "aria-label":
               options.label === "" || options.label === undefined ? undefined : options.label,
-            "aria-disabled": options.disabled === true ? "true" : undefined,
-            tabindex: options.disabled === true ? -1 : 0,
+            "aria-disabled": listDisabled ? "true" : undefined,
+            "aria-readonly": options.readOnly === true ? "true" : undefined,
+            "aria-required": options.required === true ? "true" : undefined,
+            tabindex,
+            "data-orientation": orientation,
             "data-multiple": options.multiple === true ? "" : undefined,
-            "data-disabled": options.disabled === true ? "" : undefined,
+            "data-disabled": listDisabled ? "" : undefined,
+            "data-readonly": options.readOnly === true ? "" : undefined,
             "data-value": values.length === 0 ? undefined : values.join(" "),
             "data-has-icons":
               (options.options ?? []).some((option) => option.icon !== undefined)
@@ -439,6 +783,9 @@ export const listboxPrimitive = definePrimitive<
           };
         },
         live: (current, opts) => {
+          if (opts.virtualFocus !== true || !current.inside) {
+            return { "aria-activedescendant": undefined };
+          }
           const activeIndex = resolveActive(indexOptions(opts.options ?? []), current.active);
           return {
             "aria-activedescendant":
@@ -447,11 +794,10 @@ export const listboxPrimitive = definePrimitive<
                 : optionDomId(instanceIdOf(current, opts), activeIndex),
           };
         },
-        on: (_current, currentOptions, ctx) => ({
-          keydown: (event) => rootKeyDown(event, currentOptions, ctx.api),
-          focus: () => rootFocus(currentOptions, ctx.api),
+        on: (_current, _options, ctx) => ({
+          keydown: (event) => ctx.api.keyDown(event),
         }),
-        bind: (el, ctx) => bindListboxRoot(el, ctx),
+        bind: (el, ctx) => bindListboxFocus(el, ctx),
       },
       option: {
         tag: "div",
@@ -465,7 +811,9 @@ export const listboxPrimitive = definePrimitive<
             option?.disabled === true,
             option?.icon,
             option !== undefined && isSelected(selected, option.value),
-            opts.disabled === true,
+            opts.disabled === true || current.formDisabled,
+            opts.virtualFocus === true,
+            option !== undefined && stopOf(opts.options ?? [], current.active, selected) === option.value,
             instanceIdOf(current, opts),
             address.index,
           ];
@@ -492,6 +840,7 @@ export const listboxPrimitive = definePrimitive<
           return {
             role: "option",
             id: optionDomId(instanceId(), address.index ?? 0),
+            tabindex: optionTabIndex(option),
             "aria-selected": optionSelected ? "true" : "false",
             "aria-disabled": optionDisabled ? "true" : undefined,
             "data-value": option.value,
@@ -504,7 +853,7 @@ export const listboxPrimitive = definePrimitive<
         },
         live: (current, opts, address) => {
           const option = optionAt(opts, address.index);
-          const isActive = option !== undefined && current.active === option.value;
+          const isActive = option !== undefined && current.inside && current.active === option.value;
           return {
             "data-active": isActive ? "" : undefined,
             "data-highlighted": isActive ? "" : undefined,
@@ -518,10 +867,14 @@ export const listboxPrimitive = definePrimitive<
             return {};
           }
           return {
-            click: () => {
-              ctx.api.setActive(option.value);
-              ctx.api.select(option.value);
+            // A Shift press would select the page's text. The press moves
+            // focus itself.
+            mousedown: (event) => {
+              if ((event as { shiftKey?: unknown }).shiftKey === true && options.multiple === true) {
+                preventInputDefault(event);
+              }
             },
+            click: (event) => ctx.api.press(option.value, event),
           };
         },
       },
@@ -568,6 +921,41 @@ export const listboxPrimitive = definePrimitive<
           "aria-label": groupAt(address.index)?.group,
         }),
       },
+      // One hidden input per selected value, so a form submits each under the
+      // list's name. A disabled list submits nothing.
+      carrier: {
+        tag: "input",
+        when: (_current, _options, address) =>
+          name !== "" &&
+          options.disabled !== true &&
+          address.index !== undefined &&
+          address.index < values.length,
+        attrs: (_current, _options, address): Record<string, AttrValue> => ({
+          type: "hidden",
+          name,
+          form: options.form === undefined || options.form === "" ? undefined : options.form,
+          value: values[address.index ?? 0] ?? "",
+          "data-slot": "listbox-carrier",
+        }),
+      },
+      // With `required`, an input the form validates: empty, and so invalid,
+      // while nothing is selected. A blocked submission focuses the list.
+      validity: {
+        tag: "input",
+        when: () => options.required === true && options.disabled !== true,
+        attrs: (): Record<string, AttrValue> => ({
+          hidden: true,
+          "aria-hidden": "true",
+          tabindex: -1,
+          required: true,
+          form: options.form === undefined || options.form === "" ? undefined : options.form,
+          value: values.join(","),
+          "data-slot": "listbox-validity",
+        }),
+        on: (_current, _options, ctx) => ({
+          invalid: () => ctx.api.requestFocus(),
+        }),
+      },
     };
     return slots;
   },
@@ -581,7 +969,7 @@ export const listboxPrimitive = definePrimitive<
         try {
           const next = JSON.parse(value);
           if (!Array.isArray(next) || !next.every((v) => typeof v === "string")) return false;
-          api.writeSelection(next, next.length === 1 ? (next[0] ?? next) : next);
+          api.writeSelection(next);
           return true;
         } catch {
           return false;

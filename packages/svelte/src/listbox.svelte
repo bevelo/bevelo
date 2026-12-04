@@ -38,11 +38,10 @@
 
 <script lang="ts">
   // The Svelte adapter for `Listbox` on the headless path: the primitive owns
-  // the selection machine and the typeahead; Svelte owns the rows. A row click
-  // hands focus back to the root so the typeahead keeps working.
+  // the selection machine, the focus and the typeahead; Svelte owns the rows.
   import { onDestroy } from "svelte";
   import { listboxPrimitive } from "@bevelo/core";
-  import type { PrimitiveListboxApi } from "@bevelo/core";
+  import type { ChangeDetails, ListboxChangeReason, ListboxValue, PrimitiveListboxApi } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
@@ -61,22 +60,21 @@
   const _uid = $props.id();
   const handle = usePrimitive(listboxPrimitive, () => {
     const report = split.options.onChange;
-    if (readOnly) {
-      const pinned = value ?? split.options.defaultValue ?? (split.options.multiple === true ? [] : "");
-      return { ...split.options, value: pinned, onChange: undefined };
-    }
     return {
       ...split.options,
+      readOnly,
+      orientation,
       value,
-      onChange: (next: string | string[] | undefined) => {
-        value = next;
-        report?.(next);
+      onChange: (next: ListboxValue, details: ChangeDetails<ListboxChangeReason>) => {
+        report?.(next, details);
+        if (!details.canceled) {
+          value = next ?? undefined;
+        }
       },
     };
   }, _uid);
 
   const kernel = handle.api;
-  let rootElement: HTMLElement | undefined;
 
   // The keyboard's row changes on the live channel, which does not bump the
   // revision, so the report listens to both channels.
@@ -90,20 +88,11 @@
   onDestroy(handle.instance.subscribe(reportHighlight));
   onDestroy(handle.instance.subscribeLive(reportHighlight));
 
-  /** The primitive's api plus focus, selectAll and clear. */
-  export function api(): PrimitiveListboxApi & { focus(): void; selectAll(): void; clear(): void } {
-    const multiple = split.options.multiple === true;
+  /** The primitive's api (`selectAll`, `clear`, ...) plus focus. */
+  export function api(): PrimitiveListboxApi & { focus(): void } {
     return {
       ...kernel,
-      focus: () => rootElement?.focus(),
-      selectAll: () => {
-        const all = kernel
-          .entries()
-          .filter((entry) => entry.option.disabled !== true)
-          .map((entry) => entry.option.value);
-        kernel.writeSelection(all, multiple ? all : (all[0] ?? ""));
-      },
-      clear: () => kernel.writeSelection([], multiple ? [] : ""),
+      focus: () => kernel.requestFocus(),
     };
   }
 
@@ -124,7 +113,7 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} bind:this={rootElement} {...partProps(root, { ...split.attrs, "data-orientation": orientation, "aria-readonly": readOnly ? "true" : undefined, "data-readonly": readOnly ? "" : undefined })}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#each sections as section, index (section.group ?? "section:" + index)}
       {#if section.group === undefined}
         {#each section.options as entry (entry.option.value)}

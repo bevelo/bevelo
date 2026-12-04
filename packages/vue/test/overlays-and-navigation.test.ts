@@ -87,7 +87,7 @@ describe("Vue overlays, menus, and navigation", () => {
     });
     (lb.element.querySelectorAll('[role="option"]')[1] as HTMLElement | undefined)?.click();
     await nextTick();
-    expect(onSelect).toHaveBeenCalledWith("y");
+    expect(onSelect).toHaveBeenCalledWith("y", expect.objectContaining({ reason: "item-press" }));
     lb.unmount();
 
     const nav = mountVue(NavigationMenu, {

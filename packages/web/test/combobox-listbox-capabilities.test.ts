@@ -290,7 +290,6 @@ describe("<bevelo-listbox> capabilities", () => {
     const seen: unknown[] = [];
     element.addEventListener("bevelo-highlight", (event) => seen.push((event as CustomEvent).detail));
     key(root, "ArrowDown");
-    key(root, "ArrowDown");
     expect(seen.at(-1)).toEqual(["pear", { index: 1 }]);
   });
 
@@ -312,6 +311,6 @@ describe("<bevelo-listbox> capabilities", () => {
     flush();
     expect(api.values()).toEqual([]);
     api.focus();
-    expect(document.activeElement?.getAttribute("role")).toBe("listbox");
+    expect(document.activeElement?.getAttribute("role")).toBe("option");
   });
 });

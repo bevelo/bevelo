@@ -146,7 +146,7 @@ describe("Svelte missing components behavioral suite", () => {
     opts[1]?.click();
     flushSync();
     expect(opts[1]?.getAttribute("aria-selected")).toBe("true");
-    expect(onChange).toHaveBeenCalledWith("pear");
+    expect(onChange).toHaveBeenCalledWith("pear", expect.objectContaining({ reason: "item-press" }));
   });
 
   it("Carousel, Timeline, ScrollArea, Resizable, ImageCropper render structured ARIA parts", () => {

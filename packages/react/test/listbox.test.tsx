@@ -79,35 +79,37 @@ describe("React Listbox", () => {
     expect(root.getAttribute("data-slot")).toBe("listbox");
     expect(root.getAttribute("aria-label")).toBe("Fruit");
     expect(root.getAttribute("aria-multiselectable")).toBe("false");
-    expect(root.getAttribute("tabindex")).toBe("0");
+    expect(root.getAttribute("tabindex")).toBe("-1");
     const all = rows(root);
+    expect(all[0]?.getAttribute("tabindex")).toBe("0");
+    expect(all[1]?.getAttribute("tabindex")).toBe("-1");
     expect(all).toHaveLength(4);
     expect(all[0]?.getAttribute("data-slot")).toBe("listbox-item");
     expect(all[0]?.getAttribute("data-value")).toBe("apple");
     expect(all[3]?.getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("selects on a click and keeps focus on the list", () => {
+  it("selects on a click and focuses the option", () => {
     const onChange = vi.fn();
     const view = render(<Listbox options={fruit} onChange={onChange} />);
     const root = view.container.firstElementChild as HTMLDivElement;
     click(rows(root)[1] as HTMLElement);
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith("banana");
+    expect(onChange).toHaveBeenCalledWith("banana", expect.objectContaining({ reason: "item-press" }));
     expect(root.getAttribute("data-value")).toBe("banana");
     expect(rows(root)[1]?.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(root);
+    expect(document.activeElement).toBe(rows(root)[1]);
   });
 
-  it("moves the active row with the keyboard and selects it with Enter", () => {
+  it("with virtual focus, moves the active row with the keyboard and selects it with Enter", () => {
     const onChange = vi.fn();
-    const view = render(<Listbox options={fruit} onChange={onChange} />);
+    const view = render(<Listbox options={fruit} virtualFocus activation="manual" onChange={onChange} />);
     const root = view.container.firstElementChild as HTMLElement;
-    press(root, "ArrowDown");
+    act(() => root.focus());
     expect(root.getAttribute("aria-activedescendant")).toBe(rows(root)[0]?.id);
     press(root, "ArrowDown");
     press(root, "Enter");
-    expect(onChange).toHaveBeenLastCalledWith("banana");
+    expect(onChange).toHaveBeenLastCalledWith("banana", expect.objectContaining({ reason: "item-press" }));
     expect(root.getAttribute("aria-activedescendant")).toBe(rows(root)[1]?.id);
   });
 
@@ -118,7 +120,7 @@ describe("React Listbox", () => {
     );
     const root = view.container.firstElementChild as HTMLElement;
     click(rows(root)[1] as HTMLElement);
-    expect(onChange).toHaveBeenCalledWith("banana");
+    expect(onChange).toHaveBeenCalledWith("banana", expect.anything());
     expect(root.getAttribute("data-value")).toBe("apple");
     expect(rows(root)[1]?.getAttribute("aria-selected")).toBe("false");
   });
@@ -183,10 +185,10 @@ describe("React Listbox", () => {
     );
     expect(ref.current).toBe(view.container.firstElementChild);
     act(() => controller.select("cherry"));
-    expect(onChange).toHaveBeenCalledWith("cherry");
+    expect(onChange).toHaveBeenCalledWith("cherry", expect.objectContaining({ reason: "item-press" }));
     expect(controller.values()).toEqual(["cherry"]);
     act(() => controller.focus());
-    expect(document.activeElement).toBe(view.container.firstElementChild);
+    expect(document.activeElement).toBe(rows(view.container.firstElementChild as HTMLElement)[2]);
   });
 
   it("passes host class, style and data attributes to the root", () => {
