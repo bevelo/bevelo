@@ -15,7 +15,7 @@
 //
 // @stable
 
-import { bindDismissals, bindLayerPresence, focusFirst, lockScroll, promoteTopLayer, rememberFocus, setInertOuter, trackFocusHeld, trapFocus } from "@bevelo/dom";
+import { bindDismissals, bindFocusFlow, bindLayerPresence, focusFirst, lockScroll, promoteTopLayer, rememberFocus, setInertOuter, trackFocusHeld, trapFocus } from "@bevelo/dom";
 import type { DismissReason, LayerPhase, LayerPresence } from "@bevelo/dom";
 import { positionElement } from "../engines/positioning";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
@@ -30,6 +30,11 @@ export interface AnchoredPanelApi {
   dismiss?(reason: DismissReason, event: Event): boolean | void;
   /** Hears an anchor still on the page stop rendering while open. */
   anchorHidden?(): void;
+  /**
+   * Hears focus leave a non-modal panel that moves focus in: to an element
+   * outside it and its anchor, out of the page by Tab, or into an iframe.
+   */
+  focusOut?(event: Event): void;
 }
 
 export interface AnchoredPanelOptions extends PositionElementOptions {
@@ -67,6 +72,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   let presence: LayerPresence | undefined;
   let active = false;
   let releaseDismissals: (() => void) | undefined;
+  let releaseFlow: (() => void) | undefined;
   let releaseTrap: (() => void) | undefined;
   let releaseInert: (() => void) | undefined;
   let releaseScroll: (() => void) | undefined;
@@ -124,9 +130,28 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
     releaseTopLayer = promoteTopLayer(panel);
     const dismiss = api.dismiss;
     if (dismiss !== undefined) {
-      releaseDismissals = bindDismissals(panel, (reason, event) => dismiss.call(api, reason, event));
     }
     const modal = options.modal === true;
+    // A non-modal panel that takes focus sits in the page's Tab order right
+    // after its anchor, and focus leaving it closes it.
+    const flows = !modal && options.focusOnOpen === true;
+    const anchor = options.anchor;
+    const focusOut = api.focusOut;
+    if (dismiss !== undefined || (flows && focusOut !== undefined)) {
+      releaseDismissals = bindDismissals(
+        panel,
+        (reason, event) => (dismiss === undefined ? false : dismiss.call(api, reason, event)),
+        {
+          ...(anchor instanceof HTMLElement ? { inside: () => [anchor] } : {}),
+          ...(flows && focusOut !== undefined
+            ? { onFocusOut: (event: Event) => focusOut.call(api, event), windowBlur: "iframe" as const }
+            : {}),
+        },
+      );
+    }
+    if (flows && anchor instanceof HTMLElement) {
+      releaseFlow = bindFocusFlow(panel, () => (anchor.isConnected ? anchor : null));
+    }
     if (modal || options.focusOnOpen === true) {
       // A panel that moves focus in hands it back on close, modal or not: the
       // element that had it is the one a keyboard user expects to return to.
@@ -150,6 +175,8 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
     releaseTopLayer = undefined;
     releaseDismissals?.();
     releaseDismissals = undefined;
+    releaseFlow?.();
+    releaseFlow = undefined;
     releaseTrap?.();
     releaseTrap = undefined;
     releaseScroll?.();

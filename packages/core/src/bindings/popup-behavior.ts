@@ -51,6 +51,8 @@ interface PopupBehaviorConfig {
   readonly cancelOnDispose: boolean;
   /** Closes the panel when its anchor stops rendering. */
   readonly closeOnAnchorHidden: boolean;
+  /** Closes a non-modal panel when focus leaves it. */
+  readonly closeOnFocusOut: boolean;
 }
 
 interface PopupController {
@@ -99,6 +101,7 @@ function controllerFor(
     ...(config.closeOnAnchorHidden
       ? { anchorHidden: () => controller.lastCtx.api.close() }
       : {}),
+    ...(config.closeOnFocusOut ? { focusOut: () => controller.lastCtx.api.close() } : {}),
   });
 
   controller = {
@@ -190,6 +193,7 @@ const POPOVER_CONFIG: PopupBehaviorConfig = {
   reconcileOnCommit: true,
   cancelOnDispose: false,
   closeOnAnchorHidden: true,
+  closeOnFocusOut: true,
 };
 
 const TOOLTIP_CONFIG: PopupBehaviorConfig = {
@@ -202,6 +206,7 @@ const TOOLTIP_CONFIG: PopupBehaviorConfig = {
   reconcileOnCommit: false,
   cancelOnDispose: true,
   closeOnAnchorHidden: false,
+  closeOnFocusOut: false,
 };
 
 const HOVER_CARD_CONFIG: PopupBehaviorConfig = {
@@ -214,6 +219,7 @@ const HOVER_CARD_CONFIG: PopupBehaviorConfig = {
   reconcileOnCommit: false,
   cancelOnDispose: true,
   closeOnAnchorHidden: false,
+  closeOnFocusOut: false,
 };
 
 /** Binds the `popover` root panel to Core's anchored-panel controller. */
