@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
+import { flushSync } from "react-dom";
 import type { HeadlessHandle } from "./headless";
 import type { RegisterEntry } from "./compound-registry";
 import type { ChangeSource, ToggleGroupItem } from "@bevelo/core";
@@ -169,6 +170,17 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
       resolvePending(reason, returnValue, source);
     },
   };
+}
+
+/**
+ * Applies a controller's open or close. Inside a DOM event React commits it
+ * with the event's other updates, after the handler has run. Outside one, such
+ * as a timer or a promise callback, it commits before the call returns, so the
+ * panel and its layer are in the page for whatever the caller does next.
+ */
+export function commitControllerChange(change: () => void): void {
+  if (typeof window !== "undefined" && window.event === undefined) flushSync(change);
+  else change();
 }
 
 /** SSR-safe narrowing of a DOM value to `HTMLElement | null`. */

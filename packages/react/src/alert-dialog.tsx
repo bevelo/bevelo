@@ -18,6 +18,7 @@ import type { PrimitiveDialogChangeDetails } from "@bevelo/core/primitives/dialo
 import { DialogSurface } from "./dialog-view";
 import type { DialogProps } from "./dialog-surface";
 import {
+  commitControllerChange,
   createOverlayController,
   panelLabelAttrs,
   pickDOMAttrs,
@@ -536,19 +537,23 @@ export function AlertDialog(props: AlertDialogProps): ReactNode {
   useEffect(() => {
     if (!controller) return;
     return controller._attach({
-      open: () => latest.current.request(true, createDetails({ reason: "imperative" })),
+      open: () => commitControllerChange(() => latest.current.request(true, createDetails({ reason: "imperative" }))),
       close: (returnValue, reason = "imperative") =>
-        latest.current.request(false, {
-          ...createDetails({ reason: reason as AlertDialogChangeDetails["reason"] }),
-          ...(returnValue === undefined ? {} : { returnValue: returnValue as string }),
-        }),
-      toggle: (_options, details) =>
-        latest.current.request(
-          !latest.current.open,
-          createDetails({
-            reason: (details?.reason ?? "imperative") as AlertDialogChangeDetails["reason"],
-            event: details?.event,
+        commitControllerChange(() =>
+          latest.current.request(false, {
+            ...createDetails({ reason: reason as AlertDialogChangeDetails["reason"] }),
+            ...(returnValue === undefined ? {} : { returnValue: returnValue as string }),
           }),
+        ),
+      toggle: (_options, details) =>
+        commitControllerChange(() =>
+          latest.current.request(
+            !latest.current.open,
+            createDetails({
+              reason: (details?.reason ?? "imperative") as AlertDialogChangeDetails["reason"],
+              event: details?.event,
+            }),
+          ),
         ),
     });
   }, [controller]);

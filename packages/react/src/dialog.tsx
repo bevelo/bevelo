@@ -60,6 +60,7 @@ import { renderElement } from "./primitive";
 import { useShortcut, useShortcutHint } from "./shortcuts";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 import {
+  commitControllerChange,
   createOverlayController,
   isIconOnlyChild,
   joinClassNames,
@@ -688,13 +689,15 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
       );
     };
     return controller._attach({
-      open: (options) => openWith(true, options, undefined),
+      open: (options) => commitControllerChange(() => openWith(true, options, undefined)),
       close: (returnValue, reason = "imperative") =>
-        latestRef.current.request(false, {
-          ...createDetails({ reason }),
-          returnValue,
-        }),
-      toggle: (options, details) => openWith(!latestRef.current.open, options, details),
+        commitControllerChange(() =>
+          latestRef.current.request(false, {
+            ...createDetails({ reason }),
+            returnValue,
+          }),
+        ),
+      toggle: (options, details) => commitControllerChange(() => openWith(!latestRef.current.open, options, details)),
     });
   }, [controller]);
 
