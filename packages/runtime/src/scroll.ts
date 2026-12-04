@@ -275,7 +275,9 @@ export function observeSize(
   onSize: (size: Size) => void,
   box: "border-box" | "content-box" = "border-box",
 ): () => void {
-  const doc = el.ownerDocument;
+  // A row cloned from a <template> (Solid's renderer) is still owned by the template's
+  // windowless document when its ref runs; it is observed by the window it is about to join.
+  const doc = el.ownerDocument.defaultView === null && typeof document !== "undefined" ? document : el.ownerDocument;
   const hub = hubFor(doc);
   if (hub === null) return () => {};
   const subscriber: SizeSubscriber = { el, onSize, box };

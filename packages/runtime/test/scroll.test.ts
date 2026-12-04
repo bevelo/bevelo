@@ -250,6 +250,28 @@ describe("observeSize", () => {
     expect(observer.disconnected).toBe(true);
     vi.unstubAllGlobals();
   });
+
+  it("observes an element cloned from a template before it is inserted", async () => {
+    FakeObserver.instances = [];
+    vi.stubGlobal("ResizeObserver", FakeObserver);
+    Object.assign(window, { ResizeObserver: FakeObserver });
+    // Solid clones rows from a <template> and runs their refs before inserting them: the
+    // clone's document is the template's, which has no window.
+    const template = document.createElement("template");
+    template.innerHTML = "<div></div>";
+    const row = template.content.firstElementChild!.cloneNode(true) as Element;
+    expect(row.ownerDocument.defaultView).toBeNull();
+    const onSize = vi.fn();
+    const off = observeSize(row, onSize);
+    expect(FakeObserver.instances).toHaveLength(1);
+    document.body.append(row);
+    FakeObserver.instances[0]!.fire(row, [80, 30], [80, 30]);
+    await wait(60);
+    expect(onSize).toHaveBeenCalledWith({ width: 80, height: 30 });
+    off();
+    row.remove();
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("startAutoscroll", () => {
