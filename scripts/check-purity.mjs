@@ -74,21 +74,18 @@ const DOM_FREE_PRIMITIVES = [
     ],
   },
   {
-    file: join(packagesDir, "core/src/primitives/sortable-board-layout.ts"),
-    bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
-    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/tree", "@bevelo/runtime/geometry"],
-  },
-  {
     file: join(packagesDir, "core/src/primitives/sortable-board-strict.ts"),
     bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
-    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/tree", "@bevelo/runtime/geometry"],
+    // dnd's pure modules (the drag state, the drop apply, the messages) and the
+    // virtualizer source type; the engine itself is the root binding's.
+    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/apply", "@bevelo/dnd/a11y", "@bevelo/runtime/scroll"],
   },
   {
     file: join(packagesDir, "core/src/primitives/sortable-strict.ts"),
     bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
-    // The strict slice may use dnd's pure reducer and runtime geometry. The dnd root
-    // also exports its DOM half, so only the named pure subpaths are allowed.
-    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/tree", "@bevelo/runtime/geometry"],
+    // The strict slice may use dnd's pure modules. The dnd root also exports its DOM
+    // half, so only the named pure subpaths are allowed.
+    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/apply", "@bevelo/dnd/a11y"],
   },
 ];
 

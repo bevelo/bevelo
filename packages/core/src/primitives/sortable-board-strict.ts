@@ -10,7 +10,7 @@ import type { DragMessages } from "@bevelo/dnd/a11y";
 import { applyBoardDrop } from "@bevelo/dnd/apply";
 import { resultOf } from "@bevelo/dnd/state";
 import type { DropResult } from "@bevelo/dnd/state";
-import type { TrackSource } from "@bevelo/runtime";
+import type { TrackSource } from "@bevelo/runtime/scroll";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
@@ -221,7 +221,7 @@ function focusTarget(
 }
 
 /** `board` with a drop applied, every container in its place. */
-export function boardWith(
+function boardWith(
   board: readonly PrimitiveSortableBoardContainerInput[],
   result: DropResult<"move"> | null,
 ): readonly PrimitiveSortableBoardContainerInput[] {

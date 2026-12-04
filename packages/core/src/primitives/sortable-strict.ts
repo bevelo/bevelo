@@ -148,7 +148,7 @@ function selectedOf(options: PrimitiveSortableStrictOptions): readonly string[] 
 }
 
 /** The order a drag state proposes for `ids`: its drop applied, or `ids` while it has none. */
-export function orderFor(ids: readonly string[], state: DragState<"move">): readonly string[] {
+function orderFor(ids: readonly string[], state: DragState<"move">): readonly string[] {
   const result = resultOf(state);
   return result === null ? ids : applyListDrop(ids, result, { key: String });
 }
