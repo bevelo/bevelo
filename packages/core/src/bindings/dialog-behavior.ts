@@ -211,7 +211,16 @@ export function bindDialogBackdrop<
   };
 }
 
-/** Attaches swipe pointer capture onto an element targeting the controller's panel. */
+/** How far, in px, a pointer travels before its press becomes a drag: a mouse is precise, a finger is not. */
+const MOUSE_SLOP = 4;
+const TOUCH_SLOP = 8;
+
+/**
+ * Attaches swipe pointer capture onto an element targeting the controller's
+ * panel. The pointer is captured only once the press has travelled past the
+ * slop: capturing on pointerdown would retarget the release, and with it the
+ * click, from the button pressed to the panel.
+ */
 export function bindPanelCapture<
   Options extends DialogBindOptions,
   State,
@@ -221,12 +230,32 @@ export function bindPanelCapture<
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
   const ctrl = controllerFor(ctx);
+  let press: { id: number; x: number; y: number; slop: number } | null = null;
   let capturedId: number | null = null;
 
   const onPointerDown = (event: Event): void => {
+    const { pointerId, clientX, clientY, pointerType, isPrimary } = event as PointerEvent;
+    if (pointerId === undefined || isPrimary === false) {
+      return;
+    }
+    // A release the panel heard under capture never reached this element; the
+    // browser dropped that capture with it, so a new press starts clean.
+    capturedId = null;
+    press = {
+      id: pointerId,
+      x: clientX,
+      y: clientY,
+      slop: pointerType === "mouse" ? MOUSE_SLOP : TOUCH_SLOP,
+    };
+  };
+
+  const onPointerMove = (event: Event): void => {
+    const { pointerId, clientX, clientY } = event as PointerEvent;
     const node = ctrl.panelEl;
-    const pointerId = (event as { pointerId?: number }).pointerId;
-    if (node === null || pointerId === undefined) {
+    if (press === null || pointerId !== press.id || capturedId !== null || node === null) {
+      return;
+    }
+    if (Math.hypot(clientX - press.x, clientY - press.y) < press.slop) {
       return;
     }
     capturedId = pointerId;
@@ -237,7 +266,11 @@ export function bindPanelCapture<
     }
   };
 
-  const releaseCapture = (): void => {
+  const releaseCapture = (event?: Event): void => {
+    if (event !== undefined && (event as PointerEvent).pointerId !== press?.id) {
+      return;
+    }
+    press = null;
     const held = capturedId;
     capturedId = null;
     if (held === null) {
@@ -251,11 +284,13 @@ export function bindPanelCapture<
   };
 
   targetEl.addEventListener("pointerdown", onPointerDown);
+  targetEl.addEventListener("pointermove", onPointerMove);
   targetEl.addEventListener("pointerup", releaseCapture);
   targetEl.addEventListener("pointercancel", releaseCapture);
 
   return () => {
     targetEl.removeEventListener("pointerdown", onPointerDown);
+    targetEl.removeEventListener("pointermove", onPointerMove);
     targetEl.removeEventListener("pointerup", releaseCapture);
     targetEl.removeEventListener("pointercancel", releaseCapture);
     releaseCapture();
