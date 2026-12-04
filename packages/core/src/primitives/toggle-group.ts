@@ -21,11 +21,11 @@
 //   controlled `value` and the uncontrolled copy, and the `onChange` report;
 // - the tab stop: `focused` names the button the user last went to, and every
 //   item part writes its own tabindex from `focusValue()` — last focused, else a
-//   pressed button, else the first enabled one, and nothing at all while the group
-//   is disabled;
-// - the movement model: `stepFocus(±1)` and `edgeFocus("first"|"last")` skip
-//   disabled buttons and clamp at the ends (movement never wraps: an arrow moves
-//   focus, it does not change a value).
+//   pressed button, else the first enabled one. A disabled button or group keeps
+//   it, so it stays discoverable and says it is disabled;
+// - the movement model: `stepFocus(±1)` and `edgeFocus("first"|"last")` reach
+//   every button, disabled ones included, and wrap at the ends unless `loop` is
+//   off.
 //
 // It does **not** own focus: focusing an element is DOM, and the kernel has none.
 // The adapter that renders the buttons focuses the one whose `data-value` is the
@@ -41,6 +41,10 @@
 // @stable
 
 import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
+import { buttonElementAttrs, buttonElementOf } from "../bindings/button-element";
+import type { ButtonElement } from "../bindings/button-element";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { ReadingDirectionProbe } from "../kernel/input";
 import { definePrimitive } from "../primitive";
@@ -52,7 +56,7 @@ export interface PrimitiveToggleGroupItem {
   readonly value: string;
   /** The button's text, and its accessible name. */
   readonly label: string;
-  /** A disabled button cannot be pressed or reached with the arrows. */
+  /** A disabled button cannot be pressed; the arrows still reach it. */
   readonly disabled?: boolean;
   /**
    * Content rendered before the label; composition by description. The kernel
@@ -67,6 +71,9 @@ export type PrimitiveToggleGroupType = "single" | "multiple";
 
 export type PrimitiveToggleGroupOrientation = "horizontal" | "vertical";
 
+/** Why a toggle group's pressed list changes. */
+export type ToggleGroupChangeReason = "item-press";
+
 export type PrimitiveToggleGroupOptions = {
   /** The host's pressed values. A present value makes the group controlled. */
   value?: readonly string[];
@@ -78,6 +85,10 @@ export type PrimitiveToggleGroupOptions = {
   orientation?: PrimitiveToggleGroupOrientation;
   /** Disables every button at once. */
   disabled?: boolean;
+  /** Whether pressing the pressed button of a `single` group unpresses it. Defaults to true. */
+  deselectable?: boolean;
+  /** Whether the arrows wrap from one end to the other. Defaults to true. */
+  loop?: boolean;
   /** The buttons, in render order. */
   items?: readonly PrimitiveToggleGroupItem[];
   /** Accessible name of the group. */
@@ -86,8 +97,8 @@ export type PrimitiveToggleGroupOptions = {
   id?: string;
   /** Adapter-overridable probe for the reading direction of one keyboard input. */
   directionForKey?: ReadingDirectionProbe;
-  /** Reports the next pressed list; the host owns what follows. */
-  onChange?: (values: string[]) => void;
+  /** Reports the next pressed list; `details.cancel()` keeps the current one. */
+  onChange?: (values: string[], details: ChangeDetails<ToggleGroupChangeReason>) => void;
 };
 
 export type PrimitiveToggleGroupState = {
@@ -100,21 +111,25 @@ export type PrimitiveToggleGroupState = {
   /** Monotonic counter bumped when keyboard navigation moves toggle focus. */
   focusRequest: number;
   disabled: boolean;
+  /** What each button is rendered as, by value, once it has bound. */
+  elements: Readonly<Record<string, ButtonElement>>;
 };
 
 export type PrimitiveToggleGroupApi = {
   /** The pressed values, in item order, as the group renders them. */
   values(): string[];
   /** Presses or releases one button, exactly as a click on it would. */
-  toggle(value: string): void;
+  toggle(value: string, event?: unknown): void;
   /** Makes one button the tab stop without pressing it. */
   setFocus(value: string): void;
-  /** Moves the tab stop one enabled button forward or back; clamps at the ends. */
+  /** Moves the tab stop one button forward or back; wraps unless `loop` is off. */
   stepFocus(delta: 1 | -1): void;
-  /** Moves the tab stop to the first or last enabled button. */
+  /** Moves the tab stop to the first or last button. */
   edgeFocus(to: "first" | "last"): void;
   /** The value carrying the tab stop, or "" when the group has none. */
   focusValue(): string;
+  /** Records what one button is rendered as; a binding's channel. */
+  setElement(value: string, element: ButtonElement): void;
 };
 
 /**
@@ -134,30 +149,29 @@ function normalizeValues(
   return type === "single" ? unique.slice(0, 1) : unique;
 }
 
-/** The buttons that can take the tab stop, in render order. */
-function enabledItems(
+/** The pressed values in the order the buttons render, unknown values last. */
+function inItemOrder(
   items: readonly PrimitiveToggleGroupItem[],
-  groupDisabled: boolean,
-): PrimitiveToggleGroupItem[] {
-  if (groupDisabled) {
-    return [];
-  }
-  return items.filter((item) => item.disabled !== true);
+  values: readonly string[],
+): string[] {
+  const known = items.filter((item) => values.includes(item.value)).map((item) => item.value);
+  return [...known, ...values.filter((value) => !known.includes(value))];
 }
 
 /**
- * The button that carries tabindex=0: the one the user last moved to while it is
- * still reachable, then a pressed one (the state the user is most likely to
- * continue working from), then the first enabled one.
+ * The button that carries tabindex=0: the one the user last moved to, then a
+ * pressed one (the state the user is most likely to continue working from), then
+ * the first enabled one, then the first.
  */
 function tabStopOf(
-  enabled: readonly PrimitiveToggleGroupItem[],
+  items: readonly PrimitiveToggleGroupItem[],
   pressed: readonly string[],
   focused: string,
 ): string {
-  const byFocus = enabled.find((item) => item.value === focused);
-  const byPressed = enabled.find((item) => pressed.includes(item.value));
-  return (byFocus ?? byPressed ?? enabled[0])?.value ?? "";
+  const byFocus = items.find((item) => item.value === focused);
+  const byPressed = items.find((item) => pressed.includes(item.value));
+  const byEnabled = items.find((item) => item.disabled !== true);
+  return (byFocus ?? byPressed ?? byEnabled ?? items[0])?.value ?? "";
 }
 
 function itemAt(
@@ -183,6 +197,8 @@ export const toggleGroupPrimitive = definePrimitive<
     type: "single",
     orientation: "horizontal",
     disabled: false,
+    deselectable: true,
+    loop: true,
     items: [],
     label: "",
     id: "",
@@ -194,6 +210,8 @@ export const toggleGroupPrimitive = definePrimitive<
     type: "string",
     orientation: "string",
     disabled: "boolean",
+    deselectable: "boolean",
+    loop: "boolean",
     items: "value",
     label: "string",
     id: "id",
@@ -207,6 +225,7 @@ export const toggleGroupPrimitive = definePrimitive<
     focused: "",
     focusRequest: 0,
     disabled: options.disabled === true,
+    elements: {},
   }),
   sync: (options) => ({
     disabled: options.disabled === true,
@@ -215,10 +234,8 @@ export const toggleGroupPrimitive = definePrimitive<
     const typeOf = (): PrimitiveToggleGroupType => options().type ?? "single";
     const pressedNow = (): string[] =>
       [...normalizeValues(get().value ?? get().pressed, typeOf())];
-    const enabled = (): PrimitiveToggleGroupItem[] =>
-      enabledItems(options().items ?? [], options().disabled === true);
-    const focusValue = (): string =>
-      tabStopOf(enabled(), pressedNow(), get().focused);
+    const all = (): readonly PrimitiveToggleGroupItem[] => options().items ?? [];
+    const focusValue = (): string => tabStopOf(all(), pressedNow(), get().focused);
     const setFocus = (value: string, keyboard = false): void => {
       const current = get();
       if (current.focused !== value || keyboard) {
@@ -228,41 +245,45 @@ export const toggleGroupPrimitive = definePrimitive<
         });
       }
     };
-    const toggleItem = (item: PrimitiveToggleGroupItem): void => {
+    const toggleItem = (item: PrimitiveToggleGroupItem, event: unknown): void => {
       const current = options();
       if (current.disabled === true || item.disabled === true) {
         return;
       }
       const type = current.type ?? "single";
       const pressed = normalizeValues(get().value ?? get().pressed, type);
+      // A press makes the button the tab stop, as a pointer focus does.
+      setFocus(item.value);
       let next: string[];
       if (pressed.includes(item.value)) {
+        if (type === "single" && current.deselectable === false) {
+          return;
+        }
         next = pressed.filter((value) => value !== item.value);
       } else if (type === "single") {
         next = [item.value];
       } else {
-        next = [...pressed, item.value];
+        next = inItemOrder(current.items ?? [], [...pressed, item.value]);
       }
-      // A press makes the button the tab stop, as a pointer focus does.
-      setFocus(item.value);
-      if (get().value === undefined) {
+      const details = createDetails<ToggleGroupChangeReason>({ reason: "item-press", event });
+      emit("onChange", next, details);
+      if (!details.canceled && get().value === undefined) {
         set({ pressed: next });
       }
-      emit("onChange", next);
     };
     return {
       values() {
         return pressedNow();
       },
-      toggle(value) {
+      toggle(value, event) {
         const item = (options().items ?? []).find((entry) => entry.value === value);
         if (item !== undefined) {
-          toggleItem(item);
+          toggleItem(item, event);
         }
       },
       setFocus,
       stepFocus(delta) {
-        const list = enabled();
+        const list = all();
         if (list.length === 0) {
           return;
         }
@@ -270,18 +291,23 @@ export const toggleGroupPrimitive = definePrimitive<
         let target: PrimitiveToggleGroupItem | undefined;
         if (index === -1) {
           target = delta > 0 ? list[0] : list[list.length - 1];
+        } else if (options().loop === false) {
+          target = list[index + delta] ?? list[index];
         } else {
-          // Movement clamps at the ends instead of wrapping: arrows move between
-          // buttons (they never change a value), so stopping at the edge is less
-          // surprising than jumping across the group.
-          target = list[index + delta];
+          target = list[(index + delta + list.length) % list.length];
         }
         if (target !== undefined) {
           setFocus(target.value, true);
         }
       },
+      setElement(value, element) {
+        const elements = get().elements;
+        if ((elements[value] ?? "button") !== element) {
+          set({ elements: { ...elements, [value]: element } });
+        }
+      },
       edgeFocus(to) {
-        const list = enabled();
+        const list = all();
         const target = to === "first" ? list[0] : list[list.length - 1];
         if (target !== undefined) {
           setFocus(target.value, true);
@@ -306,7 +332,7 @@ export const toggleGroupPrimitive = definePrimitive<
     ): boolean => current.disabled || item.disabled === true;
 
     const tabStop = (current: PrimitiveToggleGroupState): string =>
-      tabStopOf(enabledItems(items, current.disabled), [...pressedSet(current)], current.focused);
+      tabStopOf(items, [...pressedSet(current)], current.focused);
 
     /** The group element: shared by `root` and its `group` alias. */
     const groupAttrs = (
@@ -316,7 +342,6 @@ export const toggleGroupPrimitive = definePrimitive<
       "data-slot": "toggle-group",
       "data-part": "group",
       id: options.id === "" ? undefined : options.id,
-      "aria-orientation": orientation,
       "aria-label": options.label === "" ? undefined : options.label,
       "data-orientation": orientation,
       "data-type": type,
@@ -377,7 +402,7 @@ export const toggleGroupPrimitive = definePrimitive<
           const isPressed = pressedSet(current).has(item.value);
           const disabled = rowDisabled(current, item);
           const stop = tabStop(current);
-          return {
+          return buttonElementAttrs({
             type: "button",
             "data-slot": "toggle",
             "data-part": "toggle",
@@ -390,7 +415,7 @@ export const toggleGroupPrimitive = definePrimitive<
             "data-disabled": disabled ? "" : undefined,
             "data-value": item.value,
             tabindex: stop === item.value ? 0 : -1,
-          };
+          }, current.elements[item.value] ?? "button", { disabled, focusable: true });
         },
         on: (_current, _options, ctx, at) => {
           const item = itemAt(items, at.index);
@@ -398,20 +423,22 @@ export const toggleGroupPrimitive = definePrimitive<
             return {};
           }
           return {
-            click: () => ctx.api.toggle(item.value),
+            click: (event) => ctx.api.toggle(item.value, event),
             // Pointer focus and Tab both land on a button without a keydown;
             // tracking them keeps the tab stop on the button the user is on.
             focus: () => ctx.api.setFocus(item.value),
             keydown: (event) => {
-              if (options.disabled === true || item.disabled === true) {
-                return;
-              }
               const key = inputKey(event);
               if (key === "Enter" || key === " " || key === "Spacebar") {
                 // preventDefault keeps the native button from also firing its
                 // click for this press, which would toggle twice.
                 preventInputDefault(event);
-                ctx.api.toggle(item.value);
+                ctx.api.toggle(item.value, event);
+                return;
+              }
+              // A modified arrow is the browser's or the platform's shortcut.
+              const modifiers = event as { altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean };
+              if (modifiers.altKey === true || modifiers.ctrlKey === true || modifiers.metaKey === true) {
                 return;
               }
               const horizontal = orientation === "horizontal";
@@ -445,6 +472,12 @@ export const toggleGroupPrimitive = definePrimitive<
               }
             },
           };
+        },
+        bind: (el, ctx) => {
+          const item = itemAt(ctx.options().items ?? [], ctx.address().index);
+          if (item !== undefined) {
+            ctx.api.setElement(item.value, buttonElementOf(el));
+          }
         },
       },
       icon: {

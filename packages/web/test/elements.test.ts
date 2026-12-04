@@ -370,7 +370,7 @@ describe("toggle: a second on/off control", () => {
     const details = detailsOf(element, "bevelo-change");
     query(element, "button", HTMLButtonElement).click();
     flush();
-    expect(details).toEqual([true]);
+    expect(details).toEqual([[true, expect.objectContaining({ reason: "press" })]]);
 
     element.pressed = true;
     expect(element.getAttribute("pressed")).toBe("");

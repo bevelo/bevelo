@@ -18,6 +18,7 @@
 //
 // @stable
 
+import { buttonElementOf } from "../bindings/button-element";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import {
@@ -73,8 +74,11 @@ export const buttonPrimitive = definePrimitive<
       tag: "button",
       state: (current) => buttonPartState(current, options),
       attrs: (current) => buttonAttrs(current, options),
-      on: (_current, _options, ctx) =>
-        buttonListeners(ctx.api, () => options),
+      on: (current, _options, ctx) =>
+        buttonListeners(ctx.api, () => options, current.element),
+      bind: (el, ctx) => {
+        ctx.api.setElement(buttonElementOf(el));
+      },
     },
     content: {
       tag: "span",

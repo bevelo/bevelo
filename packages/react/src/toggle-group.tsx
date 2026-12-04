@@ -3,7 +3,7 @@
  */
 import { createElement, Fragment, isValidElement, useMemo } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import type { ToggleGroupItem } from "@bevelo/core";
+import type { ChangeDetails, ToggleGroupChangeReason, ToggleGroupItem } from "@bevelo/core";
 import { toggleGroupPrimitive } from "@bevelo/core/primitives/toggle-group";
 import type {
   PrimitiveToggleGroupApi,
@@ -21,7 +21,7 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 //
 // The primitive owns the pressed set (controlled and uncontrolled, the single-mode
 // rule, the report), the tab stop and the movement model (arrows move focus without
-// changing a value, Home/End, disabled skipping). This wrapper owns every element:
+// changing a value, Home/End, wrapping). This wrapper owns every element:
 // the group, its buttons and their icons. It moves DOM focus after the primitive has
 // moved the tab stop.
 //
@@ -41,6 +41,10 @@ export type ToggleGroupProps = {
   orientation?: "horizontal" | "vertical" | undefined;
   /** Disables every button at once. */
   disabled?: boolean | undefined;
+  /** Whether pressing the pressed button of a `single` group unpresses it. Defaults to true. */
+  deselectable?: boolean | undefined;
+  /** Whether the arrows wrap from one end to the other. Defaults to true. */
+  loop?: boolean | undefined;
   /** Accessible name of the group. */
   label?: string | undefined;
   /** The group's own id. Nothing is generated when it is absent. */
@@ -49,8 +53,10 @@ export type ToggleGroupProps = {
   items?: readonly ToggleGroupItem[] | undefined;
   /** Compound `<Toggle value="...">` children. */
   children?: ReactNode;
-  /** Reports the next pressed list; the host owns what follows. */
-  onChange?: ((values: string[]) => void) | undefined;
+  /** Reports the next pressed list; `details.cancel()` keeps the current one. */
+  onChange?:
+    | ((values: string[], details: ChangeDetails<ToggleGroupChangeReason>) => void)
+    | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the group element. It receives the part's props and state. */
@@ -127,6 +133,8 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
     type = "single",
     orientation = "horizontal",
     disabled = false,
+    deselectable,
+    loop,
     label = "",
     id,
     items: itemsProp,
@@ -158,6 +166,8 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
     type,
     orientation,
     disabled,
+    ...(deselectable === undefined ? {} : { deselectable }),
+    ...(loop === undefined ? {} : { loop }),
     items: resolvedItems,
     label,
     ...(id === undefined ? {} : { id }),

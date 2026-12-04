@@ -81,7 +81,7 @@ describe("React SegmentedControl, ToggleGroup, and DialogSurface", () => {
       buttons[1]?.click();
     });
     expect(buttons[1]?.getAttribute("aria-pressed")).toBe("true");
-    expect(onChange).toHaveBeenLastCalledWith(["bold", "italic"]);
+    expect(onChange).toHaveBeenLastCalledWith(["bold", "italic"], expect.objectContaining({ reason: expect.any(String) }));
   });
 
   it("DialogSurface renders alertdialog role, description, and confirms alert actions", () => {

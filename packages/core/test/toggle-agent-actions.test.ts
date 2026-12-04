@@ -27,7 +27,7 @@ describe("toggle agent actions", () => {
     expect(silent.ok).toBe(false);
     const pressed = await act({ kind: "invoke", target: "Pin to top", action: "press" });
     expect(pressed.ok).toBe(true);
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     bound.dispose();
     toggle.dispose();
   });

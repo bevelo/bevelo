@@ -35,11 +35,11 @@ describe("toggle primitive state", () => {
     expect(toggle.get().pressed).toBe(true);
     expect(toggle.part("root")?.attrs["aria-pressed"]).toBe("true");
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     toggle.part("root")?.on["click"]?.(click());
     expect(toggle.get().pressed).toBe(false);
     expect(onChange).toHaveBeenCalledTimes(2);
-    expect(onChange).toHaveBeenLastCalledWith(false);
+    expect(onChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: expect.any(String) }));
     toggle.dispose();
   });
 
@@ -63,7 +63,7 @@ describe("toggle primitive controlled", () => {
     const onChange = vi.fn();
     const toggle = togglePrimitive({ pressed: false, onChange });
     toggle.part("root")?.on["click"]?.(click());
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(toggle.get().pressed).toBe(false);
     expect(toggle.part("root")?.attrs["aria-pressed"]).toBe("false");
     toggle.dispose();
@@ -94,7 +94,7 @@ describe("toggle primitive api", () => {
     const toggle = togglePrimitive({ onChange });
     toggle.api.press();
     expect(toggle.api.pressed).toBe(true);
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     toggle.api.press();
     expect(toggle.api.pressed).toBe(false);
     toggle.dispose();

@@ -90,8 +90,6 @@ interface Case {
   readonly selector: string;
   /** Whether the component renders a content slot a React child lands in. */
   readonly slot: boolean;
-  /** The host channels this wrapper accepts; Toggle forwards none. */
-  readonly channels?: boolean;
   /**
    * The named slots the wrapper declares. Each one is filled with the same
    * element in the test below, so the table proves every wrapper that has a slot
@@ -204,8 +202,6 @@ const CASES: readonly Case[] = [
     selector: '[data-slot="toggle"]',
     slot: false,
     node: <Toggle label="Bold" />,
-    // Toggle is the one wrapper here that does not opt into the host channels.
-    channels: false,
     namedSlots: [{ prop: "icon", target: '[data-slot="toggle-icon"]' }],
   },
 ];
@@ -225,13 +221,9 @@ describe("every structural primitive", () => {
         }, child ?? undefined);
       const view = render(withChannels(entry.node, entry.slot ? <span data-child="1">body</span> : undefined));
       const root = element(entry.selector);
-      if (entry.channels === false) {
-        expect(root.classList.contains("host-name")).toBe(false);
-      } else {
-        expect(root.classList.contains("host-name")).toBe(true);
-        expect(root.getAttribute("data-testid")).toBe("primitive");
-        expect(root.getAttribute("data-kind")).toBe("table");
-      }
+      expect(root.classList.contains("host-name")).toBe(true);
+      expect(root.getAttribute("data-testid")).toBe("primitive");
+      expect(root.getAttribute("data-kind")).toBe("table");
       if (entry.slot) {
         expect(root.querySelector('[data-child="1"]'), entry.name + " did not portal its child").not.toBeNull();
       }

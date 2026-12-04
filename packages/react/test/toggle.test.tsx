@@ -63,7 +63,7 @@ describe("Toggle", () => {
       button(host).click();
     });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(button(host).getAttribute("aria-pressed")).toBe("true");
     expect(button(host).getAttribute("data-state")).toBe("on");
   });
@@ -74,7 +74,7 @@ describe("Toggle", () => {
     act(() => {
       button(host).click();
     });
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(button(host).getAttribute("aria-pressed")).toBe("false");
   });
 
@@ -134,19 +134,17 @@ describe("Toggle", () => {
     expect(button(labelled).getAttribute("aria-labelledby")).toBe("bold-label");
   });
 
-  it("does not forward the host's className", () => {
-    // ToggleProps has no className; the test passes one the way the shared
-    // primitives table does, to pin where an extra prop lands.
+  it("forwards the host's className and data-*", () => {
     const host = render(
       createElement(Toggle, {
         label: "Bold",
         className: "host-name",
         "data-testid": "t",
-      } as never),
+      }),
     );
     const element = button(host);
-    expect(element.classList.contains("host-name")).toBe(false);
-    expect(element.getAttribute("data-testid")).toBeNull();
+    expect(element.classList.contains("host-name")).toBe(true);
+    expect(element.getAttribute("data-testid")).toBe("t");
   });
 
   it("renders the same markup on the server", () => {

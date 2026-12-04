@@ -117,7 +117,7 @@ describe("Vue form and input controls", () => {
     btns[1]?.click();
     await nextTick();
     expect(btns[1]?.getAttribute("aria-pressed")).toBe("true");
-    expect(onToggle).toHaveBeenLastCalledWith(["bold", "italic"]);
+    expect(onToggle).toHaveBeenLastCalledWith(["bold", "italic"], expect.objectContaining({ reason: expect.any(String) }));
     tg.unmount();
   });
 

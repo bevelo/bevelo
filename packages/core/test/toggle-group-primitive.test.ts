@@ -51,7 +51,7 @@ describe("toggle-group primitive rendering", () => {
     expect(root?.attrs["data-slot"]).toBe("toggle-group");
     expect(root?.attrs["data-part"]).toBe("group");
     expect(root?.attrs["aria-label"]).toBe("Formatting");
-    expect(root?.attrs["aria-orientation"]).toBe("horizontal");
+    expect(root?.attrs["aria-orientation"]).toBeUndefined();
     expect(root?.attrs["data-type"]).toBe("single");
     const first = group.part("toggle", { index: 0 });
     expect(first?.tag).toBe("button");
@@ -119,7 +119,7 @@ describe("toggle-group primitive selection", () => {
     expect(pressed(group)).toEqual(["italic"]);
     group.part("toggle", { index: 1 })?.on["click"]?.(click());
     expect(pressed(group)).toEqual([]);
-    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(onChange).toHaveBeenLastCalledWith([], expect.objectContaining({ reason: expect.any(String) }));
     expect(onChange).toHaveBeenCalledTimes(3);
     group.dispose();
   });
@@ -145,7 +145,7 @@ describe("toggle-group primitive selection", () => {
     const onChange = vi.fn();
     const group = toggleGroupPrimitive({ items, type: "multiple", value: [], onChange });
     group.part("toggle", { index: 0 })?.on["click"]?.(click());
-    expect(onChange).toHaveBeenCalledWith(["bold"]);
+    expect(onChange).toHaveBeenCalledWith(["bold"], expect.objectContaining({ reason: expect.any(String) }));
     expect(pressed(group)).toEqual([]);
     group.update({ value: ["bold"] });
     expect(pressed(group)).toEqual(["bold"]);
@@ -171,7 +171,8 @@ describe("toggle-group primitive selection", () => {
     expect(all.part("root")?.attrs["data-disabled"]).toBe("");
     for (const index of [0, 1, 2]) {
       expect(all.part("toggle", { index })?.attrs["aria-disabled"]).toBe("true");
-      expect(all.part("toggle", { index })?.attrs["tabindex"]).toBe(-1);
+      // A disabled group keeps one tab stop, so it stays discoverable.
+      expect(all.part("toggle", { index })?.attrs["tabindex"]).toBe(index === 0 ? 0 : -1);
     }
     all.part("toggle", { index: 0 })?.on["click"]?.(click());
     expect(onChange).not.toHaveBeenCalled();
@@ -194,7 +195,7 @@ describe("toggle-group primitive keyboard", () => {
     group.dispose();
   });
 
-  it("moves focus without changing the value and clamps at the ends", () => {
+  it("moves focus without changing the value and wraps at the ends", () => {
     const onChange = vi.fn();
     const group = toggleGroupPrimitive({ items, onChange });
     const { buttons } = dom(group);
@@ -206,11 +207,11 @@ describe("toggle-group primitive keyboard", () => {
     expect(group.api.focusValue()).toBe("italic");
     expect(group.part("toggle", { index: 1 })?.attrs["tabindex"]).toBe(0);
     press(buttons[1] as Element, "ArrowRight");
-    press(buttons[2] as Element, "ArrowRight");
-    // The end of the group clamps.
     expect(group.api.focusValue()).toBe("underline");
-    press(buttons[2] as Element, "ArrowLeft");
-    expect(group.api.focusValue()).toBe("italic");
+    press(buttons[2] as Element, "ArrowRight");
+    expect(group.api.focusValue()).toBe("bold");
+    press(buttons[0] as Element, "ArrowLeft");
+    expect(group.api.focusValue()).toBe("underline");
     expect(onChange).not.toHaveBeenCalled();
     group.dispose();
   });
@@ -241,7 +242,18 @@ describe("toggle-group primitive keyboard", () => {
     group.dispose();
   });
 
-  it("skips a disabled button when moving", () => {
+  it("stops at the ends with loop off", () => {
+    const group = toggleGroupPrimitive({ items, loop: false });
+    group.api.setFocus("underline");
+    group.api.stepFocus(1);
+    expect(group.api.focusValue()).toBe("underline");
+    group.api.setFocus("bold");
+    group.api.stepFocus(-1);
+    expect(group.api.focusValue()).toBe("bold");
+    group.dispose();
+  });
+
+  it("reaches a disabled button when moving", () => {
     const group = toggleGroupPrimitive({
       items: [
         { value: "bold", label: "Bold" },
@@ -251,7 +263,7 @@ describe("toggle-group primitive keyboard", () => {
     });
     group.api.setFocus("bold");
     group.api.stepFocus(1);
-    expect(group.api.focusValue()).toBe("underline");
+    expect(group.api.focusValue()).toBe("italic");
     group.dispose();
   });
 

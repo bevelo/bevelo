@@ -48,7 +48,7 @@ describe("Toggle", () => {
     const root = renderView(() => <Toggle label="Bold" onChange={onChange} />);
     button(root).click();
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(button(root).getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -58,7 +58,7 @@ describe("Toggle", () => {
       <Toggle label="Bold" pressed={false} onChange={onChange} />
     ));
     button(root).click();
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(button(root).getAttribute("aria-pressed")).toBe("false");
   });
 

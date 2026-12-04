@@ -12,8 +12,10 @@ import {
 } from "react";
 import { isDescriptionChild, togglePrimitive } from "@bevelo/core";
 import type {
+  ChangeDetails,
   Child,
   PrimitiveToggleOptions,
+  ToggleChangeReason,
 } from "@bevelo/core";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -44,8 +46,8 @@ export type ToggleProps = {
    * description list the prop took before slots existed.
    */
   icon?: ReactNode | readonly Child[];
-  /** Reports the next value; the host owns what follows. */
-  onChange?: (pressed: boolean) => void;
+  /** Reports the next value; `details.cancel()` keeps the current one. */
+  onChange?: (pressed: boolean, details: ChangeDetails<ToggleChangeReason>) => void;
   /** Optional item value when used inside a toggle group. */
   value?: string;
   id?: string;
@@ -131,7 +133,18 @@ function ToggleInGroup(props: {
   const index = found;
   const resolvedAriaLabel =
     ariaLabel ?? (typeof element["aria-label"] === "string" ? element["aria-label"] : undefined);
+  const {
+    defaultPressed: _defaultPressed,
+    pressed: _pressed,
+    disabled: _disabled,
+    label: _label,
+    labelledBy: _labelledBy,
+    icon: _icon,
+    onChange: _onChange,
+    ...attributes
+  } = element;
   const partProps = {
+    ...attributes,
     ...(resolvedAriaLabel === undefined ? {} : { "aria-label": resolvedAriaLabel }),
     ref: ref === undefined ? itemRef : mergeRefs(itemRef, ref),
     ...(children === undefined ? {} : { children }),
@@ -204,7 +217,7 @@ export function Toggle(props: ToggleProps): ReactNode {
   const root = usePart(
     handle as never,
     "root",
-    { ref, children: content },
+    { ...element, ref, children: content },
     render as never,
   );
   return createElement(

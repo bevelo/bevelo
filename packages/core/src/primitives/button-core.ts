@@ -24,6 +24,8 @@
 // This module is internal to `primitives/`, not a package subpath. The public
 // factories live in ./button, ./icon-button, ./input-group and ./button-group.
 
+import { activateOtherButton, buttonElementAttrs } from "../bindings/button-element";
+import type { ButtonElement } from "../bindings/button-element";
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { PressDetails } from "./button-logic";
 import type { AttrValue } from "../description";
@@ -61,6 +63,8 @@ export interface ButtonLikeState {
   /** True while a press is in flight — what `isPressed()` reports. */
   pressed: boolean;
   label: string;
+  /** What the root is rendered as, once it has bound. */
+  element?: ButtonElement;
 }
 
 /** The api every button-shaped primitive exposes. */
@@ -69,6 +73,8 @@ export interface ButtonLikeApi {
   isPressed(): boolean;
   readonly pending: boolean;
   readonly error: unknown;
+  /** Records what the root is rendered as; a binding's channel. */
+  setElement(element: ButtonElement): void;
 }
 
 /**
@@ -167,6 +173,11 @@ export function createButtonApi(context: ButtonApiContext): ButtonLikeApi {
     isPressed() {
       return context.get().pressed;
     },
+    setElement(element) {
+      if ((context.get().element ?? "button") !== element) {
+        context.set({ element });
+      }
+    },
     get pending() {
       return context.get().status === "pending";
     },
@@ -203,8 +214,9 @@ export function buttonAttrs(
     "data-slot": "button",
     "data-part": "button",
     disabled: disabled && !focusableWhenDisabled ? true : undefined,
+    // A pending press refuses presses, so it is announced as disabled too.
     "aria-disabled": composed
-      ? disabled
+      ? disabled || pending
         ? "true"
         : undefined
       : (disabled && focusableWhenDisabled) || (pending && !disabled)
@@ -220,7 +232,10 @@ export function buttonAttrs(
   } else if (variant !== "secondary") {
     attrs["data-variant"] = variant;
   }
-  return attrs;
+  return buttonElementAttrs(attrs, state.element ?? "button", {
+    disabled,
+    focusable: focusableWhenDisabled,
+  });
 }
 
 type Tri = boolean | "mixed";
@@ -255,7 +270,7 @@ export function buttonPartState(
     typeof dataState === "string" ? dataState : dataState === true ? "" : undefined;
   const out: Record<string, unknown> = {
     state: current,
-    disabled: flag(attrs["disabled"]) || flag(attrs["aria-disabled"]),
+    disabled: state.disabled,
     pending: flag(attrs["data-pending"]) || current === "pending",
     busy: flag(attrs["aria-busy"]),
     open: current === "open" || flag(attrs["aria-expanded"]),
@@ -290,10 +305,26 @@ export function buttonPartState(
 export function buttonListeners(
   api: ButtonLikeApi,
   options: () => ButtonLikeOptions,
+  element: ButtonElement = "button",
 ): Record<string, (event: unknown) => void> {
   return {
-    click: (event) => api.press(event),
+    click: (event) => {
+      // A refused press must not reach the browser either: no form submission
+      // from a pending or focusable-disabled submit button, no navigation from a
+      // disabled link.
+      if (options().disabled === true || api.pending) {
+        preventInputDefault(event);
+      }
+      api.press(event);
+    },
     keydown: (event) => {
+      // A link activates itself, and Enter on it must reach the browser.
+      if (element === "link") {
+        return;
+      }
+      if (activateOtherButton(event, element, () => api.press(event))) {
+        return;
+      }
       const key = inputKey(event);
       if (key !== "Enter" && key !== " ") {
         return;

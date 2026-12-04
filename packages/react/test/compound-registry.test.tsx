@@ -223,7 +223,7 @@ describe("collection parts inside host components", () => {
     const buttons = host.querySelectorAll<HTMLButtonElement>("button");
     expect([...buttons].map((b) => b.textContent)).toEqual(["Bold", "Italic"]);
     click(buttons[1]);
-    expect(onChange).toHaveBeenLastCalledWith(["italic"]);
+    expect(onChange).toHaveBeenLastCalledWith(["italic"], expect.objectContaining({ reason: expect.any(String) }));
     act(() => buttons[0]?.focus());
     press(buttons[0] as Element, "ArrowRight");
     expect(document.activeElement).toBe(buttons[1]);

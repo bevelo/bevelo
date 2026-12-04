@@ -1,19 +1,29 @@
 // A toggle as a headless primitive: one button, two states, the native
 // activation path, and the controlled prop folded onto the value.
 //
-// There is deliberately no keydown handler. Enter and Space on a native button
-// already produce a click, and a handler that also toggled on those keys would
-// either double-toggle a real browser or invent a second activation path to keep
-// in sync. An adapter puts the root on a <button>, and the click is the event
-// both paths converge on.
+// A native button needs no keydown handler: Enter and Space already produce a
+// click, and a handler that also toggled on those keys would double-toggle. Only
+// a root rendered as another element, which the browser does not activate, takes
+// the keys itself.
 //
 // The icon is content, not behaviour: it has a slot so an adapter can place the
 // host's node in the right span, but the primitive never sees the node.
 //
 // @stable
 
+import {
+  activateOtherButton,
+  buttonElementAttrs,
+  buttonElementOf,
+} from "../bindings/button-element";
+import type { ButtonElement } from "../bindings/button-element";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
+
+/** Why a toggle's pressed state changes. */
+export type ToggleChangeReason = "press";
 
 export type PrimitiveToggleOptions = {
   /** The host's value. A present value makes the toggle controlled. */
@@ -28,29 +38,33 @@ export type PrimitiveToggleOptions = {
   ariaLabel?: string;
   /** Names the toggle from another element, for a label owned by the host. */
   labelledBy?: string;
-  /** Reports the next value; the host owns what follows. */
-  onChange?: (pressed: boolean) => void;
+  /** Reports the next value; `details.cancel()` keeps the current one. */
+  onChange?: (pressed: boolean, details: ChangeDetails<ToggleChangeReason>) => void;
 };
 
 export type PrimitiveToggleState = {
   pressed: boolean;
   disabled: boolean;
+  /** What the root is rendered as, once it has bound. */
+  element: ButtonElement;
 };
 
 export type PrimitiveToggleApi = {
   /** Whether the button is pressed right now. */
   readonly pressed: boolean;
   /** Presses, exactly as a click would. */
-  press: () => void;
+  press: (event?: unknown) => void;
   /** The host's channel: sets the value regardless of the disabled prop. */
   setPressed: (pressed: boolean) => void;
+  /** Records what the root is rendered as; a binding's channel. */
+  setElement: (element: ButtonElement) => void;
 };
 
 function rootAttrs(
   state: PrimitiveToggleState,
   options: PrimitiveToggleOptions,
 ): Record<string, AttrValue> {
-  return {
+  return buttonElementAttrs({
     type: "button",
     "data-slot": "toggle",
     "data-part": "toggle",
@@ -64,6 +78,27 @@ function rootAttrs(
     "data-state": state.pressed ? "on" : "off",
     "data-pressed": state.pressed ? "" : undefined,
     "data-disabled": state.disabled ? "" : undefined,
+  }, state.element, { disabled: state.disabled });
+}
+
+function rootListeners(
+  current: PrimitiveToggleState,
+  api: PrimitiveToggleApi,
+): Record<string, (event: Event) => void> {
+  return {
+    click: (event) => {
+      if (current.disabled) {
+        // A disabled link must not navigate either.
+        event.preventDefault();
+        return;
+      }
+      api.press(event);
+    },
+    keydown: (event) => {
+      if (!current.disabled) {
+        activateOtherButton(event, current.element, () => api.press(event));
+      }
+    },
   };
 }
 
@@ -93,6 +128,7 @@ export const togglePrimitive = definePrimitive<
   state: (options) => ({
     pressed: options.pressed ?? options.defaultPressed === true,
     disabled: options.disabled === true,
+    element: "button",
   }),
   sync: (options) => ({
     disabled: options.disabled === true,
@@ -101,13 +137,16 @@ export const togglePrimitive = definePrimitive<
     get pressed() {
       return get().pressed;
     },
-    press() {
+    press(event) {
       if (options().disabled === true) {
         return;
       }
       const next = !get().pressed;
-      set({ pressed: next });
-      emit("onChange", next);
+      const details = createDetails<ToggleChangeReason>({ reason: "press", event });
+      emit("onChange", next, details);
+      if (!details.canceled) {
+        set({ pressed: next });
+      }
     },
     setPressed(pressed) {
       // The host's channel, so a disabled toggle still follows it: `disabled`
@@ -117,6 +156,11 @@ export const togglePrimitive = definePrimitive<
         return;
       }
       set({ pressed });
+    },
+    setElement(element) {
+      if (get().element !== element) {
+        set({ element });
+      }
     },
   }),
   slots: (_state, options) => ({
@@ -128,14 +172,10 @@ export const togglePrimitive = definePrimitive<
         state: current.pressed ? "on" : "off",
       }),
       attrs: (current) => rootAttrs(current, options),
-      on: (current, _options, ctx) => ({
-        click: () => {
-          if (current.disabled) {
-            return;
-          }
-          ctx.api.press();
-        },
-      }),
+      on: (current, _options, ctx) => rootListeners(current, ctx.api),
+      bind: (el, ctx) => {
+        ctx.api.setElement(buttonElementOf(el));
+      },
     },
     // The same element under the part name the composition surface publishes:
     // `data-part="toggle"` is on the root, so `ToggleSurface` and the whole
@@ -148,14 +188,10 @@ export const togglePrimitive = definePrimitive<
         state: current.pressed ? "on" : "off",
       }),
       attrs: (current) => rootAttrs(current, options),
-      on: (current, _options, ctx) => ({
-        click: () => {
-          if (current.disabled) {
-            return;
-          }
-          ctx.api.press();
-        },
-      }),
+      on: (current, _options, ctx) => rootListeners(current, ctx.api),
+      bind: (el, ctx) => {
+        ctx.api.setElement(buttonElementOf(el));
+      },
     },
     icon: {
       tag: "span",

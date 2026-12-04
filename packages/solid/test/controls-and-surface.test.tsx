@@ -66,7 +66,7 @@ describe("Solid missing component behaviors", () => {
     const buttons = [...root.querySelectorAll<HTMLButtonElement>("button")];
     buttons[1]?.click();
     expect(buttons[1]?.getAttribute("aria-pressed")).toBe("true");
-    expect(onChange).toHaveBeenLastCalledWith(["left", "right"]);
+    expect(onChange).toHaveBeenLastCalledWith(["left", "right"], expect.objectContaining({ reason: expect.any(String) }));
   });
 
   it("PasswordInput toggles input visibility type between password and text", () => {

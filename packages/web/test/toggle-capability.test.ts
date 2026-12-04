@@ -44,6 +44,6 @@ describe("web toggle capabilities", () => {
     toggles[1]!.click();
     flush();
     expect(toggles[1]!.getAttribute("aria-pressed")).toBe("true");
-    expect(reports).toEqual([["italic"]]);
+    expect(reports).toEqual([[["italic"], expect.objectContaining({ reason: "item-press" })]]);
   });
 });

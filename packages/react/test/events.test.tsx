@@ -163,7 +163,7 @@ describe("form controls: onChange feeds the value callback", () => {
     const onChange = vi.fn();
     const view = render(<Toggle label="Bold" onChange={onChange} />);
     press(bySelector(view, "[aria-pressed]"));
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     view.unmount();
   });
 

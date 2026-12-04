@@ -74,7 +74,9 @@ describe("Button: render, disabled focus and description children", () => {
     const anchor = element("a");
     expect(anchor.getAttribute("href")).toBe("/x");
     expect(anchor.getAttribute("data-state")).toBe("idle");
-    expect(anchor.getAttribute("type")).toBe("button");
+    // A link stays a link: no button type and no button role.
+    expect(anchor.getAttribute("type")).toBeNull();
+    expect(anchor.getAttribute("role")).toBeNull();
     act(() => anchor.click());
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onClick.mock.calls[0]?.[1]).toEqual({ event: expect.anything(), source: "mouse" });

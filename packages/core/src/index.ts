@@ -2654,6 +2654,7 @@ export { bindRadioGroup } from "./bindings/radio-group";
 export type { RadioGroupBinding, RadioGroupBindingOptions } from "./bindings/radio-group";
 export { bindToolbar } from "./bindings/toolbar";
 export type { ToolbarBinding, ToolbarBindingOptions } from "./bindings/toolbar";
+export type { ButtonElement } from "./bindings/button-element";
 export { bindToggleGroup } from "./bindings/toggle-group";
 export type {
   ToggleGroupBinding,
@@ -2812,12 +2813,14 @@ export {
   type PrimitiveToggleGroupOptions,
   type PrimitiveToggleGroupState,
   type PrimitiveToggleGroupApi,
+  type ToggleGroupChangeReason,
   toggleGroupPrimitive,
 } from "./primitives/toggle-group";
 export {
   type PrimitiveToggleOptions,
   type PrimitiveToggleState,
   type PrimitiveToggleApi,
+  type ToggleChangeReason,
   togglePrimitive,
 } from "./primitives/toggle";
 export {
