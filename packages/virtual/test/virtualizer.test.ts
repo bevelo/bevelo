@@ -167,6 +167,17 @@ describe("measurement", () => {
     expect(v.get().items[1]).toMatchObject({ key: "k1", size: 35, end: 55 });
   });
 
+  it("keeps a removed row's size instead of the zero its observer reports", async () => {
+    const { v, tick } = setup({ count: 100 });
+    const el = mount(v, "k1");
+    await resize(el, 50);
+    tick();
+    el.remove();
+    await resize(el, 0);
+    tick();
+    expect(v.get().total).toBe(99 * 20 + 50);
+  });
+
   it("keeps a size by key when the item moves to another index", async () => {
     const { v, el: scroller, tick } = setup({ count: 10 });
     const el = mount(v, "k3");
@@ -262,6 +273,21 @@ describe("scrollToIndex", () => {
       expect(backing.y).toBe(expected);
     });
   }
+
+  it("waits for the first size of rows the scroll rendered before it settles", async () => {
+    const { v, backing, tick } = setup({ count: 1000 });
+    v.scrollToIndex(50, { align: "center" });
+    tick(1);
+    expect(backing.y).toBe(960);
+    // The host renders the new window in the frame that scrolled: its rows are observed and
+    // their sizes are not in yet when the next frame would settle the scroll.
+    const rows = ["k48", "k49", "k50", "k51"].map((key) => mount(v, key));
+    tick(4);
+    await resize(rows[1]!, 50);
+    tick();
+    // k49 grew by 30 above k50, so k50's center moved down by 30.
+    expect(backing.y).toBe(990);
+  });
 
   it("keeps the item clear of sticky padding and passes smooth behavior through", () => {
     const { v, el, tick } = setup({ count: 1000, padding: { start: 40 } });

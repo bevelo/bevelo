@@ -171,6 +171,8 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   let hold: (() => void) | null = null;
   let disposed = false;
   const observed = new Map<Element, () => void>();
+  /** Observed elements whose first size has not arrived yet; a driven scroll waits for them. */
+  const unsized = new Set<Element>();
   let sweepDue = false;
 
   const store = createStore<VirtualSnapshot, VirtualSnapshot>((_, next) => next, {
@@ -361,6 +363,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
         if (!el.isConnected) {
           off();
           observed.delete(el);
+          unsized.delete(el);
         }
       }
     }
@@ -414,7 +417,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       goal = null;
       return;
     }
-    if (to === g.last && Math.abs(view.start - to) <= 1) {
+    if (to === g.last && Math.abs(view.start - to) <= 1 && !awaitingSizes()) {
       goal = null;
       return;
     }
@@ -424,6 +427,12 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       write = { to, behavior: g.behavior };
       if (g.behavior !== "smooth") view.start = to;
     }
+  }
+
+  /** A rendered row is still waiting for its first size: the target may still move. */
+  function awaitingSizes(): boolean {
+    for (const el of unsized) if (el.isConnected) return true;
+    return false;
   }
 
   function writePass(): void {
@@ -506,9 +515,14 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       return;
     }
     if (observed.has(el) || disposed) return;
+    // Without a ResizeObserver no size will come, so there is nothing to wait for.
+    if (typeof ((el.ownerDocument.defaultView ?? globalThis) as { ResizeObserver?: unknown }).ResizeObserver === "function") unsized.add(el);
     observed.set(
       el,
       observeSize(el, (size) => {
+        unsized.delete(el);
+        // A removed row reports a zero size; its last size is still the one it had.
+        if (!el.isConnected) return;
         const key = el.getAttribute("data-key");
         if (key !== null) record(key, axis === "y" ? size.height : size.width);
       }),
@@ -578,6 +592,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       for (const off of unbind.splice(0)) off();
       for (const off of observed.values()) off();
       observed.clear();
+      unsized.clear();
       stopJobs?.();
       hold?.();
       hold = null;
