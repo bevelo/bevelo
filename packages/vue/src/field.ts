@@ -6,7 +6,8 @@
 // The default slot is scoped: it receives `control`, the attributes that wire
 // the host's own control to the field (its id, `aria-describedby`,
 // `aria-invalid`, `disabled`, `required`), so `<input v-bind="control">` is
-// what React's `FieldControl` renders. The `label`, `description` and `error`
+// what React's `FieldControl` renders. Without the slot, `children` is the
+// control as a description list. The `label`, `description` and `error`
 // slots replace those parts' content. `expose({ api })` hands a template ref
 // the field's ids api.
 //
@@ -63,6 +64,7 @@ export const Field = defineComponent({
     valid: { type: Boolean, required: false },
     parts: { type: Boolean, required: false },
     items: { type: Array, required: false },
+    children: { type: Array, required: false },
   },
   emits: schema.emits,
   setup(props, { attrs, slots, expose }) {
@@ -114,7 +116,7 @@ export const Field = defineComponent({
         controlId: api.controlId(),
         labelId: api.labelId(),
         describedBy: api.describedBy(),
-      });
+      }) ?? renderChildren(props.children);
       const content = state.set === true
         ? set
         : h(Fragment, null, [
