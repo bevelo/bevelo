@@ -467,12 +467,8 @@ export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPay
       {...(instant === true ? { "data-instant": "" } : {})}
       {...panelLabelAttrs(ids)}
       {...(root.onDismissAttempt === undefined ? {} : { onDismissAttempt: root.onDismissAttempt })}
-      children={
-        <>
-          {body}
-          <PanelLabelsSettled labelling={root.labelling} />
-        </>
-      }
+      after={<PanelLabelsSettled labelling={root.labelling} />}
+      children={body}
     />
   );
 }

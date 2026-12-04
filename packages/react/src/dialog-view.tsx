@@ -55,6 +55,8 @@ export interface DialogSurfaceProps {
   readonly ref?: Ref<HTMLElement> | undefined;
   /** The host places its own title, description and actions in the content. */
   readonly composed?: boolean | undefined;
+  /** Rendered last inside the panel, after every part of the content. */
+  readonly after?: ReactNode | undefined;
 }
 
 type DialogPrimitiveHandle = HeadlessHandle<
@@ -141,6 +143,7 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
     render,
     ref,
     composed = false,
+    after = null,
   } = props;
   const handle = props.handle;
 
@@ -195,7 +198,7 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
   );
 
   const body = composed
-    ? createElement(Fragment, null, content, panel, descriptionContent)
+    ? createElement(Fragment, null, content, panel, descriptionContent, after)
     : createElement(
         Fragment,
         null,
@@ -205,6 +208,7 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
         description,
         descriptionContent,
         alert ? actions : null,
+        after,
       );
 
   const root = usePart(

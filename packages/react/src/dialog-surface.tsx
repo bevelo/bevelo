@@ -32,6 +32,8 @@ export type DialogProps = {
   backdropElement?: Record<string, unknown> | undefined;
   ref?: Ref<HTMLElement> | undefined;
   onSubmit?: ((event: FormEvent<HTMLElement>) => void) | undefined;
+  /** Rendered last inside the panel, after every part of the content. */
+  after?: ReactNode | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
@@ -61,6 +63,7 @@ export function Dialog(props: DialogProps): ReactNode {
     backdropStyle,
     backdropElement,
     ref,
+    after,
     ...element
   } = props;
 
@@ -89,6 +92,7 @@ export function Dialog(props: DialogProps): ReactNode {
       backdropElement={backdropElement}
       render={render}
       ref={ref}
+      after={after}
     />
   );
 }
