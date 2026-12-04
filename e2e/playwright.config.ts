@@ -105,9 +105,10 @@ export default defineConfig({
     {
       // The interaction engines (dnd, virtual, presence) through every framework
       // adapter, and the components built on them, under real pointer and keyboard
-      // input: the bugs jsdom cannot see. Scenario pages live in apps/playground/src/e2e.
+      // input: the bugs jsdom cannot see, plus the agent surface driving the same
+      // fixtures after each adapter commits. Scenario pages live in apps/playground/src/e2e.
       name: "engines",
-      testMatch: /(dnd|virtual|presence|components)\.spec\.ts/,
+      testMatch: /(dnd|virtual|presence|components|agent)\.spec\.ts/,
       use: { baseURL: `http://${HOST}:${PLAYGROUND_PREVIEW_PORT}` },
     },
     {
