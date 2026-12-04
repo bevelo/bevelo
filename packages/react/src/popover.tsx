@@ -124,8 +124,10 @@ export interface PopoverProps<TPayload = unknown, TReturn = unknown> extends Pop
 
 /** Props of the trigger: either one child element, `render`, or button props + children. */
 export interface PopoverTriggerProps<TPayload = unknown>
-  extends Omit<ComponentPropsWithoutRef<"button">, "type"> {
+  extends Omit<ComponentPropsWithoutRef<"button">, "type" | "className"> {
   readonly children?: ReactNode;
+  /** A class name, or one computed from the trigger's open state. */
+  readonly className?: string | ((state: PrimitiveState) => string | undefined) | undefined;
   readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   readonly shortcut?: string | undefined;
   readonly controller?: PopoverController<TPayload, any> | undefined;
@@ -314,6 +316,8 @@ export function PopoverTrigger<TPayload = unknown>(
     ? Boolean(ctrlState.open && (ctrlState.anchor === null || ctrlState.anchor === element))
     : Boolean(root?.open);
   const panelId = root?.panelId;
+  const resolvedClassName =
+    typeof className === "function" ? className(triggerState(isTriggerOpen)) : className;
 
   const latest = useRef({ root, controller, payload, element });
   latest.current = { root, controller, payload, element };
@@ -384,6 +388,8 @@ export function PopoverTrigger<TPayload = unknown>(
 
   if (render !== undefined) {
     const part: PartElementProps<PrimitiveState> = {
+      ...(rest as Record<string, unknown>),
+      ...(hostOnClick === undefined ? {} : { onClick: hostOnClick }),
       ...reactAttributes("button", {
         "aria-haspopup": "dialog",
         "aria-expanded": isTriggerOpen ? "true" : "false",
@@ -391,6 +397,8 @@ export function PopoverTrigger<TPayload = unknown>(
         ...(isTriggerOpen ? { "data-open": "" } : {}),
         "data-state": isTriggerOpen ? "open" : "closed",
       }),
+      ...(resolvedClassName === undefined ? {} : { className: resolvedClassName }),
+      ...(style === undefined ? {} : { style }),
       ref: setRef,
     };
     const rendered = renderElement(
@@ -411,8 +419,8 @@ export function PopoverTrigger<TPayload = unknown>(
   if (cloneTarget) {
     return cloneElement(cloneTarget, {
       ...rest,
-      ...(className
-        ? { className: joinClassNames(className, cloneTarget.props["className"] as string | undefined) }
+      ...(resolvedClassName
+        ? { className: joinClassNames(resolvedClassName, cloneTarget.props["className"] as string | undefined) }
         : {}),
       ...(style
         ? { style: { ...(cloneTarget.props["style"] as CSSProperties | undefined), ...style } }
@@ -421,7 +429,7 @@ export function PopoverTrigger<TPayload = unknown>(
     });
   }
   return (
-    <button {...rest} type="button" className={className} style={style} ref={setRef} onClick={hostOnClick}>
+    <button {...rest} type="button" className={resolvedClassName} style={style} ref={setRef} onClick={hostOnClick}>
       {children}
     </button>
   );

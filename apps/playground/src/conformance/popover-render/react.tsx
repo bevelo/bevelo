@@ -16,7 +16,7 @@ function Fixture() {
       <button>Before</button>
       <Popover>
         <PopoverTrigger
-          className={((state: { open: boolean }) => (state.open ? "is-open" : "is-closed")) as never}
+          className={(state) => (state.open ? "is-open" : "is-closed")}
           render={(props, state) => (
             <button {...props}>
               Details <span aria-hidden="true">{state.open ? "▲" : "▼"}</span>
