@@ -11,7 +11,7 @@
 //
 // @stable
 
-import { bindDismissals, bindLayerPresence, focusFirst, promoteTopLayer, pushLayer, rememberFocus, trackFocusHeld, trapFocus } from "@bevelo/dom";
+import { bindDismissals, bindFocusFlow, bindLayerPresence, focusFirst, promoteTopLayer, pushLayer, rememberFocus, trackFocusHeld, trapFocus } from "@bevelo/dom";
 import type { DismissReason, Layer, LayerPhase, LayerPresence } from "@bevelo/dom";
 
 /** What the panel's primitive offers the binding. */
@@ -29,6 +29,12 @@ export interface ModalPanelOptions {
   readonly initialFocus: "first" | "panel" | "none";
   /** The host's reduced-motion answer; omitted, the document's media query decides. */
   readonly reducedMotion?: () => boolean;
+  /**
+   * The element that opens the panel. Focus returns to it on close when the
+   * element focused before the open is gone, and a non-modal panel sits right
+   * after it in the Tab order.
+   */
+  readonly trigger?: () => HTMLElement | null | undefined;
 }
 
 export interface ModalPanel {
@@ -64,6 +70,9 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
   // remove the panel before the release runs, and the document cannot answer then.
   let focusTracker: ReturnType<typeof trackFocusHeld> | undefined;
   let reduced: (() => boolean) | undefined;
+  let trigger: (() => HTMLElement | null | undefined) | undefined;
+  let releaseFlow: (() => void) | undefined;
+  const currentTrigger = (): HTMLElement | null | undefined => trigger?.();
 
   const releaseTopLayers = (): void => {
     releasePanelTopLayer?.();
@@ -77,6 +86,8 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
     releaseTrap = undefined;
     releaseDismissals?.();
     releaseDismissals = undefined;
+    releaseFlow?.();
+    releaseFlow = undefined;
     releaseTopLayers();
     // Releasing the layer restores inertness and the scroll lock before focus is
     // handed back: a trigger that is still inert cannot take it.
@@ -87,7 +98,12 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
     layer = undefined;
     layerModal = undefined;
     if (restoreFocus && element !== null) {
-      releaseFocus?.({ panel: element, tookFocus, focusInside: focusInside ?? held });
+      releaseFocus?.({
+        panel: element,
+        tookFocus,
+        focusInside: focusInside ?? held,
+        ...(trigger === undefined ? {} : { fallback: currentTrigger }),
+      });
     }
     releaseFocus = undefined;
     tookFocus = false;
@@ -112,6 +128,7 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
       takesEscape: () => modal || node.contains(node.ownerDocument.activeElement),
     });
     if (modal) releaseTrap = trapFocus(node);
+    else releaseFlow = bindFocusFlow(node, currentTrigger);
   };
 
   const presenceOptions = (phase: (next: LayerPhase) => void) => ({
@@ -124,6 +141,7 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
     sync(panel, nextBackdrop, options) {
       if (panel === null) return;
       reduced = options.reducedMotion;
+      trigger = options.trigger;
       if (panel !== element) {
         presence?.stop();
         backdropPresence?.stop();
@@ -165,6 +183,8 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
         releaseTrap = undefined;
         releaseDismissals?.();
         releaseDismissals = undefined;
+        releaseFlow?.();
+        releaseFlow = undefined;
         releaseTopLayers();
         layer.release();
         holdLayer(panel, options.modal);

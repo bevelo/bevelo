@@ -212,6 +212,9 @@ interface DialogRoot {
   readonly dismissible: boolean;
   readonly closeOnOutsidePress: boolean | undefined;
   readonly initialFocus: DialogInitialFocus;
+  /** The trigger that opened the dialog, or the one rendered for it. */
+  readonly trigger: () => HTMLElement | null;
+  readonly setTrigger: (element: HTMLElement, change: "press" | "mount" | "unmount") => void;
   readonly payload: unknown;
   readonly nested: boolean;
   /** How many dialogs are open above this one. */
@@ -306,6 +309,7 @@ export function DialogTrigger<TPayload = unknown>(
   // A press or a shortcut: opens the dialog, or closes one that is open.
   const press = useCallback((reason: "trigger-press" | "shortcut", event: Event): void => {
     const { ctx: currentCtx, controller: currentCtrl, payload: curPayload, hasPayload } = latest.current;
+    if (elementRef.current !== null) currentCtx?.setTrigger(elementRef.current, "press");
     if (currentCtrl) {
       const opts: OverlayOpenOptions<TPayload> = { anchor: elementRef.current };
       currentCtrl._press(hasPayload ? { ...opts, payload: curPayload as TPayload } : opts, {
@@ -325,6 +329,12 @@ export function DialogTrigger<TPayload = unknown>(
   // closes says nothing useful, so only a non-modal one reports aria-expanded.
   const expanded = ctx !== null && ctx.modal !== true ? (open ? "true" : "false") : undefined;
   const keyshortcuts = hint.ariaKeyshortcuts === "" ? undefined : hint.ariaKeyshortcuts;
+  const setTrigger = ctx?.setTrigger;
+  useLayoutEffect(() => {
+    if (!element || setTrigger === undefined) return undefined;
+    setTrigger(element, "mount");
+    return () => setTrigger(element, "unmount");
+  }, [element, setTrigger]);
   useLayoutEffect(() => {
     if (!element) return;
     element.setAttribute("aria-haspopup", "dialog");
@@ -449,6 +459,7 @@ export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPay
       dismissible={root.dismissible}
       {...(root.closeOnOutsidePress === undefined ? {} : { closeOnOutsidePress: root.closeOnOutsidePress })}
       initialFocus={root.touchOpened && root.initialFocus === "first" ? "panel" : root.initialFocus}
+      trigger={root.trigger}
       label={name}
       onOpenChange={root.request}
       onSubmit={onSubmit}
@@ -605,6 +616,16 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
   const labelling = usePanelLabelling({ settleOnMount: false });
   const [backdrop, setBackdrop] = useRegisteredSurface();
   const nestedDialogs = useRef(new Set<NestedDialog>());
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const trigger = useCallback(() => triggerRef.current, []);
+  // A pressed trigger replaces the current one; a mounted trigger fills an empty slot.
+  const setTrigger = useCallback((element: HTMLElement, change: "press" | "mount" | "unmount") => {
+    if (change === "unmount") {
+      if (triggerRef.current === element) triggerRef.current = null;
+    } else if (change === "press" || triggerRef.current === null) {
+      triggerRef.current = element;
+    }
+  }, []);
 
   const restack = useCallback(() => {
     let next = 0;
@@ -683,6 +704,9 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
       if (next && options && "payload" in options) {
         setPayload(options.payload);
       }
+      if (next && options?.anchor instanceof HTMLElement) {
+        triggerRef.current = options.anchor;
+      }
       latestRef.current.request(
         next,
         createDetails({ reason: details?.reason ?? "imperative", event: details?.event }),
@@ -711,6 +735,8 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
         dismissible,
         closeOnOutsidePress,
         initialFocus,
+        trigger,
+        setTrigger,
         payload,
         nested: parentDialog !== null,
         stack,

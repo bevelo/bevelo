@@ -18,6 +18,8 @@ export type DialogProps = {
   dismissible?: boolean | undefined;
   closeOnOutsidePress?: boolean | undefined;
   initialFocus?: DialogInitialFocus | undefined;
+  /** The element that opens the dialog: focus returns to it when the opener is gone. */
+  trigger?: (() => HTMLElement | null | undefined) | undefined;
   label?: string | undefined;
   id?: string | undefined;
   description?: string | undefined;
@@ -50,6 +52,7 @@ export function Dialog(props: DialogProps): ReactNode {
     dismissible = true,
     closeOnOutsidePress,
     initialFocus = "first",
+    trigger,
     label = "Dialog",
     id = "",
     description = "",
@@ -77,6 +80,7 @@ export function Dialog(props: DialogProps): ReactNode {
         dismissible,
         closeOnOutsidePress,
         initialFocus,
+        trigger,
         label,
         id,
         description,

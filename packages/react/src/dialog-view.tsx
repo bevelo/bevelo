@@ -30,6 +30,7 @@ export interface DialogSurfaceOptions {
   dismissible: boolean;
   closeOnOutsidePress?: boolean | undefined;
   initialFocus: DialogInitialFocus;
+  trigger?: (() => HTMLElement | null | undefined) | undefined;
   label: string;
   id: string;
   description: string;
@@ -116,6 +117,7 @@ export function DialogSurface(props: DialogSurfaceProps): ReactNode {
     dismissible: options.dismissible,
     ...(options.closeOnOutsidePress === undefined ? {} : { closeOnOutsidePress: options.closeOnOutsidePress }),
     initialFocus: options.initialFocus,
+    ...(options.trigger === undefined ? {} : { trigger: options.trigger }),
     label: options.label,
     id: options.id,
     description: options.description,

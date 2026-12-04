@@ -99,6 +99,12 @@ export type PrimitiveDialogOptions = {
   closeOnOutsidePress?: boolean;
   /** What receives focus when the panel opens. */
   initialFocus?: PrimitiveDialogInitialFocus;
+  /**
+   * The element that opens the dialog. Focus returns to it on close when the
+   * element focused before the open is gone, and a non-modal panel sits right
+   * after it in the Tab order.
+   */
+  trigger?: () => HTMLElement | null | undefined;
   /** The panel's accessible name (an alert dialog shows it as its title). */
   label?: string;
   /** The panel's id and the prefix its description id derives from. */
@@ -516,6 +522,7 @@ const FAMILY_OPTION_SCHEMA: PropSchema<PrimitiveDialogOptions> = {
   dismissible: "boolean",
   closeOnOutsidePress: "boolean",
   initialFocus: "string",
+  trigger: "callback",
   label: "string",
   id: "id",
   description: "string",
