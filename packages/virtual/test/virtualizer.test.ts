@@ -167,15 +167,17 @@ describe("measurement", () => {
     expect(v.get().items[1]).toMatchObject({ key: "k1", size: 35, end: 55 });
   });
 
-  it("keeps a removed row's size instead of the zero its observer reports", async () => {
+  it("keeps a measured size when the item's element is removed and reported at 0 x 0", async () => {
     const { v, tick } = setup({ count: 100 });
     const el = mount(v, "k1");
     await resize(el, 50);
     tick();
     el.remove();
-    await resize(el, 0);
+    v.measure(null);
+    await resize(el, 0, 0);
     tick();
     expect(v.get().total).toBe(99 * 20 + 50);
+    expect(startOf(v, "k2")).toBe(70);
   });
 
   it("keeps a size by key when the item moves to another index", async () => {
