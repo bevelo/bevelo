@@ -108,6 +108,17 @@
     }
   }
 
+  /* A grid built from divs instead of a table still lays each week out as a row. */
+  :is([data-slot="calendar-weekdays"], [data-slot="calendar-week"]):not(tr) {
+    display: flex;
+    margin-block: 2px;
+  }
+
+  :is([data-slot="calendar-weekday"], [data-slot="calendar-day"]):not(th, td) {
+    display: grid;
+    place-items: center;
+  }
+
   :is([data-slot="calendar-weekday"], [data-slot="calendar-day"]) {
     width: 34px;
     padding: 0;
