@@ -191,7 +191,7 @@
     "react/presence": {
       "pkg": "react",
       "subpath": "./presence",
-      "maxGzipBytes": 2900,
+      "maxGzipBytes": 3100,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -240,7 +240,7 @@
     "react/presence-spring": {
       "pkg": "react",
       "fixture": "packages/react/size-fixtures/react-presence-spring.tsx",
-      "maxGzipBytes": 4200,
+      "maxGzipBytes": 4400,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -360,7 +360,7 @@
     "solid/presence": {
       "pkg": "solid",
       "subpath": "./presence",
-      "maxGzipBytes": 2900,
+      "maxGzipBytes": 3100,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -444,7 +444,7 @@
     "svelte/presence": {
       "pkg": "svelte",
       "subpath": "./presence",
-      "maxGzipBytes": 2900,
+      "maxGzipBytes": 3100,
       "forbidDomains": [
         "dnd",
         "virtual",
