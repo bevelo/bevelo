@@ -58,4 +58,4 @@ Every component behavior is authored once with `definePrimitive(...)`:
 4. Static and architectural gates: `check:deps`, `check:purity`, `check:svelte-part-names`, `check:payload-fallbacks`, `check:stability`, `check:parts`, `check:parity`, `check:exports`, `check:framework-exports`, `check:size`, `check:css`.
 5. Server and accessibility gates: `check:ssr`, `check:a11y`.
 6. Packaging: `build:packages` builds every package to `dist/`, and `check:packed-types` installs the packed tarballs into a scratch project and type-checks every published subpath as a strict consumer.
-7. Browser gates: `check:examples`, `check:browser`, `check:reorder`, then `coverage`.
+7. Browser gates: `check:examples`, `check:agent-parity`, `check:browser`, `check:reorder`, then `coverage`.

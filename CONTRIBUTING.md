@@ -14,7 +14,7 @@ corepack enable
 pnpm install
 ```
 
-The browser gates (`check:browser`, `check:reorder`, `check:examples`, the e2e
+The browser gates (`check:browser`, `check:reorder`, `check:examples`, `check:agent-parity`, the e2e
 suite) drive the Chrome installed on your machine. Set `CHROME_PATH` if it is not in
 a standard location.
 
@@ -56,6 +56,7 @@ pull request. Each gate is also a script you can run alone:
 | `check:packed-types` | declarations that break once packed, as a consumer installs them |
 | `build:apps` | the playground or docs app failing to build |
 | `check:examples` | playground experiments that do not respond to real pointer input in Chrome |
+| `check:agent-parity` | a playground fixture whose agent-registered components or actions differ from React's in another framework |
 | `check:browser` | layout, pointer and focus behaviour in the built docs in Chrome |
 | `check:reorder` | a keyed reorder that moves more DOM nodes than it needs |
 | `coverage` | a package below its threshold in `coverage.json`; each threshold sits two points under the measured number, rounded down, and never under 60 |
