@@ -271,6 +271,7 @@ describe("<bevelo-trigger-menu> and <bevelo-mention-menu> api", () => {
     flush();
     expect(menu.api.isOpen()).toBe(false);
     menu.api.focus();
+    expect(document.activeElement).toBe(menu.querySelector("button"));
     expect(document.activeElement?.textContent).toBe("Actions");
   });
 

@@ -81,7 +81,8 @@ export const UiTriggerMenuElement = defineStrictElement(triggerMenuPrimitive, {
         else menu()?.open();
       },
       isOpen: () => menu()?.isOpen() ?? false,
-      focus: () => host.querySelector<HTMLElement>("[data-part='trigger']")?.focus(),
+      focus: () =>
+        (host.querySelector<HTMLElement>("[data-part='trigger']") ?? host.querySelector<HTMLElement>("button"))?.focus(),
       insert: () => {},
     };
   },
