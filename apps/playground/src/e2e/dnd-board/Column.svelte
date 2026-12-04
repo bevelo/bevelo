@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Dnd } from "@bevelo/dnd/dom";
-  import { useDropZone } from "@bevelo/svelte/dnd";
+  import { useDropZone } from "../../../../../packages/svelte/src/dnd.svelte.ts";
   import Card from "./Card.svelte";
 
   let {

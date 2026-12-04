@@ -21,7 +21,6 @@
     "@bevelo/shortcuts": "workspace:*",
     "@bevelo/solid": "workspace:*",
     "@bevelo/styles": "workspace:*",
-    "@bevelo/svelte": "workspace:*",
     "@bevelo/virtual": "workspace:*",
     "@bevelo/vue": "workspace:*",
     "@bevelo/web": "workspace:*",

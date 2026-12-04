@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { useVirtualizer } from "@bevelo/svelte/virtual";
+  import { useVirtualizer } from "../../../../../packages/svelte/src/virtual.svelte.ts";
   import { HEADER, ROW_ESTIMATE, ROWS, rowKey, rowSize } from "../shared";
 
   const aligns = ["start", "center", "end"] as const;

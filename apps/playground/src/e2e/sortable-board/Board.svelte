@@ -1,5 +1,5 @@
 <script lang="ts">
-  import StrictSortableBoard from "@bevelo/svelte/sortable-board-strict";
+  import StrictSortableBoard from "../../../../../packages/svelte/src/sortable-board-strict.svelte";
   import { BOARD_COMPONENT, type BoardColumns } from "../shared";
 
   let columns = $state.raw<BoardColumns>(BOARD_COMPONENT);

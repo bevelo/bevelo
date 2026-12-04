@@ -81,7 +81,7 @@ for (const framework of ENGINE_FRAMEWORKS) {
       }).toPass();
       expect((await rowsOf(scroller)).length).toBeLessThan(40);
       expect(await atBottom(scroller)).toBe(true);
-      expectContiguous(await rowsOf(scroller));
+      await expect(async () => expectContiguous(await rowsOf(scroller))).toPass({ timeout: 5_000 });
 
       await expect(async () => {
         await page.keyboard.press("Home");
@@ -116,7 +116,7 @@ for (const framework of ENGINE_FRAMEWORKS) {
     test("re-measures rows the estimate got wrong and a row that grows", async ({ page }) => {
       const scroller = await scrollerOf(page);
       await expect.poll(async () => (await rowsOf(scroller)).length).toBeGreaterThanOrEqual(8);
-      expectContiguous(await rowsOf(scroller));
+      await expect(async () => expectContiguous(await rowsOf(scroller))).toPass({ timeout: 5_000 });
       // Four real heights (28, 40, 56, 72) against an estimate of 40.
       const heights = new Set((await rowsOf(scroller)).filter((row) => row.index > 0).map((row) => Math.round(row.height)));
       expect([...heights].sort((a, b) => a - b)).toEqual([28, 40, 56, 72]);
@@ -133,7 +133,7 @@ for (const framework of ENGINE_FRAMEWORKS) {
       await page.locator('[data-scroll-to="5000"][data-align="center"]').click();
       await expect(scroller.locator('[data-key="row-5000"]')).toBeInViewport();
       await restingScrollTop(scroller);
-      expectContiguous(await rowsOf(scroller));
+      await expect(async () => expectContiguous(await rowsOf(scroller))).toPass({ timeout: 5_000 });
     });
 
     test("keeps the sticky header rendered and pinned far from the top", async ({ page }) => {

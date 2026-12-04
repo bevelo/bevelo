@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Dnd } from "@bevelo/dnd/dom";
-  import { useDragItem } from "@bevelo/svelte/dnd";
+  import { useDragItem } from "../../../../../packages/svelte/src/dnd.svelte.ts";
 
   let { dnd, id, selected, toggle }: { dnd: Dnd<"move" | "copy">; id: string; selected: boolean; toggle: (id: string) => void } = $props();
 

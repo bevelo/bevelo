@@ -5,6 +5,10 @@
 // examples' fixtures (`?fixture=`) show what the docs show; these are the minimal,
 // deterministic pages the browser specs in e2e/ drive with real pointer and keyboard
 // input, so every adapter renders the same DOM contract (see shared.ts).
+//
+// The Svelte modules import packages/svelte/src by path: with @bevelo/svelte among this
+// app's dependencies, the preview's SSR server loads @bevelo/core outside Vite and the
+// React hydration fixture fails.
 
 import "./e2e.css";
 

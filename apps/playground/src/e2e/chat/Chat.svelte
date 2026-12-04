@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { useVirtualizer } from "@bevelo/svelte/virtual";
+  import { useVirtualizer } from "../../../../../packages/svelte/src/virtual.svelte.ts";
   import { appended, CHAT_INITIAL, grown, older, type Message } from "../shared";
 
   let scroller = $state<HTMLElement | null>(null);

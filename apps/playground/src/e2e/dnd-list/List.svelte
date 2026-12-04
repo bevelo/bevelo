@@ -1,6 +1,6 @@
 <script lang="ts">
   import { autoscroll } from "@bevelo/dnd/dom";
-  import { useDnd, useDropZone } from "@bevelo/svelte/dnd";
+  import { useDnd, useDropZone } from "../../../../../packages/svelte/src/dnd.svelte.ts";
   import { applyList, label, LIST, listText } from "../shared";
   import Row from "./Row.svelte";
 

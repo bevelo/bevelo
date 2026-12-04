@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { usePresence, usePresenceGroup } from "@bevelo/svelte/presence";
+  import { usePresence, usePresenceGroup } from "../../../../../packages/svelte/src/presence.svelte.ts";
   import { GROUP, groupMode, SWAPPED } from "../shared";
 
   const options = { mode: groupMode() };

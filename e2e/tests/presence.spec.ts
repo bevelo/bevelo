@@ -19,6 +19,34 @@ const membersOf = (page: Page): Promise<{ key: string; state: string | null; pos
     })),
   );
 
+type Moment = { key: string; state: string | null; position: string; top: number }[];
+
+/**
+ * Records every state of the group from now on, one entry per DOM change, so a phase as
+ * short as an exit is seen however the test's polling is scheduled.
+ */
+async function recordGroup(page: Page): Promise<() => Promise<Moment[]>> {
+  await page.locator("[data-group]").evaluate((list) => {
+    const moments: Moment[] = [];
+    const snap = (): void => {
+      moments.push(
+        [...list.querySelectorAll<HTMLElement>("[data-key]")].map((el) => ({
+          key: el.dataset["key"] ?? "",
+          state: el.getAttribute("data-state"),
+          position: getComputedStyle(el).position,
+          top: Math.round(el.getBoundingClientRect().top - list.getBoundingClientRect().top),
+        })),
+      );
+    };
+    new MutationObserver(snap).observe(list, { subtree: true, childList: true, attributes: true });
+    (window as unknown as { __moments: Moment[] }).__moments = moments;
+  });
+  return () => page.evaluate(() => (window as unknown as { __moments: Moment[] }).__moments);
+}
+
+const stateOf = (moment: Moment, key: string): string | null | undefined => moment.find((entry) => entry.key === key)?.state;
+const positionOf = (moment: Moment, key: string): string | undefined => moment.find((entry) => entry.key === key)?.position;
+
 for (const framework of ENGINE_FRAMEWORKS) {
   test.describe(`presence (${framework})`, () => {
     test("stays mounted through its CSS exit, then unmounts", async ({ page }) => {
@@ -65,41 +93,36 @@ for (const framework of ENGINE_FRAMEWORKS) {
     test("group sync: the leaver exits in place while the newcomer enters", async ({ page }) => {
       await openScenario(page, "presence", framework);
       await expect.poll(async () => (await membersOf(page)).map((m) => m.key + ":" + m.state).join(" ")).toBe("a:open b:open c:open");
+      const moments = await recordGroup(page);
       await page.locator('[data-action="swap"]').click();
-      await expect.poll(async () => {
-        const members = await membersOf(page);
-        const b = members.find((m) => m.key === "b");
-        const d = members.find((m) => m.key === "d");
-        return b?.state === "exiting" && (d?.state === "entering" || d?.state === "open") && b.position !== "absolute";
-      }).toBe(true);
       await expect.poll(async () => (await membersOf(page)).map((m) => m.key + ":" + m.state).join(" ")).toBe("a:open d:open c:open");
+      const seen = await moments();
+      expect(seen.some((m) => stateOf(m, "b") === "exiting" && ["entering", "open"].includes(stateOf(m, "d") ?? "") && positionOf(m, "b") !== "absolute")).toBe(true);
     });
 
     test("group wait: the newcomer is held until the leaver's exit settles", async ({ page }) => {
       await openScenario(page, "presence", framework, "&mode=wait");
       await expect.poll(async () => (await membersOf(page)).length).toBe(3);
+      const moments = await recordGroup(page);
       await page.locator('[data-action="swap"]').click();
-      await expect.poll(async () => (await membersOf(page)).find((m) => m.key === "b")?.state).toBe("exiting");
-      const during = await membersOf(page);
-      const held = during.find((m) => m.key === "d");
-      expect(held === undefined || held.state === "closed", `d while b exits: ${JSON.stringify(held)}`).toBe(true);
-      await expect.poll(async () => (await membersOf(page)).find((m) => m.key === "d")?.state).toBe("entering");
-      expect((await membersOf(page)).some((m) => m.key === "b")).toBe(false);
       await expect.poll(async () => (await membersOf(page)).map((m) => m.key + ":" + m.state).join(" ")).toBe("a:open d:open c:open");
+      const seen = await moments();
+      const exiting = seen.filter((m) => stateOf(m, "b") === "exiting");
+      expect(exiting.length).toBeGreaterThan(0);
+      // While b exits, d is either not rendered or held closed.
+      for (const moment of exiting) expect([undefined, "closed"]).toContain(stateOf(moment, "d"));
+      expect(seen.some((m) => stateOf(m, "b") === undefined && stateOf(m, "d") === "entering")).toBe(true);
     });
 
     test("group popLayout: the leaver leaves the flow at once so its siblings reflow", async ({ page }) => {
       await openScenario(page, "presence", framework, "&mode=popLayout");
       await expect.poll(async () => (await membersOf(page)).length).toBe(3);
+      const moments = await recordGroup(page);
       await page.locator('[data-action="swap"]').click();
-      await expect.poll(async () => {
-        const members = await membersOf(page);
-        const b = members.find((m) => m.key === "b");
-        const c = members.find((m) => m.key === "c");
-        // a, d and c stack 40px apart with b out of the flow.
-        return b?.state === "exiting" && b.position === "absolute" && c?.top === 80;
-      }).toBe(true);
       await expect.poll(async () => (await membersOf(page)).map((m) => m.key).join(" ")).toBe("a d c");
+      const seen = await moments();
+      // a, d and c stack 40px apart while b, out of the flow, still exits.
+      expect(seen.some((m) => stateOf(m, "b") === "exiting" && positionOf(m, "b") === "absolute" && m.find((e) => e.key === "c")?.top === 80)).toBe(true);
     });
   });
 }

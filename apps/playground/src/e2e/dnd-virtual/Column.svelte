@@ -1,7 +1,7 @@
 <script lang="ts">
   import { autoscroll, virtualZones } from "@bevelo/dnd/dom";
-  import { useDnd, useDropZone } from "@bevelo/svelte/dnd";
-  import { useVirtualizer } from "@bevelo/svelte/virtual";
+  import { useDnd, useDropZone } from "../../../../../packages/svelte/src/dnd.svelte.ts";
+  import { useVirtualizer } from "../../../../../packages/svelte/src/virtual.svelte.ts";
   import { applyList, label, listText, VIRTUAL_KEYS, VIRTUAL_ROW } from "../shared";
   import Row from "./Row.svelte";
 

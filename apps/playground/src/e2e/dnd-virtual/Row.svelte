@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Attachment } from "svelte/attachments";
   import type { Dnd } from "@bevelo/dnd/dom";
-  import { useDragItem } from "@bevelo/svelte/dnd";
+  import { useDragItem } from "../../../../../packages/svelte/src/dnd.svelte.ts";
 
   let { dnd, id, top, measure }: { dnd: Dnd<"move">; id: string; top: number; measure: Attachment<Element> } = $props();
 

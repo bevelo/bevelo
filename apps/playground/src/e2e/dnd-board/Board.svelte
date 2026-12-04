@@ -1,6 +1,6 @@
 <script lang="ts">
   import { boardZones, clonePreview, operations, selection } from "@bevelo/dnd/dom";
-  import { useDnd } from "@bevelo/svelte/dnd";
+  import { useDnd } from "../../../../../packages/svelte/src/dnd.svelte.ts";
   import { altCopies, applyBoard, BOARD, boardText, label, type Columns } from "../shared";
   import Column from "./Column.svelte";
 

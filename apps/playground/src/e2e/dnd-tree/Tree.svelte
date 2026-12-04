@@ -1,7 +1,7 @@
 <script lang="ts">
   import { treeZones } from "@bevelo/dnd/dom";
   import { outline } from "@bevelo/dnd/tree";
-  import { useDnd, useDropZone } from "@bevelo/svelte/dnd";
+  import { useDnd, useDropZone } from "../../../../../packages/svelte/src/dnd.svelte.ts";
   import { applyTree, depthOf, label, TREE, TREE_INDENT, treeText, type TreeNode } from "../shared";
   import Row from "./Row.svelte";
 
