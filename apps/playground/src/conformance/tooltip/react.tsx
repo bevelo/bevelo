@@ -29,8 +29,8 @@ const controller = createTooltipController();
 const parts = tooltipParts();
 
 // UI SDK's tooltip options, under Bevelo's names: `delay` is `delayDuration`.
-// `toggleable`, `closeOnPress`, `type`, `disabled` and `container` have no
-// Bevelo prop, so they are passed through for the specs that read them.
+// `closeOnPress` and `type` are Bevelo props too; `toggleable`, `disabled` and
+// `container` have none, so they are passed through for the specs that read them.
 function beveloOptions() {
   const { delay, ...rest } = tooltipOptions();
   return { delayDuration: delay, ...rest } as { delayDuration: number; closeDelay?: number };
