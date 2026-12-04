@@ -149,6 +149,65 @@ async function opacityOf(locator: Locator) {
   return locator.evaluate((el) => Number(getComputedStyle(el).opacity))
 }
 
+// The page's own clock, which its timers run on. A delay timed on the test's
+// clock can come out short, since the two drift apart.
+const pageNow = (page: Page) => page.evaluate(() => Date.now())
+
+// A shortcut's names on this platform: `aria` for aria-keyshortcuts, and `text`
+// for a Shortcut part, ⌘ on Apple platforms and Ctrl elsewhere.
+async function shortcutKeys(page: Page, key: string) {
+  const apple = await page.evaluate(() =>
+    /Mac|iPhone|iPad|iPod/.test(navigator.platform)
+  )
+  return {
+    aria: `${apple ? "Meta" : "Control"}+${key}`,
+    text: `⁦${apple ? "⌘" : "Ctrl+"}${key}⁩`,
+  }
+}
+
+// Records, from now on, what a dialog is named and described by each time
+// focus moves into it, which is what a screen reader announces then, as
+// "name / description". Read it with `dialogNamesAtFocus`.
+async function recordDialogNamesAtFocus(page: Page) {
+  await page.evaluate(() => {
+    const names: string[] = []
+    Object.assign(window, { dialogNamesAtFocus: names })
+    const textOf = (ids: string | null) =>
+      ids
+        ?.split(" ")
+        .map((id) => document.getElementById(id)?.textContent)
+        .join(" ")
+    document.addEventListener("focusin", (event) => {
+      const dialog = (event.target as Element).closest(
+        '[role="dialog"], [role="alertdialog"]'
+      )
+      if (!dialog) {
+        return
+      }
+      const name =
+        textOf(dialog.getAttribute("aria-labelledby")) ??
+        dialog.getAttribute("aria-label")
+      names.push(`${name} / ${textOf(dialog.getAttribute("aria-describedby"))}`)
+    })
+  })
+}
+
+async function dialogNamesAtFocus(page: Page) {
+  return page.evaluate(
+    () =>
+      (window as unknown as { dialogNamesAtFocus: string[] }).dialogNamesAtFocus
+  )
+}
+
+// Waits until nothing on the page is entering or animating.
+async function entered(page: Page) {
+  await page.waitForFunction(
+    () =>
+      !document.querySelector("[data-starting-style]") &&
+      document.getAnimations().length === 0
+  )
+}
+
 async function lastAction(page: Page) {
   return page.getByRole("status", { name: "Last action" }).textContent()
 }
@@ -169,6 +228,8 @@ function tabKey(
 
 export {
   changeItems,
+  dialogNamesAtFocus,
+  entered,
   expect,
   expectFocus,
   focusIsWithin,
@@ -177,6 +238,9 @@ export {
   lastAction,
   menuNamed,
   opacityOf,
+  pageNow,
+  recordDialogNamesAtFocus,
+  shortcutKeys,
   slowTransitions,
   tabKey,
   test,
