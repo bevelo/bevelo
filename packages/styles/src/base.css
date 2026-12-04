@@ -1942,7 +1942,9 @@ div:has(> [data-picker-toggle])>input {
 /* ==========================================================================
    drawer — the dialog family plus data-side=top|right|bottom|left and the
    size (written inline as width or height). The centred dialog rule above is
-   undone here; each side pins the panel to its edge.
+   undone here; each side pins the panel to its edge, with a selector as
+   specific as the centred rule and later in the file, so the side's insets
+   win over the centring ones.
    ========================================================================== */
 [data-ui-layer-root]>[role="dialog"][data-side] {
   transform: none;
@@ -1953,7 +1955,7 @@ div:has(> [data-picker-toggle])>input {
   padding: var(--ui-space-5);
 }
 
-[data-side="right"] {
+[data-ui-layer-root]>[data-slot="drawer-content"][data-side="right"] {
   inset-block: 0;
   inset-inline-start: auto;
   inset-inline-end: 0;
@@ -1961,7 +1963,7 @@ div:has(> [data-picker-toggle])>input {
   max-inline-size: calc(100vw - var(--ui-space-6));
 }
 
-[data-side="left"] {
+[data-ui-layer-root]>[data-slot="drawer-content"][data-side="left"] {
   inset-block: 0;
   inset-inline-start: 0;
   inset-inline-end: auto;
@@ -1969,19 +1971,17 @@ div:has(> [data-picker-toggle])>input {
   max-inline-size: calc(100vw - var(--ui-space-6));
 }
 
-[data-side="top"] {
+[data-ui-layer-root]>[data-slot="drawer-content"][data-side="top"] {
   inset-inline: 0;
   inset-block-start: 0;
   inset-block-end: auto;
-  block-size: calc(var(--ui-space-1) * 60);
   max-block-size: calc(100vh - var(--ui-space-6));
 }
 
-[data-side="bottom"] {
+[data-ui-layer-root]>[data-slot="drawer-content"][data-side="bottom"] {
   inset-inline: 0;
   inset-block-start: auto;
   inset-block-end: 0;
-  block-size: calc(var(--ui-space-1) * 60);
   max-block-size: calc(100vh - var(--ui-space-6));
 }
 
