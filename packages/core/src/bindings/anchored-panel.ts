@@ -85,7 +85,8 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   };
   let reduced: (() => boolean) | undefined;
   // Only an open that follows a closed sync moves focus: a panel open from its
-  // first sync was there with the page, and taking focus would steal it.
+  // first sync was there with the page, and taking focus would steal it. A
+  // modal one still takes it, because the page behind it is inert.
   let seenClosed = false;
   // The last press's pointer type and when it landed, so an open a tap caused
   // can focus the panel itself rather than a text field inside it.
@@ -137,7 +138,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
       releaseInert = setInertOuter(true, [panel]);
       releaseScroll = lockScroll(panel.ownerDocument);
     }
-    if (options.focusOnOpen === true && seenClosed) {
+    if (options.focusOnOpen === true && (seenClosed || modal)) {
       if (openedByTouch(panel.ownerDocument)) panel.focus({ preventScroll: true });
       else focusFirst(panel, { fallback: panel });
     }
