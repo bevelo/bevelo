@@ -4,10 +4,11 @@
 // when the anchor or the placement changed, since the engine fixes the placement
 // at build time), and advances its entry and exit phases.
 //
-// While open it holds the dismissals the component owns and, for a modal panel,
-// the focus it took, a focus trap, an inert page and a scroll lock. On close it
-// releases them in that order and hands focus back, after the page is no longer
-// inert, because an inert trigger cannot take focus.
+// While open it holds the dismissals the component owns, the focus it took when
+// it moves focus in or is modal, and, for a modal panel, a focus trap, an inert
+// page and a scroll lock. On close it releases them in that order and hands
+// focus back, after the page is no longer inert, because an inert trigger
+// cannot take focus.
 //
 // Every adapter keeps the panel element and calls `sync` after each commit and
 // `dispose` when the panel goes away.
@@ -34,7 +35,10 @@ export interface AnchoredPanelOptions extends PositionElementOptions {
   readonly anchor: Element | undefined;
   /** Traps focus, makes the page inert and locks scroll while open, and hands focus back on close. */
   readonly modal?: boolean;
-  /** Moves focus into the panel on open: its first tabbable, or the panel itself. */
+  /**
+   * Moves focus into the panel on open (its first tabbable, or the panel
+   * itself) and hands it back to the element that had it on close.
+   */
   readonly focusOnOpen?: boolean;
   readonly reducedMotion?: () => boolean;
 }
@@ -87,9 +91,14 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
     if (dismiss !== undefined) {
       releaseDismissals = bindDismissals(panel, (reason, event) => dismiss.call(api, reason, event));
     }
-    if (options.modal === true) {
+    const modal = options.modal === true;
+    if (modal || options.focusOnOpen === true) {
+      // A panel that moves focus in hands it back on close, modal or not: the
+      // element that had it is the one a keyboard user expects to return to.
       releaseFocus = rememberFocus();
-      focusTracker = trackFocusHeld(panel, true);
+      focusTracker = trackFocusHeld(panel, modal);
+    }
+    if (modal) {
       releaseTrap = trapFocus(panel);
       releaseInert = setInertOuter(true, [panel]);
       releaseScroll = lockScroll(panel.ownerDocument);

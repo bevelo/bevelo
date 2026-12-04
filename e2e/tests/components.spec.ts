@@ -20,27 +20,6 @@ async function openComponent(page: Page, name: string, adapter: Adapter): Promis
   else await openFixture(page, name, adapter);
 }
 
-/**
- * Overlay behaviour these tests found broken and that is not fixed yet. Each entry is an
- * expected failure (`test.fail`): the suite stays green while the bug stands and turns red
- * the day it is fixed, so the entry has to be removed with the fix.
- */
-const KNOWN_EXIT_BUGS: Partial<Record<string, string>> = {
-  "dialog/react": "the closed panel is hidden before its exit transition starts (getAnimations() is empty at data-ending-style)",
-  "dialog/solid": "the closed panel is hidden before its exit transition starts",
-  "dialog/web": "the closed panel is hidden before its exit transition starts",
-  "popover/vue": "the closed popover is hidden before its exit transition starts",
-  "popover/solid": "the closed popover is hidden before its exit transition starts",
-  "popover/web": "the closed popover is hidden before its exit transition starts",
-};
-
-const KNOWN_FOCUS_BUGS: Partial<Record<string, string>> = {
-  "dialog/solid": "Escape leaves focus on <body> instead of the button that opened the dialog through its api",
-  "popover/vue": "Escape leaves focus on <body> instead of the button that opened the popover through its api",
-  "popover/solid": "Escape leaves focus on <body> instead of the button that opened the popover through its api",
-  "popover/web": "Escape leaves focus on <body> instead of the button that opened the popover through its api",
-};
-
 const idsOf = (list: Locator): Promise<string[]> =>
   list.locator('[role="listitem"]:not([data-drag-preview])').evaluateAll((rows) => rows.map((row) => row.getAttribute("data-id") ?? ""));
 
@@ -155,13 +134,10 @@ for (const adapter of ADAPTERS) {
 
   for (const overlay of ["dialog", "popover"] as const) {
     test.describe(`${overlay} presence (${adapter})`, () => {
-      const exitBug = KNOWN_EXIT_BUGS[`${overlay}/${adapter}`];
-      const focusBug = KNOWN_FOCUS_BUGS[`${overlay}/${adapter}`];
       const content = (page: Page): Locator => page.locator(`[data-slot="${overlay}-content"]`);
       const trigger = (page: Page): Locator => page.locator("[data-example-content] button").first();
 
       test("opens, closes on Escape through its exit, and returns focus to the trigger", async ({ page }) => {
-        test.fail(focusBug !== undefined, focusBug);
         await openScenario(page, overlay, adapter);
         await trigger(page).click();
         await expect(content(page)).toHaveAttribute("data-state", "open");
@@ -173,7 +149,6 @@ for (const adapter of ADAPTERS) {
       });
 
       test("plays the CSS exit before it hides the content", async ({ page }) => {
-        test.fail(exitBug !== undefined, exitBug);
         await openScenario(page, overlay, adapter);
         await trigger(page).click();
         await expect(content(page)).toHaveAttribute("data-state", "open");
@@ -188,7 +163,6 @@ for (const adapter of ADAPTERS) {
       });
 
       test("under reduced motion closes without an exit window", async ({ page }) => {
-        test.fail(focusBug !== undefined, focusBug);
         await page.emulateMedia({ reducedMotion: "reduce" });
         await openScenario(page, overlay, adapter);
         await trigger(page).click();

@@ -17,12 +17,12 @@ afterEach(() => {
 });
 
 /** A connected panel element holding one button. */
-function panelElement(): { panel: HTMLElement } {
+function panelElement(): { panel: HTMLElement; control: HTMLButtonElement } {
   const panel = document.createElement("div");
   const control = document.createElement("button");
   panel.append(control);
   document.body.append(panel);
-  return { panel };
+  return { panel, control };
 }
 
 /** What the host renders first after a close, the panel bound and opened before it. */
@@ -54,5 +54,25 @@ describe("an overlay's close", () => {
     const first = firstRenderAfterClose(popoverPrimitive({}));
     expect(first).toMatchObject({ "data-state": "closed", "data-ending-style": "" });
     expect(first?.["hidden"]).toBeUndefined();
+  });
+});
+
+describe("a popover that moves focus in", () => {
+  it("hands focus back to the element that had it when it closes", () => {
+    const trigger = document.createElement("button");
+    document.body.append(trigger);
+    trigger.focus();
+    const instance = popoverPrimitive({ anchor: () => trigger });
+    const { panel, control } = panelElement();
+    const bound = bindPart(instance, "root", panel);
+    cleanups.push(() => bound.dispose(), () => instance.dispose());
+
+    instance.api.open();
+    bound.sync();
+    expect(document.activeElement).toBe(control);
+
+    instance.api.close();
+    bound.sync();
+    expect(document.activeElement).toBe(trigger);
   });
 });
