@@ -375,5 +375,7 @@ describe("canvas: the package entry in Node", () => {
     expect(typeof entry.createDraftDocument).toBe("function");
     expect(typeof entry.connectorRoute).toBe("function");
     expect(typeof entry.connectorTool).toBe("function");
-  });
+    // A cold import transforms the whole package entry, which takes longer than the
+    // default timeout while the other packages' suites run in parallel.
+  }, 30_000);
 });
