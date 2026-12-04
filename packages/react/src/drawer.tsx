@@ -56,8 +56,11 @@ import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, 
 import type { Child, LayerPhase } from "@bevelo/core";
 import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
 import type {
+  PrimitiveDrawerApi,
   PrimitiveDrawerDismissReason,
+  PrimitiveDrawerOptions,
   PrimitiveDrawerSide,
+  PrimitiveDrawerState,
 } from "@bevelo/core/primitives/drawer";
 import type { SheetDetent } from "@bevelo/core/foundation/popups";
 import { descriptionNodes } from "./describe";
@@ -65,6 +68,7 @@ import { descriptionChannel } from "./slot-content";
 import { Sheet } from "./sheet";
 import type { SheetProps } from "./sheet";
 import { usePart, usePrimitive } from "./headless";
+import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
 import * as DrawerParts from "./drawer-parts";
 import {
@@ -184,6 +188,10 @@ interface DrawerCompoundScope {
   readonly descriptionId: string;
 }
 const DrawerCompoundContext = createContext<DrawerCompoundScope | null>(null);
+
+/** The mounted panel's primitive instance, so a part inside it renders the primitive's own slot. */
+type DrawerPanelInstance = HeadlessHandle<PrimitiveDrawerOptions, PrimitiveDrawerState, PrimitiveDrawerApi>;
+const DrawerPanelContext = createContext<DrawerPanelInstance | null>(null);
 
 function useDrawerScope(part: string): DrawerCompoundScope {
   const ctx = useContext(DrawerCompoundContext);
@@ -306,10 +314,13 @@ export function DrawerContent(props: {
       ...panelLabelAttrs(ids),
       ...(className === undefined ? {} : { className }),
       ...(style === undefined ? {} : { style }),
-      children:
+      children: createElement(
+        DrawerPanelContext.Provider,
+        { value: handle },
         typeof children === "function"
           ? children({ open: ctx.open, interactive: !ctx.modal })
           : (children ?? null),
+      ),
     },
     undefined,
     { portal: true },
@@ -345,12 +356,24 @@ export function DrawerDescription({
 }
 DrawerDescription.displayName = "DrawerDescription";
 
-export function DrawerHandle(props: ComponentPropsWithoutRef<"div">): ReactNode {
-  const ctx = useContext(DrawerCompoundContext);
-  if (ctx === null) {
+export function DrawerHandle(props: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
+  const panel = useContext(DrawerPanelContext);
+  if (panel === null) {
     return DrawerParts.DrawerHandlePart(props as never);
   }
-  return createElement("div", { "data-part": "handle", ...props });
+  return createElement(DrawerGrabber, { panel, props });
+}
+DrawerHandle.displayName = "DrawerHandle";
+
+/** The primitive's grabber, rendered from the panel's own instance. */
+function DrawerGrabber({
+  panel,
+  props,
+}: {
+  readonly panel: DrawerPanelInstance;
+  readonly props: Record<string, unknown>;
+}): ReactNode {
+  return usePart(panel as never, "handle", props);
 }
 
 export function DrawerOutlet({ children, ...rest }: ComponentPropsWithoutRef<"div">): ReactElement {

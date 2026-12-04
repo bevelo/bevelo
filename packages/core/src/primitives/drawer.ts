@@ -35,8 +35,8 @@
 // What stays with the adapter, because the kernel has no element:
 // the layer (inert page, scroll lock), the focus trap and hand-back, the
 // dismissals, the presence observer, the portal, the pointer capture and the
-// initial/restored focus. The drawer's `handle` part is a real button and
-// its click is the same request a short press makes.
+// initial/restored focus. The drawer's `handle` part is a real button: a tab
+// stop and a place to start the drag, whose press does not close the drawer.
 //
 // @stable
 
@@ -91,8 +91,6 @@ export type PrimitiveDrawerApi = DialogFamilyApi<PrimitiveDrawerDismissReason> &
   pointerMove(event: unknown): void;
   pointerUp(event: unknown): void;
   pointerCancel(event: unknown): void;
-  /** A press on the grabber: a short press is a close request, a drag is not. */
-  handleClick(): void;
 };
 
 /**
@@ -264,21 +262,17 @@ export const drawerPrimitive = definePrimitive<
         bind: bindDrawerRoot,
       },
       // The grabber: the pointer's affordance for the swipe, so it exists only
-      // while swiping is allowed. A real button (a press without travel is a
-      // close request) but not a tab stop: a drawer opens onto its first field,
-      // never onto its grip.
+      // while swiping is allowed. A real button in the tab order; a press on it
+      // is not a request to close, which stays with the close button, Escape
+      // and the swipe itself.
       handle: {
         tag: "button",
         when: () => options.swipeToDismiss !== false,
         attrs: (): Record<string, AttrValue> => ({
           type: "button",
-          tabindex: -1,
           "data-part": "handle",
           "data-slot": "drawer-handle",
           "aria-label": options.handleLabel ?? "Drag to close",
-        }),
-        on: (_current, _options, ctx) => ({
-          click: () => ctx.api.handleClick(),
         }),
         bind: bindPanelCapture,
       },
@@ -323,9 +317,6 @@ function createDrawerApi(
     swipeVelocity: FLING_VELOCITY,
   });
   let drag: DragState | undefined;
-  // A press that travelled is a drag, and the click the browser fires after it
-  // is not a second request to close: the grabber's click is suppressed once.
-  let travelled = false;
 
   const threshold = (): number => {
     const requested = context.options().dismissThreshold;
@@ -365,7 +356,6 @@ function createDrawerApi(
     if (current.swipeToDismiss === false || current.dismissible === false || !family.isOpen()) {
       return;
     }
-    travelled = false;
     drag = {
       pointerId: event.pointerId,
       side: current.side ?? "bottom",
@@ -437,7 +427,6 @@ function createDrawerApi(
       // dismiss and the release is not a gesture this component acts on.
       return;
     }
-    travelled = true;
     if (flung || travel >= threshold()) {
       // Same path as Escape: one report, `dismissible` respected.
       family.dismiss("swipe");
@@ -458,20 +447,5 @@ function createDrawerApi(
     context.set({ dragOffset: 0 });
   };
 
-  /**
-   * A press on the grabber that travelled is the drag, not a second request: the
-   * click the browser fires after a pointerup is suppressed once. A press that
-   * did not travel is the same request made without a gesture, and takes the same
-   * dismissal path so `dismissible` and the reported reason hold.
-   */
-  const handleClick = (): void => {
-    const wasDrag = travelled;
-    travelled = false;
-    if (wasDrag || !family.isOpen()) {
-      return;
-    }
-    family.dismiss("swipe");
-  };
-
-  return { ...family, pointerDown, pointerMove, pointerUp, pointerCancel, handleClick };
+  return { ...family, pointerDown, pointerMove, pointerUp, pointerCancel };
 }
