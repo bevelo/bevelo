@@ -16,6 +16,7 @@ import {
   setAnnouncer,
   setInertOuter,
   setLayerRoot,
+  trackFocusHeld,
   trapFocus,
 } from "../src/platform";
 
@@ -742,6 +743,55 @@ describe("the focus hand-back a popup gives", () => {
     elsewhere.focus();
     release({ panel, tookFocus: false });
     expect(document.activeElement).toBe(elsewhere);
+  });
+});
+
+describe("trackFocusHeld", () => {
+  function panelWithControl(): { panel: HTMLElement; control: HTMLElement } {
+    const panel = make();
+    const control = document.createElement("button");
+    panel.append(control);
+    return { panel, control };
+  }
+
+  it("counts focus the close took by hiding the panel as still inside", () => {
+    const { panel, control } = panelWithControl();
+    const tracker = trackFocusHeld(panel);
+    control.focus();
+    panel.setAttribute("hidden", "");
+    control.blur();
+    expect(tracker.held()).toBe(true);
+    tracker.release();
+  });
+
+  it("counts focus a removal took as still inside when the blur fired before the node left", () => {
+    const { panel, control } = panelWithControl();
+    const tracker = trackFocusHeld(panel);
+    control.focus();
+    control.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    control.remove();
+    expect(tracker.held()).toBe(true);
+    tracker.release();
+  });
+
+  it("counts a blur from a control that is still on screen as the user leaving", () => {
+    const { panel, control } = panelWithControl();
+    const tracker = trackFocusHeld(panel);
+    control.focus();
+    control.blur();
+    expect(tracker.held()).toBe(false);
+    tracker.release();
+  });
+
+  it("counts focus moved elsewhere after a removal as the user leaving", () => {
+    const { panel, control } = panelWithControl();
+    const tracker = trackFocusHeld(panel);
+    control.focus();
+    control.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    control.remove();
+    make("button").focus();
+    expect(tracker.held()).toBe(false);
+    tracker.release();
   });
 });
 

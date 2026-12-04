@@ -1388,8 +1388,12 @@ export function rememberFocus(doc: Document = document): (handBack?: FocusHandBa
  * read on demand: a framework may remove the panel before the close asks, and
  * the document cannot answer where focus was then.
  *
- * A removed node loses focus with no related target; that is the panel's own
- * close emptying it, not a move to decide about, so the event is ignored.
+ * A node that loses focus with no related target may be the panel's own close
+ * removing, hiding or making it inert, or the user leaving it for nothing.
+ * Which one is known only once the close has run (a browser can fire the blur
+ * of a removal while the node is still connected), so `held` decides then: the
+ * close took focus when that node can no longer hold it and focus has gone
+ * nowhere since.
  */
 export function trackFocusHeld(panel: HTMLElement, initiallyHeld = false): {
   /** Whether focus is inside the panel, as of the last focus event. */
@@ -1397,20 +1401,27 @@ export function trackFocusHeld(panel: HTMLElement, initiallyHeld = false): {
   /** Stops tracking and removes the listeners. */
   release(): void;
 } {
+  const doc = panel.ownerDocument;
   let held = initiallyHeld;
+  let dropped: HTMLElement | undefined;
   const onFocusIn = (): void => {
     held = true;
+    dropped = undefined;
   };
   const onFocusOut = (event: FocusEvent): void => {
     const target = event.target;
-    if (target instanceof Node && !target.isConnected) return;
     const next = event.relatedTarget;
+    dropped = next === null && target instanceof HTMLElement ? target : undefined;
     held = next instanceof Node && panel.contains(next);
   };
   panel.addEventListener("focusin", onFocusIn);
   panel.addEventListener("focusout", onFocusOut);
   return {
-    held: () => held,
+    held: () => {
+      if (held || dropped === undefined || isRendered(dropped)) return held;
+      const active = deepActiveElement(doc);
+      return active === null || active === doc.body;
+    },
     release() {
       panel.removeEventListener("focusin", onFocusIn);
       panel.removeEventListener("focusout", onFocusOut);
