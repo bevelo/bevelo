@@ -72,3 +72,83 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The fixture defines `serializeForm` itself and imports the list popup styles from `apps/playground/src/conformance/combobox/styles.css`, as the combobox fixture does.
 - The `select-render` fixture is ported as is, with Bevelo's import paths.
 - No spec needed `test.fixme`. The one skipped test is the shadow-root test UI SDK itself skips for React.
+
+## Dialog
+
+- Bevelo takes `initialFocus` on `Dialog`, not on `DialogContent`, and calls UI SDK's `"content"` `"panel"`. The fixture maps `?initialFocus=content|none` onto the root, and drops a selector value, which Bevelo's `initialFocus` does not take.
+- `dialogOptions()` reads `closeOnOutsidePress`, `container` and `presentation`, and `dialogContentOptions()` reads `finalFocus` and `inline`. The fixture spreads them onto Dialog and DialogContent, which take none of them; the specs that use them are marked fixme below.
+- The patterns fixture passes `persistentElements` to Dialog through a cast: Bevelo's Dialog does not take it.
+- DialogShortcut's `data-slot` is `shortcut`, so the specs find the hint by `[data-slot=shortcut]` instead of `[data-slot=dialog-shortcut]`.
+- Bevelo's MenuTrigger has no `data-slot`, so the patterns spec finds it by `button[aria-haspopup=menu]` instead of `[data-slot=menu-trigger]`.
+- `[data-closed]` is `[data-state="closed"]` in the exit-keyframes test: Bevelo's name for the closed state.
+- The fixture's `onOpenChange` wraps `details.returnValue` in `String()`, because Bevelo types it as unknown.
+- The dialog-render fixture passes a function `className` to DialogTrigger and DialogContent, and `render` to DialogBackdrop and DialogDescription, through casts. Bevelo's parts take neither, and DialogDescription always renders a `p`.
+- The dialog styles live in `apps/playground/src/conformance/dialog/styles.css`, and use `conformance-spin` from the menu stylesheet where UI SDK uses `spin`.
+- Not yet supported, marked `test.fixme`:
+  - "with closeOnOutsidePress false, pressing the backdrop keeps the dialog open": Dialog has no `closeOnOutsidePress`.
+  - "inline content and its backdrop stay where they render": DialogContent has no `inline`.
+  - "a touch press focuses the element initialFocus names": `initialFocus` takes no selector.
+  - "aborting the signal closes the dialog, and the promise resolves once": the controller's `open()` takes no `signal`.
+  - "persistent elements › stay usable while a modal dialog is open…": Dialog has no `persistentElements`.
+  - "Android's back gesture › closes the topmost dialog with reason back": the layer stack does not use CloseWatcher.
+  - `dialog.render.spec.ts` "a backdrop rendered as another element still closes the dialog when pressed" and "class names follow the part's state": DialogBackdrop takes no `render`, and parts take a string `className`, not a function of state.
+
+## Popover
+
+- `sideOffset` is `offset` on PopoverContent: Bevelo's positioning prop name.
+- `createPopoverController` is imported from `@bevelo/react/popover`, not `@ui-sdk/core/popover`.
+- The specs select an exiting popover with `[data-state="closed"]` where UI SDK uses `[data-closed]`: Bevelo's closed-state attribute.
+- The fixture spreads `container` onto Menu through a plain object: Menu takes no `container`.
+- The fixture drops `className="item"` on the menu's items, as the menu port does.
+- `popoverOptions()` still reads `?hover`, `?delay`, `?closeDelay`, `?dismissible`, `?presentation`, `?initialFocus` and `?inline`, and the fixture spreads them onto Popover and PopoverContent, which take none of them.
+- The popover fixtures keep their styles in `popover/styles.css` and import `menu/styles.css` for `.fixture`, `.popup` and the menu inside the popover.
+- Not yet supported, marked `test.fixme`:
+  - The "hover" describe and "Tab from the trigger of a popover opened by hover moves into it": Popover has no `openOnHover`, `delay` or `closeDelay`.
+  - The "not dismissible" describe: Popover has no `dismissible` or `onDismissAttempt`.
+  - "with initial focus none, opening leaves focus on the trigger": PopoverContent has no `initialFocus`.
+  - "inline content stays where it renders, and the page places it": PopoverContent has no `inline`.
+
+## Tooltip
+
+- `delay` is `delayDuration` on Tooltip: Bevelo's name for the open delay.
+- `createTooltipController` is imported from `@bevelo/react/tooltip`, not `@ui-sdk/core/tooltip`. `sideOffset` is `offset` on PopoverContent.
+- The fixture still passes `toggleable`, `closeOnPress`, `type`, `disabled` and `shortcut` to Tooltip for the specs marked fixme below. `container` goes to Popover only: Tooltip takes no container.
+- The `tooltip-render` fixture leaves out the `className` functions: Bevelo's tooltip parts take a string `className`.
+- The fixtures keep their styles in `tooltip/styles.css`, which the hover card and hover popups fixtures import.
+- The touch-screen specs open `?conformance=tooltip` instead of `?fixture=tooltip`, as in the harness section.
+- Not yet supported, marked `test.fixme`:
+  - "disabled tooltips never open": Tooltip takes no `disabled` prop.
+  - "a trigger connected through a controller shows its tooltip's shortcut…" and the `tooltip.sr` announcement test: Tooltip takes no `shortcut` prop.
+  - The five `toggleable` tests: Tooltip takes no `toggleable` prop.
+  - `tooltip.render` "class names follow the part's state": the parts take a string `className`.
+
+## Hover card
+
+- `delay` is `openDelay` on HoverCard: Bevelo's name for the open delay.
+- In `hover-card-render`, `render` goes on HoverCard: HoverCardContent reads its `render` from the root.
+- Not yet supported, marked `test.fixme` in `hover-card.render.spec.ts`: "render functions receive the part's state" and "class names follow the part's state". HoverCardTrigger takes no `render` and only a string `className`.
+
+## Hover popups
+
+- Not yet supported, marked `test.fixme`:
+  - The three payload tests: Tooltip and HoverCard take no `onPayloadChange`, HoverCardTrigger takes no `payload`, and HoverCardContent takes no function child.
+  - "a popover that opens on hover…": Popover takes no `openOnHover`, `delay` or `closeDelay`.
+
+## Drawer
+
+- `onOpenChange(open, details)` is `onOpenChange(open, reason)` on Drawer: Bevelo passes the reason, not a details object. The fixture records `drawer:${open}:${reason}`.
+- The fixture imports from `@bevelo/react/drawer` and leaves out `DrawerShortcut`, the `?shortcut` trigger and the `?outlet` DrawerOutlet: Bevelo has no Shortcut part, its DrawerTrigger must be inside a Drawer, and its DrawerOutlet takes no `controller` or `keyframes`.
+- `drawerOptions()` reads every UI SDK option; the fixture passes Drawer only `defaultOpen`, `side`, `dismissible` and a boolean `modal`. Bevelo has no `snapPoints`, `defaultSnapPoint`, `modalAbove`, `expandOnScroll`, `driver`, `container`, `themeColor` or `modal="trap-focus"`.
+- The fixture styles live in `drawer/styles.css`. They add `:is(.drawer, .drawer-backdrop)[hidden] { display: none }`, because Bevelo keeps a closed drawer in the page with `hidden`, and place the drawer by `data-side`, because Bevelo's drawer leaves its position to the stylesheet.
+- Not yet supported, marked `test.fixme`:
+  - Snap points: "it opens at the first snap point", "a slow drag settles on the nearest snap point", "a fling up from the smallest snap point…", the "handle" group, the snap-point state-attribute tests, "content that grows…" and the "opening" motion tests.
+  - The "not dismissible" group: no `onDismissAttempt`.
+  - The "modal above a snap point" group: no `modalAbove`.
+  - "shortcuts": no Shortcut part or `shortcut` prop.
+  - The nested `--drawer-stack` test: no `data-nested`, `data-nested-open` or `--drawer-stack`.
+  - "physics", "a settle runs as a spring…", "with reduced motion it fades…", "Escape on a drawer that can't be dismissed nudges it…", "the backdrop and the drawer start their open on the same frame" and "its variables are registered…": Bevelo's drawer has no motion of its own and no `--drawer-progress`.
+  - The two touch scroll hand-off tests: no hand-off between content scrolling and the drawer's drag.
+  - The outlet test: DrawerOutlet takes no `controller` or `keyframes`.
+  - "theme color": no `themeColor`.
+  - "`auto` picks the pointer driver", the "scroll-snap driver" group and "a touch while a scroll-snap drawer rises…": no `driver`.
+  - The two keyboard slide tests and "a pan of the visual viewport…": the drawer doesn't follow `visualViewport`.

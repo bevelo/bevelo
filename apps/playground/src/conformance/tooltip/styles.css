@@ -1,0 +1,155 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* Outside the layer, to win over the playground's own centred, full-height
+   `.fixture`: the triggers sit at the top left, as the specs measure them. */
+:root[data-view="conformance"] .fixture {
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 24px;
+}
+
+/* Tooltip pages leave room above for tooltips, unless ?layout=top. */
+:root[data-view="conformance"] .fixture.tooltip-page {
+  padding-top: 80px;
+}
+
+:root[data-view="conformance"] body[data-layout="top"] .fixture.tooltip-page {
+  padding-top: 0;
+}
+
+/* In their own cascade layer, so classes a test adds win over these. */
+@layer conformance {
+  :root[data-view="conformance"] .popup {
+    min-width: 180px;
+    padding: 12px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+    outline: none;
+  }
+
+  :root[data-view="conformance"] .popup :is(.title, .description) {
+    margin: 0 0 8px;
+  }
+
+  :root[data-view="conformance"] .popup .title {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  :root[data-view="conformance"] .popup .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  :root[data-view="conformance"] .arrow {
+    width: 12px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  :root[data-view="conformance"] .arrow::before {
+    content: "";
+    position: absolute;
+    left: 1px;
+    width: 8px;
+    height: 8px;
+    border: 1px solid #e5e5e5;
+    background: #fff;
+    rotate: 45deg;
+  }
+
+  :root[data-view="conformance"] .arrow[data-side="bottom"] {
+    top: -6px;
+  }
+
+  :root[data-view="conformance"] .arrow[data-side="bottom"]::before {
+    top: 2px;
+  }
+
+  :root[data-view="conformance"] .arrow[data-side="top"] {
+    bottom: -6px;
+  }
+
+  :root[data-view="conformance"] .arrow[data-side="top"]::before {
+    bottom: 2px;
+  }
+
+  :root[data-view="conformance"] .arrow:is([data-side="left"], [data-side="right"]) {
+    width: 6px;
+    height: 12px;
+  }
+
+  :root[data-view="conformance"] .arrow[data-side="right"] {
+    left: -6px;
+  }
+
+  :root[data-view="conformance"] .arrow[data-side="left"] {
+    right: -6px;
+  }
+
+  :root[data-view="conformance"] .arrow:is([data-side="left"], [data-side="right"])::before {
+    top: 1px;
+  }
+
+  :root[data-view="conformance"] .arrow[data-side="right"]::before {
+    left: 2px;
+  }
+
+  :root[data-view="conformance"] .arrow[data-side="left"]::before {
+    left: auto;
+    right: 2px;
+  }
+
+  :root[data-view="conformance"] .tooltip {
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: #171717;
+    color: #fff;
+    font-size: 12px;
+  }
+
+  :root[data-view="conformance"] .tooltip .arrow::before {
+    border-color: #171717;
+    background: #171717;
+  }
+
+  :root[data-view="conformance"] :is(.tooltip kbd, [data-slot="tooltip-shortcut"], [data-slot="shortcut"]) {
+    margin-inline-start: 6px;
+    color: #a3a3a3;
+    font: inherit;
+  }
+
+  :root[data-view="conformance"] .toolbar {
+    display: flex;
+    gap: 2px;
+  }
+
+  body[data-animate] .tooltip {
+    transition: opacity 150ms;
+  }
+
+  body[data-animate] .tooltip:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  :root[data-view="conformance"] .hover-card {
+    width: 260px;
+    padding: 12px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+    outline: none;
+  }
+
+  body[data-animate] .hover-card {
+    transition: opacity 200ms;
+  }
+
+  body[data-animate] .hover-card:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+}

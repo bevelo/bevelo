@@ -1,0 +1,74 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* The dialog fixtures import ../menu/styles.css too, for the `.fixture` reset,
+   the menu popups the patterns page renders and the `conformance-spin` keyframes. */
+@layer conformance {
+  /* A page tall enough to scroll, for scroll lock specs. */
+  :root[data-view="conformance"] body[data-layout="tall"] {
+    min-height: 300vh;
+  }
+
+  :root[data-view="conformance"] .dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 0.3);
+  }
+
+  :root[data-view="conformance"] .dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: min(400px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    padding: 16px;
+    border: 1px solid #e5e5e5;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 0.16);
+    translate: -50% -50%;
+    outline: none;
+  }
+
+  :root[data-view="conformance"] .dialog :is(.title, .description) {
+    margin: 0 0 8px;
+  }
+
+  :root[data-view="conformance"] .dialog .title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  :root[data-view="conformance"] .dialog .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  :root[data-view="conformance"] .dialog .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  :root[data-view="conformance"] .dialog .long {
+    height: 1200px;
+  }
+
+  body[data-animate] :is(.dialog, .dialog-backdrop) {
+    transition:
+      opacity 200ms,
+      scale 200ms;
+  }
+
+  body[data-animate] :is(.dialog, .dialog-backdrop):is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  body[data-animate] .dialog:is([data-starting-style], [data-ending-style]) {
+    scale: 0.96;
+  }
+
+  body[data-animate="infinite"] .dialog[data-ending-style] {
+    animation: conformance-spin 300ms linear infinite;
+  }
+}

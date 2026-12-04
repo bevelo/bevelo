@@ -1,0 +1,114 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* The popover fixtures import ../menu/styles.css too, for the `.fixture` reset,
+   `.popup` and the menu a spec renders inside the popover. */
+@layer conformance {
+  /* A page tall enough to scroll, for scroll lock specs. */
+  :root[data-view="conformance"] body[data-layout="tall"] {
+    min-height: 300vh;
+  }
+
+  :root[data-view="conformance"] [data-slot="popover-content"] {
+    min-width: 180px;
+    padding: 12px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+    outline: none;
+  }
+
+  :root[data-view="conformance"] :is(.popup, [data-slot="popover-content"]) :is(.title, .description) {
+    margin: 0 0 8px;
+  }
+
+  :root[data-view="conformance"] :is(.popup, [data-slot="popover-content"]) .title {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  :root[data-view="conformance"] :is(.popup, [data-slot="popover-content"]) .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  :root[data-view="conformance"] :is(.popup, [data-slot="popover-content"]) .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"]) {
+    width: 12px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"])::before {
+    content: "";
+    position: absolute;
+    left: 1px;
+    width: 8px;
+    height: 8px;
+    border: 1px solid #e5e5e5;
+    background: #fff;
+    rotate: 45deg;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"])[data-side="bottom"] {
+    top: -6px;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"])[data-side="bottom"]::before {
+    top: 2px;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"])[data-side="top"] {
+    bottom: -6px;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"])[data-side="top"]::before {
+    bottom: 2px;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"]):is([data-side="left"], [data-side="right"]) {
+    width: 6px;
+    height: 12px;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"])[data-side="right"] {
+    left: -6px;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"])[data-side="left"] {
+    right: -6px;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"]):is([data-side="left"], [data-side="right"])::before {
+    top: 1px;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"])[data-side="right"]::before {
+    left: 2px;
+  }
+
+  :root[data-view="conformance"] :is(.arrow, [data-slot="popover-arrow"])[data-side="left"]::before {
+    left: auto;
+    right: 2px;
+  }
+
+  body[data-animate] [data-slot="popover-content"] {
+    transition:
+      opacity 200ms,
+      transform 200ms;
+  }
+
+  body[data-animate] [data-slot="popover-content"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  body[data-animate="infinite"] [role="dialog"][data-ending-style] {
+    animation: conformance-spin 300ms linear infinite;
+  }
+}
