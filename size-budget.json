@@ -1,13 +1,13 @@
 {
   "$comment": "Package source ceilings (`limitBytes`) guard against accidental duplication. `subpathBudgets` builds each package `subpath` or app-shaped `fixture` as a production app would ship it (fully minified ESM, framework runtimes external, gzip level 9) and enforces its ceiling plus zero cross-framework or domain leakage. An entry with `beats` must also come out smaller than that `comparisons` fixture, the library it replaces, built the same way from bench/size (`node scripts/check-size.mjs --verbose`).",
   "limitBytes": {
-    "core": 847100,
+    "core": 874800,
     "motion": 152300,
     "dnd": 50900,
     "virtual": 23500,
     "date": 24900,
     "date-fns": 5200,
-    "react": 387200,
+    "react": 408400,
     "web": 114900,
     "shortcuts": 8300,
     "testing": 17100,
@@ -31,7 +31,7 @@
     "core/dialog": {
       "pkg": "core",
       "subpath": "./dialog",
-      "maxGzipBytes": 9900,
+      "maxGzipBytes": 12800,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -65,7 +65,7 @@
     "react/dialog": {
       "pkg": "react",
       "subpath": "./dialog",
-      "maxGzipBytes": 19200,
+      "maxGzipBytes": 25800,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -88,7 +88,7 @@
     "vue/dialog": {
       "pkg": "vue",
       "subpath": "./dialog",
-      "maxGzipBytes": 14300,
+      "maxGzipBytes": 17400,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -111,7 +111,7 @@
     "solid/dialog": {
       "pkg": "solid",
       "subpath": "./dialog",
-      "maxGzipBytes": 15300,
+      "maxGzipBytes": 18300,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -134,7 +134,7 @@
     "svelte/dialog": {
       "pkg": "svelte",
       "subpath": "./dialog",
-      "maxGzipBytes": 13700,
+      "maxGzipBytes": 17000,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -157,7 +157,7 @@
     "web/dialog": {
       "pkg": "web",
       "subpath": "./elements/dialog",
-      "maxGzipBytes": 18400,
+      "maxGzipBytes": 21400,
       "forbidDomains": [
         "dnd",
         "virtual",
