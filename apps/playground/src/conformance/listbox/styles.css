@@ -1,0 +1,76 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* An always-visible list. Long lists scroll inside it. */
+@layer conformance {
+  :root[data-view="conformance"] .listbox {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 180px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 4px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    outline: none;
+  }
+
+  :root[data-view="conformance"] .listbox[aria-orientation="horizontal"] {
+    flex-direction: row;
+    max-height: none;
+  }
+
+  :root[data-view="conformance"] body[data-layout="scroll-padding"] .listbox {
+    scroll-padding-block: 32px;
+  }
+
+  :root[data-view="conformance"] .listbox .item {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    cursor: default;
+    outline: none;
+    user-select: none;
+  }
+
+  :root[data-view="conformance"] .listbox .item[data-highlighted] {
+    background: #f5f5f5;
+  }
+
+  :root[data-view="conformance"] .listbox .item[data-disabled] {
+    opacity: 0.5;
+  }
+
+  :root[data-view="conformance"] .listbox .item:focus-visible {
+    outline: 2px solid #2563eb;
+  }
+
+  :root[data-view="conformance"] .listbox .item[aria-selected="true"] {
+    background: #e0e7ff;
+    font-weight: 600;
+  }
+
+  :root[data-view="conformance"] .listbox .label {
+    padding: 6px 8px;
+    font-size: 12px;
+    color: #525252;
+  }
+
+  :root[data-view="conformance"] .listbox .separator {
+    height: 1px;
+    margin: 4px 0;
+    background: #e5e5e5;
+  }
+
+  :root[data-view="conformance"] .listbox .indicator {
+    margin-inline-start: auto;
+  }
+
+  :root[data-view="conformance"] .listbox .icon {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    background: #a3a3a3;
+  }
+}

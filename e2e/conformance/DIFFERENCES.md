@@ -20,6 +20,14 @@ a Bevelo bug to fix. See [README.md](README.md).
 
 - TimeInput reports `{ hour, minute }` unless it was given a string value, so the fixture turns the value into `"HH:mm"` for the "Last action" line: Bevelo's TimeInput value type follows the type it was given.
 
+## Listbox
+
+- `onValueChange` is `onChange` on Listbox: Bevelo's name for the change event. Its arguments are the same, `(value, details)` with `details.reason` and `details.cancel()`, and a single list reports `null` for no selection.
+- `fixtures/listbox.ts` leaves out `listboxData`, which only UI SDK's data-driven fixtures use.
+- The fixture defines its own `serializeForm`: UI SDK imports it from its select fixture, which the listbox port does not need.
+- The fixtures keep their styles in `listbox/styles.css`, scoped to `.listbox`, rather than in the shared conformance stylesheet.
+- `listbox.picker.spec.ts` is not ported: it drives UI SDK's `bindScrollPicker`, which is not part of Bevelo's Listbox.
+
 ## Date picker
 
 - Not yet supported, marked `test.fixme` in `date-picker.field.spec.ts`: "a required date left empty shows the field's error, which describes the input", "text that isn't a date shows the field's error until it's fixed" and "removing a date picker whose text isn't a date leaves the field valid". Bevelo's Field does not show a control's own validation message: `FieldError` renders only the field's `error` prop.
