@@ -225,9 +225,9 @@ export const popoverPrimitive = definePrimitive<
     const open = options.disabled === true ? false : state.open;
     const phase = state.phase;
     const exiting = phase === "exiting";
-    // Open or closing: the panel keeps its element while it fades, and its
-    // content is the adapter's business. Everything that describes a dialog is
-    // tied to `open`, so the accessible tree drops it the moment it is dismissed.
+    // Open or closing: the panel keeps its element and its role while it fades,
+    // and its content is the adapter's business. The fading panel is `inert`,
+    // so the accessible tree drops it the moment it is dismissed.
     const showing = open || exiting;
     const label = options.label ?? "";
     const disabled = options.disabled === true;
@@ -265,8 +265,10 @@ export const popoverPrimitive = definePrimitive<
           state: open ? "open" : "closed",
         }),
         attrs: (): Record<string, AttrValue> => ({
-          role: open ? "dialog" : undefined,
-          "aria-label": open && label !== "" ? label : undefined,
+          // The role stays while the panel fades out, so its exit still matches
+          // a dialog's selectors; `inert` already takes it out of the tree.
+          role: showing ? "dialog" : undefined,
+          "aria-label": showing && label !== "" ? label : undefined,
           "aria-modal": open && options.modal === true ? "true" : undefined,
           "data-slot": "popover-content",
           "data-state": open ? "open" : "closed",
