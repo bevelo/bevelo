@@ -133,14 +133,22 @@ function transformOf(side: PrimitiveDrawerSide, offset: number): string {
     : `translate(0px, ${signed}px)`;
 }
 
-/** The panel's inline style: the size's dimension and the follow transform. */
+/**
+ * The panel's inline style: the size's dimension, the follow transform and,
+ * while a swipe may dismiss it, a touch-action that leaves the swipe's axis to
+ * the drawer, so the browser does not take a touch drag as a pan and cancel it.
+ */
 function panelStyle(
   side: PrimitiveDrawerSide,
   size: number,
   offset: number,
+  swipeable: boolean,
 ): string | undefined {
   const horizontal = side === "left" || side === "right";
   const declarations: string[] = [];
+  if (swipeable) {
+    declarations.push(`touch-action: ${horizontal ? "pan-y" : "pan-x"}`);
+  }
   if (size > 0) {
     declarations.push(`${horizontal ? "width" : "height"}: ${size}px`);
   }
@@ -207,7 +215,8 @@ export const drawerPrimitive = definePrimitive<
   api: (context) => createDrawerApi(context),
   slots: (state, options) => {
     const size = Number.isFinite(options.size) ? Math.max(0, options.size ?? 0) : 0;
-    const style = panelStyle(options.side ?? "bottom", size, state.dragOffset);
+    const swipeable = options.swipeToDismiss !== false && options.dismissible !== false;
+    const style = panelStyle(options.side ?? "bottom", size, state.dragOffset, swipeable);
     return {
       ...dialogFamilySlots<
         PrimitiveDrawerOptions,
@@ -231,6 +240,7 @@ export const drawerPrimitive = definePrimitive<
           opts.size,
           opts.modal,
           opts.dismissible,
+          opts.swipeToDismiss,
           opts.initialFocus,
           opts.label,
           opts.description,
