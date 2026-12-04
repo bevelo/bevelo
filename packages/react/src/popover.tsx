@@ -70,8 +70,12 @@ import {
   isIconOnlyChild,
   joinClassNames,
   pickDOMAttrs,
+  panelLabelAttrs,
   pickPlacement,
+  usePanelLabel,
+  usePanelLabelling,
   type OverlayController,
+  type PanelLabelling,
   type OverlayOpenOptions,
 } from "./compound-helpers";
 
@@ -214,6 +218,10 @@ interface PopoverRoot {
   readonly request: (next: boolean, reason?: string, returnValue?: unknown) => void;
   readonly registerAnchor: (element: HTMLElement | null) => void;
   readonly registerArrow: (element: HTMLElement | null) => void;
+  /** The title and description the panel renders, which name and describe it. */
+  readonly labelling: PanelLabelling;
+  readonly titleId: string;
+  readonly descriptionId: string;
 }
 
 const PopoverContext = createContext<PopoverRoot | null>(null);
@@ -295,6 +303,7 @@ export function PopoverTrigger<TPayload = unknown>(
     cloneTarget === undefined ? undefined : (cloneTarget.props as { ref?: Ref<unknown> }).ref;
 
   const [element, setElement] = useState<HTMLElement | null>(null);
+  const generatedId = "ui-popover-trigger-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const ctrlState = useSyncExternalStore(
     (cb) => (controller ? controller._subscribe(cb) : () => {}),
     () => (controller ? controller._getState() : EMPTY_OVERLAY_STATE),
@@ -317,6 +326,16 @@ export function PopoverTrigger<TPayload = unknown>(
     }
     assignRef(hostRef.current, value);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!element || element.id !== "") {
+      return;
+    }
+    element.id = generatedId;
+    return () => {
+      if (element.id === generatedId) element.removeAttribute("id");
+    };
+  }, [element, generatedId]);
 
   useLayoutEffect(() => {
     if (!element) {
@@ -453,6 +472,14 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       : children) ?? [];
   const placement = pickPlacement({ placement: "bottom", offset: 8 }, root.placement, rest);
   const container = root.container;
+  const ids = root.labelling.ids;
+  // A label wins; then the title; with neither, the trigger's own name.
+  const naming =
+    label !== undefined && label !== ""
+      ? {}
+      : ids.title === null && root.anchor !== null && root.anchor.id !== ""
+        ? { "aria-labelledby": root.anchor.id }
+        : {};
 
   return (
     <PopoverSurface
@@ -469,6 +496,8 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       className={className}
       style={style}
       {...pickDOMAttrs(rest)}
+      {...panelLabelAttrs(label !== undefined && label !== "" ? { ...ids, title: null } : ids)}
+      {...naming}
       label={label ?? ""}
       onOpenChange={(next) => latest.current.request(next)}
       children={content}
@@ -493,10 +522,14 @@ export function PopoverArrow(props: PopoverArrowProps): ReactElement {
 PopoverArrow.displayName = "PopoverArrow";
 
 export function PopoverTitle({ children, render, ...props }: PopoverTitleProps): ReactElement {
+  const root = useContext(PopoverContext);
+  const id = props.id ?? root?.titleId;
+  usePanelLabel(root?.labelling, "title", id);
   return renderElement(
     "h2",
     {
       ...props,
+      id,
       "data-part": "title",
       ...(children !== undefined ? { children } : {}),
     } as never,
@@ -506,8 +539,11 @@ export function PopoverTitle({ children, render, ...props }: PopoverTitleProps):
 PopoverTitle.displayName = "PopoverTitle";
 
 export function PopoverDescription({ children, ...props }: PopoverDescriptionProps): ReactElement {
+  const root = useContext(PopoverContext);
+  const id = props.id ?? root?.descriptionId;
+  usePanelLabel(root?.labelling, "description", id);
   return (
-    <p data-part="description" {...props}>
+    <p data-part="description" {...props} id={id}>
       {children}
     </p>
   );
@@ -581,6 +617,7 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
   const [payload, setPayload] = useState<TPayload | undefined>(() => controller?._getState().payload);
   const arrowRef = useRef<HTMLElement | null>(null);
   const panelId = "ui-popover-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const labelling = usePanelLabelling();
 
   const effectiveAnchor = ctrlAnchor ?? anchor;
 
@@ -677,6 +714,9 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         request: request as (next: boolean, reason?: string, returnValue?: unknown) => void,
         registerAnchor,
         registerArrow,
+        labelling,
+        titleId: panelId + "-title",
+        descriptionId: panelId + "-description",
       }}
     >
       {children}
