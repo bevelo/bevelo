@@ -241,8 +241,8 @@ export function OTPInputGroup({
   ...rest
 }: ComponentPropsWithoutRef<"div"> & { readonly index?: number | undefined }): ReactNode {
   const handle = useContext(OtpCompoundContext);
-  if (handle === null) return createElement("div", { "data-part": "group", ...rest }, children);
-  return createElement("div", { "data-part": "group", "data-index": index, ...rest }, children);
+  if (handle === null) return createElement("div", { "data-part": "group", "data-slot": "otp-input-group", ...rest }, children);
+  return createElement("div", { "data-part": "group", "data-slot": "otp-input-group", "data-index": index, ...rest }, children);
 }
 
 export function OTPInputSlot({
@@ -288,6 +288,6 @@ export function OTPInputSeparator({
   children,
   ...rest
 }: ComponentPropsWithoutRef<"span">): ReactNode {
-  return createElement("span", { "data-part": "separator", "aria-hidden": "true", ...rest }, children ?? "\u2013");
+  return createElement("span", { "data-part": "separator", "data-slot": "otp-input-separator", "aria-hidden": "true", ...rest }, children ?? "\u2013");
 }
 
