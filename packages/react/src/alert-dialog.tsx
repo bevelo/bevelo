@@ -6,7 +6,6 @@ import {
   cloneElement,
   createContext,
   isValidElement,
-  useCallback,
   useContext,
   useEffect,
   useId,
@@ -14,6 +13,7 @@ import {
   useState,
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode } from "react";
+import { createDetails } from "@bevelo/core";
 import type { PrimitiveDialogChangeDetails } from "@bevelo/core/primitives/dialog";
 import { DialogSurface } from "./dialog-view";
 import type { DialogProps } from "./dialog-surface";
@@ -32,6 +32,7 @@ import {
   type SurfaceProps,
 } from "./compound-helpers";
 import { sharedOverlays, type Overlays } from "./overlays";
+import { useShortcut, useShortcutHint } from "./shortcuts";
 
 // An alert dialog: the same panel as dialog, but a decision the user must
 // answer. It is a thin configuration of the shared surface — the family's open
@@ -87,14 +88,18 @@ interface AlertDialogScope {
   readonly registerPart: () => () => void;
   readonly onSurfaceOpenChange: (next: boolean, details: PrimitiveDialogChangeDetails) => void;
   readonly onDismissAttempt: DialogProps["onDismissAttempt"];
-  readonly setOpen: (
-    next: boolean,
-    reason?: "imperative" | "close-press",
-    returnValue?: string,
-  ) => void;
+  readonly request: (next: boolean, details: AlertDialogChangeDetails) => void;
+  /** The close part whose action is running, by its key. */
+  readonly pending: string | null;
+  readonly setPending: (key: string | null) => void;
+  /** Counts opens, so an action that outlives the open it started in changes nothing. */
+  readonly session: () => number;
 }
 const AlertDialogContext = createContext<AlertDialogScope | null>(null);
 const AlertDialogShortcutContext = createContext<string>("");
+
+// What a running action still lets close the dialog.
+const CLOSES_WHILE_PENDING: readonly string[] = ["imperative", "action", "parent-close"];
 
 function useAlertDialogScope(part: string): AlertDialogScope {
   const ctx = useContext(AlertDialogContext);
@@ -112,35 +117,53 @@ export function AlertDialogTrigger({
   onClick,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
-  /** The shortcut an AlertDialogShortcut inside the trigger shows. */
+  /** A keyboard shortcut that presses the trigger, like "mod+d"; an AlertDialogShortcut inside shows it. */
   readonly shortcut?: string | undefined;
 }): ReactElement {
   const ctx = useAlertDialogScope("AlertDialogTrigger");
   useCompoundPart(ctx.registerPart);
+  const element = useRef<HTMLElement | null>(null);
+  const latest = useRef(ctx);
+  latest.current = ctx;
+  const press = (reason: "trigger-press" | "shortcut", event: Event): void => {
+    const current = latest.current;
+    current.request(!current.open, createDetails({ reason, event }));
+  };
+  useShortcut(shortcut, (event) => press("shortcut", event), { layer: element });
+  const hint = useShortcutHint(shortcut);
+  // An alert dialog is modal: its trigger is inert while it is open, so it
+  // reports what it opens and no expanded state.
+  const triggerAttrs = {
+    "aria-haspopup": "dialog",
+    ...(hint.ariaKeyshortcuts === "" ? {} : { "aria-keyshortcuts": hint.ariaKeyshortcuts }),
+  } as const;
   const single =
     isValidElement(children) && children.type !== Fragment
       ? (children as ReactElement<Record<string, unknown>>)
       : undefined;
+  const setRef = (node: HTMLElement | null): void => {
+    element.current = node;
+  };
   const trigger = single
     ? cloneElement(single, {
         ...rest,
-        "aria-haspopup": "dialog",
-        "aria-expanded": ctx.open ? "true" : "false",
-        onClick: (e: unknown) => {
-          ctx.setOpen(!ctx.open);
+        ...triggerAttrs,
+        ref: setRef,
+        onClick: (e: React.MouseEvent<HTMLElement>) => {
+          press("trigger-press", e.nativeEvent);
           (single.props["onClick"] as ((ev: unknown) => void) | undefined)?.(e);
         },
       })
     : (
         <button
           {...rest}
+          {...triggerAttrs}
+          ref={setRef}
           type="button"
           className={className}
           style={style}
-          aria-haspopup="dialog"
-          aria-expanded={ctx.open ? "true" : "false"}
           onClick={(e) => {
-            ctx.setOpen(!ctx.open);
+            press("trigger-press", e.nativeEvent);
             onClick?.(e);
           }}
         >
@@ -209,6 +232,7 @@ export function AlertDialogContent<Payload = unknown>(props: {
         ...pickDOMAttrs(rest),
         ...panelLabelAttrs(ids),
         ...(name === "" ? {} : { "aria-label": name }),
+        ...(ctx.pending === null ? {} : { "aria-busy": "true" }),
       }}
       backdropClassName={ctx.backdrop?.className}
       backdropStyle={ctx.backdrop?.style}
@@ -229,9 +253,10 @@ export function AlertDialogShortcut({
   ...rest
 }: ComponentPropsWithoutRef<"kbd">): ReactElement {
   const shortcut = useContext(AlertDialogShortcutContext);
+  const { text } = useShortcutHint(shortcut);
   return (
     <kbd aria-hidden="true" data-slot="alert-dialog-shortcut" {...rest}>
-      {children ?? shortcut}
+      {children ?? text}
     </kbd>
   );
 }
@@ -264,7 +289,12 @@ export function AlertDialogDescription({
 }
 AlertDialogDescription.displayName = "AlertDialogDescription";
 
-
+/**
+ * A button that answers the alert dialog and closes it. An `action` runs first:
+ * a Promise it returns keeps the dialog open, with this button pending and every
+ * other way out refused, until it settles. Success closes with reason "action";
+ * a failure keeps the dialog open and is handed to `render` as `error`.
+ */
 export function AlertDialogClose({
   children,
   value,
@@ -278,29 +308,61 @@ export function AlertDialogClose({
   readonly render?: ((props: ComponentPropsWithoutRef<"button">, state: { pending: boolean; error: unknown }) => ReactNode) | undefined;
 }): ReactElement {
   const ctx = useContext(AlertDialogContext);
-  const [pending, setPending] = useState(false);
+  const key = useId();
   const [error, setError] = useState<unknown>(undefined);
+  const pending = ctx?.pending === key;
+  const blocked = ctx !== null && ctx.pending !== null && !pending;
 
   const handlePress = (e: React.MouseEvent<HTMLButtonElement>) => {
     onClick?.(e);
-    if (action) {
-      setPending(true);
-      setError(undefined);
-      Promise.resolve()
-        .then(() => action())
-        .then(
-          () => {
-            setPending(false);
-            ctx?.setOpen(false, "close-press", value);
-          },
-          (err) => {
-            setPending(false);
-            setError(err);
-          },
-        );
+    if (ctx === null || ctx.pending !== null || !ctx.open) {
       return;
     }
-    ctx?.setOpen(false, "close-press", value);
+    const event = e.nativeEvent;
+    if (!action) {
+      ctx.request(false, { ...createDetails({ reason: "close-press", event }), returnValue: value });
+      return;
+    }
+    setError(undefined);
+    const started = ctx.session();
+    let settled = false;
+    const finish = (failure: { error: unknown } | undefined): void => {
+      settled = true;
+      const current = latest.current;
+      if (current === null || current.session() !== started) return;
+      current.setPending(null);
+      if (failure !== undefined) {
+        setError(failure.error);
+        return;
+      }
+      current.request(false, { ...createDetails({ reason: "action" }), returnValue: value });
+    };
+    let result: void | Promise<void>;
+    try {
+      result = action();
+    } catch (thrown) {
+      finish({ error: thrown });
+      return;
+    }
+    if (result === undefined || typeof (result as Promise<void>).then !== "function") {
+      ctx.request(false, { ...createDetails({ reason: "action", event }), returnValue: value });
+      return;
+    }
+    if (!settled) ctx.setPending(key);
+    result.then(
+      () => finish(undefined),
+      (thrown: unknown) => finish({ error: thrown }),
+    );
+  };
+  const latest = useRef(ctx);
+  latest.current = ctx;
+
+  const stateAttrs = {
+    ...(pending ? { "data-pending": "", "aria-busy": "true" as const } : {}),
+    // Every close refuses presses while one is pending; not the native
+    // attribute, which would drop focus.
+    ...(ctx?.pending != null ? { "aria-disabled": "true" as const } : {}),
+    ...(blocked ? { "data-disabled": "" } : {}),
   };
 
   if (render) {
@@ -309,8 +371,8 @@ export function AlertDialogClose({
         {render(
           {
             ...rest,
+            ...stateAttrs,
             type: "button",
-            disabled: pending || rest.disabled,
             ...(value !== undefined ? { value } : {}),
             onClick: handlePress,
           },
@@ -321,13 +383,7 @@ export function AlertDialogClose({
   }
 
   return (
-    <button
-      {...rest}
-      type="button"
-      data-part="close"
-      disabled={pending || rest.disabled}
-      onClick={handlePress}
-    >
+    <button {...rest} {...stateAttrs} type="button" data-part="close" onClick={handlePress}>
       {children ?? "Cancel"}
     </button>
   );
@@ -346,7 +402,11 @@ export interface ConfirmFn<Payload = unknown> {
   readonly controller: OverlayController;
 }
 
-/** Creates a queued confirm helper with a `.controller` attached to `<AlertDialog>`. */
+/**
+ * Creates a queued confirm helper with a `.controller` attached to `<AlertDialog>`.
+ * With your own alert dialog, the answer is true when the close part with
+ * `value="confirm"` closed it, and false for any other close.
+ */
 export function createConfirm<Payload = unknown>(
   overlaysOrOptions: Overlays | { readonly overlays?: Overlays | undefined } = sharedOverlays,
 ): ConfirmFn<Payload> {
@@ -386,8 +446,9 @@ export function createConfirm<Payload = unknown>(
         });
       });
     }
-    controller.open();
-    return Promise.resolve(true);
+    return controller
+      .open(payload === undefined ? undefined : { payload })
+      .then(({ returnValue }) => returnValue === "confirm");
   };
   return Object.assign(fn, { controller });
 }
@@ -444,35 +505,51 @@ export function AlertDialog(props: AlertDialogProps): ReactNode {
   const shape = useCompoundShape(children);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = controlledOpen ?? uncontrolledOpen;
+  const [pending, setPending] = useState<string | null>(null);
+  const session = useRef(0);
   const titleId = "ui-alert-title-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const descriptionId = "ui-alert-desc-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const labelling = usePanelLabelling();
   const [backdrop, setBackdrop] = useRegisteredSurface();
 
-  const setOpen = useCallback(
-    (
-      next: boolean,
-      reason: "imperative" | "close-press" = "imperative",
-      returnValue?: string,
-    ) => {
-      if (controlledOpen === undefined) setUncontrolledOpen(next);
-      onOpenChange?.(next, { reason, ...(returnValue !== undefined ? { returnValue } : {}) } as never);
-    },
-    [controlledOpen, onOpenChange],
-  );
-  const onSurfaceOpenChange = (next: boolean, details: PrimitiveDialogChangeDetails): void => {
-    if (controlledOpen === undefined && !details.canceled) setUncontrolledOpen(next);
+  const request = (next: boolean, details: AlertDialogChangeDetails): void => {
+    // A running action refuses every close but the controller's, its own and a parent's.
+    if (!next && pendingRef.current !== null && !CLOSES_WHILE_PENDING.includes(details.reason)) {
+      details.cancel();
+      return;
+    }
     onOpenChange?.(next, details);
+    if (details.canceled) return;
+    if (!next) {
+      session.current += 1;
+      setPending(null);
+    }
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    controller?._setState({ open: next, payload: undefined, anchor: null });
+    if (!next) controller?._resolve(details.reason, details.returnValue, details.source);
   };
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
 
-  const latest = useRef({ open, setOpen });
-  latest.current = { open, setOpen };
+  const latest = useRef({ open, request });
+  latest.current = { open, request };
   useEffect(() => {
     if (!controller) return;
     return controller._attach({
-      open: () => latest.current.setOpen(true),
-      close: () => latest.current.setOpen(false, "close-press"),
-      toggle: () => latest.current.setOpen(!latest.current.open),
+      open: () => latest.current.request(true, createDetails({ reason: "imperative" })),
+      close: (returnValue, reason = "imperative") =>
+        latest.current.request(false, {
+          ...createDetails({ reason: reason as AlertDialogChangeDetails["reason"] }),
+          ...(returnValue === undefined ? {} : { returnValue: returnValue as string }),
+        }),
+      toggle: (_options, details) =>
+        latest.current.request(
+          !latest.current.open,
+          createDetails({
+            reason: (details?.reason ?? "imperative") as AlertDialogChangeDetails["reason"],
+            event: details?.event,
+          }),
+        ),
     });
   }, [controller]);
 
@@ -491,9 +568,12 @@ export function AlertDialog(props: AlertDialogProps): ReactNode {
         backdrop,
         setBackdrop,
         registerPart: shape.register,
-        onSurfaceOpenChange,
+        onSurfaceOpenChange: request,
         onDismissAttempt,
-        setOpen,
+        request,
+        pending,
+        setPending,
+        session: () => session.current,
       }}
     >
       {shape.compound ? (
@@ -509,7 +589,7 @@ export function AlertDialog(props: AlertDialogProps): ReactNode {
             label: label ?? "Alert",
             id,
             description,
-            onOpenChange: onSurfaceOpenChange,
+            onOpenChange: request,
             onDismissAttempt,
             confirmLabel,
             cancelLabel,
