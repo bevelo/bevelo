@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { datePlaceholder, parseTypedDate } from "../src/pattern";
 
 it("reads typed dates in the locale order, by month name and without a year, and writes the placeholder", () => {
