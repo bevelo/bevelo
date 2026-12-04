@@ -360,6 +360,25 @@ test("radio (svelte): the checked radio draws its dot", async ({ page }) => {
   expect(await unchecked.evaluate((radio) => getComputedStyle(radio).backgroundImage)).toBe("none");
 });
 
+const FIELD_CONTROLS = [
+  ["listbox", "listbox", "Email me about"],
+  ["number-input", "spinbutton", "Quantity"],
+  ["otp-input", "group", "Verification code"],
+  ["radio", "radiogroup", "Shipping speed"],
+  ["segmented-control", "group", "View"],
+  ["slider", "slider", "Volume"],
+  ["textarea", "textbox", "Message"],
+] as const;
+
+for (const adapter of ADAPTERS) {
+  test(`field controls (${adapter}): each control inside a Field is named by the field's label`, async ({ page }) => {
+    for (const [fixture, role, name] of FIELD_CONTROLS) {
+      await openFixture(page, fixture, adapter);
+      await expect(page.locator('[data-slot="field"]').getByRole(role, { name, exact: true })).toHaveCount(1);
+    }
+  });
+}
+
 test("number input (vue): the step buttons show a sign and step the value", async ({ page }) => {
   await openFixture(page, "number-input", "vue");
   const increase = page.getByRole("button", { name: "Increase" });
@@ -367,7 +386,7 @@ test("number input (vue): the step buttons show a sign and step the value", asyn
   const box = await boxOf(increase);
   expect(box.width).toBeGreaterThan(0);
   await increase.click();
-  await expect(page.getByRole("spinbutton")).toHaveValue("4");
+  await expect(page.getByRole("spinbutton", { name: "Quantity" })).toHaveValue("2");
 });
 
 test("rating (react): the stars up to the value are painted", async ({ page }) => {

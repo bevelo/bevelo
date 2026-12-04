@@ -3,7 +3,7 @@
   props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { Listbox } from "@bevelo/vue";
+  import { Field, Listbox } from "@bevelo/vue";
 
   const topics = [
     { value: "comments", label: "Comments" },
@@ -15,8 +15,7 @@
 </script>
 
 <template>
-  <div class="stack">
-    <Listbox label="Email me about" multiple indicator :default-value="['mentions']" :options="topics" />
-    <p class="muted">Hold Shift to select a range, or Ctrl or ⌘ to add one.</p>
-  </div>
+  <Field label="Email me about" hint="Hold Shift to select a range, or Ctrl or ⌘ to add one.">
+    <Listbox multiple indicator :default-value="['mentions']" :options="topics" />
+  </Field>
 </template>

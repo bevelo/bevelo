@@ -3,21 +3,15 @@
   props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { SegmentedControl } from "@bevelo/svelte";
+  import { Field, SegmentedControl } from "@bevelo/svelte";
 
-  const items = [
-    { value: "day", label: "Day" },
-    { value: "week", label: "Week" },
-    { value: "month", label: "Month" },
+  const views = [
+    { value: "list", label: "List" },
+    { value: "grid", label: "Grid" },
+    { value: "board", label: "Board" },
   ];
-  let log = $state("week");
-
-  function changed(next: string): void {
-    log = next;
-  }
 </script>
 
-<div class="stack">
-  <SegmentedControl label="Range" defaultValue="week" {items} onChange={changed} />
-  <p data-log>selected: {log}</p>
-</div>
+<Field label="View">
+  <SegmentedControl defaultValue="list" items={views} indicator />
+</Field>

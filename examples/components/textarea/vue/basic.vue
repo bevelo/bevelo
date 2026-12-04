@@ -3,25 +3,11 @@
   props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { ref } from "vue";
-  import { Textarea } from "@bevelo/vue";
-
-  const log = ref("no Enter yet");
-
-  function entered(value: string): void {
-    log.value =
-      value === "" ? "Enter on an empty field" : "Enter with " + value.length + " characters";
-  }
+  import { Field, Textarea } from "@bevelo/vue";
 </script>
 
 <template>
-  <div class="stack">
-    <Textarea
-      label="Release notes"
-      placeholder="What changed?"
-      :rows="4"
-      @enter="entered"
-    />
-    <p data-log>{{ log }}</p>
-  </div>
+  <Field label="Message">
+    <Textarea name="message" placeholder="Type your message here…" />
+  </Field>
 </template>

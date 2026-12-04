@@ -1,15 +1,30 @@
 // The Solid port of components/slider/react/basic.tsx (slider-basic): the same
 // props and visible behaviour, using @bevelo/solid.
-import { createSignal } from "solid-js";
-import { Slider } from "@bevelo/solid";
+import { Field, FieldLabel } from "@bevelo/solid";
+import {
+  Slider,
+  SliderControl,
+  SliderIndicator,
+  SliderThumb,
+  SliderTrack,
+  SliderValue,
+} from "@bevelo/solid/slider";
 
-/** Controlled: the host owns the value and writes each settled report back. */
 export function Example() {
-  const [value, setValue] = createSignal(30);
   return (
-    <div class="stack">
-      <Slider label="Volume" value={value()} step={5} onChange={setValue} />
-      <p data-log>value: {value()}</p>
-    </div>
+    <Field>
+      <Slider defaultValue={75}>
+        <div data-slot="row">
+          <FieldLabel>Volume</FieldLabel>
+          <SliderValue />
+        </div>
+        <SliderControl>
+          <SliderTrack>
+            <SliderIndicator />
+            <SliderThumb />
+          </SliderTrack>
+        </SliderControl>
+      </Slider>
+    </Field>
   );
 }

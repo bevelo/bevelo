@@ -1,9 +1,11 @@
+import "@bevelo/web/elements/field";
 import "@bevelo/web/elements/listbox";
-import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
+  const field = document.createElement("bevelo-field");
+  field.setAttribute("label", "Email me about");
+  field.setAttribute("hint", "Hold Shift to select a range, or Ctrl or ⌘ to add one.");
   const listbox = document.createElement("bevelo-listbox");
-  listbox.label = "Email me about";
   listbox.multiple = true;
   listbox.indicator = true;
   listbox.options = [
@@ -14,9 +16,6 @@ export function mount(root: HTMLElement) {
     { value: "billing", label: "Billing" },
   ];
   listbox.defaultValue = ["mentions"];
-  listbox.addEventListener("bevelo-change", (event) => {
-    const values = Array.isArray(event.detail) ? event.detail : [event.detail];
-    log(root, "selected: " + values.join(", "));
-  });
-  root.append(listbox);
+  field.append(listbox);
+  root.append(field);
 }

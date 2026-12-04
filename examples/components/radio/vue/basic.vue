@@ -3,24 +3,17 @@
   props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { ref } from "vue";
-  import { Radio } from "@bevelo/vue";
+  import { Field, Radio } from "@bevelo/vue";
 
-  const log = ref("Standard is selected at the start");
-  const plans = [
-    { value: "free", label: "Free" },
+  const speeds = [
     { value: "standard", label: "Standard" },
-    { value: "pro", label: "Pro" },
+    { value: "express", label: "Express" },
+    { value: "overnight", label: "Overnight" },
   ];
-
-  function changed(next: string): void {
-    log.value = "last change: " + next;
-  }
 </script>
 
 <template>
-  <div class="stack">
-    <Radio label="Plan" default-value="standard" :items="plans" @change="changed" />
-    <p data-log>{{ log }}</p>
-  </div>
+  <Field label="Shipping speed">
+    <Radio default-value="standard" :items="speeds" />
+  </Field>
 </template>

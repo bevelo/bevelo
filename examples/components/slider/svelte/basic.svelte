@@ -3,16 +3,9 @@
   props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Slider } from "@bevelo/svelte";
-
-  let value = $state(30);
-
-  function changed(next: number): void {
-    value = next;
-  }
+  import { Field, Slider } from "@bevelo/svelte";
 </script>
 
-<div class="stack">
-  <Slider label="Volume" value={value} step={5} onChange={changed} />
-  <p data-log>value: {value}</p>
-</div>
+<Field label="Volume">
+  <Slider defaultValue={75} />
+</Field>

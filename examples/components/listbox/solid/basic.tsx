@@ -1,6 +1,6 @@
 // The Solid port of components/listbox/react/basic.tsx (listbox-basic): the same
 // props and visible behaviour, using @bevelo/solid.
-import { Listbox } from "@bevelo/solid";
+import { Field, FieldDescription, FieldLabel, Listbox } from "@bevelo/solid";
 import type { ListboxOption } from "@bevelo/core";
 
 const topics: readonly ListboxOption[] = [
@@ -13,9 +13,10 @@ const topics: readonly ListboxOption[] = [
 
 export function Example() {
   return (
-    <div class="stack">
-      <Listbox label="Email me about" multiple indicator defaultValue={["mentions"]} options={topics} />
-      <p class="muted">Hold Shift to select a range, or Ctrl or ⌘ to add one.</p>
-    </div>
+    <Field>
+      <FieldLabel>Email me about</FieldLabel>
+      <Listbox multiple indicator defaultValue={["mentions"]} options={topics} />
+      <FieldDescription>Hold Shift to select a range, or Ctrl or ⌘ to add one.</FieldDescription>
+    </Field>
   );
 }

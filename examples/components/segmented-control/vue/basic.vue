@@ -3,29 +3,17 @@
   props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { ref } from "vue";
-  import { SegmentedControl } from "@bevelo/vue";
+  import { Field, SegmentedControl } from "@bevelo/vue";
 
-  const items = [
-    { value: "day", label: "Day" },
-    { value: "week", label: "Week" },
-    { value: "month", label: "Month" },
+  const views = [
+    { value: "list", label: "List" },
+    { value: "grid", label: "Grid" },
+    { value: "board", label: "Board" },
   ];
-  const log = ref("week");
-
-  function changed(next: string): void {
-    log.value = next;
-  }
 </script>
 
 <template>
-  <div class="stack">
-    <SegmentedControl
-      label="Range"
-      default-value="week"
-      :items="items"
-      @change="changed"
-    />
-    <p data-log>selected: {{ log }}</p>
-  </div>
+  <Field label="View">
+    <SegmentedControl default-value="list" :items="views" indicator />
+  </Field>
 </template>

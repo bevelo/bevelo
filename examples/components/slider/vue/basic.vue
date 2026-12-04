@@ -3,15 +3,11 @@
   props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { ref } from "vue";
-  import { Slider } from "@bevelo/vue";
-
-  const value = ref(30);
+  import { Field, Slider } from "@bevelo/vue";
 </script>
 
 <template>
-  <div class="stack">
-    <Slider label="Volume" v-model="value" :step="5" />
-    <p data-log>value: {{ value }}</p>
-  </div>
+  <Field label="Volume">
+    <Slider :default-value="75" />
+  </Field>
 </template>

@@ -46,10 +46,6 @@ const DIVERGENT = new Map([
     [`input:${framework}`, "React's example is an InputGroup with a clear button inside a Field; this one is a plain input"],
     [`label:${framework}`, "React's example labels a radio group; this one labels a text input"],
     [`preferences:${framework}`, "React's example switches the view with buttons; this one with a SegmentedControl"],
-    ...["listbox", "number-input", "otp-input", "radio", "segmented-control", "slider", "textarea"].map((component) => [
-      `${component}:${framework}`,
-      "React's example puts the control inside a Field; this one labels it without one",
-    ]),
   ]),
   ["context-menu:web", "the web example opens its menu only on a context-menu gesture; React's opens on load"],
   ["input-group:web", "the web example has no input or button inside the group"],

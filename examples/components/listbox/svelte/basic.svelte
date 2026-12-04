@@ -3,7 +3,7 @@
   props and visible behaviour, using @bevelo/svelte.
 -->
 <script lang="ts">
-  import { Listbox } from "@bevelo/svelte";
+  import { Field, Listbox } from "@bevelo/svelte";
 
   const topics = [
     { value: "comments", label: "Comments" },
@@ -14,7 +14,6 @@
   ];
 </script>
 
-<div class="stack">
-  <Listbox label="Email me about" multiple indicator defaultValue={["mentions"]} options={topics} />
-  <p class="muted">Hold Shift to select a range, or Ctrl or ⌘ to add one.</p>
-</div>
+<Field label="Email me about" hint="Hold Shift to select a range, or Ctrl or ⌘ to add one.">
+  <Listbox multiple indicator defaultValue={["mentions"]} options={topics} />
+</Field>

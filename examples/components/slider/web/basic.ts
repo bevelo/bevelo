@@ -1,11 +1,6 @@
+import "@bevelo/web/elements/field";
 import "@bevelo/web/elements/slider";
-import { log } from "../../../mount/web-log";
 
 export function mount(root: HTMLElement) {
-  root.innerHTML =
-    '<div class="stack"><bevelo-slider label="Volume" default-value="30" step="5"></bevelo-slider></div>';
-  const slider = root.querySelector("bevelo-slider") as HTMLElement;
-  slider.addEventListener("bevelo-change", (event) => {
-    log(root, "value: " + String((event as CustomEvent).detail));
-  });
+  root.innerHTML = '<bevelo-field label="Volume"><bevelo-slider default-value="75"></bevelo-slider></bevelo-field>';
 }

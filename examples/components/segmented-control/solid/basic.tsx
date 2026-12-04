@@ -1,22 +1,19 @@
 // The Solid port of components/segmented-control/react/basic.tsx (segmented-control-basic): the same
 // props and visible behaviour, using @bevelo/solid.
-import { createSignal } from "solid-js";
-import { SegmentedControl } from "@bevelo/solid";
+import { Field, FieldLabel, SegmentedControl } from "@bevelo/solid";
 import type { SegmentedItem } from "@bevelo/core";
 
-const items: readonly SegmentedItem[] = [
-  { value: "day", label: "Day" },
-  { value: "week", label: "Week" },
-  { value: "month", label: "Month" },
+const views: readonly SegmentedItem[] = [
+  { value: "list", label: "List" },
+  { value: "grid", label: "Grid" },
+  { value: "board", label: "Board" },
 ];
 
-/** Uncontrolled: arrows move the selection, every change is reported. */
 export function Example() {
-  const [log, setLog] = createSignal("week");
   return (
-    <div class="stack">
-      <SegmentedControl label="Range" defaultValue="week" items={items} onChange={setLog} />
-      <p data-log>selected: {log()}</p>
-    </div>
+    <Field>
+      <FieldLabel>View</FieldLabel>
+      <SegmentedControl defaultValue="list" items={views} indicator />
+    </Field>
   );
 }
