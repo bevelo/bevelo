@@ -99,7 +99,7 @@
   // focus orchestration; Svelte owns the elements.
   import { onDestroy } from "svelte";
   import { selectPrimitive, resolvePlacement } from "@bevelo/core";
-  import type { PrimitiveSelectState } from "@bevelo/core";
+  import type { ChangeDetails, PrimitiveSelectState, SelectChangeReason } from "@bevelo/core";
   import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
@@ -142,10 +142,12 @@
       defaultValue: value ?? split.options.defaultValue,
       open: openBound.option(open),
       defaultOpen: open ?? split.options.defaultOpen,
-      onChange: (next: string | string[] | null | undefined) => {
-        valueBound.reported(next);
-        value = next;
-        report?.(next);
+      onChange: (next: string | string[] | null, details: ChangeDetails<SelectChangeReason>) => {
+        report?.(next, details);
+        if (!details.canceled) {
+          valueBound.reported(next);
+          value = next;
+        }
       },
       onOpenChange: (next: boolean) => {
         openBound.reported(next);

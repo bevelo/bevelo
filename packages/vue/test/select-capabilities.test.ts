@@ -83,7 +83,7 @@ describe("Select capabilities", () => {
     const press = (key: string): void => {
       search().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
     };
-    press("ArrowDown");
+    // The search highlights the first match, so one step reaches the second.
     press("ArrowDown");
     await settle();
     expect(onHighlight).toHaveBeenLastCalledWith("banana", { index: 1 });

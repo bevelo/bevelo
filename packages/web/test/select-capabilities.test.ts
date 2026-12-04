@@ -81,7 +81,7 @@ describe("bevelo-select capabilities", () => {
     });
     const reports: unknown[] = [];
     element.addEventListener("bevelo-highlight", (event) => reports.push((event as CustomEvent).detail));
-    press("ArrowDown");
+    // The search highlights the first match, so one step reaches the second.
     press("ArrowDown");
     expect(reports.at(-1)).toEqual(["banana", { index: 1 }]);
   });

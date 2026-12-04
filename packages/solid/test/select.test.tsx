@@ -88,7 +88,7 @@ describe("Solid Select", () => {
     expect(optionElements()[0]?.getAttribute("data-slot")).toBe("select-item");
 
     click(optionElements()[1] as HTMLElement);
-    expect(onChange).toHaveBeenCalledWith("banana");
+    expect(onChange).toHaveBeenCalledWith("banana", expect.objectContaining({ reason: "item-press" }));
     expect(panel()).toBeNull();
     expect(trigger.querySelector('[data-slot="select-value"]')?.textContent).toBe("Banana");
     expect(document.activeElement).toBe(trigger);
@@ -100,9 +100,10 @@ describe("Solid Select", () => {
     const trigger = triggerOf(view);
     press(trigger, "ArrowDown");
     expect(panel()).not.toBeNull();
-    press(trigger, "ArrowDown");
-    press(trigger, "Enter");
-    expect(onChange).toHaveBeenCalledWith("banana");
+    // Focus moves to the first option; the keys go on from there.
+    press(document.activeElement as Element, "ArrowDown");
+    press(document.activeElement as Element, "Enter");
+    expect(onChange).toHaveBeenCalledWith("banana", expect.objectContaining({ reason: "item-press" }));
     expect(panel()).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
@@ -141,7 +142,7 @@ describe("Solid Select", () => {
     const clear = trigger.parentElement?.querySelector<HTMLElement>("[data-clear]");
     expect(clear?.getAttribute("data-slot")).toBe("select-clear");
     click(clear as HTMLElement);
-    expect(onChange).toHaveBeenCalledWith(null);
+    expect(onChange).toHaveBeenCalledWith(null, expect.objectContaining({ reason: "clear-press" }));
     expect(trigger.querySelector('[data-slot="select-value"]')?.textContent).toBe("Apple");
     expect(panel()).toBeNull();
     expect(document.activeElement).toBe(trigger);
@@ -169,7 +170,7 @@ describe("Solid Select", () => {
     const all = document.querySelector<HTMLElement>('[data-part="all"]');
     expect(all?.getAttribute("aria-checked")).toBe("false");
     click(all as HTMLElement);
-    expect(onChange).toHaveBeenCalledWith(["apple", "banana", "cherry"]);
+    expect(onChange).toHaveBeenCalledWith(["apple", "banana", "cherry"], expect.anything());
     expect(panel()).not.toBeNull();
     expect(all?.getAttribute("aria-checked")).toBe("true");
   });

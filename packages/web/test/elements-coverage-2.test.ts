@@ -112,7 +112,7 @@ describe("select branches", () => {
     const optionNodes = document.querySelectorAll<HTMLElement>('[data-part="option"]');
     (optionNodes[1])?.click();
     flush();
-    expect(reports).toContain("y");
+    expect(reports.at(-1)).toEqual(["y", expect.objectContaining({ reason: "item-press" })]);
   });
 
   it("clears through the clear part when a value is set", () => {

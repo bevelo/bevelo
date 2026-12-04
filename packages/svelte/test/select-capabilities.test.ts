@@ -71,7 +71,8 @@ describe("svelte select capabilities", () => {
     const { target } = render({ label: "Fruit", options: FRUITS, onHighlight });
     click(trigger(target));
     onHighlight.mockClear();
-    key(trigger(target), "ArrowDown");
+    // Focus is on the first option while the list is open.
+    key(document.activeElement as HTMLElement, "ArrowDown");
     const [value, details] = onHighlight.mock.calls.at(-1)!;
     expect(details).toEqual({ index: FRUITS.findIndex((fruit) => fruit.value === value) });
     expect(options()[details.index]?.getAttribute("data-highlighted")).toBe("");

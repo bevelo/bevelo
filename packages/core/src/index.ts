@@ -2483,6 +2483,8 @@ export {
 } from "./primitives/segmented-control";
 export {
   type PrimitiveSelectValueChange,
+  type SelectChangeReason,
+  type SelectOpenFocus,
   type PrimitiveSelectOptions,
   type PrimitiveSelectState,
   type PrimitiveSelectApi,

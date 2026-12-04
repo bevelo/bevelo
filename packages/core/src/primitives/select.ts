@@ -1,11 +1,12 @@
 // A select on the headless kernel: a trigger and a listbox panel, no DOM.
 //
-// The select-only combobox pattern is deliberate: focus never
-// leaves the trigger, the active option is named on the trigger with
-// aria-activedescendant, and the listbox inside the panel is out of the tab
-// order. The primitive owns the state, the transitions, the ids and every
-// attribute; the adapter owns the trigger's focus, the portal, the position
-// binding and the dismissals (the kernel has no element).
+// The select-only combobox pattern: focus moves to the options while the
+// list is open, one option at a time, and returns to the trigger when it
+// closes. With `virtualFocus`, focus stays on the trigger instead and
+// aria-activedescendant names the active option; with a search field, focus
+// stays in the field and the field names it. The primitive owns the state,
+// the transitions, the ids and every attribute; the binding owns focus, the
+// position, the dismissals, a press that drags to an option, and the form.
 //
 // Decisions worth naming:
 //
@@ -13,30 +14,32 @@
 //   with two guards: a disabled select refuses to open, and closing a closed
 //   panel changes nothing. `onOpenChange` fires once per real transition of the
 //   state the primitive renders.
-// - **Controlled is "the host passed `value`".** A controlled single select
-//   writes the empty choice as `null`: `undefined` already means "the host does
-//   not control me", so it cannot also mean "controlled and empty". A clear
-//   reports `null` (an empty array in multiple mode) and changes nothing until
-//   the host writes that value back. `valueControlled` records the latch, so a
-//   host that removes the prop after supplying it still gets `null` rather than
-//   `undefined` from a clear.
-// - **The listbox is markup, not a nested listbox.** A nested listbox would own
-//   keyboard navigation and its own active row, and the select would have two
-//   components arguing over what the active row is while focus is on the
-//   trigger. The rows are this primitive's `option` parts, built from the same
-//   option model listbox exports.
+// - **Controlled is "the host passed `value`".** A single select reports the
+//   empty choice as `null`. A controlled select keeps rendering the value it was
+//   given until the host writes the reported one back.
+// - **Every change is cancelable.** `onChange` receives `(value, details)`;
+//   `details.cancel()` keeps the selection, and `details.reason` says what made
+//   the change.
+// - **The listbox is markup, not a nested listbox.** The rows are this
+//   primitive's `option` parts, built from the same option model listbox
+//   exports, and the keys reach them from the listbox around them.
 // - **Enter/Space selects and closes in single mode; in multiple mode the same
 //   keys toggle the active row and leave the panel open.** A multi-select that
 //   closes after every choice cannot express more than one choice.
+// - **Typing searches by first letters.** In the open list it moves to the
+//   next option whose label starts with the text; on the closed trigger it
+//   selects it, as a native select does. A pause starts a new search.
 // - **The search field is state.** `query` filters the rows, is cleared whenever
 //   the panel closes, and never becomes a prop.
 // - **Focus is requested, not moved.** `focusToken` bumps whenever a gesture
-//   would have called `.focus()`; the adapter watches it and moves focus to the
-//   trigger (or to the search field while the panel is open). That keeps the
-//   primitive DOM-free without losing the behaviour.
+//   would have called `.focus()`; the binding watches it and moves focus to the
+//   trigger, the active option or the search field. That keeps the primitive
+//   DOM-free without losing the behaviour.
 //
 // @stable
 
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
 import { inputKeyStroke, inputValue, preventInputDefault, stopInputPropagation } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
@@ -58,6 +61,7 @@ import {
   toggleRow,
 } from "../foundation/lists";
 import type { ListStep } from "../foundation/lists";
+import { typeaheadStep } from "../foundation/lists/typeahead";
 import {
   asValues,
   enabledValues,
@@ -66,17 +70,30 @@ import {
   groupOptionSections,
   indexOptions,
   isSelected,
+  lastEnabled,
   moveEnabled,
   optionDomId,
   resolveActive,
 } from "./listbox-logic";
 import type { IndexedOption, ListboxOption, OptionSection } from "./listbox-logic";
 
-/** A value report. `null` is a controlled single select's cleared state;
- * `undefined` is an uncontrolled single select's. */
+/** What made a select's value change. */
+export type SelectChangeReason =
+  | "item-press"
+  | "list-navigation"
+  | "clear-press"
+  | "reset"
+  | "imperative";
+
+/** A value report: a single select's value or `null`, or a multiple one's
+ * list. `details.cancel()` keeps the selection. */
 export type PrimitiveSelectValueChange = (
-  value: string | string[] | null | undefined,
+  value: string | string[] | null,
+  details: ChangeDetails<SelectChangeReason>,
 ) => void;
+
+/** Where the highlight starts when the list opens. */
+export type SelectOpenFocus = "selected" | "first" | "last";
 
 export type PrimitiveSelectOptions = {
   /** The host's selection. Passing the prop makes selection controlled, and
@@ -98,6 +115,13 @@ export type PrimitiveSelectOptions = {
   clearable?: boolean;
   /** Puts a search field at the top of the panel that filters the rows. */
   searchable?: boolean;
+  /** Whether the search field filters the rows; false leaves them to the host. */
+  filter?: boolean;
+  /** Keeps focus on the trigger while the list is open, which names the
+   * active option with aria-activedescendant. */
+  virtualFocus?: boolean;
+  /** Places the panel so its selected option sits over the trigger. */
+  alignItemWithTrigger?: boolean;
   /** Renders the select-all row above the options. Only with `multiple`. */
   selectAll?: boolean;
   /** Text for a polite live region at the bottom of the panel. */
@@ -153,6 +177,14 @@ export type PrimitiveSelectState = {
   query: string;
   /** Bumped whenever a gesture would move DOM focus. */
   focusToken: number;
+  /** What was typed in the current first-letter search. */
+  typed: string;
+  /** When the last letter of that search was typed, in event time. */
+  typedAt: number;
+  /** Whether the keyboard or a pointer last moved the highlight. */
+  modality: "keyboard" | "pointer";
+  /** Whether a disabled fieldset around the select disables it. */
+  formDisabled: boolean;
   /** Whether the host has ever supplied `value`. */
   valueControlled: boolean;
   /** The id this instance's ids are built from when the host gave none. */
@@ -166,23 +198,50 @@ export type PrimitiveSelectApi = {
   value(): string | undefined;
   /** Whether the panel is on screen right now. */
   isOpen(): boolean;
-  open(): void;
+  /** Whether the select takes no input: disabled, or in a disabled fieldset. */
+  isDisabled(): boolean;
+  /** Opens with the highlight on the selected option, or the first or last one. */
+  open(focus?: SelectOpenFocus): void;
   close(): void;
   toggle(): void;
   /** Closes without asking the adapter to focus the trigger. */
   dismiss(): void;
   /** Clears the selection through the same path the clear button takes. */
-  clear(): void;
+  clear(event?: unknown): void;
   /** Selects a value through the same path a press takes. */
-  select(value: string): void;
+  select(value: string, event?: unknown): void;
   /** Selects the active row. */
-  chooseActive(): void;
+  chooseActive(event?: unknown): void;
+  /** Chooses the active row of a single select and closes, as Alt+ArrowUp does. */
+  chooseAndClose(event?: unknown): void;
   /** Moves the active row one step of the list's keyboard model. */
   moveActive(step: ListStep): void;
+  /** Moves the highlight to a row under the pointer. */
+  highlight(value: string): void;
+  /** Records whether the keyboard or a pointer is in use. */
+  setModality(modality: "keyboard" | "pointer"): void;
+  /** Highlights the next row whose label starts with what was typed. Returns whether one did. */
+  typeHighlight(text: string, event?: unknown): boolean;
+  /** Selects the next row whose label starts with what was typed, with the list closed. Returns whether one did. */
+  typeSelect(text: string, event?: unknown): boolean;
+  /** Whether a first-letter search is under way. */
+  typing(event?: unknown): boolean;
+  /** A primary press on the trigger: opens or closes now, and the click after it is ignored. Returns whether it opened. */
+  press(): boolean;
+  /** A click on the trigger: toggles, unless a press already did. */
+  triggerClick(): void;
+  /** A press ended off the trigger, so no click follows it. */
+  releasePress(): void;
+  /** Returns to `defaultValue`, as a form reset does. */
+  reset(): void;
+  /** Asks the binding to focus the trigger, or the list while it is open. */
+  focus(): void;
+  /** Whether a disabled fieldset disables the select. */
+  setFormDisabled(disabled: boolean): void;
   /** Applies a search query: filters the rows and activates the first match. */
   setQuery(query: string): void;
   /** Checks every covered row, or clears them once they are all checked. */
-  toggleAll(): void;
+  toggleAll(event?: unknown): void;
   /** The text the trigger shows. */
   displayText(): string;
   entries(): IndexedOption[];
@@ -222,7 +281,7 @@ function selectedValueOf(state: PrimitiveSelectState): readonly string[] {
 /** The rows the panel shows: the search field filters them by label. */
 function visibleOf(state: PrimitiveSelectState, options: PrimitiveSelectOptions): IndexedOption[] {
   const entries = entriesOf(options);
-  if (options.searchable !== true) {
+  if (options.searchable !== true || options.filter === false) {
     return entries;
   }
   return filterItems(entries, state.query, (entry) => entry.option.label);
@@ -242,24 +301,51 @@ function navOf(state: PrimitiveSelectState, options: PrimitiveSelectOptions): In
   return selectAllEnabledOf(options) ? [selectAllEntry(), ...entries] : entries;
 }
 
+function disabledOf(state: PrimitiveSelectState, options: PrimitiveSelectOptions): boolean {
+  return options.disabled === true || state.formDisabled;
+}
+
 /** Whether the panel is on screen: a disabled select is always closed. */
 function openOf(state: PrimitiveSelectState, options: PrimitiveSelectOptions): boolean {
-  if (options.disabled === true) {
+  if (disabledOf(state, options)) {
     return false;
   }
   return options.open ?? state.open;
 }
 
+/**
+ * The active row's position. With a search field, a row the results no longer
+ * hold hands the highlight to the first match, since focus stays in the field
+ * and Enter must choose what it shows.
+ */
+function activeIndexOf(
+  nav: readonly IndexedOption[],
+  state: PrimitiveSelectState,
+  options: PrimitiveSelectOptions,
+): number | undefined {
+  const index = resolveActive(nav, state.active);
+  return index === undefined && options.searchable === true ? firstEnabled(nav) : index;
+}
+
+/**
+ * The row the panel highlights, open or not. Closing keeps the highlight, so
+ * nothing inside the panel changes as it leaves the page.
+ */
+function highlightedOf(
+  state: PrimitiveSelectState,
+  options: PrimitiveSelectOptions,
+): IndexedOption | undefined {
+  const nav = navOf(state, options);
+  const index = activeIndexOf(nav, state, options);
+  return index === undefined ? undefined : nav[index];
+}
+
+/** The active row while the panel is open. */
 function activeEntryOf(
   state: PrimitiveSelectState,
   options: PrimitiveSelectOptions,
 ): IndexedOption | undefined {
-  if (!openOf(state, options)) {
-    return undefined;
-  }
-  const nav = navOf(state, options);
-  const index = resolveActive(nav, state.active);
-  return index === undefined ? undefined : nav[index];
+  return openOf(state, options) ? highlightedOf(state, options) : undefined;
 }
 
 function textOf(state: PrimitiveSelectState, options: PrimitiveSelectOptions): string {
@@ -316,11 +402,35 @@ function groupAt(
   return groupOptionSections(entriesOf(options))[index ?? 0];
 }
 
+/** How long a pause starts a new first-letter search, in milliseconds. */
+const TYPE_PAUSE = 500;
+
+/** An event's time, which orders keystrokes even when the page is busy. */
+function eventTime(event: unknown): number {
+  const stamp = (event as { timeStamp?: unknown } | undefined)?.timeStamp;
+  return typeof stamp === "number" && stamp > 0 ? stamp : Date.now();
+}
+
+/** Whether a key went to a link, which follows itself on Enter. */
+function onLink(event: unknown): boolean {
+  const target = (event as { target?: unknown } | null)?.target as
+    | { matches?: (selector: string) => boolean }
+    | undefined;
+  return typeof target?.matches === "function" && target.matches("a[href]");
+}
+
+/** One printable character typed without a shortcut modifier. */
+function typedText(stroke: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean }): string | undefined {
+  return [...stroke.key].length === 1 && stroke.ctrlKey !== true && stroke.metaKey !== true && stroke.altKey !== true
+    ? stroke.key
+    : undefined;
+}
+
 /**
- * The trigger's key model, on `listIntent` semantics: Delete clears, the
- * arrows open and move, Enter/Space selects, Escape closes with focus and Tab
- * closes without it. A printable key stays the host's: a select's trigger is a
- * button and has never typed at itself.
+ * The trigger's key model. Closed, the arrows, Enter and Space open the list,
+ * Home and End open it on the first or last option, Delete clears, and a
+ * letter selects the next option that starts with it. Open with
+ * `virtualFocus`, the trigger takes the list's keys.
  */
 function triggerKeyDown(
   event: unknown,
@@ -328,103 +438,152 @@ function triggerKeyDown(
   api: PrimitiveSelectApi,
 ): void {
   const stroke = inputKeyStroke(event);
-  if (stroke === undefined || options.disabled === true) {
+  if (stroke === undefined || api.isDisabled()) {
     return;
   }
-  const open = api.isOpen();
   const key = stroke.key;
+  if (api.isOpen()) {
+    if (options.virtualFocus === true && options.searchable !== true) {
+      listKeyDown(event, api, true);
+      return;
+    }
+    if (key === "Escape") {
+      preventInputDefault(event);
+      api.close();
+    } else if (key === "Tab") {
+      api.dismiss();
+    }
+    return;
+  }
   if (key === "Delete") {
     if (options.clearable !== true || api.values().length === 0) {
       return;
     }
     preventInputDefault(event);
-    api.clear();
+    api.clear(event);
     return;
   }
-  const intent = listIntent(stroke, { homeEnd: open });
-  if (intent === undefined) {
-    if (key === "Escape") {
-      if (!open) {
-        return;
-      }
+  if (key === " " && api.typing(event)) {
+    preventInputDefault(event);
+    if (api.typeSelect(key, event)) {
+      return;
+    }
+  }
+  if (stroke.altKey !== true || key === "ArrowDown" || key === "ArrowUp") {
+    const focus: SelectOpenFocus | undefined =
+      key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === " "
+        ? "selected"
+        : key === "Home"
+          ? "first"
+          : key === "End"
+            ? "last"
+            : undefined;
+    if (focus !== undefined) {
       preventInputDefault(event);
-      api.close();
+      api.setModality("keyboard");
+      api.open(focus);
       return;
     }
-    if (key === "Tab" && open) {
-      api.dismiss();
-    }
-    return;
   }
-  if (intent.kind === "type") {
-    return;
-  }
-  if (intent.kind === "activate") {
+  const text = typedText(stroke);
+  if (text !== undefined && api.typeSelect(text, event)) {
     preventInputDefault(event);
-    if (!open) {
-      api.open();
-      return;
-    }
-    api.chooseActive();
-    return;
   }
-  // A move. Closed, only an arrow opens the panel; Home, End and the page keys
-  // need a list on screen to move through and stay unclaimed.
-  if (!open) {
-    if (key !== "ArrowDown" && key !== "ArrowUp") {
-      return;
-    }
-    preventInputDefault(event);
-    api.open();
-    if (key === "ArrowUp") {
-      api.moveActive("last");
-    }
-    return;
-  }
-  preventInputDefault(event);
-  api.moveActive(intent.step);
 }
 
-/** The search field's key model: the list owns Home/End while it is displayed,
- * a printable key stays the field's own. */
-function searchKeyDown(
-  event: unknown,
-  options: PrimitiveSelectOptions,
-  api: PrimitiveSelectApi,
-): void {
+/**
+ * The open list's key model, from a focused option or, with `virtualFocus`,
+ * from the trigger: the arrows, Home, End and the page keys move, Enter and
+ * Space choose, Alt+ArrowUp chooses and closes, Escape closes and a letter
+ * moves to the next option that starts with it. Tab from an option is the
+ * binding's, which hands focus back to the trigger first.
+ */
+function listKeyDown(event: unknown, api: PrimitiveSelectApi, fromTrigger: boolean): void {
   const stroke = inputKeyStroke(event);
-  if (stroke === undefined || options.disabled === true) {
+  if (stroke === undefined || api.isDisabled()) {
     return;
   }
-  const open = api.isOpen();
   const key = stroke.key;
-  const intent = listIntent(stroke);
-  if (intent?.kind === "move") {
-    if (!open) {
-      return;
-    }
-    preventInputDefault(event);
-    api.moveActive(intent.step);
+  if (stroke.altKey === true && key === "ArrowDown") {
     return;
   }
-  if (intent?.kind === "activate") {
+  if (stroke.altKey === true && key === "ArrowUp") {
     preventInputDefault(event);
-    api.chooseActive();
-    return;
-  }
-  if (intent?.kind === "type") {
+    api.chooseAndClose(event);
     return;
   }
   if (key === "Escape") {
-    if (!open) {
-      return;
-    }
     preventInputDefault(event);
     api.close();
     return;
   }
-  if (key === "Tab" && open) {
-    api.dismiss();
+  if (key === "Tab") {
+    if (fromTrigger) {
+      api.dismiss();
+    }
+    return;
+  }
+  const intent = listIntent(stroke);
+  if (intent?.kind === "move") {
+    preventInputDefault(event);
+    api.setModality("keyboard");
+    api.moveActive(intent.step);
+    return;
+  }
+  if (intent?.kind === "activate") {
+    if (key === " " && api.typing(event)) {
+      preventInputDefault(event);
+      if (api.typeHighlight(key, event)) {
+        return;
+      }
+    }
+    // A link follows itself, and its click chooses it.
+    if (key === "Enter" && onLink(event)) {
+      return;
+    }
+    preventInputDefault(event);
+    api.chooseActive(event);
+    return;
+  }
+  const text = typedText(stroke);
+  if (text !== undefined && api.typeHighlight(text, event)) {
+    preventInputDefault(event);
+  }
+}
+
+/** The search field's key model: the arrows and the page keys move the
+ * highlight, Enter chooses, Escape closes, and every other key, Home, End and
+ * Space among them, is the field's own. */
+function searchKeyDown(
+  event: unknown,
+  _options: PrimitiveSelectOptions,
+  api: PrimitiveSelectApi,
+): void {
+  const stroke = inputKeyStroke(event);
+  if (stroke === undefined || api.isDisabled() || !api.isOpen()) {
+    return;
+  }
+  const key = stroke.key;
+  if (stroke.altKey === true && key === "ArrowUp") {
+    preventInputDefault(event);
+    api.chooseAndClose(event);
+    return;
+  }
+  if (key === "Escape") {
+    preventInputDefault(event);
+    api.close();
+    return;
+  }
+  if (key === "Enter") {
+    preventInputDefault(event);
+    api.chooseActive(event);
+    return;
+  }
+  const intent = listIntent(stroke, { homeEnd: false });
+  if (intent?.kind === "move") {
+    preventInputDefault(event);
+    api.setModality("keyboard");
+    api.moveActive(intent.step);
   }
 }
 
@@ -470,6 +629,9 @@ export const selectPrimitive = definePrimitive<
     placeholder: "string",
     clearable: "boolean",
     searchable: "boolean",
+    filter: "boolean",
+    virtualFocus: "boolean",
+    alignItemWithTrigger: "boolean",
     selectAll: "boolean",
     status: "string",
     indicator: "boolean",
@@ -492,7 +654,7 @@ export const selectPrimitive = definePrimitive<
     id: "id",
     idSeed: "id",
   },
-  live: ["active"],
+  live: ["active", "typed", "typedAt", "modality"],
   controlled: ["value", "open"],
   state: (options) => ({
     open: (options.open ?? options.defaultOpen === true) === true && options.disabled !== true,
@@ -500,6 +662,10 @@ export const selectPrimitive = definePrimitive<
     active: undefined,
     query: "",
     focusToken: 0,
+    typed: "",
+    typedAt: 0,
+    modality: "keyboard",
+    formDisabled: false,
     valueControlled: options.value !== undefined,
     autoId:
       options.id !== undefined && options.id !== "" ? "" : generateId("select", options.idSeed),
@@ -514,6 +680,8 @@ export const selectPrimitive = definePrimitive<
     const values = (): readonly string[] => selectedValueOf(get());
     const instanceId = (): string => instanceIdOf(get(), options());
     const rawOpen = (): boolean => options().open ?? get().open;
+    const isDisabled = (): boolean => disabledOf(get(), options());
+    const isOpen = (): boolean => openOf(get(), options());
 
     const setActive = (value: string | undefined): void => {
       if (get().active !== value) {
@@ -523,17 +691,23 @@ export const selectPrimitive = definePrimitive<
 
     const requestFocus = (): void => set({ focusToken: get().focusToken + 1 });
 
-    const openPanel = (): void => {
+    const openPanel = (focus: SelectOpenFocus = "selected"): void => {
       const p = options();
-      if (p.disabled === true) {
+      if (isDisabled()) {
         return;
       }
       const was = rawOpen();
-      const nav = navOf(get(), p);
-      const index = firstSelectedEnabled(nav, values()) ?? firstEnabled(nav);
+      const nav = navOf({ ...get(), query: "" }, p);
+      const index =
+        focus === "first"
+          ? firstEnabled(nav)
+          : focus === "last"
+            ? lastEnabled(nav)
+            : (firstSelectedEnabled(nav, values()) ?? firstEnabled(nav));
       set({
         open: true,
-        ...(p.searchable === true ? { query: "" } : {}),
+        query: "",
+        typed: "",
         active: index === undefined ? undefined : nav[index]?.option.value,
         focusToken: get().focusToken + 1,
       });
@@ -546,8 +720,8 @@ export const selectPrimitive = definePrimitive<
       const was = rawOpen();
       set({
         open: false,
-        active: undefined,
         query: "",
+        typed: "",
         focusToken: get().focusToken + (focus ? 1 : 0),
       });
       if (was) {
@@ -555,42 +729,56 @@ export const selectPrimitive = definePrimitive<
       }
     };
 
-    const write = (reported: string | string[] | null | undefined): void => {
+    /** Reports a change and applies it unless the host canceled it. */
+    const write = (
+      reported: string | string[] | null,
+      reason: SelectChangeReason,
+      event?: unknown,
+    ): boolean => {
       const p = options();
-      if (p.disabled === true || p.readOnly === true) {
-        return;
+      if (reason !== "reset" && (isDisabled() || p.readOnly === true)) {
+        return false;
+      }
+      const details = createDetails<SelectChangeReason>({
+        reason,
+        ...(event === undefined ? {} : { event }),
+      });
+      emit("onChange", reported, details);
+      if (details.canceled) {
+        return false;
       }
       set({ value: reported });
-      emit("onChange", reported);
+      return true;
     };
 
-    const choose = (option: ListboxOption): void => {
+    const choose = (option: ListboxOption, event?: unknown): void => {
       const p = options();
-      if (p.disabled === true || option.disabled === true) {
+      if (isDisabled() || option.disabled === true) {
         return;
       }
       if (p.multiple === true && p.selectAll === true && option.value === SELECT_ALL) {
-        toggleAll();
+        toggleAll(event);
         return;
       }
       setActive(option.value);
-      const selected = values();
       if (p.multiple === true) {
         // selection.ts decides what a toggle means; a select's own half is that
         // a multi-select stays open, because a panel that closes after every
         // choice cannot express a second one.
-        const next = toggleRow(selectionOf(selected), option.value);
-        write([...next.ids]);
+        const next = toggleRow(selectionOf(values()), option.value);
+        write([...next.ids], "item-press", event);
         return;
       }
-      write(option.value);
+      if (!values().includes(option.value)) {
+        write(option.value, "item-press", event);
+      }
       closePanel(true);
     };
 
     /** Checks every covered row, or clears them once they are all checked. */
-    const toggleAll = (): void => {
+    const toggleAll = (event?: unknown): void => {
       const p = options();
-      if (p.disabled === true || p.readOnly === true) {
+      if (isDisabled() || p.readOnly === true) {
         return;
       }
       const { values: covered } = selectAllStateOf(get(), p);
@@ -598,45 +786,79 @@ export const selectPrimitive = definePrimitive<
         return;
       }
       const next = selectAllIn(selectionOf(values()), covered);
-      write([...next.ids]);
+      write([...next.ids], "item-press", event);
     };
 
     const moveActive = (step: ListStep): void => {
       const nav = navOf(get(), options());
-      const index = moveEnabled(nav, resolveActive(nav, get().active), step);
+      const index = moveEnabled(nav, activeIndexOf(nav, get(), options()), step);
       const entry = index === undefined ? undefined : nav[index];
+      set({ typed: "" });
       if (entry !== undefined) {
         setActive(entry.option.value);
       }
     };
 
-    const chooseActive = (): void => {
+    const activeOption = (): ListboxOption | undefined => {
       const nav = navOf(get(), options());
-      const index = resolveActive(nav, get().active);
-      const entry = index === undefined ? undefined : nav[index];
-      if (entry !== undefined) {
-        choose(entry.option);
+      const index = activeIndexOf(nav, get(), options());
+      return index === undefined ? undefined : nav[index]?.option;
+    };
+
+    const chooseActive = (event?: unknown): void => {
+      const option = activeOption();
+      if (option !== undefined) {
+        choose(option, event);
       }
     };
 
-    return {
+    /** The next row whose label starts with what was typed, from `from`, or
+     * null. A pause, or a letter that doesn't extend a match, starts over. */
+    const typedTarget = (
+      rows: readonly IndexedOption[],
+      text: string,
+      from: string | undefined,
+      event: unknown,
+    ): string | null => {
+      const now = eventTime(event);
+      const current = get();
+      const buffer = now - current.typedAt > TYPE_PAUSE ? "" : current.typed;
+      const typeRows = rows
+        .filter((entry) => entry.option.value !== SELECT_ALL)
+        .map((entry) => ({
+          id: entry.option.value,
+          label: entry.option.label,
+          disabled: entry.option.disabled === true,
+        }));
+      // A longer search matches from the top, so the row it started on can match again.
+      let step = buffer === "" ? undefined : typeaheadStep(typeRows, null, buffer, text);
+      if (step === undefined || step.buffer !== buffer + text) {
+        step = typeaheadStep(typeRows, from ?? null, "", text);
+      }
+      set({ typed: step.buffer, typedAt: now });
+      return step.claimed ? step.target : null;
+    };
+
+    // Set by a press that opened or closed the list, so the click after it is ignored.
+    let pressClick = false;
+
+    const api: PrimitiveSelectApi = {
       values() {
         return [...values()];
       },
       value() {
         return values()[0];
       },
-      isOpen() {
-        return openOf(get(), options());
-      },
-      open() {
-        openPanel();
+      isOpen,
+      isDisabled,
+      open(focus) {
+        openPanel(focus);
       },
       close() {
         closePanel(true);
       },
       toggle() {
-        if (openOf(get(), options())) {
+        if (isOpen()) {
           closePanel(true);
         } else {
           openPanel();
@@ -645,27 +867,120 @@ export const selectPrimitive = definePrimitive<
       dismiss() {
         closePanel(false);
       },
-      clear() {
+      clear(event) {
         const p = options();
-        if (p.disabled === true || p.readOnly === true || values().length === 0) {
+        if (isDisabled() || p.readOnly === true || values().length === 0) {
           return;
         }
         // A controlled select reports the empty choice and keeps rendering the
         // value it was given: the host owns the state.
-        const controlled = get().valueControlled || p.value !== undefined;
-        set({ value: p.multiple === true ? [] : controlled ? null : undefined });
-        emit("onChange", p.multiple === true ? [] : controlled ? null : undefined);
-        emit("onClear");
+        if (write(p.multiple === true ? [] : null, "clear-press", event)) {
+          emit("onClear");
+        }
         requestFocus();
       },
-      select(value) {
-        const option = (options().options ?? []).find((candidate) => candidate.value === value);
+      select(value, event) {
+        const option =
+          navOf(get(), options()).find((candidate) => candidate.option.value === value)?.option ??
+          (options().options ?? []).find((candidate) => candidate.value === value);
         if (option !== undefined) {
-          choose(option);
+          choose(option, event);
         }
       },
       chooseActive,
+      chooseAndClose(event) {
+        const option = activeOption();
+        if (option !== undefined && options().multiple !== true) {
+          choose(option, event);
+          return;
+        }
+        closePanel(true);
+      },
       moveActive,
+      highlight(value) {
+        const option = navOf(get(), options()).find((entry) => entry.option.value === value)?.option;
+        if (option === undefined || option.disabled === true) {
+          return;
+        }
+        if (get().modality !== "pointer") {
+          set({ modality: "pointer" });
+        }
+        setActive(value);
+      },
+      setModality(modality) {
+        if (get().modality !== modality) {
+          set({ modality });
+        }
+      },
+      typeHighlight(text, event) {
+        const target = typedTarget(navOf(get(), options()), text, get().active, event);
+        if (target === null) {
+          return false;
+        }
+        set({ modality: "keyboard" });
+        setActive(target);
+        return true;
+      },
+      typeSelect(text, event) {
+        const p = options();
+        if (p.multiple === true || p.readOnly === true || isDisabled()) {
+          return false;
+        }
+        const target = typedTarget(entriesOf(p), text, values()[0], event);
+        if (target === null) {
+          return false;
+        }
+        if (!values().includes(target)) {
+          write(target, "list-navigation", event);
+        }
+        return true;
+      },
+      typing(event) {
+        const current = get();
+        return current.typed !== "" && eventTime(event) - current.typedAt <= TYPE_PAUSE;
+      },
+      press() {
+        if (isDisabled()) {
+          return false;
+        }
+        pressClick = true;
+        set({ modality: "pointer" });
+        const opening = !isOpen();
+        if (opening) {
+          openPanel();
+        } else {
+          closePanel(true);
+        }
+        return opening;
+      },
+      triggerClick() {
+        if (pressClick) {
+          pressClick = false;
+          return;
+        }
+        api.toggle();
+      },
+      releasePress() {
+        pressClick = false;
+      },
+      reset() {
+        const p = options();
+        if (p.value !== undefined && p.defaultValue === undefined) {
+          return;
+        }
+        const next = asValues(p.defaultValue);
+        const current = values();
+        if (next.length === current.length && next.every((value, index) => value === current[index])) {
+          return;
+        }
+        write(p.multiple === true ? [...next] : (next[0] ?? null), "reset");
+      },
+      focus: requestFocus,
+      setFormDisabled(disabled) {
+        if (get().formDisabled !== disabled) {
+          set({ formDisabled: disabled });
+        }
+      },
       setQuery(query) {
         set({ query });
         const nav = navOf(get(), options());
@@ -708,6 +1023,7 @@ export const selectPrimitive = definePrimitive<
         return optionDomId(instanceId(), index);
       },
     };
+    return api;
   },
   slots: (state, options) => {
     const open = openOf(state, options);
@@ -727,12 +1043,12 @@ export const selectPrimitive = definePrimitive<
           requestedOpen: options.open ?? state.open,
           value: state.value,
           values: selectedValueOf(state),
-          activeValue: state.active,
+          activeValue: activeEntry?.option.value,
           activeIndex: activeEntry === undefined ? undefined : activeEntry.index,
           query: state.query,
           text: textOf(state, options),
           focusToken: state.focusToken,
-          disabled: options.disabled === true,
+          disabled: disabledOf(state, options),
           readOnly: options.readOnly === true,
           invalid: options.invalid === true,
           multiple: options.multiple === true,
@@ -741,7 +1057,7 @@ export const selectPrimitive = definePrimitive<
           "data-slot": "select",
           "data-state": open ? "open" : "closed",
           "data-open": open ? "" : undefined,
-          "data-disabled": options.disabled === true ? "" : undefined,
+          "data-disabled": disabledOf(state, options) ? "" : undefined,
           "data-readonly": options.readOnly === true ? "" : undefined,
           "data-invalid": options.invalid === true ? "" : undefined,
           "data-multiple": options.multiple === true ? "" : undefined,
@@ -755,7 +1071,7 @@ export const selectPrimitive = definePrimitive<
         selects: (current, opts) => [
           openOf(current, opts),
           selectedValueOf(current).join(" "),
-          opts.disabled === true,
+          disabledOf(current, opts),
           opts.readOnly === true,
           opts.invalid === true,
           opts.required === true,
@@ -786,13 +1102,12 @@ export const selectPrimitive = definePrimitive<
             "aria-controls": open ? listboxId() : undefined,
             "aria-label":
               options.label === "" || options.label === undefined ? undefined : options.label,
-            "aria-disabled": options.disabled === true ? "true" : undefined,
             "aria-required": options.required === true ? "true" : undefined,
             disabled: options.disabled === true ? true : undefined,
             "data-value": selected.length === 0 ? undefined : selected.join(" "),
             "data-state": open ? "open" : "closed",
             "data-open": open ? "" : undefined,
-            "data-disabled": options.disabled === true ? "" : undefined,
+            "data-disabled": disabledOf(state, options) ? "" : undefined,
             "data-readonly": options.readOnly === true ? "" : undefined,
             "data-invalid": options.invalid === true ? "" : undefined,
             "aria-readonly": options.readOnly === true ? "true" : undefined,
@@ -800,8 +1115,12 @@ export const selectPrimitive = definePrimitive<
             "data-placeholder": selected.length === 0 ? "" : undefined,
           };
         },
+        // With virtual focus, the trigger names the active option.
         live: (current, opts) => {
-          const entry = activeEntryOf(current, opts);
+          const entry =
+            opts.virtualFocus === true && opts.searchable !== true
+              ? activeEntryOf(current, opts)
+              : undefined;
           return {
             "aria-activedescendant":
               entry === undefined
@@ -811,7 +1130,7 @@ export const selectPrimitive = definePrimitive<
         },
         on: (_current, currentOptions, ctx) => ({
           click: () => {
-            ctx.api.toggle();
+            ctx.api.triggerClick();
           },
           keydown: (event) => triggerKeyDown(event, currentOptions, ctx.api),
         }),
@@ -971,13 +1290,13 @@ export const selectPrimitive = definePrimitive<
             "data-disabled": optionDisabled ? "" : undefined,
             "data-slot": "select-item",
             "data-has-icon": option.icon === undefined ? undefined : "",
+            // Focus moves to the options unless it stays on the trigger or in the search field.
+            tabindex: options.virtualFocus === true || options.searchable === true ? undefined : -1,
           };
         },
         live: (current, opts, address) => {
           const option = optionAt(opts, address.index);
-          const isOpen = openOf(current, opts);
-          const active =
-            isOpen && option !== undefined && activeEntryOf(current, opts)?.option.value === option.value;
+          const active = option !== undefined && highlightedOf(current, opts)?.option.value === option.value;
           return {
             "data-active": active ? "" : undefined,
             "data-highlighted": active ? "" : undefined,
@@ -988,7 +1307,10 @@ export const selectPrimitive = definePrimitive<
           if (option === undefined || option.disabled === true) {
             return {};
           }
-          return { click: () => ctx.api.select(option.value) };
+          return {
+            click: (event) => ctx.api.select(option.value, event),
+            pointermove: () => ctx.api.highlight(option.value),
+          };
         },
       },
       all: {
@@ -1028,17 +1350,19 @@ export const selectPrimitive = definePrimitive<
             "data-checked": all.checked ? "" : undefined,
             "data-indeterminate": all.indeterminate ? "" : undefined,
             "data-disabled": all.values.length === 0 ? "" : undefined,
+            tabindex: options.virtualFocus === true || options.searchable === true ? undefined : -1,
           };
         },
-        live: (current, opts) => {
-          const active = openOf(current, opts) && current.active === SELECT_ALL;
+        live: (current) => {
+          const active = current.active === SELECT_ALL;
           return {
             "data-active": active ? "" : undefined,
             "data-highlighted": active ? "" : undefined,
           };
         },
         on: (_current, _options, ctx) => ({
-          click: () => ctx.api.toggleAll(),
+          click: (event) => ctx.api.toggleAll(event),
+          pointermove: () => ctx.api.highlight(SELECT_ALL),
         }),
       },
       input: {
@@ -1065,7 +1389,7 @@ export const selectPrimitive = definePrimitive<
           "data-slot": "select-input",
         }),
         live: (current, opts) => {
-          const entry = activeEntryOf(current, opts);
+          const entry = highlightedOf(current, opts);
           return {
             "aria-activedescendant":
               entry === undefined
@@ -1109,6 +1433,9 @@ export const selectPrimitive = definePrimitive<
                 : undefined,
           };
         },
+        on: (_current, _options, ctx) => ({
+          keydown: (event) => listKeyDown(event, ctx.api, false),
+        }),
       },
       content: {
         tag: "div",
@@ -1122,6 +1449,7 @@ export const selectPrimitive = definePrimitive<
           "data-open": "",
           "data-multiple": options.multiple === true ? "" : undefined,
         }),
+        live: (current) => ({ "data-modality": current.modality }),
         bind: (el, ctx) => bindSelectContent(el, ctx),
       },
       status: {
@@ -1143,7 +1471,9 @@ export const selectPrimitive = definePrimitive<
         tag: "input",
         when: (_current, _options, address) => {
           const index = address.index;
-          return index !== undefined && index < selectedValueOf(state).length;
+          return (
+            options.disabled !== true && index !== undefined && index < selectedValueOf(state).length
+          );
         },
         attrs: (_current, _options, address): Record<string, AttrValue> => {
           const index = address.index ?? 0;
@@ -1155,6 +1485,24 @@ export const selectPrimitive = definePrimitive<
             "data-slot": "select-carrier",
           };
         },
+      },
+      // With `required`, an input the form validates: empty, and so invalid,
+      // while nothing is selected. A blocked submission focuses the trigger.
+      validity: {
+        tag: "input",
+        when: () => options.required === true && options.disabled !== true,
+        attrs: (): Record<string, AttrValue> => ({
+          hidden: true,
+          "aria-hidden": "true",
+          tabindex: -1,
+          required: true,
+          form: options.form === undefined || options.form === "" ? undefined : options.form,
+          value: values.join(","),
+          "data-slot": "select-validity",
+        }),
+        on: (_current, _options, ctx) => ({
+          invalid: () => ctx.api.focus(),
+        }),
       },
       clear: {
         tag: "button",
@@ -1181,7 +1529,7 @@ export const selectPrimitive = definePrimitive<
             // toggling the trigger as well as clearing it.
             preventInputDefault(event);
             stopInputPropagation(event);
-            ctx.api.clear();
+            ctx.api.clear(event);
           },
         }),
       },

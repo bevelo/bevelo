@@ -30,8 +30,12 @@ export interface BindHost {
 export interface BoundPartHandle {
   /** Re-sync listeners/attributes after an option or render update. */
   sync(address?: PartAddress): void;
-  /** Unbind listeners, slot effects, and agent registration. */
-  dispose(): void;
+  /**
+   * Unbind listeners, slot effects, and agent registration. With `leaving`,
+   * the element leaves the page with its owner, so its live attributes stay
+   * as they are rather than change on their way out.
+   */
+  dispose(options?: { readonly leaving?: boolean }): void;
 }
 
 function applyLiveAttrs(
@@ -262,7 +266,7 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
     sync(nextAddress) {
       syncAll(nextAddress, true);
     },
-    dispose() {
+    dispose(options) {
       if (disposed) {
         return;
       }
@@ -274,7 +278,7 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
         el.removeEventListener(type, entry.wrapper);
       }
       attachedListeners.clear();
-      if (Object.keys(appliedLive).length > 0) {
+      if (options?.leaving !== true && Object.keys(appliedLive).length > 0) {
         appliedLive = applyLiveAttrs(el, appliedLive, {});
       }
       slotCleanup?.();
