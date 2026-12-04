@@ -75,13 +75,14 @@ export function useShortcut(
     if (registry === null) {
       return;
     }
+    // Read at each keystroke: the layer's element may mount after this runs.
     const resolveLayer = (): Element | undefined => {
       const layer = latest.current.options.layer;
       if (layer === null || layer === undefined) return undefined;
       if (typeof layer === "function") return layer() ?? undefined;
       return ("current" in layer ? layer.current : layer) ?? undefined;
     };
-    const element = resolveLayer();
+    const element = options.layer === undefined ? undefined : resolveLayer;
     return registry.register(
       keys,
       (event) => {

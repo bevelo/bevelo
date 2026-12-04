@@ -57,9 +57,11 @@ export interface ShortcutOptions {
   /**
    * Ties the shortcut to an element: it runs only while the platform's top layer
    * contains that element. A page-level shortcut is therefore paused while a
-   * modal is open, and a shortcut inside the modal keeps working.
+   * modal is open, and a shortcut inside the modal keeps working. A function is
+   * read at dispatch, for an element that mounts and unmounts; while it
+   * answers no element the shortcut is inactive.
    */
-  element?: Element;
+  element?: Element | (() => Element | null | undefined);
   /** Last veto before the handler: queried at dispatch time, not registration. */
   when?: () => boolean;
   /** Stable name used by `keyshortcutsFor` and by list consumers. */
@@ -180,14 +182,15 @@ export function createShortcuts(options: ShortcutsOptions = {}): Shortcuts {
    * the element). No layers at all means the page is topmost, so a shortcut on a
    * toolbar button works normally and is paused the moment any overlay opens.
    */
-  const isElementActive = (element: Element | undefined): boolean => {
+  const isElementActive = (given: ShortcutOptions["element"]): boolean => {
     const stacked = layers();
-    if (element === undefined) {
+    if (given === undefined) {
       // A page shortcut belongs to the page, which a modal layer takes out of use.
       return !stacked.some((layer) => layer.getAttribute("aria-modal") === "true");
     }
-    // An element that is hidden or inert is out of use, and so is its shortcut.
-    if (element.closest("[hidden], [inert]") !== null) {
+    const element = typeof given === "function" ? given() : given;
+    // An element that is gone, hidden or inert is out of use, and so is its shortcut.
+    if (element === null || element === undefined || element.closest("[hidden], [inert]") !== null) {
       return false;
     }
     const top = stacked[stacked.length - 1];
