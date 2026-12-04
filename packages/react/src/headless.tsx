@@ -475,7 +475,7 @@ export function usePart<State = Record<string, unknown>>(
     [instance, name, addressIndex, addressScope],
   );
   const getPartTick = useCallback(() => partTick.current, []);
-  useSyncExternalStore(subscribePartStore, getPartTick, getPartTick);
+  const renderedTick = useSyncExternalStore(subscribePartStore, getPartTick, getPartTick);
   const isClient = useIsClient();
   const contextPortalTarget = usePortalTarget();
   const field = useContext(FieldContext);
@@ -500,7 +500,10 @@ export function usePart<State = Record<string, unknown>>(
     }
     if (bound.current === null && typeof HTMLElement !== "undefined" && node instanceof HTMLElement) {
       bound.current = bindPart(instance, name, node, resolved.address, { attaches: "all" });
-    } else {
+    } else if (partTick.current === renderedTick) {
+      // A part that changed after this render read it (a controlled option
+      // applied in an earlier layout effect) has a stale element and a render
+      // already queued; its commit runs the sync against the element it drew.
       bound.current?.sync(resolved.address);
     }
     const listeners = native.current;
