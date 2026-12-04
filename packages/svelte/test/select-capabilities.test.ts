@@ -96,7 +96,7 @@ describe("svelte select capabilities", () => {
     api.setValue("banana");
     flushSync();
     expect(api.getValue()).toBe("banana");
-    expect(onChange).toHaveBeenLastCalledWith("banana");
+    expect(onChange).toHaveBeenLastCalledWith("banana", expect.objectContaining({ reason: "item-press" }));
     api.setValue(null);
     flushSync();
     expect(api.getValue()).toBeUndefined();
