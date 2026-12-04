@@ -1,0 +1,74 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* In their own cascade layer, so classes a test adds win over these. */
+@layer conformance {
+  :root[data-view="conformance"] * {
+    box-sizing: border-box;
+  }
+
+  :root[data-view="conformance"] body {
+    margin: 0;
+    font:
+      14px/1.4 system-ui,
+      sans-serif;
+    color: #0a0a0a;
+    background: #fff;
+  }
+
+  :root[data-view="conformance"] .fixture {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 24px;
+  }
+
+  :root[data-view="conformance"] :is(.field-error, [data-slot="field-error"]) {
+    color: #b91c1c;
+  }
+
+  :root[data-view="conformance"] .date-picker-content {
+    padding: 8px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+  }
+
+  :root[data-view="conformance"] .calendar-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  :root[data-view="conformance"] .calendar-months {
+    display: flex;
+    gap: 16px;
+  }
+
+  :root[data-view="conformance"] [data-slot="calendar-day"] {
+    width: 32px;
+    height: 32px;
+    text-align: center;
+    cursor: default;
+  }
+
+  :root[data-view="conformance"] [data-slot="calendar-day"]:is([data-outside], [data-disabled]) {
+    color: #666;
+  }
+
+  :root[data-view="conformance"] [data-slot="calendar-day"][data-selected] {
+    background: #222;
+    color: white;
+  }
+
+  :root[data-view="conformance"] [data-slot="calendar-day"][data-range-middle] {
+    background: #ddd;
+    color: black;
+  }
+
+  :root[data-view="conformance"] [data-slot="calendar-day"][data-today] {
+    font-weight: bold;
+  }
+
+  :root[data-view="conformance"] .calendar-step[aria-disabled="true"] {
+    color: #666;
+  }
+}

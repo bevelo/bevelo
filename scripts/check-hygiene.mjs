@@ -49,7 +49,7 @@ const privateTerms = privateTermsPattern();
 if (privateTerms !== undefined) RULES.push({ name: "private context", pattern: privateTerms });
 
 // Files that are allowed to name the upstream project: attribution only.
-const ATTRIBUTION = new Set(["README.md", "NOTICE", "LICENSES/UI-SDK-Apache-2.0.txt", "apps/docs/LICENSE", "examples/LICENSE", "CHANGELOG.md", "scripts/mark-derived.mjs"]);
+const ATTRIBUTION = new Set(["README.md", "NOTICE", "LICENSES/UI-SDK-Apache-2.0.txt", "apps/docs/LICENSE", "examples/LICENSE", "CHANGELOG.md", "scripts/mark-derived.mjs", "e2e/conformance/README.md", "e2e/conformance/DIFFERENCES.md"]);
 
 // The per-file header scripts/mark-derived.mjs writes into adapted files.
 const DERIVED_HEADER = "Adapted from UI SDK (https://github.com/vercel-labs/ui)";

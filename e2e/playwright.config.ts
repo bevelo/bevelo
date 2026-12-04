@@ -24,8 +24,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..");
 
 const HOST = "127.0.0.1";
-const PLAYGROUND_PREVIEW_PORT = 5420;
-const DOCS_PREVIEW_PORT = 5422;
+// A session that already uses these ports can move the suite with
+// E2E_PLAYGROUND_PORT and E2E_DOCS_PORT.
+const PLAYGROUND_PREVIEW_PORT = Number(process.env.E2E_PLAYGROUND_PORT ?? 5420);
+const DOCS_PREVIEW_PORT = Number(process.env.E2E_DOCS_PORT ?? 5422);
 
 /** One app's Vite preview server, started by Playwright before the tests run. */
 function previewServer(packageName: string, port: number) {
@@ -112,6 +114,17 @@ export default defineConfig({
       use: { baseURL: `http://${HOST}:${PLAYGROUND_PREVIEW_PORT}` },
     },
     {
+      // Per-component behaviour specs, run against the React conformance fixtures
+      // (apps/playground/src/conformance). See conformance/README.md.
+      name: "conformance",
+      testDir: resolve(here, "conformance/specs"),
+      testMatch: /\.spec\.ts$/,
+      // The specs' own budgets: a behaviour shows within a few seconds or not at all.
+      timeout: 30_000,
+      expect: { timeout: 5_000 },
+      use: { baseURL: `http://${HOST}:${PLAYGROUND_PREVIEW_PORT}` },
+    },
+    {
       name: "docs-app",
       testMatch: /docs-app\.spec\.ts/,
       use: { baseURL: `http://${HOST}:${DOCS_PREVIEW_PORT}` },
@@ -119,6 +132,8 @@ export default defineConfig({
   ],
   webServer: [
     previewServer("@bevelo/playground", PLAYGROUND_PREVIEW_PORT),
-    docsServer(DOCS_PREVIEW_PORT),
+    // The conformance and engines projects need only the playground, so a run
+    // of them alone can skip building and serving the docs (E2E_SKIP_DOCS=1).
+    ...(process.env.E2E_SKIP_DOCS === "1" ? [] : [docsServer(DOCS_PREVIEW_PORT)]),
   ],
 });

@@ -14,6 +14,7 @@
     "build:apps": "pnpm --filter @bevelo/playground build && pnpm --filter @bevelo/docs build",
     "test:e2e": "pnpm build:apps && playwright test -c e2e/playwright.config.ts",
     "verify:e2e": "pnpm test:e2e",
+    "test:conformance": "pnpm --filter @bevelo/playground build && E2E_SKIP_DOCS=1 playwright test -c e2e/playwright.config.ts --project conformance",
     "verify:full": "pnpm verify && pnpm test:e2e",
     "ci": "pnpm verify && pnpm test:e2e",
     "coverage": "node scripts/coverage.mjs",
@@ -42,6 +43,7 @@
     "check:perf": "pnpm --filter @bevelo/perf-bench check"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/browser-playwright": "5.1.0",
     "@vitest/coverage-v8": "5.1.0",
