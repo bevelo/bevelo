@@ -95,6 +95,15 @@
     }
   }
 
+  /* Step buttons rendered without an icon get a sign. */
+  [data-slot="number-input-decrement"]:empty::before {
+    content: "\2212";
+  }
+
+  [data-slot="number-input-increment"]:empty::before {
+    content: "+";
+  }
+
   [data-slot="number-input-increment"]:not([data-at-bound]) > span,
   [data-slot="number-input-increment"][data-at-bound] > svg:has(+ span) {
     display: none;

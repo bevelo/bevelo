@@ -124,6 +124,15 @@
     }
   }
 
+  /* A radio rendered without an indicator element draws its dot itself. */
+  [data-slot="radio"][data-checked]:empty {
+    background: radial-gradient(circle, var(--ink) 3px, var(--surface-1) 3.5px);
+
+    &[data-disabled] {
+      background: radial-gradient(circle, var(--line-disabled) 3px, var(--surface-1) 3.5px);
+    }
+  }
+
   [data-slot="radio-indicator"] {
     width: 6px;
     height: 6px;
