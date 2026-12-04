@@ -741,10 +741,8 @@ describe("render on the popover trigger", () => {
     const button = container?.querySelector<HTMLElement>("[data-anchor]");
     expect(button?.getAttribute("aria-haspopup")).toBe("dialog");
     expect(button?.getAttribute("aria-expanded")).toBe("false");
-    const controls = button?.getAttribute("aria-controls") ?? "";
-    expect(controls).not.toBe("");
-    // The id resolves to the portalled panel, so aria-controls points somewhere.
-    expect(document.getElementById(controls)).not.toBeNull();
+    // The trigger points at its panel only while the panel is open.
+    expect(button?.hasAttribute("aria-controls")).toBe(false);
     expect(seen?.props["aria-haspopup"]).toBe("dialog");
     expect(seen?.state.open).toBe(false);
     expect(typeof seen?.props["ref"]).toBe("function");
@@ -755,6 +753,7 @@ describe("render on the popover trigger", () => {
       button?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
     await press(button as Element);
+    const controls = button?.getAttribute("aria-controls") ?? "";
     expect(document.getElementById(controls)?.hasAttribute("hidden")).toBe(false);
     expect(button?.getAttribute("aria-expanded")).toBe("true");
     expect(button?.getAttribute("data-state")).toBe("open");
