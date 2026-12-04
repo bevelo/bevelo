@@ -1,25 +1,29 @@
-// A time input, on the headless kernel.
+// A time input: an hour, a minute and, on a 12-hour clock, AM or PM, each a
+// spinbutton segment, or one "HH:MM" text field in the single-field shape.
 //
-// The primitive owns the field text, the parsing, the wrapping steps and the
-// value it reports; React owns every input. The two shapes — two spinbuttons or
-// one "HH:MM" field — are `when`-gated parts keyed off the state's `singleField`,
-// so this wrapper reads every part and places the ones the shape publishes. A
-// host that switches the shape gets the new elements on the next state render.
-//
-// The field text is a `value` attribute. React writes the attribute only when it
-// changed, so the caret stays put: a keystroke and the state that follows it
-// agree.
+// The segments are the same ones a segmented `DateInput` shows. The single
+// field is the headless primitive's: it owns the text, the parsing and the
+// wrapping steps, and React writes its `value` only when it changed, so the
+// caret stays put.
 //
 // @stable — follows semver.
 
 import { createElement, Fragment, useCallback, useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { timeInputPrimitive } from "@bevelo/core";
-import type { TimeValue } from "@bevelo/core";
+import { createDetails, timeInputPrimitive } from "@bevelo/core";
+import type { ChangeDetails, TimeValue } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
+import { useSegmentedInput } from "./segmented-input";
+import type { SegmentChangeReason } from "./segmented-input";
 
 export type TimeValueInput = TimeValue | string | null | undefined;
+
+/** Why a `TimeInput`'s value wants to change. */
+export type TimeInputChangeReason = SegmentChangeReason;
+
+/** What `onChange` receives after the value: why, the event, and `cancel()`. */
+export type TimeInputChangeDetails = ChangeDetails<TimeInputChangeReason>;
 
 function toTimeValue(input: TimeValueInput): TimeValue | undefined {
   if (input === undefined || input === null) return undefined;
@@ -37,6 +41,12 @@ function toTimeString(v: TimeValue | undefined, withSeconds: boolean): string {
   const hh = String(v.hour).padStart(2, "0");
   const mm = String(v.minute).padStart(2, "0");
   return withSeconds ? `${hh}:${mm}:00` : `${hh}:${mm}`;
+}
+
+/** A time as the segments take it: `HH:mm[:ss]`, `null` for empty, `undefined` for left out. */
+function toSegmentValue(input: TimeValueInput): string | null | undefined {
+  if (input === undefined || input === null || typeof input === "string") return input;
+  return toTimeString(input, false);
 }
 
 /** The root's part state, as a render function sees it. */
@@ -59,18 +69,25 @@ export type TimeInputProps = {
   readOnly?: boolean | undefined;
   required?: boolean | undefined;
   name?: string | undefined;
-  /** Accessible name of the time, used on the group and the single field. */
+  /** Accessible name of the time. Inside a `Field` with none, the field's label names it. */
   label?: string | undefined;
-  /** Show the hour as 1..12 with an AM/PM value text. */
+  /** BCP 47 tag whose order, day period names and default clock the segments use. */
+  locale?: string | undefined;
+  /** Show the hour as 1..12 with AM or PM. */
   hour12?: boolean | undefined;
+  /** 12 or 24 hours; left out, the locale's clock. */
   hourCycle?: 12 | 24 | undefined;
   granularity?: "hour" | "minute" | "second" | undefined;
-  /** Render one "HH:MM" text field instead of two spinbuttons. */
+  /** Render one "HH:MM" text field instead of segments. */
   singleField?: boolean | undefined;
-  onChange?: ((value: any) => void) | undefined;
+  /**
+   * Reports the time: `"HH:mm"` or `null` when the host passed a string or
+   * `null`, a `TimeValue` or `undefined` otherwise.
+   */
+  onChange?: ((value: any, details: TimeInputChangeDetails) => void) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
-  /** Replace the root's element. It receives the part's props and state. */
+  /** Replace the root's element in the single-field shape. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<TimeInputPartState>, TimeInputPartState> | undefined;
   /** The root element. */
   ref?: Ref<HTMLDivElement> | undefined;
@@ -83,7 +100,73 @@ function timeValueKey(input: TimeValueInput): string {
   return typeof input === "string" ? input : `${input.hour}:${input.minute}`;
 }
 
+const isStringMode = (props: TimeInputProps): boolean =>
+  typeof props.value === "string" || props.value === null || typeof props.defaultValue === "string";
+
 export function TimeInput(props: TimeInputProps): ReactNode {
+  return props.singleField === true ? createElement(SingleFieldTimeInput, props) : createElement(SegmentedTimeInput, props);
+}
+
+TimeInput.displayName = "time-input";
+
+function SegmentedTimeInput(props: TimeInputProps): ReactNode {
+  const {
+    value,
+    defaultValue,
+    minuteStep,
+    disabled = false,
+    readOnly = false,
+    required = false,
+    name,
+    label,
+    locale = "en-US",
+    hour12,
+    hourCycle,
+    granularity = "minute",
+    singleField: _singleField,
+    onChange,
+    className,
+    style,
+    render: _render,
+    ref,
+    ...element
+  } = props;
+  const strings = isStringMode(props);
+  const report = useCallback(
+    (next: string | null, details: TimeInputChangeDetails) => {
+      if (onChange === undefined) return;
+      onChange(strings ? next : toTimeValue(next), details);
+    },
+    [onChange, strings],
+  );
+  const { element: group } = useSegmentedInput({
+    kind: "time",
+    value: toSegmentValue(value),
+    defaultValue: toSegmentValue(defaultValue),
+    granularity,
+    hourCycle: hourCycle ?? (hour12 === undefined ? undefined : hour12 ? 12 : 24),
+    locale,
+    min: undefined,
+    max: undefined,
+    unavailable: undefined,
+    steps: { minute: minuteStep === 5 || minuteStep === 15 ? minuteStep : 1 },
+    disabled,
+    readOnly,
+    required,
+    name,
+    label,
+    onChange: report,
+    slot: "time-input",
+    id: undefined,
+    className,
+    style,
+    ref: ref as Ref<HTMLElement> | undefined,
+    element,
+  });
+  return group;
+}
+
+function SingleFieldTimeInput(props: TimeInputProps): ReactNode {
   const {
     value: valueInput,
     defaultValue: defaultValueInput,
@@ -93,10 +176,11 @@ export function TimeInput(props: TimeInputProps): ReactNode {
     required,
     name,
     label = "Time",
+    locale: _locale,
     hour12: hour12Prop,
     hourCycle,
     granularity,
-    singleField = false,
+    singleField = true,
     onChange,
     className,
     style,
@@ -105,10 +189,7 @@ export function TimeInput(props: TimeInputProps): ReactNode {
     ...element
   } = props;
 
-  const isStringMode =
-    typeof valueInput === "string" ||
-    valueInput === null ||
-    typeof defaultValueInput === "string";
+  const strings = isStringMode(props);
   const withSeconds = granularity === "second";
   const valueKey = timeValueKey(valueInput);
   const value = useMemo(() => toTimeValue(valueInput), [valueKey]);
@@ -116,11 +197,14 @@ export function TimeInput(props: TimeInputProps): ReactNode {
   const defaultValue = useMemo(() => toTimeValue(defaultValueInput), [defaultValueKey]);
   const hour12 = hour12Prop ?? (hourCycle === 12);
 
-  const changeStateRef = useRef({ isStringMode, withSeconds, onChange });
-  changeStateRef.current = { isStringMode, withSeconds, onChange };
+  const changeStateRef = useRef({ strings, withSeconds, onChange });
+  changeStateRef.current = { strings, withSeconds, onChange };
   const stableOnChange = useCallback((next: TimeValue | undefined) => {
     const s = changeStateRef.current;
-    s.onChange?.(s.isStringMode ? (next ? toTimeString(next, s.withSeconds) : null) : next);
+    s.onChange?.(
+      s.strings ? (next ? toTimeString(next, s.withSeconds) : null) : next,
+      createDetails<TimeInputChangeReason>({ reason: "input-change" }),
+    );
   }, []);
 
   const handle = usePrimitive(timeInputPrimitive, {
@@ -136,26 +220,6 @@ export function TimeInput(props: TimeInputProps): ReactNode {
   });
   const state = handle.state as unknown as TimeInputPartState;
 
-  // Every part is read unconditionally: a `when`-gated part renders null, and
-  // calling the hooks conditionally would break React's order.
-  const hour = usePart<{ field: string; text: string; valid: boolean }>(
-    handle as never,
-    "input-segment",
-    {},
-    undefined,
-    { index: 0 },
-  );
-  const minute = usePart<{ field: string; text: string; valid: boolean }>(
-    handle as never,
-    "input-segment",
-    {},
-    undefined,
-    { index: 1 },
-  );
-  const separator = usePart(handle as never, "separator", { children: ":" });
-  const period = usePart<{ period?: string }>(handle as never, "period", {
-    children: (partState: { period?: string }) => partState.period ?? "AM",
-  });
   const single = usePart(handle as never, "input", {});
   const hiddenInput = name
     ? createElement("input", {
@@ -174,13 +238,8 @@ export function TimeInput(props: TimeInputProps): ReactNode {
       className,
       style,
       ref,
-      children: state.singleField
-        ? createElement(Fragment, null, single, hiddenInput)
-        : createElement(Fragment, null, hour, separator, minute, period, hiddenInput),
+      children: createElement(Fragment, null, single, hiddenInput),
     },
     render,
   );
 }
-
-TimeInput.displayName = "time-input";
-

@@ -223,6 +223,9 @@ export type {
 export { DateInput, DateInputSegment } from "./date-input";
 export type {
   DateGranularity,
+  DateInputChangeDetails,
+  DateInputChangeOptions,
+  DateInputChangeReason,
   DateInputProps,
   DateSegmentData,
   DateUnavailable,
@@ -567,7 +570,12 @@ export type { ComposedTabsProps, TabsApi, TabsNamedPartProps, TabsPartProps, Tab
 export { Textarea } from "./textarea";
 export type { TextareaProps } from "./textarea";
 export { TimeInput } from "./time-input";
-export type { TimeInputProps, TimeValueInput } from "./time-input";
+export type {
+  TimeInputChangeDetails,
+  TimeInputChangeReason,
+  TimeInputProps,
+  TimeValueInput,
+} from "./time-input";
 export {
   createTimelineController,
   Timeline,

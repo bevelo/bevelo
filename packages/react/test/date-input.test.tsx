@@ -60,6 +60,8 @@ function blur(input: HTMLInputElement): void {
   });
 }
 
+const changed = expect.objectContaining({ reason: "input-change" });
+
 describe("DateInput", () => {
   it("renders a labelled numeric text field and a picker button", () => {
     const view = render(<DateInput label="Start date" />);
@@ -93,7 +95,7 @@ describe("DateInput", () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(field.value).toBe("3/5/2024");
     blur(field);
-    expect(onChange).toHaveBeenCalledWith(date(2024, 3, 5));
+    expect(onChange).toHaveBeenCalledWith(date(2024, 3, 5), changed);
     expect(fieldOf(view.container).value).toBe("2024-03-05");
     view.unmount();
   });
@@ -107,7 +109,7 @@ describe("DateInput", () => {
         new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
       );
     });
-    expect(onChange).toHaveBeenCalledWith(date(2024, 12, 31));
+    expect(onChange).toHaveBeenCalledWith(date(2024, 12, 31), changed);
     view.unmount();
   });
 
@@ -133,7 +135,7 @@ describe("DateInput", () => {
         new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }),
       );
     });
-    expect(onChange).toHaveBeenLastCalledWith(date(2024, 3, 11));
+    expect(onChange).toHaveBeenLastCalledWith(date(2024, 3, 11), changed);
     act(() => {
       fieldOf(view.container).dispatchEvent(
         new KeyboardEvent("keydown", {
@@ -144,7 +146,7 @@ describe("DateInput", () => {
         }),
       );
     });
-    expect(onChange).toHaveBeenLastCalledWith(date(2024, 3, 18));
+    expect(onChange).toHaveBeenLastCalledWith(date(2024, 3, 18), changed);
     expect(fieldOf(view.container).value).toBe("2024-03-18");
     view.unmount();
   });
