@@ -355,6 +355,10 @@ export interface PanelLabelIds {
 export interface PanelLabelling {
   readonly ids: PanelLabelIds;
   readonly register: (kind: "title" | "description", id: string) => () => void;
+  /** Turns a part that has not registered into `null`: the panel has none. */
+  readonly settle: () => void;
+  /** Back to unsettled, for a panel whose content left the page. */
+  readonly reset: () => void;
 }
 
 const UNSETTLED_LABELS: PanelLabelIds = { title: undefined, description: undefined };
@@ -365,21 +369,42 @@ const UNSETTLED_LABELS: PanelLabelIds = { title: undefined, description: undefin
  * The parts register from a layout effect, which runs before the owner's, so
  * the owner's mount effect turns a missing part into `null` in the same commit.
  * A server render and the first client render while hydrating see `undefined` for both.
+ *
+ * A panel whose content mounts only while it is open passes `settleOnMount:
+ * false` and settles from inside its content instead (`usePanelLabelsSettled`),
+ * so each open starts unsettled.
  */
-export function usePanelLabelling(): PanelLabelling {
+export function usePanelLabelling({ settleOnMount = true }: { readonly settleOnMount?: boolean } = {}): PanelLabelling {
   const [ids, setIds] = useState<PanelLabelIds>(UNSETTLED_LABELS);
   const register = useCallback((kind: "title" | "description", id: string) => {
     setIds((prev) => (prev[kind] === id ? prev : { ...prev, [kind]: id }));
     return () => setIds((prev) => (prev[kind] === id ? { ...prev, [kind]: null } : prev));
   }, []);
-  useLayoutEffect(() => {
+  const settle = useCallback(() => {
     setIds((prev) =>
       prev.title !== undefined && prev.description !== undefined
         ? prev
         : { title: prev.title ?? null, description: prev.description ?? null },
     );
   }, []);
-  return useMemo(() => ({ ids, register }), [ids, register]);
+  const reset = useCallback(() => setIds(UNSETTLED_LABELS), []);
+  useLayoutEffect(() => {
+    if (settleOnMount) settle();
+  }, [settleOnMount, settle]);
+  return useMemo(() => ({ ids, register, settle, reset }), [ids, register, settle, reset]);
+}
+
+/**
+ * Settles a panel's labels once the content it renders has mounted, and
+ * unsettles them when it leaves. Call it after the title and description in
+ * the content, so their registrations run first.
+ */
+export function usePanelLabelsSettled(labelling: PanelLabelling): void {
+  const { settle, reset } = labelling;
+  useLayoutEffect(() => {
+    settle();
+    return reset;
+  }, [settle, reset]);
 }
 
 /** Registers a title or description id with the panel above it, if any. */

@@ -1,8 +1,9 @@
 /**
  * Internal: not exported from any public subpath.
  */
-import { createElement, Fragment } from "react";
+import { createElement, Fragment, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
+import { STARTING_STYLE_ATTRIBUTE } from "@bevelo/core";
 import type { Child, DialogInitialFocus } from "@bevelo/core";
 import { alertDialogPrimitive, dialogPrimitive } from "@bevelo/core/primitives/dialog";
 import type {
@@ -143,6 +144,21 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
   } = props;
   const handle = props.handle;
 
+  // A closed panel and its backdrop leave the page once their exit settles, so
+  // each is removed still carrying its exit attributes. Each mounts with its
+  // starting style, so the entry transitions from it rather than from the
+  // style the element first rendered with.
+  const current = handle.instance.get();
+  const showing = current.open || current.panelPhase === "exiting";
+  const backdropShowing = current.open || current.backdropPhase === "exiting";
+  const mounted = useRef({ panel: false, backdrop: false });
+  useLayoutEffect(() => {
+    mounted.current = { panel: showing, backdrop: backdropShowing };
+  });
+  const panelStarting = showing && !mounted.current.panel ? { [STARTING_STYLE_ATTRIBUTE]: "" } : {};
+  const backdropStarting =
+    backdropShowing && !mounted.current.backdrop ? { [STARTING_STYLE_ATTRIBUTE]: "" } : {};
+
   const descriptionList = isDescriptionContent(children) ? toChildren(children) : undefined;
   const hostContent = descriptionList === undefined ? (children as ReactNode) : undefined;
   const descriptionContent =
@@ -170,6 +186,7 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
     "backdrop",
     {
       ...backdropElement,
+      ...backdropStarting,
       ...(backdropClassName === undefined ? {} : { className: backdropClassName }),
       ...(backdropStyle === undefined ? {} : { style: backdropStyle }),
     },
@@ -195,6 +212,7 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
     "root",
     {
       ...element,
+      ...panelStarting,
       ...(className === undefined ? {} : { className }),
       ...(style === undefined ? {} : { style }),
       ...(ref === undefined ? {} : { ref }),
@@ -204,5 +222,5 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
     { portal: true },
   );
 
-  return createElement(Fragment, null, backdrop, root);
+  return createElement(Fragment, null, backdropShowing ? backdrop : null, showing ? root : null);
 }

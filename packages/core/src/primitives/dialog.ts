@@ -60,6 +60,10 @@ export type PrimitiveDialogReason =
   | "outside-press"
   | "close-press"
   | "confirm-press"
+  | "trigger-press"
+  | "shortcut"
+  | "action"
+  | "parent-close"
   | "imperative";
 
 /** The callback payload at the primitive boundary: the adapter has already reduced the event to its source. */
@@ -377,6 +381,8 @@ function familySlots(
         "aria-label": titled ? undefined : label !== "" ? label : undefined,
         "aria-describedby": description !== "" ? descriptionId : undefined,
         "data-state": stateName,
+        "data-open": open ? "" : undefined,
+        "data-closed": open ? undefined : "",
         "data-role": config.role,
         "data-modal": modal ? "" : undefined,
         "data-dismissible": dismissible ? "" : undefined,
@@ -403,6 +409,8 @@ function familySlots(
         "data-dialog-backdrop": "",
         "data-slot": `${config.family}-backdrop`,
         "data-state": stateName,
+        "data-open": open ? "" : undefined,
+        "data-closed": open ? undefined : "",
         "aria-hidden": "true",
         [STARTING_STYLE_ATTRIBUTE]: backdropPhase === "entering" ? "" : undefined,
         [ENDING_STYLE_ATTRIBUTE]: backdropExiting ? "" : undefined,

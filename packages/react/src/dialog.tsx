@@ -19,11 +19,11 @@
 //
 // 3. DialogTitle and DialogDescription render their own h2 and p, with ids from
 //    the root, and register those ids from a layout effect. The panel carries
-//    aria-labelledby/aria-describedby for whatever registered. Until the first
-//    commit (a server render, and the first client render while hydrating) the
-//    panel is assumed titled: it has no aria-label, and aria-labelledby
-//    arrives with the commit.
-//    Mounted with no title and no `label`, the panel is named "Dialog".
+//    aria-labelledby/aria-describedby for whatever registered. The content
+//    mounts with each open, and until its parts have registered the panel
+//    points at the root's title and description ids with "Dialog" as the
+//    fallback name, so focus moving in on that first commit already reads the
+//    title. Mounted with no title and no `label`, the panel is named "Dialog".
 //
 // 4. DialogBackdrop renders nothing; it registers its className, style and
 //    attributes with the root, and the panel hands them to the core's backdrop.
@@ -67,6 +67,7 @@ import {
   pickDOMAttrs,
   usePanelLabel,
   usePanelLabelling,
+  usePanelLabelsSettled,
   useRegisteredSurface,
   useSurfaceRegistration,
   type OverlayController,
@@ -416,8 +417,13 @@ export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPay
     typeof children === "function"
       ? children({ payload: root.payload as TPayload | undefined, nested: root.nested })
       : children;
-  const ids = root.labelling.ids;
-  const name = label !== undefined && label !== "" ? label : ids.title === null ? "Dialog" : "";
+  const settled = root.labelling.ids;
+  const ids =
+    settled.title === undefined
+      ? { title: root.titleId, description: settled.description ?? root.descriptionId }
+      : settled;
+  const name =
+    label !== undefined && label !== "" ? label : settled.title === null || settled.title === undefined ? "Dialog" : "";
   const nestedAttrs = {
     ...(root.nested ? { "data-nested": "" } : {}),
     ...(root.stack > 0 ? { "data-nested-open": "" } : {}),
@@ -453,11 +459,22 @@ export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPay
       {...(instant === true ? { "data-instant": "" } : {})}
       {...panelLabelAttrs(ids)}
       {...(root.onDismissAttempt === undefined ? {} : { onDismissAttempt: root.onDismissAttempt })}
-      children={body}
+      children={
+        <>
+          {body}
+          <PanelLabelsSettled labelling={root.labelling} />
+        </>
+      }
     />
   );
 }
 DialogContent.displayName = "DialogContent";
+
+/** Settles the panel's labels once the content above it has registered its parts. */
+function PanelLabelsSettled({ labelling }: { readonly labelling: PanelLabelling }): null {
+  usePanelLabelsSettled(labelling);
+  return null;
+}
 
 /** The visible title: an h2 whose id names the panel. */
 export function DialogTitle(props: DialogTitleProps): ReactNode {
@@ -579,7 +596,7 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
   const [payload, setPayload] = useState<TPayload | undefined>(() => controller?._getState().payload);
   const titleId = "ui-dialog-title-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const descriptionId = "ui-dialog-description-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const labelling = usePanelLabelling();
+  const labelling = usePanelLabelling({ settleOnMount: false });
   const [backdrop, setBackdrop] = useRegisteredSurface();
   const nestedDialogs = useRef(new Set<NestedDialog>());
 
