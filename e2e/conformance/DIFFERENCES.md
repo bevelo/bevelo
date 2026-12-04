@@ -61,3 +61,14 @@ a Bevelo bug to fix. See [README.md](README.md).
 
 - `onValueChange` is `onChange` on Autocomplete, with the same `(value, details)` arguments.
 - The fixture imports `ListData` from `@bevelo/react/listbox` and defines `serializeForm` itself, as the combobox fixture does, and leaves out `?presentation`.
+
+## Select
+
+- `onValueChange` is `onChange` on Select, with the same `(value, details)` arguments: `details.reason` and `details.cancel()`, and a cleared single select reports `null`.
+- `items` is `options` and `emptyItems` is `emptyOptions`: Bevelo's names for the data props. `filter={false}` is unchanged.
+- `Select` and `createSelectController()` take no type parameters, so the fixture writes `<Select>` where UI SDK writes `<Select<string, boolean>>`.
+- The fixture leaves out `?field` (Bevelo has no `Field` part), `?long`, `?select-all`, `?modal` and `?presentation`: only the counts, kitchen-sink and a11y specs and the sheet projects read them, and those are not ported. It also leaves out the data-only mount, which no ported spec opens.
+- `SelectContent` takes plain children, not a function of the list state. Where UI SDK renders `?recent` without search through that function, the fixture renders the same items as composed `SelectItem`s; with search, the data list goes through `SelectList`'s function child as in UI SDK.
+- The fixture defines `serializeForm` itself and imports the list popup styles from `apps/playground/src/conformance/combobox/styles.css`, as the combobox fixture does.
+- The `select-render` fixture is ported as is, with Bevelo's import paths.
+- No spec needed `test.fixme`. The one skipped test is the shadow-root test UI SDK itself skips for React.
