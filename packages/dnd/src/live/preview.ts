@@ -35,6 +35,8 @@ function clone(item: HTMLElement, rect: Rect): HTMLElement {
     boxSizing: "border-box",
     pointerEvents: "none",
     zIndex: "2147483647",
+    // varsChannel moves the clone through these; styleChannel's transform composes with 0px.
+    translate: "var(--bevelo-drag-x, 0px) var(--bevelo-drag-y, 0px)",
   });
   copy.setAttribute("aria-hidden", "true");
   copy.setAttribute("data-drag-preview", "");

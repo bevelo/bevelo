@@ -8,7 +8,7 @@
 //
 // Stability: the pure curves (easing, spring, keyframes) are @stable and follow
 // semver. Everything else, the loop, orchestration, presence, layout, timeline,
-// the segment engine and the live layer (stages, scenes, SVG, drag motion), is
+// the segment engine and the live layer (stages, scenes, SVG), is
 // @experimental and may change in any minor release.
 
 export {
@@ -212,15 +212,3 @@ export type {
 } from "./live/view";
 export { morphPath } from "./pure/path";
 export type { PathMorph } from "./pure/path";
-
-// A dragged card's motion: lift, a swing with the pointer's speed, and a throw into
-// its slot. It takes pointer samples and offsets as facts, so any drag owner can drive it.
-export { createDragMotion } from "./live/drag-card";
-export type {
-  DragFeel,
-  DragMotion,
-  DragMotionAnimator,
-  DragMotionAttachOptions,
-  DragMotionFrame,
-  DragMotionOptions,
-} from "./live/drag-card";

@@ -679,7 +679,7 @@
       "name": "bindSortableBoard",
       "layer": "kernel",
       "signature": "bindSortableBoard(root, ctx)",
-      "text": "",
+      "text": "Binds a rendered strict board to its primitive instance. Returns the cleanup; a cleanup during a drag cancels it, and binding again afterwards is safe.",
       "type": false,
       "experimental": false,
       "members": []
@@ -688,7 +688,7 @@
       "name": "bindSortableList",
       "layer": "kernel",
       "signature": "bindSortableList(root, ctx)",
-      "text": "Binds a rendered strict list to its primitive instance. Returns the cleanup; a cleanup during a drag cancels it, and binding again afterwards is safe. Wired as the root slot's `bind` in the primitive; adapters render and go.",
+      "text": "Binds a rendered strict list to its primitive instance. Returns the cleanup; a cleanup during a drag cancels it, and binding again afterwards is safe.",
       "type": false,
       "experimental": false,
       "members": []
@@ -787,7 +787,7 @@
       "name": "bindTreeReorder",
       "layer": "kernel",
       "signature": "bindTreeReorder(container, options)",
-      "text": "Binds hierarchical pointer reordering over the rows `bindTree` renders. Keyboard use of the tree remains with `bindTree`; reorder has no hidden arrow chord because the tree APG does not define one.",
+      "text": "Binds hierarchical reordering over the rows `bindTree` renders. Space or Enter on a row (or its handle) lifts it for a keyboard drag, so the tree's own Enter and Space activation is the handle's when one is given.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7061,15 +7061,6 @@
       "layer": "popups",
       "signature": "solveSize(input)",
       "text": "How large a popup may be on a side, and what that means. The content size is the honest measurement of what the popup wants; the answer never invents a size the content cannot have. A host that only wants the cap reads `maxHeight` and ignores the strategy, and gets today's behaviour; a host that reads the strategy can turn an overflow into a sheet.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "sortableBoardMotionOptions",
-      "layer": "kernel",
-      "signature": "sortableBoardMotionOptions(options, motion)",
-      "text": "The timing a motion brings, unless the host set its own. Adapters fold this into the options.",
       "type": false,
       "experimental": false,
       "members": []
@@ -32984,85 +32975,6 @@
       ]
     },
     {
-      "name": "PrimitiveSortableBoardAnnouncement",
-      "layer": "kernel",
-      "signature": "type PrimitiveSortableBoardAnnouncement",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "PrimitiveSortableBoardAnnouncementDetail",
-      "layer": "kernel",
-      "signature": "type PrimitiveSortableBoardAnnouncementDetail",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "activeId",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "activeContainerId?",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "overContainerId?",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "position",
-          "type": "number",
-          "text": "1-based prospective position inside the target container."
-        },
-        {
-          "name": "count",
-          "type": "number",
-          "text": "Item count in the prospective target container."
-        },
-        {
-          "name": "containers",
-          "type": "readonly PrimitiveSortableBoardContainerInput[]",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "PrimitiveSortableBoardAnnouncements",
-      "layer": "kernel",
-      "signature": "type PrimitiveSortableBoardAnnouncements",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "lift?",
-          "type": "PrimitiveSortableBoardAnnouncement",
-          "text": ""
-        },
-        {
-          "name": "move?",
-          "type": "PrimitiveSortableBoardAnnouncement",
-          "text": ""
-        },
-        {
-          "name": "drop?",
-          "type": "PrimitiveSortableBoardAnnouncement",
-          "text": ""
-        },
-        {
-          "name": "cancel?",
-          "type": "PrimitiveSortableBoardAnnouncement",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "PrimitiveSortableBoardApi",
       "layer": "kernel",
       "signature": "type PrimitiveSortableBoardApi",
@@ -33071,44 +32983,24 @@
       "experimental": false,
       "members": [
         {
-          "name": "setLayout",
-          "type": "(containers: readonly PrimitiveSortableBoardMeasurement[]) => void",
-          "text": "Replaces the adapter-measured container and row geometry."
+          "name": "drag",
+          "type": "(input: PrimitiveSortableDragInput) => void",
+          "text": "Mirrors an engine state change; the root binding calls it."
         },
         {
-          "name": "setViewport",
-          "type": "(size: Size) => void",
-          "text": "Replaces the adapter-measured viewport used by viewport-aware modifiers."
+          "name": "drop",
+          "type": "(result: { readonly operation: \"move\"; readonly zone: string; readonly ids: readonly string[]; readonly from: readonly Placement[]; readonly to: Placement; readonly depth: number; }) => void",
+          "text": "Commits a drop: the host hears the new board, and an uncontrolled board adopts it."
         },
         {
-          "name": "pointerDown",
-          "type": "(input: PrimitiveSortableBoardPointerInput) => PrimitiveSortableBoardEffects",
-          "text": ""
-        },
-        {
-          "name": "pointerMove",
-          "type": "(input: PrimitiveSortableBoardPointerInput) => PrimitiveSortableBoardEffects",
-          "text": ""
-        },
-        {
-          "name": "pointerUp",
-          "type": "(input: PrimitiveSortableBoardPointerInput) => PrimitiveSortableBoardEffects",
-          "text": ""
-        },
-        {
-          "name": "pointerCancel",
-          "type": "(input: PrimitiveSortableBoardPointerInput) => PrimitiveSortableBoardEffects",
-          "text": ""
+          "name": "connect",
+          "type": "(engine: { cancel(): void; }) => () => void",
+          "text": "Connects the engine `cancel` reaches; the root binding calls it. Returns the disconnect."
         },
         {
           "name": "keyDown",
           "type": "(input: PrimitiveSortableBoardKeyInput) => PrimitiveSortableBoardEffects",
-          "text": ""
-        },
-        {
-          "name": "settle",
-          "type": "() => void",
-          "text": "Settles a dropped drag after the adapter's timer or motion ends."
+          "text": "Roving focus over the cards while no drag runs. Space and Enter lift through the engine."
         },
         {
           "name": "focusIn",
@@ -33166,24 +33058,9 @@
           "text": ""
         },
         {
-          "name": "capturePointer",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "releasePointer",
-          "type": "boolean",
-          "text": ""
-        },
-        {
           "name": "focusItem?",
           "type": "string",
           "text": ""
-        },
-        {
-          "name": "settleAfterMs?",
-          "type": "number",
-          "text": "Ask the adapter to call `settle()` after this many milliseconds."
         }
       ]
     },
@@ -33206,49 +33083,9 @@
           "text": ""
         },
         {
-          "name": "shiftKey?",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "atTime",
-          "type": "number",
-          "text": ""
-        },
-        {
           "name": "rtl?",
           "type": "boolean",
           "text": "Whether the row reads right to left, which flips Left and Right between containers."
-        }
-      ]
-    },
-    {
-      "name": "PrimitiveSortableBoardMeasurement",
-      "layer": "kernel",
-      "signature": "type PrimitiveSortableBoardMeasurement",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "id",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "rect",
-          "type": "Rect",
-          "text": ""
-        },
-        {
-          "name": "content?",
-          "type": "Rect",
-          "text": "The container's content box, where a row dropped into it lands while it is empty."
-        },
-        {
-          "name": "items",
-          "type": "readonly { readonly id: string; readonly rect: Rect; }[]",
-          "text": ""
         }
       ]
     },
@@ -33273,32 +33110,27 @@
         {
           "name": "onBoardChange?",
           "type": "(containers: readonly PrimitiveSortableBoardContainerInput[]) => void",
-          "text": "Called once when a drag settles on a different board order."
+          "text": "Called once per drop that changes the board, with the board to render."
         },
         {
           "name": "multiSelect?",
           "type": "boolean",
-          "text": "Enables selection-aware dragging. The host owns selection; the primitive freezes cargo when a press starts."
+          "text": "Enables selection-aware dragging. The host owns selection; a lift carries it."
         },
         {
           "name": "selectedIds?",
           "type": "readonly string[]",
-          "text": "The host's selected row ids, read as plain facts in flattened board order."
+          "text": "The host's selected row ids."
         },
         {
           "name": "onSelectionChange?",
           "type": "(ids: string[]) => void",
-          "text": "Called when a press on an unselected row collapses the selection to that row."
+          "text": "Called when a lift from an unselected row collapses the selection to that row."
         },
         {
           "name": "announcements?",
-          "type": "PrimitiveSortableBoardAnnouncements",
-          "text": "Screen-reader copy for lift/move/drop/cancel. The adapter owns the live region."
-        },
-        {
-          "name": "modifiers?",
-          "type": "readonly PrimitiveSortableModifier[]",
-          "text": "Pure drag-position constraints, applied before board projection."
+          "type": "Partial<DragMessages>",
+          "text": "Screen-reader copy, over"
         },
         {
           "name": "animateGaps?",
@@ -33313,27 +33145,27 @@
         {
           "name": "gapEasing?",
           "type": "string",
-          "text": "CSS easing for displaced-row gap motion; a `var()` lets one long curve live on the root."
+          "text": "CSS easing for displaced-row gap motion."
         },
         {
           "name": "reducedMotion?",
           "type": "boolean",
-          "text": "Adapter-supplied reduced-motion fact; true makes gap/glide motion instant."
+          "text": "True makes gap and drop motion instant."
         },
         {
           "name": "autoScroll?",
           "type": "boolean | { readonly threshold?: number | undefined; readonly maxSpeed?: number | undefined; }",
-          "text": "Edge scrolling while a pointer drag is active; the root binding performs it."
+          "text": "Edge scrolling while a pointer drag is active."
         },
         {
           "name": "motion?",
           "type": "unknown",
-          "text": "Motion for the drag copy, such as `createDragMotion()` from `@bevelo/motion`; the root binding performs it."
+          "text": "How a drop lands: a settle strategy from"
         },
         {
-          "name": "onRevealItem?",
-          "type": "(target: { readonly containerId: string; readonly index: number; readonly id: string; }) => void",
-          "text": "Scrolls a keyboard-moved row's slot into view when the rows around it are not rendered."
+          "name": "sourceFor?",
+          "type": "(containerId: string) => TrackSource | undefined",
+          "text": "A virtualizer per container, for columns that render only a window of their rows: every row stays a drop target, carried rows stay mounted, and a keyboard step reveals its slot."
         },
         {
           "name": "activationDistance?",
@@ -33343,12 +33175,17 @@
         {
           "name": "settleDurationMs?",
           "type": "number",
-          "text": "How long the adapter waits before settling a drop; the primitive owns no timer."
+          "text": "How long the dropped card glides into its slot without a `motion`, in milliseconds."
+        },
+        {
+          "name": "patienceMs?",
+          "type": "number",
+          "text": "How long a drop waits for the host to render the new board before the rows go back."
         },
         {
           "name": "activationDelayMs?",
           "type": "number",
-          "text": "Hold time that can activate a drag; the adapter supplies the held-point tick."
+          "text": "Hold time that can activate a drag."
         },
         {
           "name": "activationDelayTolerance?",
@@ -33358,12 +33195,12 @@
         {
           "name": "handleOnly?",
           "type": "boolean",
-          "text": "When true, only a press the adapter marks as landing on the row's handle may start a pointer drag."
+          "text": "When true, only a press on the row's handle may start a pointer drag."
         },
         {
           "name": "dragOverlay?",
           "type": "boolean",
-          "text": "When true (the default) the adapter shows a copy of the active row above the page and the row itself stays in its slot, transparent, so a row crossing into another scrolling container is never clipped. False translates the row itself."
+          "text": "When true (the default) a lifted copy of the card follows the pointer above the page and the card itself hides in its slot, so a card crossing into another scrolling container is never clipped. False moves the card itself."
         },
         {
           "name": "disabled?",
@@ -33393,61 +33230,6 @@
       ]
     },
     {
-      "name": "PrimitiveSortableBoardPointerInput",
-      "layer": "kernel",
-      "signature": "type PrimitiveSortableBoardPointerInput",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "id?",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "pointerId",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "clientX",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "clientY",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "atTime",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "button?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "isPrimary?",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "handle?",
-          "type": "boolean",
-          "text": "Whether the adapter found the press target inside this row's drag handle."
-        },
-        {
-          "name": "pointerType?",
-          "type": "string",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "PrimitiveSortableBoardState",
       "layer": "kernel",
       "signature": "type PrimitiveSortableBoardState",
@@ -33457,7 +33239,7 @@
       "members": [
         {
           "name": "phase",
-          "type": "\"idle\" | \"pending\" | \"dragging\" | \"settling\"",
+          "type": "\"idle\" | \"dragging\" | \"settling\"",
           "text": ""
         },
         {
@@ -33468,7 +33250,7 @@
         {
           "name": "draggingIds",
           "type": "readonly string[]",
-          "text": "The rows travelling with the active row, frozen when the press started. Empty while idle."
+          "text": "The rows travelling with the active row. Empty while idle."
         },
         {
           "name": "activeContainerId",
@@ -33483,27 +33265,12 @@
         {
           "name": "overIndex",
           "type": "number | undefined",
-          "text": "Insertion slot in the target container, measured before any same-container removal adjustment."
+          "text": "Insertion slot in the target container, among its rows that do not travel."
         },
         {
           "name": "focusedId",
           "type": "string | undefined",
           "text": ""
-        },
-        {
-          "name": "delta",
-          "type": "Point",
-          "text": ""
-        },
-        {
-          "name": "compensation",
-          "type": "Point",
-          "text": "Scroll the layout took underneath a pointer drag; rendering adds it to delta."
-        },
-        {
-          "name": "activeRect",
-          "type": "Rect | undefined",
-          "text": "The active row's rect at lift; its size stands in for rows a virtual list has not rendered."
         },
         {
           "name": "input",
@@ -33519,11 +33286,6 @@
           "name": "uncontrolled",
           "type": "readonly PrimitiveSortableBoardContainerInput[]",
           "text": "The board an uncontrolled host last committed; unused while `containers` is controlled."
-        },
-        {
-          "name": "layout",
-          "type": "readonly PrimitiveSortableBoardMeasurement[]",
-          "text": ""
         },
         {
           "name": "instructionsId",
@@ -33543,119 +33305,21 @@
       ]
     },
     {
-      "name": "PrimitiveSortableModifier",
+      "name": "PrimitiveSortableDragInput",
       "layer": "kernel",
-      "signature": "type PrimitiveSortableModifier",
-      "text": "A pure transform of a proposed drag position; it returns where the rect should sit. Chains fold in order.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "PrimitiveSortableModifierState",
-      "layer": "kernel",
-      "signature": "type PrimitiveSortableModifierState",
-      "text": "What a drag modifier sees. `point` is the proposed top-left of the dragged rect, `delta` its travel from the drag's origin, `rect` the rect at `point`, `viewport` the adapter's measurement. `bounds` is passed through for custom modifiers.",
+      "signature": "type PrimitiveSortableDragInput",
+      "text": "What the binding hands the primitive: an engine state change and what it announces.",
       "type": true,
       "experimental": false,
       "members": [
         {
-          "name": "point",
-          "type": "Point",
+          "name": "state",
+          "type": "DragState<\"move\">",
           "text": ""
         },
         {
-          "name": "delta",
-          "type": "Point",
-          "text": ""
-        },
-        {
-          "name": "rect",
-          "type": "Rect",
-          "text": ""
-        },
-        {
-          "name": "viewport",
-          "type": "Size",
-          "text": ""
-        },
-        {
-          "name": "bounds?",
-          "type": "Rect",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "PrimitiveSortableStrictAnnouncement",
-      "layer": "kernel",
-      "signature": "type PrimitiveSortableStrictAnnouncement",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "PrimitiveSortableStrictAnnouncementDetail",
-      "layer": "kernel",
-      "signature": "type PrimitiveSortableStrictAnnouncementDetail",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "activeId",
+          "name": "message?",
           "type": "string",
-          "text": ""
-        },
-        {
-          "name": "overId?",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "position",
-          "type": "number",
-          "text": "1-based prospective position of the active row."
-        },
-        {
-          "name": "count",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "order",
-          "type": "readonly string[]",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "PrimitiveSortableStrictAnnouncements",
-      "layer": "kernel",
-      "signature": "type PrimitiveSortableStrictAnnouncements",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "lift?",
-          "type": "PrimitiveSortableStrictAnnouncement",
-          "text": ""
-        },
-        {
-          "name": "move?",
-          "type": "PrimitiveSortableStrictAnnouncement",
-          "text": ""
-        },
-        {
-          "name": "drop?",
-          "type": "PrimitiveSortableStrictAnnouncement",
-          "text": ""
-        },
-        {
-          "name": "cancel?",
-          "type": "PrimitiveSortableStrictAnnouncement",
           "text": ""
         }
       ]
@@ -33669,44 +33333,19 @@
       "experimental": false,
       "members": [
         {
-          "name": "setLayout",
-          "type": "(items: readonly PrimitiveSortableStrictMeasurement[]) => void",
-          "text": "Replaces the adapter-measured row geometry."
+          "name": "drag",
+          "type": "(input: PrimitiveSortableDragInput) => void",
+          "text": "Mirrors an engine state change; the root binding calls it."
         },
         {
-          "name": "setViewport",
-          "type": "(size: Size) => void",
-          "text": "Replaces the adapter-measured viewport used by viewport-aware modifiers."
-        },
-        {
-          "name": "pointerDown",
-          "type": "(input: PrimitiveSortableStrictPointerInput) => PrimitiveSortableStrictEffects",
-          "text": ""
-        },
-        {
-          "name": "pointerMove",
-          "type": "(input: PrimitiveSortableStrictPointerInput) => PrimitiveSortableStrictEffects",
-          "text": ""
-        },
-        {
-          "name": "pointerUp",
-          "type": "(input: PrimitiveSortableStrictPointerInput) => PrimitiveSortableStrictEffects",
-          "text": ""
-        },
-        {
-          "name": "pointerCancel",
-          "type": "(input: PrimitiveSortableStrictPointerInput) => PrimitiveSortableStrictEffects",
-          "text": ""
+          "name": "connect",
+          "type": "(engine: { cancel(): void; }) => () => void",
+          "text": "Connects the engine `cancel` reaches; the root binding calls it. Returns the disconnect."
         },
         {
           "name": "keyDown",
           "type": "(input: PrimitiveSortableStrictKeyInput) => PrimitiveSortableStrictEffects",
-          "text": ""
-        },
-        {
-          "name": "settle",
-          "type": "() => void",
-          "text": "Settles a dropped drag after the adapter's timer or motion ends."
+          "text": "Roving focus over the rows while no drag runs. Space and Enter lift through the engine."
         },
         {
           "name": "focusIn",
@@ -33739,24 +33378,9 @@
           "text": ""
         },
         {
-          "name": "capturePointer",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "releasePointer",
-          "type": "boolean",
-          "text": ""
-        },
-        {
           "name": "focusItem?",
           "type": "string",
           "text": ""
-        },
-        {
-          "name": "settleAfterMs?",
-          "type": "number",
-          "text": "Ask the adapter to call `settle()` after this many milliseconds."
         }
       ]
     },
@@ -33777,36 +33401,6 @@
           "name": "id?",
           "type": "string",
           "text": ""
-        },
-        {
-          "name": "shiftKey?",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "atTime",
-          "type": "number",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "PrimitiveSortableStrictMeasurement",
-      "layer": "kernel",
-      "signature": "type PrimitiveSortableStrictMeasurement",
-      "text": "One row geometry measured by the adapter.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "id",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "rect",
-          "type": "Rect",
-          "text": ""
         }
       ]
     },
@@ -33826,12 +33420,12 @@
         {
           "name": "onSortChange?",
           "type": "(ids: string[]) => void",
-          "text": "Called once when a drag settles on a different order."
+          "text": "Called once per drop that changes the order, with the order to render."
         },
         {
           "name": "multiSelect?",
           "type": "boolean",
-          "text": "Enables selection-aware dragging. The host owns the selection; the primitive freezes the dragged set when a press starts."
+          "text": "Enables selection-aware dragging. The host owns the selection; a lift carries it."
         },
         {
           "name": "selectedIds?",
@@ -33841,17 +33435,12 @@
         {
           "name": "onSelectionChange?",
           "type": "(ids: string[]) => void",
-          "text": "Called when a press on an unselected row collapses the selection to that row."
+          "text": "Called when a lift from an unselected row collapses the selection to that row."
         },
         {
           "name": "announcements?",
-          "type": "PrimitiveSortableStrictAnnouncements",
-          "text": "Screen-reader copy for lift/move/drop/cancel. The adapter owns the live region."
-        },
-        {
-          "name": "modifiers?",
-          "type": "readonly PrimitiveSortableModifier[]",
-          "text": "Pure drag-position constraints, applied before collision and ordering."
+          "type": "Partial<DragMessages>",
+          "text": "Screen-reader copy, over"
         },
         {
           "name": "animateGaps?",
@@ -33866,12 +33455,12 @@
         {
           "name": "reducedMotion?",
           "type": "boolean",
-          "text": "Adapter-supplied reduced-motion fact; true makes gap/glide motion instant."
+          "text": "True makes gap and drop motion instant."
         },
         {
           "name": "autoScroll?",
           "type": "boolean | { readonly threshold?: number | undefined; readonly maxSpeed?: number | undefined; }",
-          "text": "Edge scrolling while a pointer drag is active; the root binding performs it."
+          "text": "Edge scrolling while a pointer drag is active."
         },
         {
           "name": "orientation?",
@@ -33886,17 +33475,17 @@
         {
           "name": "settleDurationMs?",
           "type": "number",
-          "text": "How long the adapter waits before settling a drop; the primitive owns no timer."
+          "text": "How long the dropped row glides into its slot, in milliseconds. 0 snaps."
         },
         {
           "name": "patienceMs?",
           "type": "number",
-          "text": "How long a committed arrangement is held while the host owes the order, in milliseconds."
+          "text": "How long a drop waits for the host to render the new order before the rows go back."
         },
         {
           "name": "activationDelayMs?",
           "type": "number",
-          "text": "Hold time that can activate a drag; the adapter supplies the held-point tick."
+          "text": "Hold time that can activate a drag."
         },
         {
           "name": "activationDelayTolerance?",
@@ -33906,7 +33495,7 @@
         {
           "name": "handleOnly?",
           "type": "boolean",
-          "text": "When true, only a press the adapter marks as landing on the row's handle may start a pointer drag."
+          "text": "When true, only a press on the row's handle may start a pointer drag."
         },
         {
           "name": "disabled?",
@@ -33945,61 +33534,6 @@
       "members": []
     },
     {
-      "name": "PrimitiveSortableStrictPointerInput",
-      "layer": "kernel",
-      "signature": "type PrimitiveSortableStrictPointerInput",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "id?",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "pointerId",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "clientX",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "clientY",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "atTime",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "button?",
-          "type": "number",
-          "text": "Mouse button from the platform event; only the primary button starts a drag."
-        },
-        {
-          "name": "isPrimary?",
-          "type": "boolean",
-          "text": "Whether the platform says this is the primary pointer of its type."
-        },
-        {
-          "name": "handle?",
-          "type": "boolean",
-          "text": "Whether the adapter found the press target inside this row's drag handle."
-        },
-        {
-          "name": "pointerType?",
-          "type": "string",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "PrimitiveSortableStrictState",
       "layer": "kernel",
       "signature": "type PrimitiveSortableStrictState",
@@ -34009,7 +33543,7 @@
       "members": [
         {
           "name": "phase",
-          "type": "\"idle\" | \"pending\" | \"dragging\" | \"settling\"",
+          "type": "\"idle\" | \"dragging\" | \"settling\"",
           "text": ""
         },
         {
@@ -34020,27 +33554,17 @@
         {
           "name": "draggingIds",
           "type": "readonly string[]",
-          "text": "The rows travelling with the active row, frozen when the press started. Empty while idle."
+          "text": "The rows travelling with the active row. Empty while idle."
         },
         {
           "name": "overId",
           "type": "string | undefined",
-          "text": ""
+          "text": "The row whose slot the active row would take."
         },
         {
           "name": "focusedId",
           "type": "string | undefined",
           "text": ""
-        },
-        {
-          "name": "delta",
-          "type": "Point",
-          "text": ""
-        },
-        {
-          "name": "compensation",
-          "type": "Point",
-          "text": "Scroll the layout took underneath a pointer drag; rendering adds it to delta."
         },
         {
           "name": "input",
@@ -34050,12 +33574,7 @@
         {
           "name": "order",
           "type": "readonly string[]",
-          "text": ""
-        },
-        {
-          "name": "layout",
-          "type": "readonly PrimitiveSortableStrictMeasurement[]",
-          "text": ""
+          "text": "The prospective order while dragging; the host's order otherwise."
         },
         {
           "name": "instructionsId",
@@ -34066,11 +33585,6 @@
           "name": "announcement",
           "type": "string | undefined",
           "text": ""
-        },
-        {
-          "name": "held",
-          "type": "{ readonly order: readonly string[]; readonly hostOrder: readonly string[]; readonly activeId: string; readonly draggingIds: readonly string[]; readonly delta: Point; readonly overId: string | undefined; readonly layout: readonly PrimitiveSortableStrictMeasurement[]; } | undefined",
-          "text": "The drop's committed arrangement, frozen while the host still owes the order. Decoupled from phase: the list reads idle, but the rows stay in their prospective positions until the host adopts or patience expires."
         },
         {
           "name": "announcementToken",
@@ -39879,44 +39393,9 @@
           "text": ""
         },
         {
-          "name": "update",
-          "type": "(next: Partial<PrimitiveSortableBoardOptions>) => void",
-          "text": ""
-        },
-        {
           "name": "subscribe",
           "type": "(listener: () => void) => () => void",
           "text": ""
-        }
-      ]
-    },
-    {
-      "name": "SortableBoardBindingProps",
-      "layer": "kernel",
-      "signature": "type SortableBoardBindingProps",
-      "text": "What the binding reads from the host on every use, so a changed prop needs no rebind.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "autoScroll?",
-          "type": "boolean | { readonly threshold?: number | undefined; readonly maxSpeed?: number | undefined; }",
-          "text": "Edge scrolling while a pointer drag is active."
-        },
-        {
-          "name": "motion?",
-          "type": "DragOverlayMotion",
-          "text": "Motion for the drag copy, such as `createDragMotion()` from `@bevelo/motion`."
-        },
-        {
-          "name": "onRevealItem?",
-          "type": "(target: { readonly containerId: string; readonly index: number; readonly id: string; }) => void",
-          "text": "Scrolls a keyboard-moved row's slot into view when the rows around it are not rendered."
-        },
-        {
-          "name": "reducedMotion?",
-          "type": "boolean",
-          "text": "The host's own reduced-motion answer; omitted, the binding follows the platform."
         }
       ]
     },
@@ -40178,29 +39657,9 @@
           "text": ""
         },
         {
-          "name": "address",
-          "type": "() => PartAddress",
-          "text": ""
-        },
-        {
           "name": "subscribe",
           "type": "(listener: () => void) => () => void",
           "text": ""
-        },
-        {
-          "name": "subscribeLive",
-          "type": "(listener: () => void) => () => void",
-          "text": ""
-        },
-        {
-          "name": "update",
-          "type": "(next: PrimitiveInput<PrimitiveSortableStrictOptions>) => void",
-          "text": "Folds input into the instance's options; a binding's channel for platform facts."
-        },
-        {
-          "name": "onCommit?",
-          "type": "(listener: () => void) => () => void",
-          "text": "Runs after an adapter commits updated part attributes to DOM (`bound.sync()`)."
         }
       ]
     },
@@ -43745,7 +43204,7 @@
         {
           "name": "expandOnHover?",
           "type": "number | false",
-          "text": "Milliseconds resting on the middle of a collapsed row before requesting its expansion. Defaults to 600; false disables the request."
+          "text": "Milliseconds resting on a collapsed row before requesting its expansion. Defaults to 600; false disables the request."
         },
         {
           "name": "canDrop?",
@@ -46518,7 +45977,6 @@
     {
       "entry": "@bevelo/core/bindings/sortable-board",
       "names": [
-        "sortableBoardMotionOptions",
         "syncSortableBoardParts",
         "bindSortableBoard"
       ]

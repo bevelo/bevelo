@@ -132,26 +132,24 @@ describe("StrictSortableBoard on Svelte", () => {
       { id: "left", items: ["a"] },
       { id: "right", items: ["c", "b"] },
     ]);
-    expect(root.getAttribute("data-state")).toBe("idle");
+    expect(root.getAttribute("data-state")).not.toBe("dragging");
   });
 
-  it("shows multi-select cargo as one group overlay on Svelte-owned markup", () => {
+  it("carries multi-select cargo under one lifted copy on Svelte-owned markup", async () => {
     const root = mountBoard({ multiSelect: true, selectedIds: ["b", "c"] });
     stubLayout(root);
     const active = row(root, "b");
 
     pointer("pointerdown", active, 20, 60, 1000);
-    pointer("pointermove", active, 300, 10, 1016);
-    pointer("pointermove", active, 300, 10, 1024);
+    pointer("pointermove", active, 20, 70, 1016);
+    pointer("pointermove", active, 300, 20, 1024);
+    await new Promise((resolve) => setTimeout(resolve, 40));
 
-    const overlay = document.querySelector<HTMLElement>("[data-drag-overlay][data-drag-group]");
-    expect(overlay).not.toBeNull();
-    expect(document.querySelectorAll("[data-drag-overlay]")).toHaveLength(1);
-    expect(overlay?.style.width).toBe("410px");
-    expect(overlay?.style.height).toBe("90px");
-    expect(row(root, "b").style.opacity).toBe("0");
-    expect(row(root, "c").style.opacity).toBe("0");
-    expect(row(root, "a").style.opacity).not.toBe("0");
+    // One lifted copy follows the pointer; every travelling row hides in its slot.
+    expect(document.querySelectorAll("[data-drag-preview]")).toHaveLength(1);
+    expect(row(root, "b").getAttribute("style")).toContain("visibility: hidden");
+    expect(row(root, "c").getAttribute("style")).toContain("visibility: hidden");
+    expect(row(root, "a").getAttribute("style")).not.toContain("visibility: hidden");
   });
 
   it("uses handle-only activation without core inspecting DOM targets", () => {

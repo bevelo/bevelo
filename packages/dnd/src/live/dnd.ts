@@ -186,7 +186,7 @@ export function createDnd<const P extends DndPlugins = []>(
   let tracker: PointerTracker | null = null;
   let region: LiveRegion | null = null;
   let session: Session | null = null;
-  let pressed: { readonly key: string; readonly modifiers: Modifiers } | null = null;
+  let pressed: { readonly key: string; readonly modifiers: Modifiers; readonly at: Point } | null = null;
   let previous: DragState<Op> = idle;
   let disposed = false;
 
@@ -239,7 +239,7 @@ export function createDnd<const P extends DndPlugins = []>(
 
   /** Makes `el` start drags of `key` by pointer and keyboard. Returns the detach. */
   function bind(el: HTMLElement, key: string): () => void {
-    region ??= joinLiveRegion(el.ownerDocument);
+    if (opts.messages !== false) region ??= joinLiveRegion(el.ownerDocument);
     // One pointer tracker for every handle. It calls the activation resolver from the
     // pressed handle's own listener, so `currentTarget` names the handle and its key.
     tracker ??= createPointerTracker({
@@ -248,14 +248,21 @@ export function createDnd<const P extends DndPlugins = []>(
         const handle = event.currentTarget as HTMLElement;
         const key = bound.get(handle);
         if (key === undefined || !canLift(key, handle)) return null;
-        pressed = { key, modifiers: modifiersOf(event) };
+        pressed = { key, modifiers: modifiersOf(event), at: { x: event.clientX, y: event.clientY } };
         const { activation } = opts;
         return typeof activation === "function" ? activation(event) : activation;
       },
       onSignal(signal) {
         const at = { x: signal.x, y: signal.y };
         if (signal.phase === "activate") {
-          if (pressed !== null) lift(pressed.key, at, pressed.modifiers);
+          // The grab is where the press landed, so the item keeps that point under the
+          // pointer; the travel that activated the drag is its first move.
+          if (pressed === null) return;
+          lift(pressed.key, pressed.at, pressed.modifiers);
+          if (session !== null && (at.x !== pressed.at.x || at.y !== pressed.at.y)) {
+            session.pointer = at;
+            frame.request();
+          }
         } else if (signal.phase === "move") {
           if (session === null) return;
           session.pointer = at;
@@ -449,9 +456,8 @@ export function createDnd<const P extends DndPlugins = []>(
       result,
       items: registry.items,
       preview: s.preview.el,
-      transform(el, value) {
-        writer.channel.inverse?.(el, value);
-      },
+      transform: writer.channel.inverse,
+      translate: (el, by) => writer.channel.move(el, by),
       rect: writer.rect,
       frame,
     });

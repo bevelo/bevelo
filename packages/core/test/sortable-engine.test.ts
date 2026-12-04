@@ -1,0 +1,253 @@
+// The strict sortables on @bevelo/dnd's createDnd, rendered by hand from their parts the
+// way any host would: keyboard and pointer drags, the announcements, the roving tab stop,
+// the board's lifted copy and an uncontrolled board adopting its drop. jsdom has no layout,
+// so every rect is declared.
+
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { sortableStrictPrimitive } from "../src/primitives/sortable-strict";
+import { sortableBoardStrictPrimitive } from "../src/primitives/sortable-board-strict";
+import { bindSortableList } from "../src/bindings/sortable-list";
+import { bindSortableBoard } from "../src/bindings/sortable-board";
+
+function box(x: number, y: number, width: number, height: number): DOMRect {
+  return { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height, toJSON: () => ({}) } as DOMRect;
+}
+
+function pointer(target: EventTarget, type: string, x: number, y: number): void {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y });
+  for (const [key, value] of Object.entries({ pointerId: 1, isPrimary: true, pointerType: "mouse" })) {
+    Object.defineProperty(event, key, { value });
+  }
+  target.dispatchEvent(event);
+}
+
+function key(target: EventTarget, name: string): void {
+  target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+}
+
+const frame = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 40));
+
+type Instance = { part(name: string, address?: { scope?: string; index?: number }): { attrs: Record<string, unknown> } | undefined };
+
+function paint(element: HTMLElement, instance: Instance, name: string, address?: { scope?: string; index?: number }): void {
+  for (const [attr, value] of Object.entries(instance.part(name, address)?.attrs ?? {})) {
+    if (value === undefined || value === false || value === null) element.removeAttribute(attr);
+    else element.setAttribute(attr, value === true ? "" : String(value));
+  }
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+function mountList(items = ["a", "b", "c"], options: Record<string, unknown> = {}) {
+  const onSortChange = vi.fn();
+  const instance = sortableStrictPrimitive({ items, label: "Rows", id: "rows", onSortChange, ...options });
+  const root = document.createElement("div");
+  const announcer = document.createElement("div");
+  const rows = items.map((id, index) => {
+    const row = document.createElement("div");
+    row.textContent = id;
+    // Painted rects, as a browser reports them: the engine's translate included.
+    const drag = (axis: "x" | "y"): number => parseFloat(row.style.getPropertyValue("--bevelo-drag-" + axis)) || 0;
+    row.getBoundingClientRect = () => box(drag("x"), index * 40 + drag("y"), 160, 40);
+    return row;
+  });
+  root.getBoundingClientRect = () => box(0, 0, 200, 400);
+  const repaint = (): void => {
+    paint(root, instance, "root");
+    paint(announcer, instance, "announcer");
+    rows.forEach((row, index) => paint(row, instance, "item", { index }));
+  };
+  repaint();
+  root.append(announcer, ...rows);
+  document.body.append(root);
+  instance.subscribe(repaint);
+  const unbind = bindSortableList(root, instance as never);
+  return { instance, root, rows, announcer, onSortChange, unbind };
+}
+
+describe("sortable list on createDnd", () => {
+  it("lifts, steps and drops from the keyboard, announcing through dnd's messages", () => {
+    const view = mountList();
+    const [a] = view.rows;
+    key(a!, " ");
+    expect(view.root.getAttribute("data-state")).toBe("dragging");
+    expect(view.announcer.textContent).toContain("Picked up a");
+    key(a!, "ArrowDown");
+    expect(view.instance.get().order).toEqual(["b", "a", "c"]);
+    expect(view.instance.get().overId).toBe("b");
+    key(a!, "Enter");
+    expect(view.onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
+    expect(view.announcer.textContent).toContain("a dropped");
+    view.unbind();
+  });
+
+  it("reorders by pointer and leaves no drag styles or flags behind", async () => {
+    const view = mountList();
+    const [a] = view.rows;
+    pointer(a!, "pointerdown", 20, 20);
+    pointer(document, "pointermove", 20, 30);
+    expect(view.root.getAttribute("data-state")).toBe("dragging");
+    pointer(document, "pointermove", 20, 80);
+    await frame();
+    expect(a!.style.getPropertyValue("--bevelo-drag-y")).toBe("60px");
+    expect(a!.getAttribute("style")).toContain("translate: var(--bevelo-drag-x");
+    pointer(document, "pointerup", 20, 80);
+    expect(view.onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await frame();
+    expect(view.root.getAttribute("data-state")).toBe("idle");
+    for (const row of view.rows) {
+      expect(row.style.getPropertyValue("--bevelo-drag-y")).toBe("");
+      expect(row.hasAttribute("data-drag-hidden")).toBe(false);
+      expect(row.hasAttribute("data-dragging")).toBe(false);
+    }
+    view.unbind();
+  });
+
+  it("moves the roving tab stop with the arrows while idle", () => {
+    const view = mountList();
+    const [a, b] = view.rows;
+    expect(a!.getAttribute("tabindex")).toBe("0");
+    a!.focus();
+    key(a!, "ArrowDown");
+    expect(document.activeElement).toBe(b);
+    expect(b!.getAttribute("tabindex")).toBe("0");
+    view.unbind();
+  });
+
+  it("starts a pointer drag only from the handle when handleOnly is set", () => {
+    const view = mountList(["a", "b"], { handleOnly: true });
+    const [a] = view.rows;
+    const grip = document.createElement("span");
+    grip.setAttribute("data-part", "handle");
+    a!.append(grip);
+    pointer(a!, "pointerdown", 20, 20);
+    pointer(document, "pointermove", 20, 40);
+    expect(view.root.getAttribute("data-state")).toBe("idle");
+    pointer(document, "pointerup", 20, 40);
+    pointer(grip, "pointerdown", 20, 20);
+    pointer(document, "pointermove", 20, 40);
+    expect(view.root.getAttribute("data-state")).toBe("dragging");
+    view.instance.api.cancel();
+    expect(view.root.getAttribute("data-state")).not.toBe("dragging");
+    view.unbind();
+  });
+});
+
+function mountBoard(options: Record<string, unknown> = {}) {
+  const board = [{ id: "left", items: ["a", "b"] }, { id: "right", items: ["c"] }];
+  const onBoardChange = vi.fn();
+  const instance = sortableBoardStrictPrimitive({ defaultContainers: board, label: "Board", id: "board", onBoardChange, ...options });
+  const root = document.createElement("div");
+  const announcer = document.createElement("div");
+  announcer.setAttribute("data-part", "announcer");
+  root.append(announcer);
+  const render = (): void => {
+    for (const column of root.querySelectorAll("[data-container-id]")) column.remove();
+    instance.api.value().forEach((column, columnIndex) => {
+      const container = document.createElement("div");
+      container.setAttribute("data-container-id", column.id);
+      container.getBoundingClientRect = () => box(columnIndex * 250, 0, 200, 300);
+      column.items.forEach((id, index) => {
+        const row = document.createElement("div");
+        row.setAttribute("data-id", id);
+        row.textContent = id;
+        row.getBoundingClientRect = () => box(columnIndex * 250, index * 50, 160, 40);
+        container.append(row);
+      });
+      root.append(container);
+    });
+  };
+  const repaint = (): void => {
+    paint(root, instance, "root");
+    for (const column of instance.api.value()) {
+      const container = root.querySelector<HTMLElement>(`[data-container-id="${column.id}"]`);
+      if (container === null) continue;
+      paint(container, instance, "container", { scope: column.id });
+      column.items.forEach((id, index) => {
+        const row = container.querySelector<HTMLElement>(`[data-id="${id}"]`);
+        if (row !== null) paint(row, instance, "item", { scope: column.id, index });
+      });
+    }
+  };
+  render();
+  repaint();
+  document.body.append(root);
+  let shown = instance.api.value();
+  instance.subscribe(() => {
+    if (instance.api.value() !== shown) {
+      shown = instance.api.value();
+      render();
+    }
+    repaint();
+  });
+  const unbind = bindSortableBoard(root, instance);
+  const row = (id: string): HTMLElement => root.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
+  return { instance, root, row, announcer, onBoardChange, unbind };
+}
+
+describe("sortable board on createDnd", () => {
+  it("moves a card to the next container from the keyboard and adopts the drop when uncontrolled", () => {
+    const view = mountBoard();
+    key(view.row("b"), "Enter");
+    key(view.row("b"), "ArrowRight");
+    expect(view.instance.get().overContainerId).toBe("right");
+    expect(view.root.querySelector('[data-container-id="right"]')?.getAttribute("data-drop-target")).toBe("");
+    key(view.row("b"), "Enter");
+    const next = [
+      { id: "left", items: ["a"] },
+      { id: "right", items: ["c", "b"] },
+    ];
+    expect(view.onBoardChange).toHaveBeenCalledWith(next);
+    expect(view.instance.api.value()).toEqual(next);
+    view.unbind();
+  });
+
+  it("shows a lifted copy, hides the card, and cleans both up when disposed mid-drag", async () => {
+    const view = mountBoard();
+    pointer(view.row("a"), "pointerdown", 20, 20);
+    pointer(document, "pointermove", 60, 20);
+    expect(view.instance.get().phase).toBe("dragging");
+    const copy = document.querySelector<HTMLElement>("[data-drag-preview]");
+    expect(copy).not.toBeNull();
+    expect(copy?.style.translate).toContain("--bevelo-drag-x");
+    expect(view.row("a").getAttribute("style")).toContain("visibility: hidden");
+    view.unbind();
+    expect(view.instance.get().phase).toBe("idle");
+    expect(document.querySelectorAll("[data-drag-preview]")).toHaveLength(0);
+    pointer(document, "pointerup", 60, 20);
+
+    const again = bindSortableBoard(view.root, view.instance);
+    key(view.row("a"), " ");
+    expect(view.instance.get().phase).toBe("dragging");
+    key(view.row("a"), "Escape");
+    await frame();
+    expect(view.instance.get().phase).toBe("idle");
+    again();
+  });
+
+  it("collapses the selection to an unselected card it lifts", () => {
+    const onSelectionChange = vi.fn();
+    const view = mountBoard({ multiSelect: true, selectedIds: ["b", "c"], onSelectionChange });
+    key(view.row("a"), " ");
+    expect(onSelectionChange).toHaveBeenCalledWith(["a"]);
+    expect(view.instance.get().draggingIds).toEqual(["a"]);
+    key(view.row("a"), "Escape");
+    view.unbind();
+  });
+
+  it("carries the selection when the lifted card is in it", () => {
+    const view = mountBoard({ multiSelect: true, selectedIds: ["a", "b"] });
+    key(view.row("a"), " ");
+    expect(view.instance.get().draggingIds).toEqual(["a", "b"]);
+    key(view.row("a"), "ArrowRight");
+    key(view.row("a"), "Enter");
+    expect(view.onBoardChange).toHaveBeenCalledWith([
+      { id: "left", items: [] },
+      { id: "right", items: ["a", "b", "c"] },
+    ]);
+    view.unbind();
+  });
+});

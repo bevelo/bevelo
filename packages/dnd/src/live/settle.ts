@@ -2,7 +2,7 @@
 // none of this. `flipSettle` reads the painted rects at the drop and the layout rects once
 // the app has committed, hands the moves to the host's animation, and paints each inverse.
 
-import type { FrameLoop, LayoutMove, Rect } from "@bevelo/runtime";
+import type { FrameLoop, LayoutMove, Point, Rect } from "@bevelo/runtime";
 import { shiftOf } from "../pure/state";
 import type { DragState, DropResult } from "../pure/state";
 import { translate } from "./writer";
@@ -16,8 +16,10 @@ export interface SettleDrop {
   /** Registered items, live: after the commit a key may name a new element. */
   readonly items: ReadonlyMap<string, { readonly el: HTMLElement }>;
   readonly preview: HTMLElement;
-  /** Writes a transform, from the element's top-left corner, that the engine restores when the drag ends. */
-  transform(el: HTMLElement, value: string): void;
+  /** Writes a transform, from the element's top-left corner, that the engine restores when the drag ends. Absent on a channel that writes no inline transform. */
+  readonly transform?: ((el: HTMLElement, value: string) => void) | undefined;
+  /** Translates an element through the coordinator's channel; null puts it back. The engine restores it when the drag ends. */
+  translate(el: HTMLElement, by: Point | null): void;
   /** Read pass: an element's layout rect, without the translate the engine wrote. */
   rect(el: Element): Rect;
   readonly frame: FrameLoop;
@@ -43,6 +45,14 @@ export interface SettleContext {
   readonly frame: FrameLoop;
   /** Aborted when a new drag starts. */
   readonly signal: AbortSignal;
+  /**
+   * Translates an element through the coordinator's channel, null putting it back. On a
+   * channel without inline transforms (`varsChannel`) no inverse is painted, so an animation
+   * that does not animate `transform` itself paints every frame, the first included, here.
+   */
+  readonly translate: (el: HTMLElement, by: Point | null) => void;
+  /** Whether the engine painted each move's inverse as an inline transform in this write pass. */
+  readonly inverse: boolean;
 }
 
 /** The transform that paints a move's element, laid out at `to`, back over `from`; its origin is the top-left corner. */
@@ -87,8 +97,9 @@ export function flipSettle(animate: (ctx: SettleContext) => Promise<unknown>): S
         if (moves.length === 0) return undefined;
         const view = preview.ownerDocument.defaultView;
         const reducedMotion = typeof view?.matchMedia === "function" && view.matchMedia(REDUCED_MOTION).matches;
-        const done = animate({ moves, reducedMotion, frame: drop.frame, signal: abort.signal });
-        for (const move of moves) drop.transform(move.el as HTMLElement, inverseOf(move));
+        const { transform } = drop;
+        const done = animate({ moves, reducedMotion, frame: drop.frame, signal: abort.signal, translate: drop.translate, inverse: transform !== undefined });
+        if (transform !== undefined) for (const move of moves) transform(move.el as HTMLElement, inverseOf(move));
         return done;
       },
     };

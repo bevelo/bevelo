@@ -80,8 +80,8 @@ export const DRAG_HIDDEN = "data-drag-hidden";
  * [data-drag-hidden] { visibility: hidden; }
  * ```
  *
- * A settle's inverse is left to the animation (`animateSettle` animates `transform` with the
- * Web Animations API, which writes no inline style).
+ * A settle paints no inverse: `animateSettle` animates `transform` with the Web Animations
+ * API, which writes no inline style, and `springSettle` springs these same properties.
  */
 export const varsChannel: DragChannelFactory = () => {
   const touched = new Set<HTMLElement>();

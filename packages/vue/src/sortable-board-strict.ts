@@ -6,14 +6,10 @@
 
 import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, watchEffect } from "vue";
 import type { ComponentPublicInstance, PropType } from "vue";
-import {
-  bindSortableBoard,
-  sortableBoardMotionOptions,
-  syncSortableBoardParts,
-} from "@bevelo/core/bindings/sortable-board";
+import { bindSortableBoard, syncSortableBoardParts } from "@bevelo/core/bindings/sortable-board";
 import { sortableBoardStrictPrimitive } from "@bevelo/core/primitives/sortable-board-strict";
 import type { PrimitiveSortableBoardContainerInput, PrimitiveSortableBoardOptions } from "@bevelo/core/primitives/sortable-board-strict";
-import type { DragOverlayMotion } from "@bevelo/dom";
+import type { SettleStrategy } from "@bevelo/dnd/dom";
 
 /** Host-composed strict board. Rows and containers are light Vue markup inside the default slot. */
 export const StrictSortableBoard = defineComponent({
@@ -34,8 +30,8 @@ export const StrictSortableBoard = defineComponent({
     id: { type: String, default: "" },
     keyboardInstructions: { type: String, required: false },
     autoScroll: { type: [Boolean, Object] as PropType<PrimitiveSortableBoardOptions["autoScroll"]>, default: false },
-    motion: { type: Object as PropType<DragOverlayMotion>, required: false },
-    onRevealItem: { type: Function as PropType<PrimitiveSortableBoardOptions["onRevealItem"]>, required: false },
+    motion: { type: Function as PropType<SettleStrategy>, required: false },
+    sourceFor: { type: Function as PropType<PrimitiveSortableBoardOptions["sourceFor"]>, required: false },
     reducedMotion: { type: Boolean as PropType<boolean | undefined>, default: undefined },
     onBoardChange: { type: Function as PropType<(containers: readonly PrimitiveSortableBoardContainerInput[]) => void>, required: false },
     onSelectionChange: { type: Function as PropType<(ids: string[]) => void>, required: false },
@@ -69,19 +65,12 @@ export const StrictSortableBoard = defineComponent({
       ...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion }),
       autoScroll: props.autoScroll,
       ...(props.motion === undefined ? {} : { motion: props.motion }),
-      ...(props.onRevealItem === undefined ? {} : { onRevealItem: props.onRevealItem }),
+      ...(props.sourceFor === undefined ? {} : { sourceFor: props.sourceFor }),
     });
-    const instance = sortableBoardStrictPrimitive({
-      ...primitiveOptions(),
-      ...sortableBoardMotionOptions(primitiveOptions(), props.motion),
-    });
+    const instance = sortableBoardStrictPrimitive(primitiveOptions());
 
     watchEffect(() => {
-      const options = primitiveOptions();
-      instance.update({
-        ...options,
-        ...sortableBoardMotionOptions(options, props.motion),
-      });
+      instance.update(primitiveOptions());
     });
 
     let rootElement: HTMLElement | undefined;

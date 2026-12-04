@@ -1,8 +1,8 @@
 {
   "$comment": "Package source ceilings (`limitBytes`) guard against accidental duplication. `subpathBudgets` builds each package `subpath` or app-shaped `fixture` as a production app would ship it (fully minified ESM, framework runtimes external, gzip level 9) and enforces its ceiling plus zero cross-framework or domain leakage. An entry with `beats` must also come out smaller than that `comparisons` fixture, the library it replaces, built the same way from bench/size (`node scripts/check-size.mjs --verbose`).",
   "limitBytes": {
-    "core": 862100,
-    "motion": 155600,
+    "core": 836300,
+    "motion": 152300,
     "dnd": 50900,
     "virtual": 23500,
     "date": 22600,

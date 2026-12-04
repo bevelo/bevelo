@@ -9,7 +9,7 @@ import {
   SortableBoardItem,
   SortableBoardRoot,
 } from "@bevelo/react/sortable";
-import { createDragMotion } from "@bevelo/motion";
+import { springSettle } from "@bevelo/dnd";
 import { demoFlags } from "./flags";
 
 type Board = readonly { readonly id: string; readonly items: readonly string[] }[];
@@ -51,7 +51,7 @@ function Board() {
     setLog(JSON.stringify(next));
     if (flags.controlled && !flags.frozen) setBoard(next);
   };
-  const motion = flags.motion === undefined ? undefined : createDragMotion({ feel: flags.motion });
+  const motion = flags.motion === undefined ? undefined : springSettle();
   const shared = {
     ...(motion === undefined ? {} : { motion }),
     ...(flags.reduced ? { reducedMotion: true } : {}),

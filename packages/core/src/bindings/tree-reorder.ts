@@ -1,26 +1,25 @@
-// Pointer reordering for a host-rendered tree. The binding owns gesture
-// lifecycle, drop-target facts, collapsed-row dwell requests and click
-// suppression; where a row lands is @bevelo/dnd's tree projection. The row
-// under the pointer picks the gap, horizontal travel picks the depth (one level
-// per `indent` pixels, mirrored right to left), and the rows around the gap,
-// `maxDepth`, the moved subtree's height and the host's rules clamp it. The
-// binding does not mutate the host's tree: a valid drop is reported as
-// structural intent, and hosts can apply it with moveTreeNode or reject it like
-// any other controlled write.
+// Reordering for a host-rendered tree, on @bevelo/dnd's `createDnd` with `treeZones()`. The
+// rendered rows are the items of one tree zone: the row under the pointer picks the gap,
+// horizontal travel picks the depth (one level per `indent` pixels, mirrored right to
+// left), and the rows around the gap, `maxDepth`, the moved subtree's height and the
+// host's rules clamp it. A keyboard drag lifts with Space or Enter, steps with the arrows
+// along the tree and indents with the arrows across it. A lifted copy of the row follows
+// the drag; the row the drop lands against carries `data-drop-position`. The binding does
+// not mutate the host's tree: a valid drop is reported as structural intent, and hosts can
+// apply it with moveTreeNode or reject it like any other controlled write.
 //
 // Internal module: not a public subpath.
 
-import { expandAfter } from "@bevelo/dnd/dom";
-import { dragReducer, idle, noModifiers, resultOf } from "@bevelo/dnd/state";
-import type { DragLayout, DragSource, DragState, GapTarget, Outline, TreeZone } from "@bevelo/dnd/state";
+import { autoscroll, clonePreview, createDnd, expandAfter, treeZones, varsChannel } from "@bevelo/dnd/dom";
+import type { DndPlugins, DndZone } from "@bevelo/dnd/dom";
+import { resultOf } from "@bevelo/dnd/state";
+import type { DragSource, DragState, DropResult, GapTarget, Outline } from "@bevelo/dnd/state";
 import { outline } from "@bevelo/dnd/tree";
-import { trackFromRects } from "@bevelo/runtime/geometry";
-import type { Point, Rect } from "@bevelo/runtime/geometry";
+import { defaultAutoscroll } from "@bevelo/runtime/geometry";
 import { treeCollection, validateTreeMove } from "../foundation/lists";
 import type { TreeMoveConstraint, TreeMoveRequest } from "../foundation/lists/tree-reorder";
 import type { TreeNode } from "../foundation/lists/tree-collection";
 import type { TreeItemsSource } from "./tree";
-import { edgeScroll, layoutRects } from "./drag-shared";
 
 const DEFAULT_ITEM_SELECTOR = '[role="treeitem"]';
 const INTERACTIVE_SELECTOR = [
@@ -70,7 +69,7 @@ export interface TreeReorderBindingOptions<Node extends TreeNode<Node>> {
   readonly allowInside?: boolean;
   /** Edge scrolling while a pointer drag is active. Defaults to true. */
   readonly autoScroll?: boolean | { readonly threshold?: number; readonly maxSpeed?: number };
-  /** Milliseconds resting on the middle of a collapsed row before requesting its expansion. Defaults to 600; false disables the request. */
+  /** Milliseconds resting on a collapsed row before requesting its expansion. Defaults to 600; false disables the request. */
   readonly expandOnHover?: number | false;
   /** Additional host policy after shape validation. Return false to reject the exact request. */
   readonly canDrop?: (request: TreeMoveRequest) => boolean;
@@ -94,55 +93,29 @@ export interface TreeReorderBinding {
   dispose(): void;
 }
 
-interface Row {
-  readonly element: HTMLElement;
-  readonly id: string;
-}
-
-interface Press {
-  readonly id: string;
-  readonly element: HTMLElement;
-  readonly x: number;
-  readonly y: number;
-}
-
 /**
- * Binds hierarchical pointer reordering over the rows `bindTree` renders.
- * Keyboard use of the tree remains with `bindTree`; reorder has no hidden arrow
- * chord because the tree APG does not define one.
+ * Binds hierarchical reordering over the rows `bindTree` renders. Space or Enter on a row
+ * (or its handle) lifts it for a keyboard drag, so the tree's own Enter and Space
+ * activation is the handle's when one is given.
  */
 export function bindTreeReorder<Node extends TreeNode<Node>>(
   container: HTMLElement,
   options: TreeReorderBindingOptions<Node>,
 ): TreeReorderBinding {
   const itemSelector = options.itemSelector ?? DEFAULT_ITEM_SELECTOR;
-  const threshold = options.threshold ?? 6;
   const document = container.ownerDocument;
-  let reduce = dragReducer<"move">({});
-  let pending: Press | undefined;
-  let active: Press | undefined;
-  let liftRect: Rect | undefined;
-  let drag: DragState<"move"> = idle;
   /** The drop the current target asks for, and the row that shows it. */
   let dropTarget: { readonly request: TreeMoveRequest; readonly row: HTMLElement } | undefined;
-  let pointer: Point = { x: 0, y: 0 };
-  let stopAutoscroll: (() => void) | undefined;
-  let hover: ((key: string | null) => void) | undefined;
-  let hovered: string | null = null;
-  let suppressClick = false;
-  let suppressTimer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
-  let version = 0;
 
   const disabled = () => typeof options.disabled === "function" ? options.disabled() : options.disabled === true;
+  const collection = () => treeCollection(readItems(options.items));
 
-  const rows = (): Row[] =>
+  const rows = (): { readonly element: HTMLElement; readonly id: string }[] =>
     [...container.querySelectorAll<HTMLElement>(itemSelector)].map((element, index) => ({
       element,
       id: (options.idFor ?? defaultIdFor)(element, index),
     }));
-
-  const collection = () => treeCollection(readItems(options.items));
 
   function valid(request: TreeMoveRequest): boolean {
     const constraint: TreeMoveConstraint = {
@@ -153,10 +126,10 @@ export function bindTreeReorder<Node extends TreeNode<Node>>(
     return options.canDrop?.(request) !== false;
   }
 
-  /** The structural move a projected gap is: before its next sibling, else inside its parent, else after the last root. */
-  function requestFor(target: GapTarget, source: DragSource): TreeMoveRequest | undefined {
+  /** The structural move a placement is: before its next sibling, else inside its parent, else after the last root. */
+  function requestFor(placement: GapTarget["placement"], source: Pick<DragSource, "primary" | "carried">): TreeMoveRequest | undefined {
     const id = source.primary;
-    const { parentId, before } = target.placement;
+    const { parentId, before } = placement;
     if (before !== null) return { id, targetId: before, position: "before" };
     if (parentId !== null) return { id, targetId: parentId, position: "inside" };
     const roots = readItems(options.items).filter((node) => !source.carried.includes(node.id));
@@ -175,7 +148,7 @@ export function bindTreeReorder<Node extends TreeNode<Node>>(
       for (let depth = want; ; depth -= 1) {
         const target = outline.gap(zone, gap, depth, source, carried);
         if (target === null || target.depth >= tried) return null;
-        const request = requestFor(target, source);
+        const request = requestFor(target.placement, source);
         if (request !== undefined && valid(request)) return target;
         tried = target.depth;
         depth = target.depth;
@@ -183,43 +156,20 @@ export function bindTreeReorder<Node extends TreeNode<Node>>(
     },
   };
 
-  /** One tree zone over the rendered rows; offsets count from the dragged row's left edge, so travel alone sets the depth. */
-  function layoutOf(): DragLayout | undefined {
-    if (active === undefined || liftRect === undefined) return undefined;
-    const structure = collection();
-    const measured = layoutRects(rows());
-    if (!measured.some((row) => row.id === active?.id)) measured.push({ id: active.id, rect: liftRect });
-    const rects = new Map(measured.map((row) => [row.id, row.rect]));
-    let top = Number.POSITIVE_INFINITY;
-    for (const { rect } of measured) top = Math.min(top, rect.y);
-    const origin = { x: liftRect.x, y: Number.isFinite(top) ? top : 0 };
-    version += 1;
-    const track = trackFromRects(
-      measured.map((row) => row.id),
-      (key) => {
-        const rect = rects.get(key);
-        return rect === undefined ? undefined : { ...rect, x: rect.x - origin.x, y: rect.y - origin.y };
-      },
-      "y",
-      version,
-    );
-    const maxDepth = options.maxDepth;
-    const zone: TreeZone = {
-      kind: "tree",
-      id: TREE_ZONE,
-      axis: "y",
-      frame: { x: origin.x, y: -FAR, width: 2 * FAR, height: 2 * FAR },
-      origin,
-      track,
-      indent: options.indent ?? 24,
-      depthOf: (key) => (structure.depthOf.get(key) ?? 1) - 1,
-      ...(maxDepth === undefined ? {} : { maxDepth: maxDepth - 1 }),
-      canNest: (parentId) =>
-        parentId === null || (options.allowInside !== false && structure.expandableOf.get(parentId) === true),
-      outline: rules,
-    };
-    return { zones: [zone] };
-  }
+  const tree = treeZones(rules);
+  const build = tree.build!;
+  // The zone reaches far past the container on every side, so a pointer anywhere picks the
+  // row level with it. A lane is as wide as the frame, and the dragged row's centre sits half
+  // a lane right of the pointer, so the frame reaches further right than left. The zone keeps
+  // `rules` as its outline, so the reducer's projection asks the host's rules too.
+  const zonePlugin: typeof tree = {
+    ...tree,
+    build: (base, spec) => {
+      const { x, width } = base.frame;
+      const zone = build({ ...base, frame: { x: x - FAR, y: -FAR, width: width + 4 * FAR, height: 2 * FAR } }, spec);
+      return zone?.kind === "tree" ? { ...zone, outline: rules } : zone;
+    },
+  };
 
   function rtl(): boolean {
     if (options.rtl !== undefined) return options.rtl;
@@ -227,229 +177,153 @@ export function bindTreeReorder<Node extends TreeNode<Node>>(
     return view !== null && view.getComputedStyle(container).direction === "rtl";
   }
 
+  function plugins(): DndPlugins {
+    const scroll = options.autoScroll ?? true;
+    return scroll === false
+      ? [zonePlugin]
+      : [zonePlugin, autoscroll(typeof scroll === "object" ? { ...defaultAutoscroll, ...scroll } : undefined)];
+  }
+
+  const hover = options.expandOnHover === false || options.onExpandRequest === undefined
+    ? undefined
+    : expandAfter(options.expandOnHover ?? 600, (id) => options.onExpandRequest?.(id));
+
+  const dnd = createDnd({
+    plugins: plugins() as [typeof zonePlugin],
+    channel: varsChannel,
+    preview: clonePreview,
+    rtl: rtl(),
+    label: (key) => rows().find((row) => row.id === key)?.element.textContent?.trim() || key,
+    activation(event) {
+      if (disposed || disabled()) return null;
+      const target = event.target instanceof Element ? event.target : null;
+      const row = event.currentTarget instanceof Element ? event.currentTarget.closest(itemSelector) : null;
+      if (target === null || row === null) return null;
+      if (options.handleSelector === undefined && target.closest(INTERACTIVE_SELECTOR) !== null) return null;
+      return { distance: options.threshold ?? 6 };
+    },
+    onDrop(result: DropResult<"move">) {
+      if (result.operation !== "move") return;
+      const request = requestFor(result.to, { primary: result.ids[0] ?? "", carried: result.ids });
+      if (request !== undefined && valid(request)) options.onMove?.(request);
+    },
+  });
+
+  const spec = () => {
+    const structure = collection();
+    const maxDepth = options.maxDepth;
+    return {
+      id: TREE_ZONE,
+      axis: "y" as const,
+      items: rows().map((row) => row.id),
+      disabled: false,
+      tree: {
+        indent: options.indent ?? 24,
+        depthOf: (key: string) => (structure.depthOf.get(key) ?? 1) - 1,
+        ...(maxDepth === undefined ? {} : { maxDepth: maxDepth - 1 }),
+        canNest: (parentId: string | null) =>
+          parentId === null || (options.allowInside !== false && structure.expandableOf.get(parentId) === true),
+        // Only a collapsed row that can take children asks to expand.
+        expand: (key: string | null) => {
+          const row = key === null ? undefined : rows().find((candidate) => candidate.id === key)?.element;
+          const collapsed = key !== null && row?.getAttribute("aria-expanded") === "false" && structure.expandableOf.get(key) === true;
+          hover?.(collapsed ? key : null);
+        },
+      },
+    };
+  };
+  const zone: DndZone<ReturnType<typeof spec>> = dnd.zone(spec()) as never;
+  const detachZone = zone.attach(container);
+  const registered = new Map<string, { readonly el: HTMLElement; readonly disabled: boolean; readonly off: () => void }>();
+
+  /** Registers the rendered rows (or their handles), skipping disabled nodes. */
+  function register(): void {
+    const structure = collection();
+    const present = new Set<string>();
+    for (const { element, id } of rows()) {
+      if (present.has(id)) continue;
+      present.add(id);
+      const off = structure.disabledOf.get(id) === true;
+      const known = registered.get(id);
+      if (known !== undefined && known.el === element && known.disabled === off) continue;
+      known?.off();
+      const offItem = dnd.item(id, element, { disabled: off });
+      const handle = options.handleSelector === undefined ? null : element.querySelector<HTMLElement>(options.handleSelector);
+      const offHandle = handle === null ? undefined : dnd.handle(id, handle);
+      registered.set(id, {
+        el: element,
+        disabled: off,
+        off: () => {
+          offHandle?.();
+          offItem();
+        },
+      });
+    }
+    for (const [id, known] of registered) {
+      if (present.has(id)) continue;
+      known.off();
+      registered.delete(id);
+    }
+  }
+
   function clearDropFacts(): void {
     dropTarget?.row.removeAttribute("data-drop-position");
     dropTarget = undefined;
   }
 
-  function clearActiveFacts(): void {
-    active?.element.removeAttribute("data-dragging");
-    container.removeAttribute("data-dragging");
-  }
-
-  /** Writes the drop the reducer's target asks for onto its row, and rests the hover-expand wait. */
-  function showTarget(): void {
-    const state = drag;
-    const target = state.phase === "dragging" && state.target?.kind === "gap" ? state.target : undefined;
-    // A gap at the row's own place is no move.
-    const request = target === undefined || state.phase !== "dragging" || resultOf(state) === null
+  /** Writes the drop the engine's target asks for onto its row. */
+  function showTarget(state: DragState<"move">): void {
+    const result = state.phase === "dragging" ? resultOf(state) : null;
+    const request = result === null || result.operation !== "move" || state.phase !== "dragging"
       ? undefined
-      : requestFor(target, state.source);
+      : requestFor(result.to, state.source);
     const row = request === undefined ? undefined : rows().find((candidate) => candidate.id === request.targetId)?.element;
     const same = request !== undefined && dropTarget !== undefined && row === dropTarget.row &&
       request.position === dropTarget.request.position && request.targetId === dropTarget.request.targetId;
-    if (!same) {
-      clearDropFacts();
-      if (request !== undefined && row !== undefined) {
-        dropTarget = { request, row };
-        row.setAttribute("data-drop-position", request.position);
-      }
-    }
-    restOn(state.phase === "dragging" ? state.hit?.item : undefined, state);
-  }
-
-  /** The collapsed row the pointer rests on the middle of, which may ask to expand after the dwell. */
-  function restOn(item: { readonly key: string; readonly part: string } | null | undefined, state: DragState<"move">): void {
-    let key: string | null = null;
-    if (item !== null && item !== undefined && item.part === "inside" && state.phase === "dragging" && !state.source.carried.includes(item.key)) {
-      const row = rows().find((candidate) => candidate.id === item.key)?.element;
-      if (row?.getAttribute("aria-expanded") === "false" && collection().expandableOf.get(item.key) === true) key = item.key;
-    }
-    if (key === hovered) return;
-    hovered = key;
-    hover?.(key);
-  }
-
-  function update(): void {
-    const layout = layoutOf();
-    if (layout === undefined || drag.phase !== "dragging") return;
-    drag = reduce(drag, { type: "layout", layout });
-    drag = reduce(drag, { type: "move", pointer });
-    if (drag.phase !== "dragging") {
-      endDrag(false);
-      return;
-    }
-    showTarget();
-  }
-
-  function activate(): void {
-    if (pending === undefined) return;
-    active = pending;
-    pending = undefined;
-    const rect = layoutRects([{ id: active.id, element: active.element }])[0]?.rect;
-    liftRect = rect;
-    const layout = layoutOf();
-    if (rect === undefined || layout === undefined) {
-      active = undefined;
-      liftRect = undefined;
-      return;
-    }
-    // Held at the press across and by the row's centre along: from here the
-    // pointer itself picks the gap, and only horizontal travel changes the depth.
-    reduce = dragReducer<"move">({ rtl: rtl() });
-    drag = reduce(idle, {
-      type: "start",
-      ids: [active.id],
-      primary: active.id,
-      input: "pointer",
-      pointer: { x: active.x, y: rect.y + rect.height / 2 },
-      layout,
-      modifiers: noModifiers,
-    });
-    if (drag.phase !== "dragging") {
-      active = undefined;
-      liftRect = undefined;
-      drag = idle;
-      return;
-    }
-    drag = reduce(drag, { type: "move", pointer });
-    hover = options.expandOnHover === false || options.onExpandRequest === undefined
-      ? undefined
-      : expandAfter(options.expandOnHover ?? 600, (id) => options.onExpandRequest?.(id));
-    active.element.setAttribute("data-dragging", "");
-    container.setAttribute("data-dragging", "");
-    const option = options.autoScroll ?? true;
-    if (option !== false) stopAutoscroll = edgeScroll(active.element, () => pointer, option, () => [container]);
-    showTarget();
-  }
-
-  function endDrag(report: boolean): void {
-    const finished = active;
-    const target = dropTarget;
-    pending = undefined;
-    clearActiveFacts();
-    active = undefined;
-    liftRect = undefined;
-    if (drag.phase === "dragging") drag = reduce(drag, { type: report ? "drop" : "cancel" });
-    drag = reduce(drag, { type: "settled" });
+    if (same) return;
     clearDropFacts();
-    hovered = null;
-    hover?.(null);
-    hover = undefined;
-    stopAutoscroll?.();
-    stopAutoscroll = undefined;
-    if (finished !== undefined) {
-      suppressClick = true;
-      if (suppressTimer !== undefined) clearTimeout(suppressTimer);
-      suppressTimer = setTimeout(() => {
-        suppressClick = false;
-        suppressTimer = undefined;
-      }, 0);
-    }
-    if (report && finished !== undefined && target !== undefined) {
-      options.onMove?.(target.request);
+    if (request !== undefined && row !== undefined) {
+      dropTarget = { request, row };
+      row.setAttribute("data-drop-position", request.position);
     }
   }
 
-  function elementRow(element: Element | null): Row | undefined {
-    const rowElement = element?.closest<HTMLElement>(itemSelector) ?? null;
-    if (rowElement === null || !container.contains(rowElement)) return undefined;
-    return rows().find((row) => row.element === rowElement);
-  }
+  const unsubscribe = dnd.state.subscribe(() => {
+    const state = dnd.state.get();
+    container.toggleAttribute("data-dragging", state.phase === "dragging");
+    showTarget(state);
+    if (state.phase !== "dragging") hover?.(null);
+  });
 
-  const onPointerDown = (event: PointerEvent): void => {
-    if (disposed || disabled() || event.button !== 0) return;
-    const target = event.target instanceof Element ? event.target : undefined;
-    if (target === undefined) return;
-    const row = elementRow(target);
-    if (row === undefined) return;
-    if (options.handleSelector !== undefined) {
-      if (target.closest(options.handleSelector) === null || !row.element.contains(target.closest(options.handleSelector))) return;
-    } else if (target.closest(INTERACTIVE_SELECTOR) !== null) {
-      return;
-    }
-    if (collection().disabledOf.get(row.id) === true) return;
-    pending = { id: row.id, element: row.element, x: event.clientX, y: event.clientY };
-    pointer = { x: event.clientX, y: event.clientY };
-  };
-
-  const onPointerMove = (event: PointerEvent): void => {
-    if (disposed) return;
-    pointer = { x: event.clientX, y: event.clientY };
-    if (pending !== undefined) {
-      const distance = Math.hypot(event.clientX - pending.x, event.clientY - pending.y);
-      if (distance >= threshold) activate();
-      return;
-    }
-    if (active !== undefined) {
-      update();
-      event.preventDefault();
-    }
-  };
-
-  const onPointerUp = (event: PointerEvent): void => {
-    if (pending !== undefined) {
-      pending = undefined;
-      return;
-    }
-    if (active === undefined) return;
-    pointer = { x: event.clientX, y: event.clientY };
-    update();
-    endDrag(true);
-  };
-
-  const onPointerCancel = (): void => {
-    if (pending !== undefined || active !== undefined) endDrag(false);
-  };
-
-  const onClick = (event: MouseEvent): void => {
-    if (!suppressClick) return;
-    suppressClick = false;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  };
-
-  container.addEventListener("pointerdown", onPointerDown);
-  container.addEventListener("click", onClick, true);
-  document.addEventListener("pointermove", onPointerMove, true);
-  document.addEventListener("pointerup", onPointerUp, true);
-  document.addEventListener("pointercancel", onPointerCancel, true);
+  register();
 
   return {
     activeId() {
-      return active?.id;
+      const state = dnd.state.get();
+      return state.phase === "dragging" ? state.source.primary : undefined;
     },
     drop() {
       return dropTarget?.request;
     },
     cancel() {
-      endDrag(false);
+      dnd.cancel();
     },
     refresh() {
-      if (active === undefined) {
-        clearDropFacts();
-        return;
-      }
-      const replacement = rows().find((row) => row.id === active?.id);
-      if (replacement !== undefined && replacement.element !== active.element) {
-        active.element.removeAttribute("data-dragging");
-        replacement.element.setAttribute("data-dragging", "");
-        active = { ...active, element: replacement.element };
-      }
       // Rows the host re-rendered (an expansion, a data change) are measured afresh.
-      clearDropFacts();
-      update();
+      register();
+      zone.update(spec());
+      if (dnd.state.get().phase !== "dragging") clearDropFacts();
     },
     dispose() {
       if (disposed) return;
       disposed = true;
-      if (suppressTimer !== undefined) clearTimeout(suppressTimer);
-      endDrag(false);
-      container.removeEventListener("pointerdown", onPointerDown);
-      container.removeEventListener("click", onClick, true);
-      document.removeEventListener("pointermove", onPointerMove, true);
-      document.removeEventListener("pointerup", onPointerUp, true);
-      document.removeEventListener("pointercancel", onPointerCancel, true);
+      unsubscribe();
+      hover?.(null);
+      clearDropFacts();
+      container.removeAttribute("data-dragging");
+      detachZone();
+      dnd.dispose();
+      registered.clear();
     },
   };
 }

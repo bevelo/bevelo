@@ -2,9 +2,11 @@
 // projection/focus/expansion; bindTreeReorder owns pointer drag and structural
 // drop intent; moveTreeNode is the pure write the host chooses to accept.
 //
-// Rows are 20px tall and the default indent is 24px: the row under the pointer
-// picks the gap (its midpoint splits before from after), and every 24px of
-// horizontal travel from the press asks for one level deeper.
+// Rows are 20px tall and the default indent is 24px: the dragged row's centre
+// picks the gap (a row's midpoint splits before from after), and every 24px of
+// horizontal travel from the press asks for one level deeper. A press lands on
+// the row's centre and lifts after a 6px move down; the press point stays under
+// the pointer, so `to(x, y)` puts the row's centre at y.
 
 import { bindTree, bindTreeReorder, moveTreeNode, validateTreeMove, treeCollection } from "@bevelo/core";
 import type { TreeMoveRequest } from "@bevelo/core";
@@ -123,12 +125,28 @@ function renderReorderable(options: {
   };
 }
 
-function drag(view: ReturnType<typeof renderReorderable>, id: string, x: number, y: number): void {
+/** Presses the row at its centre and travels the 6px that lift it. */
+function lift(view: ReturnType<typeof renderReorderable>, id: string): HTMLElement | undefined {
   const row = view.rows.get(id);
   expect(row).toBeDefined();
-  row?.dispatchEvent(pointer("pointerdown", 10, 0));
-  document.dispatchEvent(pointer("pointermove", x, y));
-  document.dispatchEvent(pointer("pointerup", x, y));
+  const centre = [...view.rows.keys()].indexOf(id) * 20 + 10;
+  row?.dispatchEvent(pointer("pointerdown", 10, centre));
+  document.dispatchEvent(pointer("pointermove", 10, centre + 6));
+  return row;
+}
+
+/** Lets the drag engine run its next frame: it reads pointer moves in the frame, not the event. */
+const frame = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 40));
+
+/** Moves the lifted row's centre to (x, y), or releases it there. */
+function to(x: number, y: number, type = "pointermove"): void {
+  document.dispatchEvent(pointer(type, x, y));
+}
+
+function drag(view: ReturnType<typeof renderReorderable>, id: string, x: number, y: number): void {
+  lift(view, id);
+  to(x, y);
+  to(x, y, "pointerup");
 }
 
 function ids(items: readonly Node[]): string[] {
@@ -215,15 +233,15 @@ describe("tree reorder composition", () => {
     expect(childIds(view.items(), "alpha")).toEqual(["gamma", "alpha-child"]);
   });
 
-  it("a leaf cannot take children, so travelling right over it keeps a sibling", () => {
+  it("a leaf cannot take children, so travelling right over it keeps a sibling", async () => {
     const view = renderReorderable();
-    const beta = view.rows.get("beta");
-    beta?.dispatchEvent(pointer("pointerdown", 10, 0));
-    document.dispatchEvent(pointer("pointermove", 34, 79));
+    lift(view, "beta");
+    to(34, 79);
+    await frame();
 
     expect(view.reorder.drop()).toEqual({ id: "beta", targetId: "gamma", position: "after" });
     expect(view.rows.get("gamma")?.getAttribute("data-drop-position")).toBe("after");
-    document.dispatchEvent(pointer("pointerup", 34, 79));
+    to(34, 79, "pointerup");
   });
 
   it("a drop at the row's own place reports nothing", () => {
@@ -259,39 +277,36 @@ describe("tree reorder composition", () => {
     expect(ids(view.items())).toEqual(["alpha", "beta", "gamma"]);
   });
 
-  it("resting on the middle of a collapsed row requests expansion and the drag survives re-render", () => {
-    vi.useFakeTimers();
+  it("resting on the middle of a collapsed row requests expansion and the drag survives re-render", async () => {
     const view = renderReorderable({ expanded: [], expandOnHover: 100 });
-    const gamma = view.rows.get("gamma");
-    gamma?.dispatchEvent(pointer("pointerdown", 10, 0));
-    document.dispatchEvent(pointer("pointermove", 20, 10));
+    lift(view, "gamma");
+    to(20, 10);
+    await frame();
 
     expect(view.rows.get("alpha")?.getAttribute("data-drop-position")).toBe("before");
-    vi.advanceTimersByTime(99);
     expect(view.expansions).toEqual([]);
-    vi.advanceTimersByTime(1);
+    await new Promise((resolve) => setTimeout(resolve, 120));
     expect(view.expansions).toEqual(["alpha"]);
     expect(view.reorder.activeId()).toBe("gamma");
 
-    document.dispatchEvent(pointer("pointermove", 34, 39));
-    document.dispatchEvent(pointer("pointerup", 34, 39));
+    to(34, 39);
+    to(34, 39, "pointerup");
     expect(view.moves.at(-1)).toEqual({ id: "gamma", targetId: "alpha", position: "inside" });
     expect(childIds(view.items(), "alpha")).toEqual(["alpha-child", "gamma"]);
   });
 
   it("pointer cancellation and imperative cancel report no move", () => {
     const view = renderReorderable();
-    const gamma = view.rows.get("gamma");
-    gamma?.dispatchEvent(pointer("pointerdown", 10, 0));
-    document.dispatchEvent(pointer("pointermove", 20, 42));
-    document.dispatchEvent(pointer("pointercancel", 20, 42));
+    lift(view, "gamma");
+    to(20, 42);
+    to(20, 42, "pointercancel");
     expect(view.moves).toEqual([]);
     expect(view.reorder.activeId()).toBeUndefined();
 
-    gamma?.dispatchEvent(pointer("pointerdown", 10, 0));
-    document.dispatchEvent(pointer("pointermove", 20, 42));
+    lift(view, "gamma");
+    to(20, 42);
     view.reorder.cancel();
-    document.dispatchEvent(pointer("pointerup", 20, 42));
+    to(20, 42, "pointerup");
     expect(view.moves).toEqual([]);
   });
 
@@ -306,7 +321,7 @@ describe("tree reorder composition", () => {
   });
 
 
-  it("a host-rejected nest falls back to the level above", () => {
+  it("a host-rejected nest falls back to the level above", async () => {
     const view = renderReorderable({ apply: false });
     const gamma = view.rows.get("gamma");
     view.reorder.dispose();
@@ -317,17 +332,18 @@ describe("tree reorder composition", () => {
       onMove: (request) => view.moves.push(request),
     });
 
-    gamma?.dispatchEvent(pointer("pointerdown", 10, 0));
+    void gamma;
+    lift(view, "gamma");
     // One level deep below alpha-child would be inside alpha, which the policy refuses.
-    document.dispatchEvent(pointer("pointermove", 34, 39));
+    to(34, 39);
+    await frame();
     expect(policy.drop()).toEqual({ id: "gamma", targetId: "beta", position: "before" });
-    document.dispatchEvent(pointer("pointerup", 34, 39));
+    to(34, 39, "pointerup");
     expect(view.moves).toEqual([{ id: "gamma", targetId: "beta", position: "before" }]);
     policy.dispose();
   });
 
-  it("disabled groups do not start a drag and a later real click is not suppressed", () => {
-    vi.useFakeTimers();
+  it("disabled groups do not start a drag and a later real click is not suppressed", async () => {
     const view = renderReorderable();
     view.reorder.dispose();
     const disabled = bindTreeReorder(view.container, {
@@ -336,10 +352,7 @@ describe("tree reorder composition", () => {
       disabled: true,
       onMove: (request) => view.moves.push(request),
     });
-    const gamma = view.rows.get("gamma");
-    gamma?.dispatchEvent(pointer("pointerdown", 10, 0));
-    document.dispatchEvent(pointer("pointermove", 20, 42));
-    document.dispatchEvent(pointer("pointerup", 20, 42));
+    drag(view, "gamma", 20, 42);
     expect(view.moves).toEqual([]);
     disabled.dispose();
 
@@ -348,11 +361,10 @@ describe("tree reorder composition", () => {
       autoScroll: false,
       onMove: (request) => view.moves.push(request),
     });
-    gamma?.dispatchEvent(pointer("pointerdown", 10, 0));
-    document.dispatchEvent(pointer("pointermove", 20, 42));
-    document.dispatchEvent(pointer("pointerup", 20, 42));
+    drag(view, "gamma", 20, 42);
     expect(view.moves).toHaveLength(1);
-    vi.runAllTimers();
+    // The engine stops swallowing clicks on the next task after the drop.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const clicked = vi.fn();
     view.container.addEventListener("click", clicked);
     view.rows.get("gamma")?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
@@ -363,10 +375,7 @@ describe("tree reorder composition", () => {
   it("dispose removes document gesture ownership", () => {
     const view = renderReorderable();
     view.reorder.dispose();
-    const gamma = view.rows.get("gamma");
-    gamma?.dispatchEvent(pointer("pointerdown", 10, 0));
-    document.dispatchEvent(pointer("pointermove", 20, 42));
-    document.dispatchEvent(pointer("pointerup", 20, 42));
+    drag(view, "gamma", 20, 42);
 
     expect(view.reorder.activeId()).toBeUndefined();
     expect(view.moves).toEqual([]);

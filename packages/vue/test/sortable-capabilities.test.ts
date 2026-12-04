@@ -130,7 +130,7 @@ describe("Sortable composition on Vue", () => {
     key(a, "Enter");
     await nextTick();
     expect(onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
-    expect(announcer?.textContent).toContain("a dropped at position 2 of 3");
+    expect(announcer?.textContent).toContain("a dropped, moved position 2 of 3");
     wrapper.unmount();
   });
 });

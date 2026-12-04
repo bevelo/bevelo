@@ -22,7 +22,8 @@ export interface AnimateSettleOptions {
  */
 export function animateSettle({ duration = 200, easing = "cubic-bezier(0.2, 0, 0, 1)" }: AnimateSettleOptions = {}): SettleStrategy {
   return flipSettle(({ moves, reducedMotion, signal }) => {
-    if (reducedMotion) return Promise.resolve();
+    // Snaps without the Web Animations API too (jsdom, old engines).
+    if (reducedMotion || typeof moves[0]?.el.animate !== "function") return Promise.resolve();
     const runs = moves.map((move) => move.el.animate([{ transform: inverseOf(move) }, { transform: "none" }], { duration, easing }));
     signal.addEventListener("abort", () => runs.forEach((run) => run.cancel()), { once: true });
     return Promise.all(runs.map((run) => run.finished));

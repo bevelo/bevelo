@@ -4094,11 +4094,9 @@ button[role="combobox"]::after {
 }
 
 /* The dragged row rides above its siblings: later rows in DOM order also carry
-   transforms while displaced, and without an explicit layer they paint over it.
-   The lift is a deep soft shadow, and translucency would show the displaced rows through it. No scale here: the
-   row's transform is engine-owned, and a CSS `scale` property would compose
-   with it by magnifying the translate itself, putting the row ahead of the
-   pointer. */
+   a translate while displaced, and without an explicit layer they paint over it.
+   The lift is a deep soft shadow, and translucency would show the displaced rows
+   through it. */
 [role="list"][data-state]>[role="listitem"][data-dragging] {
   position: relative;
   z-index: 1;
@@ -4111,6 +4109,39 @@ button[role="combobox"]::after {
 [role="list"][data-state]>[role="listitem"][data-over] {
   outline: calc(var(--ui-border-width) * 2) dashed var(--ui-color-accent);
   outline-offset: calc(var(--ui-border-width) * 2);
+}
+
+/* ==========================================================================
+   drag engine — @bevelo/dnd's vars channel writes --bevelo-drag-x/-y on every
+   element it moves and data-drag-hidden on a source its preview stands in for;
+   the kit's item parts consume the properties in their own style. Registered
+   so a nested draggable never inherits its parent's offset. data-drag-preview
+   is the lifted copy that follows the pointer above the page.
+   ========================================================================== */
+@property --bevelo-drag-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --bevelo-drag-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+[data-drag-hidden] {
+  visibility: hidden;
+}
+
+/* The lifted copy: a deep shadow and a slight lift. `scale` composes after the
+   engine's `translate`, so it magnifies the card, never its travel. */
+[data-drag-preview] {
+  cursor: grabbing;
+  scale: 1.03;
+  box-shadow:
+    0 18px 40px -10px color-mix(in srgb, var(--ui-color-shadow, #000) 32%, transparent),
+    0 6px 14px -6px color-mix(in srgb, var(--ui-color-shadow, #000) 22%, transparent);
 }
 
 [data-part="instructions"] {

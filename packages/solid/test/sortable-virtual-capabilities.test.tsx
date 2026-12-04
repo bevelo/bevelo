@@ -182,7 +182,7 @@ describe("SortableStrict composition on Solid", () => {
     key(a, "ArrowDown");
     key(a, "Enter");
     expect(onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
-    expect(announcer?.textContent).toContain("a dropped at position 2 of 3");
+    expect(announcer?.textContent).toContain("a dropped, moved position 2 of 3");
   });
 });
 

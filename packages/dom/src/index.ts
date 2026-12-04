@@ -11,8 +11,6 @@
 
 export * from "./platform";
 export * from "./foundation/platform/index";
-export { createDragGroupOverlay, createDragOverlay } from "./drag";
-export type { DragGroupOverlaySource, DragOverlay, DragOverlayAnimator, DragOverlayMotion } from "./drag";
 export { createScrollAreaChannel } from "./scroll-area";
 export type { ScrollAreaDomAxis, ScrollAreaDomElements } from "./scroll-area";
 export { createWaterfallChannel } from "./waterfall";
