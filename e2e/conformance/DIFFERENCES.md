@@ -47,3 +47,17 @@ a Bevelo bug to fix. See [README.md](README.md).
   - "moving the highlight changes only two elements": Bevelo keeps the highlight in menu state, so moving it re-renders the rows.
   - "on small touch screens the menu becomes a sheet": Bevelo's Menu takes no `presentation` prop.
 - Not yet supported, marked `test.fixme` for all of `menu.render.spec.ts`: Bevelo's MenuItem takes no `render` or `className`, because the core menu renders its rows.
+
+## Combobox
+
+- `onValueChange` is `onChange` on Combobox: Bevelo's name for the change event. Its arguments are the same, `(value, details)` with `details.reason` and `details.cancel()`, and an empty single value reports `null`.
+- `onQueryChange` is `onInput`, which receives the typed text only.
+- `Combobox` takes no type parameters, so the fixture writes `<Combobox>` where UI SDK writes `<Combobox<string, boolean>>`.
+- The fixture imports `ListData` from `@bevelo/react/listbox`, where Bevelo exports it, and defines `serializeForm` itself instead of importing UI SDK's select contract.
+- The fixture leaves out `?pages` (`onLoadMore`), `?long`, `?overflow`, `?select-all`, `?summary`, `?modal` and `?presentation`: only the counts, kitchen-sink and virtual specs and the sheet projects read them, and those are not ported.
+- The list popup styles UI SDK keeps in its shared stylesheet are in `apps/playground/src/conformance/combobox/styles.css`, which the combobox and autocomplete fixtures import.
+
+## Autocomplete
+
+- `onValueChange` is `onChange` on Autocomplete, with the same `(value, details)` arguments.
+- The fixture imports `ListData` from `@bevelo/react/listbox` and defines `serializeForm` itself, as the combobox fixture does, and leaves out `?presentation`.

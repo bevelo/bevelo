@@ -1,0 +1,110 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* The list popups of the combobox and autocomplete fixtures. */
+@layer conformance {
+  :root[data-view="conformance"] .select-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  :root[data-view="conformance"] .popup {
+    min-width: 180px;
+    padding: 4px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+    outline: none;
+  }
+
+  :root[data-view="conformance"] .popup.list-popup {
+    max-height: min(var(--available-height, 320px), 320px);
+    overflow-y: auto;
+  }
+
+  :root[data-view="conformance"] .item {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    cursor: default;
+    outline: none;
+    user-select: none;
+  }
+
+  :root[data-view="conformance"] .item[data-highlighted] {
+    background: #f5f5f5;
+  }
+
+  :root[data-view="conformance"] .item[data-disabled] {
+    opacity: 0.5;
+  }
+
+  :root[data-view="conformance"] .item[data-selected] {
+    font-weight: 600;
+  }
+
+  :root[data-view="conformance"] .item[data-pending] {
+    opacity: 0.6;
+  }
+
+  :root[data-view="conformance"] :is(.item, .group, .separator)[hidden] {
+    display: none;
+  }
+
+  :root[data-view="conformance"] .label {
+    padding: 6px 8px;
+    font-size: 12px;
+    color: #525252;
+  }
+
+  :root[data-view="conformance"] .indicator {
+    margin-inline-start: auto;
+  }
+
+  :root[data-view="conformance"] .input {
+    padding: 6px 8px;
+    border: 1px solid #d4d4d4;
+    border-radius: 6px;
+    font: inherit;
+  }
+
+  :root[data-view="conformance"] .chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    min-width: 240px;
+    padding: 4px;
+    border: 1px solid #d4d4d4;
+    border-radius: 6px;
+  }
+
+  :root[data-view="conformance"] .chip {
+    display: inline-flex;
+    flex: none;
+    gap: 4px;
+    align-items: center;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #f5f5f5;
+    outline: none;
+  }
+
+  :root[data-view="conformance"] .chip:focus-visible {
+    box-shadow: 0 0 0 2px #2563eb;
+  }
+
+  :root[data-view="conformance"] .chips .input {
+    flex: 1;
+    min-width: 80px;
+    border: 0;
+  }
+
+  :root[data-view="conformance"] :is(.empty, .status):not(:empty) {
+    padding: 6px 8px;
+    color: #525252;
+  }
+}
