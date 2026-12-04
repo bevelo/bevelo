@@ -704,7 +704,7 @@ describe("applyInertRegions", () => {
   } {
     document.body.innerHTML = `
       <div data-ui-layer-root id="layer"><div id="dialog">dialog</div></div>
-      <div data-bevelo-announcer="polite" id="announcer">live</div>
+      <div data-bevelo-announcer="polite" aria-live="polite" id="announcer">live</div>
       <div id="page">page</div>
       <svg id="icon"></svg>
       <div id="already" inert>already</div>
@@ -729,7 +729,11 @@ describe("applyInertRegions", () => {
 
   it("inerts the page and keeps the modal, the live region and the exception reachable", () => {
     const { page, layer, announcer, exception, already, icon } = mountPage();
-    const release = applyInertRegions(document, { except: [exception] });
+    const dialog = document.getElementById("dialog");
+    if (dialog === null) {
+      throw new Error("missing fixture dialog");
+    }
+    const release = applyInertRegions(document, { except: [exception, dialog] });
     expect(page.hasAttribute("inert")).toBe(true);
     // A body-level element that is not HTML is a region too.
     expect(icon.hasAttribute("inert")).toBe(true);

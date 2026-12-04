@@ -25,7 +25,7 @@ import {
   type ClipboardRead,
   type ClipboardWrite,
 } from "./clipboard";
-import { inertKeys, scrollLockEdits, type PageRegion, type RegionRole } from "./document-policy";
+import { scrollLockEdits } from "./document-policy";
 import { platformOf, type KeyboardPlatform } from "./environment";
 import {
   MEDIA_QUERIES,
@@ -54,12 +54,6 @@ import { crossedVisibility } from "./visibility";
 
 /** A cleanup: the one shape every helper below returns. */
 export type AdapterCleanup = () => void;
-
-/** The channel the kit's portalled overlays live on; the layer root the platform
- * already creates carries it. */
-const LAYER_ROOT_ATTRIBUTE = "data-ui-layer-root";
-/** The channel a live region carries, in either priority. */
-const ANNOUNCER_ATTRIBUTE = "data-bevelo-announcer";
 
 // ---------------------------------------------------------------------------
 // Platform and viewport reads
@@ -884,34 +878,36 @@ function releaseScrollLock(doc: Document, state: ScrollLockState): AdapterCleanu
 }
 
 export interface InertRegionsOptions {
-  /** Regions that stay interactive: a modal root that is not portalled, or a region
-   * that contains it. */
+  /** Elements that stay interactive, with their ancestors: the modal's own
+   * root, wherever it renders. */
   readonly except?: readonly Element[];
+  /** Keeps an element the walk would make inert, like a node portalled from
+   * inside a kept one, which the DOM alone cannot tell belongs to it. */
+  readonly keeps?: (element: Element) => boolean;
 }
 
-/** Why a body child is what it is, from the attributes the platform already uses. */
-function roleOf(child: Element, except: readonly Element[]): { readonly role: RegionRole; readonly alreadyInert: boolean } {
-  if (child.hasAttribute(LAYER_ROOT_ATTRIBUTE)) {
-    return { role: "layer", alreadyInert: false };
-  }
-  if (child.hasAttribute(ANNOUNCER_ATTRIBUTE)) {
-    return { role: "live", alreadyInert: false };
-  }
-  if (except.some((element) => element === child || child.contains(element))) {
-    return { role: "exempt", alreadyInert: false };
-  }
-  return { role: "content", alreadyInert: child.hasAttribute("inert") };
+/** Live regions: an announcement inside an inert subtree is never read. The
+ * kit's own announcer carries `aria-live`, so it is one of them. */
+const LIVE_REGIONS = '[aria-live]:not([aria-live="off"]),[role="status"],[role="alert"],[role="log"],output';
+
+function parentAcrossShadow(node: Node): Node | null {
+  const parent = node.parentNode;
+  return typeof ShadowRoot !== "undefined" && parent instanceof ShadowRoot ? parent.host : parent;
 }
 
 /**
  * Make the page unreachable behind a modal.
  *
- * The decision is {@link inertKeys}'s: the layer root and live regions are never
- * inerted, an exception and anything containing it is skipped, and a region that
- * already carries `inert` is left to whoever set it — this call only removes what
- * it added. Nesting is the caller's: a second call adds nothing and its release
- * would remove the first call's attributes, so a modal stack calls this once per
- * top layer rather than once per layer.
+ * Everything becomes inert except the kept elements, their ancestors and the
+ * page's live regions: along each kept element's path to the body, every
+ * sibling goes inert, across shadow roots. Inerting siblings rather than whole
+ * top-level regions is what keeps a live region inside the app announcing, and
+ * what leaves each sibling's `inert` a fact a page can read on the element
+ * itself. An element that already carries `inert` belongs to whoever set it and
+ * is left alone, so the release removes only what this call added. Nesting is
+ * the caller's: a second call adds nothing and its release would remove the
+ * first call's attributes, so a modal stack calls this once per top layer
+ * rather than once per layer.
  * @experimental
  */
 export function applyInertRegions(doc: Document, options: InertRegionsOptions = {}): AdapterCleanup {
@@ -919,57 +915,29 @@ export function applyInertRegions(doc: Document, options: InertRegionsOptions = 
   if (body === null) {
     return () => { };
   }
-  const except = options.except ?? [];
-  // Any element, not only HTML: an inline `<svg>` at the top of the body is a
-  // region a modal covers too, and `inert` is an attribute every element can carry.
-  const elements: Element[] = [];
-  const regions: PageRegion[] = [];
-  for (const child of [...body.children]) {
-    if (!(child instanceof Element)) {
-      continue;
+  const all: Element[] = [...(options.except ?? []), ...Array.from(body.querySelectorAll(LIVE_REGIONS))];
+  const targets = all.filter((element) => !all.some((other) => other !== element && other.contains(element)));
+  const kept = new Set<Node>();
+  for (const target of targets) {
+    for (let node: Node | null = target; node !== null; node = parentAcrossShadow(node)) {
+      kept.add(node);
     }
-    const { role, alreadyInert } = roleOf(child, except);
-    elements.push(child);
-    regions.push({
-      key: String(elements.length - 1),
-      role,
-      ...(alreadyInert ? { alreadyInert: true as const } : {}),
-    });
   }
   const applied: Element[] = [];
-  for (const key of inertKeys(regions)) {
-    const element = elements[Number(key)];
-    if (element === undefined || element.hasAttribute("inert")) {
-      continue;
-    }
-    element.setAttribute("inert", "");
-    applied.push(element);
-  }
-  const exemptSet = new Set(except);
-  const containsExempt = (node: Element): boolean =>
-    except.some((target) => target === node || node.contains(target));
-  for (const target of except) {
-    let branch: Element | null = target;
-    let parent = branch.parentElement;
-    while (parent !== null && parent !== body && body.contains(parent)) {
-      for (const sibling of [...parent.children]) {
-        if (!(sibling instanceof Element) || sibling === branch) {
+  // With nothing to keep, the whole page goes: every child of the body.
+  const paths: readonly Node[] = targets.length > 0 ? targets : Array.from(body.children).slice(0, 1);
+  for (const target of paths) {
+    for (let node: Node | null = target; node !== null && node !== body; node = parentAcrossShadow(node)) {
+      const parent = node.parentNode as ParentNode | null;
+      for (const sibling of Array.from(parent?.children ?? [])) {
+        if (kept.has(sibling) || sibling.hasAttribute("inert") || options.keeps?.(sibling) === true) {
           continue;
         }
-        if (
-          sibling.hasAttribute(LAYER_ROOT_ATTRIBUTE) ||
-          sibling.hasAttribute(ANNOUNCER_ATTRIBUTE) ||
-          sibling.hasAttribute("inert") ||
-          exemptSet.has(sibling) ||
-          containsExempt(sibling)
-        ) {
-          continue;
-        }
+        // Any element, not only HTML: an inline `<svg>` is a region a modal
+        // covers too, and `inert` is an attribute every element can carry.
         sibling.setAttribute("inert", "");
         applied.push(sibling);
       }
-      branch = parent;
-      parent = branch.parentElement;
     }
   }
   return () => {
