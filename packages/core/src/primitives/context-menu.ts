@@ -193,4 +193,10 @@ export const contextMenuPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      setOpen: { args: { open: "boolean" } },
+      close: {},
+    },
+  },
 });

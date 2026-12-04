@@ -1190,7 +1190,15 @@ export const selectPrimitive = definePrimitive<
   },
   agent: {
     slot: ["root", "trigger", "content"],
-    actions: ["open", "close", "toggle", "select", "clear", "setQuery"],
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+      select: { args: { value: "string" } },
+      clear: {},
+      setQuery: { args: { query: "string" } },
+      toggleAll: {},
+    },
     contract: ({ api }) => ({
       state: () => api.value(),
       restore: (value) => {

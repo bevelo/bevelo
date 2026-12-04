@@ -401,4 +401,9 @@ export const attachedTabsPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      select: { args: { value: "string" } },
+    },
+  },
 });

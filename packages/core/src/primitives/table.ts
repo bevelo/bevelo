@@ -744,6 +744,12 @@ export const tablePrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      chooseAllRows: {},
+      cycleSort: { args: { id: "string" } },
+    },
+  },
 });
 
 /** Whether the select-all control is inert: no enabled row, or not multiple mode. */

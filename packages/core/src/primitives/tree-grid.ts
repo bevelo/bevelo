@@ -709,4 +709,10 @@ export const treeGridPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      toggle: { args: { id: "string" } },
+      toggleSelection: { args: { id: "string" } },
+    },
+  },
 });

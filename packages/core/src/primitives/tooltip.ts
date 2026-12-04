@@ -371,4 +371,10 @@ export const tooltipPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      show: {},
+      close: {},
+    },
+  },
 });

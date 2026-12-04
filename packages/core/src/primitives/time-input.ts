@@ -688,4 +688,14 @@ export const timeInputPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      setFieldText: { args: { index: "number", text: "string" } },
+      setSingleText: { args: { text: "string" } },
+      commit: {},
+      stepFromField: { args: { field: ["hour", "minute"], direction: "number" } },
+      stepSingle: { args: { direction: "number", hours: "boolean" } },
+      togglePeriod: {},
+    },
+  },
 });

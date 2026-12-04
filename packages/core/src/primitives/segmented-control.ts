@@ -428,7 +428,9 @@ export const segmentedControlPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["select"],
+    actions: {
+      select: { args: { value: "string" } },
+    },
     contract: ({ api }) => ({
       state: () => api.value(),
       restore: (value) => {

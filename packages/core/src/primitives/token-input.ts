@@ -801,7 +801,13 @@ export const tokenInputPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["open", "close", "add", "remove", "setInput"],
+    actions: {
+      open: {},
+      close: {},
+      add: { args: { label: "string" } },
+      remove: { args: { id: "string" } },
+      setInput: { args: { value: "string" } },
+    },
     contract: ({ api }) => ({
       state: () => JSON.stringify(api.tokens().map((token) => token.label)),
       restore: (value) => {

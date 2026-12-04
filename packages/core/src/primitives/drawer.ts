@@ -297,6 +297,13 @@ export const drawerPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+    },
+  },
 });
 
 /** The gesture half of the api: one recogniser, one gesture at a time. */

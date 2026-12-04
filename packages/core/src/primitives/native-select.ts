@@ -310,6 +310,11 @@ export const nativeSelectPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      setValue: { args: { value: "string" } },
+    },
+  },
 });
 
 /** The options a select paints, with the prompt rule applied. Adapters use it so

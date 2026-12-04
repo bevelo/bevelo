@@ -28,7 +28,8 @@
 //
 // @experimental
 
-import { accessibleName, accessibleRole } from "./a11y";
+import { accessibleName, accessibleRole, isLaidOutAsBlock } from "./a11y";
+import { isBlockTag } from "./foundation/text-name";
 import { trackInputModality } from "./foundation/focus";
 import type { InputModality, InputModalityTracker } from "./foundation/focus";
 import {
@@ -40,12 +41,15 @@ import {
   registerAgentElement,
   unregisterAgentComponent,
   unregisterAgentElement,
+  type AgentActionSpec,
+  type AgentArgSpec,
   type AgentComponentInfo,
   type AgentContract,
 } from "./kernel/agent-hooks";
 import { flush, type Cleanup } from "./signal";
 
-export type { AgentComponentInfo, AgentContract };
+export type { AgentActionSpec, AgentArgSpec, AgentComponentInfo, AgentContract };
+export type { AgentActionSpecs, AgentArgType } from "./kernel/agent-hooks";
 export {
   notifyAgentCommit,
   registerAgentComponent,
@@ -102,7 +106,7 @@ function recordOffPageComponent(element: Element, info: AgentComponentInfo): voi
     return;
   }
   const states = statesOf(described);
-  const secret = policyFor(described, "data-agent-secret") !== undefined || info.secret === true;
+  const secret = isSecret(described) || info.secret === true;
   const rawValue = valueOf(described, role, states, info);
   offPageSequence += 1;
   offPageRecords.push({
@@ -110,7 +114,7 @@ function recordOffPageComponent(element: Element, info: AgentComponentInfo): voi
     component: info.component,
     role,
     name,
-    ...(rawValue === undefined ? {} : { value: secret ? "[redacted]" : rawValue }),
+    ...(rawValue === undefined ? {} : { value: secret ? redacted(rawValue) : rawValue }),
     ...(states === undefined ? {} : { states }),
   });
   if (offPageRecords.length > MAX_OFF_PAGE) {
@@ -154,6 +158,8 @@ export interface AgentStates {
   readonly valueMin?: number;
   readonly valueMax?: number;
   readonly valueText?: string;
+  readonly orientation?: "horizontal" | "vertical";
+  readonly required?: boolean;
 }
 
 /** One node of the described UI. */
@@ -169,10 +175,18 @@ export interface AgentNode {
    * marked `data-agent-secret` reads `"[redacted]"`. */
   readonly value?: string;
   readonly states?: AgentStates;
-  /** The kit component behind this element, and the api methods it offers now.
-   * Absent for a node a host wrote itself. */
+  /** The kit component behind this element. Absent for a node a host wrote
+   * itself, and on the nodes inside a component: only the component's own node
+   * carries it. */
   readonly component?: string;
+  /** The methods `invoke` can call on the component, as signatures such as
+   * `goTo(page: number)`. `invoke` takes the name before the parenthesis. */
   readonly actions?: readonly string[];
+  /** The keys that run this node from anywhere, from `aria-keyshortcuts`. */
+  readonly keyshortcuts?: string;
+  /** What this item stands for in its component's actions (its `data-value`):
+   * the id `toggle`, `select` or `remove` take, which is not always its name. */
+  readonly key?: string;
   /** The item-role descendants (`option`, `menuitem`, `radio`, `tab`, `row`, …),
    * flat and in document order, so a composite widget's choices are one list
    * instead of a subtree walk. Capped at 50. */
@@ -244,18 +258,54 @@ export type AgentAction = AgentTarget &
 /** What an action did, or why it did nothing. */
 export interface AgentResult {
   readonly ok: boolean;
-  /** Present when `ok` is false: "unknown-ref", "unknown-target", "ambiguous-target",
-   * "disabled", "not-a-field", "read-only", "confirmation-required", "nothing-focused". */
-  readonly reason?: string;
-  /** What the target's `data-agent-confirm` said, for a confirmation the caller
-   * has to put in front of a person. */
+  /** Present when `ok` is false. */
+  readonly reason?: AgentRefusal;
+  /** Why, in a sentence a model can act on: what is disabled, which signature
+   * an action takes, what the arguments got wrong. */
+  readonly message?: string;
+  /** What a person has to approve, for a confirmation the caller has to put in
+   * front of them. */
   readonly confirm?: string;
-  /** The value the action left behind, when it wrote one. */
+  /** The value the action left behind when it wrote one, or what an `invoke`
+   * returned (JSON for anything but a string). A secret field reads
+   * `"[redacted]"`. */
   readonly value?: string;
   /** The ref the action ran against, so a caller can snapshot or act on it again. */
   readonly ref?: string;
-  /** What the action actually changed. Empty when it changed nothing visible. */
+  /** What the action changed, read after the UI committed it. Empty when it
+   * changed nothing visible. */
   readonly changes?: readonly AgentChange[];
+  /** For `ambiguous`: every node the target named. Act again with one `ref`. */
+  readonly candidates?: readonly AgentCandidate[];
+  /** For `unknown-target`: the names closest to what was asked for. */
+  readonly suggestions?: readonly string[];
+}
+
+/** Why an action was refused. */
+export type AgentRefusal =
+  | "unknown-ref"
+  | "unknown-target"
+  | "ambiguous"
+  | "off-page"
+  | "disabled"
+  | "not-a-field"
+  | "not-focusable"
+  | "read-only"
+  | "confirmation-required"
+  | "nothing-focused"
+  | "no-component"
+  | "unknown-action"
+  | "invalid-args"
+  | "action-failed"
+  | "no-effect"
+  | "refused";
+
+/** One node a target could mean. */
+export interface AgentCandidate {
+  readonly ref: string;
+  readonly role: string;
+  readonly name: string;
+  readonly component?: string;
 }
 
 /**
@@ -273,6 +323,7 @@ export interface AgentChange {
   readonly component?: string;
   readonly change:
     | "value"
+    | "text"
     | "checked"
     | "selected"
     | "expanded"
@@ -283,6 +334,9 @@ export interface AgentChange {
     | "removed";
   readonly from?: string | boolean;
   readonly to?: string | boolean;
+  /** An added node's text, so a confirmation line that appeared reads in the
+   * change itself. */
+  readonly text?: string;
 }
 
 /** What `query` answers: described nodes, without the rest of the page. */
@@ -389,6 +443,8 @@ const ROW_ROLES = new Set([
 ]);
 const MAX_ITEM_REFS = 50;
 const MAX_TEXT = 200;
+/** How much of a node's text one outline line repeats. */
+const MAX_OUTLINE_TEXT = 80;
 
 /** ref -> element, pruned on every snapshot, with the reverse index for lookups. */
 const registry = new Map<string, Element>();
@@ -547,6 +603,13 @@ function statesOf(element: Element): AgentStates | undefined {
   if (valueText !== null && valueText !== "") {
     states.valueText = valueText;
   }
+  const orientation = element.getAttribute("aria-orientation");
+  if (orientation === "horizontal" || orientation === "vertical") {
+    states.orientation = orientation;
+  }
+  if (element.hasAttribute("required") || element.getAttribute("aria-required") === "true") {
+    states.required = true;
+  }
   return Object.keys(states).length === 0 ? undefined : states;
 }
 
@@ -557,26 +620,25 @@ function headingLevel(element: Element): number | undefined {
   return match === null ? undefined : Number(match[1]);
 }
 
-/** A form field's value: the DOM property when there is one, the ARIA value
- * otherwise. A password is never described — an agent does not need it, and
- * printing it into a transcript is how a credential leaks. */
+/** A form field's value: what the field shows when it is a native field (a
+ * combobox's typed query, one code box's digit), the component's own value
+ * otherwise, then the ARIA value. */
 function valueOf(
   element: Element,
   role: string,
   states: AgentStates | undefined,
   info?: AgentComponentInfo,
 ): string | undefined {
-  const type = (element.getAttribute("type") ?? "").toLowerCase();
-  const contractValue = type === "password" ? undefined : info?.agent?.state();
-  if (contractValue !== undefined) {
-    return contractValue;
-  }
   const readable = element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
-  if (readable && role !== "checkbox" && role !== "radio" && type !== "password") {
+  if (readable && role !== "checkbox" && role !== "radio") {
     return (element as HTMLInputElement | HTMLTextAreaElement).value;
   }
   if (element instanceof HTMLSelectElement) {
     return element.value;
+  }
+  const contractValue = info?.agent?.state();
+  if (contractValue !== undefined) {
+    return contractValue;
   }
   if (states?.valueText !== undefined) {
     return states.valueText;
@@ -629,7 +691,137 @@ function errorTextOf(element: Element): string | undefined {
   return undefined;
 }
 
-function describeElement(element: Element, rowText?: string): Described | null {
+const REDACTED = "[redacted]";
+const passwordFields = new WeakSet<HTMLInputElement>();
+
+/** Whether a field's value must never reach a transcript: a password input
+ * (revealed or not, its component says so), a kit component marked secret, or
+ * host markup under `data-agent-secret`. */
+function isSecret(element: Element): boolean {
+  if (element instanceof HTMLInputElement) {
+    // A revealed password is still one: the field that was a password once,
+    // or says it holds one, stays redacted while it shows plain text.
+    const autocomplete = element.autocomplete.toLowerCase();
+    if (element.type === "password" || autocomplete.includes("password")) {
+      passwordFields.add(element);
+    }
+    if (passwordFields.has(element)) {
+      return true;
+    }
+  }
+  return policyFor(element, "data-agent-secret") !== undefined || componentInfoFor(element)?.secret === true;
+}
+
+/** A secret value as a transcript may show it: whether it is filled, not what with. */
+function redacted(value: string): string {
+  return value === "" ? "" : REDACTED;
+}
+
+/** A node that stands for a kit component whose registered element is a
+ * wrapper the snapshot walked through: the component's name, actions and value
+ * move onto it. Only that node carries them; a paragraph inside a dialog is the
+ * dialog's content, not the dialog. */
+function withComponent(node: AgentNode, info: AgentComponentInfo, wrapper: Element): AgentNode {
+  const actions = signaturesOf(info);
+  const contractValue = node.value === undefined ? info.agent?.state() : undefined;
+  const value =
+    contractValue === undefined ? undefined : info.secret === true || isSecret(wrapper) ? redacted(contractValue) : contractValue;
+  return {
+    ...node,
+    component: info.component,
+    ...(actions.length === 0 ? {} : { actions }),
+    ...(value === undefined ? {} : { value }),
+  };
+}
+
+/** The published signature of each action, such as `goTo(page: number)`. */
+function signaturesOf(info: AgentComponentInfo): string[] {
+  return Object.keys(info.api)
+    .filter((key) => typeof info.api[key] === "function")
+    .sort()
+    .map((key) => {
+      const spec = info.specs?.[key];
+      if (spec === undefined) {
+        return `${key}(...args)`;
+      }
+      const params = Object.entries(spec.args ?? {}).map(([name, type]) => {
+        if (typeof type !== "string") {
+          return `${name}: ${type.map((value) => JSON.stringify(value)).join(" | ")}`;
+        }
+        const optional = type.endsWith("?");
+        return `${name}${optional ? "?" : ""}: ${optional ? type.slice(0, -1) : type}`;
+      });
+      return `${key}(${params.join(", ")})`;
+    });
+}
+
+/** What a person must approve before an agent acts on this element, from the
+ * nearest `data-agent-confirm`. An empty mark asks for the approval the
+ * surrounding dialog already puts to a person: its name and description. */
+function confirmFor(element: Element): string | undefined {
+  const policy = policyFor(element, "data-agent-confirm");
+  if (policy === undefined) {
+    return undefined;
+  }
+  if (policy.value !== "") {
+    return policy.value;
+  }
+  const dialog = element.closest("[role=alertdialog], [role=dialog], dialog");
+  const source = dialog ?? element;
+  const described = (source.getAttribute("aria-describedby") ?? "")
+    .split(/\s+/u)
+    .map((id) => clipped(id === "" ? undefined : source.ownerDocument.getElementById(id)?.textContent))
+    .filter((text): text is string => text !== undefined);
+  const action = accessibleName(element);
+  const subject = [accessibleName(source), ...described].filter((text) => text !== "").join(". ");
+  return dialog === null || subject === "" ? action || "Confirm" : `${action || "Confirm"}: ${subject}`;
+}
+
+/** An element's text as separate words: block children are joined with a space,
+ * hidden subtrees are left out, so "Step 1Done" reads "Step 1 Done". */
+function textOf(element: Element): string {
+  let text = "";
+  const walk = (node: Node): void => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        text += child.nodeValue ?? "";
+        continue;
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE) {
+        continue;
+      }
+      const childElement = child as Element;
+      const tag = childElement.tagName.toLowerCase();
+      if (SKIPPED_TAGS.has(tag) || !isExposedSelf(childElement)) {
+        continue;
+      }
+      const block = isBlockTag(tag) || isLaidOutAsBlock(childElement);
+      if (block) {
+        text += " ";
+      }
+      walk(childElement);
+      if (block) {
+        text += " ";
+      }
+    }
+  };
+  walk(element);
+  return text.replace(/\s+/gu, " ").trim();
+}
+
+/** Whether an element itself hides its subtree; the ancestors were already checked. */
+function isExposedSelf(element: Element): boolean {
+  return (
+    !element.hasAttribute("hidden") &&
+    !element.hasAttribute("inert") &&
+    element.getAttribute("aria-hidden") !== "true"
+  );
+}
+
+function describeElement(
+  element: Element,
+  rowText?: string,
+): Described | null {
   const role = accessibleRole(element);
   const described = role !== undefined && DESCRIBED_ROLES.has(role);
   const selfRow =
@@ -684,9 +876,19 @@ function describeElement(element: Element, rowText?: string): Described | null {
   if (!described) {
     // Not described itself: it only exists in the snapshot through its children.
     // A node with exactly one child is reported as that child, so a wrapper does
-    // not add a level of nesting a model has to learn.
-    if (parts.length === 1) {
-      return parts[0] ?? null;
+    // not add a level of nesting a model has to learn. A kit component's wrapper
+    // hands its component to that child, or keeps it on the group that holds
+    // several.
+    // A component registered on several of its parts (a combobox's root and
+    // its input) is named once, on the innermost part that carries it.
+    const registered = getRegisteredAgentComponent(element);
+    const wrapper =
+      registered !== undefined && parts.some((part) => part.node.component === registered.component)
+        ? undefined
+        : registered;
+    const only = parts.length === 1 ? parts[0] : undefined;
+    if (only !== undefined && (wrapper === undefined || only.node.component === undefined)) {
+      return wrapper === undefined ? only : { ...only, node: withComponent(only.node, wrapper, element) };
     }
     if (parts.length === 0) {
       return null;
@@ -694,14 +896,10 @@ function describeElement(element: Element, rowText?: string): Described | null {
     // Several described children: keep them together under the parent's role,
     // which for a plain container is "group".
     const name = accessibleName(element);
+    const group: AgentNode = { ref: refFor(element), role: role ?? "group", name, children };
     return {
       node: withEnrichment(
-        {
-          ref: refFor(element),
-          role: role ?? "group",
-          name,
-          children,
-        },
+        wrapper === undefined ? group : withComponent(group, wrapper, element),
         errorTextOf(element) ?? alert,
       ),
       busy,
@@ -713,18 +911,18 @@ function describeElement(element: Element, rowText?: string): Described | null {
   }
   const name = accessibleName(element);
   const states = statesOf(element);
-  const info = componentInfoFor(element);
-  const secret = policyFor(element, "data-agent-secret") !== undefined || info?.secret === true;
+  const info = getRegisteredAgentComponent(element);
   const rawValue = valueOf(element, role, states, info);
-  const value = rawValue === undefined ? undefined : secret ? "[redacted]" : rawValue;
-  const actions = info === undefined
-    ? undefined
-    : Object.keys(info.api).filter((key) => typeof info.api[key] === "function").sort();
-  const confirm = policyFor(element, "data-agent-confirm")?.value;
+  const value = rawValue === undefined ? undefined : isSecret(element) ? redacted(rawValue) : rawValue;
+  const actions = info === undefined ? undefined : signaturesOf(info);
+  const confirm = confirmFor(element);
+  const keyshortcuts = clipped(element.getAttribute("aria-keyshortcuts"));
+  const dataValue = info === undefined && value === undefined ? element.getAttribute("data-value") : null;
+  const key = dataValue === null || dataValue === "" || dataValue === name ? undefined : dataValue;
   const text =
     children.length === 0
       ? // A leaf: its text is its content (a cell, a paragraph, a static label).
-        (element.textContent ?? "").replace(/\s+/gu, " ").trim()
+        textOf(element).slice(0, MAX_TEXT)
       : undefined;
   const error = errorTextOf(element) ?? alert;
   const node: AgentNode = {
@@ -735,8 +933,10 @@ function describeElement(element: Element, rowText?: string): Described | null {
     ...(states === undefined ? {} : { states }),
     ...(info === undefined ? {} : { component: info.component }),
     ...(actions === undefined || actions.length === 0 ? {} : { actions }),
-    ...(confirm === undefined || confirm === "" ? {} : { confirm }),
-    ...(text === undefined || text === "" || text === name ? {} : { text }),
+    ...(keyshortcuts === undefined ? {} : { keyshortcuts }),
+    ...(key === undefined ? {} : { key }),
+    ...(confirm === undefined ? {} : { confirm }),
+    ...(text === undefined || text === "" || text === name || value !== undefined ? {} : { text }),
     ...(children.length === 0 ? {} : { children }),
   };
   return {
@@ -754,8 +954,28 @@ function outlineOf(node: AgentNode, depth = 0): string[] {
   const parts: string[] = [
     `${"  ".repeat(depth)}${node.role} "${node.name}"${node.component === undefined ? "" : ` [${node.component}]`}`,
   ];
+  if (node.text !== undefined) {
+    parts.push(
+      `text="${node.text.length > MAX_OUTLINE_TEXT ? node.text.slice(0, MAX_OUTLINE_TEXT - 1) + "…" : node.text}"`,
+    );
+  }
   if (node.value !== undefined) {
     parts.push(`value="${node.value}"`);
+  }
+  if (node.key !== undefined) {
+    parts.push(`key="${node.key}"`);
+  }
+  if (node.keyshortcuts !== undefined) {
+    parts.push(`keys="${node.keyshortcuts}"`);
+  }
+  if (states?.current !== undefined) {
+    parts.push(`current=${states.current}`);
+  }
+  if (states?.orientation !== undefined) {
+    parts.push(states.orientation);
+  }
+  if (states?.required === true) {
+    parts.push("required");
   }
   if (states?.expanded !== undefined) {
     parts.push(states.expanded ? "expanded" : "collapsed");
@@ -791,7 +1011,7 @@ function outlineOf(node: AgentNode, depth = 0): string[] {
     parts.push(`confirm="${node.confirm}"`);
   }
   if (node.actions !== undefined) {
-    parts.push(`actions=${node.actions.join(",")}`);
+    parts.push(`actions=${node.actions.join("; ")}`);
   }
   const lines = [parts.join(" ")];
   for (const child of node.children ?? []) {
@@ -867,6 +1087,7 @@ interface NodeState {
   readonly expanded?: boolean;
   readonly pressed?: boolean | "mixed";
   readonly disabled?: boolean;
+  readonly text?: string;
 }
 
 function stateOf(node: AgentNode): NodeState {
@@ -881,6 +1102,7 @@ function stateOf(node: AgentNode): NodeState {
     ...(node.states?.expanded === undefined ? {} : { expanded: node.states.expanded }),
     ...(node.states?.pressed === undefined ? {} : { pressed: node.states.pressed }),
     ...(node.states?.disabled === undefined ? {} : { disabled: node.states.disabled }),
+    ...(node.text === undefined ? {} : { text: node.text }),
   };
 }
 
@@ -918,6 +1140,12 @@ function focusedRef(scope: Element | Document = document.body): string | null {
   return null;
 }
 
+/** A nameless group the snapshot made to hold siblings together: the page
+ * regrouping them is not something a person sees appear or go. */
+function isStructural(state: NodeState): boolean {
+  return state.role === "group" && state.name === "" && state.component === undefined;
+}
+
 /** What changed between two fingerprints, plus the focus move. */
 function diffStates(
   before: Map<string, NodeState>,
@@ -932,13 +1160,34 @@ function diffStates(
     name: state.name,
     ...(state.component === undefined ? {} : { component: state.component }),
   });
-  for (const [ref, previous] of before) {
-    const next = after.get(ref);
-    if (next === undefined) {
-      changes.push({ ...base(previous), change: "removed" });
-      continue;
+  // A framework that re-renders a list may replace every row's element. A row
+  // that went and a row that came with the same role, name and component, in
+  // the same order, are the same row to a person: diff them, do not report a
+  // removal and an addition.
+  const identity = (state: NodeState): string =>
+    [state.role, state.name, state.component ?? "", state.name === "" ? (state.text ?? "") : ""].join("\u0000");
+  const arrived = new Map<string, NodeState[]>();
+  for (const [ref, next] of after) {
+    if (!before.has(ref) && !isStructural(next)) {
+      const key = identity(next);
+      arrived.set(key, [...(arrived.get(key) ?? []), next]);
     }
-    for (const field of ["value", "checked", "selected", "expanded", "pressed", "disabled"] as const) {
+  }
+  const replaced = new Set<string>();
+  for (const [ref, previous] of before) {
+    let next = after.get(ref);
+    if (next === undefined) {
+      if (isStructural(previous)) {
+        continue;
+      }
+      next = arrived.get(identity(previous))?.shift();
+      if (next === undefined) {
+        changes.push({ ...base(previous), change: "removed" });
+        continue;
+      }
+      replaced.add(next.ref);
+    }
+    for (const field of ["value", "text", "checked", "selected", "expanded", "pressed", "disabled"] as const) {
       if (previous[field] === next[field]) {
         continue;
       }
@@ -951,8 +1200,8 @@ function diffStates(
     }
   }
   for (const [ref, next] of after) {
-    if (!before.has(ref)) {
-      changes.push({ ...base(next), change: "added" });
+    if (!before.has(ref) && !replaced.has(ref) && !isStructural(next)) {
+      changes.push({ ...base(next), change: "added", ...(next.text === undefined ? {} : { text: next.text }) });
     }
   }
   if (focusBefore !== focusAfter) {
@@ -974,7 +1223,11 @@ function resolve(ref: string): Element | undefined {
 }
 
 function isDisabled(element: Element): boolean {
-  return element.hasAttribute("disabled") || element.getAttribute("aria-disabled") === "true";
+  return (
+    element.hasAttribute("disabled") ||
+    element.getAttribute("aria-disabled") === "true" ||
+    element.matches(":disabled")
+  );
 }
 
 function fire(element: Element, event: Event): void {
@@ -1018,7 +1271,12 @@ export function query(options: AgentQuery = {}): AgentNode[] {
   let candidates = nodesIn(view.tree);
   if (options.within !== undefined) {
     const within = findNode(view.tree, options.within);
-    candidates = within === undefined ? [] : nodesIn(within).slice(1);
+    candidates =
+      "node" in within
+        ? nodesIn(within.node).slice(1)
+        : within.reason === "ambiguous"
+          ? within.matches.flatMap((node) => nodesIn(node).slice(1))
+          : [];
   }
   return candidates
     .filter((node) => {
@@ -1039,70 +1297,146 @@ export function query(options: AgentQuery = {}): AgentNode[] {
     .slice(0, limit);
 }
 
-/** Resolves a ref or words to one described node, preferring an exact name. */
-function findNode(tree: AgentNode, target: string): AgentNode | undefined {
-  const all = nodesIn(tree);
-  const byRef = all.filter((node) => node.ref === target.trim());
-  if (byRef.length === 1) {
-    return byRef[0];
+type FoundNode =
+  | { readonly node: AgentNode }
+  | { readonly reason: "ambiguous"; readonly matches: readonly AgentNode[] }
+  | { readonly reason: "unknown-target"; readonly suggestions: readonly string[] };
+
+const MAX_CANDIDATES = 10;
+
+/**
+ * Resolves a ref or words to one described node: a ref, then an exact name, then
+ * a component name, then whole words. The first rule that matches anything
+ * decides: one match is the node, several are `ambiguous`, so "Size" never picks
+ * one of a combobox and a listbox both named "Size" by document order.
+ */
+function findNode(tree: AgentNode, target: string): FoundNode {
+  const all = nodesIn(tree).filter((node) => node.offPage !== true);
+  const wanted = target.trim().toLowerCase();
+  const rules: ((node: AgentNode) => boolean)[] = [
+    (node) => node.ref === target.trim(),
+    (node) => node.name.toLowerCase() === wanted,
+    (node) => node.component !== undefined && node.component.toLowerCase() === wanted,
+    (node) => [node.name, node.component ?? "", node.text ?? ""].some((surface) => matchesWords(surface, target)),
+  ];
+  for (const rule of rules) {
+    const matches = all.filter(rule);
+    if (matches.length === 1 && matches[0] !== undefined) {
+      return { node: matches[0] };
+    }
+    if (matches.length > 1) {
+      return { reason: "ambiguous", matches };
+    }
   }
-  const exact = all.filter(
-    (node) => node.name.toLowerCase() === target.trim().toLowerCase(),
-  );
-  if (exact.length === 1) {
-    return exact[0];
-  }
-  const byComponent = all.filter(
-    (node) => node.component !== undefined && node.component.toLowerCase() === target.trim().toLowerCase(),
-  );
-  if (byComponent.length === 1) {
-    return byComponent[0];
-  }
-  const loose = all.filter((node) =>
-    [node.name, node.component ?? "", node.text ?? ""].some((surface) =>
-      matchesWords(surface, target),
-    ),
-  );
-  return loose.length === 1 ? loose[0] : undefined;
+  return { reason: "unknown-target", suggestions: closestNames(all, wanted) };
 }
 
+/** The named nodes whose names share the most of the target, best first. */
+function closestNames(nodes: readonly AgentNode[], wanted: string): string[] {
+  const words = wanted.split(/[^a-z0-9]+/u).filter((word) => word !== "");
+  const scored = new Map<string, number>();
+  for (const node of nodes) {
+    const name = node.name.toLowerCase();
+    if (name === "") {
+      continue;
+    }
+    const score =
+      words.filter((word) => name.includes(word)).length * 2 +
+      (name.includes(wanted) || wanted.includes(name) ? 3 : 0) +
+      sharedPrefix(name, wanted) / 10;
+    if (score > (scored.get(node.name) ?? 0)) {
+      scored.set(node.name, score);
+    }
+  }
+  return [...scored]
+    .filter(([, score]) => score > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name]) => name);
+}
+
+function sharedPrefix(a: string, b: string): number {
+  let length = 0;
+  while (length < a.length && length < b.length && a[length] === b[length]) {
+    length += 1;
+  }
+  return length;
+}
+
+function candidateOf(node: AgentNode): AgentCandidate {
+  return {
+    ref: node.ref,
+    role: node.role,
+    name: node.name,
+    ...(node.component === undefined ? {} : { component: node.component }),
+  };
+}
+
+type ResolvedTarget =
+  | { readonly element: Element }
+  | {
+      readonly reason: AgentRefusal;
+      readonly message?: string;
+      readonly candidates?: readonly AgentCandidate[];
+      readonly suggestions?: readonly string[];
+    };
+
 /** The element to act on: a ref, or the node the words name. */
-function resolveActionTarget(action: AgentTarget): { element: Element } | { reason: string } {
+function resolveActionTarget(action: AgentTarget): ResolvedTarget {
   if (action.ref !== undefined) {
     if (action.ref.startsWith("off-")) {
       // Memory of a component that left the page: readable, not operable.
-      return { reason: "off-page" };
+      return { reason: "off-page", message: "That component left the page; its node is memory, not a handle." };
     }
     const element = resolve(action.ref);
-    return element === undefined ? { reason: "unknown-ref" } : { element };
+    return element === undefined
+      ? { reason: "unknown-ref", message: `${action.ref} is not on the page any more; snapshot again.` }
+      : { element };
   }
   if (action.target === undefined) {
-    return { reason: "unknown-ref" };
+    return { reason: "unknown-ref", message: "Name the node with `ref` or `target`." };
   }
-  const node = findNode(snapshot().tree, action.target);
-  if (node === undefined) {
-    return { reason: "unknown-target" };
+  const found = findNode(snapshot().tree, action.target);
+  if (!("node" in found)) {
+    if (found.reason === "ambiguous") {
+      return {
+        reason: "ambiguous",
+        message: `${String(found.matches.length)} nodes match "${action.target}"; act again with one ref.`,
+        candidates: found.matches.slice(0, MAX_CANDIDATES).map(candidateOf),
+      };
+    }
+    return {
+      reason: "unknown-target",
+      message: `Nothing is named "${action.target}".`,
+      ...(found.suggestions.length === 0 ? {} : { suggestions: found.suggestions }),
+    };
   }
-  const element = resolve(node.ref);
-  return element === undefined ? { reason: "unknown-ref" } : { element };
+  const element = resolve(found.node.ref);
+  return element === undefined ? { reason: "unknown-ref", message: "That node left the page; snapshot again." } : { element };
 }
 
 /**
  * Does the one thing a user would do next, or a list of them in order.
  *
- * Every action dispatches the event the component already listens for and then
- * flushes the render, so the caller can snapshot again and see the result. A
- * refused action says why (`unknown-target`, `disabled`, `confirmation-required`,
- * …) instead of silently doing nothing. A batch stops at the first refusal and
- * says which step it was.
+ * Every action dispatches the event the component already listens for, then
+ * waits for the UI to commit what it caused before it reads `changes`: React,
+ * Vue and Svelte render a microtask or a frame after the event, and a diff read
+ * any earlier reports nothing. Calls run one at a time in the order they were
+ * made, so two callers never read each other's half-committed state.
+ *
+ * A refused action says why (`ambiguous`, `disabled`, `confirmation-required`,
+ * `invalid-args`, `no-effect`, …) with a `message`, instead of silently doing
+ * nothing. A batch stops at the first refusal.
  */
-export function act(action: AgentAction): AgentResult;
-export function act(steps: readonly AgentAction[]): AgentResult[];
-export function act(action: AgentAction | readonly AgentAction[]): AgentResult | AgentResult[] {
+export function act(action: AgentAction): Promise<AgentResult>;
+export function act(steps: readonly AgentAction[]): Promise<AgentResult[]>;
+export async function act(
+  action: AgentAction | readonly AgentAction[],
+): Promise<AgentResult | AgentResult[]> {
   if (Array.isArray(action)) {
     const results: AgentResult[] = [];
-    for (const step of action) {
-      const result = actOne(step);
+    for (const step of action as readonly AgentAction[]) {
+      const result = await actOne(step);
       results.push(result);
       if (!result.ok) {
         return results;
@@ -1113,6 +1447,45 @@ export function act(action: AgentAction | readonly AgentAction[]): AgentResult |
   return actOne(action as AgentAction);
 }
 
+/** The tail of the act queue: each call starts when the previous one settled. */
+let actQueue: Promise<unknown> = Promise.resolve();
+
+/** How long `act` waits for a frame before it reads the result anyway: a
+ * background tab runs no frames, and an agent must not hang on one. */
+const COMMIT_FRAME_TIMEOUT_MS = 50;
+
+/** Resolves once the frameworks have committed what an event caused: after the
+ * microtasks they render in, and after the next frame for the ones that batch
+ * to it. */
+function afterCommit(): Promise<void> {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (): void => {
+      if (!done) {
+        done = true;
+        resolve();
+      }
+    };
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        setTimeout(finish, 0);
+      });
+      setTimeout(finish, COMMIT_FRAME_TIMEOUT_MS);
+    } else {
+      setTimeout(finish, 0);
+    }
+  });
+}
+
+function actOne(action: AgentAction): Promise<AgentResult> {
+  const run = actQueue.then(() => actNow(action));
+  actQueue = run.catch(() => undefined);
+  return run;
+}
+
+/** What `runOne` hands back: the result, plus what an `invoke` returned. */
+type Ran = AgentResult & { readonly returned?: unknown; readonly typedAsKeys?: boolean };
+
 /**
  * Runs one action and reports what changed around it.
  *
@@ -1120,30 +1493,165 @@ export function act(action: AgentAction | readonly AgentAction[]): AgentResult |
  * that produced the snapshot, so "changed" means "something a screen reader would
  * now say differently" rather than "an attribute moved".
  */
-function actOne(action: AgentAction): AgentResult {
+async function actNow(action: AgentAction): Promise<AgentResult> {
   agentActionDepth += 1;
+  const scope = document.body;
+  const mutations = new MutationObserver(() => undefined);
   try {
-    const scope = document.body;
     const before = fingerprint(scope);
     const focusBefore = focusedRef(scope);
-    const result = runOne(action);
-    if (result.ok) {
-      const after = fingerprint(scope);
-      const full: AgentResult = {
-        ...result,
-        changes: diffStates(before, after, focusBefore, focusedRef(scope)),
-      };
-      publishAgentAction(action, full);
-      return full;
+    mutations.observe(scope, { subtree: true, childList: true, attributes: true, characterData: true });
+    const ran = runOne(action);
+    if (!ran.ok) {
+      publishAgentAction(action, ran);
+      return ran;
     }
-    publishAgentAction(action, result);
-    return result;
+    await afterCommit();
+    flush();
+    const mutated = mutations.takeRecords().length > 0;
+    const changes = diffStates(before, fingerprint(scope), focusBefore, focusedRef(scope));
+    const { returned, typedAsKeys, ...result } = ran;
+    let full: AgentResult;
+    if (typedAsKeys === true && changes.every((change) => change.change === "focus")) {
+      full = {
+        ...result,
+        ok: false,
+        reason: "read-only",
+        message: "This field is read-only: neither typing nor its keys change it.",
+        changes,
+      };
+    } else if (action.kind === "invoke") {
+      // A component verb either changes something, answers something, or is
+      // refused: `ok: true` with nothing to show would read as success.
+      const answered = returned !== undefined && returned !== false;
+      if (!answered && changes.length === 0 && !mutated) {
+        full = {
+          ...result,
+          ok: false,
+          reason: "no-effect",
+          message: `${action.action} changed nothing; check its arguments against the published signature.`,
+          changes,
+        };
+      } else {
+        const value = answered ? serialized(returned) : undefined;
+        full = { ...result, ...(value === undefined ? {} : { value }), changes };
+      }
+    } else {
+      full = { ...result, changes };
+    }
+    publishAgentAction(action, full);
+    return full;
   } finally {
+    mutations.disconnect();
     agentActionDepth -= 1;
   }
 }
 
-function runOne(action: AgentAction): AgentResult {
+/** What an `invoke` returned, as text: a string as it is, anything else as JSON. */
+function serialized(value: unknown): string | undefined {
+  if (typeof value === "string") {
+    return value;
+  }
+  if (value instanceof Promise || typeof value === "function") {
+    return undefined;
+  }
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+/** `args` as a list: a model that passes one value without the array means it as
+ * the only argument, and spreading a string would hand the method its letters. */
+function argsList(args: unknown): unknown[] {
+  if (args === undefined || args === null) {
+    return [];
+  }
+  return Array.isArray(args) ? [...(args as unknown[])] : [args];
+}
+
+const ISO_DATE = /^(-?\d{1,6})-(\d{2})-(\d{2})$/u;
+
+/** One argument in the shape its method takes, or why it does not fit. */
+function parseArg(type: AgentArgSpec, value: unknown): { value: unknown } | { expected: string } {
+  if (typeof type !== "string") {
+    return typeof value === "string" && type.includes(value)
+      ? { value }
+      : { expected: `one of ${type.map((option) => JSON.stringify(option)).join(", ")}` };
+  }
+  const base = type.endsWith("?") ? type.slice(0, -1) : type;
+  switch (base) {
+    case "string":
+      return typeof value === "string" || typeof value === "number"
+        ? { value: String(value) }
+        : { expected: "a string" };
+    case "number": {
+      const number = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+      return typeof number === "number" && Number.isFinite(number) ? { value: number } : { expected: "a number" };
+    }
+    case "boolean":
+      if (value === "true" || value === "false") {
+        return { value: value === "true" };
+      }
+      return typeof value === "boolean" ? { value } : { expected: "true or false" };
+    case "string[]":
+      if (typeof value === "string") {
+        return { value: [value] };
+      }
+      return Array.isArray(value) && value.every((item) => typeof item === "string")
+        ? { value }
+        : { expected: "a list of strings" };
+    case "date": {
+      const match = typeof value === "string" ? ISO_DATE.exec(value.trim()) : null;
+      if (match !== null) {
+        const date = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+        const days = [31, isLeapYear(date.year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][date.month - 1];
+        if (days !== undefined && date.day >= 1 && date.day <= days) {
+          return { value: date };
+        }
+      }
+      return { expected: "an ISO date like 2027-03-14" };
+    }
+    default:
+      return { value };
+  }
+}
+
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/** The call's arguments in the published shape, or a message naming the signature. */
+function parseArgs(
+  name: string,
+  spec: AgentActionSpec,
+  given: readonly unknown[],
+): { args: unknown[] } | { message: string } {
+  const params = Object.entries(spec.args ?? {});
+  const signature = signaturesOf({ component: "", api: { [name]: () => undefined }, specs: { [name]: spec } })[0];
+  const required = params.filter(([, type]) => typeof type !== "string" || !type.endsWith("?")).length;
+  if (given.length < required || given.length > params.length) {
+    return {
+      message: `${signature ?? name} takes ${String(required === params.length ? params.length : `${String(required)} to ${String(params.length)}`)} argument${params.length === 1 ? "" : "s"}, got ${String(given.length)}.`,
+    };
+  }
+  const args: unknown[] = [];
+  for (const [index, value] of given.entries()) {
+    const param = params[index];
+    if (param === undefined) {
+      break;
+    }
+    const parsed = parseArg(param[1], value);
+    if ("expected" in parsed) {
+      return { message: `${signature ?? name}: ${param[0]} must be ${parsed.expected}, got ${JSON.stringify(value)}.` };
+    }
+    args.push(parsed.value);
+  }
+  return { args };
+}
+
+function runOne(action: AgentAction): Ran {
   if (action.kind === "press" && action.ref === undefined && action.target === undefined) {
     // Press without a target goes to whatever has focus, like a real keystroke.
     const active = document.activeElement;
@@ -1152,28 +1660,31 @@ function runOne(action: AgentAction): AgentResult {
       active === document.body ||
       active === document.documentElement
     ) {
-      return { ok: false, reason: "nothing-focused" };
+      return { ok: false, reason: "nothing-focused", message: "Nothing has focus; name a target for the key." };
     }
     return pressOn(active, action.key);
   }
   const found = resolveActionTarget(action);
   if (!("element" in found)) {
-    return { ok: false, reason: found.reason };
+    return { ok: false, ...found };
   }
   const element = found.element;
   const ref = refs.get(element);
+  const withRef = (result: Ran): Ran => (ref === undefined ? result : { ...result, ref });
   // A person stays in the loop for a destructive change: the mark on the node says
   // what it does, and the caller has to pass `confirmed` on purpose.
-  const confirm = policyFor(element, "data-agent-confirm")?.value;
-  if (confirm !== undefined && confirm !== "" && action.confirmed !== true) {
-    return { ok: false, reason: "confirmation-required", confirm, ...(ref === undefined ? {} : { ref }) };
+  const confirm = confirmFor(element);
+  if (confirm !== undefined && action.confirmed !== true) {
+    return withRef({
+      ok: false,
+      reason: "confirmation-required",
+      confirm,
+      message: "A person must approve this; ask them, then act again with confirmed: true.",
+    });
   }
   if (isDisabled(element)) {
-    return { ok: false, reason: "disabled", ...(ref === undefined ? {} : { ref }) };
+    return withRef(disabledRefusal(element));
   }
-
-  const withRef = (result: AgentResult): AgentResult =>
-    ref === undefined ? result : { ...result, ref };
 
   switch (action.kind) {
     case "click": {
@@ -1187,7 +1698,7 @@ function runOne(action: AgentAction): AgentResult {
     }
     case "focus": {
       if (!(element instanceof HTMLElement)) {
-        return withRef({ ok: false, reason: "not-focusable" });
+        return withRef({ ok: false, reason: "not-focusable", message: "This node cannot take focus." });
       }
       element.focus();
       flush();
@@ -1201,30 +1712,48 @@ function runOne(action: AgentAction): AgentResult {
       // model cannot reach a private helper by guessing its name.
       const info = componentInfoFor(element);
       if (info === undefined) {
-        return withRef({ ok: false, reason: "no-component" });
+        return withRef({
+          ok: false,
+          reason: "no-component",
+          message: "No kit component owns this node; use click, press or type.",
+        });
       }
-      const method = info.api[action.action];
+      const name = action.action.split("(")[0]?.trim() ?? "";
+      const method = info.api[name];
       if (typeof method !== "function") {
-        return withRef({ ok: false, reason: "unknown-action" });
+        const offered = signaturesOf(info);
+        return withRef({
+          ok: false,
+          reason: "unknown-action",
+          message:
+            offered.length === 0
+              ? `${info.component} publishes no actions; use click, press or type.`
+              : `${info.component} offers ${offered.join("; ")}.`,
+        });
+      }
+      const spec = info.specs?.[name];
+      const parsed = spec === undefined ? { args: argsList(action.args) } : parseArgs(name, spec, argsList(action.args));
+      if ("message" in parsed) {
+        return withRef({ ok: false, reason: "invalid-args", message: parsed.message });
+      }
+      const approval = spec?.confirm?.(parsed.args, info.api);
+      if (approval !== undefined && approval !== "" && action.confirmed !== true) {
+        return withRef({
+          ok: false,
+          reason: "confirmation-required",
+          confirm: approval,
+          message: "A person must approve this; ask them, then act again with confirmed: true.",
+        });
       }
       try {
-        const returned = (method as (...args: unknown[]) => unknown)(...(action.args ?? []));
+        const returned = (method as (...args: unknown[]) => unknown)(...parsed.args);
         flush();
-        if (returned instanceof Promise) {
-          // A component may return a promise (a button's pending action). The
-          // caller gets the result now; the promise is reported, not awaited, so
-          // one slow action cannot stall an agent's turn.
-          return withRef({ ok: true });
-        }
-        return withRef({
-          ok: true,
-          ...(typeof returned === "string" ? { value: returned } : {}),
-        });
+        return withRef({ ok: true, returned });
       } catch (error) {
         return withRef({
           ok: false,
           reason: "action-failed",
-          value: error instanceof Error ? error.message : String(error),
+          message: error instanceof Error ? error.message : String(error),
         });
       }
     }
@@ -1234,11 +1763,24 @@ function runOne(action: AgentAction): AgentResult {
         !(element instanceof HTMLTextAreaElement) &&
         !element.hasAttribute("contenteditable")
       ) {
-        return withRef({ ok: false, reason: "not-a-field" });
+        return withRef({
+          ok: false,
+          reason: "not-a-field",
+          message: "Only a text field takes typed text; use press for keys or invoke for a component's value.",
+        });
       }
       if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
         if (element.readOnly) {
-          return withRef({ ok: false, reason: "read-only" });
+          // A segmented field (a date's month, a time's hour) is read-only to
+          // the value setter and edited key by key, so typing is the keys a
+          // person would press. A field nothing edits is refused after the fact.
+          for (const key of action.text) {
+            const pressed = pressOn(element, key);
+            if (!pressed.ok) {
+              return withRef(pressed);
+            }
+          }
+          return withRef({ ok: true, typedAsKeys: true });
         }
         // The native setter, so a framework's own value tracking is not bypassed
         // by an own property that shadows the prototype accessor.
@@ -1256,12 +1798,48 @@ function runOne(action: AgentAction): AgentResult {
       }
       fire(element, new Event("input", { bubbles: true }));
       fire(element, new Event("change", { bubbles: true }));
-      return withRef({ ok: true, value: action.text });
+      return withRef({ ok: true, value: isSecret(element) ? redacted(action.text) : action.text });
     }
     default: {
-      return withRef({ ok: false, reason: "unknown-action" });
+      return withRef({ ok: false, reason: "unknown-action", message: "kind must be click, focus, press, type or invoke." });
     }
   }
+}
+
+/** What a person must approve before this step runs on this element: the
+ * element's own mark, or what an invoked action's spec asks for these args. */
+function confirmForStep(step: AgentAction, element: Element): string | undefined {
+  const marked = confirmFor(element);
+  if (marked !== undefined || step.kind !== "invoke") {
+    return marked;
+  }
+  const info = componentInfoFor(element);
+  const name = step.action.split("(")[0]?.trim() ?? "";
+  const spec = info?.specs?.[name];
+  if (info === undefined || spec?.confirm === undefined) {
+    return undefined;
+  }
+  const parsed = parseArgs(name, spec, argsList(step.args));
+  const approval = "args" in parsed ? spec.confirm(parsed.args, info.api) : undefined;
+  return approval === "" ? undefined : approval;
+}
+
+/** A disabled refusal that says what is disabled, and by what when an
+ * ancestor (a fieldset, a disabled group) is the reason. */
+function disabledRefusal(element: Element): AgentResult {
+  const name = accessibleName(element);
+  const what = `${accessibleRole(element) ?? "element"}${name === "" ? "" : ` "${name}"`}`;
+  const own = element.hasAttribute("disabled") || element.getAttribute("aria-disabled") === "true";
+  const by = own ? undefined : element.parentElement?.closest("[disabled], [aria-disabled=true]");
+  const byName = by === null || by === undefined ? "" : accessibleName(by);
+  return {
+    ok: false,
+    reason: "disabled",
+    message:
+      by === null || by === undefined
+        ? `${what} is disabled.`
+        : `${what} is disabled by its ${accessibleRole(by) ?? by.tagName.toLowerCase()}${byName === "" ? "" : ` "${byName}"`}.`,
+  };
 }
 
 /** The tools this surface offers a model, as JSON Schema — the shape model APIs
@@ -1270,7 +1848,7 @@ export const agentTools = [
   {
     name: "snapshot",
     description:
-      "Describes what is on screen: role, accessible name, ARIA state, a field's value, focus, and an `outline` when text is easier than the tree. Nodes carry `component` and `actions` for kit components, and `confirm` when a person must approve a change. Hidden, inert and aria-hidden subtrees are left out.",
+      "Describes what is on screen: role, accessible name, text, ARIA state, a field's value, focus, and an `outline` when text is easier than the tree. A kit component's own node carries `component` and `actions`, the signatures `invoke` takes, such as `goTo(page: number)`. `keyshortcuts` names a node's keys, and `confirm` says a person must approve acting on it. Secret values read `[redacted]`. Hidden, inert and aria-hidden subtrees are left out.",
     inputSchema: { type: "object", properties: {} },
   },
   {
@@ -1290,7 +1868,7 @@ export const agentTools = [
   {
     name: "act",
     description:
-      "Does one thing, or a list of them in order. A step names its node by `ref` from a snapshot or by `target` (its name or component), and asks for `click`, `focus`, `press` with a `key`, `type` with `text`, or `invoke` with an `action` name (and optional `args`) published on the component. Stops at the first refusal and says why; a step on a node with `confirm` needs `confirmed: true`, which means a person approved it.",
+      "Does one thing, or a list of them in order, and answers after the UI has committed it with `changes`: what changed, as the state it left. A step names its node by `ref` from a snapshot or by `target` (its name or component), and asks for `click`, `focus`, `press` with a `key`, `type` with `text`, or `invoke` with an `action` from the node's `actions` and `args` in the signature's order. Stops at the first refusal with a `reason` and a `message`: `ambiguous` lists `candidates` to pick a ref from, `unknown-target` lists `suggestions`, `invalid-args` names the signature, and `no-effect` means the action changed nothing. A step on a node with `confirm` needs `confirmed: true`, which means a person approved it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1300,7 +1878,7 @@ export const agentTools = [
         key: { type: "string" },
         text: { type: "string" },
         action: { type: "string" },
-        args: { type: "array" },
+        args: { type: "array", description: "Arguments in the signature order." },
         confirmed: { type: "boolean" },
         steps: {
           type: "array",
@@ -1313,7 +1891,7 @@ export const agentTools = [
               key: { type: "string" },
               text: { type: "string" },
               action: { type: "string" },
-              args: { type: "array" },
+              args: { type: "array", description: "Arguments in the signature order." },
               confirmed: { type: "boolean" },
             },
             required: ["kind"],
@@ -1327,7 +1905,7 @@ export const agentTools = [
 
 function pressOn(element: Element, key: string): AgentResult {
   if (isDisabled(element)) {
-    return { ok: false, reason: "disabled" };
+    return disabledRefusal(element);
   }
   if (element instanceof HTMLElement && element.ownerDocument.activeElement !== element) {
     element.focus();
@@ -1648,8 +2226,9 @@ export interface AgentHistory {
   /** What the agent did inside this history's scope, oldest first. */
   readonly entries: readonly AgentHistoryEntry[];
   /** Takes back the newest undoable entry: inverse gestures in reverse order.
-   * What cannot be taken back is named in `skipped`, never silently dropped. */
-  undo(): AgentUndoReport;
+   * What cannot be taken back is named in `skipped`, never silently dropped.
+   * Settles once the UI has committed the restore, in turn with `act`. */
+  undo(): Promise<AgentUndoReport>;
   subscribe(listener: (entry: AgentHistoryEntry) => void): () => void;
   clear(): void;
   dispose(): void;
@@ -1691,15 +2270,22 @@ export function createHistory(
       return stored;
     },
     undo() {
-      for (let index = stored.length - 1; index >= 0; index -= 1) {
-        const entry = stored[index];
-        if (entry === undefined || !entry.undoable || entry.undone) {
-          continue;
+      const run = actQueue.then(async (): Promise<AgentUndoReport> => {
+        for (let index = stored.length - 1; index >= 0; index -= 1) {
+          const entry = stored[index];
+          if (entry === undefined || !entry.undoable || entry.undone) {
+            continue;
+          }
+          entry.undone = true;
+          const report = undoEntry(entry);
+          await afterCommit();
+          flush();
+          return report;
         }
-        entry.undone = true;
-        return undoEntry(entry);
-      }
-      return { ok: false, reason: "nothing-to-undo", restored: [], skipped: [] };
+        return { ok: false, reason: "nothing-to-undo", restored: [], skipped: [] };
+      });
+      actQueue = run.catch(() => undefined);
+      return run;
     },
     subscribe(listener) {
       listeners.add(listener);
@@ -1777,7 +2363,7 @@ async function authorizeStep(
       : resolveActionTarget(step);
   const element = resolved !== undefined && "element" in resolved ? resolved.element : undefined;
   const ref = element === undefined ? step.ref : refs.get(element) ?? step.ref;
-  const confirm = element === undefined ? undefined : policyFor(element, "data-agent-confirm")?.value;
+  const confirm = element === undefined ? undefined : confirmForStep(step, element);
   const component = element === undefined ? undefined : componentInfoFor(element)?.component;
   const controller = typeof AbortController === "function" ? new AbortController() : undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -1786,7 +2372,7 @@ async function authorizeStep(
       Promise.resolve(
         allow({
           action: step,
-          ...(confirm !== undefined && confirm !== "" ? { confirm } : {}),
+          ...(confirm !== undefined ? { confirm } : {}),
           ...(ref !== undefined ? { ref } : {}),
           ...(component !== undefined ? { component } : {}),
           ...(controller === undefined ? {} : { signal: controller.signal }),
@@ -1805,14 +2391,14 @@ async function authorizeStep(
         result: {
           ok: false,
           reason: "refused",
-          ...(confirm !== undefined && confirm !== "" ? { confirm } : {}),
+          ...(confirm !== undefined ? { confirm } : {}),
           ...(ref !== undefined ? { ref } : {}),
         },
       };
     }
     return {
       ok: true,
-      step: confirm !== undefined && confirm !== "" ? { ...step, confirmed: true } : step,
+      step: confirm !== undefined ? { ...step, confirmed: true } : step,
     };
   } catch {
     return {
@@ -1820,7 +2406,7 @@ async function authorizeStep(
       result: {
         ok: false,
         reason: "refused",
-        ...(confirm !== undefined && confirm !== "" ? { confirm } : {}),
+        ...(confirm !== undefined ? { confirm } : {}),
         ...(ref !== undefined ? { ref } : {}),
       },
     };

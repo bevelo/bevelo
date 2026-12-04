@@ -585,7 +585,9 @@ export const radioPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["select", "step", "jump"],
+    actions: {
+      select: { args: { value: "string" } },
+    },
     contract: ({ api }) => ({
       state: () => {
         const current = api.value();

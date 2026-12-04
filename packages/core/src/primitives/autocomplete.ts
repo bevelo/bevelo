@@ -782,7 +782,15 @@ export const autocompletePrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["open", "close", "toggle", "setValue", "select", "clear", "typeText"],
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+      setValue: { args: { value: "string" } },
+      select: { args: { option: "string" } },
+      clear: {},
+      typeText: { args: { text: "string" } },
+    },
     contract: ({ api }) => ({
       state: () => api.value(),
       restore: (value) => {

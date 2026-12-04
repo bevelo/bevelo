@@ -37,7 +37,7 @@ describe("vue/agent", () => {
     expect(updated.ok).toBe(true);
     expect(agent.query({ kind: "input" })[0]?.value).toBe("beta");
 
-    const undone = history.undo();
+    const undone = await history.undo();
     expect(undone.ok).toBe(true);
     expect(agent.query({ kind: "input" })[0]?.value).toBe("alpha");
 

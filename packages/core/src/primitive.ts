@@ -15,7 +15,7 @@
 //
 // @stable
 
-import type { AgentContract } from "./agent";
+import type { AgentActionSpecs, AgentContract } from "./kernel/agent-hooks";
 import type { AttrValue } from "./description";
 import {
   destroyInstance,
@@ -112,8 +112,10 @@ export interface PrimitiveBoundContext<Options extends PrimitiveOptions, State, 
 export interface PrimitiveAgentConfig<State, Api = Record<string, unknown>> {
   /** Slot name(s) that anchor the agent component registration (defaults to `"root"` and portal slots). */
   readonly slot?: string | readonly string[];
-  /** Api method names an agent may invoke directly. */
-  readonly actions?: readonly string[];
+  /** The api methods an agent may invoke, with their arguments. A method left
+   * out is not published: a primitive with no `actions` offers agents gestures
+   * only. */
+  readonly actions?: AgentActionSpecs<Api>;
   /** Whether the component's value is secret (`[redacted]`). */
   readonly secret?: boolean;
   /** Optional predicate controlling whether an agent sees this instance now. */

@@ -467,6 +467,8 @@ export const toggleGroupPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["toggle"],
+    actions: {
+      toggle: { args: { value: "string" } },
+    },
   },
 });

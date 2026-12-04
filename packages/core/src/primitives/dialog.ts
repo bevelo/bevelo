@@ -467,6 +467,9 @@ function familySlots(
         type: "button",
         "data-part": "confirm",
         "data-action": "confirm",
+        // An alert dialog asks a person to decide; an agent answering it must
+        // have that person's approval, worded by the dialog's own title.
+        "data-agent-confirm": "",
       }),
       on: (_current, _options, ctx) => ({
         click: () => {
@@ -525,7 +528,11 @@ export const dialogPrimitive = definePrimitive<
   api: (context) => familyApi(context, DIALOG),
   slots: (state, options) => familySlots(DIALOG, state, options),
   agent: {
-    actions: ["open", "close", "toggle", "dismiss"],
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+    },
   },
 });
 
@@ -561,6 +568,10 @@ export const alertDialogPrimitive = definePrimitive<
   api: (context) => familyApi(context, ALERT_DIALOG),
   slots: (state, options) => familySlots(ALERT_DIALOG, state, options),
   agent: {
-    actions: ["open", "close", "toggle", "dismiss"],
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+    },
   },
 });

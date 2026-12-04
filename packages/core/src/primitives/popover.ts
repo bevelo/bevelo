@@ -291,6 +291,10 @@ export const popoverPrimitive = definePrimitive<
   },
   agent: {
     slot: ["root", "trigger"],
-    actions: ["open", "close", "toggle"],
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+    },
   },
 });

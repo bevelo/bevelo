@@ -365,6 +365,9 @@ export const checkboxPrimitive = definePrimitive<
     },
   }),
   agent: {
-    actions: ["toggle", "setChecked"],
+    actions: {
+      toggle: {},
+      setChecked: { args: { checked: "boolean" } },
+    },
   },
 });

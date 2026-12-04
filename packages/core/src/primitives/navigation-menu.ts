@@ -639,4 +639,11 @@ export const navigationMenuPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      open: { args: { id: "string" } },
+      close: {},
+      toggle: { args: { id: "string" } },
+    },
+  },
 });

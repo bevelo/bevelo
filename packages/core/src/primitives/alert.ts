@@ -171,4 +171,9 @@ export const alertPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      dismiss: {},
+    },
+  },
 });

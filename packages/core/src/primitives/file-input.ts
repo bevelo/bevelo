@@ -686,7 +686,12 @@ export const fileInputPrimitive = definePrimitive<
     },
   }),
   agent: {
-    actions: ["clear", "reset", "open", "remove"],
+    actions: {
+      remove: { args: { index: "number" } },
+      clear: {},
+      reset: {},
+      open: {},
+    },
   },
 });
 

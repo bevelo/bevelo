@@ -763,4 +763,12 @@ export const carouselPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      next: {},
+      previous: {},
+      go: { args: { index: "number" } },
+      toggleAutoplay: {},
+    },
+  },
 });

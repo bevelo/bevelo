@@ -529,6 +529,8 @@ export const treePrimitive = definePrimitive<
     },
   }),
   agent: {
-    actions: ["toggle", "focus"],
+    actions: {
+      toggle: { args: { id: "string" } },
+    },
   },
 });

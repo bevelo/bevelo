@@ -502,7 +502,9 @@ export const paginationPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["goTo"],
+    actions: {
+      goTo: { args: { page: "number" } },
+    },
     contract: ({ api }) => ({
       state: () => String(api.page),
       restore: (value) => {

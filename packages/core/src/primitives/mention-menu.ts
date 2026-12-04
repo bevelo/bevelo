@@ -972,6 +972,14 @@ export const mentionMenuPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      open: {},
+      close: {},
+      typeText: { args: { text: "string", caret: "number" } },
+      choose: { args: { id: "string" } },
+    },
+  },
 });
 
 /** A caret event: report the field's current text and caret, no text change. */

@@ -283,4 +283,10 @@ export const hoverCardPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      show: {},
+      close: {},
+    },
+  },
 });

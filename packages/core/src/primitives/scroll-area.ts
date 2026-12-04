@@ -797,4 +797,10 @@ export const scrollAreaPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      scrollTo: { args: { position: "json" } },
+      scrollToEnd: {},
+    },
+  },
 });

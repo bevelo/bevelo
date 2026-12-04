@@ -855,6 +855,9 @@ export const calendarPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["select", "moveTo", "pickMonth"],
+    actions: {
+      select: { args: { date: "date" } },
+      pickMonth: { args: { target: "date" } },
+    },
   },
 });

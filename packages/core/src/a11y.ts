@@ -171,7 +171,24 @@ function describe(element: Element, depth: number): DescribedElement {
     children,
     ...(label === undefined ? {} : { label }),
     ...(role === undefined ? {} : { role }),
+    ...(depth > 0 && isLaidOutAsBlock(element) ? { block: true } : {}),
   };
+}
+
+/** Whether the page lays an element out as its own box, which a browser's name
+ * computation spaces like a block. An inline span styled `display: block` or
+ * placed in a flex row reads as its own words. Without a layout (a server, a
+ * detached tree) the tag decides alone. */
+export function isLaidOutAsBlock(element: Element): boolean {
+  if (!element.isConnected) {
+    return false;
+  }
+  const view = element.ownerDocument.defaultView;
+  if (view === null || typeof view.getComputedStyle !== "function") {
+    return false;
+  }
+  const display = view.getComputedStyle(element).display;
+  return display !== "" && display !== "contents" && !display.startsWith("inline");
 }
 
 /** A scope that describes a target only when a labelledby actually points at it, and

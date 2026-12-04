@@ -177,6 +177,9 @@ export const togglePrimitive = definePrimitive<
     },
   }),
   agent: {
-    actions: ["press", "setPressed"],
+    actions: {
+      press: {},
+      setPressed: { args: { pressed: "boolean" } },
+    },
   },
 });

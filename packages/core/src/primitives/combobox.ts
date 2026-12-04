@@ -1214,7 +1214,15 @@ export const comboboxPrimitive = definePrimitive<
   },
   agent: {
     slot: ["root", "input", "content"],
-    actions: ["open", "close", "toggle", "choose", "clear", "typeText"],
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+      choose: { args: { value: "string" } },
+      clear: {},
+      typeText: { args: { text: "string" } },
+      createValue: {},
+    },
     contract: ({ api }) => ({
       state: () => api.value() ?? api.inputValue(),
       restore: (value) => {

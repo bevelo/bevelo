@@ -541,7 +541,10 @@ export const numberInputPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["setValue", "step", "restore"],
+    actions: {
+      setValue: { args: { value: "number" } },
+      step: { args: { steps: "number" } },
+    },
     contract: ({ api }) => ({
       state: () => api.text(),
       restore: (value) => api.restore(value),

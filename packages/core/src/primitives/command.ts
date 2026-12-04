@@ -774,6 +774,12 @@ export const commandPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["open", "close", "toggle", "setQuery", "run", "runActive"],
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+      setQuery: { args: { value: "string" } },
+      run: { args: { id: "string" } },
+    },
   },
 });

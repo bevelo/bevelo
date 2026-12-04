@@ -410,7 +410,7 @@ export const sortableStrictPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["order", "cancel", "focusIn", "keyDown"],
+    actions: {},
     contract: ({ api }) => ({
       state: () => JSON.stringify(api.order()),
       restore: () => false,

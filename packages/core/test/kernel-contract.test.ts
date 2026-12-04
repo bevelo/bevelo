@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 describe("kernel schema, live, selects, bind, keep, and agent contract", () => {
-  it("derives optionNames and schema from typed options definition", () => {
+  it("derives optionNames and schema from typed options definition", async () => {
     const factory = definePrimitive<
       {
         open?: boolean;
@@ -40,7 +40,7 @@ describe("kernel schema, live, selects, bind, keep, and agent contract", () => {
     });
   });
 
-  it("writes live state directly to bound DOM without bumping render version", () => {
+  it("writes live state directly to bound DOM without bumping render version", async () => {
     const listPrimitive = definePrimitive<
       { label?: string },
       { label: string; highlighted: string | null },
@@ -121,7 +121,7 @@ describe("kernel schema, live, selects, bind, keep, and agent contract", () => {
     instance.dispose();
   });
 
-  it("defers whenKept and slot.bind while asleep until woken, and honors keep/release/dispose", () => {
+  it("defers whenKept and slot.bind while asleep until woken, and honors keep/release/dispose", async () => {
     const events: string[] = [];
     const lazyPrimitive = definePrimitive<
       { eager?: boolean },
@@ -197,7 +197,7 @@ describe("kernel schema, live, selects, bind, keep, and agent contract", () => {
     ]);
   });
 
-  it("registers root bound element with agent registry and exposes declared actions", () => {
+  it("registers root bound element with agent registry and exposes declared actions", async () => {
     const toggled = vi.fn();
     const togglePrimitive = definePrimitive<
       { label?: string; onToggle?: (next: boolean) => void },
@@ -207,7 +207,7 @@ describe("kernel schema, live, selects, bind, keep, and agent contract", () => {
       name: "kernel-agent-toggle",
       options: { label: "string", onToggle: "callback" },
       defaults: { label: "Mute" },
-      agent: { actions: ["toggle"] },
+      agent: { actions: { toggle: {} } },
       state: () => ({ pressed: false }),
       api: ({ get, set, emit }) => ({
         toggle() {
@@ -238,15 +238,16 @@ describe("kernel schema, live, selects, bind, keep, and agent contract", () => {
     button.setAttribute("aria-pressed", "false");
     document.body.append(button);
 
+    instance.subscribe(() => button.setAttribute("aria-pressed", String(instance.get().pressed)));
     const bound = bindPart(instance, "root", button, undefined, { attaches: [] });
     const snap = snapshot();
     expect(snap.outline.join("\n")).toContain("[kernel-agent-toggle]");
     const node = query({ text: "Mute" })[0];
     expect(node).toBeDefined();
     expect(node?.component).toBe("kernel-agent-toggle");
-    expect(node?.actions).toEqual(["toggle"]);
+    expect(node?.actions).toEqual(["toggle()"]);
 
-    const res = act({ kind: "invoke", ref: node!.ref, action: "toggle" });
+    const res = await act({ kind: "invoke", ref: node!.ref, action: "toggle" });
     expect(res.ok).toBe(true);
     expect(toggled).toHaveBeenCalledWith(true);
 
@@ -254,7 +255,7 @@ describe("kernel schema, live, selects, bind, keep, and agent contract", () => {
     instance.dispose();
   });
 
-  it("invokes live() once per render update and avoids re-registering listeners on state updates", () => {
+  it("invokes live() once per render update and avoids re-registering listeners on state updates", async () => {
     const liveCalls: number[] = [];
     const clickCalls: number[] = [];
     const widget = definePrimitive<Record<string, never>, { count: number }, { inc(): void }>({

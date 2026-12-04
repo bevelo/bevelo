@@ -172,4 +172,9 @@ export const iconButtonPrimitive = definePrimitive<
       state: (current) => iconPartState(current, options),
     },
   }),
+  agent: {
+    actions: {
+      press: {},
+    },
+  },
 });

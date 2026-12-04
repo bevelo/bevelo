@@ -83,6 +83,11 @@ export const buttonPrimitive = definePrimitive<
       state: (current) => buttonPartState(current, options),
     },
   }),
+  agent: {
+    actions: {
+      press: {},
+    },
+  },
 });
 
 // ---------------------------------------------------------------------------

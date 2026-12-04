@@ -366,7 +366,12 @@ export const dateInputPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["setText", "commit", "step", "openPicker"],
+    actions: {
+      setText: { args: { text: "string" } },
+      commit: {},
+      step: { args: { direction: "number", weeks: "boolean" } },
+      openPicker: {},
+    },
     contract: ({ api }) => ({
       state: () => api.text(),
       restore: (value) => {

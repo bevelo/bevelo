@@ -33,6 +33,10 @@ export interface DescribedElement {
   readonly children?: readonly (DescribedElement | string)[] | undefined;
   /** The text of the `<label>` that names this control, when one does. */
   readonly label?: string | undefined;
+  /** True when layout puts the element on its own line or in its own box (a
+   * block, a flex or grid item) whatever its tag, so its text is spaced from
+   * its neighbours'. Left out where there is no layout to ask. */
+  readonly block?: boolean | undefined;
 }
 
 /**
@@ -87,6 +91,11 @@ const BLOCK_TAGS: ReadonlySet<string> = new Set([
   "ol", "option", "p", "pre", "section", "summary", "table", "tbody", "td",
   "tfoot", "th", "thead", "tr", "ul",
 ]);
+
+/** Whether a tag's text is separated from its neighbours' by a space. */
+export function isBlockTag(tag: string): boolean {
+  return BLOCK_TAGS.has(tag.toLowerCase());
+}
 
 /** How deep a content walk goes before it gives up. Deeply nested markup cannot
  * produce a name worth reading, and an adversarial tree must not be able to make
@@ -265,7 +274,7 @@ function contentOf(node: DescribedElement, walk: Walk): string {
     if (piece === "") {
       continue;
     }
-    text += BLOCK_TAGS.has(child.tag.toLowerCase()) ? " " + piece + " " : piece;
+    text += child.block === true || BLOCK_TAGS.has(child.tag.toLowerCase()) ? " " + piece + " " : piece;
   }
   return text;
 }

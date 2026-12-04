@@ -307,6 +307,9 @@ export const switchPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["toggle", "setChecked"],
+    actions: {
+      toggle: {},
+      setChecked: { args: { checked: "boolean" } },
+    },
   },
 });

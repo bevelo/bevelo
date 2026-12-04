@@ -62,7 +62,12 @@ export {
 } from "./agent";
 export type {
   AgentAction,
+  AgentActionSpec,
+  AgentActionSpecs,
   AgentAllow,
+  AgentArgSpec,
+  AgentArgType,
+  AgentCandidate,
   AgentChange,
   AgentComponentInfo,
   AgentContract,
@@ -72,6 +77,7 @@ export type {
   AgentInstance,
   AgentNode,
   AgentQuery,
+  AgentRefusal,
   AgentResult,
   AgentSnapshot,
   AgentStates,

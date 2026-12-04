@@ -129,4 +129,9 @@ export const errorStatePrimitive = definePrimitive<
       ...screen,
     };
   },
+  agent: {
+    actions: {
+      retry: {},
+    },
+  },
 });

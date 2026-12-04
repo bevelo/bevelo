@@ -924,4 +924,10 @@ export const waterfallChartPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      toggle: { args: { id: "string" } },
+      select: { args: { id: "string" } },
+    },
+  },
 });

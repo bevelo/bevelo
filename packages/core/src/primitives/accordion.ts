@@ -568,6 +568,8 @@ export const accordionPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["toggle", "setFocus"],
+    actions: {
+      toggle: { args: { value: "string" } },
+    },
   },
 });

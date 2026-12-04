@@ -424,7 +424,11 @@ export const textareaPrimitive = definePrimitive<
     },
   }),
   agent: {
-    actions: ["setValue", "clear", "enter"],
+    actions: {
+      setValue: { args: { value: "string" } },
+      clear: {},
+      enter: {},
+    },
     contract: ({ api }) => ({
       state: () => api.value(),
       restore: (value) => {

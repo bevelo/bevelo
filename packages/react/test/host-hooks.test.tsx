@@ -138,12 +138,12 @@ describe("useAsyncOptions", () => {
 });
 
 describe("createHistory", () => {
-  it("journals an agent change, describes it, undoes it and clears", () => {
+  it("journals an agent change, describes it, undoes it and clears", async () => {
     document.body.innerHTML = '<input aria-label="Title" value="before">';
     const history = createHistory({ within: () => document.body });
     const listener = vi.fn();
     const stop = history.subscribe(listener);
-    agentAct({ kind: "type", target: "Title", text: "after" });
+    await agentAct({ kind: "type", target: "Title", text: "after" });
     expect(listener).toHaveBeenCalledTimes(1);
     expect(history.entries).toHaveLength(1);
     const entry = history.entries[0] as HistoryEntry;
@@ -151,7 +151,7 @@ describe("createHistory", () => {
     expect(entry.value).toBe("after");
     expect(entry.previous).toBe("before");
     expect(describeEntry(entry)).toBe(`You set ${entry.label} to after`);
-    expect(history.undo().ok).toBe(true);
+    expect((await history.undo()).ok).toBe(true);
     expect((document.querySelector("input") as HTMLInputElement).value).toBe("before");
     history.clear();
     expect(history.entries).toEqual([]);

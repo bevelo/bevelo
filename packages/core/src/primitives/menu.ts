@@ -86,8 +86,13 @@ export interface PrimitiveMenuItem {
   readonly kind?: PrimitiveMenuItemKind;
   /** A disabled item is visible and announced but cannot be activated. */
   readonly disabled?: boolean;
-  /** Shortcut hint rendered after the label; keyboard handling is the host's. */
+  /** Shortcut hint rendered after the label, and the item's `aria-keyshortcuts`;
+   * keyboard handling is the host's. */
   readonly shortcut?: string;
+  /** What a person must approve before an agent activates this item, for a
+   * destructive one. People are not asked; the menu renders it as
+   * `data-agent-confirm`. */
+  readonly confirm?: string;
   /** The state of a checkbox or radio item. Omitted means unchecked. */
   readonly checked?: boolean;
   /** Content rendered before the label; composition by description. The
@@ -1099,6 +1104,8 @@ export const menuPrimitive = definePrimitive<
         "data-highlighted": !node.disabled && state.highlighted === node.key ? "" : undefined,
         "aria-haspopup": submenu ? "menu" : undefined,
         "aria-expanded": submenu ? (node.expanded ? "true" : "false") : undefined,
+        "aria-keyshortcuts": keyShortcutsOf(node.item.shortcut),
+        "data-agent-confirm": node.item.confirm,
       };
     };
 
@@ -1245,6 +1252,9 @@ export const menuPrimitive = definePrimitive<
           return node !== undefined && (node.item.shortcut ?? "") !== "";
         },
         attrs: (): Record<string, AttrValue> => ({
+          // The item announces its keys through aria-keyshortcuts; the hint is
+          // drawn, not read, so it stays out of the item's name.
+          "aria-hidden": "true",
           "data-menu-shortcut": "",
           "data-slot": "menu-shortcut",
         }),
@@ -1322,6 +1332,69 @@ export const menuPrimitive = definePrimitive<
   },
   agent: {
     slot: ["root", "trigger", "submenu"],
-    actions: ["open", "close", "toggle", "activateItem", "selectItem"],
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+      activateItem: { args: { key: "string" }, confirm: ([key], api) => confirmOfKey(api, key) },
+      selectItem: { args: { key: "string" }, confirm: ([key], api) => confirmOfKey(api, key) },
+    },
   },
 });
+
+/** The confirmation an item asks of an agent, by its key or its id. */
+function confirmOfKey(api: PrimitiveMenuApi, key: unknown): string | undefined {
+  const visit = (nodes: readonly PrimitiveMenuTreeNode[]): string | undefined => {
+    for (const node of nodes) {
+      if (node.kind !== "separator" && node.kind !== "group" && (node.key === key || node.item.id === key)) {
+        return node.item.confirm;
+      }
+      const children =
+        node.kind === "group" ? node.children : node.kind === "separator" ? undefined : node.panel?.children;
+      const found = children === undefined ? undefined : visit(children);
+      if (found !== undefined) {
+        return found;
+      }
+    }
+    return undefined;
+  };
+  return visit(api.nodes());
+}
+
+/** A shortcut hint as `aria-keyshortcuts` spells it: "Ctrl+D" is "Control+D",
+ * and "mod" is Control or Meta, whichever the platform presses. */
+function keyShortcutsOf(shortcut: string | undefined): string | undefined {
+  if (shortcut === undefined || shortcut.trim() === "") {
+    return undefined;
+  }
+  const names: Record<string, string> = {
+    ctrl: "Control",
+    control: "Control",
+    cmd: "Meta",
+    command: "Meta",
+    meta: "Meta",
+    "⌘": "Meta",
+    alt: "Alt",
+    option: "Alt",
+    "⌥": "Alt",
+    shift: "Shift",
+    "⇧": "Shift",
+    del: "Delete",
+    esc: "Escape",
+    enter: "Enter",
+    "↵": "Enter",
+    space: "Space",
+  };
+  const spell = (combo: string): string =>
+    combo
+      .split("+")
+      .map((key) => {
+        const trimmed = key.trim();
+        return names[trimmed.toLowerCase()] ?? (trimmed.length === 1 ? trimmed.toUpperCase() : trimmed);
+      })
+      .join("+");
+  const combo = shortcut.trim();
+  return /(^|\+)mod(\+|$)/iu.test(combo)
+    ? [spell(combo.replace(/mod/iu, "Control")), spell(combo.replace(/mod/iu, "Meta"))].join(" ")
+    : spell(combo);
+}

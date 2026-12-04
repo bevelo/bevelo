@@ -458,6 +458,11 @@ export const checkboxGroupPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      toggle: { args: { id: "string" } },
+    },
+  },
 });
 
 /** The boxes that can take the tab stop, in render order. */

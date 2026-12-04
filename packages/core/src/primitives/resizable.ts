@@ -563,5 +563,10 @@ export const resizablePrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      adjust: { args: { index: "number", move: "number" } },
+    },
+  },
 });
 

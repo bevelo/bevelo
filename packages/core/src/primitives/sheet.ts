@@ -340,6 +340,13 @@ export const sheetPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+    },
+  },
 });
 
 /** The gesture and measurement half of the api. */

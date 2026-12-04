@@ -197,4 +197,11 @@ export const sidebarPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+    },
+  },
 });

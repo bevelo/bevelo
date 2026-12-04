@@ -704,4 +704,9 @@ export const toastPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      dismiss: { args: { id: "string" } },
+    },
+  },
 });

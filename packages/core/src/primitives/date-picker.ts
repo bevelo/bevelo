@@ -763,7 +763,16 @@ export const datePickerPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["open", "close", "toggleFromButton", "setText", "commitField", "choosePreset", "clearDate", "stepMonth"],
+    actions: {
+      open: {},
+      close: {},
+      setText: { args: { text: "string" } },
+      commitField: {},
+      choose: { args: { date: "date" } },
+      choosePreset: { args: { index: "number" } },
+      clearDate: {},
+      stepMonth: { args: { delta: "number" } },
+    },
     contract: ({ api }) => ({
       state: () => api.text(),
       restore: (value) => {

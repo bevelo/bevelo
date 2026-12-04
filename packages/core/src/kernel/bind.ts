@@ -11,6 +11,7 @@ import {
   registerAgentElement,
   unregisterAgentComponent,
   unregisterAgentElement,
+  type AgentActionSpec,
 } from "./agent-hooks";
 import type { AttrValue } from "../description";
 import type {
@@ -58,20 +59,26 @@ function applyLiveAttrs(
   return applied;
 }
 
-function resolveAgentApi(
+/** The api methods a primitive declared for agents, bound to its instance. An
+ * undeclared method is not published: only the declaration says which methods
+ * are operations and which are plumbing for the parts. */
+function publishedActions(
   api: Record<string, unknown>,
-  allowedActions: readonly string[] | undefined,
-): Record<string, unknown> {
-  if (allowedActions === undefined) {
-    return api;
-  }
-  const exposed: Record<string, unknown> = {};
-  for (const name of allowedActions) {
-    if (typeof api[name] === "function") {
-      exposed[name] = api[name];
+  specs: Readonly<Record<string, AgentActionSpec | undefined>> | undefined,
+): { api: Record<string, unknown>; specs: Record<string, AgentActionSpec> } {
+  const published: Record<string, unknown> = {};
+  const declared: Record<string, AgentActionSpec> = {};
+  for (const [name, spec] of Object.entries(specs ?? {})) {
+    if (spec !== undefined && typeof api[name] === "function") {
+      published[name] = api[name];
+      // A confirmation reads the whole api (a menu looks its item up), not the
+      // published subset the agent sees.
+      const confirm = spec.confirm;
+      declared[name] =
+        confirm === undefined ? spec : { ...spec, confirm: (args: readonly unknown[]) => confirm(args, api) };
     }
   }
-  return exposed;
+  return { api: published, specs: declared };
 }
 
 /**
@@ -200,12 +207,14 @@ export function bindPart<Options extends PrimitiveOptions, State, Api>(
         api: instance.api,
         get: instance.get,
       });
+      const actions = publishedActions(
+        instance.api as unknown as Record<string, unknown>,
+        agentConfig?.actions as Readonly<Record<string, AgentActionSpec | undefined>> | undefined,
+      );
       registerAgentComponent(el, {
         component: instance.name,
-        api: resolveAgentApi(
-          instance.api as unknown as Record<string, unknown>,
-          agentConfig?.actions,
-        ),
+        api: actions.api,
+        specs: actions.specs,
         ...(contract === undefined ? {} : { agent: contract }),
         ...(agentConfig?.secret === true ? { secret: true } : {}),
       });

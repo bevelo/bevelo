@@ -271,6 +271,9 @@ export const collapsiblePrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["toggle", "setOpen"],
+    actions: {
+      toggle: {},
+      setOpen: { args: { open: "boolean" } },
+    },
   },
 });

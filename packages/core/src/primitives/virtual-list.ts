@@ -322,6 +322,9 @@ export const virtualListPrimitive = definePrimitive<
     };
   },
   agent: {
-    actions: ["scrollToIndex", "scrollTargetForIndex", "visibleRange"],
+    actions: {
+      scrollToIndex: { args: { index: "number" } },
+      visibleRange: {},
+    },
   },
 });

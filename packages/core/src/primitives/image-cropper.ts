@@ -741,6 +741,13 @@ export const imageCropperPrimitive = definePrimitive<
       },
     };
   },
+  agent: {
+    actions: {
+      zoomTo: { args: { zoom: "number" } },
+      zoomBy: { args: { delta: "number" } },
+      reset: {},
+    },
+  },
 });
 
 /**

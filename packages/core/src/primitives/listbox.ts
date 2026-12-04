@@ -572,7 +572,9 @@ export const listboxPrimitive = definePrimitive<
     return slots;
   },
   agent: {
-    actions: ["select", "clear"],
+    actions: {
+      select: { args: { value: "string" } },
+    },
     contract: ({ api }) => ({
       state: () => JSON.stringify(api.values()),
       restore: (value) => {

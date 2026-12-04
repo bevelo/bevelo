@@ -981,7 +981,12 @@ export const colorPickerPrimitive = definePrimitive<
   },
   agent: {
     slot: ["root", "trigger", "panel"],
-    actions: ["open", "close", "toggle", "setChannel"],
+    actions: {
+      open: {},
+      close: {},
+      toggle: {},
+      setChannel: { args: { channel: ["red", "green", "blue"], value: "number" } },
+    },
   },
 });
 
