@@ -288,8 +288,9 @@ export function PopoverTrigger<TPayload = unknown>(
     className,
     style,
     onClick: hostOnClick,
+    ref: ownRef,
     ...rest
-  } = props;
+  } = props as PopoverTriggerProps<TPayload> & { readonly ref?: Ref<unknown> };
   if (root === null && controller === undefined) {
     throw new Error("<PopoverTrigger> must be rendered inside <Popover> or passed a controller.");
   }
@@ -300,9 +301,16 @@ export function PopoverTrigger<TPayload = unknown>(
   }
   const child = render === undefined ? singleElementChild(children) : undefined;
   const cloneTarget = child && !isIconOnlyChild(child) ? child : undefined;
-  const hostRef = useRef<Ref<unknown> | undefined>(undefined);
-  hostRef.current =
-    cloneTarget === undefined ? undefined : (cloneTarget.props as { ref?: Ref<unknown> }).ref;
+  // Both the cloned child's ref and a ref handed to the trigger itself (as a
+  // `render={<PopoverTrigger/>}` host does) receive the element.
+  const hostRef = useRef<{ child: Ref<unknown> | undefined; own: Ref<unknown> | undefined }>({
+    child: undefined,
+    own: undefined,
+  });
+  hostRef.current = {
+    child: cloneTarget === undefined ? undefined : (cloneTarget.props as { ref?: Ref<unknown> }).ref,
+    own: ownRef,
+  };
 
   const [element, setElement] = useState<HTMLElement | null>(null);
   const generatedId = "ui-popover-trigger-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -328,7 +336,8 @@ export function PopoverTrigger<TPayload = unknown>(
     if (!latest.current.controller) {
       latest.current.root?.registerAnchor(resolved);
     }
-    assignRef(hostRef.current, value);
+    assignRef(hostRef.current.child, value);
+    assignRef(hostRef.current.own, value);
   }, []);
 
   useLayoutEffect(() => {
