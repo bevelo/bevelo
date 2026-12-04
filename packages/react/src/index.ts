@@ -372,6 +372,7 @@ export type {
   MenuProps,
   MenuRadioGroupProps,
   MenuRadioItemProps,
+  MenuSelectEvent,
   MenuSeparatorProps,
   MenuSubContentProps,
   MenuSubProps,

@@ -37,7 +37,9 @@
 //
 // Internal: not exported from any public subpath.
 
-import { createElement, Fragment, useContext } from "react";
+import { createElement, Fragment, useContext, useSyncExternalStore } from "react";
+import { formatShortcut } from "@bevelo/shortcuts";
+import type { ShortcutPlatform } from "@bevelo/shortcuts";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { MenuCustomIconContext } from "./menu-custom-icons";
 import { resolvePlacement } from "@bevelo/core";
@@ -103,6 +105,9 @@ export type MenuProps = PopupPlacementProps & {
   container?: HTMLElement | DocumentFragment | (() => HTMLElement | DocumentFragment | undefined) | undefined;
   /** Accessible name of the root panel. */
   label?: string | undefined;
+  /** Asked when an item is chosen, before it toggles or the panel closes.
+   * `details.cancel()` refuses the choice. */
+  onBeforeSelect?: ((id: string, details: ChangeDetails<"select">) => void) | undefined;
   /** Reports an activated item by id, before the panel closes. */
   onSelect?: ((id: string) => void) | undefined;
   /** Reported whenever the open value changes. `details.reason` names the cause,
@@ -115,6 +120,8 @@ export type MenuProps = PopupPlacementProps & {
   contextTrigger?: (() => HTMLElement | undefined) | undefined;
   /** Whether activating an item closes the panel. */
   closeOnSelect?: boolean | undefined;
+  /** Which row the next open focuses: the first, or the last. */
+  focusOnOpen?: "first" | "last" | undefined;
   /** How long a hover waits before a submenu opens, in milliseconds. */
   hoverDelay?: number | undefined;
   /** The clock hover intent and the typeahead expiry run on. */
@@ -185,8 +192,22 @@ function MenuGroupNode(props: NodeProps & { readonly node: PrimitiveMenuGroupNod
   return usePart(handle, "group", { children }, undefined, { index: node.index });
 }
 
+const noSubscription = (): (() => void) => () => {};
+const clientPlatform = (): ShortcutPlatform =>
+  typeof navigator !== "undefined" &&
+  /mac|iphone|ipad|ipod/iu.test(
+    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
+      navigator.platform ??
+      navigator.userAgent,
+  )
+    ? "mac"
+    : "other";
+const serverPlatform = (): ShortcutPlatform => "other";
+
 function MenuItemNode(props: NodeProps & { readonly node: PrimitiveMenuCommandNode }): ReactNode {
   const { handle, node } = props;
+  // A server renders other platforms' hint; the client switches after hydrating.
+  const platform = useSyncExternalStore(noSubscription, clientPlatform, serverPlatform);
   const children: ReactNode[] = [];
   if (node.kind === "checkbox" || node.kind === "radio") {
     children.push(
@@ -222,7 +243,7 @@ function MenuItemNode(props: NodeProps & { readonly node: PrimitiveMenuCommandNo
       createElement(
         MenuPart,
         { key: "shortcut", handle, name: "shortcut", index: node.index },
-        node.item.shortcut,
+        formatShortcut(node.item.shortcut ?? "", { platform }),
       ),
     );
   }
@@ -307,10 +328,12 @@ function menuOptions(props: MenuProps, placement: Placement, position: () => Pan
   if (props.anchor !== undefined) options["anchor"] = props.anchor;
   options["placement"] = placement;
   if (props.label !== undefined) options["label"] = props.label;
+  if (props.onBeforeSelect !== undefined) options["onBeforeSelect"] = props.onBeforeSelect;
   if (props.onSelect !== undefined) options["onSelect"] = props.onSelect;
   if (props.onOpenChange !== undefined) options["onOpenChange"] = props.onOpenChange;
   if (props.contextTrigger !== undefined) options["contextTrigger"] = props.contextTrigger;
   if (props.closeOnSelect !== undefined) options["closeOnSelect"] = props.closeOnSelect;
+  if (props.focusOnOpen !== undefined) options["focusOnOpen"] = props.focusOnOpen;
   if (props.hoverDelay !== undefined) options["hoverDelay"] = props.hoverDelay;
   if (props.schedule !== undefined) options["schedule"] = props.schedule;
   return options as Partial<PrimitiveMenuOptions>;
@@ -333,10 +356,12 @@ export function Menu(props: MenuProps): ReactElement {
     arrowPadding,
     container,
     label: _label,
+    onBeforeSelect: _onBeforeSelect,
     onSelect: _onSelect,
     onOpenChange: _onOpenChange,
     contextTrigger,
     closeOnSelect: _closeOnSelect,
+    focusOnOpen: _focusOnOpen,
     hoverDelay: _hoverDelay,
     schedule: _schedule,
     className,

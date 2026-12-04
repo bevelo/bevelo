@@ -41,9 +41,9 @@
 //    trigger button. The panel itself is the core menu's portal, i.e. it lives
 //    in the layer root, where the positioning engine expects it.
 // 6. Keyboard and dismissal are the core menu's contract (roving focus,
-//    Escape closes the topmost level, Tab leaves), so the trigger adds no
-//    keydown handler: a native button already turns Enter/Space into a click,
-//    and a second keyboard path would toggle twice.
+//    Escape closes the topmost level, Tab leaves). The trigger handles only
+//    ArrowDown and ArrowUp: a native button already turns Enter/Space into a
+//    click, and a second path for those would toggle twice.
 // 7. `render` is on the one part that owns a host-visible element: MenuTrigger.
 //    The render function receives the same bag every wrapper's render path
 //    hands out - the kit's attributes translated through reactAttributes,
@@ -219,7 +219,20 @@ export interface MenuItemProps {
   readonly shortcut?: string | undefined;
   /** Content rendered before the label, converted with toChildren. */
   readonly icon?: ReactNode;
-  readonly onSelect?: (() => void) | undefined;
+  /** Runs when the item is chosen. `event.preventDefault()` cancels the choice:
+   * the menu stays open, a checkable item keeps its state, and `onAction`
+   * does not hear it. */
+  readonly onSelect?: ((event: MenuSelectEvent) => void) | undefined;
+  /** Whether choosing this item closes the menu. Defaults to the menu's
+   * `closeOnSelect` for a command, and to false for a checkbox or radio item. */
+  readonly closeOnSelect?: boolean | undefined;
+}
+
+/** What an item's `onSelect` receives. */
+export interface MenuSelectEvent {
+  /** Cancels the choice. */
+  readonly preventDefault: () => void;
+  readonly defaultPrevented: boolean;
 }
 
 /** Props of a checkbox item. */
@@ -266,6 +279,8 @@ export type MenuSeparatorProps = Record<never, never>;
 /** Props of a submenu: a trigger and its content. */
 export interface MenuSubProps {
   readonly children?: ReactNode;
+  /** Whether the submenu's arrows wrap at the ends. Defaults to true. */
+  readonly loop?: boolean | undefined;
 }
 
 export interface MenuSubTriggerProps {
@@ -286,7 +301,12 @@ export interface MenuSubContentProps {
 interface MenuRoot {
   readonly open: boolean;
   readonly triggerId: string;
+  /** The mounted trigger's id, which names the panel when no label does. */
+  readonly triggerElementId: string | undefined;
   readonly toggle: () => void;
+  /** Opens from the keyboard, focusing the first row or the last. */
+  readonly openAt: (edge: "first" | "last") => void;
+  readonly focusOnOpen: "first" | "last";
   readonly registerTrigger: (element: HTMLButtonElement | null) => void;
   readonly registerContextTrigger: (element: HTMLElement | null) => void;
   readonly anchor: () => HTMLElement | undefined;
@@ -323,10 +343,17 @@ function useMenuRoot(part: string): MenuRoot {
 // Reading children
 // ---------------------------------------------------------------------------
 
+/** An item's host `onSelect`, asked before the choice lands, and the
+ * uncontrolled state change that runs once it has. */
+interface SelectHandlers {
+  readonly before?: ((event: MenuSelectEvent) => void) | undefined;
+  readonly after?: (() => void) | undefined;
+}
+
 /** One item read out of the tree, with the id counter for generated entries. */
 interface Walk {
   readonly next: () => string;
-  readonly selectMap: Map<string, () => void>;
+  readonly selectMap: Map<string, SelectHandlers>;
   readonly iconMap: Map<string, ReactNode>;
   readonly checkboxState: Map<string, boolean>;
   readonly onMenuCheckedChange?:
@@ -436,18 +463,17 @@ function readItem(
   }
   const checked = forcedChecked ?? props["checked"];
   const shortcut = props["shortcut"];
-  const onSelect = props["onSelect"] as (() => void) | undefined;
+  const onSelect = props["onSelect"] as ((event: MenuSelectEvent) => void) | undefined;
   if (onSelect || forcedSelect) {
-    walk.selectMap.set(value, () => {
-      forcedSelect?.();
-      onSelect?.();
-    });
+    walk.selectMap.set(value, { before: onSelect, after: forcedSelect });
   }
+  const closeOnSelect = props["closeOnSelect"];
   return {
     id: value,
     label,
     kind,
     ...(props["disabled"] === true ? { disabled: true } : {}),
+    ...(typeof closeOnSelect === "boolean" ? { closeOnSelect } : {}),
     ...(typeof shortcut === "string" && shortcut !== "" ? { shortcut } : {}),
     ...(icon ? { icon } : {}),
     ...(kind !== "item" && checked !== undefined ? { checked: checked === true } : {}),
@@ -455,7 +481,7 @@ function readItem(
 }
 
 function readRadioGroup(props: Record<string, unknown>, walk: Walk, groupKey: string): MenuItemData {
-  const label = typeof props["label"] === "string" ? props["label"] : "";
+  const label = groupLabel(props);
   const controlledValue = typeof props["value"] === "string" ? props["value"] : undefined;
   const defaultValue = typeof props["defaultValue"] === "string" ? props["defaultValue"] : undefined;
   const activeValue = controlledValue ?? walk.radioState.get(groupKey) ?? defaultValue;
@@ -496,20 +522,23 @@ function readRadioGroup(props: Record<string, unknown>, walk: Walk, groupKey: st
   return { id: walk.next(), label, kind: "group", children };
 }
 
-/** Appends one group's model entry; its label is a prop or a MenuGroupLabel. */
+/** A group's label: its `label` prop, else the text of its MenuGroupLabel. */
+function groupLabel(props: Record<string, unknown>): string {
+  const labelProp = props["label"];
+  if (typeof labelProp === "string" && labelProp !== "") {
+    return labelProp;
+  }
+  const labelPart = findPart(props["children"] as ReactNode, MenuGroupLabel);
+  return labelPart ? textOf(labelPart.props["children"] as ReactNode) : "";
+}
+
+/** Appends one group's model entry. */
 function readGroup(
   props: Record<string, unknown>,
   walk: Walk,
 ): MenuItemData {
   const content = props["children"] as ReactNode;
-  const labelProp = props["label"];
-  const labelPart = findPart(content, MenuGroupLabel);
-  const label =
-    typeof labelProp === "string" && labelProp !== ""
-      ? labelProp
-      : labelPart
-        ? textOf(labelPart.props["children"] as ReactNode)
-        : "";
+  const label = groupLabel(props);
   const children: MenuItemData[] = [];
   appendParts(content, children, walk);
   return {
@@ -549,6 +578,7 @@ function readSubmenu(
     kind: "submenu",
     ...(icon ? { icon } : {}),
     ...(trigger.props["disabled"] === true ? { disabled: true } : {}),
+    ...(props["loop"] === false ? { loop: false } : {}),
     children,
   };
 }
@@ -668,11 +698,11 @@ function readItems(
   },
 ): {
   items: MenuItemData[];
-  selectMap: Map<string, () => void>;
+  selectMap: Map<string, SelectHandlers>;
   iconMap: Map<string, ReactNode>;
 } {
   let generated = 0;
-  const selectMap = new Map<string, () => void>();
+  const selectMap = new Map<string, SelectHandlers>();
   const iconMap = new Map<string, ReactNode>();
   const walk: Walk = {
     next: () => {
@@ -794,6 +824,8 @@ function sameModel(a: readonly MenuItemData[], b: readonly MenuItemData[]): bool
         item.kind === other.kind &&
         item.disabled === other.disabled &&
         item.checked === other.checked &&
+        item.closeOnSelect === other.closeOnSelect &&
+        item.loop === other.loop &&
         item.shortcut === other.shortcut &&
         JSON.stringify(item.icon) === JSON.stringify(other.icon) &&
         sameModel(item.children ?? [], other.children ?? [])
@@ -930,6 +962,7 @@ export function MenuContent<TPayload = unknown>(props: MenuContentProps<TPayload
   };
   const { source, registry } = useMenuParts(parts, (node) => readItems(node, readOptions).items);
   const isClient = useIsClient();
+  const [, rerender] = useState(0);
   const [detached] = useState(() => (typeof document === "undefined" ? null : document.createElement("div")));
   const partsHost = isClient ? detached : null;
   const { items, selectMap, iconMap } = readItems(source, readOptions);
@@ -948,16 +981,31 @@ export function MenuContent<TPayload = unknown>(props: MenuContentProps<TPayload
         items={items}
         open={root.open}
         onOpenChange={root.onOpenChange}
+        onBeforeSelect={(value, details) => {
+          selectMap.get(value)?.before?.({
+            preventDefault: details.cancel,
+            get defaultPrevented() {
+              return details.canceled;
+            },
+          });
+        }}
         onSelect={(value) => {
-          selectMap.get(value)?.();
+          selectMap.get(value)?.after?.();
+          // An uncontrolled checkbox or radio item keeps its state in the
+          // root's maps, which React does not watch: read them again.
+          rerender((count) => count + 1);
           root.onAction?.(value);
         }}
         label={root.label}
+        {...(root.label === "" && root.triggerElementId !== undefined
+          ? { "aria-labelledby": root.triggerElementId }
+          : {})}
         {...pickPlacement({ placement: "bottom-start" }, root.placement, rest)}
         className={className}
         style={style}
         {...pickDOMAttrs(rest)}
         closeOnSelect={root.closeOnSelect}
+        focusOnOpen={root.focusOnOpen}
         hoverDelay={root.hoverDelay}
         {...(root.controller ? { controller: root.controller } : {})}
         {...(root.schedule ? { schedule: root.schedule } : {})}
@@ -1000,6 +1048,7 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
 
 /** The trigger's click handler, as React types it for a button. */
 type TriggerClick = NonNullable<ComponentPropsWithoutRef<"button">["onClick"]>;
+type TriggerKeyDown = NonNullable<ComponentPropsWithoutRef<"button">["onKeyDown"]>;
 
 /**
  * The state a render function reads for a trigger.
@@ -1052,6 +1101,7 @@ export function MenuTrigger(props: MenuTriggerProps): ReactElement {
     disabled,
     children,
     onClick,
+    onKeyDown,
     render,
     controller,
     payload,
@@ -1090,6 +1140,18 @@ export function MenuTrigger(props: MenuTriggerProps): ReactElement {
     }
     onClick?.(event);
   };
+  // The menu button pattern's arrows: ArrowDown opens on the first row and
+  // ArrowUp on the last. Enter and Space reach the click above.
+  const handleKeyDown: TriggerKeyDown = (event) => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented || disabled || root === null) {
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      root.openAt(event.key === "ArrowDown" ? "first" : "last");
+    }
+  };
   // The host's own props go under the kit's, exactly as the JSX spread did
   // (kit attributes were written after the spread): a host can restyle the
   // trigger, not redefine what it announces.
@@ -1098,6 +1160,7 @@ export function MenuTrigger(props: MenuTriggerProps): ReactElement {
     ...reactAttributes("button", attrs),
     ref: setRef,
     onClick: handleClick,
+    onKeyDown: handleKeyDown,
     children,
   };
   return renderElement(
@@ -1182,11 +1245,15 @@ export function Menu(props: MenuProps): ReactElement {
   const [payload, setPayload] = useState<unknown>(() => overlayCtrl?._getState().payload);
   const [ctxTriggerEl, setCtxTriggerEl] = useState<HTMLElement | null>(null);
   const triggerId = useId();
+  const [triggerElementId, setTriggerElementId] = useState<string | undefined>(undefined);
   const checkboxStateRef = useRef<Map<string, boolean>>(new Map());
   const radioStateRef = useRef<Map<string, string>>(new Map());
 
   const registerTrigger = (element: HTMLButtonElement | null): void => {
     trigger.current = element;
+    if (element !== null && element.id !== "") {
+      setTriggerElementId(element.id);
+    }
   };
   const registerContextTrigger = (element: HTMLElement | null): void => {
     setCtxTriggerEl((prev) => (prev === element ? prev : element));
@@ -1202,8 +1269,16 @@ export function Menu(props: MenuProps): ReactElement {
       overlayCtrl?._resolve(reason);
     }
   };
+  const [focusOnOpen, setFocusOnOpen] = useState<"first" | "last">("first");
   const toggle = (): void => {
+    setFocusOnOpen("first");
     setOpenState(!open, "imperative");
+  };
+  const openAt = (edge: "first" | "last"): void => {
+    setFocusOnOpen(edge);
+    if (!open) {
+      setOpenState(true, "trigger");
+    }
   };
   const handleOpenChange = (next: boolean): void => {
     setOpenState(next, next ? "trigger" : "dismiss");
@@ -1246,7 +1321,10 @@ export function Menu(props: MenuProps): ReactElement {
       value={{
         open,
         triggerId,
+        triggerElementId,
         toggle,
+        openAt,
+        focusOnOpen,
         registerTrigger,
         registerContextTrigger,
         anchor: () => ctrlAnchor ?? trigger.current ?? undefined,

@@ -19,6 +19,11 @@ export interface MenuItem {
   readonly kind?: MenuItemKind;
   /** A disabled item is visible and announced but cannot be activated. */
   readonly disabled?: boolean;
+  /** Whether choosing this item closes the menu. A command follows the menu's
+   * `closeOnSelect`; a checkbox or radio item keeps the menu open. */
+  readonly closeOnSelect?: boolean;
+  /** For a submenu: whether its arrows wrap at the ends. Defaults to true. */
+  readonly loop?: boolean;
   /** Shortcut hint rendered after the label; keyboard handling is the host's. */
   readonly shortcut?: string;
   /** The state of a checkbox or radio item. Omitted means unchecked. */

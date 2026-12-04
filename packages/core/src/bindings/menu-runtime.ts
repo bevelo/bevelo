@@ -17,6 +17,7 @@ import {
   MENU_ITEM_SELECTOR,
   MENU_ROOT_KEY,
   MENU_SUBMENU_PLACEMENT,
+  findMenuItem,
 } from "../primitives/menu";
 import type {
   PrimitiveMenuApi,
@@ -26,6 +27,8 @@ import type {
 } from "../primitives/menu";
 import type { DismissReason } from "@bevelo/runtime";
 import type { Placement } from "../engines/positioning";
+import { pointInSafePolygon } from "../foundation/safe-traversal";
+import type { SafeTraversalPoint } from "../foundation/safe-traversal";
 import {
   POINT_ANCHOR_ATTRIBUTE,
   bindSurface,
@@ -33,6 +36,7 @@ import {
   createPanelHandlers,
   enabledIndex,
   isInsideMenu,
+  lastEnabledIndex,
   pointAnchor,
   writeSurface,
 } from "./menu-panel";
@@ -54,6 +58,70 @@ interface MenuRuntime {
   resyncPanel: (() => void) | null;
   /** Whether the current close came from a press outside the menu. */
   pressedOutside: boolean;
+  /** Where the pointer was last seen over a row, to tell a move from a scroll. */
+  pointer: SafeTraversalPoint | undefined;
+  readonly safeArea: SafeArea;
+}
+
+/** How long the pointer may rest inside a safe area before the row under it wins. */
+const SAFE_AREA_REST_MS = 300;
+
+/**
+ * Lets the pointer cross a panel's other rows on its way to the submenu it has
+ * open. Moves inside the triangle from where the pointer left the submenu's
+ * row to the submenu's near edge are ignored while they head toward it; once
+ * the pointer rests, the row under it is hovered.
+ */
+interface SafeArea {
+  start(apex: SafeTraversalPoint, panel: HTMLElement): void;
+  stop(): void;
+  /** Whether a move to `point` is ignored; `onRest` runs if the pointer rests there. */
+  contains(point: SafeTraversalPoint, onRest: () => void): boolean;
+}
+
+function createSafeArea(): SafeArea {
+  let apex: SafeTraversalPoint | undefined;
+  let panel: HTMLElement | undefined;
+  let last: SafeTraversalPoint | undefined;
+  let rest: ReturnType<typeof setTimeout> | undefined;
+  const stop = (): void => {
+    apex = undefined;
+    panel = undefined;
+    last = undefined;
+    clearTimeout(rest);
+  };
+  return {
+    start(point, target) {
+      stop();
+      apex = point;
+      last = point;
+      panel = target;
+    },
+    stop,
+    contains(point, onRest) {
+      if (apex === undefined || panel === undefined || !panel.isConnected) {
+        return false;
+      }
+      const rect = panel.getBoundingClientRect();
+      const near = rect.left >= apex.x ? rect.left : rect.right;
+      const inside = pointInSafePolygon(point, [
+        apex,
+        { x: near, y: rect.top - 8 },
+        { x: near, y: rect.bottom + 8 },
+      ]);
+      const progressing = last === undefined || Math.abs(near - point.x) <= Math.abs(near - last.x) + 1;
+      last = point;
+      clearTimeout(rest);
+      if (!inside || !progressing) {
+        return false;
+      }
+      rest = setTimeout(() => {
+        stop();
+        onRest();
+      }, SAFE_AREA_REST_MS);
+      return true;
+    },
+  };
 }
 
 const runtimes = new WeakMap<object, MenuRuntime>();
@@ -71,6 +139,8 @@ export function menuRuntime(api: object): MenuRuntime {
       wasOpen: false,
       resyncPanel: null,
       pressedOutside: false,
+      pointer: undefined,
+      safeArea: createSafeArea(),
     };
     runtimes.set(api, runtime);
   }
@@ -91,7 +161,8 @@ function dropMarker(runtime: MenuRuntime): void {
  * run refs before the kernel writes the part's attributes, and the key lives in
  * `data-menu-key`, so the bind retries until the attribute lands. */
 export function bindMenuItem(el: HTMLElement, ctx: Ctx): () => void {
-  const { store } = menuRuntime(ctx.api);
+  const runtime = menuRuntime(ctx.api);
+  const { store } = runtime;
   let registered: string | null = null;
   const sync = (): void => {
     if (registered !== null) return;
@@ -103,10 +174,73 @@ export function bindMenuItem(el: HTMLElement, ctx: Ctx): () => void {
   };
   sync();
   const offCommit = ctx.onCommit?.(sync);
+  const onPointerMove = (event: PointerEvent): void => hoverRow(el, ctx, runtime, event);
+  const onPointerLeave = (event: PointerEvent): void => {
+    if (event.pointerType === "touch") return;
+    const key = el.getAttribute("data-menu-key");
+    const submenu = key === null ? undefined : store.panels.get(key);
+    if (el.getAttribute("aria-expanded") === "true" && submenu !== undefined) {
+      runtime.safeArea.start({ x: event.clientX, y: event.clientY }, submenu);
+    }
+  };
+  el.addEventListener("pointermove", onPointerMove);
+  el.addEventListener("pointerleave", onPointerLeave);
   return () => {
     offCommit?.();
+    el.removeEventListener("pointermove", onPointerMove);
+    el.removeEventListener("pointerleave", onPointerLeave);
     if (registered !== null) store.items.delete(registered);
   };
+}
+
+/**
+ * A pointer moving over a row focuses it and hovers it, which closes the
+ * submenu another row had open and starts this row's own. A move that
+ * crosses rows on its way to the open submenu waits instead. A pointermove
+ * without movement, as when content scrolls under a resting pointer, leaves
+ * focus where the keyboard put it.
+ */
+function hoverRow(el: HTMLElement, ctx: Ctx, runtime: MenuRuntime, event: PointerEvent): void {
+  if (event.pointerType === "touch") return;
+  const point = { x: event.clientX, y: event.clientY };
+  const previous = runtime.pointer;
+  runtime.pointer = point;
+  const moved = previous === undefined || previous.x !== point.x || previous.y !== point.y;
+  if (!moved && ctx.get().highlighted !== undefined) return;
+  hoverAt(el, ctx, runtime, point);
+}
+
+/** Records the pointer over a panel's gaps, separators and labels, which no row
+ * hears, so a return to the row it left counts as a move. */
+function trackPanelPointer(el: HTMLElement, runtime: MenuRuntime): () => void {
+  const onPointerMove = (event: PointerEvent): void => {
+    const target = event.target;
+    if (event.pointerType === "touch" || (target instanceof Element && target.closest(MENU_ITEM_SELECTOR) !== null)) {
+      return;
+    }
+    runtime.pointer = { x: event.clientX, y: event.clientY };
+  };
+  el.addEventListener("pointermove", onPointerMove);
+  return () => el.removeEventListener("pointermove", onPointerMove);
+}
+
+function hoverAt(el: HTMLElement, ctx: Ctx, runtime: MenuRuntime, point: SafeTraversalPoint): void {
+  const key = el.getAttribute("data-menu-key");
+  if (key === null) return;
+  // The row of this panel whose submenu is open, if it is another row.
+  const panel = el.closest('[role="menu"]');
+  const openPath = ctx.api.openPath();
+  const openRow = openPath
+    .map((_id, index) => runtime.store.items.get(openPath.slice(0, index + 1).join("/")))
+    .find((row) => row !== undefined && row.closest('[role="menu"]') === panel);
+  if (openRow !== undefined && openRow !== el) {
+    if (runtime.safeArea.contains(point, () => hoverAt(el, ctx, runtime, point))) return;
+  }
+  runtime.safeArea.stop();
+  if (el.ownerDocument.activeElement !== el) {
+    el.focus({ preventScroll: true });
+  }
+  ctx.api.hoverItem(key);
 }
 
 /** Reads the position props the host reserved in the options. */
@@ -152,7 +286,7 @@ function applyPendingFocus(el: HTMLElement, ctx: Ctx, runtime: MenuRuntime): voi
     return;
   }
   const engine = store.engines.get(target.key);
-  const index = enabledIndex(panel);
+  const index = target.edge === "last" ? lastEnabledIndex(panel) : enabledIndex(panel);
   if (index < 0) {
     // The request and the rows can land in different commits: a controlled
     // `open` arrives after the render that first asked for focus, so the panel
@@ -348,6 +482,7 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
       focusTracker = trackFocusHeld(el);
       return;
     }
+    runtime.safeArea.stop();
     const held =
       !runtime.pressedOutside && (focusTracker?.held() === true || focusInMenu(store, el.ownerDocument));
     runtime.pressedOutside = false;
@@ -358,6 +493,16 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
     release?.({ panel: el, tookFocus: true, focusInside: held });
   };
   followFocus();
+
+  // Switching to another window closes the menu, as a native menu does.
+  const view = el.ownerDocument.defaultView;
+  const onWindowBlur = (event: Event): void => {
+    if (event.target === view && api.isOpen()) {
+      api.close("blur", event);
+    }
+  };
+  view?.addEventListener("blur", onWindowBlur);
+  const untrackPointer = trackPanelPointer(el, runtime);
 
   sync();
   runtime.resyncPanel = sync;
@@ -377,6 +522,8 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
   });
 
   return () => {
+    view?.removeEventListener("blur", onWindowBlur);
+    untrackPointer();
     offCommit?.();
     offState?.();
     focusTracker?.release();
@@ -389,6 +536,21 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
       runtime.resyncPanel = null;
     }
     api.cancel();
+  };
+}
+
+/** A submenu sits up by its own top inset, so its first row lines up with the
+ * row that opened it. */
+function submenuPosition(el: HTMLElement): PanelPosition {
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  const inset = style === undefined ? 0 : (parseFloat(style.paddingTop) || 0) + (parseFloat(style.borderTopWidth) || 0);
+  return {
+    offset: undefined,
+    alignOffset: -inset,
+    padding: undefined,
+    boundary: undefined,
+    arrow: undefined,
+    arrowPadding: undefined,
   };
 }
 
@@ -447,9 +609,10 @@ export function bindMenuSubmenuPanel(el: HTMLElement, ctx: Ctx): () => void {
       active: !exiting,
       anchor: store.items.get(key) ?? undefined,
       placement: MENU_SUBMENU_PLACEMENT,
-      position: undefined,
+      position: submenuPosition(el),
       onDismiss,
       handlers,
+      loop: findMenuItem(ctx.options().items ?? [], key.split("/"))?.item.loop,
     });
     // The exit is reported back rather than owned: the kernel records that the
     // panel left the chain, whenSettled decides when its animation is over,
@@ -472,8 +635,10 @@ export function bindMenuSubmenuPanel(el: HTMLElement, ctx: Ctx): () => void {
   };
   sync();
   const offCommit = ctx.onCommit?.(sync);
+  const untrackPointer = trackPanelPointer(el, runtime);
 
   return () => {
+    untrackPointer();
     offCommit?.();
     wait?.();
     wait = null;

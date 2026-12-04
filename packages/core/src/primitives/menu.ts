@@ -86,6 +86,12 @@ export interface PrimitiveMenuItem {
   readonly kind?: PrimitiveMenuItemKind;
   /** A disabled item is visible and announced but cannot be activated. */
   readonly disabled?: boolean;
+  /** Whether activating this item closes the menu. A command follows the
+   * menu's `closeOnSelect`; a checkbox or radio item keeps the menu open, so
+   * several can be set in one visit. */
+  readonly closeOnSelect?: boolean;
+  /** For a submenu: whether its arrows wrap at the ends. Defaults to true. */
+  readonly loop?: boolean;
   /** Shortcut hint rendered after the label, and the item's `aria-keyshortcuts`;
    * keyboard handling is the host's. */
   readonly shortcut?: string;
@@ -116,11 +122,13 @@ export type PrimitiveMenuCloseReason =
   | "imperative"
   | "programmatic"
   /** Focus left the menu with Tab. */
-  | "tab";
+  | "tab"
+  /** The window lost focus to another window. */
+  | "blur";
 
 /** Which element an adapter should focus next. */
 export type PrimitiveMenuFocusTarget =
-  | { readonly kind: "panel"; readonly key: string }
+  | { readonly kind: "panel"; readonly key: string; readonly edge?: "first" | "last" }
   | { readonly kind: "item"; readonly key: string };
 
 /** One row of a panel, as the kernel renders it. */
@@ -224,6 +232,13 @@ function pathKey(path: readonly string[]): string {
 
 function pathSegments(key: string): readonly string[] {
   return key === "" ? [] : key.split("/");
+}
+
+/** The focus an open asks for: the root panel's first row, or its last. */
+function rootFocus(options: { readonly focusOnOpen?: "first" | "last" | undefined }): PrimitiveMenuFocusTarget {
+  return options.focusOnOpen === "last"
+    ? { kind: "panel", key: MENU_ROOT_KEY, edge: "last" }
+    : { kind: "panel", key: MENU_ROOT_KEY };
 }
 
 /** Every prefix of a chain, shallowest first: one per panel it describes. */
@@ -368,6 +383,10 @@ export type PrimitiveMenuOptions = {
   placement?: Placement;
   /** Accessible name of the root panel. */
   label?: string;
+  /** Asked when an item is chosen, by id, before it toggles or the menu
+   * closes. `details.cancel()` refuses the choice: nothing toggles, `onSelect`
+   * is not reported, and the menu stays open. */
+  onBeforeSelect?: (id: string, details: ChangeDetails<"select">) => void;
   /** Reported when an item is activated, by id. */
   onSelect?: (id: string) => void;
   /** Reported whenever the open value changes. `details.reason` names the cause
@@ -378,6 +397,9 @@ export type PrimitiveMenuOptions = {
   contextTrigger?: () => unknown;
   /** Whether activating an item closes the panel. */
   closeOnSelect?: boolean;
+  /** Which row the next open focuses: the first, or the last as ArrowUp on a
+   * trigger asks. Defaults to the first. */
+  focusOnOpen?: "first" | "last";
   /** How long a hover waits before a submenu opens, in milliseconds. */
   hoverDelay?: number;
   /** The clock hover intent and the typeahead expiry run on. Defaults to
@@ -428,7 +450,8 @@ export type PrimitiveMenuApi = {
   nodes(): readonly PrimitiveMenuTreeNode[];
   /** Records the phase an adapter's presence observer reports. */
   setPhase(phase: PrimitiveMenuPhase): void;
-  /** Records the row the keyboard landed on (the adapter's focus handlers). */
+  /** Records the row focus landed on (the adapter's focus handlers), closing any
+   * submenu another row of its panel had open. */
   setHighlighted(key: string | undefined): void;
   /** Ends one panel's exit, so the adapter stops rendering it. */
   endSubmenuExit(key: string): void;
@@ -493,6 +516,12 @@ export function menuNodes(
       const expanded = kind === "submenu" && belongsToChain(path, state.openPath) &&
         state.openPath.length >= path.length;
       const exiting = kind === "submenu" && !expanded && state.closing.includes(key);
+      // A panel takes its index before its children's panels take theirs, so
+      // nested panels number in document order.
+      const ownPanelIndex = panelIndex;
+      if (kind === "submenu" && (expanded || exiting)) {
+        panelIndex += 1;
+      }
       const node: PrimitiveMenuCommandNode = {
         kind,
         index,
@@ -507,7 +536,7 @@ export function menuNodes(
           ? {
               panel: {
                 kind: "panel" as const,
-                index: panelIndex,
+                index: ownPanelIndex,
                 key,
                 path,
                 depth: path.length,
@@ -518,9 +547,6 @@ export function menuNodes(
             }
           : {}),
       };
-      if (node.panel !== undefined) {
-        panelIndex += 1;
-      }
       out.push(node);
     }
     return out;
@@ -622,10 +648,12 @@ export const menuPrimitive = definePrimitive<
     items: "value",
     placement: "string",
     label: "string",
+    onBeforeSelect: "callback",
     onSelect: "callback",
     onOpenChange: "callback",
     contextTrigger: "callback",
     closeOnSelect: "boolean",
+    focusOnOpen: "string",
     hoverDelay: "number",
     schedule: "value",
     position: "value",
@@ -643,7 +671,7 @@ export const menuPrimitive = definePrimitive<
       phase: "idle",
       contextOpen: false,
       // A menu that mounts open focuses its first row.
-      pendingFocus: open ? { kind: "panel" as const, key: MENU_ROOT_KEY } : undefined,
+      pendingFocus: open ? rootFocus(options) : undefined,
     };
   },
   // A host that controls `open` still gets the derived behaviour: opening asks
@@ -654,7 +682,7 @@ export const menuPrimitive = definePrimitive<
       return undefined;
     }
     if (hostOpen) {
-      return { pendingFocus: { kind: "panel", key: MENU_ROOT_KEY } };
+      return { pendingFocus: rootFocus(options) };
     }
     const closing = new Set(state.closing);
     for (const path of chainPaths(state.openPath)) {
@@ -766,7 +794,7 @@ export const menuPrimitive = definePrimitive<
       set({
         open: true,
         contextOpen: reason === "context-menu",
-        pendingFocus: { kind: "panel", key: MENU_ROOT_KEY },
+        pendingFocus: rootFocus(options()),
       });
     };
 
@@ -812,6 +840,11 @@ export const menuPrimitive = definePrimitive<
 
     const scheduleSubmenuOpen = (path: readonly string[]): void => {
       const delay = Math.max(0, options().hoverDelay ?? 0);
+      // Every move over the row reports a hover; the wait already running for
+      // it keeps its start.
+      if (hoverKey === pathKey(path)) {
+        return;
+      }
       cancelHover();
       if (delay === 0) {
         openSubmenu(path, false);
@@ -829,6 +862,13 @@ export const menuPrimitive = definePrimitive<
     const select = (match: ItemMatch): void => {
       const kind = kindOf(match.item);
       const key = pathKey([...match.panelPath, match.item.id]);
+      // The host can refuse the choice before anything happens: the item
+      // keeps its state and the menu stays open.
+      const details = createDetails({ reason: "select" });
+      emit("onBeforeSelect", match.item.id, details);
+      if (details.canceled) {
+        return;
+      }
       if (kind === "checkbox") {
         // A controlled item only reports: the host's value stays until (and
         // unless) the host writes a new one back.
@@ -847,7 +887,8 @@ export const menuPrimitive = definePrimitive<
         set({ checks });
       }
       emit("onSelect", match.item.id);
-      if (options().closeOnSelect !== false) {
+      const closes = match.item.closeOnSelect ?? (kind === "item" && options().closeOnSelect !== false);
+      if (closes) {
         closeMenu("select");
       }
     };
@@ -865,6 +906,25 @@ export const menuPrimitive = definePrimitive<
       select(match);
     };
 
+    /**
+     * Closes the submenus a row moved away from: every open panel that is not
+     * the row's own panel, one of its ancestors, or the row's own submenu.
+     */
+    const closeAwayFrom = (path: readonly string[]): void => {
+      const current = get().openPath;
+      if (belongsToChain(path, current)) {
+        return;
+      }
+      const panelPath = path.slice(0, -1);
+      let keep = 0;
+      while (keep < current.length && current[keep] === panelPath[keep]) {
+        keep += 1;
+      }
+      if (keep < current.length) {
+        setOpenPath(current.slice(0, keep));
+      }
+    };
+
     const hoverItem = (key: string): void => {
       const path = pathSegments(key);
       const match = findMenuItem(options().items ?? [], path);
@@ -872,14 +932,10 @@ export const menuPrimitive = definePrimitive<
         return;
       }
       const kind = kindOf(match.item);
-      const panelPath = path.slice(0, -1);
-      const current = get().openPath;
-      let keep = 0;
-      while (keep < current.length && current[keep] === panelPath[keep]) {
-        keep += 1;
-      }
-      if (keep < current.length) {
-        setOpenPath(current.slice(0, keep));
+      closeAwayFrom(path);
+      if (match.item.disabled === true) {
+        cancelHover();
+        return;
       }
       if (kind === "submenu") {
         const openHere = get().openPath.length === path.length &&
@@ -899,11 +955,11 @@ export const menuPrimitive = definePrimitive<
       }
       const character = input.key.toLowerCase();
       const extended = typeaheadPrefix + character;
-      // Extend the prefix only while an enabled entry can still match it.
-      // Otherwise this keystroke starts a new search, which is the "press the
-      // letter again to cycle" fallback every menu typeahead has.
+      // Extend the prefix only while an entry can still match it. Disabled rows
+      // count: they take focus, so a person can find them. Otherwise this
+      // keystroke starts a new search, the "press the letter again to cycle" fallback.
       const prefix = entries.some(
-        (entry) => !entry.disabled && entry.label.toLowerCase().startsWith(extended),
+        (entry) => entry.label.toLowerCase().startsWith(extended),
       )
         ? extended
         : character;
@@ -912,7 +968,7 @@ export const menuPrimitive = definePrimitive<
       for (let step = 1; step <= entries.length; step += 1) {
         const index = (start + step + entries.length) % entries.length;
         const entry = entries[index];
-        if (entry === undefined || entry.disabled) {
+        if (entry === undefined) {
           continue;
         }
         if (entry.label.toLowerCase().startsWith(prefix)) {
@@ -959,6 +1015,10 @@ export const menuPrimitive = definePrimitive<
         set({ phase });
       },
       setHighlighted(key: string | undefined): void {
+        if (key !== undefined) {
+          // Moving to another row of a panel closes the submenu it had open.
+          closeAwayFrom(pathSegments(key));
+        }
         if (get().highlighted === key) {
           return;
         }
@@ -1012,7 +1072,7 @@ export const menuPrimitive = definePrimitive<
             return undefined;
           }
           const match = findMenuItem(options().items ?? [], path);
-          if (match === undefined || kindOf(match.item) !== "submenu") {
+          if (match === undefined || kindOf(match.item) !== "submenu" || match.item.disabled === true) {
             return undefined;
           }
           openSubmenu(path, true);
@@ -1101,7 +1161,7 @@ export const menuPrimitive = definePrimitive<
         "data-state": node.disabled ? "disabled" : submenu && node.expanded ? "open" : "closed",
         "data-disabled": node.disabled ? "" : undefined,
         // The stylesheet's hook for "the keyboard is on this row".
-        "data-highlighted": !node.disabled && state.highlighted === node.key ? "" : undefined,
+        "data-highlighted": state.highlighted === node.key ? "" : undefined,
         "aria-haspopup": submenu ? "menu" : undefined,
         "aria-expanded": submenu ? (node.expanded ? "true" : "false") : undefined,
         "aria-keyshortcuts": keyShortcutsOf(node.item.shortcut),
@@ -1196,9 +1256,6 @@ export const menuPrimitive = definePrimitive<
             click: (event) => {
               event.preventDefault();
               ctx.api.activateItem(node.key);
-            },
-            pointerenter: () => {
-              ctx.api.hoverItem(node.key);
             },
             pointerleave: () => {
               ctx.api.cancelHover(node.key);
@@ -1361,13 +1418,25 @@ function confirmOfKey(api: PrimitiveMenuApi, key: unknown): string | undefined {
   return visit(api.nodes());
 }
 
+/** Whether the platform's command key is Meta, as on Apple devices. A server
+ * renders the other platforms' spelling. */
+function isApplePlatform(): boolean {
+  if (typeof navigator === "undefined") {
+    return false;
+  }
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  return /mac|iphone|ipad|ipod/iu.test(nav.userAgentData?.platform ?? nav.platform ?? nav.userAgent ?? "");
+}
+
 /** A shortcut hint as `aria-keyshortcuts` spells it: "Ctrl+D" is "Control+D",
- * and "mod" is Control or Meta, whichever the platform presses. */
+ * "backspace" is "Backspace", and "mod" is Meta on Apple platforms and Control
+ * elsewhere. */
 function keyShortcutsOf(shortcut: string | undefined): string | undefined {
   if (shortcut === undefined || shortcut.trim() === "") {
     return undefined;
   }
   const names: Record<string, string> = {
+    mod: isApplePlatform() ? "Meta" : "Control",
     ctrl: "Control",
     control: "Control",
     cmd: "Meta",
@@ -1384,17 +1453,23 @@ function keyShortcutsOf(shortcut: string | undefined): string | undefined {
     enter: "Enter",
     "↵": "Enter",
     space: "Space",
+    up: "ArrowUp",
+    down: "ArrowDown",
+    left: "ArrowLeft",
+    right: "ArrowRight",
+    arrowup: "ArrowUp",
+    arrowdown: "ArrowDown",
+    arrowleft: "ArrowLeft",
+    arrowright: "ArrowRight",
+    pageup: "PageUp",
+    pagedown: "PageDown",
   };
-  const spell = (combo: string): string =>
-    combo
-      .split("+")
-      .map((key) => {
-        const trimmed = key.trim();
-        return names[trimmed.toLowerCase()] ?? (trimmed.length === 1 ? trimmed.toUpperCase() : trimmed);
-      })
-      .join("+");
-  const combo = shortcut.trim();
-  return /(^|\+)mod(\+|$)/iu.test(combo)
-    ? [spell(combo.replace(/mod/iu, "Control")), spell(combo.replace(/mod/iu, "Meta"))].join(" ")
-    : spell(combo);
+  return shortcut
+    .trim()
+    .split("+")
+    .map((key) => {
+      const trimmed = key.trim();
+      return names[trimmed.toLowerCase()] ?? trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+    })
+    .join("+");
 }

@@ -43,6 +43,17 @@ export function enabledIndex(panel: HTMLElement): number {
   return rows.findIndex((row) => !isItemDisabled(row));
 }
 
+export function lastEnabledIndex(panel: HTMLElement): number {
+  const rows = [...panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR)];
+  for (let index = rows.length - 1; index >= 0; index -= 1) {
+    const row = rows[index];
+    if (row !== undefined && !isItemDisabled(row)) {
+      return index;
+    }
+  }
+  return -1;
+}
+
 export function isInsideMenu(
   target: EventTarget | null,
   store: MenuRuntimeStore,
@@ -133,7 +144,7 @@ export function handlePanelFocusIn(context: KeyboardContext, event: Event): void
     return;
   }
   const item = target.closest("[data-menu-key]");
-  if (item === null || isItemDisabled(item)) {
+  if (item === null) {
     return;
   }
   context.api.setHighlighted(item.getAttribute("data-menu-key") ?? undefined);
@@ -177,6 +188,8 @@ export interface MenuPanelSpec {
   readonly position?: PanelPosition | undefined;
   readonly onDismiss: (reason: DismissReason, event: Event) => boolean | void;
   readonly handlers?: PanelHandlers | undefined;
+  /** Whether the arrows wrap at the ends. Defaults to true. */
+  readonly loop?: boolean | undefined;
 }
 
 export interface MenuPanel {
@@ -184,6 +197,13 @@ export interface MenuPanel {
   sync(spec: MenuPanelSpec): void;
   dispose(): void;
 }
+
+/**
+ * The row that had focus when a panel's binding was torn down. Taking a panel
+ * out of the top layer drops the focus inside it, so a binding that comes back
+ * for the same element, as React's development remount does, puts it back.
+ */
+const focusAtTeardown = new WeakMap<HTMLElement, HTMLElement>();
 
 /** One panel's DOM life, registered in the store under `key` while open. */
 export function createMenuPanel(key: string, store: MenuRuntimeStore): MenuPanel {
@@ -196,9 +216,22 @@ export function createMenuPanel(key: string, store: MenuRuntimeStore): MenuPanel
     dismiss: (reason, event) => onDismiss(reason, event),
   });
 
+  const restoreFocus = (panel: HTMLElement): void => {
+    const row = focusAtTeardown.get(panel);
+    focusAtTeardown.delete(panel);
+    const active = panel.ownerDocument.activeElement;
+    if (row !== undefined && panel.contains(row) && (active === null || active === panel.ownerDocument.body)) {
+      row.focus({ preventScroll: true });
+    }
+  };
+
   const teardown = (): void => {
     store.engines.delete(key);
     if (element === null) return;
+    const active = element.ownerDocument.activeElement;
+    if (active instanceof HTMLElement && element.contains(active)) {
+      focusAtTeardown.set(element, active);
+    }
     detach?.();
     detach = undefined;
     anchored.dispose();
@@ -219,7 +252,12 @@ export function createMenuPanel(key: string, store: MenuRuntimeStore): MenuPanel
         teardown();
         const panel = spec.element;
         element = panel;
-        engine = createRovingFocus(panel, { itemSelector: MENU_ITEM_SELECTOR, orientation: "vertical", loop: true });
+        engine = createRovingFocus(panel, {
+          itemSelector: MENU_ITEM_SELECTOR,
+          orientation: "vertical",
+          loop: spec.loop ?? true,
+          focusableWhenDisabled: true,
+        });
         const handlers = spec.handlers;
         if (handlers !== undefined) {
           panel.addEventListener("keydown", handlers.keydown);
@@ -245,6 +283,7 @@ export function createMenuPanel(key: string, store: MenuRuntimeStore): MenuPanel
         arrow: spec.position?.arrow,
         arrowPadding: spec.position?.arrowPadding,
       });
+      restoreFocus(spec.element);
     },
     dispose: teardown,
   };

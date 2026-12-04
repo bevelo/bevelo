@@ -304,19 +304,19 @@ describe("reading the parts", () => {
     view.unmount();
   });
 
-  it("renders a shortcut hint next to the label", async () => {
+  it("renders a shortcut hint next to the label, spelled for the platform", async () => {
     const view = render(
       <Menu>
         <MenuTrigger>Open</MenuTrigger>
         <MenuContent>
-          <MenuItem value="save" shortcut="Cmd+S">
+          <MenuItem value="save" shortcut="mod+s">
             Save
           </MenuItem>
         </MenuContent>
       </Menu>,
     );
     await press(trigger());
-    expect(item("save").querySelector("[data-menu-shortcut]")?.textContent).toBe("Cmd+S");
+    expect(item("save").querySelector("[data-menu-shortcut]")?.textContent).toBe("Ctrl+S");
     view.unmount();
   });
 });
