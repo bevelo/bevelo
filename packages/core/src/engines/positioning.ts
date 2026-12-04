@@ -169,6 +169,14 @@ export interface PositionBinding {
 
 const DEFAULT_PLACEMENT: Placement = "bottom";
 
+// A reposition that lands where the last one did leaves the attributes alone,
+// so observers of the popup see only real changes.
+function setChanged(element: Element, name: string, value: string): void {
+  if (element.getAttribute(name) !== value) {
+    element.setAttribute(name, value);
+  }
+}
+
 function resizeObserverFor(doc: Document): typeof ResizeObserver | undefined {
   const view = doc.defaultView as
     | (Window & { ResizeObserver?: typeof ResizeObserver })
@@ -271,9 +279,9 @@ export function positionElement(
       styled.style.setProperty("--available-width", `${room.maxWidth}px`);
       styled.style.setProperty("--available-height", `${room.maxHeight}px`);
     }
-    floating.setAttribute("data-placement", current);
-    floating.setAttribute("data-side", position.side);
-    floating.setAttribute("data-align", position.alignment);
+    setChanged(floating, "data-placement", current);
+    setChanged(floating, "data-side", position.side);
+    setChanged(floating, "data-align", position.alignment);
 
     if (arrowElement !== undefined && position.arrow !== undefined) {
       const arrowStyled = arrowElement as Element & { style?: CSSStyleDeclaration };
