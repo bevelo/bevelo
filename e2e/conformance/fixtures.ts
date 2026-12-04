@@ -226,14 +226,51 @@ function tabKey(
   return [...modifiers, "Tab"].join("+")
 }
 
+// Counts the `input` and `change` events that reach the document from now on,
+// like a form's own listeners would hear them. Read it with `formEventCounts`.
+async function countFormEvents(page: Page) {
+  await page.evaluate(() => {
+    const counts = { input: 0, change: 0 }
+    Object.assign(window, { formEventCounts: counts })
+    for (const type of ["input", "change"] as const) {
+      document.addEventListener(type, () => counts[type]++)
+    }
+  })
+}
+
+async function formEventCounts(page: Page) {
+  return page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          formEventCounts: { input: number; change: number }
+        }
+      ).formEventCounts
+  )
+}
+
+// Toggles and buttons are buttons named by their text. Toggles say whether
+// they're pressed with aria-pressed.
+function buttonNamed(page: Page, name: string) {
+  return page.getByRole("button", { name, exact: true })
+}
+
+function groupNamed(page: Page, name: string) {
+  return page.getByRole("group", { name, exact: true })
+}
+
 export {
+  buttonNamed,
   changeItems,
+  countFormEvents,
   dialogNamesAtFocus,
   entered,
   expect,
   expectFocus,
   focusIsWithin,
   focusedName,
+  formEventCounts,
+  groupNamed,
   isSheet,
   lastAction,
   menuNamed,

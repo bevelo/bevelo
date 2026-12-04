@@ -163,3 +163,10 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `fixtures/field.ts` keeps only the field-radios contract: the choice-card fixture is not ported.
 - The form control styles live in `apps/playground/src/conformance/forms/styles.css`, with the slider, number input, toggle and one-time code styles. They use `conformance-spin` where UI SDK uses `spin`.
 - Not yet supported, marked `test.fixme` in `checkbox.group.spec.ts`: "a required group blocks submission until one is checked". CheckboxGroup takes no `required`, so the fixture leaves out `?toppings-required`.
+
+## Toggle, toggle group, button and separator
+
+- `onPressedChange` is `onChange` on Toggle, and `onValueChange` is `onChange` on ToggleGroup, with the same `(value, details)` arguments.
+- `multiple` on ToggleGroup is `type="multiple"`.
+- The toggle-render fixture's Star toggle uses a `render` function of `(props, state)` for its state-driven content and class name. UI SDK uses a function child and a function `className`; Bevelo's Toggle takes a string `className` and node children.
+- "Clear formatting" in the toggle fixture is a plain button. Bevelo's ToggleGroup has no controller, so `toggle.enhancements.spec.ts` marks "a controller sets the pressed toggles from anywhere" as `test.fixme`.
