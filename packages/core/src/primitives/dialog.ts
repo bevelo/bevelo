@@ -104,7 +104,7 @@ export type PrimitiveDialogOptions = {
    * element focused before the open is gone, and a non-modal panel sits right
    * after it in the Tab order.
    */
-  trigger?: () => HTMLElement | null | undefined;
+  trigger?: () => object | null | undefined;
   /** The panel's accessible name (an alert dialog shows it as its title). */
   label?: string;
   /** The panel's id and the prefix its description id derives from. */
