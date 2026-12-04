@@ -126,7 +126,6 @@ export const popoverPrimitive = definePrimitive<
     defaultOpen: false,
     disabled: false,
     modal: false,
-    placement: "bottom",
     offset: 8,
     label: "",
     children: [],

@@ -489,7 +489,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
     (typeof children === "function"
       ? children({ payload: root.payload as TPayload | undefined })
       : children) ?? [];
-  const placement = pickPlacement({ placement: "bottom", offset: 8 }, root.placement, rest);
+  const placement = pickPlacement(root.placement, rest);
   const container = root.container;
   const ids = root.labelling.ids;
   // A label wins; then the title; with neither, the trigger's own name.
