@@ -735,10 +735,11 @@ export interface LayerPresenceOptions {
  * deferred `hidden` all survive a patch during the exit (a host re-render would
  * otherwise hide the layer halfway through its own animation).
  *
- * A stylesheet that declares no motion gets no exit window at all: hiding
- * immediately is what the user sees, and a window there would only flash the
- * closed layer for a frame. An environment that cannot say what its stylesheets
- * declare (jsdom) gets the timeout, so the lifecycle stays testable.
+ * A stylesheet that declares no motion for the closed layer gets a one-frame
+ * exit: the motion is read on the frame after the close, since only the closed
+ * element shows what the closed state animates. An environment that cannot say
+ * what its stylesheets declare (jsdom) gets the timeout, so the lifecycle stays
+ * testable.
  */
 export function bindLayerPresence(
   element: HTMLElement,
@@ -770,21 +771,34 @@ export function bindLayerPresence(
   const exit = (): void => {
     clear();
     const reduced = options.reducedMotion?.() ?? prefersReducedMotion(doc);
-    if (declaredMotion(element) === 0) {
-      // Nothing animates this element: there is no exit to show, and a window
-      // would leave the closed layer painted for a frame.
-      options.phase("idle");
+    options.phase("exiting");
+    const settle = (): void => {
+      cancel = whenSettled(
+        element,
+        () => {
+          cancel = undefined;
+          options.phase("idle");
+        },
+        { ...(timeout === undefined ? {} : { timeout }), reducedMotion: reduced },
+      );
+    };
+    if (declaredMotion(element) === undefined) {
+      // The environment cannot say what animates; the settle's timeout decides.
+      settle();
       return;
     }
-    options.phase("exiting");
-    cancel = whenSettled(
-      element,
-      () => {
-        cancel = undefined;
+    // The motion is read on the next frame, once the closing render has
+    // committed: a stylesheet often animates the closed state itself
+    // (`[data-state=closed] { animation: … }`), which the open element cannot show.
+    cancel = nextFrame(doc, () => {
+      cancel = undefined;
+      if (declaredMotion(element) === 0) {
+        // Nothing animates the closed element: there is no exit to wait for.
         options.phase("idle");
-      },
-      { ...(timeout === undefined ? {} : { timeout }), reducedMotion: reduced },
-    );
+        return;
+      }
+      settle();
+    });
   };
 
   return {
