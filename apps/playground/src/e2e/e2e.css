@@ -1,0 +1,54 @@
+/* The e2e scenarios' layout: fixed sizes, so pointer coordinates in the specs land on the
+   same rows in every framework. Transitions exist only where a spec tests them. */
+.e2e { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; font: 14px/20px system-ui; align-items: flex-start; }
+.e2e output { display: block; flex-basis: 100%; font: 12px ui-monospace, monospace; }
+.e2e button { font: inherit; }
+
+.e2e-zone { box-sizing: border-box; width: 220px; margin: 0; padding: 0; list-style: none; border: 1px solid #ccc; border-radius: 8px; }
+.e2e-scroll { height: 240px; overflow-y: auto; }
+.e2e-column { min-height: 200px; }
+.e2e-row { box-sizing: border-box; display: flex; gap: 8px; align-items: center; height: 40px; padding: 0 8px; border-bottom: 1px solid #eee; background: #fff; user-select: none; touch-action: none; }
+.e2e-row[data-selected] { background: #dbeafe; }
+.e2e-handle { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; cursor: grab; border-radius: 4px; background: #f3f4f6; }
+.e2e-row[data-depth="1"] { padding-left: 32px; }
+.e2e-row[data-depth="2"] { padding-left: 56px; }
+.e2e-row[data-depth="3"] { padding-left: 80px; }
+[data-drag-hidden] { visibility: hidden; }
+
+/* Virtual: the rows are positioned by the engine's offsets; four real heights. */
+.e2e-viewport { position: relative; box-sizing: border-box; width: 320px; height: 360px; overflow-y: auto; overflow-anchor: none; border: 1px solid #ccc; }
+.e2e-viewport[data-axis-anchor="end"] { height: 400px; }
+.e2e-spacer { position: relative; width: 100%; }
+.e2e-vrow { position: absolute; left: 0; right: 0; box-sizing: border-box; padding: 4px 8px; border-bottom: 1px solid #eee; background: #fff; }
+.e2e-vrow[data-size="0"] { height: 28px; }
+.e2e-vrow[data-size="1"] { height: 40px; }
+.e2e-vrow[data-size="2"] { height: 56px; }
+.e2e-vrow[data-size="3"] { height: 72px; }
+.e2e-vrow[data-tall] { height: 160px; }
+.e2e-vrow[data-key="header"] { position: sticky; top: 0; z-index: 1; height: 32px; background: #18181b; color: #fff; }
+.e2e-message { position: absolute; left: 0; right: 0; box-sizing: border-box; padding: 8px 12px; border-bottom: 1px solid #eee; }
+.e2e-drag-row { position: absolute; left: 0; right: 0; box-sizing: border-box; height: 40px; display: flex; align-items: center; padding: 0 8px; border-bottom: 1px solid #eee; background: #fff; user-select: none; touch-action: none; }
+
+/* Presence: long enough that a spec can act while a phase runs. */
+.e2e-panel { padding: 12px; border: 1px solid #ccc; transition: opacity 600ms linear; opacity: 1; }
+.e2e-panel[data-state="exiting"] { opacity: 0; }
+@starting-style {
+  .e2e-panel[data-state="entering"] { opacity: 0; }
+}
+.e2e-group { position: relative; width: 240px; margin: 0; padding: 0; list-style: none; }
+.e2e-member { box-sizing: border-box; height: 40px; padding: 8px; border: 1px solid #ccc; transition: opacity 800ms linear; opacity: 1; }
+.e2e-member[data-state="exiting"] { opacity: 0; }
+@starting-style {
+  .e2e-member[data-state="entering"] { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .e2e-panel, .e2e-member { transition: none; }
+}
+
+/* Overlays: the examples' dialog and popover with an exit the specs can watch. Their content
+   renders in the top layer, outside the example's scope, so the rule is keyed on the page. */
+html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-content"]) { transition: opacity 400ms linear; }
+html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-content"]):is([data-starting-style], [data-ending-style]) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-content"]) { transition: none; }
+}

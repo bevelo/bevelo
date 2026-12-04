@@ -23,6 +23,7 @@ const solidFiles = [
   "**/examples/components/*/solid/**",
   "**/playground/src/board/solid.tsx",
   "**/playground/src/board/list-solid.tsx",
+  "**/playground/src/e2e/*/solid.tsx",
 ];
 
 export default defineConfig({

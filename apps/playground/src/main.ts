@@ -128,7 +128,20 @@ async function mountFixture(path: string, name: string, chosen: Framework): Prom
   }
 }
 
-if (params.has("experiments")) {
+if (params.has("e2e")) {
+  const { renderE2E } = await import("./e2e");
+  try {
+    await renderE2E(root, params.get("e2e") ?? "", framework);
+    document.body.dataset.mounted = "";
+  } catch (error) {
+    document.body.dataset.fixtureError = "";
+    const box = document.createElement("pre");
+    box.className = "fixture-error";
+    box.textContent = error instanceof Error ? (error.stack ?? error.message) : String(error);
+    root.append(box);
+    console.error(error);
+  }
+} else if (params.has("experiments")) {
   await renderExperiments(root, params.get("experiment"));
 } else if (params.has("behavior-probes")) {
   renderBehaviorProbes(root);

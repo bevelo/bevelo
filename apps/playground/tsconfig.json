@@ -5,5 +5,5 @@
   // it cannot be in a React program. The Solid fixtures are compiled and run by the
   // Vite build and the browser specs, and this program stays the harness, the
   // React fixtures and the Vue/Svelte fixture modules.
-  "exclude": ["src/fixtures/*/solid.tsx", "src/board/solid.tsx", "src/board/list-solid.tsx"]
+  "exclude": ["src/fixtures/*/solid.tsx", "src/board/solid.tsx", "src/board/list-solid.tsx", "src/e2e/*/solid.tsx"]
 }

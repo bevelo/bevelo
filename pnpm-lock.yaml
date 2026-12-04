@@ -332,12 +332,24 @@ importers:
       '@bevelo/shortcuts':
         specifier: workspace:*
         version: link:../../packages/shortcuts
+      '@bevelo/solid':
+        specifier: workspace:*
+        version: link:../../packages/solid
       '@bevelo/styles':
         specifier: workspace:*
         version: link:../../packages/styles
+      '@bevelo/svelte':
+        specifier: workspace:*
+        version: link:../../packages/svelte
       '@bevelo/virtual':
         specifier: workspace:*
         version: link:../../packages/virtual
+      '@bevelo/vue':
+        specifier: workspace:*
+        version: link:../../packages/vue
+      '@bevelo/web':
+        specifier: workspace:*
+        version: link:../../packages/web
       react:
         specifier: 19.1.1
         version: 19.1.1

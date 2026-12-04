@@ -1,0 +1,223 @@
+import { centerOf, drag, ENGINE_FRAMEWORKS, expect, expectAnnounced, expectSettled, focusedKey, keysOf, openScenario, press, stateText, test } from "./support";
+
+/**
+ * The drag-and-drop engine through each framework's hooks (useDnd / createDragDrop and
+ * friends), driven with real pointer and keyboard input in Chrome. jsdom has no layout, so
+ * hit-testing, autoscroll, handle capture order and the settle cleanup are only visible here.
+ * Each scenario page renders the same DOM in every adapter (apps/playground/src/e2e).
+ */
+
+const LIST_ORDER = Array.from({ length: 20 }, (_, index) => "item-" + String(index + 1));
+
+for (const framework of ENGINE_FRAMEWORKS) {
+  test.describe(`dnd list (${framework})`, () => {
+    test.beforeEach(async ({ page }) => {
+      await openScenario(page, "dnd-list", framework);
+      await expect(page.locator('[data-zone="list"] > [data-key]')).toHaveCount(20);
+    });
+
+    test("reorders by pointer from the handle", async ({ page }) => {
+      const zone = page.locator('[data-zone="list"]');
+      const target = await centerOf(zone.locator('[data-key="item-3"]'));
+      await drag(page, zone.locator('[data-key="item-1"] [data-handle]'), { x: target.x, y: target.y + 12 });
+      await expect(stateText(page)).toHaveText(["item-2", "item-3", "item-1", ...LIST_ORDER.slice(3)].join(","));
+      expect(await keysOf(zone)).toEqual(["item-2", "item-3", "item-1", ...LIST_ORDER.slice(3)]);
+      await expectAnnounced(page, "item-1 dropped, moved position 3 of 20.");
+      await expectSettled(page, zone);
+    });
+
+    test("the item body does not start a drag; its handle does", async ({ page }) => {
+      const zone = page.locator('[data-zone="list"]');
+      const row = zone.locator('[data-key="item-2"]');
+      const handle = row.locator("[data-handle]");
+      const body = row.locator("span:not([data-handle])");
+      const from = await centerOf(body);
+      await press(page, body, { x: from.x, y: from.y + 70 });
+      await expect(zone.locator("[data-dragging]")).toHaveCount(0);
+      await expect(handle).toHaveAttribute("aria-pressed", "false");
+      await page.mouse.up();
+      await expect(stateText(page)).toHaveText(LIST_ORDER.join(","));
+
+      const grip = await centerOf(handle);
+      await press(page, handle, { x: grip.x, y: grip.y + 30 });
+      await expect(row).toHaveAttribute("data-dragging", "");
+      await expect(handle).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+      await expectAnnounced(page, "Drag cancelled. item-2 returned to its starting position.");
+      await expect(stateText(page)).toHaveText(LIST_ORDER.join(","));
+      await expectSettled(page, zone);
+    });
+
+    test("reorders by keyboard: Space lifts, arrows move, Enter drops, focus stays on the item", async ({ page }) => {
+      const zone = page.locator('[data-zone="list"]');
+      await zone.locator('[data-key="item-1"] [data-handle]').focus();
+      await page.keyboard.press("Space");
+      await expectAnnounced(page, "Picked up item-1, position 1 of 20.");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await expectAnnounced(page, "item-1, moved position 3 of 20.");
+      await page.keyboard.press("Enter");
+      await expectAnnounced(page, "item-1 dropped, moved position 3 of 20.");
+      await expect(stateText(page)).toHaveText(["item-2", "item-3", "item-1", ...LIST_ORDER.slice(3)].join(","));
+      expect(await keysOf(zone)).toEqual(["item-2", "item-3", "item-1", ...LIST_ORDER.slice(3)]);
+      await expectSettled(page, zone);
+      expect(await focusedKey(page)).toBe("item-1");
+      await expect(zone.locator('[data-key="item-1"] [data-handle]')).toBeFocused();
+    });
+
+    test("Escape cancels a keyboard drag and returns the item to its origin", async ({ page }) => {
+      const zone = page.locator('[data-zone="list"]');
+      await zone.locator('[data-key="item-1"] [data-handle]').focus();
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await expectAnnounced(page, "item-1, moved position 4 of 20.");
+      await page.keyboard.press("Escape");
+      await expectAnnounced(page, "Drag cancelled. item-1 returned to its starting position.");
+      await expect(stateText(page)).toHaveText(LIST_ORDER.join(","));
+      expect(await keysOf(zone)).toEqual(LIST_ORDER);
+      await expectSettled(page, zone);
+      await expect(zone.locator('[data-key="item-1"] [data-handle]')).toBeFocused();
+    });
+
+    test("autoscrolls the list while the pointer rests near its edge", async ({ page }) => {
+      const zone = page.locator('[data-zone="list"]');
+      const box = await zone.boundingBox();
+      if (box === null) throw new Error("the list has no box");
+      await press(page, zone.locator('[data-key="item-2"] [data-handle]'), { x: box.x + box.width / 2, y: box.y + box.height - 6 });
+      await expect.poll(() => zone.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+      await page.mouse.up();
+      await expect.poll(async () => ((await stateText(page).textContent()) ?? "").split(",").indexOf("item-2")).toBeGreaterThan(5);
+      expect(await keysOf(zone)).toEqual(((await stateText(page).textContent()) ?? "").split(","));
+      await expectSettled(page, zone);
+    });
+  });
+
+  test.describe(`dnd board (${framework})`, () => {
+    test.beforeEach(async ({ page }) => {
+      await openScenario(page, "dnd-board", framework);
+      await expect(page.locator("[data-zone] > [data-key]")).toHaveCount(7);
+    });
+
+    test("moves a card across columns by pointer", async ({ page }) => {
+      const doing = page.locator('[data-zone="doing"]');
+      const last = await centerOf(doing.locator('[data-key="d-2"]'));
+      await drag(page, page.locator('[data-key="t-1"] [data-handle]'), { x: last.x, y: last.y + 50 });
+      await expect(stateText(page)).toHaveText("todo:t-2,t-3,t-4|doing:d-1,d-2,t-1|done:x-1");
+      expect(await keysOf(doing)).toEqual(["d-1", "d-2", "t-1"]);
+      await expectAnnounced(page, "t-1 dropped, moved position 3 of 3.");
+      await expectSettled(page, page.locator(".e2e"));
+    });
+
+    test("moves a card to the next column by keyboard", async ({ page }) => {
+      await page.locator('[data-key="t-2"] [data-handle]').focus();
+      await page.keyboard.press("Space");
+      await expectAnnounced(page, "Picked up t-2, position 2 of 4.");
+      await page.keyboard.press("ArrowRight");
+      await expectAnnounced(page, /^t-2, moved position \d of 3\.$/);
+      await page.keyboard.press("Space");
+      await expect(stateText(page)).toContainText("todo:t-1,t-3,t-4|doing:");
+      await expect(stateText(page)).toContainText("t-2");
+      expect(await keysOf(page.locator('[data-zone="doing"]'))).toContain("t-2");
+      await expectSettled(page, page.locator(".e2e"));
+      await expect(page.locator('[data-key="t-2"] [data-handle]')).toBeFocused();
+    });
+
+    test("copies with Alt through the operations plugin", async ({ page }) => {
+      const done = page.locator('[data-zone="done"]');
+      const card = await centerOf(done.locator('[data-key="x-1"]'));
+      await press(page, page.locator('[data-key="t-1"] [data-handle]'), { x: card.x, y: card.y + 50 }, ["Alt"]);
+      await expect(done).toHaveAttribute("data-operation", "copy");
+      await page.mouse.up();
+      await page.keyboard.up("Alt");
+      await expect(stateText(page)).toHaveText("todo:t-1,t-2,t-3,t-4|doing:d-1,d-2|done:x-1,t-1-copy");
+      await expectAnnounced(page, "t-1 dropped, copied position 2 of 2.");
+      await expectSettled(page, page.locator(".e2e"));
+    });
+
+    test("drags a multi-selection together", async ({ page }) => {
+      await page.locator('[data-key="t-1"] span:not([data-handle])').click();
+      await page.locator('[data-key="t-3"] span:not([data-handle])').click();
+      await expect(page.locator("[data-selected]")).toHaveCount(2);
+      const doing = page.locator('[data-zone="doing"]');
+      const last = await centerOf(doing.locator('[data-key="d-2"]'));
+      await press(page, page.locator('[data-key="t-1"] [data-handle]'), { x: last.x, y: last.y + 50 });
+      await expect(page.locator('[data-key="t-3"]')).toHaveAttribute("data-dragging", "");
+      await page.mouse.up();
+      await expect(stateText(page)).toHaveText("todo:t-2,t-4|doing:d-1,d-2,t-1,t-3|done:x-1");
+      // The carried selection counts as one entry among the column's siblings.
+      await expectAnnounced(page, "t-1 and 1 more dropped, moved position 3 of 3.");
+      await expectSettled(page, page.locator(".e2e"));
+    });
+  });
+
+  test.describe(`dnd tree (${framework})`, () => {
+    test.beforeEach(async ({ page }) => {
+      await openScenario(page, "dnd-tree", framework);
+      await expect(stateText(page)).toHaveText("a@0,a1@1,b@0,c@0,d@0");
+    });
+
+    test("nests a row one level deeper by horizontal travel", async ({ page }) => {
+      const row = page.locator('[data-zone="tree"] [data-key="c"]');
+      const from = await centerOf(row);
+      await press(page, row, { x: from.x + 34, y: from.y });
+      await expectAnnounced(page, /^c, moved into b, position 1 of 1, level 2\.$/);
+      await page.mouse.up();
+      await expect(stateText(page)).toHaveText("a@0,a1@1,b@0,c@1,d@0");
+      await expect(page.locator('[data-key="c"]')).toHaveAttribute("data-depth", "1");
+      await expectSettled(page, page.locator('[data-zone="tree"]'));
+    });
+
+    test("indents a row with the cross-axis arrow", async ({ page }) => {
+      await page.locator('[data-zone="tree"] [data-key="d"]').focus();
+      await page.keyboard.press("Space");
+      await page.keyboard.press("ArrowRight");
+      await expectAnnounced(page, "d, moved into c, position 1 of 1, level 2.");
+      await page.keyboard.press("Space");
+      await expect(stateText(page)).toHaveText("a@0,a1@1,b@0,c@0,d@1");
+      await expectSettled(page, page.locator('[data-zone="tree"]'));
+      await expect(page.locator('[data-key="d"]')).toBeFocused();
+    });
+  });
+
+  test.describe(`dnd virtual column (${framework})`, () => {
+    test.beforeEach(async ({ page }) => {
+      await openScenario(page, "dnd-virtual", framework);
+      await expect(page.locator('[data-zone="column"] [data-key="v-0"]')).toBeVisible();
+    });
+
+    test("keeps the dragged row mounted when it scrolls out of the window", async ({ page }) => {
+      const zone = page.locator('[data-zone="column"]');
+      const box = await zone.boundingBox();
+      if (box === null) throw new Error("the column has no box");
+      await press(page, zone.locator('[data-key="v-1"]'), { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      await expect(zone.locator('[data-key="v-1"]')).toHaveAttribute("data-dragging", "");
+      await page.mouse.wheel(0, 4000);
+      await expect.poll(() => zone.evaluate((el) => el.scrollTop)).toBeGreaterThan(2000);
+      await expect(zone.locator('[data-key="v-0"]')).toHaveCount(0);
+      await expect(zone.locator('[data-key="v-1"]')).toHaveCount(1);
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+      await expectAnnounced(page, "Drag cancelled. v-1 returned to its starting position.");
+      await expect(zone.locator('[data-key="v-1"]')).toHaveCount(0);
+      await expect(stateText(page)).toHaveText(Array.from({ length: 20 }, (_, index) => "v-" + String(index)).join(","));
+      await expectSettled(page, zone);
+    });
+
+    test("a keyboard drag scrolls its target into view and drops past the window", async ({ page }) => {
+      const zone = page.locator('[data-zone="column"]');
+      await zone.locator('[data-key="v-0"]').focus();
+      await page.keyboard.press("Space");
+      for (let step = 0; step < 14; step += 1) await page.keyboard.press("ArrowDown");
+      await expectAnnounced(page, "v-0, moved position 15 of 1000.");
+      await expect.poll(() => zone.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+      await page.keyboard.press("Space");
+      await expect(stateText(page)).toHaveText([...Array.from({ length: 14 }, (_, index) => "v-" + String(index + 1)), "v-0", ...Array.from({ length: 5 }, (_, index) => "v-" + String(index + 15))].join(","));
+      await expectSettled(page, zone);
+      await expect(zone.locator('[data-key="v-0"]')).toBeFocused();
+    });
+  });
+}
