@@ -153,3 +153,13 @@ a Bevelo bug to fix. See [README.md](README.md).
   - "theme color": no `themeColor`.
   - "`auto` picks the pointer driver", the "scroll-snap driver" group and "a touch while a scroll-snap drawer rises…": no `driver`.
   - The two keyboard slide tests and "a pan of the visual viewport…": the drawer doesn't follow `visualViewport`.
+
+## Checkbox, radio and switch
+
+- `onCheckedChange` is `onChange` on Checkbox and Switch, and `onValueChange` is `onChange` on CheckboxGroup and RadioGroup: Bevelo's name for the change event. Its arguments are the same, `(value, details)` with `details.reason`, `details.source` and `details.cancel()`.
+- The forms fixture passes `renderAsButton` to every Checkbox: UI SDK's checkbox is a `button[role=checkbox]` with its mark inside, which is Bevelo's button shape. Bevelo's default shape is a native input beside its mark.
+- The forms fixture imports `ChangeDetails` from `@bevelo/core` for its change handler.
+- The forms fixture leaves out `required` on RadioGroup: Bevelo's RadioGroup takes no `required`, and no ported spec tests it.
+- `fixtures/field.ts` keeps only the field-radios contract: the choice-card fixture is not ported.
+- The form control styles live in `apps/playground/src/conformance/forms/styles.css`, with the slider, number input, toggle and one-time code styles. They use `conformance-spin` where UI SDK uses `spin`.
+- Not yet supported, marked `test.fixme` in `checkbox.group.spec.ts`: "a required group blocks submission until one is checked". CheckboxGroup takes no `required`, so the fixture leaves out `?toppings-required`.

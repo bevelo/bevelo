@@ -1,0 +1,267 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* Form controls, slider, number input, toggle and one-time code. */
+@layer conformance {
+  /* Form controls: checkbox, switch, radio group and field. */
+  .form,
+  .form fieldset {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .form label,
+  .form .row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .checkbox,
+  [data-slot="checkbox"],
+  .radio,
+  [data-slot="radio"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid #888;
+    border-radius: 4px;
+    background: white;
+  }
+
+  .radio,
+  [data-slot="radio"] {
+    border-radius: 50%;
+  }
+
+  .checkbox-indicator,
+  [data-slot="checkbox-indicator"],
+  .radio-indicator,
+  [data-slot="radio-indicator"] {
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: #222;
+  }
+
+  .radio-indicator,
+  [data-slot="radio-indicator"] {
+    border-radius: 50%;
+  }
+
+  [data-slot="checkbox-indicator"][data-indeterminate] {
+    height: 2px;
+  }
+
+  .switch,
+  [data-slot="switch"] {
+    display: inline-flex;
+    box-sizing: border-box;
+    width: 34px;
+    height: 20px;
+    padding: 2px;
+    border: 0;
+    border-radius: 10px;
+    background: #ccc;
+  }
+
+  :is(.switch, [data-slot="switch"])[data-checked] {
+    background: #222;
+  }
+
+  .switch-thumb,
+  [data-slot="switch-thumb"] {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: white;
+  }
+
+  [data-slot="switch-thumb"][data-checked] {
+    transform: translateX(14px);
+  }
+
+  :is(
+    .checkbox,
+    .switch,
+    .radio,
+    [data-slot="checkbox"],
+    [data-slot="switch"],
+    [data-slot="radio"]
+  )[data-disabled] {
+    opacity: 0.5;
+  }
+
+  .field-error,
+  [data-slot="field-error"] {
+    color: #b00020;
+  }
+
+  body[data-animate]
+    :is(
+      .checkbox-indicator,
+      [data-slot="checkbox-indicator"],
+      [data-slot="radio-indicator"]
+    ) {
+    transition: transform 200ms;
+  }
+
+  body[data-animate]
+    :is(
+      .checkbox-indicator,
+      [data-slot="checkbox-indicator"],
+      [data-slot="radio-indicator"]
+    ):is([data-starting-style], [data-ending-style]) {
+    transform: scale(0);
+  }
+
+  body[data-animate="infinite"]
+    [data-slot="checkbox-indicator"][data-ending-style] {
+    animation: conformance-spin 300ms linear infinite;
+  }
+
+  /* Text fields: input, textarea and input group. The textarea grows from one line to five. */
+  .input,
+  .textarea {
+    box-sizing: border-box;
+    width: 240px;
+    padding: 4px 8px;
+    border: 1px solid #888;
+    font: 14px/20px sans-serif;
+  }
+
+  .textarea {
+    min-height: 30px;
+    max-height: 110px;
+    resize: none;
+  }
+
+  .input-group,
+  [data-slot="input-group"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Custom elements keep parts that aren't shown, hidden. Class styles must not show them. */
+  :is(
+    .checkbox-indicator,
+    .radio-indicator,
+    .switch-thumb,
+    .field-error
+  )[hidden] {
+    display: none;
+  }
+
+  /* Slider: a 200px track. The control is taller, so presses beside the track land. */
+  .slider-control {
+    display: flex;
+    align-items: center;
+    width: 200px;
+    height: 24px;
+  }
+
+  .slider-control[data-orientation="vertical"] {
+    flex-direction: column;
+    justify-content: center;
+    width: 24px;
+    height: 200px;
+  }
+
+  .slider-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: #e5e5e5;
+  }
+
+  .slider-track[data-orientation="vertical"] {
+    width: 4px;
+    height: 100%;
+  }
+
+  .slider-indicator {
+    border-radius: 2px;
+    background: #171717;
+  }
+
+  .slider-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+  /* Number input. */
+  .number-input-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .number-input-control {
+    width: 120px;
+  }
+
+  .number-input-scrub {
+    cursor: ew-resize;
+  }
+
+  /* Toggle, Toggle Group, Button and Separator. */
+  .toggle-group,
+  [data-slot="toggle-group"] {
+    display: flex;
+    gap: 2px;
+  }
+
+  .toggle-group[data-orientation="vertical"],
+  [data-slot="toggle-group"][data-orientation="vertical"] {
+    flex-direction: column;
+  }
+
+  .toggle[aria-pressed="true"],
+  .toggle[data-pressed] {
+    background: #e5e5e5;
+  }
+  /* OTP Input: boxes in a row. */
+  .otp,
+  [data-slot="otp-input"] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+  }
+  .otp-group,
+  [data-slot="otp-input-group"] {
+    display: flex;
+    gap: 4px;
+  }
+  .otp-slot,
+  [data-slot="otp-input-slot"] {
+    display: flex;
+    box-sizing: border-box;
+    width: 32px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #999;
+    font: 16px monospace;
+    text-align: center;
+  }
+  [data-slot="otp-input-slot"][data-active] {
+    outline: 2px solid #333;
+  }
+  
+}
+
+@layer conformance {
+  @keyframes conformance-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+}
