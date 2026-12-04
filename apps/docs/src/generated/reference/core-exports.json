@@ -23308,7 +23308,7 @@
         },
         {
           "name": "trigger?",
-          "type": "() => HTMLElement | null | undefined",
+          "type": "() => object | null | undefined",
           "text": "The element that opens the dialog. Focus returns to it on close when the element focused before the open is gone, and a non-modal panel sits right after it in the Tab order."
         },
         {
@@ -26978,7 +26978,7 @@
         },
         {
           "name": "trigger?",
-          "type": "() => HTMLElement | null | undefined",
+          "type": "() => object | null | undefined",
           "text": "The element that opens the dialog. Focus returns to it on close when the element focused before the open is gone, and a non-modal panel sits right after it in the Tab order."
         },
         {
