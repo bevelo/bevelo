@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import {
+  ariaShortcut,
   createShortcuts,
   formatShortcut,
   matchesShortcut,
@@ -103,8 +104,12 @@ function isApplePlatform(): boolean {
   return /Mac|iPhone|iPad|iPod/i.test(navigator.platform ?? navigator.userAgent);
 }
 
-/** Returns SSR-safe platform-formatted shortcut hint text and aria-keyshortcuts string. */
-export function useShortcutHint(keys: string): {
+/**
+ * Returns SSR-safe platform-formatted shortcut hint text and aria-keyshortcuts
+ * string; both are empty when `keys` is not a chord. The text sits in a
+ * left-to-right isolate, so a right-to-left layout keeps "⌘K" in order.
+ */
+export function useShortcutHint(keys: string | null | undefined): {
   readonly text: string;
   readonly ariaKeyshortcuts: string;
 } {
@@ -113,11 +118,9 @@ export function useShortcutHint(keys: string): {
     setApple(isApplePlatform());
   }, []);
   const platform = apple ? "mac" : "other";
+  const aria = keys ? ariaShortcut(keys, platform) : undefined;
   return {
-    text: formatShortcut(keys, { platform }),
-    ariaKeyshortcuts: keys
-      .split("+")
-      .map((part) => (part === "mod" ? (apple ? "Meta" : "Control") : part))
-      .join("+"),
+    text: aria === undefined ? "" : `⁦${formatShortcut(keys as string, { platform })}⁩`,
+    ariaKeyshortcuts: aria ?? "",
   };
 }

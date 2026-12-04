@@ -13,7 +13,7 @@
 //
 // Stability: the whole package is @experimental and may change in any minor release.
 
-export { formatShortcut, matchesShortcut } from "./keys";
+export { ariaShortcut, formatShortcut, matchesShortcut } from "./keys";
 export type { FormatShortcutOptions, ShortcutPlatform } from "./keys";
 export { createShortcuts } from "./registry";
 export type {
