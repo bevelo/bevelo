@@ -28,9 +28,37 @@ function isRunning(state: PresenceState): state is Phase {
   return state === "entering" || state === "exiting";
 }
 
+/** Each root's animations by element, every ancestor of a target included, for one frame. */
+const frameIndex = new WeakMap<Node, { readonly time: number; readonly byElement: Map<Element, Animation[]> }>();
+
+/**
+ * The animations of `el` and its subtree, as `el.getAnimations({ subtree: true })` returns them.
+ * Element.getAnimations walks every animation in the document, so a group of n elements
+ * settling in one frame would cost n x n; this reads the root's animations once per frame
+ * `time` and indexes them by target and its ancestors.
+ */
+function animationsOf(el: Element, time: number): readonly Animation[] {
+  const root = el.getRootNode() as Partial<DocumentOrShadowRoot> & Node;
+  if (typeof root.getAnimations !== "function") return typeof el.getAnimations === "function" ? el.getAnimations({ subtree: true }) : [];
+  let index = frameIndex.get(root);
+  if (index === undefined || index.time !== time) {
+    const byElement = new Map<Element, Animation[]>();
+    for (const animation of root.getAnimations()) {
+      for (let node = (animation.effect as KeyframeEffect | null)?.target ?? null; node !== null; node = node.parentElement) {
+        const list = byElement.get(node);
+        if (list === undefined) byElement.set(node, [animation]);
+        else list.push(animation);
+      }
+    }
+    index = { time, byElement };
+    frameIndex.set(root, index);
+  }
+  return index.byElement.get(el) ?? [];
+}
+
 /**
  * Writes data-state, waits one animation frame so @starting-style and transitions exist, then
- * awaits Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)).
+ * awaits every animation of the element and its subtree (`getAnimations({ subtree: true })`).
  * An element with no running animation settles after that one frame. The wait uses the
  * element's window directly, so the entry carries no frame loop.
  */
@@ -42,17 +70,16 @@ export const cssRunner: PresenceRunner = (el, phase, signal) =>
     }
     el.setAttribute("data-state", phase);
     const view = el.ownerDocument.defaultView;
-    const settle = (): void => {
+    const settle = (time: number): void => {
       if (signal.aborted) return;
-      const animations = typeof el.getAnimations === "function" ? el.getAnimations({ subtree: true }) : [];
-      void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => resolve());
+      void Promise.allSettled(animationsOf(el, time).map((animation) => animation.finished)).then(() => resolve());
     };
     let cancel: () => void;
     if (view !== null && typeof view.requestAnimationFrame === "function") {
       const id = view.requestAnimationFrame(settle);
       cancel = () => view.cancelAnimationFrame(id);
     } else {
-      const id = setTimeout(settle, 16);
+      const id = setTimeout(() => settle(Number.NaN), 16);
       cancel = () => clearTimeout(id);
     }
     signal.addEventListener(

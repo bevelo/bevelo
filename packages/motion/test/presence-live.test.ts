@@ -170,6 +170,26 @@ describe("cssRunner", () => {
     expect(done).toBe(true);
   });
 
+  it("reads the document's animations once for every element settling in a frame, each waiting on its own subtree", async () => {
+    const els = [element(), element(), element()];
+    const child = els[1]!.appendChild(document.createElement("span"));
+    let finish: () => void = () => {};
+    const pending = new Promise<void>((resolve) => (finish = resolve));
+    const getAnimations = vi.fn(() => [{ effect: { target: child }, finished: pending }]);
+    (document as unknown as { getAnimations: unknown }).getAnimations = getAnimations;
+    try {
+      const done = els.map(() => false);
+      els.forEach((el, i) => void cssRunner(el, "exiting", new AbortController().signal).then(() => (done[i] = true)));
+      await vi.waitFor(() => expect(done[0] && done[2]).toBe(true));
+      expect(getAnimations).toHaveBeenCalledTimes(1);
+      expect(done[1]).toBe(false);
+      finish();
+      await vi.waitFor(() => expect(done[1]).toBe(true));
+    } finally {
+      delete (document as unknown as { getAnimations?: unknown }).getAnimations;
+    }
+  });
+
   it("resolves after the frame when the element has no animations", async () => {
     const el = element();
     (el as unknown as { getAnimations: unknown }).getAnimations = () => [];
