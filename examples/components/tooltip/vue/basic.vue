@@ -7,7 +7,7 @@
   import { Tooltip } from "@bevelo/vue";
 
   const trigger = ref<HTMLButtonElement | null>(null);
-  const open = ref(false);
+  const open = ref(true);
 
   function anchor(): Element | undefined {
     return trigger.value ?? undefined;

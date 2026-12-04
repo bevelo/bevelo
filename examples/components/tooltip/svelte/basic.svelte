@@ -6,7 +6,7 @@
   import { Tooltip } from "@bevelo/svelte";
 
   let trigger: HTMLButtonElement;
-  let open = $state(false);
+  let open = $state(true);
 
   function changed(next: boolean): void {
     open = next;

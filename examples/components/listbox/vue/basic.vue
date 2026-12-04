@@ -3,31 +3,20 @@
   props and visible behaviour, using @bevelo/vue.
 -->
 <script setup lang="ts">
-  import { ref } from "vue";
   import { Listbox } from "@bevelo/vue";
 
-  const options = [
-    { value: "apple", label: "Apple" },
-    { value: "pear", label: "Pear" },
-    { value: "plum", label: "Plum" },
-    { value: "peach", label: "Peach" },
+  const topics = [
+    { value: "comments", label: "Comments" },
+    { value: "mentions", label: "Mentions" },
+    { value: "reactions", label: "Reactions" },
+    { value: "sign-ins", label: "New sign-ins" },
+    { value: "billing", label: "Billing" },
   ];
-  const value = ref("nothing selected");
-
-  function changed(next: string | string[] | undefined): void {
-    if (next === undefined) {
-      value.value = "nothing selected";
-    } else if (Array.isArray(next)) {
-      value.value = next.length === 0 ? "nothing selected" : next.join(", ");
-    } else {
-      value.value = next;
-    }
-  }
 </script>
 
 <template>
   <div class="stack">
-    <Listbox label="Fruit" :options="options" @change="changed" />
-    <p data-log class="muted">{{ value }}</p>
+    <Listbox label="Email me about" multiple indicator :default-value="['mentions']" :options="topics" />
+    <p class="muted">Hold Shift to select a range, or Ctrl or ⌘ to add one.</p>
   </div>
 </template>

@@ -7,8 +7,5 @@
 </script>
 
 <template>
-  <div class="stack">
-    <Meter :value="62" label="Disk used" value-text="62 percent" />
-    <p class="muted">62 of 100</p>
-  </div>
+  <Meter :value="68" label="Storage used" />
 </template>

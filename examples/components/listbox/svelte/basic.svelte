@@ -5,26 +5,16 @@
 <script lang="ts">
   import { Listbox } from "@bevelo/svelte";
 
-  const options = [
-    { value: "apple", label: "Apple" },
-    { value: "pear", label: "Pear" },
-    { value: "plum", label: "Plum" },
-    { value: "peach", label: "Peach" },
+  const topics = [
+    { value: "comments", label: "Comments" },
+    { value: "mentions", label: "Mentions" },
+    { value: "reactions", label: "Reactions" },
+    { value: "sign-ins", label: "New sign-ins" },
+    { value: "billing", label: "Billing" },
   ];
-  let value = $state("nothing selected");
-
-  function changed(next: string | string[] | undefined): void {
-    if (next === undefined) {
-      value = "nothing selected";
-    } else if (Array.isArray(next)) {
-      value = next.length === 0 ? "nothing selected" : next.join(", ");
-    } else {
-      value = next;
-    }
-  }
 </script>
 
 <div class="stack">
-  <Listbox label="Fruit" {options} onChange={changed} />
-  <p data-log class="muted">{value}</p>
+  <Listbox label="Email me about" multiple indicator defaultValue={["mentions"]} options={topics} />
+  <p class="muted">Hold Shift to select a range, or Ctrl or ⌘ to add one.</p>
 </div>

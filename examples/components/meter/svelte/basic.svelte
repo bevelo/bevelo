@@ -6,7 +6,4 @@
   import { Meter } from "@bevelo/svelte";
 </script>
 
-<div class="stack">
-  <Meter value={62} label="Disk used" valueText="62 percent" />
-  <p class="muted">62 of 100</p>
-</div>
+<Meter value={68} label="Storage used" />

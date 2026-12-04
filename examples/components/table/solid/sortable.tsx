@@ -13,6 +13,7 @@ const invoices = [
   { id: "inv-1", name: "Ada Lovelace", amount: 1240, date: "2026-03-04" },
   { id: "inv-2", name: "Grace Hopper", amount: 980, date: "2026-02-18" },
   { id: "inv-3", name: "Katherine Johnson", amount: 1610, date: "2026-03-21" },
+  { id: "inv-4", name: "Alan Turing", amount: 720, date: "2026-01-30" },
 ];
 
 /** The table never sorts: it reports the sort, the host orders the rows. */
@@ -30,7 +31,7 @@ export function Example() {
       })
       .map((invoice) => ({
         id: invoice.id,
-        cells: [invoice.name, "GBP " + invoice.amount.toFixed(2), invoice.date],
+        cells: [invoice.name, "£" + invoice.amount.toFixed(2), invoice.date],
       }));
   };
   return (

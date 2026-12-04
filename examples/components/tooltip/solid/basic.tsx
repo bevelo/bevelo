@@ -6,7 +6,7 @@ import { Tooltip } from "@bevelo/solid";
 /** Controlled: the trigger events move open, the panel reports the rest. */
 export function Example() {
   let trigger!: HTMLButtonElement;
-  const [open, setOpen] = createSignal(false);
+  const [open, setOpen] = createSignal(true);
   return (
     <div class="stack">
       <div class="row">

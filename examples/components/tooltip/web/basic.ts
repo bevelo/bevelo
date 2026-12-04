@@ -8,6 +8,7 @@ export function mount(root: HTMLElement) {
   trigger.textContent = "Save";
   const tooltip = new UiTooltipElement();
   tooltip.label = "Saves your changes to this document";
+  tooltip.defaultOpen = true;
   tooltip.anchor = () => trigger;
   let wired = false;
   tooltip.addEventListener("bevelo-open-change", (event) => {
