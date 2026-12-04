@@ -76,6 +76,9 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   // but the placement applies on the next measurement without a rebuild.
   const position: MutablePositionOptions = {};
   let reduced: (() => boolean) | undefined;
+  // Only an open that follows a closed sync moves focus: a panel open from its
+  // first sync was there with the page, and taking focus would steal it.
+  let seenClosed = false;
 
   const unposition = (): void => {
     binding?.destroy();
@@ -103,7 +106,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
       releaseInert = setInertOuter(true, [panel]);
       releaseScroll = lockScroll(panel.ownerDocument);
     }
-    if (options.focusOnOpen === true) focusFirst(panel, { fallback: panel });
+    if (options.focusOnOpen === true && seenClosed) focusFirst(panel, { fallback: panel });
   };
 
   const deactivate = (): void => {
@@ -154,6 +157,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
       const open = api.isOpen();
       if (open && !active) activate(panel, options);
       else if (!open && active) deactivate();
+      if (!open) seenClosed = true;
 
       // A stale placement would put the stylesheet's arrow on a side that is no
       // longer true, so an unpositioned panel loses it.
