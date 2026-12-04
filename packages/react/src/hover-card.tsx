@@ -22,7 +22,7 @@ import {
   useCompoundPart,
   useCompoundShape,
 } from "./compound-helpers";
-import { focusables, hoverCapability } from "@bevelo/dom";
+import { bindFocusFlow, hoverCapability } from "@bevelo/dom";
 import { isKeyboardFocus, pointerBridge, trackKeyboardFocus } from "@bevelo/core/primitives/tooltip";
 import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
 import type {
@@ -149,67 +149,6 @@ interface HoverCardGestures {
   blurCard(event: FocusEvent): void;
   escapeCard(event: KeyboardEvent): void;
   dispose(): void;
-}
-
-/**
- * Moves Tab between the trigger and the card portalled away from it, as if the
- * card sat right after the trigger: Tab from the trigger enters the card,
- * Shift+Tab from its first stop returns to the trigger, and Tab from its last
- * stop moves on to the first tabbable element after the trigger. With nothing
- * to move to, Tab is left to the browser.
- */
-function bindCardTabFlow(card: HTMLElement, trigger: () => HTMLElement | null): () => void {
-  const doc = card.ownerDocument;
-  const onTriggerKeyDown = (event: KeyboardEvent): void => {
-    const from = trigger();
-    if (event.key !== "Tab" || event.shiftKey || event.defaultPrevented || from === null) {
-      return;
-    }
-    if (!(event.target instanceof Node) || !from.contains(event.target)) {
-      return;
-    }
-    const first = focusables(card)[0];
-    if (first !== undefined) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-  const onCardKeyDown = (event: KeyboardEvent): void => {
-    const from = trigger();
-    if (event.key !== "Tab" || event.defaultPrevented || from === null || !from.isConnected) {
-      return;
-    }
-    const stops = focusables(card);
-    const active = doc.activeElement;
-    if (event.shiftKey) {
-      if (stops.length === 0 || active === stops[0] || active === card) {
-        event.preventDefault();
-        from.focus();
-      }
-      return;
-    }
-    if (stops.length === 0 || active === stops[stops.length - 1]) {
-      const next = doc.body === null
-        ? undefined
-        : focusables(doc.body).find(
-            (el) =>
-              !card.contains(el) &&
-              !el.contains(from) &&
-              (from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
-              !from.contains(el),
-          );
-      if (next !== undefined) {
-        event.preventDefault();
-        next.focus();
-      }
-    }
-  };
-  doc.addEventListener("keydown", onTriggerKeyDown, true);
-  card.addEventListener("keydown", onCardKeyDown);
-  return () => {
-    doc.removeEventListener("keydown", onTriggerKeyDown, true);
-    card.removeEventListener("keydown", onCardKeyDown);
-  };
 }
 
 function createHoverCardGestures(
@@ -528,7 +467,7 @@ export function HoverCard(props: HoverCardProps): ReactElement {
   // between them as if the card sat right after the trigger.
   useLayoutEffect(() => {
     if (!open || !card || !anchorEl) return;
-    return bindCardTabFlow(card, () => live.current.anchorEl);
+    return bindFocusFlow(card, () => live.current.anchorEl);
   }, [open, card, anchorEl]);
 
   return (
