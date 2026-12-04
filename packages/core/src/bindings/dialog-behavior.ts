@@ -61,6 +61,7 @@ interface DialogBindApi {
 interface DialogBindOptions extends PrimitiveOptions {
   modal?: boolean | undefined;
   initialFocus?: "first" | "panel" | "none" | undefined;
+  trigger?: (() => HTMLElement | null | undefined) | undefined;
   reducedMotion?: boolean | undefined;
   side?: "top" | "right" | "bottom" | "left" | undefined;
 }
@@ -119,6 +120,7 @@ function controllerFor<Options extends DialogBindOptions, State, Api extends Dia
       panelBinding.sync(controller.panelEl, controller.backdropEl, {
         modal: opts.modal !== false,
         initialFocus: opts.initialFocus ?? "first",
+        ...(opts.trigger === undefined ? {} : { trigger: opts.trigger }),
         reducedMotion: () => opts.reducedMotion ?? readReducedMotion(doc),
       });
     },
