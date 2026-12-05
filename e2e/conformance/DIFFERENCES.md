@@ -249,6 +249,14 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The fixture keeps its styles in `timeline/styles.css` rather than in the shared conformance stylesheet.
 - No spec needed `test.fixme`.
 
+## Waterfall
+
+- The specs describe `@bevelo/react/waterfall` in its trace mode, not the `waterfall-chart` component: a chart is a `role="list"` of spans with its own data props, while these specs are the treegrid of rows, cells and a time axis that `Waterfall` composes.
+- `onValueChange` is `onChange` on Waterfall: Bevelo's name for the change event. It reports the selected value only, with no details argument.
+- The fixture passes the trace as `items` and gives the root a `waterfall` class, because the fixture styles are its own rather than a shared stylesheet.
+- The styles live in `apps/playground/src/conformance/waterfall/styles.css`. They add `[role="row"][hidden] { display: none }`, because the rows are a grid and an author `display` rule beats the `hidden` attribute.
+- No spec needed `test.fixme`.
+
 ## Tabs
 
 - `onValueChange` is `onChange` on Tabs, with the same `(value, details)` arguments.

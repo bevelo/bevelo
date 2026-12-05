@@ -806,6 +806,8 @@ export type {
   WaterfallApi,
   WaterfallData,
   WaterfallDataItem,
+  WaterfallExpandedChangeDetails,
+  WaterfallExpandedChangeReason,
   WaterfallProps,
   WaterfallTickData,
 } from "./waterfall";

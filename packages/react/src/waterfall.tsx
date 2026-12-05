@@ -11,8 +11,22 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactNode, Ref } from "react";
-import type { Child, Description } from "@bevelo/core";
+import type {
+  ComponentPropsWithoutRef,
+  CSSProperties,
+  FocusEvent as ReactFocusEvent,
+  KeyboardEvent,
+  ReactNode,
+  Ref,
+} from "react";
+import type { Child, ChangeDetails, Description } from "@bevelo/core";
+import {
+  createDetails,
+  waterfallTraceAxisTicks,
+  waterfallTraceBarLabel,
+  waterfallTraceBarStyle,
+  waterfallTraceOffset,
+} from "@bevelo/core";
 import type { Scheduler } from "@bevelo/motion";
 import { waterfallPrimitive } from "@bevelo/core/primitives/waterfall";
 import type { WaterfallItem as WaterfallItemModel, WaterfallPlacement } from "@bevelo/core/primitives/waterfall";
@@ -52,7 +66,9 @@ export type WaterfallProps = {
   /** Expanded row values when uncontrolled. */
   expanded?: readonly string[] | undefined;
   defaultExpanded?: readonly string[] | undefined;
-  onExpandedChange?: ((expanded: string[]) => void) | undefined;
+  onExpandedChange?:
+    | ((expanded: string[], details: WaterfallExpandedChangeDetails) => void)
+    | undefined;
   /** Active/selected span value. */
   value?: string | null;
   defaultValue?: string | null;
@@ -78,6 +94,10 @@ export type WaterfallProps = {
 };
 
 const NO_ITEMS: readonly WaterfallItemModel[] = Object.freeze([]);
+
+// How many rows a Page key moves, and how long a typed search stays open.
+const PAGE_ROWS = 10;
+const TYPEAHEAD_MS = 500;
 
 type WaterfallHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 
@@ -129,6 +149,29 @@ interface SpanPlace {
   readonly hasChildren: boolean;
 }
 
+/** Why the expanded spans changed. */
+export type WaterfallExpandedChangeReason = "trigger-press" | "list-navigation" | "imperative";
+
+/** What an expansion change reports: why, and a `cancel()` that refuses it. */
+export type WaterfallExpandedChangeDetails = ChangeDetails<WaterfallExpandedChangeReason>;
+
+// A row's own cells, in order: its header first, then its gridcells. Cells of a
+// waterfall nested inside the row belong to that one.
+const CELL_SELECTOR = '[role="rowheader"], [role="gridcell"]';
+const ROW_SELECTOR = '[data-slot="waterfall-row"]';
+
+function cellsOf(row: HTMLElement): HTMLElement[] {
+  return [...row.querySelectorAll<HTMLElement>(CELL_SELECTOR)].filter(
+    (cell) => cell.closest(ROW_SELECTOR) === row,
+  );
+}
+
+/** Where focus sits in the grid: a row, and the cell inside it when one has it. */
+interface WaterfallFocus {
+  readonly value: string;
+  readonly column: number | undefined;
+}
+
 function spanKey(item: WaterfallDataItem): string {
   return item.value ?? item.id ?? "";
 }
@@ -152,12 +195,15 @@ interface WaterfallTraceContextValue {
   readonly spansByValue: ReadonlyMap<string, WaterfallDataItem>;
   readonly places: ReadonlyMap<string, SpanPlace>;
   readonly expanded: ReadonlySet<string>;
-  readonly toggleExpand: (val: string) => void;
+  readonly toggleExpand: (val: string, event?: unknown) => void;
   readonly activeValue: string | undefined;
   readonly setActiveValue: (val: string) => void;
   /** The row carrying the one tab stop. */
   readonly tabStop: string | undefined;
-  readonly setFocusValue: (val: string) => void;
+  /** The cell of that row holding the stop instead, when one does. */
+  readonly stopColumn: number | undefined;
+  /** Whether every span above this one is open, so its row shows. */
+  readonly shows: (val: string) => boolean;
 }
 const WaterfallTraceContext = createContext<WaterfallTraceContextValue | null>(null);
 const WaterfallRowContext = createContext<{ readonly value: string; readonly item?: WaterfallDataItem | undefined } | null>(null);
@@ -227,55 +273,120 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
   }, [rangeProp, spansByValue]);
 
   const places = useMemo(() => placeSpans(items as readonly WaterfallDataItem[]), [items]);
-  const [focusValue, setFocusValue] = useState<string | undefined>(undefined);
+  const [focus, setFocus] = useState<WaterfallFocus | undefined>(undefined);
   const rootRef = useRef<HTMLElement | null>(null);
   const rootRefs = useMemo(() => mergeRefs<HTMLElement>(ref, rootRef), [ref]);
-  const pendingFocus = useRef<string | null>(null);
+  const pendingFocus = useRef<WaterfallFocus | null>(null);
 
-  const writeExpanded = (next: readonly string[]): void => {
-    if (controlledExpanded === undefined) setUncontrolledExpanded(next);
-    onExpandedChange?.([...next]);
+  // The spans above one, innermost first.
+  const ancestorsOf = (val: string): string[] => {
+    const chain: string[] = [];
+    for (let at = places.get(val)?.parent; at !== undefined; at = places.get(at)?.parent) {
+      chain.push(at);
+    }
+    return chain;
   };
-  const toggleExpand = (val: string) => {
+  const showsUnder = (val: string, open: readonly string[]): boolean =>
+    ancestorsOf(val).every((ancestor) => open.includes(ancestor));
+  const shows = (val: string): boolean => showsUnder(val, expandedList);
+
+  const rowElements = (): HTMLElement[] => [
+    ...(rootRef.current?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? []),
+  ];
+  const rowElement = (val: string): HTMLElement | undefined =>
+    rowElements().find((row) => row.dataset["value"] === val);
+
+  // A row that is not rendered yet, because its parent only just opened, takes
+  // focus after the render that adds it.
+  const focusAt = (val: string, column: number | undefined): void => {
+    setFocus({ value: val, column });
+    const element = rowElement(val);
+    if (element === undefined || element.hidden) {
+      pendingFocus.current = { value: val, column };
+      return;
+    }
+    const target = column === undefined ? element : (cellsOf(element)[column] ?? element);
+    target.focus();
+  };
+
+  const writeExpanded = (next: readonly string[], why: WaterfallExpandedChangeDetails): boolean => {
+    onExpandedChange?.([...next], why);
+    if (why.canceled) return false;
+    // A collapse that hides the row holding focus sends it to the outermost span
+    // the collapse closed, which is where a person's attention already is.
+    const held = focus?.value;
+    if (
+      held !== undefined &&
+      !showsUnder(held, next) &&
+      (rootRef.current?.contains(document.activeElement) ?? false)
+    ) {
+      const outermost = ancestorsOf(held)
+        .reverse()
+        .find((ancestor) => !next.includes(ancestor));
+      if (outermost !== undefined) {
+        setFocus({ value: outermost, column: undefined });
+        pendingFocus.current = { value: outermost, column: undefined };
+      }
+    }
+    if (controlledExpanded === undefined) setUncontrolledExpanded(next);
+    return true;
+  };
+  const setOpen = (
+    val: string,
+    opening: boolean,
+    reason: WaterfallExpandedChangeReason,
+    event?: unknown,
+  ): void => {
+    if (!places.get(val)?.hasChildren || expandedList.includes(val) === opening) return;
     writeExpanded(
-      expandedList.includes(val) ? expandedList.filter((x) => x !== val) : [...expandedList, val],
+      opening ? [...expandedList, val] : expandedList.filter((x) => x !== val),
+      createDetails<WaterfallExpandedChangeReason>({ reason, ...(event === undefined ? {} : { event }) }),
     );
+  };
+  const toggleExpand = (val: string, event?: unknown) => {
+    setOpen(val, !expandedList.includes(val), "trigger-press", event);
   };
   const setActiveValue = (val: string) => {
     if (controlledValue === undefined) setUncontrolledValue(val);
     onChange?.(val);
   };
 
-  const rowElements = (): HTMLElement[] => [
-    ...(rootRef.current?.querySelectorAll<HTMLElement>('[data-slot="waterfall-row"]') ?? []),
-  ];
-  // A row that is not rendered yet (its parent just expanded) takes focus after
-  // the render that adds it.
-  const focusRow = (val: string): void => {
-    setFocusValue(val);
-    const element = rowElements().find((row) => row.dataset["value"] === val);
-    if (element) element.focus();
-    else pendingFocus.current = val;
-  };
   useLayoutEffect(() => {
-    const val = pendingFocus.current;
-    if (val === null) return;
-    const element = rowElements().find((row) => row.dataset["value"] === val);
-    if (element) {
-      pendingFocus.current = null;
-      element.focus();
+    const pending = pendingFocus.current;
+    if (pending === null) return;
+    const element = rowElement(pending.value);
+    if (element === undefined || element.hidden) return;
+    pendingFocus.current = null;
+    const target =
+      pending.column === undefined ? element : (cellsOf(element)[pending.column] ?? element);
+    target.focus();
+  });
+
+  const visibleValues = visibleWaterfallRows(items as WaterfallData, expandedList)
+    .map(({ item }) => spanKey(item))
+    .filter((val) => shows(val));
+  const tabStop = [focus?.value, activeValue, visibleValues[0]].find(
+    (val) => val !== undefined && visibleValues.includes(val),
+  );
+  const stopColumn = tabStop !== undefined && tabStop === focus?.value ? focus.column : undefined;
+
+  // Only a cell writes a cell's tabindex, so a render never resets the stop.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (root === null) return;
+    const stopRow = tabStop === undefined || stopColumn === undefined ? undefined : rowElement(tabStop);
+    const target = stopRow === undefined ? undefined : cellsOf(stopRow)[stopColumn as number];
+    for (const cell of root.querySelectorAll<HTMLElement>(CELL_SELECTOR)) {
+      cell.tabIndex = cell === target ? 0 : -1;
     }
   });
 
-  const visibleValues = visibleWaterfallRows(items as WaterfallData, expandedList).map(({ item }) =>
-    spanKey(item),
-  );
-  const tabStop = [focusValue, activeValue, visibleValues[0]].find(
-    (val) => val !== undefined && visibleValues.includes(val),
-  );
+  // What typeahead matches: the span's label, else whatever its row shows.
+  const nameOf = (val: string): string =>
+    (spansByValue.get(val)?.label ?? rowElement(val)?.textContent ?? "").trim().toLowerCase();
 
-  const latest = useRef({ expandedList, places, writeExpanded, setActiveValue, focusRow });
-  latest.current = { expandedList, places, writeExpanded, setActiveValue, focusRow };
+  const latest = useRef({ expandedList, places, writeExpanded, setActiveValue, focusAt });
+  latest.current = { expandedList, places, writeExpanded, setActiveValue, focusAt };
   const typeahead = useRef({ text: "", at: 0 });
 
   const {
@@ -301,9 +412,11 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
       }
       return out.filter(Boolean);
     };
+    const imperative = (): WaterfallExpandedChangeDetails =>
+      createDetails<WaterfallExpandedChangeReason>({ reason: "imperative" });
     const expand = (val: string): void => {
       const current = latest.current.expandedList;
-      if (!current.includes(val)) latest.current.writeExpanded([...current, val]);
+      if (!current.includes(val)) latest.current.writeExpanded([...current, val], imperative());
     };
     return {
       attach: () => {},
@@ -311,15 +424,25 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
       placements: () => [],
       sync: () => {},
       onScroll: () => {},
-      expandAll: () => latest.current.writeExpanded(collectBranches(items as readonly WaterfallDataItem[])),
-      collapseAll: () => latest.current.writeExpanded([]),
+      expandAll: () =>
+        latest.current.writeExpanded(
+          collectBranches(items as readonly WaterfallDataItem[]),
+          imperative(),
+        ),
+      collapseAll: () => latest.current.writeExpanded([], imperative()),
       expand,
       collapse: (val) => {
         const current = latest.current.expandedList;
-        if (current.includes(val)) latest.current.writeExpanded(current.filter((x) => x !== val));
+        if (current.includes(val)) {
+          latest.current.writeExpanded(
+            current.filter((x) => x !== val),
+            imperative(),
+          );
+        }
       },
+      isExpanded: (val) => latest.current.expandedList.includes(val),
       select: (val) => latest.current.setActiveValue(val),
-      focus: (val) => latest.current.focusRow(val),
+      focus: (val) => latest.current.focusAt(val, undefined),
       reveal: (val) => {
         const ancestors: string[] = [];
         for (let at = latest.current.places.get(val)?.parent; at; at = latest.current.places.get(at)?.parent) {
@@ -327,83 +450,121 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
         }
         const current = latest.current.expandedList;
         const missing = ancestors.filter((a) => !current.includes(a));
-        if (missing.length > 0) latest.current.writeExpanded([...current, ...missing]);
-        latest.current.focusRow(val);
+        if (missing.length > 0) latest.current.writeExpanded([...current, ...missing], imperative());
+        latest.current.focusAt(val, undefined);
       },
     };
   }, [items]);
   useControllerAttach(controller, traceApi);
 
+  // Rows move with the arrows, Home, End and Page keys; a row's cells are the
+  // same movement one level in, so Right enters them, Left leaves them, and Up
+  // and Down keep the column.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     hostKeyDown?.(event);
-    if (event.defaultPrevented) return;
-    const row = event.target as HTMLElement;
-    if (row.dataset["slot"] !== "waterfall-row") return;
+    if (event.defaultPrevented || event.altKey) return;
+    const target = event.target as HTMLElement;
+    const row = target.closest<HTMLElement>(ROW_SELECTOR);
+    if (row === null) return;
+    const cells = cellsOf(row);
+    const column = target === row ? undefined : cells.indexOf(target);
+    // A key inside a cell's own controls, like a link, stays theirs.
+    if (column === -1) return;
     const val = row.dataset["value"] ?? "";
-    const rows = rowElements();
-    const index = rows.indexOf(row);
     const place = places.get(val);
     const isExpanded = expandedList.includes(val);
-    const moveTo = (target: number): void => {
-      const next = rows[Math.max(0, Math.min(rows.length - 1, target))]?.dataset["value"];
-      if (next) focusRow(next);
+    const order = visibleValues;
+    const index = order.indexOf(val);
+    const mod = event.ctrlKey || event.metaKey;
+    const moveRow = (to: number): void => {
+      const next = order[Math.max(0, Math.min(order.length - 1, to))];
+      if (next !== undefined) focusAt(next, column);
     };
-    const rtl = row.closest("[dir]")?.getAttribute("dir") === "rtl";
+    const focusCell = (to: number): void => {
+      const cell = cells[to];
+      if (cell) {
+        setFocus({ value: val, column: to });
+        cell.focus();
+      }
+    };
+    const rtl = (row.closest("[dir]")?.getAttribute("dir") ?? "").toLowerCase() === "rtl";
+    const horizontal = event.key === "ArrowLeft" || event.key === "ArrowRight";
     const key =
-      rtl && event.key === "ArrowLeft"
-        ? "ArrowRight"
-        : rtl && event.key === "ArrowRight"
-          ? "ArrowLeft"
-          : event.key;
-    switch (key) {
-      case "ArrowDown":
-        moveTo(index + 1);
-        break;
-      case "ArrowUp":
-        moveTo(index - 1);
-        break;
-      case "Home":
-        moveTo(0);
-        break;
-      case "End":
-        moveTo(rows.length - 1);
-        break;
-      case "PageDown":
-        moveTo(index + 10);
-        break;
-      case "PageUp":
-        moveTo(index - 10);
-        break;
-      case "ArrowRight":
-        if (place?.hasChildren && !isExpanded) toggleExpand(val);
-        else if (place?.hasChildren && places.get(rows[index + 1]?.dataset["value"] ?? "")?.parent === val) {
-          moveTo(index + 1);
-        }
-        break;
-      case "ArrowLeft":
-        if (place?.hasChildren && isExpanded) toggleExpand(val);
-        else if (place?.parent !== undefined) focusRow(place.parent);
-        break;
-      case "Enter":
-      case " ":
-        setActiveValue(val);
-        break;
-      default: {
-        if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
-        const now = event.timeStamp;
-        const text = (now - typeahead.current.at < 500 ? typeahead.current.text : "") + event.key.toLowerCase();
-        typeahead.current = { text, at: now };
-        const from = text.length === 1 ? index + 1 : index;
-        for (let step = 0; step < rows.length; step += 1) {
-          const candidate = rows[(from + step) % rows.length];
-          if (candidate?.textContent?.trim().toLowerCase().startsWith(text)) {
-            focusRow(candidate.dataset["value"] ?? "");
-            break;
-          }
+      rtl && horizontal ? (event.key === "ArrowLeft" ? "ArrowRight" : "ArrowLeft") : event.key;
+    if (key === "ArrowDown" && !mod) {
+      moveRow(index + 1);
+    } else if (key === "ArrowUp" && !mod) {
+      moveRow(index - 1);
+    } else if (key === "PageDown") {
+      moveRow(index + PAGE_ROWS);
+    } else if (key === "PageUp") {
+      moveRow(index - PAGE_ROWS);
+    } else if (key === "Home") {
+      if (column !== undefined && !mod) focusCell(0);
+      else moveRow(0);
+    } else if (key === "End") {
+      if (column !== undefined && !mod) focusCell(cells.length - 1);
+      else moveRow(order.length - 1);
+    } else if (key === "ArrowRight" && !mod) {
+      if (column === undefined && place?.hasChildren && !isExpanded) {
+        setOpen(val, true, "list-navigation", event.nativeEvent);
+      } else {
+        focusCell(column === undefined ? 0 : column + 1);
+      }
+    } else if (key === "ArrowLeft" && !mod) {
+      if (column !== undefined && column > 0) {
+        focusCell(column - 1);
+      } else if (column === 0) {
+        setFocus({ value: val, column: undefined });
+        row.focus();
+      } else if (isExpanded) {
+        setOpen(val, false, "list-navigation", event.nativeEvent);
+      } else if (place?.parent !== undefined) {
+        focusAt(place.parent, undefined);
+      } else {
+        return;
+      }
+    } else if (
+      !mod &&
+      // A space is part of a search while one is open, and selects otherwise.
+      (event.key === "Enter" || (event.key === " " && Date.now() - typeahead.current.at >= TYPEAHEAD_MS))
+    ) {
+      setActiveValue(val);
+    } else if (event.key.length === 1 && !mod) {
+      const now = Date.now();
+      const text =
+        (now - typeahead.current.at < TYPEAHEAD_MS ? typeahead.current.text : "") +
+        event.key.toLowerCase();
+      typeahead.current = { text, at: now };
+      const from = text.length === 1 ? index + 1 : index;
+      let hit: string | undefined;
+      for (let step = 0; step < order.length; step += 1) {
+        const candidate = order[(from + step) % order.length];
+        if (candidate !== undefined && nameOf(candidate).startsWith(text)) {
+          hit = candidate;
+          break;
         }
       }
+      if (hit === undefined) return;
+      focusAt(hit, undefined);
+    } else {
+      return;
     }
     event.preventDefault();
+  };
+
+  // The tab stop follows focus, however it arrived: a press, a Tab, or a key.
+  const onFocusIn = (event: ReactFocusEvent<HTMLDivElement>): void => {
+    const target = event.target as HTMLElement;
+    const row = target.closest<HTMLElement>(ROW_SELECTOR);
+    if (row === null) return;
+    const val = row.dataset["value"] ?? "";
+    if (target === row) {
+      setFocus({ value: val, column: undefined });
+      return;
+    }
+    const column = cellsOf(row).indexOf(target);
+    if (column !== -1) setFocus({ value: val, column });
   };
 
   return createElement(
@@ -418,7 +579,8 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
         activeValue,
         setActiveValue,
         tabStop,
-        setFocusValue,
+        stopColumn,
+        shows,
       },
     },
     createElement(
@@ -432,6 +594,7 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
         ...domProps,
         ref: rootRefs as Ref<HTMLDivElement>,
         onKeyDown,
+        onFocus: onFocusIn,
       },
       children as ReactNode,
     ),
@@ -478,6 +641,7 @@ function WaterfallMasonryRoot(props: WaterfallProps): ReactNode {
       collapseAll: () => {},
       expand: () => {},
       collapse: () => {},
+      isExpanded: () => false,
       select: () => {},
       focus: () => {},
       reveal: () => {},
@@ -527,6 +691,8 @@ export type WaterfallApi = PrimitiveWaterfallApi & {
   expand(value: string): void;
   /** Closes one span (trace mode). */
   collapse(value: string): void;
+  /** Whether a span is open (trace mode). */
+  isExpanded(value: string): boolean;
   /** Selects one span, as pressing its row does (trace mode). */
   select(value: string): void;
   /** Moves focus to a rendered span's row (trace mode). */
@@ -588,13 +754,17 @@ export function WaterfallRow({
   value = "",
   children,
   onClick,
-  onFocus,
+  style,
   ...rest
 }: ComponentPropsWithoutRef<"div"> & { readonly value?: string | undefined }): ReactNode {
   const ctx = useContext(WaterfallTraceContext);
   const item = ctx?.spansByValue.get(value);
   const selected = Boolean(value && ctx?.activeValue === value);
   const place = ctx?.places.get(value);
+  // A row under a span that is closed stays in the page but out of the
+  // accessibility tree, so a host may render every span and let the component
+  // decide which ones show.
+  const hidden = ctx !== null && value !== "" && !ctx.shows(value);
   return createElement(
     WaterfallRowContext.Provider,
     { value: { value, item } },
@@ -606,6 +776,7 @@ export function WaterfallRow({
         "data-value": value,
         "aria-selected": selected ? "true" : undefined,
         "data-selected": selected ? "" : undefined,
+        ...(hidden ? { hidden: true } : {}),
         ...(place === undefined
           ? {}
           : {
@@ -616,15 +787,21 @@ export function WaterfallRow({
                 ? { "aria-expanded": ctx?.expanded.has(value) ? "true" : "false" }
                 : {}),
             }),
-        ...(ctx ? { tabIndex: ctx.tabStop === value ? 0 : -1 } : {}),
+        ...(ctx
+          ? { tabIndex: ctx.tabStop === value && ctx.stopColumn === undefined ? 0 : -1 }
+          : {}),
+        style:
+          ctx === null
+            ? style
+            : ({
+                "--waterfall-level": place?.level ?? 1,
+                ...waterfallTraceBarStyle(item, ctx.range),
+                ...style,
+              } as CSSProperties),
         ...rest,
         onClick: (e: React.MouseEvent<HTMLDivElement>) => {
           if (value) ctx?.setActiveValue(value);
           onClick?.(e);
-        },
-        onFocus: (e: React.FocusEvent<HTMLDivElement>) => {
-          if (e.target === e.currentTarget && value) ctx?.setFocusValue(value);
-          onFocus?.(e);
         },
       },
       children,
@@ -635,7 +812,7 @@ export function WaterfallRowHeader(props: ComponentPropsWithoutRef<"div">): Reac
   return createElement("div", { role: "rowheader", "data-slot": "waterfall-row-header", ...props });
 }
 export function WaterfallCell(props: ComponentPropsWithoutRef<"div">): ReactNode {
-  return createElement("div", { role: "cell", "data-slot": "waterfall-cell", ...props });
+  return createElement("div", { role: "gridcell", "data-slot": "waterfall-cell", ...props });
 }
 export function WaterfallAxis({
   maxTicks,
@@ -646,17 +823,21 @@ export function WaterfallAxis({
   readonly children?: ReactNode | ((state: { readonly ticks: readonly WaterfallTickData[] }) => ReactNode);
 }): ReactNode {
   const ctx = useContext(WaterfallTraceContext);
-  const [minT, maxT] = ctx?.range ?? [0, 100];
-  const span = Math.max(1, maxT - minT);
-  const count = Math.max(1, maxTicks && maxTicks > 1 ? maxTicks - 1 : 4);
-  const ticks: WaterfallTickData[] = Array.from({ length: count + 1 }, (_, i) => {
-    const time = Math.round(minT + (span * i) / count);
-    return { time, label: `${time} ms` };
-  });
+  const ticks = waterfallTraceAxisTicks(
+    (ctx?.range ?? [0, 100]) as readonly [number, number],
+    maxTicks,
+  );
   return createElement(
     "div",
-    { "data-slot": "waterfall-axis", ...rest },
-    typeof children === "function" ? children({ ticks }) : children,
+    // The axis repeats what every row's name already spells out, and a tick is
+    // a line of text with nothing to act on.
+    { "data-slot": "waterfall-axis", "aria-hidden": "true", ...rest },
+    typeof children === "function"
+      ? children({ ticks })
+      : (children ??
+          ticks.map((tick) =>
+            createElement(WaterfallTick, { key: tick.time, time: tick.time }, tick.label),
+          )),
   );
 }
 export function WaterfallTick({
@@ -666,13 +847,16 @@ export function WaterfallTick({
   ...rest
 }: ComponentPropsWithoutRef<"span"> & { readonly time: number }): ReactNode {
   const ctx = useContext(WaterfallTraceContext);
-  const [minT, maxT] = ctx?.range ?? [0, 100];
-  const pct = ((time - minT) / Math.max(1, maxT - minT)) * 100;
+  const percent = waterfallTraceOffset(time, (ctx?.range ?? [0, 100]) as readonly [number, number]);
   return createElement(
     "span",
     {
       "data-slot": "waterfall-tick",
-      style: { "--waterfall-tick": `${pct}%`, left: `${pct}%`, ...style } as CSSProperties,
+      style: {
+        "--waterfall-tick": `${percent}%`,
+        left: `${percent}%`,
+        ...style,
+      } as CSSProperties,
       ...rest,
     },
     children,
@@ -681,19 +865,17 @@ export function WaterfallTick({
 export function WaterfallBar({ style, ...rest }: ComponentPropsWithoutRef<"div">): ReactNode {
   const trace = useContext(WaterfallTraceContext);
   const row = useContext(WaterfallRowContext);
-  const [minT, maxT] = trace?.range ?? [0, 100];
-  const span = Math.max(1, maxT - minT);
-  const start = row?.item?.start ?? 0;
-  const dur = row?.item?.duration ?? 0;
-  const startPct = ((start - minT) / span) * 100;
-  const sizePct = Math.max(0, (dur / span) * 100);
   return createElement("div", {
     "data-slot": "waterfall-bar",
-    style: {
-      "--waterfall-start": `${startPct}%`,
-      "--waterfall-size": `${sizePct}%`,
-      ...style,
-    } as CSSProperties,
+    // The bar is the row's cell on the time axis: its name says what the
+    // drawing cannot.
+    ...(row === null
+      ? {}
+      : { role: "gridcell", "aria-label": waterfallTraceBarLabel(row.item) }),
+    style:
+      trace === null
+        ? style
+        : ({ ...waterfallTraceBarStyle(row?.item, trace.range), ...style } as CSSProperties),
     ...rest,
   });
 }
@@ -709,12 +891,16 @@ export function WaterfallIndicator({
     "button",
     {
       type: "button",
+      // The row carries aria-expanded, so the arrow is decoration, and it is
+      // out of the tab order because the row is the tab stop.
+      "aria-hidden": "true",
+      tabIndex: -1,
       "data-slot": "waterfall-indicator",
       "data-expanded": expanded ? "" : undefined,
       "aria-expanded": expanded ? "true" : "false",
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
-        if (row?.value) trace?.toggleExpand(row.value);
+        if (row?.value) trace?.toggleExpand(row.value, e.nativeEvent);
         onClick?.(e);
       },
       ...rest,
@@ -730,14 +916,16 @@ export function WaterfallMark({
   readonly time?: number | undefined;
 }): ReactNode {
   const ctx = useContext(WaterfallTraceContext);
-  const [minT, maxT] = ctx?.range ?? [0, 100];
-  const pct = time === undefined ? undefined : ((time - minT) / Math.max(1, maxT - minT)) * 100;
+  const percent =
+    time === undefined
+      ? undefined
+      : waterfallTraceOffset(time, (ctx?.range ?? [0, 100]) as readonly [number, number]);
   return createElement("div", {
     "data-slot": "waterfall-mark",
     style:
-      pct === undefined
+      percent === undefined
         ? style
-        : ({ "--waterfall-mark": `${pct}%`, left: `${pct}%`, ...style } as CSSProperties),
+        : ({ "--waterfall-mark": `${percent}%`, left: `${percent}%`, ...style } as CSSProperties),
     ...rest,
   });
 }

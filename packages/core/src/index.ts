@@ -1664,6 +1664,8 @@ export {
   waterfallContentHeight,
   isWaterfallTrace,
   toggleWaterfallTraceExpanded,
+  waterfallTraceAxisTicks,
+  waterfallTraceBarLabel,
   waterfallTraceBarStyle,
   waterfallTraceBranches,
   waterfallTraceIndex,
@@ -1672,6 +1674,7 @@ export {
   waterfallTraceRange,
   waterfallTraceRows,
   waterfallTraceTicks,
+  waterfallTraceTimeLabel,
 } from "./primitives/waterfall-logic";
 export type {
   WaterfallData,
