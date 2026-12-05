@@ -1,0 +1,58 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* A toolbar: one row of controls, with lines across it between the groups. */
+@import "../forms/styles.css";
+@import "../menu/styles.css";
+
+@layer conformance {
+  :root[data-view="conformance"] .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: max-content;
+  }
+
+  :root[data-view="conformance"] .toolbar[data-orientation="vertical"] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :root[data-view="conformance"] .toolbar :is([data-slot="toolbar-group"], .toolbar-group) {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  :root[data-view="conformance"]
+    .toolbar[data-orientation="vertical"]
+    :is([data-slot="toolbar-group"], .toolbar-group) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :root[data-view="conformance"] .toolbar [data-slot="toolbar-separator"] {
+    flex: none;
+    background: #d4d4d4;
+  }
+
+  :root[data-view="conformance"] .toolbar [data-slot="toolbar-separator"][aria-orientation="vertical"] {
+    width: 1px;
+    height: 20px;
+    border: 0;
+  }
+
+  :root[data-view="conformance"]
+    .toolbar
+    [data-slot="toolbar-separator"][aria-orientation="horizontal"] {
+    width: 100%;
+    height: 1px;
+    border: 0;
+  }
+
+  :root[data-view="conformance"] .toolbar [data-slot="toolbar-input"] {
+    width: 80px;
+  }
+
+  :root[data-view="conformance"] .toolbar :is([aria-disabled="true"], [data-disabled]) {
+    opacity: 0.5;
+  }
+}
