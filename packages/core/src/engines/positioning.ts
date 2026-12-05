@@ -379,10 +379,11 @@ function boundaryOf(doc: Document): Rect {
  * Positions a floating element against an anchor, and keeps it there.
  *
  * The element is positioned once immediately, so a caller that never calls
- * update() still gets a correct first frame. Afterwards one ResizeObserver on
- * the floating element and one window scroll listener (capture, so scrolls
- * inside nested containers count) and one resize listener keep it correct.
- * `destroy` removes exactly those.
+ * update() still gets a correct first frame. Afterwards a ResizeObserver on the
+ * floating element and on the anchor, a window scroll listener (capture, so
+ * scrolls inside nested containers count), the same listener on every shadow
+ * root the two sit inside, since a scroll there never reaches the window, and a
+ * window resize listener keep it correct. `destroy` removes exactly those.
  *
  * The binding writes only `transform`, `data-placement` and the available-room
  * custom properties: the caller's stylesheet owns `position`, `max-*` and every
