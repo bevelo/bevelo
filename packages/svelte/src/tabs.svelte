@@ -53,9 +53,9 @@
       items: split.options.items ?? NO_ITEMS,
       label: split.options.label ?? "",
       indicator: split.options.indicator === true,
-      onChange: (next: string) => {
-        value = next;
-        report?.(next);
+      onChange: (...args: Parameters<NonNullable<typeof report>>) => {
+        value = args[0];
+        report?.(...args);
       },
     };
   }, _uid);

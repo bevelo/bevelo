@@ -43,9 +43,9 @@
     return {
       ...split.options,
       open,
-      onOpenChange: (next: boolean) => {
-        open = next;
-        report?.(next);
+      onOpenChange: (...args: Parameters<NonNullable<typeof report>>) => {
+        open = args[0];
+        report?.(...args);
       },
     };
   }, _uid);
