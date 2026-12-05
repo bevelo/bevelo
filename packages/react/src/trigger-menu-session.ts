@@ -829,7 +829,28 @@ export function createTriggerFieldEditor(field: TriggerFieldElement): TriggerSes
     noteSelection();
   }
 
-  const onInput = (event: Event): void => readInput(event, !programmatic && event.isTrusted);
+  // React reads a controlled field in its own listener at the root, after this
+  // one, and microtasks run between a real event's listeners: a render the menu
+  // set off first would put the old value back. So the change waits until the
+  // event has reached the window.
+  function onInput(event: Event): void {
+    const user = !programmatic && event.isTrusted;
+    const view = field.ownerDocument.defaultView;
+    if (view === null || !event.bubbles || !field.isConnected) {
+      readInput(event, user);
+      return;
+    }
+    let done = false;
+    const run = (seen?: Event): void => {
+      if (done || (seen !== undefined && seen !== event)) return;
+      done = true;
+      view.removeEventListener("input", run);
+      readInput(event, user);
+    };
+    view.addEventListener("input", run);
+    // A listener that stopped the event keeps it from the window.
+    setTimeout(run);
+  }
 
   function onCompositionStart(): void {
     composing = true;

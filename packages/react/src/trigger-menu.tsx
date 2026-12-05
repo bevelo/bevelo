@@ -613,7 +613,8 @@ export function TriggerMenuContent({
   readonly keepMounted?: boolean | undefined;
 }): ReactNode {
   const scope = useContext(TriggerMenuScope);
-  const ref = useCallback((node: HTMLDivElement | null) => scope?.setPanel(node), [scope]);
+  // The setter itself, so the element is never handed back on a state change.
+  const ref = scope?.setPanel;
   if (scope !== null && !scope.state.open && keepMounted !== true) return null;
   return createElement("div", {
     "data-slot": "content",
@@ -659,9 +660,10 @@ export function TriggerMenuInput({
     | undefined;
 }): ReactNode {
   const scope = useContext(TriggerMenuScope);
-  const ref = useCallback((node: Element | null) => scope?.setField(node), [scope]);
+  // The setter itself, so the element is never handed back on a state change.
+  const ref = scope?.setField;
   const inputProps: ComponentPropsWithoutRef<"input"> & {
-    ref: (node: Element | null) => void;
+    ref?: ((node: Element | null) => void) | undefined;
   } = { ...props, ref };
   if (render !== undefined) {
     if (typeof render === "function") return render(inputProps);
