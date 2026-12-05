@@ -250,3 +250,13 @@ a Bevelo bug to fix. See [README.md](README.md).
 - A composed Tabs renders no element of its own, so the fixtures wrap it in a `div` with the `tabs` class that the root would carry.
 - The fixtures keep their styles in `tabs/styles.css` rather than in the shared conformance stylesheet.
 - The first-render spec's mutation observer starts before the page parses, so it also sees the document get its `<html>`; it skips that record, which has no attributes, instead of throwing, because this harness fails a test on any page error.
+
+## Resizable
+
+- `orientation` is `direction` on Resizable: Bevelo's name for the axis, with the same `"horizontal"` and `"vertical"` values. The fixture passes `direction={options.orientation}` and keeps the contract's option name.
+- A locked separator is `disabled` on ResizableHandle, as in UI SDK; Bevelo also reads the whole group's locked separators from that prop.
+- The fixture types its change handler locally as `{ reason: string; cancel: () => void }` instead of importing a reason type: Bevelo exports `ResizableLayoutChangeReason` from `@bevelo/core`, not from `@bevelo/react/resizable`.
+- `resizable.a11y.spec.ts` expects one more `group` around the panels, and one inside "Main": a Bevelo group is a `role=group` named by its `label`, so it is in the accessibility tree, while UI SDK's root carries no role.
+- The fixtures keep their styles in `apps/playground/src/conformance/resizable/styles.css`, which the `resizable` and `resizable-render` fixtures import, rather than in the shared conformance stylesheet.
+- `resizable.ssr`, `resizable.kitchen-sink` and `resizable.counts` are not ported, and neither is the `resizable-perf` fixture.
+- No spec needed `test.fixme`, and none is skipped for React.

@@ -65,19 +65,23 @@ test("a handle controls the panel before it, and its value is that panel's size"
   await expect(previewHandle(page)).toHaveAttribute("aria-valuemin", "30")
 })
 
+// A Bevelo group is a `role=group` named by its `label`, so it is in the tree
+// around its panels, and a nested group is in it too.
 test("the accessibility tree", async ({ page, open }) => {
   await open("resizable")
   await expect(sidebarHandle(page)).toHaveAttribute("aria-valuenow", "25")
   await expect(page.locator('[data-slot="resizable"]').first())
     .toMatchAriaSnapshot(`
-    - group "Sidebar":
-      - button "Sidebar action"
-    - separator "Resize sidebar"
-    - group "Main":
-      - group "Code"
-      - separator "Resize terminal"
-      - group "Terminal"
-    - separator "Resize preview"
-    - group "Preview"
+    - group:
+      - group "Sidebar":
+        - button "Sidebar action"
+      - separator "Resize sidebar"
+      - group "Main":
+        - group:
+          - group "Code"
+          - separator "Resize terminal"
+          - group "Terminal"
+      - separator "Resize preview"
+      - group "Preview"
   `)
 })
