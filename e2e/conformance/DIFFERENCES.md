@@ -261,3 +261,11 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The `progress-render` fixture renders the progress bar alone, where UI SDK's one fixture covers Progress, Avatar and OTP Input, so two tests in `progress.render.spec.ts` are marked `test.fixme`:
   - "an avatar's fallback reads its loading status": Bevelo's Avatar reports a `status`, and an avatar with no source reports `error`, not an idle state.
   - "slots render their character and state through functions": a Bevelo `OTPInputSlot` is the input for its own character rather than a box drawn over one hidden field, so it has no `char` or `active` to render from.
+
+## Meter
+
+- The fixtures import from `@bevelo/react/meter` and the gauge styles from `apps/playground/src/conformance/progress/styles.css`. Bevelo's Meter also takes a `label` prop, which is its `aria-label`; the fixture's `Gauge` keeps its own `label` for the `MeterLabel` part alone, as UI SDK's does.
+- `valueText` is Bevelo's own prop, which no ported spec passes: it sets both the announced text and the readout, where `getValueLabel` sets the announced text alone.
+- Bevelo's Meter also takes `low`, `high` and `optimum`, and reports the region it lands in as `data-state`. No ported spec sets them.
+- `meter.ssr.spec.ts` is not ported: the harness has no server-render project.
+- No spec needed `test.fixme`. The one skipped test is the development-warning test, which UI SDK itself runs only for web components.
