@@ -101,7 +101,8 @@ test.describe("selection", () => {
       new MutationObserver((records) => {
         for (const record of records) {
           const el = record.target as Element
-          const role = el.getAttribute("role")
+          // The parser adds <html> to the document itself, which has no attributes.
+          const role = el instanceof Element ? el.getAttribute("role") : null
           // An attribute set for the first time is the first render's, like a custom element's.
           if (
             record.type === "attributes" &&

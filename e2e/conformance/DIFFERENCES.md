@@ -201,3 +201,4 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `createTabsController` comes from `@bevelo/react/tabs`, not from core.
 - A composed Tabs renders no element of its own, so the fixtures wrap it in a `div` with the `tabs` class that the root would carry.
 - The fixtures keep their styles in `tabs/styles.css` rather than in the shared conformance stylesheet.
+- The first-render spec's mutation observer starts before the page parses, so it also sees the document get its `<html>`; it skips that record, which has no attributes, instead of throwing, because this harness fails a test on any page error.
