@@ -453,3 +453,22 @@ The spec groups that belong to no single component: `position`, `react-transitio
   a `keep()` on what `setInertOuter` returns and an `animateOut` entry point on Bevelo's
   presence module, neither of which exists, and its body evaluates source text with
   `new Function`.
+## Buttons, separators, list rows and item icons
+
+- `button.spec.ts` needed no change beyond the imports and the fixme below; the toggle fixture already had the submission log and the pending press the spec drives.
+- Bevelo's button family says nothing to a screen reader while a press waits, so "still pending after a second, it tells screen readers it's loading" is `test.fixme`. Reaching the page announcer from the press machine costs 376 gzipped bytes, and the subpath budgets leave 128 on `core/button` and 214 on `react/button`.
+- `separator.spec.ts` needed no change beyond the imports.
+- The value text a multi-value trigger shows is now one core function, `comboboxValueText`: it joins with `Intl.ListFormat`, so the page's language decides the conjunction, and counts the rest as `N more` by default. React's Combobox, Select and list field all read it, where each had its own copy.
+- Marks are now core's too. `containsSegments` folds accents and case before matching, `fuzzySegments` marks the runs a fuzzy rank found, and `comboboxMatchSegments`, `comboboxFuzzySegments` and `commandTextSegments` build on them. React's item text parts mark by default, rather than only handing `segments` to a function child.
+- A part whose content is decoration carries a marker, `asDecoration`, and an icon part carries `asItemIcon`. `nodeText` skips both, so an item's label leaves out a check mark, a shortcut hint, an SVG `<title>` and an emoji. Before this, a Select trigger read "Apple✓, Banana✓, and 2 more▾".
+- A select-all row covers the rows it would actually choose: the enabled ones on show, and only its own group's when it sits in a group. It reports them with tri-state `aria-checked`, plus `data-checked` and `data-indeterminate`. `comboboxCompound`'s `selectAllState` counts the same rows, so Vue, Svelte, Solid and the web components agree with their own `selectAll`.
+- Opening a select lands on an option, never on its select-all row; the arrow keys still reach it. This is in the shared primitive, so every adapter opens the same way.
+- A list field reads the rows a host declared among its children (`asListItem`), so a chosen value has its label and its icon before the list has ever been in the page. `ComboboxValueIcon` and `SelectValueIcon` show that icon; both were empty spans.
+- `data-has-icon` and `data-has-icons` now mark the composed menu, tabs, toggle group, navigation link, command list and list fields, as the core listbox, select and combobox primitives already did. A list keeps `data-has-icons` while a search hides the rows that have icons.
+- A menu item's icon part is `aria-hidden`, carries `data-mirror` from the item rather than a hard-coded `scaleX(-1)`, and is rendered for an adapter's own markup through the item's `hasIcon`. An item whose content is only an icon is named by `aria-label` through the item's `name`, and the typeahead falls back to that name when a row has no label text.
+- Bevelo's `ComboboxChipsOverflow` only counts: nothing measures the chips row, so "chips past the line hide, and a count says how many" and "removing chips brings the hidden ones back, and the count goes" are `test.fixme`.
+- Bevelo's Combobox has no `onLoadMore`: reaching the last row or scrolling to the end asks for no next page, and there is no loading-more status row, so the three "loading more" specs are `test.fixme`.
+- Bevelo's list fields have no screen-reader-tap mode: a tap keeps the field focused with `aria-activedescendant` and real focus never moves into the list, so the five "a screen reader's tap moves real focus into the list" specs are `test.fixme`.
+- Bevelo's list fields announce nothing of their own, so the three "announcements" specs in `list.touch.spec.ts` are `test.fixme`.
+- Bevelo's Menu warns about nothing, so "an item with only an icon and no name warns, naming the component and its id" is `test.fixme`: such an item renders unnamed and unreported.
+- `item-icon.ssr.spec.ts` is not ported, as in every batch.

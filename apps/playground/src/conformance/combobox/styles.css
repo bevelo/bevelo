@@ -103,6 +103,24 @@
     border: 0;
   }
 
+  /* Chips on one line, collapsing into "+N more" once they overflow. */
+  :root[data-view="conformance"] .chips.chips-line {
+    box-sizing: border-box;
+    width: 320px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  :root[data-view="conformance"] .chips-overflow {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* A list short enough to scroll with a few items, for loading more on scroll. */
+  :root[data-view="conformance"] .popup.list-popup.list-short {
+    max-height: 96px;
+  }
+
   :root[data-view="conformance"] :is(.empty, .status):not(:empty) {
     padding: 6px 8px;
     color: #525252;

@@ -273,7 +273,12 @@ export function createComboboxCompound(options: {
       const maxReached = comboboxLimitReached(values(), value, policy());
       return { selected, highlighted: active === value, disabled: disabled || maxReached, maxReached };
     },
-    selectAllState: () => comboboxSelectAllState(values().length, visible().length),
+    selectAllState() {
+      // Select-all only ever chooses the enabled rows, so only those count.
+      const enabled = visible().filter((entry) => entry.disabled !== true);
+      const chosen = enabled.filter((entry) => values().includes(entry.value));
+      return comboboxSelectAllState(chosen.length, enabled.length);
+    },
     inputId: `${options.id}-input`,
     listId: `${options.id}-list`,
     dispatch,

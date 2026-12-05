@@ -100,6 +100,7 @@ import { renderElement, useIsClient, useIsomorphicLayoutEffect } from "./primiti
 import { createPortal } from "react-dom";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 import {
+  asDecoration, asItemIcon,
   asHTMLElement,
   createOverlayController,
   pickDOMAttrs,
@@ -453,7 +454,8 @@ function readItem(
 ): MenuItemData | undefined {
   const rawValue = props["value"];
   const label = textOf(props["children"] as ReactNode);
-  const value = typeof rawValue === "string" && rawValue !== "" ? rawValue : label;
+  const name = typeof props["aria-label"] === "string" ? props["aria-label"] : undefined;
+  const value = typeof rawValue === "string" && rawValue !== "" ? rawValue : label || (name ?? "");
   if (value === "") {
     return undefined;
   }
@@ -462,17 +464,9 @@ function readItem(
   const rawIcon = (props["icon"] as ReactNode) ?? (iconSlot?.props["children"] as ReactNode);
   const mirror = iconSlot?.props["mirror"] === true;
   const icon = iconChildren(rawIcon);
-  if (icon === undefined && rawIcon !== undefined && rawIcon !== null && rawIcon !== false) {
-    walk.iconMap.set(
-      value,
-      mirror
-        ? createElement(
-            "span",
-            { "data-mirror": "", style: { transform: "scaleX(-1)", display: "inline-flex" } },
-            rawIcon,
-          )
-        : rawIcon,
-    );
+  const custom = icon === undefined && rawIcon !== undefined && rawIcon !== null && rawIcon !== false;
+  if (custom) {
+    walk.iconMap.set(value, rawIcon);
   }
   const checked = forcedChecked ?? props["checked"];
   const shortcut = props["shortcut"];
@@ -485,10 +479,12 @@ function readItem(
     id: value,
     label,
     kind,
+    ...(name !== undefined && label === "" ? { name } : {}),
     ...(props["disabled"] === true ? { disabled: true } : {}),
     ...(typeof closeOnSelect === "boolean" ? { closeOnSelect } : {}),
     ...(typeof shortcut === "string" && shortcut !== "" ? { shortcut } : {}),
-    ...(icon ? { icon } : {}),
+    ...(icon ? { icon } : custom ? { hasIcon: true } : {}),
+    ...(mirror ? { mirror: true } : {}),
     ...(kind !== "item" && checked !== undefined ? { checked: checked === true } : {}),
   };
 }
@@ -1456,3 +1452,7 @@ export function Menu(props: MenuProps): ReactElement {
   );
 }
 Menu.displayName = "Menu";
+
+// Decoration, kept out of an item's label: see `asDecoration`.
+asItemIcon(MenuItemIcon);
+asDecoration(MenuItemIndicator);

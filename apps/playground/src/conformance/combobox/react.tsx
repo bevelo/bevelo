@@ -5,6 +5,7 @@ import {
   ComboboxChip,
   ComboboxChipRemove,
   ComboboxChips,
+  ComboboxChipsOverflow,
   ComboboxClear,
   ComboboxContent,
   ComboboxCreate,
@@ -17,6 +18,7 @@ import {
   ComboboxItemText,
   ComboboxLabel,
   ComboboxList,
+  ComboboxSelectAll,
   ComboboxSeparator,
   ComboboxStatus,
   ComboboxTrigger,
@@ -32,6 +34,7 @@ import {
   comboboxOptions,
   createDelay,
   searchCountries,
+  searchCountryPages,
 } from "../../../../../e2e/conformance/fixtures/combobox";
 import { onItemsChange } from "../../../../../e2e/conformance/fixtures/items";
 import "./styles.css";
@@ -83,7 +86,11 @@ function Fixture() {
     container,
     highlight,
     recent,
+    selectAll,
+    overflow,
+    pages,
     nostatus,
+    summary,
     labelsFromItems,
     cancel,
     multiple,
@@ -110,9 +117,9 @@ function Fixture() {
       }),
     [],
   );
-  const remote = useAsyncOptions(searchCountries, { immediate: async });
-  const fromData = async || recent;
-  const items: ListData = async ? remote.items : [...list, ...created];
+  const remote = useAsyncOptions(pages ? searchCountryPages : searchCountries, { immediate: async || pages });
+  const fromData = async || pages || recent;
+  const items: ListData = async || pages ? remote.items : [...list, ...created];
   const onCreate = async (query: string) => {
     setAction(`create:${query}`);
     await createDelay(slow);
@@ -143,8 +150,8 @@ function Fixture() {
             container={container}
             items={late ? (arrived ? items : undefined) : fromData ? items : undefined}
             emptyItems={recent ? f.recent : undefined}
-            filter={async ? false : undefined}
-            status={async ? remote.status : undefined}
+            filter={async || pages ? false : undefined}
+            status={async || pages ? remote.status : undefined}
             itemToLabel={labelsFromItems ? undefined : (value: string) => labels.get(value) ?? value}
             onChange={(value: string | string[] | null | undefined, details: { cancel(): void }) => {
               if (cancelsValue(value, cancel)) {
@@ -154,32 +161,41 @@ function Fixture() {
               setAction(`value:${Array.isArray(value) ? value.join(",") : String(value)}`);
             }}
             onInput={(query: string) => {
-              if (async) remote.setQuery(query);
+              if (async || pages) remote.setQuery(query);
             }}
           >
             <ComboboxLabel className="label">{f.label}</ComboboxLabel>
             {multiple ? (
-              <ComboboxChips className="chips">
+              <ComboboxChips className={overflow ? "chips chips-line" : "chips"}>
                 <Chips labels={labels} />
+                {overflow && <ComboboxChipsOverflow className="chips-overflow" />}
                 <ComboboxInput className="input" />
               </ComboboxChips>
             ) : (
               <ComboboxInput className="input" />
+            )}
+            {summary !== undefined && (
+              <output aria-label={f.summary}>
+                <ComboboxValue maxLabels={summary} />
+              </output>
             )}
             <ComboboxTrigger aria-label={f.trigger}>▾</ComboboxTrigger>
             <ComboboxClear>{f.clear}</ComboboxClear>
             {late ? (
               <ComboboxContent className="popup list-popup" />
             ) : (
-              <ComboboxContent className="popup list-popup">
+              <ComboboxContent className={pages ? "popup list-popup list-short" : "popup list-popup"}>
                 {!nostatus && (
-                  <ComboboxStatus className="status">{(state) => (state.loading ? "Loading…" : "")}</ComboboxStatus>
+                  <ComboboxStatus className="status">
+                    {(state) => (state.loading ? (pages ? "Loading more…" : "Loading…") : "")}
+                  </ComboboxStatus>
                 )}
                 <ComboboxEmpty className="empty">{f.empty}</ComboboxEmpty>
                 {fromData ? (
                   <ComboboxList>
                     {(state) => (
                       <>
+                        {selectAll && <ComboboxSelectAll className="item">{f.selectAll}</ComboboxSelectAll>}
                         <DataItems items={state.items} highlight={highlight} />
                         {create && <ComboboxCreate className="item" onCreate={onCreate} />}
                       </>
@@ -187,10 +203,16 @@ function Fixture() {
                   </ComboboxList>
                 ) : (
                   <ComboboxList>
+                    {selectAll && !grouped && <ComboboxSelectAll className="item">{f.selectAll}</ComboboxSelectAll>}
                     {grouped
                       ? f.groups.map((group) => (
                           <ComboboxGroup key={group.label}>
                             <ComboboxGroupLabel className="label">{group.label}</ComboboxGroupLabel>
+                            {selectAll && (
+                              <ComboboxSelectAll className="item">
+                                {f.selectAll} {group.label}
+                              </ComboboxSelectAll>
+                            )}
                             {group.items.map((item) => (
                               <Item key={item.value} {...item} highlight={highlight} />
                             ))}

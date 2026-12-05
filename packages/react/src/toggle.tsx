@@ -21,7 +21,7 @@ import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
-import { toggleGroupEntry, ToggleGroupScopeContext } from "./compound-helpers";
+import { asItemIcon, iconNode, toggleGroupEntry, ToggleGroupScopeContext } from "./compound-helpers";
 import { useCollectionItem } from "./compound-registry";
 import { mergeRefs, useIsomorphicLayoutEffect } from "./primitive";
 import type { ToggleGroupScope } from "./compound-helpers";
@@ -154,6 +154,7 @@ function ToggleInGroup(props: {
     ...attributes
   } = element;
   const partProps = {
+    ...(iconNode(children) === undefined ? {} : { "data-has-icon": "" }),
     ...attributes,
     ...(resolvedAriaLabel === undefined ? {} : { "aria-label": resolvedAriaLabel }),
     ...(toolbar === null ? {} : { [TOOLBAR_ITEM_ATTRIBUTE]: "" }),
@@ -255,3 +256,6 @@ export function Toggle(props: ToggleProps): ReactNode {
 Toggle.displayName = "toggle";
 
 export { ToggleGroup, type ToggleGroupProps } from "./toggle-group";
+
+// Decoration, kept out of an item's label: see `asDecoration`.
+asItemIcon(ToggleIcon);

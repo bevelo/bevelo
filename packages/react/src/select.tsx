@@ -15,6 +15,7 @@ import {
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import {
+  comboboxValueText,
   resolvePlacement,
   selectPrimitive,
 } from "@bevelo/core";
@@ -37,7 +38,7 @@ import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { buildMatchSegments, nodeText } from "./compound-helpers";
+import { asDecoration, asItemIcon, buildMatchSegments, iconNode, markSegments, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import { useAnnounce, useCollection, useCollectionItem, usePresence } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
@@ -247,6 +248,8 @@ interface SelectCompoundScope {
   readonly count: number;
   readonly indexByValue: Map<string, number>;
   readonly labelByValue: Map<string, string>;
+  /** What each option put in its icon part, for the trigger to show. */
+  readonly iconByValue: Map<string, ReactNode>;
   readonly triggerRef: { current: HTMLButtonElement | null };
   readonly containerElement: HTMLElement | DocumentFragment | undefined;
   readonly triggerId: string;
@@ -343,6 +346,7 @@ function sectionData(sections: readonly OptionSection[]): ListData {
 /** What the root's walk finds among its children. */
 interface SelectWalk {
   readonly options: ListboxOption[];
+  readonly icons: Map<string, ReactNode>;
   readonly searchable: boolean;
   readonly ownList: boolean;
   readonly selectAll: boolean;
@@ -355,6 +359,7 @@ interface SelectWalk {
  */
 function walkSelect(children: ReactNode, items: ListData): SelectWalk {
   const options: ListboxOption[] = [];
+  const icons = new Map<string, ReactNode>();
   let searchable = false;
   let ownList = false;
   let selectAll = false;
@@ -387,7 +392,10 @@ function walkSelect(children: ReactNode, items: ListData): SelectWalk {
       return;
     }
     if (el.type === SelectItem) {
-      options.push(selectEntry(el.props, groupLabel));
+      const entry = selectEntry(el.props, groupLabel);
+      options.push(entry);
+      const icon = iconNode(kids as ReactNode);
+      if (icon !== undefined) icons.set(entry.value, icon);
       return;
     }
     if (kids !== undefined && typeof kids !== "function") {
@@ -395,7 +403,7 @@ function walkSelect(children: ReactNode, items: ListData): SelectWalk {
     }
   };
   walk(children);
-  return { options, searchable, ownList, selectAll };
+  return { options, icons, searchable, ownList, selectAll };
 }
 
 /** Reports highlight and search changes the primitive's state records. */
@@ -595,6 +603,7 @@ function SelectCompound(props: SelectProps): ReactNode {
           count: sections.reduce((total, section) => total + section.options.length, 0),
           indexByValue,
           labelByValue,
+          iconByValue: walked.icons,
           triggerRef,
           containerElement,
           register: collection.register,
@@ -980,11 +989,7 @@ export function SelectValue({
   }
   const hasSelection = scope.state.values.length > 0;
   const labels = scope.state.values.map((v) => scope.labelByValue.get(v) ?? v);
-  const fullLabel = hasSelection ? labels.join(", ") : "";
-  const label =
-    hasSelection && maxLabels !== undefined && labels.length > maxLabels
-      ? `${labels.slice(0, maxLabels).join(", ")} ${getMoreLabel ? getMoreLabel(labels.length - maxLabels) : `+${labels.length - maxLabels}`}`
-      : fullLabel;
+  const label = hasSelection ? comboboxValueText(labels, maxLabels, getMoreLabel) : "";
   const valueState: SelectValueState = {
     label,
     labels,
@@ -1206,8 +1211,16 @@ export function SelectItemIcon({
     children,
   );
 }
+/** The chosen option's icon, beside the trigger's value. Empty while none is chosen. */
 export function SelectValueIcon({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
-  return createElement("span", { "data-part": "value-icon", "aria-hidden": "true", ...rest }, children);
+  const scope = useContext(SelectCompoundContext);
+  const chosen = scope?.state.values[0];
+  const display = children ?? (chosen === undefined ? undefined : scope?.iconByValue.get(chosen));
+  return createElement(
+    "span",
+    { "data-part": "value-icon", "data-slot": "select-value-icon", "aria-hidden": "true", ...rest },
+    display,
+  );
 }
 
 type MatchSegments = readonly { readonly text: string; readonly match: boolean }[];
@@ -1227,9 +1240,7 @@ export function SelectItemText({
     typeof children === "function"
       ? children({ segments })
       : text !== undefined && query.trim() !== ""
-        ? segments.map((segment, index) =>
-            segment.match ? createElement("mark", { key: index }, segment.text) : segment.text,
-          )
+        ? markSegments(segments)
         : children;
   return createElement("span", { "data-part": "item-text", ...rest }, display);
 }
@@ -1423,3 +1434,8 @@ export function SelectGroupLabel({ children, ...rest }: ComponentPropsWithoutRef
 export function SelectSeparator(props: ComponentPropsWithoutRef<"div">): ReactNode {
   return createElement("div", { role: "separator", "data-part": "separator", ...props });
 }
+
+// Decoration, kept out of an item's label: see `asDecoration`.
+asDecoration(SelectItemIndicator);
+asItemIcon(SelectItemIcon);
+asDecoration(SelectValueIcon);

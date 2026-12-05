@@ -82,6 +82,8 @@ export interface PrimitiveMenuItem {
   readonly id: string;
   /** Visible text; also the submenu panel's accessible name. */
   readonly label: string;
+  /** Accessible name for a row whose content is only an icon, so `label` is empty. */
+  readonly name?: string;
   /** Defaults to "item". */
   readonly kind?: PrimitiveMenuItemKind;
   /** A disabled item is visible and announced but cannot be activated. */
@@ -104,6 +106,11 @@ export interface PrimitiveMenuItem {
   /** Content rendered before the label; composition by description. The
    * adapters convert it, the kernel only carries it. */
   readonly icon?: readonly unknown[];
+  /** Set by an adapter that renders its own markup into the icon part, so the
+   * part is there even though `icon` carries nothing. */
+  readonly hasIcon?: boolean;
+  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
+  readonly mirror?: boolean;
   /** Children of a group (more items) or a submenu (the submenu's items). */
   readonly children?: readonly PrimitiveMenuItem[];
 }
@@ -1138,6 +1145,17 @@ export const menuPrimitive = definePrimitive<
     const commandAt = (address: { readonly index?: number }): PrimitiveMenuCommandNode | undefined =>
       address.index === undefined ? undefined : commands[address.index];
 
+    const hasIcon = (item: PrimitiveMenuItem): boolean =>
+      item.hasIcon === true || (item.icon !== undefined && item.icon.length > 0);
+
+    /** Whether any row of one panel has an icon. A submenu's rows are its own panel's. */
+    const anyIcon = (items: readonly PrimitiveMenuItem[]): boolean =>
+      items.some(
+        (item) =>
+          hasIcon(item) ||
+          (item.kind === "group" && item.children !== undefined && anyIcon(item.children)),
+      );
+
     const commandAttrs = (node: PrimitiveMenuCommandNode): Record<string, AttrValue> => {
       const submenu = node.kind === "submenu";
       const role =
@@ -1163,6 +1181,8 @@ export const menuPrimitive = definePrimitive<
         // data-menu-panel hook the stylesheet and the positioner already read.
         "data-part": "item",
         "data-value": node.item.id,
+        "data-has-icon": hasIcon(node.item) ? "" : undefined,
+        "aria-label": node.item.label === "" ? node.item.name : undefined,
         "aria-disabled": node.disabled ? "true" : undefined,
         "aria-checked": node.checked === undefined ? undefined : node.checked ? "true" : "false",
         // The presence form of the same checked state, for attribute selectors.
@@ -1233,6 +1253,7 @@ export const menuPrimitive = definePrimitive<
           return {
             role: "menu",
             "data-slot": "menu-content",
+            "data-has-icons": anyIcon(options.items ?? []) ? "" : undefined,
             "aria-label": (options.label ?? "") === "" ? undefined : options.label,
             "data-state": open ? "open" : "closed",
             "data-starting-style": current === "entering" ? "" : undefined,
@@ -1294,11 +1315,14 @@ export const menuPrimitive = definePrimitive<
         tag: "span",
         when: (_current, _options, address) => {
           const node = commandAt(address);
-          return node !== undefined && node.item.icon !== undefined && node.item.icon.length > 0;
+          return node !== undefined && hasIcon(node.item);
         },
-        attrs: (): Record<string, AttrValue> => ({
+        attrs: (_current, _options, address): Record<string, AttrValue> => ({
+          // An icon's own text, an SVG title or an emoji, is not the item's name.
+          "aria-hidden": "true",
           "data-part": "icon",
           "data-slot": "menu-item-icon",
+          "data-mirror": commandAt(address)?.item.mirror === true ? "" : undefined,
         }),
       },
       label: {

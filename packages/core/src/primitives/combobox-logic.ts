@@ -27,6 +27,7 @@
 // Internal module: not a public subpath.
 
 import { matchesQuery } from "../foundation/lists";
+import { containsSegments, fuzzySegments } from "../foundation/text-fuzzy";
 import type { ListboxOption } from "./listbox";
 
 /** The default filter: the folded substring match filter.ts defines, so "cafe"
@@ -86,27 +87,53 @@ export interface ComboboxMatchSegment {
   readonly match: boolean;
 }
 
-/** Splits a label around the first case-insensitive occurrence of the query. */
+/**
+ * Splits a label around the run the query matched, as the "contains" filter
+ * compares them: case and accents folded on both sides.
+ */
 export function comboboxMatchSegments(text: string, query: string): readonly ComboboxMatchSegment[] {
-  const needle = query.trim();
-  const at = needle === "" ? -1 : text.toLowerCase().indexOf(needle.toLowerCase());
-  if (at === -1) return [{ text, match: false }];
-  const end = at + needle.length;
-  return [
-    ...(at > 0 ? [{ text: text.slice(0, at), match: false }] : []),
-    { text: text.slice(at, end), match: true },
-    ...(end < text.length ? [{ text: text.slice(end), match: false }] : []),
-  ];
+  return containsSegments(text, query);
 }
 
-/** The selected labels as one string, the tail beyond `maxLabels` folded into a count. */
+/**
+ * Splits a label at every run a fuzzy match found, which is how a command
+ * palette filters: each of the query's letters in order, neighbours joined.
+ */
+export function comboboxFuzzySegments(text: string, query: string): readonly ComboboxMatchSegment[] {
+  return fuzzySegments(text, query);
+}
+
+const listFormats = new Map<string, Intl.ListFormat>();
+
+/**
+ * The selected labels as one string, the tail beyond `maxLabels` folded into a
+ * count.
+ *
+ * Without `maxLabels` the labels are joined with commas. With it, the count
+ * joins them as a final list item, the way the locale joins a list, so English
+ * reads "Apple, Banana, and 2 more". The default count is English, so its list
+ * is joined in English however the page is set; a host that passes `moreLabel`
+ * has written the count itself, and its own locale joins the list.
+ */
 export function comboboxValueText(
   labels: readonly string[],
   maxLabels?: number,
-  moreLabel: (count: number) => string = (count) => `+${count}`,
+  moreLabel?: (count: number) => string,
+  locale = "en-US",
 ): string {
-  if (maxLabels === undefined || labels.length <= maxLabels) return labels.join(", ");
-  return `${labels.slice(0, maxLabels).join(", ")} ${moreLabel(labels.length - maxLabels)}`;
+  if (maxLabels === undefined) return labels.join(", ");
+  const shown =
+    labels.length > maxLabels
+      ? [...labels.slice(0, maxLabels), (moreLabel ?? ((count: number) => `${count} more`))(labels.length - maxLabels)]
+      : labels;
+  if (typeof Intl.ListFormat !== "function") return shown.join(", ");
+  const tag = moreLabel ? locale : "en-US";
+  let format = listFormats.get(tag);
+  if (format === undefined) {
+    format = new Intl.ListFormat(tag, { type: "conjunction" });
+    listFormats.set(tag, format);
+  }
+  return format.format(shown);
 }
 
 /** The select-all row's mark for a selection against the rows that match. */

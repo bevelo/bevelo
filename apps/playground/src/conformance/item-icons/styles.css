@@ -1,0 +1,57 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* The item-icons fixture: one of each component with items, laid out in a
+   column so every list is on screen at once. */
+@layer conformance {
+  :root[data-view="conformance"] .icons-fixture {
+    flex-wrap: wrap;
+    align-items: start;
+  }
+
+  :root[data-view="conformance"] .icons-fixture svg {
+    display: block;
+  }
+
+  :root[data-view="conformance"] .icons-fixture :is(.tablist, .toggle-group, .nav-list) {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  :root[data-view="conformance"] .icons-fixture .nav-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  :root[data-view="conformance"] .icons-fixture :is(.tab, .toggle, .nav-link, .trigger) {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 4px 8px;
+    border: 1px solid #d4d4d4;
+    border-radius: 6px;
+    background: #fff;
+    font: inherit;
+  }
+
+  :root[data-view="conformance"] .icons-fixture .command {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 220px;
+  }
+
+  :root[data-view="conformance"] .icons-fixture .command-list {
+    max-height: 160px;
+    overflow-y: auto;
+  }
+
+  :root[data-view="conformance"] .icons-fixture .value-icon:empty {
+    display: none;
+  }
+
+  /* A marked icon points the other way where the text runs the other way. */
+  :root[data-view="conformance"] [data-mirror]:is([dir="rtl"], [dir="rtl"] *) {
+    scale: -1 1;
+  }
+}

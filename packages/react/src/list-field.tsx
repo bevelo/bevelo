@@ -43,9 +43,16 @@ import type {
   Ref,
 } from "react";
 import { createPortal } from "react-dom";
-import { createDetails, foldSearchText, positionElement, resolvePlacement } from "@bevelo/core";
+import {
+  comboboxSelectAllState,
+  comboboxValueText,
+  createDetails,
+  foldSearchText,
+  positionElement,
+  resolvePlacement,
+} from "@bevelo/core";
 import type { ChangeDetails, ListboxOption, Placement, PopupPlacementProps } from "@bevelo/core";
-import { buildMatchSegments, nodeText } from "./compound-helpers";
+import { buildMatchSegments, iconNode, isListItem, itemTextToMark, markSegments, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import { usePortalTarget } from "./portal-context";
 import { useIsomorphicLayoutEffect } from "./primitive";
@@ -87,14 +94,26 @@ function resolveMatcher(filter: ListFieldFilter | undefined): Matcher {
 
 /** The create option's key: no host value can be a NUL-prefixed string. */
 export const CREATE_KEY = "\u0000create";
-/** The select-all option's key. */
+/** The select-all option's key. A group's own select-all adds the group to it. */
 export const SELECT_ALL_KEY = "\u0000select-all";
+
+/** The key of the select-all row covering one group, or the whole list. */
+function selectAllKey(group: string | undefined): string {
+  return group === undefined ? SELECT_ALL_KEY : `${SELECT_ALL_KEY}\u0000${group}`;
+}
+
+/** Whether a key names a row a select-all row covers. */
+function isRowKey(key: string): boolean {
+  return key !== CREATE_KEY && !key.startsWith(SELECT_ALL_KEY);
+}
 
 interface Entry {
   readonly label: string;
   readonly disabled: boolean;
   readonly visible: boolean;
   readonly group: string | undefined;
+  /** What the row put in its icon part, for a trigger to show beside the value. */
+  readonly icon?: ReactNode;
 }
 
 type Modality = "keyboard" | "pointer";
@@ -128,6 +147,8 @@ export interface ListFieldProps extends PopupPlacementProps {
   readonly items?: ListData | undefined;
   readonly emptyItems?: ListData | undefined;
   readonly itemToLabel?: ((value: string) => string) | undefined;
+  /** The compound parts, read for the rows a host declared among them. */
+  readonly children?: ReactNode;
   readonly filter?: ListFieldFilter | undefined;
   readonly container?:
     | HTMLElement
@@ -160,17 +181,26 @@ export interface ListFieldScope {
   readonly status: string;
   readonly items: ListData;
   readonly count: number;
+  /** Whether a select-all row's rows are all, some or none chosen. */
+  readonly selectAllState: (group?: string) => {
+    readonly checked: boolean;
+    readonly indeterminate: boolean;
+  };
   readonly createText: string;
   readonly inline: boolean;
   readonly matches: Matcher;
   readonly labelFor: (value: string) => string;
+  /** What a row put in its icon part, for a trigger to show beside the value. */
+  readonly iconFor: (value: string) => ReactNode;
+  /** Whether any row on show placed an icon. */
+  readonly hasIcons: boolean;
   readonly groupVisible: (group: string) => boolean;
   readonly register: (key: string, entry: Entry) => () => void;
   readonly setActive: (key: string | undefined, modality: Modality) => void;
   readonly setModality: (modality: Modality) => void;
   readonly choose: (key: string, event?: unknown) => void;
   readonly remove: (value: string, event?: unknown) => void;
-  readonly selectAll: (event?: unknown) => void;
+  readonly selectAll: (event?: unknown, group?: string) => void;
   readonly clear: (event?: unknown) => void;
   readonly toggleFromTrigger: (event: MouseEvent<HTMLElement>, virtual: boolean) => void;
   readonly openFromKey: (pending: Pending) => void;
@@ -219,6 +249,37 @@ function collectLabels(items: ListData | undefined, into: Map<string, string>): 
     else if ("items" in item && Array.isArray(item.items)) collectLabels(item.items as ListData, into);
     else if ("value" in item && typeof item.value === "string") into.set(item.value, item.label ?? item.value);
   }
+}
+
+/**
+ * Reads the rows a host declared as children, so a chosen value has its label
+ * and its icon before the list has ever been in the page.
+ */
+function collectDeclared(
+  node: ReactNode,
+  labels: Map<string, string>,
+  icons: Map<string, ReactNode>,
+): void {
+  if (Array.isArray(node)) {
+    for (const child of node) collectDeclared(child as ReactNode, labels, icons);
+    return;
+  }
+  if (!isValidElement(node)) return;
+  const props = node.props as Record<string, unknown>;
+  const kids = props["children"] as ReactNode;
+  if (isListItem(node.type)) {
+    const value = typeof props["value"] === "string" ? props["value"] : undefined;
+    if (value === undefined) return;
+    const given = typeof props["label"] === "string" ? props["label"] : undefined;
+    const label = given ?? (typeof kids === "function" ? value : nodeText(kids) || value);
+    if (!labels.has(value)) labels.set(value, label);
+    if (typeof kids !== "function") {
+      const icon = iconNode(kids);
+      if (icon !== undefined && !icons.has(value)) icons.set(value, icon);
+    }
+    return;
+  }
+  if (typeof kids !== "function") collectDeclared(kids, labels, icons);
 }
 
 /** The keys the arrow keys move through, in the order the listbox shows them. */
@@ -290,10 +351,14 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
   // The registry: every mounted option, with whether the query matches it.
   const entries = useRef(new Map<string, Entry>());
   const knownLabels = useRef(new Map<string, string>());
+  const knownIcons = useRef(new Map<string, ReactNode>());
   const [version, bump] = useState(0);
   const register = useCallback((key: string, entry: Entry) => {
     entries.current.set(key, entry);
-    if (key !== CREATE_KEY && key !== SELECT_ALL_KEY) knownLabels.current.set(key, entry.label);
+    if (isRowKey(key)) {
+      knownLabels.current.set(key, entry.label);
+      if (entry.icon !== undefined) knownIcons.current.set(key, entry.icon);
+    }
     bump((n) => n + 1);
     return () => {
       if (entries.current.get(key) === entry) {
@@ -304,11 +369,18 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
   }, []);
   collectLabels(props.items, knownLabels.current);
   collectLabels(props.emptyItems, knownLabels.current);
+  collectDeclared(props.children, knownLabels.current, knownIcons.current);
   const labelFor = useCallback(
     (value: string) => itemToLabel?.(value) ?? knownLabels.current.get(value) ?? value,
     // The registry's labels change with `version`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [itemToLabel, version],
+  );
+  const iconFor = useCallback(
+    (value: string) => knownIcons.current.get(value),
+    // The registry's icons change with `version`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [version],
   );
 
   // The value. A combobox's is its chosen values; an autocomplete's is its text.
@@ -343,11 +415,12 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
 
   const matches = useMemo(() => resolveMatcher(props.filter), [props.filter]);
   let count = 0;
+  // The rows a select-all row covers: the ones it would actually choose.
   const visibleGroups = new Set<string>();
   for (const [key, entry] of entries.current) {
     if (!entry.visible) continue;
     if (entry.group !== undefined) visibleGroups.add(entry.group);
-    if (key !== CREATE_KEY && key !== SELECT_ALL_KEY) count += 1;
+    if (isRowKey(key)) count += 1;
   }
   const trimmedDraft = isCombobox ? (draft ?? "").trim() : "";
   const createText =
@@ -537,8 +610,8 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     if (disabled || readOnly) return;
     const entry = entries.current.get(key);
     if (entry === undefined || entry.disabled) return;
-    if (key === SELECT_ALL_KEY) {
-      selectAll(event);
+    if (key.startsWith(SELECT_ALL_KEY)) {
+      selectAll(event, entry.group);
       return;
     }
     if (!isCombobox) {
@@ -574,13 +647,34 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     emitValues(valuesRef.current.filter((v) => v !== value), "chip-remove", event);
   };
 
-  const selectAll = (event?: unknown): void => {
-    if (disabled || readOnly || !multiple) return;
-    const enabled = [...entries.current]
-      .filter(([key, entry]) => key !== CREATE_KEY && key !== SELECT_ALL_KEY && entry.visible && !entry.disabled)
+  /** The rows a select-all row covers: the enabled ones on show, in its group. */
+  const covered = (group: string | undefined): string[] =>
+    [...entries.current]
+      .filter(
+        ([key, entry]) =>
+          isRowKey(key) && entry.visible && !entry.disabled && (group === undefined || entry.group === group),
+      )
       .map(([key]) => key);
-    const all = enabled.length > 0 && enabled.every((v) => valuesRef.current.includes(v));
-    emitValues(all ? valuesRef.current.filter((v) => !enabled.includes(v)) : [...new Set([...valuesRef.current, ...enabled])], "select-all", event);
+
+  const selectAllState = (
+    group?: string,
+  ): { readonly checked: boolean; readonly indeterminate: boolean } => {
+    const rows = covered(group);
+    const chosen = rows.filter((key) => values.includes(key)).length;
+    return comboboxSelectAllState(chosen, rows.length);
+  };
+
+  const selectAll = (event?: unknown, group?: string): void => {
+    if (disabled || readOnly || !multiple) return;
+    const rows = covered(group);
+    const all = rows.length > 0 && rows.every((v) => valuesRef.current.includes(v));
+    emitValues(
+      all
+        ? valuesRef.current.filter((v) => !rows.includes(v))
+        : [...new Set([...valuesRef.current, ...rows])],
+      "select-all",
+      event,
+    );
   };
 
   const clear = (event?: unknown): void => {
@@ -860,10 +954,13 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     status: props.status ?? "idle",
     items: (query.trim() === "" && props.emptyItems !== undefined ? props.emptyItems : props.items) ?? NO_ITEMS,
     count,
+    selectAllState,
     createText,
     inline: inlineComplete,
     matches,
     labelFor,
+    iconFor,
+    hasIcons: knownIcons.current.size > 0,
     groupVisible: (group) => visibleGroups.has(group),
     register,
     setActive,
@@ -1149,6 +1246,7 @@ export function FieldList({
       "aria-multiselectable": scope.multiple ? "true" : undefined,
       "data-part": scope.kind === "combobox" ? "list" : "listbox",
       "data-slot": `${scope.kind}-list`,
+      ...(scope.hasIcons ? { "data-has-icons": "" } : {}),
       ...rest,
       ref: (el: HTMLDivElement | null) => {
         scope.listRef.current = el;
@@ -1195,11 +1293,20 @@ export interface ItemState {
 }
 
 /** Registers a row with the field, so it counts, names its value and can be highlighted. */
-function useRow(scope: ListFieldScope, key: string, label: string, disabled: boolean, visible: boolean): void {
+function useRow(
+  scope: ListFieldScope,
+  key: string,
+  label: string,
+  disabled: boolean,
+  visible: boolean,
+  icon?: ReactNode,
+): void {
   const group = useContext(GroupContext)?.id;
   const { register } = scope;
   useIsomorphicLayoutEffect(
-    () => register(key, { label, disabled, visible, group }),
+    () => register(key, { label, disabled, visible, group, icon }),
+    // The icon is markup, new on every render, so it is kept out of the deps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [register, key, label, disabled, visible, group],
   );
 }
@@ -1261,7 +1368,8 @@ export function FieldItem({
   const maxReached =
     scope.multiple && scope.maxSelected !== undefined && !selected && scope.values.length >= scope.maxSelected;
   const isDisabled = disabled || maxReached;
-  useRow(scope, value, label, isDisabled, visible);
+  const icon = typeof children === "function" ? undefined : iconNode(children);
+  useRow(scope, value, label, isDisabled, visible, icon);
   const item = useMemo(() => ({ label, selected }), [label, selected]);
   if (!visible) return null;
   const state: ItemState = { selected, highlighted: scope.active === value, disabled: isDisabled, maxReached };
@@ -1275,6 +1383,7 @@ export function FieldItem({
     "data-part": "option",
     "data-slot": `${scope.kind}-item`,
     "data-value": value,
+    ...(icon === undefined ? {} : { "data-has-icon": "" }),
     ...(scope.kind === "combobox" ? { "aria-selected": selected ? "true" : "false" } : {}),
     "data-selected": selected ? "" : undefined,
     ...rest,
@@ -1360,22 +1469,28 @@ export function FieldSelectAll({
   readonly scope: ListFieldScope;
   readonly children?: ReactNode | ((state: { readonly checked: boolean; readonly indeterminate: boolean }) => ReactNode);
 }): ReactNode {
-  const chosen = scope.values.length;
-  const checked = chosen > 0 && chosen >= scope.count;
-  const indeterminate = chosen > 0 && chosen < scope.count;
+  // A select-all row inside a group covers that group alone.
+  const group = useContext(GroupContext)?.id;
+  const key = selectAllKey(group);
+  const { checked, indeterminate } = scope.selectAllState(group);
   const body = typeof children === "function" ? children({ checked, indeterminate }) : (children ?? "Select all");
-  useRow(scope, SELECT_ALL_KEY, nodeText(body) || "Select all", false, scope.multiple);
+  useRow(scope, key, nodeText(body) || "Select all", false, scope.multiple);
   return createElement(
     "div",
     {
-      ...rowProps(scope, SELECT_ALL_KEY, false, (event) => {
+      ...rowProps(scope, key, false, (event) => {
         onClick?.(event as MouseEvent<HTMLDivElement>);
-        if (!event.defaultPrevented) scope.selectAll(event);
+        if (!event.defaultPrevented) scope.selectAll(event, group);
       }),
       "aria-selected": checked ? "true" : "false",
+      // The row is a checkbox over the rows it covers, so it reports all,
+      // some or none the way a tri-state checkbox does.
+      "aria-checked": indeterminate ? "mixed" : checked ? "true" : "false",
       "data-part": "select-all",
       "data-slot": `${scope.kind}-select-all`,
       "data-state": checked ? "checked" : indeterminate ? "indeterminate" : "unchecked",
+      ...(checked ? { "data-checked": "" } : {}),
+      ...(indeterminate ? { "data-indeterminate": "" } : {}),
       ...rest,
     },
     body,
@@ -1477,10 +1592,15 @@ export function FieldItemText({
 }): ReactNode {
   const item = useContext(ItemContext);
   const label = item?.label ?? "";
+  const query = scope?.query ?? "";
+  const marked = itemTextToMark(children, label);
+  const segments = buildMatchSegments(marked ?? label, query);
   const content =
     typeof children === "function"
-      ? children({ segments: buildMatchSegments(label, scope?.query ?? "") })
-      : (children ?? label);
+      ? children({ segments })
+      : marked !== undefined && query.trim() !== ""
+        ? markSegments(segments)
+        : (children ?? label);
   return createElement("span", { "data-part": "label", "data-slot": `${scope?.kind ?? "combobox"}-item-text`, ...rest }, content);
 }
 
@@ -1532,11 +1652,7 @@ export function FieldValue({
 }): ReactNode {
   const values = scope?.values ?? [];
   const labels = values.map((v) => scope?.labelFor(v) ?? v);
-  const more = maxLabels !== undefined && labels.length > maxLabels ? labels.length - maxLabels : 0;
-  const label =
-    more > 0
-      ? `${labels.slice(0, maxLabels).join(", ")} ${getMoreLabel ? getMoreLabel(more) : `+${more}`}`
-      : labels.join(", ");
+  const label = comboboxValueText(labels, maxLabels, getMoreLabel);
   const state: ValueState = {
     value: scope?.multiple ? values : values[0],
     values,

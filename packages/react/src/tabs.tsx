@@ -32,6 +32,7 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
+import { asItemIcon, hasItemIcon, iconNode } from "./compound-helpers";
 import { useCollection, useCollectionItem } from "./compound-registry";
 import type { CollectionEntry, RegisterEntry } from "./compound-registry";
 
@@ -444,7 +445,8 @@ Tabs.displayName = "Tabs";
 export function TabsList(props: TabsPartProps): ReactNode {
   const { handle } = useTabsScope("TabsList");
   const { render, ...rest } = props;
-  return usePart(handle as never, "list", rest, render);
+  const host = hasItemIcon(props.children as ReactNode) ? { "data-has-icons": "", ...rest } : rest;
+  return usePart(handle as never, "list", host, render);
 }
 
 /**
@@ -472,7 +474,19 @@ export function TabsTab({ value, children, ...props }: TabsNamedPartProps): Reac
   // A host that names its tabs in `items` and leaves the part empty still gets
   // the item's label; explicit children win.
   const label = children === undefined ? items[index]?.label : children;
-  return createElement(TabPart, { handle, index, host: { ...rest, ref: tabRef, children: label }, render });
+  return createElement(TabPart, {
+    handle,
+    index,
+    host: {
+      ...(typeof children === "function" || iconNode(children) === undefined
+        ? {}
+        : { "data-has-icon": "" }),
+      ...rest,
+      ref: tabRef,
+      children: label,
+    },
+    render,
+  });
 }
 
 /** A tab part as its own component, so a tab that has no item yet calls no part hooks. */
@@ -568,3 +582,6 @@ export function TabsIndicator(props: TabsIndicatorProps): ReactNode {
   }, [followHover, setFollowHover]);
   return usePart(handle as never, "indicator", rest, render);
 }
+
+// Decoration, kept out of an item's label: see `asDecoration`.
+asItemIcon(TabsTabIcon);
