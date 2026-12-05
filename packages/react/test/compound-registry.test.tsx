@@ -246,24 +246,22 @@ describe("collection parts inside host components", () => {
     expect(onChange).toHaveBeenLastCalledWith("l", expect.objectContaining({ reason: expect.any(String) }));
   });
 
-  it("Rating: wrapped stars without a value are numbered in order", () => {
-    function Stars() {
-      return (
-        <>
-          <RatingItem />
-          <RatingItem />
-          <RatingItem />
-        </>
-      );
+  it("Rating: one wrapped star is drawn for every score on the scale", () => {
+    function Star() {
+      return <RatingItem>{({ fill }) => <span data-fill={fill} />}</RatingItem>;
     }
     const host = render(
       <Rating label="Quality" max={3} defaultValue={2}>
-        <Stars />
+        <Star />
       </Rating>,
     );
-    const stars = [...host.querySelectorAll<HTMLElement>('[data-part="star"]')];
+    const stars = [...host.querySelectorAll<HTMLElement>('[data-part="item"]')];
     expect(stars).toHaveLength(3);
-    expect(new Set(stars.map((s) => s.getAttribute("data-index") ?? s.getAttribute("aria-label"))).size).toBe(3);
+    expect(stars.map((star) => star.querySelector("[data-fill]")?.getAttribute("data-fill"))).toEqual([
+      "1",
+      "1",
+      "0",
+    ]);
   });
 
   it("Resizable: wrapped panels take their sizes and the separator moves them", () => {

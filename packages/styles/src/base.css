@@ -3363,9 +3363,11 @@ div:has(> [data-action="toggle-reveal"])>input {
 }
 
 /* ==========================================================================
-   rating — role=slider with data-part=rating, data-value, data-max,
-   data-allow-half; each star is a span or button with data-part=star and
-   data-state=empty|half|full|readonly.
+   rating — data-part=rating with data-value and data-max, in two shapes: a
+   role=slider whose stars are spans or buttons with data-part=star and
+   data-state=empty|half|full|readonly, and a role=radiogroup whose stars are
+   data-part=item carrying --rating-fill, each holding data-part=radio per
+   score.
    ========================================================================== */
 [data-part="rating"] {
   display: inline-flex;
@@ -3405,6 +3407,39 @@ div:has(> [data-action="toggle-reveal"])>input {
 }
 
 [data-part="rating"][data-state="readonly"] {
+  cursor: default;
+}
+
+/* The radio-group rating: one item per star, filled to --rating-fill, with one
+   radio per score laid over the item's halves and a hidden input per score. The
+   gradient is clipped to the glyph, so a half score fills half a star. */
+[data-part="rating"] [data-part="item"] {
+  display: inline-block;
+  font-size: var(--ui-text-xl);
+  line-height: 1;
+  background-image: linear-gradient(
+    to right,
+    var(--ui-color-warning) calc(var(--rating-fill, 0) * 100%),
+    var(--ui-color-line) calc(var(--rating-fill, 0) * 100%)
+  );
+  background-clip: text;
+  color: transparent;
+}
+
+[data-part="rating"] [data-part="radio"] {
+  cursor: pointer;
+}
+
+[data-part="rating"][data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+[data-part="rating"][data-disabled] [data-part="radio"] {
+  cursor: not-allowed;
+}
+
+[data-part="rating"][data-readonly] {
   cursor: default;
 }
 

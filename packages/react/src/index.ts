@@ -532,7 +532,7 @@ export type {
   RadioGroupProps,
 } from "./radio";
 export { createRatingController, Rating, RatingItem } from "./rating";
-export type { RatingApi, RatingProps } from "./rating";
+export type { RatingApi, RatingItemProps, RatingItemState, RatingProps } from "./rating";
 export {
   createResizableController,
   Resizable,

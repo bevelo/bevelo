@@ -218,6 +218,15 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The fixture keeps its styles in `avatar/styles.css`, which gives each avatar a round 32px box; UI SDK's avatar fixture has no styles of its own.
 - `avatar.ssr.spec.ts`, `avatar.kitchen-sink.spec.ts` and the `avatar-kitchen-sink` fixture are not ported, as in every batch.
 
+## Rating
+
+- React's `Rating` is built on a new core primitive, `rating-radios`: a radio group with one radio per score, which is the shape every ported spec reads. Vue, Svelte, Solid and the web components keep the `rating` primitive, a `role="slider"` over five stars, so their ratings answer a different contract. The split is the `carousel-scroll` arrangement: `rating-radios` is `INTERNAL` with a `WRAPPER_ALIASES` entry in `scripts/check-parity.mjs`, and `rating:<framework>` is divergent in `scripts/check-agent-parity.mjs`.
+- `@bevelo/react/rating/parts` still projects the slider primitive, as `carousel/parts` does: the generated surface follows the component's name, and only the wrapper moved.
+- `deselectable`, `loop` and `getValueLabel` exist on React only, and `step` takes any step where the other adapters take `allowHalf`; all four are `reactOnly` in `scripts/capability-parity/rating.json`.
+- `Home` and `End` move the tab stop to the first or last score without checking it, which no ported spec reads. UI SDK's rating leaves both keys to the browser.
+- The fixture keeps its styles in `rating/styles.css`, which gives each star a 24px box filled to `--rating-fill`, the same job UI SDK's own fixture stylesheet does for its rating.
+- `rating.ssr.spec.ts` is not ported, as in every batch.
+
 ## Pagination
 
 - `onPageChange` is `onChange` on Pagination, with the same `(page, details)` arguments. `siblings` is `siblingCount` and `boundaries` is `boundaryCount`.

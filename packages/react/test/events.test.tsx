@@ -209,12 +209,14 @@ describe("form controls: onChange feeds the value callback", () => {
     view.unmount();
   });
 
-  it("Rating onChange reports the clicked value", () => {
+  it("Rating onChange reports the pressed score and why", () => {
     const onChange = vi.fn();
     const view = render(<Rating label="Quality" onChange={onChange} />);
-    const stars = view.container.querySelectorAll("[data-part=star]");
-    press(stars[2]!);
-    expect(onChange).toHaveBeenLastCalledWith(3);
+    press(bySelector(view, '[data-part=radio][data-value="3"]'));
+    expect(onChange).toHaveBeenLastCalledWith(
+      3,
+      expect.objectContaining({ reason: "item-press" }),
+    );
     view.unmount();
   });
 

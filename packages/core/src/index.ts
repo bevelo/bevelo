@@ -2465,6 +2465,17 @@ export {
   carouselScrollPrimitive,
 } from "./primitives/carousel-scroll";
 export {
+  type PrimitiveRatingRadiosApi,
+  type PrimitiveRatingRadiosOptions,
+  type PrimitiveRatingRadiosState,
+  type RatingRadiosChangeReason,
+  type RatingValueLabel,
+  ratingRadiosPrimitive,
+  ratingScores,
+  ratingStarFill,
+  ratingStarScores,
+} from "./primitives/rating-radios";
+export {
   type FileDragStatus,
   type FileFieldChange,
   type FileFieldChangeDetails,
