@@ -64,7 +64,7 @@ describe("compound PasswordInput", () => {
     expect(control(view.container).value).toBe("hunter2");
     expect(toggle(view.container).textContent).toBe("Show");
     click(toggle(view.container));
-    expect(onVisibleChange).toHaveBeenLastCalledWith(true);
+    expect(onVisibleChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: "toggle-press" }));
     expect(control(view.container).type).toBe("text");
     expect(toggle(view.container).textContent).toBe("Hide");
     click(toggle(view.container));
@@ -77,7 +77,7 @@ describe("compound PasswordInput", () => {
     expect(control(view.container).type).toBe("text");
     view.rerender(<Field visible={false} onVisibleChange={onVisibleChange} />);
     click(toggle(view.container));
-    expect(onVisibleChange).toHaveBeenLastCalledWith(true);
+    expect(onVisibleChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: "toggle-press" }));
     expect(control(view.container).type).toBe("password");
   });
 
@@ -101,11 +101,11 @@ describe("compound PasswordInput", () => {
         new KeyboardEvent("keydown", { key: "A", bubbles: true, modifierCapsLock: true } as KeyboardEventInit),
       );
     });
-    expect(root.hasAttribute("data-caps-lock")).toBe(true);
+    expect(root.hasAttribute("data-capslock")).toBe(true);
     act(() => {
       control(view.container).dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
     });
-    expect(root.hasAttribute("data-caps-lock")).toBe(false);
+    expect(root.hasAttribute("data-capslock")).toBe(false);
   });
 
   it("passes the native field attributes and joins a form", () => {

@@ -2478,6 +2478,16 @@ export {
   passwordInputPrimitive,
 } from "./primitives/password-input";
 export {
+  type PasswordFieldPartState,
+  type PasswordVisibleChangeDetails,
+  type PasswordVisibleChangeReason,
+  type PasswordVisibleSetOptions,
+  type PrimitivePasswordFieldOptions,
+  type PrimitivePasswordFieldState,
+  type PrimitivePasswordFieldApi,
+  passwordFieldPrimitive,
+} from "./primitives/password-field";
+export {
   type PrimitivePopoverOptions,
   type PrimitivePopoverState,
   type PrimitivePopoverPartState,
