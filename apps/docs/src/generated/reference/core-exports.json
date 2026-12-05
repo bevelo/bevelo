@@ -1288,6 +1288,15 @@
       "members": []
     },
     {
+      "name": "closeQueuedToast",
+      "layer": "kernel",
+      "signature": "closeQueuedToast(queue, id, reason, event?)",
+      "text": "Closes a toast for a reason, unless its `onDismiss` cancels. Returns whether it closed.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "closestPart",
       "layer": "kernel",
       "signature": "closestPart(target, selector, scope)",
@@ -2021,6 +2030,15 @@
       "layer": "kernel",
       "signature": "createToaster(options?)",
       "text": "Creates a message store a toast region renders.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "createToastQueue",
+      "layer": "kernel",
+      "signature": "createToastQueue(options?)",
+      "text": "Creates a queue of toasts a toast region shows.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3533,6 +3551,15 @@
       "layer": "popups",
       "signature": "handoffScroll(input)",
       "text": "Who moves for one pull, and by how much. The two directions are deliberately not symmetric in their edges. Closing, the body's edge is its top (`scrollTop` 0): there is no content above the first line, so the pull past it drags the sheet. Opening, the body's edge is its end: the sheet grows first only while `expandOnScroll` says so, and after that the content scrolls until it has nothing left, at which point the pull bands the sheet past its largest place instead of being dropped.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "hasToasts",
+      "layer": "kernel",
+      "signature": "hasToasts(items)",
+      "text": "Whether a region has toasts to show, so it's a landmark and its shortcut works.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7660,6 +7687,15 @@
       "members": []
     },
     {
+      "name": "toastIdOfScope",
+      "layer": "kernel",
+      "signature": "toastIdOfScope(scope)",
+      "text": "The toast id a part address names: an action or close button's scope is `<toast id>\\u001f<button key>`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "toastItems",
       "layer": "kernel",
       "signature": "toastItems(state, messages)",
@@ -7672,6 +7708,15 @@
       "name": "toastPrimitive",
       "layer": "kernel",
       "signature": "toastPrimitive(options?)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "toastRegionPrimitive",
+      "layer": "kernel",
+      "signature": "toastRegionPrimitive(options?)",
       "text": "",
       "type": false,
       "experimental": false,
@@ -37984,6 +38029,215 @@
       ]
     },
     {
+      "name": "QueuedToast",
+      "layer": "kernel",
+      "signature": "type QueuedToast<Content>",
+      "text": "A toast in the queue, as a region renders it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "id",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "type",
+          "type": "QueuedToastType",
+          "text": ""
+        },
+        {
+          "name": "status",
+          "type": "QueuedToastType",
+          "text": "The same as `type`."
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "priority",
+          "type": "\"polite\" | \"assertive\"",
+          "text": ""
+        },
+        {
+          "name": "version",
+          "type": "number",
+          "text": "Increases with every update, so a region announces it again and restarts its timer."
+        },
+        {
+          "name": "order",
+          "type": "number",
+          "text": "When it was added, relative to the others. Newer toasts have a higher order."
+        },
+        {
+          "name": "action?",
+          "type": "QueuedToastAction<Content>",
+          "text": ""
+        },
+        {
+          "name": "title?",
+          "type": "Content",
+          "text": ""
+        },
+        {
+          "name": "description?",
+          "type": "Content",
+          "text": ""
+        },
+        {
+          "name": "dismissible?",
+          "type": "boolean",
+          "text": "Whether swiping, Escape and close buttons dismiss it. Timers and `dismiss()` still do. Defaults to true."
+        },
+        {
+          "name": "onDismiss?",
+          "type": "(details: ToastDismissDetails) => void",
+          "text": "Runs when it closes, with why. `details.cancel()` keeps it."
+        },
+        {
+          "name": "cancel?",
+          "type": "QueuedToastCancel<Content>",
+          "text": ""
+        },
+        {
+          "name": "data?",
+          "type": "unknown",
+          "text": "Anything else, for the host's own rendering."
+        }
+      ]
+    },
+    {
+      "name": "QueuedToastAction",
+      "layer": "kernel",
+      "signature": "type QueuedToastAction<Content>",
+      "text": "A button in the toast that does something, like Undo.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "label",
+          "type": "Content",
+          "text": ""
+        },
+        {
+          "name": "onAction?",
+          "type": "(event?: Event | undefined) => unknown",
+          "text": "Runs when it's pressed. A returned Promise marks it pending and holds the toast open until it settles."
+        },
+        {
+          "name": "href?",
+          "type": "string",
+          "text": "Makes the action a link."
+        },
+        {
+          "name": "dismiss?",
+          "type": "boolean",
+          "text": "Whether pressing it dismisses the toast. Defaults to true."
+        }
+      ]
+    },
+    {
+      "name": "QueuedToastCancel",
+      "layer": "kernel",
+      "signature": "type QueuedToastCancel<Content>",
+      "text": "A button that dismisses the toast, like Cancel.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "label",
+          "type": "Content",
+          "text": ""
+        },
+        {
+          "name": "onCancel?",
+          "type": "(event?: Event | undefined) => unknown",
+          "text": "Runs when it's pressed, before the toast closes."
+        }
+      ]
+    },
+    {
+      "name": "QueuedToastOptions",
+      "layer": "kernel",
+      "signature": "type QueuedToastOptions<Content>",
+      "text": "Everything a toast can say and do.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "id?",
+          "type": "string",
+          "text": "A toast with this id that's still showing is updated instead of added again."
+        },
+        {
+          "name": "title?",
+          "type": "Content",
+          "text": ""
+        },
+        {
+          "name": "description?",
+          "type": "Content",
+          "text": ""
+        },
+        {
+          "name": "type?",
+          "type": "QueuedToastType",
+          "text": "What it's about. Defaults to `\"default\"`."
+        },
+        {
+          "name": "status?",
+          "type": "QueuedToastType",
+          "text": "Another name for `type`."
+        },
+        {
+          "name": "duration?",
+          "type": "number",
+          "text": "How long it shows, in ms, while nothing pauses it. `Infinity` keeps it until dismissed."
+        },
+        {
+          "name": "priority?",
+          "type": "\"polite\" | \"assertive\"",
+          "text": "How screen readers announce it. Defaults to assertive for errors, polite otherwise."
+        },
+        {
+          "name": "action?",
+          "type": "QueuedToastAction<Content>",
+          "text": ""
+        },
+        {
+          "name": "cancel?",
+          "type": "QueuedToastCancel<Content>",
+          "text": ""
+        },
+        {
+          "name": "dismissible?",
+          "type": "boolean",
+          "text": "Whether swiping, Escape and close buttons dismiss it. Timers and `dismiss()` still do. Defaults to true."
+        },
+        {
+          "name": "data?",
+          "type": "unknown",
+          "text": "Anything else, for the host's own rendering."
+        },
+        {
+          "name": "onDismiss?",
+          "type": "(details: ToastDismissDetails) => void",
+          "text": "Runs when it closes, with why. `details.cancel()` keeps it."
+        }
+      ]
+    },
+    {
+      "name": "QueuedToastType",
+      "layer": "kernel",
+      "signature": "type QueuedToastType",
+      "text": "What a toast is about. `\"error\"` is announced assertively, and `\"loading\"` stays until updated.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "RadioChangeReason",
       "layer": "kernel",
       "signature": "type RadioChangeReason",
@@ -42838,6 +43092,65 @@
       ]
     },
     {
+      "name": "ToastButtonState",
+      "layer": "kernel",
+      "signature": "type ToastButtonState",
+      "text": "An action or close button's state.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "pending",
+          "type": "boolean",
+          "text": "Whether a Promise its handler returned is still running."
+        },
+        {
+          "name": "error?",
+          "type": "unknown",
+          "text": "Why its handler failed, until it's pressed again."
+        }
+      ]
+    },
+    {
+      "name": "ToastDismissDetails",
+      "layer": "kernel",
+      "signature": "type ToastDismissDetails",
+      "text": "What `onDismiss` receives. `cancel()` keeps the toast, like a swipe that snaps back.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "ToastDismissReason",
+          "text": ""
+        },
+        {
+          "name": "event",
+          "type": "Event | undefined",
+          "text": ""
+        },
+        {
+          "name": "canceled",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ToastDismissReason",
+      "layer": "kernel",
+      "signature": "type ToastDismissReason",
+      "text": "Why a toast closed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "Toaster",
       "layer": "kernel",
       "signature": "type Toaster",
@@ -43036,6 +43349,15 @@
       ]
     },
     {
+      "name": "ToastPauseReason",
+      "layer": "kernel",
+      "signature": "type ToastPauseReason",
+      "text": "Why a region's timers are paused.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ToastPosition",
       "layer": "kernel",
       "signature": "type ToastPosition",
@@ -43043,6 +43365,185 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "ToastQueue",
+      "layer": "kernel",
+      "signature": "type ToastQueue<Content>",
+      "text": "A queue of toasts. Call it to show one; it returns the toast's id.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ToastQueueOptions",
+      "layer": "kernel",
+      "signature": "type ToastQueueOptions",
+      "text": "Options for `createToastQueue`.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "duration?",
+          "type": "number",
+          "text": "How long toasts show, in ms, unless a toast says otherwise. Defaults to 5000."
+        },
+        {
+          "name": "max?",
+          "type": "number",
+          "text": "How many toasts the queue keeps; the oldest closes first. Defaults to no limit."
+        }
+      ]
+    },
+    {
+      "name": "ToastRegionApi",
+      "layer": "kernel",
+      "signature": "type ToastRegionApi",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "focus",
+          "type": "() => boolean",
+          "text": "Moves focus to the newest toast, or back where it was when focus is already in the region."
+        },
+        {
+          "name": "pause",
+          "type": "(reason: ToastPauseReason) => void",
+          "text": "Pauses every timer in the region for a reason, until `resume(reason)`."
+        },
+        {
+          "name": "resume",
+          "type": "(reason: ToastPauseReason) => void",
+          "text": "Clears one pause reason. Timers run again once no reason is left."
+        },
+        {
+          "name": "dismiss",
+          "type": "(id: string) => void",
+          "text": "Closes a toast, as its close button does."
+        },
+        {
+          "name": "press",
+          "type": "(key: string, toastId: string, handler: ((event?: Event | undefined) => unknown) | undefined, dismiss: boolean, reason: \"close-press\" | \"action\", event?: Event | undefined) => void",
+          "text": "Runs an action or close button's handler. A returned Promise marks the button pending and holds the toast open until it settles."
+        },
+        {
+          "name": "toaster",
+          "type": "() => ToastQueue<unknown>",
+          "text": "The queue the region follows."
+        }
+      ]
+    },
+    {
+      "name": "ToastRegionItem",
+      "layer": "kernel",
+      "signature": "type ToastRegionItem<Content>",
+      "text": "A toast as the region renders it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "toast",
+          "type": "QueuedToast<Content>",
+          "text": ""
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "text": "Its place in the stack, 0 for the newest. A closing toast keeps the place it had."
+        },
+        {
+          "name": "leaving",
+          "type": "boolean",
+          "text": "Whether it's animating out, closed or pushed past `maxVisible`."
+        }
+      ]
+    },
+    {
+      "name": "ToastRegionOptions",
+      "layer": "kernel",
+      "signature": "type ToastRegionOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "toaster",
+          "type": "ToastQueue<unknown> | undefined",
+          "text": "The queue it shows."
+        },
+        {
+          "name": "side",
+          "type": "\"top\" | \"bottom\"",
+          "text": "The edge of the viewport it sits on. Swiping toward it dismisses a toast."
+        },
+        {
+          "name": "align",
+          "type": "\"start\" | \"center\" | \"end\"",
+          "text": "Where along that edge; `start` and `end` follow the writing direction."
+        },
+        {
+          "name": "maxVisible",
+          "type": "number",
+          "text": "How many toasts show at once."
+        },
+        {
+          "name": "expanded",
+          "type": "boolean",
+          "text": "Whether the stack is always expanded."
+        },
+        {
+          "name": "shortcut",
+          "type": "string | null",
+          "text": "The key that moves focus into the region and back. `null` turns it off."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "text": "The region's accessible name."
+        },
+        {
+          "name": "idSeed",
+          "type": "string",
+          "text": "Prefix for the ids the parts link with."
+        }
+      ]
+    },
+    {
+      "name": "ToastRegionState",
+      "layer": "kernel",
+      "signature": "type ToastRegionState",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "items",
+          "type": "readonly ToastRegionItem<unknown>[]",
+          "text": "The toasts to render, newest first, including ones animating out."
+        },
+        {
+          "name": "hovered",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "focused",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "buttons",
+          "type": "Readonly<Record<string, ToastButtonState>>",
+          "text": "Pending and failed action and close buttons, by part key."
+        },
+        {
+          "name": "labelled",
+          "type": "Readonly<Record<string, { readonly title?: boolean | undefined; readonly description?: boolean | undefined; }>>",
+          "text": "Which toasts render a title and a description, by toast id."
+        }
+      ]
     },
     {
       "name": "ToastSchedule",
