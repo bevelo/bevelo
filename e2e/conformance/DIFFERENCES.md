@@ -201,3 +201,18 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The fixtures import from `@bevelo/react/scroll-area` and take every UI SDK prop and part as named: `type`, `scrollHideDelay`, `stickToEnd` and `ScrollAreaScrollToEnd` included.
 - The fixture styles live in `apps/playground/src/conformance/scroll-area/styles.css`, in the conformance layer, and `scroll-area-render` imports them from there.
 - The web-only tests (the turned scrollbar, the element's `api` controller and the iframe timers) skip for React, as they do in UI SDK.
+
+## Tree
+
+- `onExpandedChange` is `onChange` on Tree, and `checkable` is `checkboxes`. `onChange`, `onValueChange` and `onCheckedChange` take the same `(value, details)` arguments, with `details.reason` and `details.cancel()`.
+- The fixture leaves out `checkStrategy` and `hiddenUntilFound`: Tree reports the checked leaves only and keeps collapsed groups out of the page, or hidden with `keepMounted`. No ported spec sets either.
+- The disabled leaf in the fixture is `draft.ts` where UI SDK's is `legacy.ts`: the repo's hygiene gate rejects the word.
+- `tree.sr.spec.ts` finds the announcer by `[data-bevelo-announcer]`, the attribute Bevelo's announcer writes.
+- The fixture keeps its styles in `tree/styles.css`, which give each row's checkbox a box to press.
+
+## Pagination
+
+- `onPageChange` is `onChange` on Pagination, with the same `(page, details)` arguments. `siblings` is `siblingCount` and `boundaries` is `boundaryCount`.
+- The controller's `setPage` is `goTo`. Its reason is `"imperative"`, as UI SDK's is.
+- The range entries for a gap are `"start-ellipsis"` and `"end-ellipsis"`, where UI SDK's are `"ellipsis-start"` and `"ellipsis-end"`. The fixtures only test whether an entry is a number.
+- The fixtures keep their styles in `pagination/styles.css`, which lays the list out in a row without bullets, as UI SDK's default stylesheet does.

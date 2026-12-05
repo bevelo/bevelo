@@ -1,0 +1,23 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* The pages in a row, without bullets. */
+@layer conformance {
+  :root[data-view="conformance"] .pagination-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  :root[data-view="conformance"] :is(.pagination-link, .pagination-step) {
+    min-width: 32px;
+    padding: 4px 8px;
+    text-align: center;
+  }
+
+  :root[data-view="conformance"] .pagination-link[aria-current="page"] {
+    font-weight: 600;
+  }
+}
