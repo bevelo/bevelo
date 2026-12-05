@@ -131,6 +131,8 @@ export type PrimitiveFileFieldApi = {
   addFiles(files: readonly File[], options?: FileFieldSetOptions): boolean;
   /** Removes one file. False when it isn't there, or the change is canceled. */
   removeFile(file: File, options?: FileFieldSetOptions): boolean;
+  /** Removes the file at `index`. False when there is none, or the change is canceled. */
+  remove(index: number): boolean;
   /** Removes every file. */
   clear(options?: FileFieldSetOptions): boolean;
   /** Opens the file picker. False when disabled. */
@@ -448,6 +450,10 @@ export const fileFieldPrimitive = definePrimitive<PrimitiveFileFieldOptions, Pri
           { removed: [file] },
         );
       },
+      remove: (index) => {
+        const file = get().value[index];
+        return file !== undefined && api.removeFile(file);
+      },
       clear: (given) => replace([], given?.reason ?? "imperative", given?.event),
       open: () => !disabled() && openFileFieldPicker(api),
       focus: () => focusFileFieldTrigger(api),
@@ -615,7 +621,9 @@ export const fileFieldPrimitive = definePrimitive<PrimitiveFileFieldOptions, Pri
   }),
   agent: {
     actions: {
+      remove: { args: { index: "number" } },
       clear: {},
+      reset: {},
       open: {},
     },
   },
