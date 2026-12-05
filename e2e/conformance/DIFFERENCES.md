@@ -250,3 +250,16 @@ a Bevelo bug to fix. See [README.md](README.md).
 - A composed Tabs renders no element of its own, so the fixtures wrap it in a `div` with the `tabs` class that the root would carry.
 - The fixtures keep their styles in `tabs/styles.css` rather than in the shared conformance stylesheet.
 - The first-render spec's mutation observer starts before the page parses, so it also sees the document get its `<html>`; it skips that record, which has no attributes, instead of throwing, because this harness fails a test on any page error.
+
+## Command
+
+- `onAction` is `onRun` on Command, and it receives the command's value only, without a details argument: Bevelo's name for the run event. A returned Promise still marks that command pending.
+- `onValueChange` is `onHighlight` on Command, with the same `(value, details)` arguments: `details.index` and `details.reason`.
+- `onQueryChange` is `onInput`, which receives the typed text only.
+- `createCommandController` comes from `@bevelo/react/command`, not from core.
+- A composed Command's root is the element the fixture puts the `command` class on; its `label` prop names the primitive palette's dialog, not the composed root, so the field is named by `aria-label` on `CommandInput` as in UI SDK.
+- `CommandItemText` renders the label and hands a function child the `segments` the query matched, rather than wrapping the match in `<mark>` itself. The `?highlight` option therefore changes the markup but not the text.
+- `commandOptions()` leaves out `?long`: only `command.virtual.spec.ts` reads it, and that spec is not ported.
+- `command.ssr.spec.ts`, `command.kitchen-sink.spec.ts` and `command.virtual.spec.ts` are not ported, and neither are the `command-virtual` and `command-kitchen-sink` fixtures: the harness has no project for them.
+- The fixtures keep their styles in `apps/playground/src/conformance/command/styles.css`, which the `command-render` fixture imports too, rather than in the shared conformance stylesheet.
+- No spec needed `test.fixme` or a skip.
