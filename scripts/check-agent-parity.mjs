@@ -48,6 +48,7 @@ const DIVERGENT = new Map([
     [`label:${framework}`, "React's example labels a radio group; this one labels a text input"],
     [`preferences:${framework}`, "React's example switches the view with buttons; this one with a SegmentedControl"],
     [`carousel:${framework}`, "React's Carousel is built on the scroll-snap carousel-scroll primitive; this one keeps the translated-track carousel"],
+    [`navigation-menu:${framework}`, "React's example composes the parts, which follow the disclosure-navigation pattern: a list of buttons and links with no menubar or menuitem roles. This one renders from `items`, which keeps the menubar pattern"],
   ]),
   ...["vue", "solid", "svelte"].map((framework) => [
     `scroll-area:${framework}`,

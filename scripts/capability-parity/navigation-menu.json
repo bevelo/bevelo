@@ -44,6 +44,8 @@
     "NavigationMenuList": "places the primitive's list part around the compound triggers; every other adapter renders that part from `items`",
     "NavigationMenuItem": "places the primitive's item part and names its index for the trigger inside; every other adapter renders those parts from `items`",
     "NavigationMenuLink": "an <a> carrying data-slot and, when current, aria-current=\"page\"; the `panel` slot, snippet or render function renders the host's own link with the same attributes, and Web's description content can carry them",
-    "NavigationMenuLinkIcon": "an aria-hidden <span> with data-mirror for right-to-left flipping: markup the host writes inside its panel content on every adapter"
+    "NavigationMenuLinkIcon": "an aria-hidden <span> with data-mirror for right-to-left flipping: markup the host writes inside its panel content on every adapter",
+    "NavigationMenuIndicator": "places the primitive's indicator part next to the composed triggers, and its followHover prop turns on the bar's indicatorFollowHover option; every other adapter renders that part from `items` and reads the option from props",
+    "onOpenChangeComplete": "reported once the viewport has finished the motion React drives through its presence state; the other adapters mount a panel without a presence pass, so there is no later moment for them to report"
   }
 }

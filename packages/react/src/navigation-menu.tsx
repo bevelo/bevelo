@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { Fragment, createContext, createElement, isValidElement, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { Fragment, createContext, createElement, isValidElement, useCallback, useContext, useId, useMemo, useRef, useState } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { resolvePlacement } from "@bevelo/core";
 import type {
@@ -10,6 +10,7 @@ import type {
   Placement,
   PopupPlacementProps,
 } from "@bevelo/core";
+import { beginEnter, whenSettled } from "@bevelo/dom";
 import {
   navigationMenuPrimitive,
   type NavigationMenuItem as NavigationMenuItemData,
@@ -30,21 +31,24 @@ import type { RegisterEntry } from "./compound-registry";
 
 // The headless path for the navigation menu.
 //
-// `navigationMenuPrimitive` owns the open value, the hover intent, the roving tab
-// stop, the keyboard contract and every attribute. Core's slot bindings own the
-// elements' behavior: focus movement, the shared viewport's positioning and
-// measurement, the indicator, the resize observation. This file owns the
-// elements' content.
+// `navigationMenuPrimitive` owns the open value, the pointer's intent, the
+// keyboard contract and every attribute. Core's slot bindings own the elements'
+// behavior: focus movement, the Tab order the open panel joins, the shared
+// viewport's positioning and measurement, the indicator, the resize
+// observation. This file owns the elements' content and their motion.
 //
-// Two structural choices are worth naming:
+// Three structural choices are worth naming:
 //
-// - **Panels live inside the viewport.** React owns these nodes, so moving a
-//   panel out from under its parent into a shared viewport would break removal.
-//   The viewport is therefore the one positioned box and every panel renders
-//   inside it: hidden while closed, the open one the only visible child. Every
-//   panel exists so `aria-controls` always resolves, and content is only rendered
-//   while open, so a closed panel holds nothing focusable. A closed viewport is
-//   therefore not empty — it contains its hidden panels.
+// - **Composed parts follow the disclosure navigation pattern.** A bar built
+//   from `NavigationMenuList` and `NavigationMenuItem` is a list of buttons and
+//   links that Tab reaches one at a time, with no menu roles; the
+//   `items`-driven form is the menubar the primitive defaults to.
+// - **Panels live inside the viewport, when there is one.** React owns these
+//   nodes, so moving a panel out from under its parent into a shared viewport
+//   would break removal. The viewport is therefore the one positioned box and
+//   every panel renders inside it: hidden while closed, the open one the only
+//   visible child. Without a viewport each panel is its own positioned box,
+//   rendered in its row.
 // - **Focus is a request, not a call.** The primitive records which element to
 //   focus (`focusToken`/`focusTarget`); an effect here performs it, so the
 //   keyboard path (`ArrowDown` opens and moves into the panel, Escape closes and
@@ -86,14 +90,24 @@ export type NavigationMenuProps = PopupPlacementProps & {
   arrow?: (() => HTMLElement | undefined) | undefined;
   /** Accessible name of the navigation landmark. */
   label?: string | undefined;
-  /** The host's value. A present value makes the panel controlled. */
-  openId?: string | undefined;
+  /** The section open before the bar owns the value. */
+  defaultOpenId?: string | undefined;
+  /** The host's value. A present value makes the panel controlled, and `null` is controlled and closed. */
+  openId?: string | null | undefined;
   /** Reported whenever the open section changes; undefined for closed. */
   onOpenChange?:
     | ((id: string | undefined, details: ChangeDetails<string>) => void)
     | undefined;
+  /** Reported once the bar has finished opening or closing, after its motion. */
+  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   /** How long a hover waits before a panel opens, in milliseconds. */
   hoverDelay?: number | undefined;
+  /** How long the pointer has to be away before the open panel closes, in milliseconds. */
+  closeDelay?: number | undefined;
+  /** Whether resting the pointer on a trigger opens its panel. */
+  openOnHover?: boolean | undefined;
+  /** Whether pressing a link inside a panel closes the bar. */
+  closeOnSelect?: boolean | undefined;
   /** The clock hover intent runs on. Defaults to setTimeout. */
   schedule?: ((run: () => void, delayMs: number) => { cancel(): void }) | undefined;
   /** Id prefix for the bar's buttons and panels. */
@@ -112,7 +126,19 @@ export type NavigationMenuProps = PopupPlacementProps & {
 
 /** One shared empty list: the kernel compares options by identity. */
 const EMPTY_ITEMS: readonly NavigationMenuItemData[] = [];
-const EMPTY_PANELS: ReadonlyMap<string, ReactNode> = new Map();
+const EMPTY_PANELS: ReadonlyMap<string, NavPanelEntry> = new Map();
+
+/** How a panel moves as it takes the viewport, or gives it up. */
+type NavMotion = "from-start" | "from-end" | "to-start" | "to-end";
+
+/** What a `NavigationMenuContent` contributes: its children and its own props. */
+interface NavPanelEntry {
+  readonly children: ReactNode;
+  readonly keepMounted: boolean;
+  readonly hiddenUntilFound: boolean;
+  readonly props: Record<string, unknown>;
+  readonly render: unknown;
+}
 
 interface TriggerProps {
   readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
@@ -164,14 +190,23 @@ interface NavCompoundScope {
   readonly openId: string | undefined;
   readonly items: readonly NavigationMenuItemData[];
   /** Panel content by item id: the walk's, then what wrapped items' content parts set. */
-  readonly panels: ReadonlyMap<string, ReactNode>;
-  readonly walkedPanels: ReadonlyMap<string, ReactNode>;
-  readonly setPanel: (id: string, content: ReactNode) => () => void;
+  readonly panels: ReadonlyMap<string, NavPanelEntry>;
+  readonly walkedPanels: ReadonlyMap<string, NavPanelEntry>;
+  readonly setPanel: (id: string, entry: NavPanelEntry) => () => void;
   readonly register: RegisterEntry<NavEntry>;
-  /** The host's viewport announces itself here, so the root drops its default one. */
+  /** Whether a viewport holds the panels; without one each panel is its own box. */
+  readonly hasViewport: boolean;
+  /** Set by an indicator that follows the pointer, which is an option of the bar. */
+  readonly setIndicatorFollowHover: (follow: boolean) => void;
+  /** The host's viewport announces itself here, so a panel knows where it renders. */
   readonly announceViewport: () => () => void;
   /** The host viewport's placement props, read when the open panel is positioned. */
   readonly viewportPlacement: { current: PopupPlacementProps | undefined };
+  /** The item giving the viewport up, and how each side moves. */
+  readonly motion: NavMotionState;
+  readonly settleExit: () => void;
+  readonly viewportExiting: boolean;
+  readonly settleViewport: () => void;
 }
 const NavCompoundContext = createContext<NavCompoundScope | null>(null);
 const NavItemIndexContext = createContext<number | null>(null);
@@ -181,13 +216,23 @@ const NavItemValueContext = createContext<string | undefined>(undefined);
 interface NavEntry {
   readonly value: string;
   readonly label: string;
+  readonly kind: "trigger" | "link";
 }
 
-/** An item's label (its trigger's or link's text) and its content part's children. */
-function readNavItem(id: string, children: ReactNode): { label: string; content: ReactNode; hasContent: boolean } {
+/** What one row holds: its name, its panel, and whether it discloses one at all. */
+interface NavItemRead {
+  readonly label: string;
+  readonly entry: NavPanelEntry | null;
+  readonly hasContent: boolean;
+  readonly kind: "trigger" | "link";
+}
+
+/** An item's label (its trigger's or link's text) and its content part's props. */
+function readNavItem(id: string, children: ReactNode): NavItemRead {
   let label = id;
-  let content: ReactNode = null;
+  let entry: NavPanelEntry | null = null;
   let hasContent = false;
+  let hasTrigger = false;
   const walkItem = (inner: ReactNode): void => {
     if (Array.isArray(inner)) {
       for (const k of inner) walkItem(k as ReactNode);
@@ -196,16 +241,41 @@ function readNavItem(id: string, children: ReactNode): { label: string; content:
     if (!isValidElement(inner)) return;
     const innerEl = inner as ReactElement<Record<string, unknown>>;
     if (innerEl.type === NavigationMenuTrigger || innerEl.type === NavigationMenuLink) {
-      label = nodeText(innerEl.props["children"] as ReactNode) || id;
+      if (innerEl.type === NavigationMenuTrigger) hasTrigger = true;
+      label = nodeText(innerEl.props["children"] as ReactNode) || label;
     } else if (innerEl.type === NavigationMenuContent) {
       hasContent = true;
-      content = navContent(innerEl.props["children"]);
+      entry = navPanelEntry(innerEl.props);
     } else if (innerEl.props["children"] !== undefined) {
       walkItem(innerEl.props["children"] as ReactNode);
     }
   };
   walkItem(children);
-  return { label, content, hasContent };
+  return { label, entry, hasContent, kind: hasTrigger ? "trigger" : "link" };
+}
+
+/** A content part's props, split into what the panel element takes and what the root needs. */
+function navPanelEntry(props: Record<string, unknown>): NavPanelEntry {
+  const {
+    children,
+    keepMounted,
+    hiddenUntilFound,
+    render,
+    side: _side,
+    align: _align,
+    offset: _offset,
+    alignOffset: _alignOffset,
+    padding: _padding,
+    boundary: _boundary,
+    ...rest
+  } = props;
+  return {
+    children: navContent(children),
+    keepMounted: keepMounted === true,
+    hiddenUntilFound: hiddenUntilFound === true,
+    props: rest,
+    render,
+  };
 }
 
 function navContent(raw: unknown): ReactNode {
@@ -216,12 +286,12 @@ function navContent(raw: unknown): ReactNode {
 
 function extractNavCompound(children: ReactNode): {
   items: NavigationMenuItemData[];
-  panels: Map<string, ReactNode>;
+  panels: Map<string, NavPanelEntry>;
   isCompound: boolean;
   hasViewport: boolean;
 } {
   const items: NavigationMenuItemData[] = [];
-  const panels = new Map<string, ReactNode>();
+  const panels = new Map<string, NavPanelEntry>();
   let isCompound = false;
   let hasViewport = false;
   const walk = (node: ReactNode): void => {
@@ -243,36 +313,84 @@ function extractNavCompound(children: ReactNode): {
     }
     if (el.type === NavigationMenuItem) {
       isCompound = true;
-      const idx = items.length;
-      const id =
-        typeof el.props["value"] === "string" && el.props["value"] !== ""
-          ? el.props["value"]
-          : `nav-${idx}`;
-      const read = readNavItem(id, el.props["children"] as ReactNode);
-      if (read.hasContent) panels.set(id, read.content);
-      items.push({ id, label: read.label });
+      const value = el.props["value"];
+      // A row the host left unnamed names itself once it mounts; the walk has
+      // no position to name it by that the row could agree with.
+      if (typeof value !== "string" || value === "") return;
+      const read = readNavItem(value, el.props["children"] as ReactNode);
+      if (read.hasContent && read.entry !== null) panels.set(value, read.entry);
+      items.push({ id: value, label: read.label, kind: read.kind });
     }
   };
   walk(children);
   return { items, panels, isCompound, hasViewport };
 }
 
-function NavPanelSlot({
-  handle,
-  index,
-  open,
-  children,
-}: {
+/** The item giving the viewport up, and the direction each side moves in. */
+interface NavMotionState {
+  readonly open: string | undefined;
+  readonly exiting: string | undefined;
+  readonly enter: NavMotion | undefined;
+  readonly exit: NavMotion | undefined;
+}
+
+const STILL: NavMotionState = { open: undefined, exiting: undefined, enter: undefined, exit: undefined };
+
+/**
+ * One panel in the bar: its element, its motion and its presence.
+ *
+ * A panel that gives the viewport up keeps its content and its ending style
+ * until its animations finish, so the two panels cross over; a bar opening from
+ * closed has no direction to move in, so it gets no motion at all.
+ */
+function NavPanelSlot(props: {
   readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
   readonly index: number;
   readonly open: boolean;
-  readonly children: ReactNode;
+  readonly exiting: boolean;
+  readonly motion: NavMotion | undefined;
+  readonly entry: NavPanelEntry | undefined;
+  readonly onSettled: () => void;
+  readonly placement?: PopupPlacementProps | undefined;
 }): ReactNode {
+  const { handle, index, open, exiting, motion, entry, onSettled } = props;
+  const element = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(open);
+  const ref = useCallback((node: HTMLElement | null) => {
+    element.current = node;
+  }, []);
+  const findable = entry?.hiddenUntilFound === true && !open && !exiting;
+  useIsomorphicLayoutEffect(() => {
+    const node = element.current;
+    const was = wasOpen.current;
+    wasOpen.current = open;
+    if (node === null) return undefined;
+    // A renderer writes `hidden` as a boolean, so the findable value goes back
+    // after every commit.
+    if (findable && node.getAttribute("hidden") !== "until-found") {
+      node.setAttribute("hidden", "until-found");
+    }
+    return open && !was ? beginEnter(node) : undefined;
+  });
+  useIsomorphicLayoutEffect(() => {
+    const node = element.current;
+    if (!exiting || node === null) return undefined;
+    return whenSettled(node, onSettled);
+  }, [exiting, onSettled]);
+  const shown = open || exiting;
+  const mounted = shown || entry?.keepMounted === true || entry?.hiddenUntilFound === true;
   return usePart(
     handle,
     "panel",
-    { children: open ? children : undefined },
-    undefined,
+    {
+      ...entry?.props,
+      ref,
+      ...(motion === undefined ? {} : { "data-motion": motion }),
+      ...(exiting ? { "data-ending-style": "" } : {}),
+      ...(shown ? { hidden: false } : findable ? { hidden: "until-found" } : {}),
+      children: mounted ? entry?.children : undefined,
+    },
+    entry?.render as never,
     { index },
   );
 }
@@ -293,9 +411,14 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     arrowPadding,
     container,
     label = "Navigation",
+    defaultOpenId,
     openId,
     onOpenChange,
+    onOpenChangeComplete,
     hoverDelay,
+    closeDelay,
+    openOnHover,
+    closeOnSelect,
     schedule,
     id,
     className,
@@ -311,7 +434,10 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     [itemsProp, children],
   );
   const walkedEntries = useMemo(
-    () => (extracted?.items ?? EMPTY_ITEMS).map((item): NavEntry => ({ value: item.id, label: item.label })),
+    () =>
+      (extracted?.items ?? EMPTY_ITEMS).map(
+        (item): NavEntry => ({ value: item.id, label: item.label, kind: item.kind ?? "trigger" }),
+      ),
     [extracted],
   );
   const collection = useCollection(walkedEntries);
@@ -320,14 +446,14 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     () =>
       registeredItems === walkedEntries
         ? (extracted?.items ?? EMPTY_ITEMS)
-        : registeredItems.map((entry): NavigationMenuItemData => ({ id: entry.value, label: entry.label })),
+        : registeredItems.map((entry): NavigationMenuItemData => ({ id: entry.value, label: entry.label, kind: entry.kind })),
     [registeredItems, walkedEntries, extracted],
   );
   const items = itemsProp ?? compoundItems;
   const isCompound = extracted !== null;
-  const [setPanels, setSetPanels] = useState<ReadonlyMap<string, ReactNode>>(EMPTY_PANELS);
-  const setPanel = useCallback((panelId: string, content: ReactNode) => {
-    setSetPanels((current) => new Map(current).set(panelId, content));
+  const [setPanels, setSetPanels] = useState<ReadonlyMap<string, NavPanelEntry>>(EMPTY_PANELS);
+  const setPanel = useCallback((panelId: string, entry: NavPanelEntry) => {
+    setSetPanels((current) => new Map(current).set(panelId, entry));
     return () =>
       setSetPanels((current) => {
         const next = new Map(current);
@@ -339,11 +465,13 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     const walked = extracted?.panels ?? EMPTY_PANELS;
     if (setPanels.size === 0) return walked;
     const merged = new Map(walked);
-    for (const [key, content] of setPanels) merged.set(key, content);
+    for (const [key, entry] of setPanels) merged.set(key, entry);
     return merged;
   }, [extracted, setPanels]);
   const viewportPresence = usePresence();
   const viewportPlacement = useRef<PopupPlacementProps | undefined>(undefined);
+  const [indicatorFollowHover, setIndicatorFollowHover] = useState(false);
+  const hasViewport = extracted?.hasViewport === true || viewportPresence.present;
 
   // The host's viewport props win over the root's, prop by prop.
   const resolvePosition = () => {
@@ -374,9 +502,15 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     items,
     orientation,
     label,
+    ...(isCompound ? { pattern: "disclosure" as const } : {}),
+    indicatorFollowHover,
+    ...(defaultOpenId === undefined ? {} : { defaultOpenId }),
     ...(openId === undefined ? {} : { openId }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
     ...(hoverDelay === undefined ? {} : { hoverDelay }),
+    ...(closeDelay === undefined ? {} : { closeDelay }),
+    ...(openOnHover === undefined ? {} : { openOnHover }),
+    ...(closeOnSelect === undefined ? {} : { closeOnSelect }),
     ...(schedule === undefined ? {} : { schedule }),
     ...(id === undefined ? {} : { id }),
     position: resolvePosition,
@@ -388,6 +522,49 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
   const rawContainer = typeof container === "function" ? container() : container;
   const containerElement = rawContainer ?? undefined;
 
+  // The crossover: the panel taking the viewport and the one giving it up, with
+  // the direction each moves in. A bar that was closed has no direction.
+  const [motion, setMotion] = useState<NavMotionState>({ ...STILL, open });
+  if (motion.open !== open) {
+    const from = motion.open;
+    const indexOf = (value: string | undefined): number => items.findIndex((item) => item.id === value);
+    const crossing = from !== undefined && open !== undefined;
+    const forward = crossing && indexOf(open) > indexOf(from);
+    setMotion({
+      open,
+      exiting: crossing ? from : undefined,
+      enter: crossing ? (forward ? "from-end" : "from-start") : undefined,
+      exit: crossing ? (forward ? "to-start" : "to-end") : undefined,
+    });
+  }
+  const settleExit = useCallback(() => {
+    setMotion((current) => (current.exiting === undefined ? current : { ...current, exiting: undefined, exit: undefined }));
+  }, []);
+
+  // The viewport's own presence: it enters when the bar opens and stays in the
+  // page, playing its exit, until the close has finished.
+  const isOpen = open !== undefined;
+  const [viewport, setViewport] = useState<{ readonly open: boolean; readonly exiting: boolean }>({
+    open: isOpen,
+    exiting: false,
+  });
+  if (viewport.open !== isOpen) {
+    setViewport({ open: isOpen, exiting: !isOpen && hasViewport });
+  }
+  const settleViewport = useCallback(() => {
+    setViewport((current) => (current.exiting ? { ...current, exiting: false } : current));
+  }, []);
+
+  const completeRef = useRef(onOpenChangeComplete);
+  completeRef.current = onOpenChangeComplete;
+  const reported = useRef(isOpen);
+  useIsomorphicLayoutEffect(() => {
+    // A close is complete once the viewport has played its exit.
+    if (reported.current === isOpen || (!isOpen && viewport.exiting)) return;
+    reported.current = isOpen;
+    completeRef.current?.(isOpen);
+  }, [isOpen, viewport.exiting]);
+
   if (isCompound) {
     const scope: NavCompoundScope = {
       handle: loose,
@@ -397,8 +574,14 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
       walkedPanels: extracted?.panels ?? EMPTY_PANELS,
       setPanel,
       register: collection.register,
+      hasViewport,
+      setIndicatorFollowHover,
       announceViewport: viewportPresence.announce,
       viewportPlacement,
+      motion,
+      settleExit,
+      viewportExiting: viewport.exiting,
+      settleViewport,
     };
     return createElement(
       PortalTargetProvider,
@@ -414,14 +597,7 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
             className,
             style,
             ref,
-            children: createElement(
-              Fragment,
-              null,
-              children,
-              extracted?.hasViewport === true || viewportPresence.present
-                ? null
-                : createElement(NavViewport, { scope, host: false }),
-            ),
+            children,
           },
           render as never,
         ),
@@ -450,7 +626,7 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
 
   const list = usePart(loose, "list", { children: rows });
   const indicator = usePart(loose, "indicator", {});
-  const viewport = usePart(loose, "viewport", {
+  const viewportNode = usePart(loose, "viewport", {
     children: createElement(Fragment, null, ...panelNodes),
   });
 
@@ -465,7 +641,7 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
         className,
         style,
         ref,
-        children: createElement(Fragment, null, list, indicator, viewport),
+        children: createElement(Fragment, null, list, indicator, viewportNode),
       },
       render as never,
     ),
@@ -494,25 +670,30 @@ export function NavigationMenuItem({
   ...rest
 }: ComponentPropsWithoutRef<"li"> & { readonly value?: string | undefined }): ReactNode {
   const scope = useContext(NavCompoundContext);
-  // An item without a value is known by its position in the walk only.
-  const itemRef = useCollectionItem(
-    value === undefined ? undefined : scope?.register,
-    { value: value ?? "", label: readNavItem(value ?? "", children).label },
-  );
+  // A row the host left unnamed names itself, so the bar can still report it
+  // and move focus to it.
+  const generated = useId();
+  const id = value !== undefined && value !== "" ? value : generated;
+  const read = readNavItem(id, children);
+  const itemRef = useCollectionItem(scope?.register, { value: id, label: read.label, kind: read.kind });
   if (scope === null) {
     return NavigationParts.NavigationMenuItemPart({ children, ...rest } as never);
   }
-  const found = value === undefined ? 0 : scope.items.findIndex((it) => it.id === value);
-  // Until the root has this item's registration it has no index; a hidden
+  const found = scope.items.findIndex((it) => it.id === id);
+  // Until the root has this row's registration it has no index; a hidden
   // marker holds its place in document order.
   if (found === -1) return createElement("li", { ref: itemRef, hidden: true });
   return createElement(
     NavItemValueContext.Provider,
-    { value },
+    { value: id },
     createElement(
       NavItemIndexContext.Provider,
       { value: found },
-      createElement(NavItemPart, { handle: scope.handle, index: found, host: { ...rest, ref: itemRef, children } }),
+      createElement(NavItemPart, {
+        handle: scope.handle,
+        index: found,
+        host: { ...rest, ref: itemRef, children },
+      }),
     ),
   );
 }
@@ -563,24 +744,50 @@ function NavItemPart(props: {
   return usePart(props.handle, "item", props.host, undefined, { index: props.index });
 }
 
+/** The props a `NavigationMenuContent` takes. */
+export type NavigationMenuContentProps = Omit<ComponentPropsWithoutRef<"div">, "children"> &
+  PopupPlacementProps & {
+    readonly children?: ReactNode | ((state: { readonly motion?: string | undefined }) => ReactNode);
+    /** Keeps the closed panel in the page, hidden. */
+    readonly keepMounted?: boolean | undefined;
+    /** Keeps the closed panel in the page as `hidden="until-found"`, so find in page can open it. */
+    readonly hiddenUntilFound?: boolean | undefined;
+    /** Replace the panel's element. It receives the part's props and state. */
+    readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  };
+
 /**
- * An item's panel content. It renders inside the menu's viewport while its
- * item is open; the root reads it from its children, and content the root
- * cannot see (an item inside another component) hands itself over on mount.
+ * An item's panel content. With a viewport it renders inside it, so one box
+ * holds every panel; without one it is its own box, positioned in its row. The
+ * root reads it from its children, and content the root cannot see (an item
+ * inside another component) hands itself over on mount.
  */
-export function NavigationMenuContent(props: {
-  readonly children?: ReactNode | ((state: { readonly motion?: string | undefined }) => ReactNode);
-}): ReactNode {
+export function NavigationMenuContent(props: NavigationMenuContentProps): ReactNode {
   const scope = useContext(NavCompoundContext);
+  const index = useContext(NavItemIndexContext);
   const id = useContext(NavItemValueContext);
   const walked = scope === null || id === undefined || scope.walkedPanels.has(id);
   const setPanel = scope?.setPanel;
+  const entry = navPanelEntry(props as unknown as Record<string, unknown>);
+  const key = JSON.stringify([entry.keepMounted, entry.hiddenUntilFound, Object.keys(entry.props)]);
+  const latest = useRef(entry);
+  latest.current = entry;
   const { children } = props;
   useIsomorphicLayoutEffect(() => {
     if (walked || setPanel === undefined || id === undefined) return;
-    return setPanel(id, navContent(children));
-  }, [walked, setPanel, id, children]);
-  return null;
+    return setPanel(id, latest.current);
+  }, [walked, setPanel, id, children, key]);
+  if (scope === null || scope.hasViewport || id === undefined || index === null) return null;
+  // Without a viewport the panel is its own positioned box, here in its row.
+  return createElement(NavPanelSlot, {
+    handle: scope.handle,
+    index,
+    open: id === scope.openId,
+    exiting: id === scope.motion.exiting,
+    motion: id === scope.openId ? scope.motion.enter : id === scope.motion.exiting ? scope.motion.exit : undefined,
+    entry,
+    onSettled: scope.settleExit,
+  });
 }
 
 export function NavigationMenuLink({
@@ -598,12 +805,26 @@ export function NavigationMenuLink({
     | undefined;
   readonly children?: ReactNode;
 }): ReactNode {
+  const scope = useContext(NavCompoundContext);
+  const id = useContext(NavItemValueContext);
+  // A link in the bar is one of its stops, so the bar's arrow keys reach it;
+  // a link inside a panel belongs to the panel's own order.
+  const onKeyDown =
+    scope === null || id === undefined
+      ? rest.onKeyDown
+      : (event: Parameters<NonNullable<typeof rest.onKeyDown>>[0]) => {
+          rest.onKeyDown?.(event);
+          if (!event.defaultPrevented) {
+            (scope.handle.api as PrimitiveNavigationMenuApi).pressKey(id, event.nativeEvent);
+          }
+        };
   return renderElement(
     "a",
     {
       "data-slot": "navigation-menu-link",
       ...(current ? { "aria-current": "page", "data-current": "" } : {}),
       ...rest,
+      ...(onKeyDown === undefined ? {} : { onKeyDown }),
       ...(children === undefined ? {} : { children }),
     },
     render as never,
@@ -641,6 +862,33 @@ export function NavigationMenuLinkIcon({
     },
     children,
   );
+}
+
+/** Sits under the open trigger, or under the item marked as the current page while every panel is closed. */
+export function NavigationMenuIndicator({
+  followHover = false,
+  ...rest
+}: ComponentPropsWithoutRef<"div"> & {
+  /** Follows the item under the pointer instead of resting on the open one. */
+  readonly followHover?: boolean | undefined;
+}): ReactNode {
+  const scope = useContext(NavCompoundContext);
+  if (scope === null) return NavigationParts.NavigationMenuIndicatorPart(rest as never);
+  return createElement(NavIndicator, { ...rest, scope, followHover });
+}
+
+function NavIndicator(
+  props: ComponentPropsWithoutRef<"div"> & {
+    readonly scope: NavCompoundScope;
+    readonly followHover: boolean;
+  },
+): ReactNode {
+  const { scope, followHover, ...rest } = props;
+  const { setIndicatorFollowHover } = scope;
+  useIsomorphicLayoutEffect(() => {
+    setIndicatorFollowHover(followHover);
+  }, [setIndicatorFollowHover, followHover]);
+  return usePart(scope.handle, "indicator", rest);
 }
 
 export function NavigationMenuViewport(
@@ -686,17 +934,47 @@ function NavViewport(
       viewportPlacement.current = undefined;
     };
   }, [host, viewportPlacement, side, align, offset, alignOffset, padding, boundary]);
+  const element = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(scope.openId !== undefined);
+  const ref = useCallback((node: HTMLElement | null) => {
+    element.current = node;
+  }, []);
+  const open = scope.openId !== undefined;
+  const exiting = scope.viewportExiting;
+  useIsomorphicLayoutEffect(() => {
+    const node = element.current;
+    const was = wasOpen.current;
+    wasOpen.current = open;
+    if (node === null || !open || was) return undefined;
+    return beginEnter(node);
+  });
+  const settle = scope.settleViewport;
+  useIsomorphicLayoutEffect(() => {
+    const node = element.current;
+    if (!exiting || node === null) return undefined;
+    return whenSettled(node, settle);
+  }, [exiting, settle]);
   const panels = scope.items.map((item, index) =>
     createElement(NavPanelSlot, {
       key: "panel:" + item.id,
       handle: scope.handle,
       index,
       open: item.id === scope.openId,
-      children: scope.panels.get(item.id),
+      exiting: item.id === scope.motion.exiting,
+      motion:
+        item.id === scope.openId
+          ? scope.motion.enter
+          : item.id === scope.motion.exiting
+            ? scope.motion.exit
+            : undefined,
+      entry: scope.panels.get(item.id),
+      onSettled: scope.settleExit,
     }),
   );
   return usePart(scope.handle, "viewport", {
     ...rest,
+    ref,
+    ...(exiting ? { hidden: false, "data-ending-style": "" } : {}),
     children: createElement(Fragment, null, ...panels),
   });
 }
