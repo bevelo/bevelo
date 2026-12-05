@@ -1,21 +1,30 @@
 {
   "capabilities": {
     "controller": {
-      "react": ["controller"],
+      "react": [
+        "controller"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "playing": {
-      "react": ["playing", "defaultPlaying", "onPlayingChange", "schedule", "scheduler"],
+      "react": [
+        "playing",
+        "defaultPlaying",
+        "onPlayingChange",
+        "interval"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "pageChangeComplete": {
-      "react": ["onPageChangeComplete"],
+      "react": [
+        "onPageChangeComplete"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
@@ -40,7 +49,15 @@
     }
   },
   "reactOnly": {
-    "slidesPerPage": "feeds only the pageCount CarouselIndicatorGroup's render function receives; it changes no layout, paging or behaviour, and a host divides the slide count itself",
+    "page": "React pages from 1 over measured pages in a native scroll-snap viewport; the other adapters keep the slide index on the older translated track",
+    "defaultPage": "the uncontrolled starting page of React's scroll-snap carousel; the other adapters start from a slide index",
+    "onPageChange": "React reports each page change with details (reason, event, cancel); the other adapters report the slide index",
+    "align": "where a page snaps in React's scroll-snap viewport; the other adapters translate a track and have no snap alignment",
+    "skipSnaps": "lets one fling in React's viewport pass more than one page; the other adapters move one slide per swipe",
+    "dragFree": "turns off snapping for React's mouse and pen drags; the other adapters have no free scrolling",
+    "drag": "turns off React's swipe, drag and wheel paging; the other adapters keep the older swipe option",
+    "disabled": "turns React's carousel off so the same slides can lay out as a grid; the other adapters have no off state",
+    "slidesPerPage": "in React it groups slides into measured pages for paging and the indicators; in the other adapters it feeds only the pageCount CarouselIndicatorGroup's render function receives",
     "dir": "the region's dir attribute; every other adapter passes host attributes through to the region (Web: the host element carries it)",
     "id": "the region's id attribute; every other adapter passes host attributes through to the region"
   }

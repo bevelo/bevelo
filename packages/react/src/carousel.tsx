@@ -1,204 +1,169 @@
 /**
  * @stable
  */
-import { Children, createContext, Fragment, createElement, isValidElement, useContext, useEffect, useId, useMemo, useRef } from "react";
+import { Children, createContext, createElement, isValidElement, useContext, useId, useMemo } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import * as CarouselParts from "./carousel-parts";
-import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
-import type { Driver, Scheduler } from "@bevelo/motion";
-import { isDescriptionList, scheduleWithTimeout } from "@bevelo/core";
-import type { Child, Description, PrimitiveOptions, Schedule } from "@bevelo/core";
-import { carouselPrimitive } from "@bevelo/core/primitives/carousel";
-import type { PrimitiveCarouselOptions } from "@bevelo/core/primitives/carousel";
+import { carouselScrollPrimitive, isDescriptionList } from "@bevelo/core";
+import type {
+  Child,
+  Description,
+  CarouselAlign,
+  CarouselOrientation,
+  CarouselPageChangeDetails,
+  CarouselPageChangeReason,
+  CarouselPageOptions,
+  CarouselPlayingChangeDetails,
+  CarouselPlayingChangeReason,
+  CarouselPlayingOptions,
+  CarouselSlidesPerPage,
+  PrimitiveCarouselScrollApi,
+  PrimitiveCarouselScrollOptions,
+  PrimitiveCarouselScrollState,
+} from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
-import { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
+import type { PartElementProps, RenderProp } from "./primitive";
 import { useCollection, useCollectionItem } from "./compound-registry";
 import type { CollectionEntry, RegisterEntry } from "./compound-registry";
 
-const NO_SLIDES: readonly CollectionEntry[] = [];
+export type {
+  CarouselAlign,
+  CarouselOrientation,
+  CarouselPageChangeDetails,
+  CarouselPageChangeReason,
+  CarouselPageOptions,
+  CarouselPlayingChangeDetails,
+  CarouselPlayingChangeReason,
+  CarouselPlayingOptions,
+  CarouselSlidesPerPage,
+};
 
-/** How long one slide takes to travel, in milliseconds. */
-const SLIDE_MS = 300;
+const NO_ENTRIES: readonly CollectionEntry[] = [];
 
-/**
- * The carousel wrapper is headless: `carouselPrimitive` owns the index machine,
- * the autoplay pause reasons, the track percentage and the swipe recogniser;
- * this file places the parts and owns the two things the kernel cannot: motion
- * frames and the autoplay timer.
- *
- * Both are driven from state, never beside it:
- *
- * - the motion effect runs when the resolved index, the drag flag or the
- *   reduced-motion answer changes, animates from the percent the last frame
- *   wrote (`percentRef`) to the new index, and writes each frame back through
- *   `api.setPercent`. A drag sets `dragging`, which stops the motion; clearing
- *   it settles the track back to the slide on screen.
- * - the autoplay effect schedules one timeout per playing/index change and
- *   calls `api.tick()`. A refused tick at the end (no loop) changes no state, so
- *   nothing reschedules and autoplay stops where the slides stop.
- *
- * `schedule`, `scheduler` and `reducedMotion` are props: they are injections,
- * and the adapter is the only layer that knows a clock exists.
- *
- * The region also takes `className`/`style`/`id`, `data-*`/`aria-*`, `ref` (the
- * region element) and `render`.
- */
+/** What a controller reaches: pages and rotation, from anywhere. */
 export interface CarouselApi {
-  setPage(page: number): void;
-  next(): void;
-  previous(): void;
-  play(): void;
-  pause(): void;
-  readonly [key: string]: unknown;
+  /** The current page, from 1. */
+  getPage(): number;
+  /** How many pages there are, or null before the slides are measured. */
+  getPageCount(): number | null;
+  /** Goes to a page, from 1. Returns false when canceled or already there. */
+  setPage(page: number, options?: CarouselPageOptions): boolean;
+  next(options?: CarouselPageOptions): boolean;
+  previous(options?: CarouselPageOptions): boolean;
+  canNext(): boolean;
+  canPrevious(): boolean;
+  /** How far the slides have scrolled, 0 to 1. Also `--carousel-progress` on the root. */
+  getProgress(): number;
+  isPlaying(): boolean;
+  setPlaying(playing: boolean, options?: CarouselPlayingOptions): boolean;
+  play(options?: CarouselPlayingOptions): boolean;
+  pause(options?: CarouselPlayingOptions): boolean;
 }
 
+/** The state `render` functions and state-based class names of the region receive. */
+export type CarouselState = {
+  readonly page: number;
+  readonly pageCount: number | null;
+  readonly playing: boolean;
+  readonly orientation: CarouselOrientation;
+};
+
+type PartRender<State> = RenderProp<PartElementProps<State>, State> | undefined;
+type ClassName<State> = string | ((state: State) => string) | undefined;
+
 export type CarouselProps = {
-  /** Slides declared by the host; 0 means "as many children as were passed". */
-  slideCount?: number;
-  /** A present value makes the slide controlled (0-based). */
-  index?: number;
-  /** The slide to start on when uncontrolled (0-based). */
-  defaultIndex?: number;
-  /** Whether the arrows and autoplay wrap around the ends. */
-  loop?: boolean;
-  /** The axis the slides sit on. */
-  orientation?: "horizontal" | "vertical";
-  /** Whether a swipe along the slides' axis moves them; false opts out. */
-  swipe?: boolean;
-  /** Slides shown per page. */
-  slidesPerPage?: number | "auto";
-  /** The region's accessible name. */
-  label?: string;
-  /** Text direction for RTL layout. */
-  dir?: "ltr" | "rtl";
-  /** Autoplay interval in milliseconds; 0 (the default) means no autoplay. */
-  autoplayMs?: number;
-  /** Controlled autoplay state. */
-  playing?: boolean;
-  /** Uncontrolled initial autoplay state. */
-  defaultPlaying?: boolean;
-  /** Reports every index change the component made. */
-  onChange?: (index: number) => void;
-  /** Reports the 1-based page once a slide animation comes to rest on it. */
+  /** The current page, from 1. Pass it to control the carousel. */
+  page?: number;
+  /** The page it starts on, from 1, when uncontrolled. */
+  defaultPage?: number;
+  /** Runs when the page wants to change. `details.reason` says why, and `details.cancel()` stays on the page. */
+  onPageChange?: (page: number, details: CarouselPageChangeDetails) => void;
+  /** Runs once the slides come to rest on a page, with that page. */
   onPageChangeComplete?: (page: number) => void;
-  /** Reports autoplay starting or stopping, with the pause reason that changed (`manual`, `hover`, `focus`...). */
-  onPlayingChange?: (playing: boolean, details: { readonly reason: string }) => void;
-  /** Slide content, positionally or composed with CarouselViewport/CarouselContent. */
-  children?: ReactNode | readonly Child[];
-  /** Timer injection for autoplay; defaults to a setTimeout wrapper. */
-  schedule?: Schedule;
-  /** Frame injection for the slide motion. Keep it stable for the instance's life. */
-  scheduler?: Scheduler;
-  /** Overrides the platform's reduced-motion answer. */
-  reducedMotion?: boolean;
-  /** Optional imperative controller for the carousel. */
+  /** Whether it rotates through the pages on its own. Pass it to control rotation. */
+  playing?: boolean;
+  /** Whether it starts rotating, when uncontrolled. Not when the user prefers reduced motion. */
+  defaultPlaying?: boolean;
+  /** Runs when rotation wants to start or stop. Keyboard focus moving in and the user paging stop it. */
+  onPlayingChange?: (playing: boolean, details: CarouselPlayingChangeDetails) => void;
+  /** How long each page shows while rotating, in ms. Defaults to 5000. */
+  interval?: number;
+  /** Which way the slides scroll, and which arrow keys page. */
+  orientation?: CarouselOrientation;
+  /** Where a page lines up in the viewport. */
+  align?: CarouselAlign;
+  /** How many slides one page holds. `"auto"` fits as many as the viewport shows. */
+  slidesPerPage?: CarouselSlidesPerPage;
+  /** Whether the slides go round: Next on the last page goes to the first, which comes in after the last. */
+  loop?: boolean;
+  /** Whether a fast swipe can pass over pages. */
+  skipSnaps?: boolean;
+  /** Whether swipes and drags coast to wherever they stop instead of a page. */
+  dragFree?: boolean;
+  /** Whether swiping, dragging and scrolling move the slides. Defaults to true. */
+  drag?: boolean;
+  /** Whether it stops being a carousel for now, like at a breakpoint where the slides lay out as a grid. */
+  disabled?: boolean;
+  /** The region's accessible name, when there's no `aria-label`. */
+  label?: string;
+  /** Text direction for right-to-left layout. */
+  dir?: "ltr" | "rtl";
+  /** Pages and rotates the carousel from anywhere. Create one with `createCarouselController()`. */
   controller?: Controller<CarouselApi> | undefined;
-  className?: string;
+  /** The parts, or slides: React nodes or render descriptions, one per slide, which get the default controls. */
+  children?: ReactNode | readonly Child[];
+  className?: ClassName<CarouselState>;
   style?: CSSProperties;
   id?: string;
   /** Replace the region's element. It receives the part's props and state. */
-  render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  render?: PartRender<CarouselState>;
   /** The region element. */
   ref?: Ref<HTMLElement> | { current: HTMLElement | null } | null;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
-/** The region's part state, as this wrapper reads it. */
-interface CarouselRootState {
-  readonly index: number;
-  readonly count: number;
-  readonly percent: number;
-  readonly playing: boolean;
-  readonly paused: boolean;
-  readonly controlPaused: boolean;
-  readonly manualPaused: boolean;
-  readonly dragging: boolean;
-  readonly orientation: "horizontal" | "vertical";
-  readonly loop: boolean;
-  readonly swipe: boolean;
-  readonly progress: number;
-}
+type CarouselHandle = HeadlessHandle<PrimitiveCarouselScrollOptions, PrimitiveCarouselScrollState, PrimitiveCarouselScrollApi>;
 
-type CarouselHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
-const CarouselCompoundContext = createContext<{
+const CarouselContext = createContext<{
   readonly handle: CarouselHandle;
-  readonly state: CarouselRootState;
-  readonly slidesPerPage: number | "auto" | undefined;
-  readonly register: RegisterEntry<CollectionEntry>;
-  /** Each mounted slide's index, by document order. */
+  readonly registerSlide: RegisterEntry<CollectionEntry>;
   readonly slideIndex: ReadonlyMap<string, number>;
+  readonly registerIndicator: RegisterEntry<CollectionEntry>;
+  readonly indicatorIndex: ReadonlyMap<string, number>;
 } | null>(null);
-const CarouselSlideIndexContext = createContext<number>(0);
 
-function isCarouselPartElement(node: ReactElement): boolean {
-  return (
-    node.type === CarouselViewport ||
-    node.type === CarouselContent ||
-    node.type === CarouselItem ||
-    node.type === CarouselPrevious ||
-    node.type === CarouselNext ||
-    node.type === CarouselPlayToggle ||
-    node.type === CarouselIndicatorGroup ||
-    node.type === CarouselIndicator ||
-    node.type === CarouselProgress ||
-    node.type === CarouselParts.CarouselViewportPart ||
-    node.type === CarouselParts.CarouselTrackPart ||
-    node.type === CarouselParts.CarouselSlidePart ||
-    node.type === CarouselParts.CarouselPreviousPart ||
-    node.type === CarouselParts.CarouselNextPart ||
-    node.type === CarouselParts.CarouselAutoplayPart ||
-    node.type === CarouselParts.CarouselDotsPart ||
-    node.type === CarouselParts.CarouselDotPart ||
-    node.type === CarouselParts.CarouselProgressPart
-  );
-}
+const PART_TYPES = new Set<unknown>();
 
-function hasCarouselCompound(node: ReactNode): boolean {
+function hasCarouselParts(node: ReactNode): boolean {
   let found = false;
   Children.forEach(node, (child) => {
-    if (found || !isValidElement(child)) {
-      return;
-    }
-    if (isCarouselPartElement(child)) {
+    if (found || !isValidElement(child)) return;
+    if (PART_TYPES.has(child.type)) {
       found = true;
       return;
     }
     const nested = (child.props as { readonly children?: ReactNode } | null)?.children;
-    if (nested !== undefined && hasCarouselCompound(nested)) {
-      found = true;
-    }
+    if (nested !== undefined && typeof nested !== "function" && hasCarouselParts(nested)) found = true;
   });
   return found;
 }
 
-function countCompoundSlides(node: ReactNode): number {
+function countSlides(node: ReactNode): number {
   let count = 0;
   Children.forEach(node, (child) => {
-    if (!isValidElement(child)) {
-      return;
-    }
-    if (child.type === CarouselItem || child.type === CarouselParts.CarouselSlidePart) {
+    if (!isValidElement(child)) return;
+    if (child.type === CarouselItem) {
       count += 1;
       return;
     }
     const nested = (child.props as { readonly children?: ReactNode } | null)?.children;
-    if (nested !== undefined) {
-      count += countCompoundSlides(nested);
-    }
+    if (nested !== undefined && typeof nested !== "function") count += countSlides(nested);
   });
   return count;
-}
-
-/** The user's motion preference, read on the client only. */
-function prefersReducedMotion(): boolean {
-  if (typeof globalThis.matchMedia !== "function") return false;
-  return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** The host's slides, one node each: description trees converted, JSX as-is. */
@@ -207,10 +172,10 @@ function slideContent(children: ReactNode | readonly Child[] | undefined): React
   if (isDescriptionList(children)) {
     return (children as readonly Child[]).map((child, index) => descriptionNode(child as Description, index));
   }
-  return Children.toArray(children);
+  return Children.toArray(children as ReactNode);
 }
 
-/** The arrow glyph: an inline chevron, decorative, so the button name is its aria-label. */
+/** The arrow glyph: decorative, so the button's name is its aria-label. */
 function chevron(direction: "previous" | "next"): ReactElement {
   return createElement(
     "svg",
@@ -226,58 +191,37 @@ function chevron(direction: "previous" | "next"): ReactElement {
       "aria-hidden": "true",
       focusable: "false",
     },
-    createElement("path", {
-      d: direction === "previous" ? "M9.5 3.5 5 8l4.5 4.5" : "M6.5 3.5 11 8l-4.5 4.5",
-    }),
+    createElement("path", { d: direction === "previous" ? "M9.5 3.5 5 8l4.5 4.5" : "M6.5 3.5 11 8l-4.5 4.5" }),
   );
 }
 
-/** One slide, with the component's own tile around the host's content. */
-function CarouselSlideAt(props: {
-  readonly handle: CarouselHandle;
-  readonly index: number;
-  readonly content: ReactNode;
-}): ReactNode {
-  const tile = usePart(
-    props.handle,
-    "tile",
-    props.content === undefined ? {} : { children: props.content },
-    undefined,
-    { index: props.index },
-  );
-  return usePart(props.handle, "slide", { children: tile }, undefined, { index: props.index });
-}
-
-/** One dot; repeated, so it is its own component and its own hook. */
-function CarouselDotAt(props: {
-  readonly handle: CarouselHandle;
-  readonly index: number;
-}): ReactNode {
-  return usePart(props.handle, "dot", {}, undefined, { index: props.index });
-}
-
+/**
+ * A region of slides that scroll a page at a time. Name it with `aria-label`.
+ * Compose it from the parts, or pass slides as children for the default
+ * viewport, Previous, Next and indicators.
+ */
 export function Carousel(props: CarouselProps): ReactElement {
   const {
-    slideCount = 0,
-    index,
-    defaultIndex,
-    loop = false,
-    orientation = "horizontal",
-    swipe,
-    slidesPerPage,
-    label,
-    dir,
-    autoplayMs,
+    page,
+    defaultPage,
+    onPageChange,
+    onPageChangeComplete,
     playing,
     defaultPlaying,
-    onChange,
-    onPageChangeComplete,
     onPlayingChange,
-    children,
-    schedule,
-    scheduler,
-    reducedMotion,
+    interval,
+    orientation,
+    align,
+    slidesPerPage,
+    loop,
+    skipSnaps,
+    dragFree,
+    drag,
+    disabled,
+    label,
+    dir,
     controller,
+    children,
     render,
     ref,
     className,
@@ -285,486 +229,297 @@ export function Carousel(props: CarouselProps): ReactElement {
     ...element
   } = props;
 
-  // The platform's answer is read on the client only; the server (and the
-  // hydration render) render the un-reduced answer, so the first client render
-  // still matches what the server sent.
-  const isClient = useIsClient();
-  const reduced = reducedMotion ?? (isClient ? prefersReducedMotion() : false);
-
-  const isCompound = !isDescriptionList(children) && hasCarouselCompound(children);
-  const slides = isCompound ? [] : slideContent(children);
-  // The walk counts the slides on the first render (the server's too); every
-  // slide also registers, so slides inside host components count once mounted.
-  const slideRegistry = useCollection(NO_SLIDES);
-  const registeredSlides = slideRegistry.items;
+  const composed = !isDescriptionList(children) && hasCarouselParts(children as ReactNode);
+  const slides = composed ? [] : slideContent(children);
+  const slideRegistry = useCollection(NO_ENTRIES);
+  const indicatorRegistry = useCollection(NO_ENTRIES);
   const slideIndex = useMemo(
-    () => new Map(registeredSlides.map((entry, position) => [entry.value, position])),
-    [registeredSlides],
+    () => new Map(slideRegistry.items.map((entry, position) => [entry.value, position])),
+    [slideRegistry.items],
   );
-  const resolvedChildCount = isCompound
-    ? registeredSlides.length > 0
-      ? registeredSlides.length
-      : countCompoundSlides(children)
+  const indicatorIndex = useMemo(
+    () => new Map(indicatorRegistry.items.map((entry, position) => [entry.value, position])),
+    [indicatorRegistry.items],
+  );
+  const slideCount = composed
+    ? slideRegistry.items.length > 0
+      ? slideRegistry.items.length
+      : countSlides(children as ReactNode)
     : slides.length;
-  const resolvedLabel =
-    label ?? (typeof element["aria-label"] === "string" ? element["aria-label"] : "Carousel");
-  const resolvedAutoplayMs =
-    autoplayMs ??
-    (defaultPlaying === true || playing === true ? 3000 : 0);
 
-  const handle = usePrimitive(carouselPrimitive, {
-    slideCount,
-    childCount: resolvedChildCount,
-    defaultIndex: defaultIndex ?? 0,
-    loop,
+  const handle = usePrimitive(carouselScrollPrimitive, {
+    page,
+    defaultPage,
+    onPageChange,
+    onPageChangeComplete,
+    playing,
+    defaultPlaying,
+    onPlayingChange,
+    interval,
     orientation,
-    swipe: swipe ?? true,
-    label: resolvedLabel,
-    autoplayMs: resolvedAutoplayMs,
-    reducedMotion: reduced,
-    ...(index === undefined ? {} : { index }),
-    ...(onChange === undefined ? {} : { onChange }),
-  } as Partial<PrimitiveCarouselOptions>);
-  const state = handle.state as unknown as CarouselRootState;
-  const api = handle.api;
-  const controllerApi = useMemo<CarouselApi>(
-    () => ({
-      ...(api as unknown as Record<string, unknown>),
-      setPage: (p: number) => {
-        api.go(Math.max(0, p - 1));
-      },
-      next: () => {
-        api.next();
-      },
-      previous: () => {
-        api.previous();
-      },
-      play: () => {
-        api.setReason("manual", false);
-      },
-      pause: () => {
-        api.setReason("manual", true);
-      },
-    }),
-    [api],
-  );
-  useControllerAttach(controller, controllerApi);
+    align,
+    slidesPerPage,
+    loop,
+    skipSnaps,
+    dragFree,
+    drag,
+    disabled,
+    slideCount,
+  } as Partial<PrimitiveCarouselScrollOptions>) as unknown as CarouselHandle;
+  useControllerAttach(controller, handle.api as unknown as CarouselApi);
 
-  const fallbackScheduler = useRef<Scheduler | null>(null);
-  if (fallbackScheduler.current === null) {
-    fallbackScheduler.current = createScheduler();
-  }
-  const activeScheduler = scheduler ?? fallbackScheduler.current;
-  const reducedRef = useRef(reduced);
-  reducedRef.current = reduced;
-  const driver = useMemo<Driver>(
-    () => ({ scheduler: activeScheduler, reducedMotion: () => reducedRef.current }),
-    [activeScheduler],
-  );
-
-  // The percent the last frame wrote. The motion effect resumes from this, not
-  // from the index, so an interrupted slide does not jump.
-  const percentRef = useRef(state.percent);
-  percentRef.current = state.percent;
-  const onPageChangeCompleteRef = useRef(onPageChangeComplete);
-  onPageChangeCompleteRef.current = onPageChangeComplete;
-
-  // Autoplay starts and stops as pause reasons come and go; the report names the
-  // reason whose arrival or departure flipped it.
-  const reasons = (handle.instance.get() as { readonly reasons?: readonly string[] }).reasons ?? [];
-  const onPlayingChangeRef = useRef(onPlayingChange);
-  onPlayingChangeRef.current = onPlayingChange;
-  const playingSeen = useRef({ playing: state.playing, reasons });
-  useEffect(() => {
-    const previous = playingSeen.current;
-    playingSeen.current = { playing: state.playing, reasons };
-    if (previous.playing === state.playing) return;
-    const reason =
-      reasons.find((entry) => !previous.reasons.includes(entry)) ??
-      previous.reasons.find((entry) => !reasons.includes(entry)) ??
-      "options";
-    onPlayingChangeRef.current?.(state.playing, { reason });
-  }, [state.playing, reasons]);
-
-  useIsomorphicLayoutEffect(() => {
-    // The pointer owns the track while a gesture is live; clearing the flag is
-    // what settles it back to the slide on screen.
-    if (state.dragging) return;
-    const target = state.index * 100;
-    const from = percentRef.current;
-    if (from === target) return;
-    const animation = animate({
-      from,
-      to: target,
-      easing: easeOutCubic,
-      durationMs: SLIDE_MS,
-      driver,
-      onUpdate: (value) => {
-        percentRef.current = value;
-        api.setPercent(value);
-      },
-      onComplete: () => {
-        percentRef.current = target;
-        api.setPercent(target);
-        onPageChangeCompleteRef.current?.(target / 100 + 1);
-      },
-    });
-    return () => animation.stop();
-  }, [state.index, state.dragging, state.orientation, reduced]);
-
-  useIsomorphicLayoutEffect(() => {
-    if (!state.playing || state.count <= 1) return;
-    const timer = (schedule ?? scheduleWithTimeout)(() => api.tick(), resolvedAutoplayMs);
-    return () => timer.cancel();
-  }, [state.playing, state.index, state.count, resolvedAutoplayMs, schedule]);
-
-  const slideParts: ReactNode[] = [];
-  if (!isCompound) {
-    for (let position = 0; position < state.count; position += 1) {
-      slideParts.push(
-        createElement(CarouselSlideAt, {
-          key: "slide:" + String(position),
-          handle: handle as unknown as CarouselHandle,
-          index: position,
-          content: slides[position],
-        }),
-      );
-    }
-  }
-  const dotParts: ReactNode[] = [];
-  if (!isCompound) {
-    for (let position = 0; position < state.count; position += 1) {
-      dotParts.push(
-        createElement(CarouselDotAt, {
-          key: "dot:" + String(position),
-          handle: handle as unknown as CarouselHandle,
-          index: position,
-        }),
-      );
-    }
-  }
-
-  const track = usePart(handle as never, "track", { children: slideParts });
-  const viewport = usePart(handle as never, "viewport", { children: track });
-  const previous = usePart(handle as never, "previous", { children: chevron("previous") });
-  const next = usePart(handle as never, "next", { children: chevron("next") });
-  const autoplay = usePart(handle as never, "autoplay", {
-    children: state.controlPaused ? "Play" : "Pause",
-  });
-  const dots = usePart(handle as never, "dots", { children: dotParts });
-  const progress = usePart(handle as never, "progress", { children: createElement("div") });
+  const ariaLabel = element["aria-label"] ?? (element["aria-labelledby"] === undefined ? label : undefined);
+  const content = composed
+    ? (children as ReactNode)
+    : [
+        createElement(
+          CarouselViewport,
+          { key: "viewport" },
+          createElement(
+            CarouselContent,
+            null,
+            slides.map((slide, index) => createElement(CarouselItem, { key: index }, slide)),
+          ),
+        ),
+        createElement(CarouselPrevious, { key: "previous", "aria-label": "Previous slide" }, chevron("previous")),
+        createElement(CarouselNext, { key: "next", "aria-label": "Next slide" }, chevron("next")),
+        playing !== undefined || defaultPlaying !== undefined
+          ? createElement(CarouselPlayToggle, {
+              key: "play",
+              children: (state: CarouselPlayToggleState) => (state.playing ? "Pause" : "Play"),
+            })
+          : null,
+        createElement(
+          CarouselIndicatorGroup,
+          { key: "indicators", "aria-label": "Choose a slide" },
+          slides.map((_, index) => createElement(CarouselIndicator, { key: index, "aria-label": "Slide " + String(index + 1) })),
+        ),
+      ];
 
   const root = usePart(
     handle as never,
     "root",
     {
       ...element,
+      ...(ariaLabel === undefined ? {} : { "aria-label": ariaLabel }),
       ...(dir === undefined ? {} : { dir }),
       className,
       style,
       ref,
-      children: isCompound
-        ? (children as ReactNode)
-        : createElement(
-            Fragment,
-            null,
-            viewport,
-            previous,
-            next,
-            autoplay,
-            dots,
-            progress,
-          ),
+      children: content,
     },
     render as never,
   ) as ReactElement;
 
   return createElement(
-    CarouselCompoundContext.Provider,
+    CarouselContext.Provider,
     {
       value: {
-        handle: handle as unknown as CarouselHandle,
-        state,
-        slidesPerPage,
-        register: slideRegistry.register,
+        handle,
+        registerSlide: slideRegistry.register,
         slideIndex,
+        registerIndicator: indicatorRegistry.register,
+        indicatorIndex,
       },
     },
     root,
   );
 }
 
-type CarouselPartRenderProp = RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+type DivPartProps<State> = Omit<ComponentPropsWithoutRef<"div">, "className" | "children"> & {
+  readonly className?: ClassName<State>;
+  readonly render?: PartRender<State>;
+  readonly children?: ReactNode;
+};
 
-export function CarouselViewport({
-  render,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"div"> & { readonly render?: CarouselPartRenderProp }): ReactNode {
-  const ctx = useContext(CarouselCompoundContext);
-  if (ctx === null) {
-    return CarouselParts.CarouselViewportPart({ render, children, ...rest } as never);
-  }
-  return usePart(
-    ctx.handle as never,
-    "viewport",
-    children === undefined ? rest : { ...rest, children },
-    render as never,
-  );
+type ButtonPartProps<State> = Omit<ComponentPropsWithoutRef<"button">, "type" | "className" | "children"> & {
+  readonly className?: ClassName<State>;
+  readonly render?: PartRender<State>;
+  readonly children?: ReactNode | ((state: State) => ReactNode);
+};
+
+function useCarousel(part: string) {
+  const context = useContext(CarouselContext);
+  if (context === null) throw new Error(part + " must be inside a Carousel.");
+  return context;
 }
 
-export function CarouselContent({
-  render,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"div"> & { readonly render?: CarouselPartRenderProp }): ReactNode {
-  const ctx = useContext(CarouselCompoundContext);
-  const indexed = Children.toArray(children).map((child, idx) =>
-    createElement(CarouselSlideIndexContext.Provider, { key: `slide-ctx:${idx}`, value: idx }, child),
-  );
-  if (ctx === null) {
-    return CarouselParts.CarouselTrackPart({ render, children: indexed, ...rest } as never);
-  }
-  return usePart(
-    ctx.handle as never,
-    "track",
-    { ...rest, children: indexed },
-    render as never,
-  );
+export type CarouselViewportState = { readonly orientation: CarouselOrientation; readonly dragging: boolean };
+
+/** The scrolling window onto the slides. Touch, wheels and keys scroll it natively. */
+export function CarouselViewport({ render, ...rest }: DivPartProps<CarouselViewportState>): ReactNode {
+  const { handle } = useCarousel("CarouselViewport");
+  return usePart(handle as never, "viewport", rest, render as never);
 }
 
+export type CarouselContentState = { readonly orientation: CarouselOrientation };
+
+/** The row, or column, of slides inside the viewport. */
+export function CarouselContent({ render, ...rest }: DivPartProps<CarouselContentState>): ReactNode {
+  const { handle } = useCarousel("CarouselContent");
+  return usePart(handle as never, "content", rest, render as never);
+}
+
+export type CarouselItemState = { readonly index: number; readonly active: boolean; readonly count: number };
+
+/** One slide. It's labelled "1 of 5" unless it has an `aria-label`, and inert while out of view. */
 export function CarouselItem({
-  index,
   render,
   children,
   ...rest
-}: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly index?: number | undefined;
-  readonly render?: CarouselPartRenderProp;
-  readonly children?:
-    | ReactNode
-    | ((state: { readonly index: number; readonly active: boolean; readonly count: number }) => ReactNode);
+}: Omit<DivPartProps<CarouselItemState>, "children"> & {
+  readonly children?: ReactNode | ((state: CarouselItemState) => ReactNode);
 }): ReactNode {
-  const ctx = useContext(CarouselCompoundContext);
-  const slotIndex = useContext(CarouselSlideIndexContext);
+  const context = useCarousel("CarouselItem");
   const token = useId();
-  const slideRef = useCollectionItem(ctx?.register, { value: token });
-  const resolvedIndex = index ?? ctx?.slideIndex.get(token) ?? slotIndex;
-  if (ctx === null) {
-    const fallbackChildren =
-      typeof children === "function"
-        ? children({ index: resolvedIndex, active: resolvedIndex === 0, count: 1 })
-        : children;
-    return createElement("div", { "data-part": "slide", ...rest }, fallbackChildren);
+  const ref = useCollectionItem(context.registerSlide, { value: token });
+  const index = context.slideIndex.get(token) ?? 0;
+  let content = children as ReactNode;
+  if (typeof children === "function") {
+    const state = context.handle.instance.get();
+    content = children({
+      index,
+      active: state.pages[state.page - 1]?.includes(index) === true,
+      count: state.pageCount === null ? state.slideCount : state.pages.flat().length,
+    });
   }
-  const active = resolvedIndex === ctx.state.index;
-  const resolvedChildren =
-    typeof children === "function"
-      ? children({ index: resolvedIndex, active, count: ctx.state.count })
-      : children;
   return usePart(
-    ctx.handle as never,
-    "slide",
-    {
-      ...rest,
-      ref: slideRef,
-      ...(resolvedChildren === undefined ? {} : { children: resolvedChildren }),
-    },
+    context.handle as never,
+    "item",
+    { ...rest, ref, ...(content === undefined ? {} : { children: content }) },
     render as never,
-    { index: resolvedIndex },
+    { index },
   );
 }
 
-function wrapDisabledRender(render: CarouselPartRenderProp): CarouselPartRenderProp {
-  if (render === undefined) return undefined;
-  return (partProps, partState) => {
-    const s = partState as Record<string, unknown>;
-    const disabled = Boolean(s.disabled ?? s.atStart ?? s.atEnd);
-    return typeof render === "function"
-      ? render(partProps, { ...partState, disabled } as never)
-      : render;
+export type CarouselStepState = { readonly disabled: boolean };
+
+type StepProps = ButtonPartProps<CarouselStepState> & {
+  /** The carousel this part drives when it isn't inside one. */
+  readonly controller?: Controller<CarouselApi> | undefined;
+};
+
+function stepPart(part: "previous" | "next", Name: string) {
+  return function CarouselStep({ controller, render, children, onClick, ...rest }: StepProps): ReactNode {
+    const context = useContext(CarouselContext);
+    if (context === null) {
+      if (controller === undefined) throw new Error(Name + " must be inside a Carousel, or take a controller.");
+      return createElement(
+        "button",
+        {
+          type: "button",
+          "data-part": part,
+          "data-slot": "carousel-" + part,
+          ...rest,
+          onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+            onClick?.(event);
+            if (event.defaultPrevented) return;
+            controller[part]({ reason: part === "next" ? "next-press" : "previous-press", event: event.nativeEvent });
+          },
+        },
+        typeof children === "function" ? children({ disabled: false }) : children,
+      );
+    }
+    const state = context.handle.instance.get();
+    const content = typeof children === "function" ? children({ disabled: !stepState(state, part === "next" ? 1 : -1) }) : children;
+    return usePart(
+      context.handle as never,
+      part,
+      { ...rest, ...(onClick === undefined ? {} : { onClick }), ...(content === undefined ? {} : { children: content }) },
+      render as never,
+    );
   };
 }
 
-export function CarouselPrevious({
-  render,
-  controller,
-  children,
-  onClick,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
-  readonly render?: CarouselPartRenderProp;
-  readonly controller?: Controller<CarouselApi> | Controller<Record<string, unknown>> | undefined;
-}): ReactNode {
-  const ctx = useContext(CarouselCompoundContext);
-  if (ctx === null) {
-    if (controller !== undefined) {
-      return createElement(
-        "button",
-        {
-          type: "button",
-          "data-part": "previous",
-          "data-slot": "carousel-previous",
-          "aria-label": "Previous slide",
-          ...rest,
-          onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
-            (controller as { previous?: () => void }).previous?.();
-            onClick?.(event);
-          },
-        },
-        children,
-      );
-    }
-    return CarouselParts.CarouselPreviousPart({ render, children, onClick, ...rest } as never);
-  }
-  return usePart(
-    ctx.handle as never,
-    "previous",
-    children === undefined ? { ...rest, ...(onClick ? { onClick } : {}) } : { ...rest, ...(onClick ? { onClick } : {}), children },
-    wrapDisabledRender(render) as never,
-  );
+function stepState(state: PrimitiveCarouselScrollState, by: 1 | -1): boolean {
+  if (state.pageCount === null) return by === 1 || state.page > 1;
+  const next = state.page + by;
+  return state.loop ? state.pageCount > 1 : next >= 1 && next <= state.pageCount;
 }
 
-export function CarouselNext({
-  render,
-  controller,
-  children,
-  onClick,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
-  readonly render?: CarouselPartRenderProp;
-  readonly controller?: Controller<CarouselApi> | Controller<Record<string, unknown>> | undefined;
-}): ReactNode {
-  const ctx = useContext(CarouselCompoundContext);
-  if (ctx === null) {
-    if (controller !== undefined) {
-      return createElement(
-        "button",
-        {
-          type: "button",
-          "data-part": "next",
-          "data-slot": "carousel-next",
-          "aria-label": "Next slide",
-          ...rest,
-          onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
-            (controller as { next?: () => void }).next?.();
-            onClick?.(event);
-          },
-        },
-        children,
-      );
-    }
-    return CarouselParts.CarouselNextPart({ render, children, onClick, ...rest } as never);
-  }
-  return usePart(
-    ctx.handle as never,
-    "next",
-    children === undefined ? { ...rest, ...(onClick ? { onClick } : {}) } : { ...rest, ...(onClick ? { onClick } : {}), children },
-    wrapDisabledRender(render) as never,
-  );
-}
+/** Goes to the previous page. `aria-disabled` on the first page without `loop`, where it stays focusable. */
+export const CarouselPrevious = stepPart("previous", "CarouselPrevious");
 
-export function CarouselPlayToggle({
-  render,
-  children,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type" | "children"> & {
-  readonly render?: CarouselPartRenderProp;
-  readonly children?: ReactNode | ((state: { readonly playing: boolean }) => ReactNode);
-}): ReactNode {
-  const ctx = useContext(CarouselCompoundContext);
-  if (ctx === null) {
-    const content =
-      typeof children === "function" ? children({ playing: false }) : (children ?? "Play");
-    return createElement("button", { type: "button", "data-part": "autoplay", ...rest }, content);
-  }
+/** Goes to the next page. `aria-disabled` on the last page without `loop`, where it stays focusable. */
+export const CarouselNext = stepPart("next", "CarouselNext");
+
+export type CarouselPlayToggleState = { readonly playing: boolean; readonly paused: boolean };
+
+/** Starts and stops rotation. Label it from `playing` in its state, as the carousel pattern asks. */
+export function CarouselPlayToggle({ render, children, ...rest }: ButtonPartProps<CarouselPlayToggleState>): ReactNode {
+  const { handle } = useCarousel("CarouselPlayToggle");
+  const state = handle.instance.get();
   const content =
     typeof children === "function"
-      ? children({ playing: ctx.state.playing })
-      : children ?? (ctx.state.controlPaused ? "Play" : "Pause");
-  return usePart(
-    ctx.handle as never,
-    "autoplay",
-    { ...rest, children: content },
-    render as never,
-  );
+      ? children({ playing: state.playing, paused: state.paused })
+      : children ?? (state.playing ? "Pause" : "Play");
+  return usePart(handle as never, "play-toggle", { ...rest, children: content }, render as never);
 }
 
+export type CarouselIndicatorGroupState = { readonly page: number; readonly pageCount: number | null };
+
+/** The indicators, as a tablist with one tab stop. Its children can be a function of the state. */
 export function CarouselIndicatorGroup({
   render,
   children,
   ...rest
-}: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly render?: CarouselPartRenderProp;
-  readonly children?:
-    | ReactNode
-    | ((state: { readonly pageCount: number; readonly page: number; readonly count: number }) => ReactNode);
+}: Omit<DivPartProps<CarouselIndicatorGroupState>, "children"> & {
+  readonly children?: ReactNode | ((state: CarouselIndicatorGroupState) => ReactNode);
 }): ReactNode {
-  const ctx = useContext(CarouselCompoundContext);
-  if (ctx === null) {
-    return createElement(
-      "div",
-      { role: "tablist", "data-part": "dots", ...rest },
-      typeof children === "function" ? children({ pageCount: 1, page: 1, count: 1 }) : children,
-    );
-  }
-  const perPage =
-    typeof ctx.slidesPerPage === "number" && ctx.slidesPerPage > 0 ? ctx.slidesPerPage : 1;
-  const pageCount = Math.max(1, Math.ceil(ctx.state.count / perPage));
-  const content =
-    typeof children === "function"
-      ? children({ pageCount, page: ctx.state.index + 1, count: ctx.state.count })
-      : children;
-  return usePart(
-    ctx.handle as never,
-    "dots",
-    content === undefined ? rest : { ...rest, children: content },
-    render as never,
-  );
+  const { handle } = useCarousel("CarouselIndicatorGroup");
+  const state = handle.instance.get();
+  const content = typeof children === "function" ? children({ page: state.page, pageCount: state.pageCount }) : children;
+  return usePart(handle as never, "indicator-group", content === undefined ? rest : { ...rest, children: content }, render as never);
 }
 
+export type CarouselIndicatorState = { readonly page: number; readonly selected: boolean };
+
+/** Shows a page and goes to it. Indicators past the page count hide themselves. */
 export function CarouselIndicator({
-  index,
+  page,
   render,
-  children,
   ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
-  readonly index?: number | undefined;
-  readonly render?: CarouselPartRenderProp;
+}: ButtonPartProps<CarouselIndicatorState> & {
+  /** The page it shows and selects, from 1. Inferred from the indicators' order when left out. */
+  readonly page?: number | undefined;
 }): ReactNode {
-  const ctx = useContext(CarouselCompoundContext);
-  const resolvedIndex = index ?? 0;
-  if (ctx === null) {
-    return CarouselParts.CarouselDotPart({ index: resolvedIndex, render, children, ...rest } as never);
-  }
+  const context = useCarousel("CarouselIndicator");
+  const token = useId();
+  const ref = useCollectionItem(context.registerIndicator, { value: token });
+  const resolved = page ?? (context.indicatorIndex.get(token) ?? 0) + 1;
+  const { children, ...element } = rest;
+  const state = context.handle.instance.get();
+  const content = typeof children === "function" ? children({ page: resolved, selected: resolved === state.page }) : children;
   return usePart(
-    ctx.handle as never,
-    "dot",
-    children === undefined ? rest : { ...rest, children },
+    context.handle as never,
+    "indicator",
+    { ...element, ref, ...(content === undefined ? {} : { children: content }) },
     render as never,
-    { index: resolvedIndex },
+    { index: resolved - 1 },
   );
 }
 
-export function CarouselProgress({
-  render,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"div"> & { readonly render?: CarouselPartRenderProp }): ReactNode {
-  const ctx = useContext(CarouselCompoundContext);
-  if (ctx === null) {
-    return CarouselParts.CarouselProgressPart({ render, children, ...rest } as never);
-  }
-  return usePart(
-    ctx.handle as never,
-    "progress",
-    children === undefined ? rest : { ...rest, children },
-    render as never,
-  );
+/** A bar for the slides' progress. Style it from `--carousel-progress` on the carousel. */
+export function CarouselProgress(props: ComponentPropsWithoutRef<"div">): ReactNode {
+  useCarousel("CarouselProgress");
+  return createElement("div", { "aria-hidden": "true", "data-part": "progress", "data-slot": "carousel-progress", ...props });
 }
 
-/** Creates an imperative controller for a `Carousel`. */
+for (const part of [
+  CarouselViewport,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+  CarouselPlayToggle,
+  CarouselIndicatorGroup,
+  CarouselIndicator,
+  CarouselProgress,
+]) {
+  PART_TYPES.add(part);
+}
+
+/** Creates a controller that pages and rotates a `Carousel` from anywhere. */
 export function createCarouselController(): Controller<CarouselApi> {
   return createController<CarouselApi>();
 }
-

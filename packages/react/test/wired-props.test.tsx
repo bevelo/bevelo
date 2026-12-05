@@ -3,7 +3,6 @@
 import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { createManualScheduler } from "@bevelo/motion";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Autocomplete, AutocompleteInput } from "../src/autocomplete";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPlayToggle, CarouselViewport } from "../src/carousel";
@@ -68,30 +67,11 @@ describe("wired props", () => {
     expect(host.querySelector("[data-mirror]")).not.toBeNull();
   });
 
-  it("Carousel onPlayingChange reports a manual pause", () => {
+  it("Carousel onPlayingChange reports the play toggle's press", () => {
     const onPlayingChange = vi.fn();
     const host = render(
-      <Carousel label="Gallery" autoplayMs={1000} reducedMotion={false} onPlayingChange={onPlayingChange}>
+      <Carousel label="Gallery" defaultPlaying onPlayingChange={onPlayingChange}>
         <CarouselPlayToggle />
-        <CarouselViewport>
-          <CarouselContent>
-            <CarouselItem>One</CarouselItem>
-            <CarouselItem>Two</CarouselItem>
-          </CarouselContent>
-        </CarouselViewport>
-      </Carousel>,
-    );
-    act(() => {
-      host.querySelector<HTMLButtonElement>('[data-part="autoplay"]')?.click();
-    });
-    expect(onPlayingChange).toHaveBeenCalledWith(false, { reason: "manual" });
-  });
-
-  it("Carousel onPageChangeComplete reports the page the slide animation rests on", () => {
-    const scheduler = createManualScheduler();
-    const onPageChangeComplete = vi.fn();
-    const host = render(
-      <Carousel label="Gallery" scheduler={scheduler} reducedMotion={false} onPageChangeComplete={onPageChangeComplete}>
         <CarouselViewport>
           <CarouselContent>
             <CarouselItem>One</CarouselItem>
@@ -102,12 +82,8 @@ describe("wired props", () => {
       </Carousel>,
     );
     act(() => {
-      host.querySelector<HTMLButtonElement>('[data-part="next"]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-slot="carousel-play-toggle"]')?.click();
     });
-    expect(onPageChangeComplete).not.toHaveBeenCalled();
-    act(() => {
-      scheduler.advance(300);
-    });
-    expect(onPageChangeComplete).toHaveBeenCalledWith(2);
+    expect(onPlayingChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: "toggle-press" }));
   });
 });

@@ -6,8 +6,6 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createManualScheduler } from "@bevelo/motion";
-import type { Schedule, ScheduleHandle } from "@bevelo/core";
 import { Carousel } from "../src/carousel";
 import { ImageCropper } from "../src/image-cropper";
 import { Resizable } from "../src/resizable";
@@ -92,27 +90,6 @@ function key(element: Element, name: string, init: KeyboardEventInit = {}): Keyb
 afterEach(() => {
   document.body.innerHTML = "";
 });
-
-interface Timer {
-  run: () => void;
-  cancelled: boolean;
-  delay: number;
-}
-
-function fakeSchedule(): { schedule: Schedule; timers: Timer[] } {
-  const timers: Timer[] = [];
-  const schedule: Schedule = (run, delayMs) => {
-    const timer: Timer = { run, cancelled: false, delay: delayMs };
-    timers.push(timer);
-    const handle: ScheduleHandle = {
-      cancel() {
-        timer.cancelled = true;
-      },
-    };
-    return handle;
-  };
-  return { schedule, timers };
-}
 
 // ---------------------------------------------------------------------------
 // Resizable
@@ -284,129 +261,76 @@ function region(root: ParentNode): HTMLElement {
   return query(root, '[role="region"]');
 }
 
-function trackTransform(root: ParentNode): string {
-  return query<HTMLElement>(root, '[data-part="track"]').style.transform;
-}
-
 describe("Carousel", () => {
-  it("renders the region, one slide per count and the controls", () => {
-    const view = render(
-      <Carousel label="Gallery" reducedMotion>
-        {SLIDES}
-      </Carousel>,
-    );
+  it("renders a named region of slides with Previous, Next and a tablist of indicators", () => {
+    const view = render(<Carousel label="Gallery">{SLIDES}</Carousel>);
     const element = region(view.container);
     expect(element.getAttribute("aria-roledescription")).toBe("carousel");
     expect(element.getAttribute("aria-label")).toBe("Gallery");
-    expect(element.getAttribute("tabindex")).toBe("0");
-    expect(element.getAttribute("data-index")).toBe("0");
-    expect(element.getAttribute("data-count")).toBe("3");
-    expect(view.container.querySelectorAll("[data-part=slide]")).toHaveLength(3);
-    expect(view.container.querySelectorAll("[data-part=dot]")).toHaveLength(3);
-    expect(query(view.container, "[data-part=slide]").textContent).toBe("One");
-    expect(query(view.container, "[data-part=previous]").hasAttribute("disabled")).toBe(true);
-    expect(query(view.container, "[data-part=next]").hasAttribute("disabled")).toBe(false);
-    expect(view.container.querySelector("[data-part=autoplay]")).toBeNull();
+    const slides = view.container.querySelectorAll('[data-slot="carousel-item"]');
+    expect(slides).toHaveLength(3);
+    expect(slides[1]?.getAttribute("aria-label")).toBe("2 of 3");
+    expect(slides[1]?.getAttribute("aria-roledescription")).toBe("slide");
+    expect(view.container.querySelectorAll('[role="tab"]')).toHaveLength(3);
+    const previous = query(view.container, '[data-slot="carousel-previous"]');
+    expect(previous.getAttribute("aria-disabled")).toBe("true");
+    expect(previous.hasAttribute("disabled")).toBe(false);
+    expect(view.container.querySelector('[data-slot="carousel-play-toggle"]')).toBeNull();
     view.unmount();
   });
 
-  it("advances on the next button and the arrow keys", () => {
-    const onChange = vi.fn();
-    const view = render(
-      <Carousel label="Gallery" reducedMotion onChange={onChange}>
-        {SLIDES}
-      </Carousel>,
-    );
-    click(query(view.container, "[data-part=next]"));
-    expect(region(view.container).getAttribute("data-index")).toBe("1");
-    expect(onChange).toHaveBeenCalledWith(1);
-    expect(view.container.querySelectorAll("[data-part=slide]")[1]?.hasAttribute("inert")).toBe(false);
-    expect(view.container.querySelectorAll("[data-part=slide]")[0]?.hasAttribute("inert")).toBe(true);
-    key(region(view.container), "End");
-    expect(region(view.container).getAttribute("data-index")).toBe("2");
-    key(region(view.container), "Home");
-    expect(region(view.container).getAttribute("data-index")).toBe("0");
-    view.unmount();
-  });
-
-  it("animates the track through the injected scheduler", () => {
-    const scheduler = createManualScheduler();
-    const view = render(
-      <Carousel label="Gallery" scheduler={scheduler} reducedMotion={false}>
-        {SLIDES}
-      </Carousel>,
-    );
-    click(query(view.container, "[data-part=next]"));
-    expect(trackTransform(view.container)).toBe("translateX(0%)");
-    act(() => {
-      scheduler.advance(300);
-    });
-    expect(trackTransform(view.container)).toBe("translateX(-100%)");
-    view.unmount();
-  });
-
-  it("schedules autoplay and reschedules per slide", () => {
-    const { schedule, timers } = fakeSchedule();
-    const view = render(
-      <Carousel label="Gallery" autoplayMs={1000} schedule={schedule} reducedMotion={false}>
-        {SLIDES}
-      </Carousel>,
-    );
-    expect(timers).toHaveLength(1);
-    expect(timers[0]?.delay).toBe(1000);
-    act(() => timers[0]?.run());
-    expect(region(view.container).getAttribute("data-index")).toBe("1");
-    expect(timers).toHaveLength(2);
-    expect(query(view.container, "[data-part=autoplay]").getAttribute("aria-label")).toBe("Pause");
-    view.unmount();
-    expect(timers[1]?.cancelled).toBe(true);
-  });
-
-  it("pauses from the control and keeps a controlled index until the host moves it", () => {
-    const { schedule, timers } = fakeSchedule();
-    const onChange = vi.fn();
+  it("reports each page change with why, and a canceled change stays", () => {
+    const changes: [number, string][] = [];
+    let cancel = false;
     const view = render(
       <Carousel
-        index={0}
-        onChange={onChange}
-        autoplayMs={500}
-        schedule={schedule}
-        reducedMotion={false}
+        label="Gallery"
+        onPageChange={(page, details) => {
+          changes.push([page, details.reason]);
+          if (cancel) details.cancel();
+        }}
       >
         {SLIDES}
       </Carousel>,
     );
-    click(query(view.container, "[data-part=autoplay]"));
-    expect(region(view.container).getAttribute("data-state")).toBe("paused");
-    expect(timers[0]?.cancelled).toBe(true);
-    click(query(view.container, "[data-part=next]"));
-    expect(onChange).toHaveBeenCalledWith(1);
-    expect(region(view.container).getAttribute("data-index")).toBe("0");
+    click(query(view.container, '[data-slot="carousel-next"]'));
+    expect(changes).toEqual([[2, "next-press"]]);
+    expect(query(view.container, '[role="tab"][aria-selected="true"]').getAttribute("aria-label")).toBe("Slide 2");
+    cancel = true;
+    click(view.container.querySelectorAll('[role="tab"]')[2] as Element);
+    expect(changes[1]).toEqual([3, "item-press"]);
+    expect(query(view.container, '[role="tab"][aria-selected="true"]').getAttribute("aria-label")).toBe("Slide 2");
+    view.unmount();
+  });
+
+  it("keeps a controlled page until the host moves it", () => {
+    const onPageChange = vi.fn();
+    const view = render(
+      <Carousel label="Gallery" page={1} onPageChange={onPageChange}>
+        {SLIDES}
+      </Carousel>,
+    );
+    click(query(view.container, '[data-slot="carousel-next"]'));
+    expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ reason: "next-press" }));
+    expect(query(view.container, '[role="tab"][aria-selected="true"]').getAttribute("aria-label")).toBe("Slide 1");
     view.rerender(
-      <Carousel
-        index={1}
-        onChange={onChange}
-        autoplayMs={500}
-        schedule={schedule}
-        reducedMotion={false}
-      >
+      <Carousel label="Gallery" page={2} onPageChange={onPageChange}>
         {SLIDES}
       </Carousel>,
     );
-    expect(region(view.container).getAttribute("data-index")).toBe("1");
+    expect(query(view.container, '[role="tab"][aria-selected="true"]').getAttribute("aria-label")).toBe("Slide 2");
     view.unmount();
   });
 
-  it("renders the play control only when autoplay is configured", () => {
+  it("disabled, it drops its roles and hides its controls", () => {
     const view = render(
-      <Carousel label="Gallery" autoplayMs={1000} reducedMotion>
+      <Carousel label="Gallery" disabled>
         {SLIDES}
       </Carousel>,
     );
-    const control = query(view.container, "[data-part=autoplay]");
-    expect(control.getAttribute("aria-label")).toBe("Play");
-    expect(control.getAttribute("data-state")).toBe("paused");
-    expect(control.textContent).toBe("Play");
+    expect(view.container.querySelector('[role="region"]')).toBeNull();
+    expect(query(view.container, '[data-slot="carousel-item"]').hasAttribute("role")).toBe(false);
+    expect(query(view.container, '[data-slot="carousel-next"]').hidden).toBe(true);
     view.unmount();
   });
 });

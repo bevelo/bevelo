@@ -38,6 +38,7 @@ const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
  */
 const INTERNAL = new Map([
   ["attached-tabs", "a behaviour for markup the host already wrote; there is no element to demo"],
+  ["carousel-scroll", "the primitive React's `Carousel` is built on; `carousel`'s demo mounts it"],
   ["otp-field", "the primitive React's `OTPInput` is built on; `otp-input`'s demo mounts it"],
   ["toast-region", "the primitive React's `ToastRegion` is built on; the React toast examples mount it"],
   ["sortable-engine", "the interaction machine under `sortable`; `sortable`'s demo mounts it"],
@@ -57,6 +58,7 @@ const NO_WRAPPER = new Map([
 
 /** The React wrappers whose names differ from the core component's. */
 const WRAPPER_ALIASES = new Map([
+  ["carousel-scroll", "carousel"],
   ["otp-field", "otp-input"],
   ["switch-control", "switch"],
   ["toast-region", "toast"],

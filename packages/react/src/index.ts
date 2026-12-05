@@ -130,7 +130,27 @@ export {
   CarouselViewport,
   createCarouselController,
 } from "./carousel";
-export type { CarouselApi, CarouselProps } from "./carousel";
+export type {
+  CarouselAlign,
+  CarouselApi,
+  CarouselContentState,
+  CarouselIndicatorGroupState,
+  CarouselIndicatorState,
+  CarouselItemState,
+  CarouselOrientation,
+  CarouselPageChangeDetails,
+  CarouselPageChangeReason,
+  CarouselPageOptions,
+  CarouselPlayingChangeDetails,
+  CarouselPlayingChangeReason,
+  CarouselPlayingOptions,
+  CarouselPlayToggleState,
+  CarouselProps,
+  CarouselSlidesPerPage,
+  CarouselState,
+  CarouselStepState,
+  CarouselViewportState,
+} from "./carousel";
 export { Checkbox } from "./checkbox";
 export type { CheckboxProps } from "./checkbox";
 // The core component is `checkboxGroup`; the React name is the one a host writes.

@@ -2438,6 +2438,21 @@ export {
   otpFieldPrimitive,
 } from "./primitives/otp-field";
 export {
+  type CarouselAlign,
+  type CarouselOrientation,
+  type CarouselPageChangeDetails,
+  type CarouselPageChangeReason,
+  type CarouselPageOptions,
+  type CarouselPlayingChangeDetails,
+  type CarouselPlayingChangeReason,
+  type CarouselPlayingOptions,
+  type CarouselSlidesPerPage,
+  type PrimitiveCarouselScrollApi,
+  type PrimitiveCarouselScrollOptions,
+  type PrimitiveCarouselScrollState,
+  carouselScrollPrimitive,
+} from "./primitives/carousel-scroll";
+export {
   type PrimitivePaginationOptions,
   type PrimitivePaginationState,
   type PrimitivePaginationApi,
