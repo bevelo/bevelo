@@ -170,3 +170,15 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `multiple` on ToggleGroup is `type="multiple"`.
 - The toggle-render fixture's Star toggle uses a `render` function of `(props, state)` for its state-driven content and class name. UI SDK uses a function child and a function `className`; Bevelo's Toggle takes a string `className` and node children.
 - "Clear formatting" in the toggle fixture is a plain button. Bevelo's ToggleGroup has no controller, so `toggle.enhancements.spec.ts` marks "a controller sets the pressed toggles from anywhere" as `test.fixme`.
+
+## Slider, number input and one-time code
+
+- `onValueChange` is `onChange` on Slider, NumberInput and OTPInput. Bevelo's handlers take the value only, with no details.
+- The slider fixture leaves out `largeStep`, `locale`, `format`, `minStepsBetweenThumbs` and `onValueCommit`, which Bevelo's Slider does not take. The slider-render fixture names its slider with `label` on Slider, and its increment button renders from `state.atBound` where UI SDK reads `state.disabled`.
+- The number input fixture puts `name` on NumberInput where UI SDK puts it on Field, and leaves out `wheel`, `required` and `onValueCommit`. The scrub fixture renders the toolbar and header scrub areas as plain elements, since Bevelo's NumberInputScrubArea takes no `controller`, and puts `id` on NumberInputControl.
+- `pattern="alphanumeric"` is `type="alphanumeric"` on OTPInput, and `onValueCommit` is `onComplete`. The OTP fixture leaves out `defaultValue`, `required` and the controller, so "Fill code" and "Clear code" do nothing, and it reports every change with the reason `input`.
+- Not yet supported, marked `test.fixme`:
+  - Slider (`slider.*.spec.ts`): Bevelo's Slider is one thumb whose control carries role=slider. UI SDK's has a native range input inside each thumb and supports range thumbs, so every check of an input value, a range thumb, a commit, a format or the large step waits on a redesigned slider.
+  - NumberInput (`number-input.*.spec.ts`): Bevelo's control is role=spinbutton where UI SDK's is a plain textbox, which every spec finds it by, and it has no commit callback, wheel, required, small step or scrub area controller.
+  - OTPInput (`otp-input.*.spec.ts`): Bevelo renders one input per slot where UI SDK renders one textbox under the slots, so the single-field, validity, autofill and announcement checks are marked, along with `defaultValue`, `required`, the controller and change details.
+  - `slider.a11y.spec.ts` "checkPattern finds no problems with the slider pattern": the fixtures have no page-level `patternProblems` helper.
