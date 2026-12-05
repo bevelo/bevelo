@@ -179,3 +179,9 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `pattern="alphanumeric"` is `type="alphanumeric"` on OTPInput, and `onValueCommit` is `onComplete`. Bevelo's `type` takes `numeric` or `alphanumeric`, with no `letters` preset and no regular expression, and OTPInput has no `inputMode` or `textAlign` option.
 - Not yet supported, marked `test.fixme`:
   - `slider.a11y.spec.ts` "checkPattern finds no problems with the slider pattern": the fixtures have no page-level `patternProblems` helper.
+
+## Collapsible
+
+- `createCollapsibleController` comes from `@bevelo/react/collapsible`, not from core.
+- Generated ids start with `bevelo-`, so "generated ids start with ui-sdk-" checks that prefix instead and is renamed after it.
+- The fixtures keep their styles in `collapsible/styles.css` rather than in the shared conformance stylesheet.

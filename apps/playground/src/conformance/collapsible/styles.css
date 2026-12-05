@@ -1,0 +1,45 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* The collapsible panel animates its height through the measured variable. */
+@layer conformance {
+  :root[data-view="conformance"] :is(.collapsible, [data-slot="collapsible"]) {
+    min-width: 360px;
+  }
+
+  :root[data-view="conformance"] .collapsible-trigger:is([aria-disabled="true"], [data-disabled]) {
+    opacity: 0.5;
+  }
+
+  :root[data-view="conformance"] :is(.collapsible-panel, [data-slot="collapsible-panel"]) {
+    height: var(--collapsible-panel-height);
+    overflow: hidden;
+  }
+
+  :root[data-view="conformance"]
+    :is(.collapsible-panel, [data-slot="collapsible-panel"]):is([data-starting-style], [data-ending-style]) {
+    height: 0;
+  }
+
+  :root[data-view="conformance"] body[data-animate] :is(.collapsible-panel, [data-slot="collapsible-panel"]) {
+    transition: height 200ms;
+  }
+
+  :root[data-view="conformance"] body[data-animate="slow"] :is(.collapsible-panel, [data-slot="collapsible-panel"]) {
+    transition-duration: 1s;
+  }
+
+  :root[data-view="conformance"] body[data-animate="infinite"] .collapsible-panel[data-ending-style] {
+    animation: conformance-panel-spin 300ms linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-view="conformance"] body[data-animate] .collapsible-panel {
+      transition: none;
+    }
+  }
+}
+
+@keyframes conformance-panel-spin {
+  to {
+    rotate: 1turn;
+  }
+}
