@@ -145,8 +145,10 @@ describe("OtpInput", () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(cellsOf(view.container)[0]?.value).toBe("");
 
+    // An accepted key is applied by the cell itself, so it replaces a filled cell.
     const alphanumeric = render(<OtpInput type="alphanumeric" />);
-    expect(key(cellsOf(alphanumeric.container)[0]!, "a").defaultPrevented).toBe(false);
+    expect(key(cellsOf(alphanumeric.container)[0]!, "a").defaultPrevented).toBe(true);
+    expect(cellsOf(alphanumeric.container)[0]?.value).toBe("a");
     view.unmount();
     alphanumeric.unmount();
   });

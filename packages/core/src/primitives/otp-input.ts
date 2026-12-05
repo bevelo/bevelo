@@ -30,6 +30,7 @@ import {
   toCells,
   type OtpType,
 } from "./otp-input-logic";
+import { readDirectionForKey } from "../bindings/roving-dom";
 import { bindOtpRoot } from "../bindings/text-field-behavior";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
@@ -66,6 +67,8 @@ export type PrimitiveOtpInputState = {
   length: number;
   /** Where the roving tab stop is. */
   focusIndex: number;
+  /** Whether a cell has focus, so the cell typing goes to is active. */
+  focused: boolean;
   /**
    * Bumps exactly when the primitive asks the adapter to move focus. The
    * adapter focuses `focusIndex` when it changes; a `focus` event driven by the
@@ -102,6 +105,8 @@ export type PrimitiveOtpInputApi = {
   move(index: number, key: string): boolean;
   /** Records the cell the user focused (the focus listener). */
   setFocusIndex(index: number): void;
+  /** Records that focus left the cells. */
+  blur(): void;
   /** Whether this code's alphabet accepts a typed character. */
   accepts(key: string): boolean;
 };
@@ -173,6 +178,7 @@ export const otpInputPrimitive = definePrimitive<
       cells: toCells(options.value, length),
       length,
       focusIndex: 0,
+      focused: false,
       focusRequest: 0,
       lastComplete: undefined,
       disabled: options.disabled === true,
@@ -323,7 +329,12 @@ export const otpInputPrimitive = definePrimitive<
         return true;
       },
       setFocusIndex(index) {
-        set({ focusIndex: Math.max(0, Math.min(get().length - 1, index)) });
+        set({ focusIndex: Math.max(0, Math.min(get().length - 1, index)), focused: true });
+      },
+      blur() {
+        if (get().focused) {
+          set({ focused: false });
+        }
       },
       accepts(key) {
         return key !== "" && sanitizeOtp(key, get().type) === key;
@@ -390,6 +401,7 @@ export const otpInputPrimitive = definePrimitive<
             index < current.length,
             current.cells[index] ?? "",
             current.focusIndex === index,
+            current.focused,
             current.disabled,
             current.readOnly,
             current.type,
@@ -425,6 +437,7 @@ export const otpInputPrimitive = definePrimitive<
             "data-index": index,
             "data-slot": "otp-input-slot",
             "data-filled": cell === "" ? undefined : "",
+            "data-active": current.focused && index === stop ? "" : undefined,
           };
         },
         on: (_current, _options, ctx, address) => {
@@ -432,6 +445,9 @@ export const otpInputPrimitive = definePrimitive<
           return {
             focus: () => {
               ctx.api.setFocusIndex(index);
+            },
+            blur: () => {
+              ctx.api.blur();
             },
             input: (event) => {
               const target = event.target as { value?: unknown } | null;
@@ -449,7 +465,14 @@ export const otpInputPrimitive = definePrimitive<
               if (stroke === undefined || ctx.state.disabled) {
                 return;
               }
-              const key = stroke.key;
+              // The arrows follow the layout, so right to left they swap.
+              const rtl = readDirectionForKey(event) === "rtl";
+              const key =
+                rtl && stroke.key === "ArrowLeft"
+                  ? "ArrowRight"
+                  : rtl && stroke.key === "ArrowRight"
+                    ? "ArrowLeft"
+                    : stroke.key;
               if (ctx.api.move(index, key)) {
                 preventInputDefault(event);
                 return;
@@ -463,11 +486,13 @@ export const otpInputPrimitive = definePrimitive<
                 return;
               }
               if (key.length === 1 && !stroke.metaKey && !stroke.ctrlKey && !stroke.altKey) {
-                // Typing reaches the cell through the input event; this handler
-                // only refuses characters the code does not accept before the
-                // browser paints them.
-                if (!ctx.api.accepts(key)) {
-                  preventInputDefault(event);
+                // A filled cell takes no more text under maxlength=1, so the
+                // key is applied here and replaces it. Input that arrives
+                // without a key, from an input method or autofill, reaches the
+                // cell through the input event.
+                preventInputDefault(event);
+                if (ctx.api.accepts(key) && !ctx.state.readOnly) {
+                  ctx.api.apply(index, key);
                 }
               }
             },
