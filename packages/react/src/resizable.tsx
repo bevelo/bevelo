@@ -90,26 +90,26 @@ export interface ResizableHandleState {
  */
 export type ResizableProps = {
   /** Axis the panels are laid out along. */
-  direction?: "horizontal" | "vertical";
+  direction?: "horizontal" | "vertical" | undefined;
   /** The panels, in render order. At least two makes separators meaningful. */
   panels?: readonly ResizablePanelData[];
   /** Each panel's size in percent, in panel order. Pass it to control the group. */
-  layout?: readonly number[];
+  layout?: readonly number[] | undefined;
   /** The layout at first, when the group is not controlled. */
-  defaultLayout?: readonly number[];
+  defaultLayout?: readonly number[] | undefined;
   controller?: Controller<ResizableController>;
   /** Refuses drags and key moves; the separators leave the tab path. */
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   /** Accessible name of the group. */
-  label?: string;
+  label?: string | undefined;
   /** How far an arrow key moves a handle, in percent. Defaults to 1. */
-  step?: number;
+  step?: number | undefined;
   /** How far Shift with an arrow key moves a handle, in percent. Defaults to 10. */
-  largeStep?: number;
+  largeStep?: number | undefined;
   /** Saves the layout under this key once a gesture completes, and restores it. */
-  autoSaveId?: string;
+  autoSaveId?: string | undefined;
   /** Where `autoSaveId` saves. Defaults to the browser's local storage. */
-  storage?: ResizableStorage;
+  storage?: ResizableStorage | undefined;
   /** Reports the sizes, in percent, whenever the layout changes. */
   onResize?: (sizes: number[]) => void;
   /** Reports every change, including each frame of a drag. `details.cancel()` keeps the layout. */
@@ -320,12 +320,21 @@ function ComposedPanel(props: PanelProps & { readonly walkIndex?: number | undef
   const token = useId();
   const partRef = useCollectionItem(ctx?.register, panelEntry(token, props));
   const readsSize = useRef(false);
+  const readsCollapsed = useRef(false);
+  const collapsedNow = useRef<() => boolean>(() => false);
+  const collapsedShown = useRef(false);
   const [, follow] = useReducer((tick: number) => tick + 1, 0);
   const instance = ctx?.handle.instance;
   useIsomorphicLayoutEffect(() => {
     if (instance === undefined) return;
     return instance.subscribeLive(() => {
-      if (readsSize.current) follow();
+      // A body that shows the size follows every frame; one that only shows
+      // whether the panel is collapsed waits for that to turn over.
+      if (readsSize.current) {
+        follow();
+        return;
+      }
+      if (readsCollapsed.current && collapsedNow.current() !== collapsedShown.current) follow();
     });
   }, [instance]);
   const {
@@ -345,12 +354,18 @@ function ComposedPanel(props: PanelProps & { readonly walkIndex?: number | undef
   if (index === undefined) return createElement("div", { ref: partRef, hidden: true });
   const api = apiOf(ctx.handle);
   const size = api.getLayout()[index] ?? 0;
+  const collapsed = api.isCollapsed(index);
+  collapsedNow.current = () => api.isCollapsed(index);
+  collapsedShown.current = collapsed;
   const state: ResizablePanelState = {
     get size() {
       readsSize.current = true;
       return size;
     },
-    collapsed: api.isCollapsed(index),
+    get collapsed() {
+      readsCollapsed.current = true;
+      return collapsed;
+    },
     collapsible: ctx.panels[index]?.collapsible === true,
   };
   const body = typeof children === "function" ? children(state) : children;

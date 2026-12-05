@@ -535,7 +535,12 @@ export {
   ResizablePanel,
   resizableStorageKey,
 } from "./resizable";
-export type { ResizableController, ResizableProps } from "./resizable";
+export type {
+  ResizableController,
+  ResizableHandleState,
+  ResizablePanelState,
+  ResizableProps,
+} from "./resizable";
 export {
   ScrollArea,
   ScrollAreaContent,

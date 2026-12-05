@@ -257,7 +257,11 @@ function listen(doc: Document): void {
       frame ||= view.requestAnimationFrame(() => {
         frame = 0;
         if (point === undefined || active.length > 0) return;
-        setHovered(hitTest(point.x, point.y, point.coarse, doc.elementFromPoint(point.x, point.y)));
+        const top =
+          typeof doc.elementFromPoint === "function"
+            ? doc.elementFromPoint(point.x, point.y)
+            : null;
+        setHovered(hitTest(point.x, point.y, point.coarse, top));
         updateCursor(doc);
       });
     },
