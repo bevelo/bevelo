@@ -206,7 +206,7 @@ a Bevelo bug to fix. See [README.md](README.md).
 
 - `onExpandedChange` is `onChange` on Tree, and `checkable` is `checkboxes`. `onChange`, `onValueChange` and `onCheckedChange` take the same `(value, details)` arguments, with `details.reason` and `details.cancel()`.
 - The fixture leaves out `checkStrategy` and `hiddenUntilFound`: Tree reports the checked leaves only and keeps collapsed groups out of the page, or hidden with `keepMounted`. No ported spec sets either.
-- The disabled leaf in the fixture is `draft.ts` where UI SDK's is `legacy.ts`: the repo's hygiene gate rejects the word.
+- The disabled leaf in the fixture is `draft.ts`: UI SDK names it with a word for outdated code, which the repo's hygiene gate rejects.
 - `tree.sr.spec.ts` finds the announcer by `[data-bevelo-announcer]`, the attribute Bevelo's announcer writes.
 - The fixture keeps its styles in `tree/styles.css`, which give each row's checkbox a box to press.
 
