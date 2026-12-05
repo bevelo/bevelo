@@ -2563,7 +2563,7 @@ function CitySearch() {
 }
 
 function NumberFormat() {
-  const [value, setValue] = useState<number | undefined>(12.5);
+  const [value, setValue] = useState<number | null>(12.5);
   return (
     <div className="tile-form tile-centre">
       <TileField label="Price">
@@ -2581,7 +2581,7 @@ function NumberFormat() {
         />
       </TileField>
       <p className="tile-note" data-log>
-        {value === undefined ? "empty" : value.toFixed(2)}
+        {value === null ? "empty" : value.toFixed(2)}
       </p>
     </div>
   );
@@ -4472,7 +4472,7 @@ const overlays: readonly Tile[] = [
    --------------------------------------------------------------------------- */
 
 function ReadingGoal() {
-  const [target, setTarget] = useState<number | undefined>(24);
+  const [target, setTarget] = useState<number | null>(24);
   const [read, setRead] = useState(17);
   const [stars, setStars] = useState(4);
   const goal = Math.max(1, target ?? 1);
