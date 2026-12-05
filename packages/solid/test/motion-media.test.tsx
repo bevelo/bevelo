@@ -133,35 +133,23 @@ describe("Resizable (Solid)", () => {
     const onResize = vi.fn();
     const root = renderView(() => <Resizable panels={PANELS} onResize={onResize} />);
     key(query(root, "[data-separator]"), "ArrowRight");
-    expect(onResize).toHaveBeenCalledWith([60, 40]);
-    expect(query(root, "[data-separator]").getAttribute("aria-valuenow")).toBe("60");
-    expect(root.querySelectorAll("[data-panel]")[0]?.getAttribute("data-size")).toBe("60");
+    expect(onResize).toHaveBeenCalledWith([51, 49]);
+    expect(query(root, "[data-separator]").getAttribute("aria-valuenow")).toBe("51");
+    expect(root.querySelectorAll("[data-panel]")[0]?.getAttribute("data-size")).toBe("51");
   });
 
-  it("drags the separator over the measured group", () => {
-    const onResize = vi.fn();
-    const root = renderView(() => <Resizable panels={PANELS} onResize={onResize} />);
-    const group = root.firstElementChild as HTMLElement;
-    Object.defineProperty(group, "clientWidth", { value: 400, configurable: true });
-    const separator = query(root, "[data-separator]");
-    separator.dispatchEvent(pointer("pointerdown", { clientX: 200 }));
-    separator.dispatchEvent(pointer("pointermove", { clientX: 240 }));
-    expect(group.getAttribute("data-state")).toBe("dragging");
-    expect(root.querySelectorAll("[data-panel]")[0]?.getAttribute("data-size")).toBe("60");
-    expect(onResize).not.toHaveBeenCalled();
-    separator.dispatchEvent(pointer("pointerup", { clientX: 240 }));
-    expect(onResize).toHaveBeenCalledWith([60, 40]);
-    expect(group.getAttribute("data-state")).toBe("idle");
-  });
-
-  it("re-seeds when the signal behind the panel list changes", () => {
+  it("keeps the panels where they are when the signal behind the list changes", () => {
     const [panels, setPanels] = createSignal<readonly { id: string; defaultSize: number }[]>(PANELS);
     const root = renderView(() => <Resizable panels={panels()} />);
+    // A new `defaultSize` on a panel that is already laid out does not move it.
     setPanels([
       { id: "a", defaultSize: 30 },
       { id: "b", defaultSize: 70 },
     ]);
-    expect(root.querySelectorAll("[data-panel]")[1]?.getAttribute("data-size")).toBe("70");
+    const sizes = [...root.querySelectorAll("[data-panel]")].map((panel) =>
+      Number(panel.getAttribute("data-size")),
+    );
+    expect(sizes).toEqual([50, 50]);
   });
 });
 

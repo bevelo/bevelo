@@ -19,10 +19,6 @@
         panel?: Snippet<[ResizablePanelState]> | undefined;
         /** Panel content as a description list, one entry per panel. */
         children?: readonly Child[] | undefined;
-        /** The layout after a gesture, beside `onResize`. */
-        onLayoutChange?: ((layout: number[], details: { readonly reason: string }) => void) | undefined;
-        /** The committed layout, beside `onResize`. */
-        onLayoutCommit?: ((layout: number[], details: { readonly reason: string }) => void) | undefined;
       },
       HTMLDivElement
     > {}
@@ -30,33 +26,23 @@
 
 <script lang="ts">
   // The Svelte adapter for `Resizable` on the headless path: the primitive owns
-  // the layout machine; the dom probes measure and settle drags; Svelte owns
-  // the panels. Panel content is the host's snippet, or its description list
-  // dealt by index.
+  // the layout machine; the part bindings measure the group and settle drags;
+  // Svelte owns the panels. Panel content is the host's snippet, or its
+  // description list dealt by index.
   import { resizableController, resizablePrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import Describe from "./describe.svelte";
 
   const EMPTY_PANELS: readonly ResizablePanel[] = [];
 
-  let { panel: panelSnippet, children, onLayoutChange, onLayoutCommit, ...rest }: ResizableProps = $props();
+  let { panel: panelSnippet, children, ...rest }: ResizableProps = $props();
 
   const split = $derived(splitOptions(resizablePrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(resizablePrimitive, () => {
-    const report = split.options.onResize;
-    return {
-      ...split.options,
-      panels: split.options.panels ?? EMPTY_PANELS,
-      // The layout callbacks are the primitive's one committed report under the
-      // names and `{ reason }` payload the other adapters use.
-      onResize: (sizes: number[]) => {
-        report?.(sizes);
-        onLayoutChange?.(sizes, { reason: "drag" });
-        onLayoutCommit?.(sizes, { reason: "drag" });
-      },
-    };
-  }, _uid);
+  const handle = usePrimitive(resizablePrimitive, () => ({
+    ...split.options,
+    panels: split.options.panels ?? EMPTY_PANELS,
+  }), _uid);
 
   /** Reads and sets the layout: sizes, resize by id, collapse and expand. */
   export function api(): ResizableController {
