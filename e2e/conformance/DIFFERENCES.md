@@ -192,3 +192,12 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `multiple` on Accordion is `type="multiple"`, so the fixture passes `type={multiple ? "multiple" : "single"}`.
 - `createAccordionController` comes from `@bevelo/react/accordion`, not from core.
 - The fixtures keep their styles in `accordion/styles.css` rather than in the shared conformance stylesheet.
+
+## Tabs
+
+- `onValueChange` is `onChange` on Tabs, with the same `(value, details)` arguments.
+- `activation` is `activationMode`.
+- Panels stay mounted per tablist, not per panel: `keepMounted` on a panel is `mountAllPanels` on Tabs.
+- `createTabsController` comes from `@bevelo/react/tabs`, not from core.
+- A composed Tabs renders no element of its own, so the fixtures wrap it in a `div` with the `tabs` class that the root would carry.
+- The fixtures keep their styles in `tabs/styles.css` rather than in the shared conformance stylesheet.
