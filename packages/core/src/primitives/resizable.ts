@@ -1,264 +1,244 @@
 // A resizable panel group on the headless kernel.
 //
-// The sizes are percentages that always sum to 100, every edit is a transfer
-// between one adjacent pair, and a gesture reports once when it ends. The
-// per-panel seeding, the pair limits, the residual redistribution and the
-// separator's ARIA range live in this module as pure functions; the foundation
-// maths they call (resizeRect, clampNumber, roundNumber) is imported.
+// The layout is a list of percentages that always sums to 100. A move grows
+// the panel on one side of a handle and shrinks the other side from the handle
+// outward, so a panel at its minimum passes the rest on to the next one, and a
+// collapsible panel snaps shut rather than stopping at a size it does not
+// allow. The pure maths behind all of that is in resizable-layout.ts; this
+// module owns the state, the gestures and what the parts say.
 //
-// The kernel has no element, so the pointer maths reads the element an event
-// happened on: the nearest `[data-part="resizable"]` is the group whose length
-// turns pixels into percent, and the nearest `[data-part="handle"]` is the
-// separator that starts the drag. That is the same rule primitives/slider
-// follows, and it means the primitive works under any adapter that puts the
-// part's attributes on the host's element.
+// A gesture reports twice: `onLayoutChange` on every frame of a drag and every
+// key, which the host may cancel, and `onLayoutCommit` once the gesture ends.
+//
+// The kernel has no element, so the facts only the document has arrive through
+// the slot bindings: `setSpace` carries the pixels the panels share, which is
+// what turns a size in pixels into a percentage, and the drag is fed deltas in
+// percent by the pointer binding.
 //
 // Parts:
 //
-//   root     role=group; the flex row/column and the pointer stream of a drag.
-//   panel    one per entry, addressed by index; its flex basis is the size.
+//   root     role=group; the flex row or column.
+//   panel    one per entry, addressed by index; its flex basis is its size.
 //   handle   one per gap, addressed by index; a `role=separator` window
-//            splitter with the pair's reachable range and the key handlers.
+//            splitter carrying the pair's reachable range and the key handlers.
 //
-// `data-part="resizable"` on the root is load-bearing: the pointer listeners
+// `data-part="resizable"` on the root is load-bearing: the pointer bindings
 // find the group through it, and a host stylesheet can select it.
 //
 // @stable
 
 import {
+  bindResizableHandle,
+  bindResizablePanel,
   bindResizableRoot,
-  resizableMeasureGroupProbe,
-  resizablePrepareDragProbe,
-  resizableReleaseDragProbe,
+  resizableKeyDirection,
 } from "../bindings/media-range-behavior";
-import { inputKeyStroke, inputPointer, preventInputDefault } from "../kernel/input";
+import { createDetails, resolveSource } from "../kernel/details";
+import type { ChangeDetails, ChangeSource } from "../kernel/details";
+import { inputKeyStroke, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import { resizeRect } from "../foundation/direct-manipulation";
-import { clampNumber, roundNumber } from "../foundation/number";
-import type { ResizableDirection, ResizablePanel } from "./resizable-logic";
+import { roundNumber } from "../foundation/number";
+import {
+  boundsOf,
+  carriedLayout,
+  collapsibleAt,
+  endMove,
+  fitLayout,
+  handleRange,
+  homeMove,
+  isAbsoluteSize,
+  isSizeCollapsed,
+  keyMove,
+  resizeLayoutAt,
+  resizeLayoutPanel,
+  sameLayout,
+  sameSize,
+  sizeToPercent,
+  startingLayout,
+} from "./resizable-layout";
+import type { ResizableBounds } from "./resizable-layout";
+import { loadResizableLayout, saveResizableLayout } from "./resizable-logic";
+import type {
+  ResizableDirection,
+  ResizablePanel,
+  ResizableSize,
+  ResizableStorage,
+} from "./resizable-logic";
+
+/** Why a group's layout wants to change. */
+export type ResizableLayoutChangeReason = "drag" | "step-key" | "collapse" | "resize" | "imperative";
+
+/** What `onLayoutChange` receives after the layout. */
+export type ResizableLayoutChangeDetails = ChangeDetails<ResizableLayoutChangeReason>;
+
+/** What `onLayoutCommit` receives after the layout. */
+export type ResizableLayoutCommitDetails = {
+  readonly reason: ResizableLayoutChangeReason;
+  readonly event?: unknown;
+  readonly source: ChangeSource;
+};
 
 export type PrimitiveResizableOptions = {
   /** Axis the panels are laid out along. */
   direction?: ResizableDirection;
   /** The panels, in render order. At least two makes separators meaningful. */
   panels?: readonly ResizablePanel[];
+  /** Each panel's size in percent, in panel order. Pass it to control the group. */
+  layout?: readonly number[];
+  /** The layout at first, when the group is not controlled. */
+  defaultLayout?: readonly number[];
+  /** Which handles are disabled on their own, by handle index. A move stops at one. */
+  locked?: readonly boolean[];
   /** Refuses drags and key moves; the separators leave the tab path. */
   disabled?: boolean;
   /** Accessible name of the group. */
   label?: string;
-  /** Reports the sizes, in percent, after a gesture commits. */
+  /** How far an arrow key moves a handle, in percent. */
+  step?: number;
+  /** How far Shift with an arrow key moves a handle, in percent. */
+  largeStep?: number;
+  /** Saves the layout under this key when a gesture completes, and restores it. */
+  autoSaveId?: string;
+  /** Where `autoSaveId` saves. The adapter passes the browser's local storage. */
+  storage?: ResizableStorage;
+  /** Reports the sizes, in percent, whenever the layout changes. */
   onResize?: (sizes: number[]) => void;
-  /** Adapter-owned measurement of the group an input belongs to. */
-  measureGroup?: (input: unknown, direction: ResizableDirection) => number;
-  /** Adapter-owned drag preparation: focus and capture the pressed separator. */
-  prepareDrag?: (input: unknown) => boolean;
-  /** Adapter-owned release of the capture a drag took. */
-  releaseDrag?: (input: unknown) => void;
+  /** Reports every change, including each frame of a drag. `details.cancel()` keeps the layout. */
+  onLayoutChange?: (layout: number[], details: ResizableLayoutChangeDetails) => void;
+  /** Reports once a gesture that changed the layout ends. */
+  onLayoutCommit?: (layout: number[], details: ResizableLayoutCommitDetails) => void;
 };
 
 export type PrimitiveResizableState = {
   /** The sizes as rendered, in percent, summing to 100. */
-  sizes: readonly number[];
+  layout: readonly number[];
+  /** What each panel allows, with its sizes resolved against `space`. */
+  bounds: readonly ResizableBounds[];
+  /** The panels' ids, in order. */
+  ids: readonly string[];
+  /** The pixels the panels share, as last measured. */
+  space: number;
   dragging: boolean;
   /** Which separator owns the gesture; undefined while idle. */
   dragIndex: number | undefined;
+  /** Which separator the pointer is on or beside; undefined while none is. */
+  hoverIndex: number | undefined;
   disabled: boolean;
   direction: ResizableDirection;
-  /** The panel-list signature the sizes were seeded from (sync uses it). */
+  step: number;
+  largeStep: number;
+  locked: readonly boolean[];
+  /** The panel-list signature the layout was seeded from (sync uses it). */
   signature: string;
+};
+
+/** Options for a write through the api. */
+export type ResizableWriteOptions = {
+  readonly reason?: ResizableLayoutChangeReason;
+  readonly event?: unknown;
 };
 
 export type PrimitiveResizableApi = {
   /** The sizes as rendered, in percent, summing to 100. */
   sizes(): number[];
-  /** Moves the pair around a separator by a delta, or to one of its edges. */
+  /** The same list as `sizes()`, under the name layout-minded hosts look for. */
+  getLayout(): number[];
+  /** Sets every size at once; the result fits the panels' bounds and sums to 100. */
+  setLayout(layout: readonly number[], write?: ResizableWriteOptions): boolean;
+  /** Moves the panels around a separator by a delta, or to one of its edges. */
   adjust(index: number, move: number | "min" | "max"): void;
-  /** Starts a drag; false when there is no layout to measure or it is refused. */
-  beginDrag(index: number, pointer: number, extent: number): boolean;
-  /** Feeds a pointer position to the drag; true while the drag is live. */
-  moveDrag(pointer: number): boolean;
-  /** Ends the drag and reports the committed sizes when they changed. */
-  endDrag(): void;
+  /** Resizes one panel by its id or index; its neighbours give or take the difference. */
+  resize(panel: string | number, size: ResizableSize, write?: ResizableWriteOptions): boolean;
+  /** Collapses a collapsible panel. Returns whether it collapsed. */
+  collapse(panel: string | number, write?: ResizableWriteOptions): boolean;
+  /** Expands a collapsed panel to the size it had, or its minimum. */
+  expand(panel: string | number, write?: ResizableWriteOptions): boolean;
+  /** Whether a panel is down at its collapsed size. */
+  isCollapsed(panel: string | number): boolean;
   /** The interval a separator can reach, in percent. */
   range(index: number): { readonly now: number; readonly min: number; readonly max: number };
+  /** The pixels the panels share, measured by the root's binding. */
+  setSpace(space: number): void;
+  /** Starts a drag on a separator; false when it refuses the press. */
+  beginDrag(index: number): boolean;
+  /** Feeds the drag a distance from where it started, in percent of the space. */
+  dragBy(delta: number, event?: unknown): void;
+  /** Ends the drag; `restore` puts the layout back where the drag started. */
+  endDrag(restore?: boolean, event?: unknown): void;
+  /** Collapses or expands the panel a separator's Enter acts on. */
+  toggleAt(index: number, event?: unknown): void;
+  /** Reports which separator the pointer is on or beside. */
+  setHover(index: number | undefined): void;
+  /** Whether a separator refuses input, through the group or its own flag. */
+  isLocked(index: number): boolean;
+  /** Acts on a key pressed on a separator; true when the group used it. */
+  keyDown(index: number, key: string, shift: boolean, rtl: boolean, event?: unknown): boolean;
+  /** Completes what the held keys changed, once they come up. */
+  commitKeys(event?: unknown): void;
 };
-
-// ---------------------------------------------------------------------------
-// The model
-// ---------------------------------------------------------------------------
-
-type Limits = { readonly min: number; readonly max: number };
-
-/** Hundredths of a percent: the unit percentages are kept in. */
-const HUNDREDTHS = 100;
-/** A whole group, in hundredths of a percent. */
-const TOTAL = 100 * HUNDREDTHS;
-/** The second axis of a pair; an east grip never touches it. */
-const PAIR_UNIT = 1;
-
-/** A broken percentage is zero; a NaN flex basis collapses the group. */
-function finite(value: number): number {
-  return Number.isFinite(value) ? value : 0;
-}
-
-function limitsOf(panel: ResizablePanel | undefined): Limits {
-  if (panel === undefined) return { min: 0, max: 100 };
-  const max = clampNumber(finite(panel.max ?? 100), 0, 100);
-  // A min above the max is data corruption, not a layout; the max wins so the
-  // pair maths has an interval to work with.
-  const min = clampNumber(finite(panel.min ?? 0), 0, max);
-  return { min, max };
-}
-
-function limitsInHundredths(panel: ResizablePanel | undefined): Limits {
-  const limits = limitsOf(panel);
-  return { min: Math.round(limits.min * HUNDREDTHS), max: Math.round(limits.max * HUNDREDTHS) };
-}
-
-/**
- * The sizes a group starts with, as shares of their sum: [1, 2] becomes
- * [33.33, 66.67]. Worked in hundredths so the shares add up to exactly 100.
- */
-function sharesOf(panels: readonly ResizablePanel[]): number[] {
-  const count = panels.length;
-  if (count === 0) return [];
-  const raw = panels.map((panel) => Math.max(0, finite(panel.defaultSize)));
-  const total = raw.reduce((sum, value) => sum + value, 0);
-  const exact = raw.map((value) => (total > 0 ? (value / total) * TOTAL : TOTAL / count));
-  const shares = exact.map((value) => Math.floor(value));
-  let leftover = TOTAL - shares.reduce((sum, value) => sum + value, 0);
-  const order = exact
-    .map((value, index) => ({ index, remainder: value - Math.floor(value) }))
-    .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
-  for (const entry of order) {
-    if (leftover <= 0) return shares;
-    shares[entry.index] = (shares[entry.index] ?? 0) + 1;
-    leftover -= 1;
-  }
-  return shares;
-}
-
-/** Hands a layout's distance from 100 to the panels that still have room. */
-function fillResidual(sizes: number[], panels: readonly ResizablePanel[]): boolean {
-  let residual = TOTAL - sizes.reduce((sum, value) => sum + value, 0);
-  for (let index = 0; index < sizes.length && residual !== 0; index += 1) {
-    const limits = limitsInHundredths(panels[index]);
-    const current = sizes[index] ?? 0;
-    const room =
-      residual > 0 ? Math.max(0, limits.max - current) : Math.max(0, current - limits.min);
-    if (room === 0) continue;
-    const step = residual > 0 ? Math.min(room, residual) : Math.max(-room, residual);
-    sizes[index] = current + step;
-    residual -= step;
-  }
-  return residual === 0;
-}
-
-/**
- * The sizes a group starts with. Clamping a share moves the total away from
- * 100, so the residual is redistributed across the panels that still have
- * room; when nobody has room the limits cannot describe the group and the
- * host's shares stand rather than leaving a visible hole.
- */
-function initialSizes(panels: readonly ResizablePanel[]): number[] {
-  if (panels.length === 0) return [];
-  const shares = sharesOf(panels);
-  const clamped = shares.map((value, index) => {
-    const limits = limitsInHundredths(panels[index]);
-    return clampNumber(value, limits.min, limits.max);
-  });
-  const complete = fillResidual(clamped, panels);
-  const sizes = complete ? clamped : shares;
-  return sizes.map((value) => value / HUNDREDTHS);
-}
-
-/**
- * The interval the panel before a separator may take, keeping the pair's total.
- * Movement is bounded by the pair, not by one panel: the panel before the
- * separator can grow only as far as its own max and its neighbour's min allow.
- */
-function pairLimits(
-  sizes: readonly number[],
-  index: number,
-  panels: readonly ResizablePanel[],
-): { readonly low: number; readonly high: number; readonly current: number } | undefined {
-  const left = sizes[index];
-  const right = sizes[index + 1];
-  const leftPanel = panels[index];
-  const rightPanel = panels[index + 1];
-  if (left === undefined || right === undefined || leftPanel === undefined || rightPanel === undefined) {
-    return undefined;
-  }
-  const leftLimits = limitsOf(leftPanel);
-  const rightLimits = limitsOf(rightPanel);
-  const pair = left + right;
-  return {
-    low: Math.max(leftLimits.min, pair - rightLimits.max),
-    high: Math.min(leftLimits.max, pair - rightLimits.min),
-    current: left,
-  };
-}
-
-/** The interval a separator can actually reach, in percent. */
-function separatorRange(
-  sizes: readonly number[],
-  index: number,
-  panels: readonly ResizablePanel[],
-): { readonly now: number; readonly min: number; readonly max: number } {
-  const now = roundNumber(sizes[index] ?? 0, 2);
-  const limits = pairLimits(sizes, index, panels);
-  if (limits === undefined || limits.low > limits.high) {
-    return { now, min: now, max: now };
-  }
-  return {
-    now,
-    min: roundNumber(Math.min(limits.low, now), 2),
-    max: roundNumber(Math.max(limits.high, now), 2),
-  };
-}
-
-/** Moves the panel before a separator to `target`, giving the change to its neighbour. */
-function resizePair(
-  origin: readonly number[],
-  index: number,
-  target: number,
-  panels: readonly ResizablePanel[],
-): number[] {
-  const limits = pairLimits(origin, index, panels);
-  if (limits === undefined) return [...origin];
-  const left = origin[index] ?? 0;
-  const right = origin[index + 1] ?? 0;
-  const nextLeft =
-    limits.low > limits.high
-      ? left
-      : resizeRect(
-          { x: 0, y: 0, width: left, height: PAIR_UNIT },
-          "e",
-          { x: target - left, y: 0 },
-          {
-            min: { width: limits.low, height: 0 },
-            max: { width: limits.high, height: PAIR_UNIT },
-          },
-        ).width;
-  const next = [...origin];
-  const rounded = roundNumber(nextLeft, 2);
-  next[index] = rounded;
-  next[index + 1] = roundNumber(left + right - rounded, 2);
-  return next;
-}
-
-function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
-  if (a.length !== b.length) return false;
-  return a.every((value, index) => Math.abs(value - (b[index] ?? Number.NaN)) < 0.005);
-}
 
 /** Changes when the host's panel list changes, so the layout can be re-seeded. */
 function signatureOf(panels: readonly ResizablePanel[]): string {
   return panels
-    .map((panel) => [panel.id, panel.defaultSize, panel.min ?? "", panel.max ?? ""].join(":"))
+    .map((panel) =>
+      [
+        panel.id,
+        panel.defaultSize ?? "",
+        panel.min ?? "",
+        panel.max ?? "",
+        panel.collapsible === true ? "c" : "",
+        panel.collapsedSize ?? "",
+      ].join(":"),
+    )
     .join("|");
 }
+
+function boundsFor(panels: readonly ResizablePanel[], space: number): ResizableBounds[] {
+  return panels.map((panel) => boundsOf(panel, space));
+}
+
+function sameFlags(a: readonly boolean[], b: readonly boolean[]): boolean {
+  return a.length === b.length && a.every((flag, index) => flag === b[index]);
+}
+
+/** A step a host left out, or wrote as something other than a positive number. */
+function stepOf(value: number | undefined, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+/** Whether any of a panel's sizes needs the group's pixels to resolve. */
+function needsSpace(panels: readonly ResizablePanel[]): boolean {
+  return panels.some(
+    (panel) =>
+      isAbsoluteSize(panel.min) ||
+      isAbsoluteSize(panel.max) ||
+      isAbsoluteSize(panel.defaultSize) ||
+      isAbsoluteSize(panel.collapsedSize),
+  );
+}
+
+/**
+ * Where a fresh set of panels starts: the controlled layout, the saved one,
+ * `defaultLayout`, or each panel's own size.
+ */
+function seedLayout(
+  options: PrimitiveResizableOptions,
+  ids: readonly string[],
+  bounds: readonly ResizableBounds[],
+): readonly number[] {
+  if (options.layout?.length === ids.length) return options.layout;
+  const saved =
+    options.autoSaveId === undefined
+      ? undefined
+      : loadResizableLayout(options.autoSaveId, ids, options.storage);
+  if (saved !== undefined) return fitLayout(saved, bounds);
+  if (options.defaultLayout?.length === ids.length) return fitLayout(options.defaultLayout, bounds);
+  return startingLayout(bounds);
+}
+
+/** How long a controlled host has to pass a layout back before a gesture completes without it. */
+const OWNER_TIMEOUT = 100;
 
 export const resizablePrimitive = definePrimitive<
   PrimitiveResizableOptions,
@@ -271,125 +251,389 @@ export const resizablePrimitive = definePrimitive<
     panels: [],
     disabled: false,
     label: "",
+    step: 1,
+    largeStep: 10,
   },
   options: {
     direction: "string",
     panels: "list",
+    layout: "list",
+    defaultLayout: "list",
+    locked: "list",
     disabled: "boolean",
     label: "string",
+    step: "number",
+    largeStep: "number",
+    autoSaveId: "string",
+    storage: "value",
     onResize: "callback",
-    measureGroup: "callback",
-    prepareDrag: "callback",
-    releaseDrag: "callback",
+    onLayoutChange: "callback",
+    onLayoutCommit: "callback",
   },
+  controlled: ["layout"],
+  live: ["layout", "hoverIndex"],
   state: (options) => {
     const panels = options.panels ?? [];
+    const bounds = boundsFor(panels, 0);
+    const ids = panels.map((panel) => panel.id);
     return {
-      sizes: initialSizes(panels),
+      layout: seedLayout(options, ids, bounds),
+      bounds,
+      ids,
+      space: 0,
       dragging: false,
       dragIndex: undefined,
+      hoverIndex: undefined,
       disabled: options.disabled === true,
       direction: options.direction === "vertical" ? "vertical" : "horizontal",
+      step: stepOf(options.step, 1),
+      largeStep: stepOf(options.largeStep, 10),
+      locked: options.locked ?? [],
       signature: signatureOf(panels),
     };
   },
   sync: (options, state) => {
     const panels = options.panels ?? [];
+    const locked = options.locked ?? [];
+    const settings = {
+      direction: (options.direction === "vertical" ? "vertical" : "horizontal") as ResizableDirection,
+      disabled: options.disabled === true,
+      step: stepOf(options.step, 1),
+      largeStep: stepOf(options.largeStep, 10),
+      locked: sameFlags(locked, state.locked) ? state.locked : locked,
+    };
     const signature = signatureOf(panels);
-    const direction: ResizableDirection = options.direction === "vertical" ? "vertical" : "horizontal";
-    const disabled = options.disabled === true;
-    // A host that replaces the panel list is describing a new layout; keeping
-    // the old percentages would map them onto ids that no longer exist.
-    if (signature !== state.signature) {
-      return { signature, sizes: initialSizes(panels), direction, disabled };
-    }
-    return { direction, disabled };
+    if (signature === state.signature) return settings;
+    // A host that replaces the panel list is describing a new layout: the
+    // panels that stay keep their share, and a new one takes its own size.
+    const bounds = boundsFor(panels, state.space);
+    const ids = panels.map((panel) => panel.id);
+    const layout =
+      state.ids.length > 0
+        ? carriedLayout({ ids: state.ids, layout: state.layout }, ids, bounds)
+        : seedLayout(options, ids, bounds);
+    return { ...settings, signature, bounds, ids, layout };
   },
-  api: ({ get, set, options, emit }) => {
+  api: ({ get, set, options, emit, subscribe, onDestroy }) => {
+    /** The drag's own facts: they are not rendered, so they live in this closure. */
+    let drag: { readonly index: number; readonly base: readonly number[] } | undefined;
+    /** A key is down; its change completes when it comes up. */
+    let keys: { readonly start: readonly number[]; event?: unknown } | undefined;
     /**
-     * The gesture's own facts. They live in this closure because they are not
-     * rendered: the state only carries whether a drag is live and which
-     * separator owns it.
+     * The last layout a change asked for. A controlled host passes it back on
+     * its next render, which can be after the gesture ends.
      */
-    let drag:
-      | {
-          readonly index: number;
-          readonly pointer: number;
-          readonly extent: number;
-          readonly origin: readonly number[];
+    let requested: readonly number[] | undefined;
+    /** The size each panel had before it last collapsed, by id. */
+    const expanded = new Map<string, number>();
+    let stopWaiting: (() => void) | undefined;
+
+    const current = (): readonly number[] => requested ?? get().layout;
+    const isDisabled = (): boolean => options().disabled === true;
+    const lockedFlags = (): readonly boolean[] => options().locked ?? [];
+    const isLocked = (index: number): boolean => isDisabled() || lockedFlags()[index] === true;
+    const indexOf = (panel: string | number): number =>
+      typeof panel === "number" ? panel : get().ids.indexOf(panel);
+
+    /** Remembers the size of every panel this change collapses, for expanding it again. */
+    const remember = (previous: readonly number[], next: readonly number[]): void => {
+      const { ids, bounds } = get();
+      next.forEach((size, index) => {
+        const panel = bounds[index];
+        const before = previous[index] ?? 0;
+        if (panel === undefined || !isSizeCollapsed(panel, size) || isSizeCollapsed(panel, before)) {
+          return;
         }
-      | undefined;
+        const base = drag?.base[index];
+        const id = ids[index];
+        if (id === undefined) return;
+        expanded.set(id, base !== undefined && !isSizeCollapsed(panel, base) ? base : before);
+      });
+    };
+
+    const request = (
+      next: readonly number[],
+      reason: ResizableLayoutChangeReason,
+      event?: unknown,
+    ): boolean => {
+      const previous = current();
+      if (sameLayout(next, previous)) return false;
+      // A new change drops a completion still waiting for its host.
+      stopWaiting?.();
+      const details = createDetails<ResizableLayoutChangeReason>({ reason, event });
+      const before = requested;
+      requested = next;
+      emit("onLayoutChange", [...next], details);
+      if (details.canceled) {
+        requested = before;
+        return false;
+      }
+      set({ layout: next });
+      emit("onResize", [...next]);
+      remember(previous, next);
+      return true;
+    };
+
+    const finish = (
+      start: readonly number[],
+      layout: readonly number[],
+      reason: ResizableLayoutChangeReason,
+      event?: unknown,
+    ): void => {
+      if (sameLayout(start, layout)) return;
+      const { autoSaveId, storage } = options();
+      if (autoSaveId !== undefined) saveResizableLayout(autoSaveId, get().ids, layout, storage);
+      emit("onLayoutCommit", [...layout], {
+        reason,
+        ...(event === undefined ? {} : { event }),
+        source: resolveSource(event),
+      });
+    };
+
+    /**
+     * Calls back once the host applies its next layout, or after a moment
+     * without one, so a change it ignored never completes with a later layout.
+     */
+    const waitForOwner = (done: () => void): void => {
+      stopWaiting?.();
+      const before = get().layout;
+      const answer = (): void => {
+        stopWaiting?.();
+        done();
+      };
+      const unsubscribe = subscribe(() => {
+        if (get().layout !== before) answer();
+      });
+      const timer = setTimeout(answer, OWNER_TIMEOUT);
+      stopWaiting = () => {
+        unsubscribe();
+        clearTimeout(timer);
+        stopWaiting = undefined;
+      };
+    };
+
+    const complete = (
+      start: readonly number[],
+      reason: ResizableLayoutChangeReason,
+      event?: unknown,
+    ): void => {
+      const layout = current();
+      const asked = requested;
+      requested = undefined;
+      if (options().layout === undefined) {
+        finish(start, layout, reason, event);
+        return;
+      }
+      // A controlled group completes with what its host passed back. Until the
+      // host has applied the last layout asked for, the completion waits for
+      // its next one; a change it ignored completes and saves nothing.
+      const applied = get().layout;
+      if (asked === undefined || sameLayout(applied, asked)) {
+        finish(start, applied, reason, event);
+        return;
+      }
+      waitForOwner(() => finish(start, get().layout, reason, event));
+    };
+
+    const commitNow = (
+      next: readonly number[],
+      reason: ResizableLayoutChangeReason,
+      event?: unknown,
+    ): boolean => {
+      const start = current();
+      if (!request(next, reason, event)) return false;
+      complete(start, reason, event);
+      return true;
+    };
+
+    const collapsePanel = (
+      index: number,
+      reason: ResizableLayoutChangeReason,
+      event?: unknown,
+      locked: readonly boolean[] = [],
+    ): boolean => {
+      const { bounds } = get();
+      const layout = current();
+      const panel = bounds[index];
+      const size = layout[index];
+      if (panel === undefined || size === undefined) return false;
+      if (!panel.collapsible || isSizeCollapsed(panel, size)) return false;
+      const next = resizeLayoutPanel(layout, bounds, index, panel.collapsed, 1, locked);
+      if (!isSizeCollapsed(panel, next[index] ?? size)) return false;
+      return commitNow(next, reason, event);
+    };
+
+    const expandPanel = (
+      index: number,
+      reason: ResizableLayoutChangeReason,
+      event?: unknown,
+      locked: readonly boolean[] = [],
+    ): boolean => {
+      const { bounds, ids } = get();
+      const layout = current();
+      const panel = bounds[index];
+      const size = layout[index];
+      const id = ids[index];
+      if (panel === undefined || size === undefined || !isSizeCollapsed(panel, size)) return false;
+      const target = Math.max(
+        panel.min,
+        (id === undefined ? undefined : expanded.get(id)) ?? panel.initial ?? panel.min,
+      );
+      const next = resizeLayoutPanel(layout, bounds, index, target, 1, locked);
+      if (isSizeCollapsed(panel, next[index] ?? size)) return false;
+      return commitNow(next, reason, event);
+    };
 
     const adjust = (index: number, move: number | "min" | "max"): void => {
-      if (options().disabled === true) return;
-      const panels = options().panels ?? [];
-      const current = get().sizes;
-      const limits = pairLimits(current, index, panels);
-      if (limits === undefined) return;
-      const target =
+      if (isLocked(index)) return;
+      const { bounds } = get();
+      const layout = current();
+      const delta =
         typeof move === "number"
-          ? limits.current + move
+          ? move
           : move === "min"
-            ? limits.low
-            : limits.high;
-      const next = resizePair(current, index, target, panels);
-      if (sameNumbers(current, next)) return;
-      set({ sizes: next });
-      emit("onResize", [...next]);
+            ? homeMove(layout, bounds, index)
+            : endMove(layout, bounds, index);
+      commitNow(resizeLayoutAt(layout, bounds, index, delta, 1, lockedFlags()), "imperative");
     };
+
+    const toggleAt = (index: number, event?: unknown): void => {
+      const { bounds } = get();
+      const target = collapsibleAt(bounds, index);
+      if (target === undefined) return;
+      const panel = bounds[target];
+      const size = current()[target];
+      if (panel === undefined || size === undefined) return;
+      if (isSizeCollapsed(panel, size)) expandPanel(target, "collapse", event, lockedFlags());
+      else collapsePanel(target, "collapse", event, lockedFlags());
+    };
+
+    onDestroy(() => {
+      stopWaiting?.();
+    });
 
     return {
       sizes() {
-        return [...get().sizes];
+        return [...current()];
+      },
+      getLayout() {
+        return [...current()];
+      },
+      setLayout(layout, write) {
+        const { bounds } = get();
+        if (layout.length !== bounds.length) return false;
+        return commitNow(fitLayout(layout, bounds), write?.reason ?? "imperative", write?.event);
       },
       adjust,
-      beginDrag(index, pointer, extent) {
-        if (options().disabled === true) return false;
-        if (get().dragging) return false;
-        const origin = [...get().sizes];
-        // Without a measurable group there is no way to turn pixels into
-        // percent, and the press would silently do nothing on every move.
-        if (extent <= 0 || origin.length < 2) return false;
-        drag = { index, pointer, extent, origin };
+      resize(panel, size, write) {
+        const index = indexOf(panel);
+        const target = sizeToPercent(size, get().space);
+        const layout = current();
+        if (index < 0 || index >= layout.length || target === undefined) return false;
+        return commitNow(
+          resizeLayoutPanel(layout, get().bounds, index, target),
+          write?.reason ?? "imperative",
+          write?.event,
+        );
+      },
+      collapse(panel, write) {
+        return collapsePanel(indexOf(panel), write?.reason ?? "imperative", write?.event);
+      },
+      expand(panel, write) {
+        return expandPanel(indexOf(panel), write?.reason ?? "imperative", write?.event);
+      },
+      isCollapsed(panel) {
+        const index = indexOf(panel);
+        const bounds = get().bounds[index];
+        const size = current()[index];
+        return bounds !== undefined && size !== undefined && isSizeCollapsed(bounds, size);
+      },
+      range(index) {
+        const { bounds } = get();
+        const range = handleRange(current(), bounds, index, lockedFlags());
+        return {
+          now: roundNumber(range.now, 2),
+          min: roundNumber(range.min, 2),
+          max: roundNumber(range.max, 2),
+        };
+      },
+      setSpace(space) {
+        if (!Number.isFinite(space) || space <= 0 || sameSize(space, get().space)) return;
+        const panels = options().panels ?? [];
+        set({ space });
+        if (!needsSpace(panels)) return;
+        // A size in pixels is a different percentage of a different group, so
+        // the panels move as the group does, with the `resize` reason.
+        const bounds = boundsFor(panels, space);
+        set({ bounds });
+        if (drag !== undefined) return;
+        request(fitLayout(current(), bounds), "resize");
+        // No gesture completes this one, so a controlled host that ignores it
+        // leaves nothing asked for.
+        requested = undefined;
+      },
+      beginDrag(index) {
+        if (drag !== undefined || isLocked(index)) return false;
+        const layout = current();
+        if (layout.length < 2 || index < 0 || index >= layout.length - 1) return false;
+        drag = { index, base: [...layout] };
         set({ dragging: true, dragIndex: index });
         return true;
       },
-      moveDrag(pointer) {
+      dragBy(delta, event) {
         const active = drag;
-        if (active === undefined) return false;
-        if (active.extent <= 0) return false;
-        const base = active.origin[active.index];
-        if (base === undefined) return false;
-        const panels = options().panels ?? [];
-        // Pixels become percent here and nowhere else: `extent` is the group's
-        // measured length, the one fact only the layout has.
-        const delta = ((finite(pointer) - active.pointer) / active.extent) * 100;
-        const next = resizePair(active.origin, active.index, base + delta, panels);
-        if (!sameNumbers(get().sizes, next)) {
-          set({ sizes: next });
-        }
-        return true;
+        if (active === undefined || !Number.isFinite(delta)) return;
+        request(
+          resizeLayoutAt(active.base, get().bounds, active.index, delta, 0.5, lockedFlags()),
+          "drag",
+          event,
+        );
       },
-      endDrag() {
-        const active = drag;
-        if (active === undefined) return;
+      endDrag(restore = false, event) {
+        const ended = drag;
+        if (ended === undefined) return;
         drag = undefined;
         set({ dragging: false, dragIndex: undefined });
-        const current = get().sizes;
-        // A drag that ends where it started reports nothing at all.
-        if (!sameNumbers(active.origin, current)) {
-          emit("onResize", [...current]);
-        }
+        // Bounds that changed since the last move fit as part of the drag, so
+        // this write cannot end it a second time.
+        request(fitLayout(restore ? ended.base : current(), get().bounds), "drag", event);
+        complete(ended.base, "drag", event);
       },
-      range(index) {
-        return separatorRange(get().sizes, index, options().panels ?? []);
+      toggleAt,
+      setHover(index) {
+        if (get().hoverIndex !== index) set({ hoverIndex: index });
+      },
+      isLocked,
+      keyDown(index, key, shift, rtl, event) {
+        if (isLocked(index)) return false;
+        if (key === "Enter") {
+          toggleAt(index, event);
+          return true;
+        }
+        const { bounds, direction, step, largeStep } = get();
+        const layout = current();
+        const delta =
+          key === "Home"
+            ? homeMove(layout, bounds, index)
+            : key === "End"
+              ? endMove(layout, bounds, index)
+              : keyMove(key, { vertical: direction === "vertical", rtl, step, largeStep, shift });
+        if (delta === undefined) return false;
+        keys ??= { start: [...layout] };
+        keys.event = event;
+        request(resizeLayoutAt(layout, bounds, index, delta, 1, lockedFlags()), "step-key", event);
+        return true;
+      },
+      commitKeys(event) {
+        const held = keys;
+        if (held === undefined) return;
+        keys = undefined;
+        complete(held.start, "step-key", event ?? held.event);
       },
     };
   },
   slots: (_state, options) => {
-    const direction = (): ResizableDirection =>
-      options.direction === "vertical" ? "vertical" : "horizontal";
-    const panels = (): readonly ResizablePanel[] => options.panels ?? [];
+    const panelCount = (): number => (options.panels ?? []).length;
 
     return {
       root: {
@@ -400,166 +644,178 @@ export const resizablePrimitive = definePrimitive<
           current.dragging,
           current.direction,
           current.disabled,
+          current.space,
           opts.label,
         ],
         state: (current) => ({
-          sizes: [...current.sizes],
+          layout: [...current.layout],
           dragging: current.dragging,
           dragIndex: current.dragIndex,
           state: current.dragging ? "dragging" : "idle",
           direction: current.direction,
           disabled: current.disabled,
         }),
-        attrs: (current): Record<string, AttrValue> => {
-          const horizontal = current.direction === "horizontal";
-          return {
-            role: "group",
-            "data-slot": "resizable",
-            "data-part": "resizable",
-            "aria-label": options.label === undefined || options.label === "" ? undefined : options.label,
-            "data-direction": current.direction,
-            "data-state": current.dragging ? "dragging" : "idle",
-            "data-disabled": current.disabled ? "" : undefined,
-            style: horizontal
-              ? "display: flex; flex-direction: row; width: 100%"
-              : "display: flex; flex-direction: column; height: 100%",
-          };
-        },
-        on: (_current, currentOptions, ctx): Record<string, (event: unknown) => void> => ({
-          pointermove: (event) => {
-            const point = inputPointer(event);
-            if (point === undefined) return;
-            const coordinate = direction() === "horizontal" ? point.clientX : point.clientY;
-            if (!ctx.api.moveDrag(coordinate)) return;
-            preventInputDefault(event);
-          },
-          pointerup: (event) => {
-            ctx.api.endDrag();
-            resizableReleaseDragProbe(currentOptions, event);
-          },
-          pointercancel: (event) => {
-            ctx.api.endDrag();
-            resizableReleaseDragProbe(currentOptions, event);
-          },
+        attrs: (current): Record<string, AttrValue> => ({
+          role: "group",
+          "data-slot": "resizable",
+          "data-part": "resizable",
+          "aria-label":
+            options.label === undefined || options.label === "" ? undefined : options.label,
+          "data-direction": current.direction,
+          "data-state": current.dragging ? "dragging" : "idle",
+          "data-dragging": current.dragging ? "" : undefined,
+          "data-disabled": current.disabled ? "" : undefined,
+          style:
+            "display: flex; flex-direction: " +
+            (current.direction === "horizontal" ? "row" : "column"),
         }),
       },
       panel: {
         tag: "div",
-        when: (_current, _options, address) => (address.index ?? 0) < panels().length,
+        when: (_current, _options, address) => (address.index ?? 0) < panelCount(),
         selects: (current, opts, address) => {
           const index = address.index ?? 0;
           return [
             index < (opts.panels ?? []).length,
-            current.sizes[index],
-            opts.panels?.[index]?.id,
+            current.ids[index],
+            current.direction,
+            current.bounds[index],
           ];
         },
-        state: (current, _options, address) => ({
-          index: address.index ?? 0,
-          size: current.sizes[address.index ?? 0] ?? 0,
-          panel: panels()[address.index ?? 0],
-        }),
+        state: (current, opts, address) => {
+          const index = address.index ?? 0;
+          const size = current.layout[index] ?? 0;
+          const bounds = current.bounds[index];
+          return {
+            index,
+            size,
+            collapsed: bounds !== undefined && isSizeCollapsed(bounds, size),
+            collapsible: bounds?.collapsible === true,
+            direction: current.direction,
+            panel: (opts.panels ?? [])[index],
+          };
+        },
         attrs: (current, _options, address): Record<string, AttrValue> => {
           const index = address.index ?? 0;
-          const panel = panels()[index];
-          const size = current.sizes[index] ?? 0;
           return {
             "data-panel": "",
             "data-slot": "resizable-panel",
             "data-part": "panel",
-            "data-id": panel?.id,
-            "data-index": index,
-            "data-size": size,
-            style:
-              "flex: 0 0 " +
-              String(size) +
-              "%; min-width: 0; min-height: 0; overflow: hidden",
+            "data-direction": current.direction,
+            ...(current.ids[index] === undefined ? {} : { id: current.ids[index] }),
           };
         },
+        live: (current, _options, address): Record<string, AttrValue> => {
+          const index = address.index ?? 0;
+          const size = current.layout[index] ?? 0;
+          const bounds = current.bounds[index];
+          const collapsed = bounds !== undefined && isSizeCollapsed(bounds, size);
+          return {
+            "data-size": size,
+            "data-collapsed": collapsed ? "" : undefined,
+            // Nothing shows, so nothing inside it takes focus or is read out.
+            inert: collapsed && sameSize(size, 0) ? "" : undefined,
+            // The basis is the panel's share of the whole group, and every
+            // panel shrinks from it in proportion, so what the handles take
+            // comes off each panel by its share and a panel's share of the
+            // space the panels have is exactly its size.
+            style: "flex: 0 1 " + String(size) + "%; min-width: 0; min-height: 0; overflow: hidden",
+          };
+        },
+        bind: bindResizablePanel,
       },
       handle: {
         tag: "div",
         role: "separator",
-        when: (_current, _options, address) => (address.index ?? 0) < panels().length - 1,
+        when: (_current, _options, address) => (address.index ?? 0) < panelCount() - 1,
         selects: (current, opts, address) => {
           const index = address.index ?? 0;
           return [
             index < (opts.panels ?? []).length - 1,
-            current.sizes[index],
-            current.sizes[index + 1],
             current.direction,
             current.disabled,
+            current.locked[index] === true,
             current.dragging && current.dragIndex === index,
           ];
         },
-        state: (current, _options, address) => ({
-          index: address.index ?? 0,
-          range: separatorRange(current.sizes, address.index ?? 0, panels()),
-          dragging: current.dragging && current.dragIndex === address.index,
-        }),
+        state: (current, _options, address) => {
+          const index = address.index ?? 0;
+          return {
+            index,
+            range: handleRange(current.layout, current.bounds, index, current.locked),
+            direction: current.direction,
+            disabled: current.disabled || current.locked[index] === true,
+            dragging: current.dragging && current.dragIndex === index,
+            hovering: current.hoverIndex === index,
+          };
+        },
         attrs: (current, _options, address): Record<string, AttrValue> => {
           const index = address.index ?? 0;
-          const range = separatorRange(current.sizes, index, panels());
           const horizontal = current.direction === "horizontal";
+          const disabled = current.disabled || current.locked[index] === true;
           return {
             "data-separator": "",
             "data-slot": "resizable-handle",
             "data-part": "handle",
             "data-index": index,
+            "data-direction": current.direction,
             role: "separator",
-            // A separator between left and right panels is vertical: the
+            // A separator between a left and a right panel is vertical: the
             // orientation names the divider, not the layout.
             "aria-orientation": horizontal ? "vertical" : "horizontal",
-            // The value is the panel before the separator: the one whose size a
-            // move changes first.
-            "aria-valuenow": range.now,
-            "aria-valuemin": range.min,
-            "aria-valuemax": range.max,
-            tabindex: current.disabled ? undefined : 0,
-            "data-active": current.dragging && current.dragIndex === index ? "" : undefined,
+            "data-disabled": disabled ? "" : undefined,
             "data-dragging": current.dragging && current.dragIndex === index ? "" : undefined,
-            "data-disabled": current.disabled ? "" : undefined,
+            "data-active": current.dragging && current.dragIndex === index ? "" : undefined,
             style:
-              "flex: 0 0 auto; touch-action: none; cursor: " +
+              "flex: none; touch-action: none; user-select: none; cursor: " +
               (horizontal ? "col-resize" : "row-resize"),
           };
         },
-        on: (_current, currentOptions, ctx, address): Record<string, (event: unknown) => void> => {
+        live: (current, _options, address): Record<string, AttrValue> => {
           const index = address.index ?? 0;
+          const range = handleRange(current.layout, current.bounds, index, current.locked);
+          const disabled = current.disabled || current.locked[index] === true;
           return {
-            pointerdown: (event) => {
-              if (currentOptions.disabled === true) return;
-              const point = inputPointer(event);
-              if (point === undefined) return;
-              if (!resizablePrepareDragProbe(currentOptions, event)) return;
-              const extent = resizableMeasureGroupProbe(currentOptions, event, direction());
-              const coordinate = direction() === "horizontal" ? point.clientX : point.clientY;
-              if (!ctx.api.beginDrag(index, coordinate, extent)) return;
-              preventInputDefault(event);
-            },
+            // The value is the panel before the separator: the one whose size a
+            // move changes first.
+            "aria-valuenow": Math.round(range.now),
+            "aria-valuemin": Math.round(range.min),
+            "aria-valuemax": Math.round(range.max),
+            "aria-controls": current.ids[index],
+            tabindex: disabled ? undefined : 0,
+            "data-hovering": current.hoverIndex === index ? "" : undefined,
+          };
+        },
+        on: (_current, _options, ctx, address): Record<string, (event: Event) => void> => {
+          const index = address.index ?? 0;
+          const api = ctx.api;
+          return {
             keydown: (event) => {
-              if (options.disabled === true) return;
               const stroke = inputKeyStroke(event);
               if (stroke === undefined) return;
-              const horizontal = direction() === "horizontal";
-              const forward = horizontal ? "ArrowRight" : "ArrowDown";
-              const backward = horizontal ? "ArrowLeft" : "ArrowUp";
-              const step = stroke.shiftKey ? 1 : 10;
-              if (stroke.key === forward) {
-                ctx.api.adjust(index, step);
-              } else if (stroke.key === backward) {
-                ctx.api.adjust(index, -step);
-              } else if (stroke.key === "Home") {
-                ctx.api.adjust(index, "min");
-              } else if (stroke.key === "End") {
-                ctx.api.adjust(index, "max");
-              } else {
+              // Alt, Control and Meta with an arrow belong to the browser and
+              // the system, like Alt+ArrowLeft going back.
+              if (stroke.altKey === true || stroke.ctrlKey === true || stroke.metaKey === true) {
                 return;
               }
-              preventInputDefault(event);
+              const rtl = resizableKeyDirection(event) === "rtl";
+              if (api.keyDown(index, stroke.key, stroke.shiftKey === true, rtl, event)) {
+                preventInputDefault(event);
+              }
+            },
+            keyup: (event) => {
+              api.commitKeys(event);
+            },
+            focusout: () => {
+              api.commitKeys();
+            },
+            dblclick: (event) => {
+              if (ctx.api.isLocked(index)) return;
+              ctx.api.toggleAt(index, event);
             },
           };
         },
+        bind: bindResizableHandle,
       },
     };
   },
@@ -569,4 +825,3 @@ export const resizablePrimitive = definePrimitive<
     },
   },
 });
-

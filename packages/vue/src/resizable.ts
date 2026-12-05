@@ -1,6 +1,7 @@
 // The Vue adapter for `Resizable`: the primitive owns the
 // percentage list, pair limits, the separator ARIA range and both gestures;
-// the dom probes measure and capture; Vue places the panels and separators.
+// the part bindings measure the group and run the drags; Vue places the panels
+// and separators.
 //
 // @stable — follows semver.
 
@@ -28,26 +29,12 @@ export const Resizable = defineComponent({
     label: { type: String, default: "" },
     id: { type: String, required: false },
   },
-  emits: {
-    ...schema.emits,
-    /** The layout after a gesture, with `{ reason }`, beside `resize`. */
-    layoutChange: (_layout: number[], _details: { readonly reason: string }) => true,
-    /** The committed layout, with `{ reason }`, beside `resize`. */
-    layoutCommit: (_layout: number[], _details: { readonly reason: string }) => true,
-  },
-  setup(props, { attrs, slots, emit, expose }) {
+  emits: schema.emits,
+  setup(props, { attrs, slots, expose }) {
     const panelList = (): readonly ResizablePanel[] =>
       (props.panels as readonly ResizablePanel[] | undefined) ?? EMPTY_PANELS;
-    // The primitive reports a committed layout once; the layout events are the
-    // same report under the names and `{ reason }` payload the other adapters use.
-    const reportLayout = (sizes: number[]): void => {
-      emit("resize", sizes);
-      emit("layoutChange", sizes, { reason: "drag" });
-      emit("layoutCommit", sizes, { reason: "drag" });
-    };
     const handle = usePrimitive(resizablePrimitive, schema.bind(props, () => ({
       panels: panelList(),
-      onResize: reportLayout,
     } as Partial<PrimitiveResizableOptions>)));
     const api: ResizableController = resizableController(
       handle.api as unknown as { sizes(): readonly number[]; adjust(index: number, move: number): void },
