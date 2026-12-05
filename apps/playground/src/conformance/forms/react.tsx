@@ -111,15 +111,15 @@ function Fixture() {
           <RadioGroup
             className="form"
             name={f.plan.name}
-            defaultValue={options.plan}
+            {...(options.plan === undefined ? {} : { defaultValue: options.plan })}
             readOnly={options.readOnly}
             disabled={options.disabled}
-            loop={options.loop}
+            {...(options.loop === undefined ? {} : { loop: options.loop })}
             onChange={(value, details) => report(f.plan.name, value, details)}
           >
             {f.plan.items.map((item) => (
               <label key={item.value}>
-                <Radio className="radio" value={item.value} disabled={item.disabled}>
+                <Radio className="radio" value={item.value} disabled={item.disabled === true}>
                   <RadioIndicator className="radio-indicator" />
                 </Radio>
                 {item.label}
@@ -130,7 +130,7 @@ function Fixture() {
           <FieldError className="field-error" />
         </Field>
 
-        <Field invalid={options.invalid}>
+        <Field {...(options.invalid === undefined ? {} : { invalid: options.invalid })}>
           <FieldLabel>{f.email.label}</FieldLabel>
           <FieldControl type="email" name={f.email.name} required />
           <FieldDescription>{f.email.description}</FieldDescription>

@@ -58,7 +58,7 @@ function Fixture() {
       }}
     >
       {items.map((item: ToggleFixtureItem) => (
-        <Toggle key={item.value} className="toggle" value={item.value} disabled={item.disabled}>
+        <Toggle key={item.value} className="toggle" value={item.value} disabled={item.disabled === true}>
           {item.label}
         </Toggle>
       ))}
