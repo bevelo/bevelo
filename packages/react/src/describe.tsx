@@ -36,6 +36,7 @@ const REACT_ATTRIBUTES: Record<string, string> = {
   minlength: "minLength",
   autocomplete: "autoComplete",
   autocorrect: "autoCorrect",
+  autocapitalize: "autoCapitalize",
   autofocus: "autoFocus",
   autoplay: "autoPlay",
   enctype: "encType",
