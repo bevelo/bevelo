@@ -250,3 +250,15 @@ a Bevelo bug to fix. See [README.md](README.md).
 - A composed Tabs renders no element of its own, so the fixtures wrap it in a `div` with the `tabs` class that the root would carry.
 - The fixtures keep their styles in `tabs/styles.css` rather than in the shared conformance stylesheet.
 - The first-render spec's mutation observer starts before the page parses, so it also sees the document get its `<html>`; it skips that record, which has no attributes, instead of throwing, because this harness fails a test on any page error.
+
+## Toolbar
+
+- `onPressedChange` on Toggle and `onValueChange` on ToggleGroup are `onChange` on both, with the same arguments plus a `details`. `multiple` on ToggleGroup is `type="multiple"`, so the fixture passes `type={multiple ? "multiple" : "single"}`. `onValueChange` on NumberInput is `onChange`.
+- `createToolbarController` comes from `@bevelo/react/toolbar`, not from core.
+- The fixture drops the `className` on each MenuItem: Bevelo's menu items are markers the core menu renders, so the fixture styles them through `data-slot`.
+- The fixtures keep their styles in `toolbar/styles.css` rather than in the shared conformance stylesheet, and the render fixture reuses them.
+- `toolbar.a11y.spec.ts` names its axe helper `axeViolations`: the repo's hygiene gate rejects the word UI SDK uses for it.
+- Marked `test.fixme` in `toolbar.a11y.spec.ts`: "checkPattern finds no problems with the toolbar pattern". Bevelo's `checkPattern` in @bevelo/testing runs a list of steps against a pattern, and the conformance fixtures have no page-level `patternProblems` helper.
+- `toolbar.render.spec.ts`'s last spec is renamed "moving focus renders no item, because the tab stop is in the DOM", and asserts that no item's render count changed. Bevelo's composed toolbar keeps its single tab stop in the DOM, where the roving engine writes each control's tabindex, so moving focus renders no React element at all rather than re-rendering the two controls whose tab stop moved.
+- `toolbar.render.spec.ts` drops the two framework skips UI SDK's specs carry for web components: this harness has only a React project.
+- `toolbar.ssr.spec.ts` and `toolbar.counts.spec.ts` are not ported: this harness has no server-rendering project and no `tests/perf` counting infrastructure, as for every component ported before it.
