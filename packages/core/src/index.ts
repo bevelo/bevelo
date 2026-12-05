@@ -2803,6 +2803,7 @@ export {
   type PrimitiveTabsOrientation,
   type PrimitiveTabsActivationMode,
   type PrimitiveTabsDirection,
+  type PrimitiveTabsChangeReason,
   type PrimitiveTabsOptions,
   type PrimitiveTabsState,
   type PrimitiveTabsApi,

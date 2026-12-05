@@ -46,7 +46,7 @@ const HIDDEN_RULE =
  * out of the layout when a class sets `display`, which `hidden` alone loses to.
  * `hidden="until-found"` keeps the browser's own findable hiding.
  */
-function keepClosedPanelsHidden(el: Element): void {
+export function keepClosedPanelsHidden(el: Element): void {
   const doc = el.ownerDocument;
   const root = el.getRootNode();
   const shadow = typeof ShadowRoot !== "undefined" && root instanceof ShadowRoot ? root : undefined;
