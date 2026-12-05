@@ -19,6 +19,7 @@
 </script>
 
 <script lang="ts">
+  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `Toggle` on the headless path: the primitive owns
   // the pressed machine; Svelte owns the one element. The icon prop is the
   // description channel when it is a Child list.
@@ -36,9 +37,9 @@
       ...split.options,
       pressed,
       label: split.options.label ?? "",
-      onChange: (next: boolean) => {
-        pressed = next;
-        report?.(next);
+      onChange: (next: boolean, details: ChangeDetails) => {
+        report?.(next, details as never);
+        if (!details.canceled) pressed = next;
       },
     };
   }, _uid);

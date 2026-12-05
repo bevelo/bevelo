@@ -64,7 +64,7 @@ describe("Svelte missing components behavioral suite", () => {
     btn.click();
     flushSync();
     expect(btn.getAttribute("aria-pressed")).toBe("true");
-    expect(onPressed).toHaveBeenCalledWith(true);
+    expect(onPressed).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
 
     const onGroup = vi.fn();
     const group = mountSvelte(ToggleGroup, {
@@ -80,7 +80,7 @@ describe("Svelte missing components behavioral suite", () => {
     btns[1]?.click();
     flushSync();
     expect(btns[1]?.getAttribute("aria-pressed")).toBe("true");
-    expect(onGroup).toHaveBeenLastCalledWith(["a", "b"]);
+    expect(onGroup).toHaveBeenLastCalledWith(["a", "b"], expect.objectContaining({ reason: expect.any(String) }));
   });
 
   it("SegmentedControl switches radio selection on ArrowRight", () => {

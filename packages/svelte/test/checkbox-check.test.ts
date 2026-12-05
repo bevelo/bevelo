@@ -42,10 +42,10 @@ describe("svelte checkbox", () => {
     const onChange = vi.fn();
     const view = mountCheckbox({ onChange });
     click(inputOf(view));
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(inputOf(view).checked).toBe(true);
     click(inputOf(view));
-    expect(onChange).toHaveBeenLastCalledWith(false);
+    expect(onChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: expect.any(String) }));
     expect(inputOf(view).checked).toBe(false);
   });
 
@@ -53,13 +53,13 @@ describe("svelte checkbox", () => {
     const onChange = vi.fn();
     const view = mountCheckbox({ kind: "checkbox", initial: false, props: { onChange } }, BindHarness);
     click(inputOf(view));
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(view.querySelector("output")?.textContent).toBe("true");
     expect(inputOf(view).checked).toBe(true);
 
     const refused = mountCheckbox({ kind: "checkbox", initial: false, refuse: true, props: { onChange } }, BindHarness);
     click(inputOf(refused));
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(inputOf(refused).checked).toBe(false);
   });
 
@@ -88,9 +88,9 @@ describe("svelte checkbox", () => {
     expect(control.getAttribute("aria-checked")).toBe("mixed");
     expect(view.querySelector("input")).toBeNull();
     click(control);
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     control.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
     flushSync();
-    expect(onChange).toHaveBeenLastCalledWith(false);
+    expect(onChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: expect.any(String) }));
   });
 });

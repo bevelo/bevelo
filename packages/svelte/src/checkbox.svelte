@@ -21,6 +21,7 @@
 </script>
 
 <script lang="ts">
+  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `Checkbox` on the headless path: the primitive owns
   // the toggle machine, the indeterminate tri-state and the carrier; Svelte owns
   // the elements. `renderAsButton` swaps the native shape for a button control,
@@ -61,9 +62,9 @@
       ...split.options,
       checked,
       indicator: indicator !== undefined,
-      onChange: (next: boolean) => {
-        checked = next;
-        report?.(next);
+      onChange: (next: boolean, details: ChangeDetails) => {
+        report?.(next, details as never);
+        if (!details.canceled) checked = next;
       },
     };
   }, _uid);

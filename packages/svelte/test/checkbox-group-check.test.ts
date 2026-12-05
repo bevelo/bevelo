@@ -58,7 +58,7 @@ describe("svelte checkbox group", () => {
     const view = mountGroup({ items: ITEMS, onChange });
     expect(controlFor(view, "email").getAttribute("tabindex")).toBe("0");
     click(controlFor(view, "push"));
-    expect(onChange).toHaveBeenCalledWith(["push"]);
+    expect(onChange).toHaveBeenCalledWith(["push"], expect.objectContaining({ reason: expect.any(String) }));
     expect(controlFor(view, "push").getAttribute("tabindex")).toBe("0");
     expect(controlFor(view, "email").getAttribute("tabindex")).toBe("-1");
   });
@@ -68,7 +68,7 @@ describe("svelte checkbox group", () => {
     const view = mountGroup({ items: ITEMS, onChange });
     click(controlFor(view, "push"));
     click(controlFor(view, "email"));
-    expect(onChange).toHaveBeenLastCalledWith(["email", "push"]);
+    expect(onChange).toHaveBeenLastCalledWith(["email", "push"], expect.objectContaining({ reason: expect.any(String) }));
   });
 
   it("keeps a controlled list", () => {
@@ -79,7 +79,7 @@ describe("svelte checkbox group", () => {
     );
     expect(controlFor(view, "email").getAttribute("aria-checked")).toBe("true");
     click(controlFor(view, "sms"));
-    expect(onChange).toHaveBeenCalledWith(["email", "sms"]);
+    expect(onChange).toHaveBeenCalledWith(["email", "sms"], expect.objectContaining({ reason: expect.any(String) }));
     expect(controlFor(view, "sms").getAttribute("aria-checked")).toBe("false");
   });
 
@@ -115,7 +115,7 @@ describe("svelte checkbox group", () => {
     const email = controlFor(view, "email");
     email.focus();
     key(email, " ");
-    expect(onChange).toHaveBeenCalledWith(["email"]);
+    expect(onChange).toHaveBeenCalledWith(["email"], expect.objectContaining({ reason: expect.any(String) }));
 
     const disabledView = mountGroup({ items: ITEMS, disabled: true });
     expect(controls(disabledView).every((control) => control.getAttribute("tabindex") === "-1")).toBe(true);

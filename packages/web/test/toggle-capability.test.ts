@@ -35,8 +35,8 @@ describe("web toggle capabilities", () => {
     mark.slot = "item-italic";
     mark.textContent = "I";
     group.append(mark);
-    const reports: string[][] = [];
-    group.addEventListener("bevelo-change", (event) => reports.push((event as CustomEvent<string[]>).detail));
+    const reports: unknown[] = [];
+    group.addEventListener("bevelo-change", (event) => reports.push((event as CustomEvent<unknown>).detail));
     document.body.append(group);
     flush();
     const toggles = [...group.querySelectorAll<HTMLElement>('[data-part="toggle"]')];

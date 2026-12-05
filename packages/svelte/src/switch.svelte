@@ -21,6 +21,7 @@
 </script>
 
 <script lang="ts">
+  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `Switch` on the headless path: the primitive owns
   // the toggle machine; Svelte owns the elements. A labelled switch wraps the
   // control in the label part so the text activates it.
@@ -40,9 +41,9 @@
       ...split.options,
       checked,
       indicator: indicator !== undefined,
-      onChange: (next: boolean) => {
-        checked = next;
-        report?.(next);
+      onChange: (next: boolean, details: ChangeDetails) => {
+        report?.(next, details as never);
+        if (!details.canceled) checked = next;
       },
     };
   }, _uid);

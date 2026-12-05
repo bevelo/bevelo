@@ -33,14 +33,14 @@ describe("capability parity: Svelte compound CheckboxGroup", () => {
     expect(boxes()[0]?.indeterminate).toBe(true);
     expect(boxes().map((box) => box.name)).toEqual(["toppings", "toppings", "toppings"]);
     click(boxes()[2]);
-    expect(onChange).toHaveBeenLastCalledWith(["a", "b"]);
+    expect(onChange).toHaveBeenLastCalledWith(["a", "b"], expect.objectContaining({ reason: expect.any(String) }));
     expect(boxes().map((box) => box.checked)).toEqual([true, true, true]);
     expect(boxes()[0]?.indeterminate).toBe(false);
     click(boxes()[0]);
-    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(onChange).toHaveBeenLastCalledWith([], expect.objectContaining({ reason: expect.any(String) }));
     expect(boxes().map((box) => box.checked)).toEqual([false, false, false]);
     click(boxes()[0]);
-    expect(onChange).toHaveBeenLastCalledWith(["a", "b"]);
+    expect(onChange).toHaveBeenLastCalledWith(["a", "b"], expect.objectContaining({ reason: expect.any(String) }));
 
   });
 });

@@ -31,7 +31,7 @@ describe("capability parity: Svelte form controls", () => {
     });
     exports.api().toggle();
     flushSync();
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(exports.api().checked()).toBe(true);
     expect(view.querySelector("[role='switch']")?.getAttribute("aria-checked")).toBe("true");
     exports.api().setChecked(false);

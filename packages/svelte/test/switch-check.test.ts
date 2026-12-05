@@ -39,7 +39,7 @@ describe("svelte switch", () => {
     expect(control.getAttribute("aria-checked")).toBe("false");
     expect(control.querySelector('[data-part="thumb"]')).not.toBeNull();
     click(control);
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(controlOf(view).getAttribute("aria-checked")).toBe("true");
   });
 
@@ -55,13 +55,13 @@ describe("svelte switch", () => {
     const onChange = vi.fn();
     const view = mountSwitch({ onChange }, BindHarness);
     click(controlOf(view));
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(view.querySelector("output")?.textContent).toBe("true");
     expect(controlOf(view).getAttribute("aria-checked")).toBe("true");
 
     const refused = mountSwitch({ refuse: true, onChange }, BindHarness);
     click(controlOf(refused));
-    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     expect(controlOf(refused).getAttribute("aria-checked")).toBe("false");
   });
 

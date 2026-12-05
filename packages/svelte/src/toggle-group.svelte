@@ -25,6 +25,7 @@
 </script>
 
 <script lang="ts">
+  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `ToggleGroup` on the headless path: the primitive
   // owns the selection machine and the roving tab stop; Svelte owns the row.
   // RTL needs the capture-phase interception: the machine's arrow table is LTR,
@@ -48,9 +49,9 @@
       value,
       defaultValue: split.options.defaultValue ?? NO_VALUE,
       items: split.options.items ?? NO_ITEMS,
-      onChange: (next: string[]) => {
-        value = next;
-        report?.(next);
+      onChange: (next: string[], details: ChangeDetails) => {
+        report?.(next, details as never);
+        if (!details.canceled) value = next;
       },
     };
   }, _uid);

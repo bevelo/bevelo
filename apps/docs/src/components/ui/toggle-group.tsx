@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "cn";
+import { createDetails } from "@bevelo/core";
 import { Toggle as TogglePrimitive } from "@bevelo/react/toggle";
 import { ToggleGroup as ToggleGroupPrimitive } from "@bevelo/react/toggle-group";
 import {
@@ -62,10 +63,11 @@ function ToggleGroup({
     } else {
       next = active ? [] : [itemValue];
     }
-    if (controlledValue === undefined) {
+    const details = createDetails({ reason: "item-press" as const });
+    onChange?.(next, details);
+    if (!details.canceled && controlledValue === undefined) {
       setUncontrolled(next);
     }
-    onChange?.(next);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

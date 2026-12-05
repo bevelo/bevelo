@@ -50,7 +50,7 @@ describe("svelte radio", () => {
     const onChange = vi.fn();
     const view = mountRadio({ label: "Size", items: ITEMS, onChange });
     click(radios(view)[2] as Element);
-    expect(onChange).toHaveBeenLastCalledWith("lg");
+    expect(onChange).toHaveBeenLastCalledWith("lg", expect.objectContaining({ reason: expect.any(String) }));
     expect(checked(view)).toEqual(["lg"]);
   });
 
@@ -58,7 +58,7 @@ describe("svelte radio", () => {
     const onChange = vi.fn();
     const view = mountRadio({ label: "Size", items: ITEMS, defaultValue: "sm", onChange });
     key(view.firstElementChild as Element, "ArrowDown");
-    expect(onChange).toHaveBeenLastCalledWith("md");
+    expect(onChange).toHaveBeenLastCalledWith("md", expect.objectContaining({ reason: expect.any(String) }));
     expect(checked(view)).toEqual(["md"]);
     expect(document.activeElement?.getAttribute("data-value")).toBe("md");
     expect(radios(view).map((radio) => radio.tabIndex)).toEqual([-1, 0, -1]);

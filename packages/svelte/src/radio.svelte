@@ -21,6 +21,7 @@
 </script>
 
 <script lang="ts">
+  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `Radio` on the headless path: the primitive owns the
   // selection machine and the roving tab stop; Svelte owns the rows and the
   // per-item carriers. Focus follows clicks and keys through the DOM probe —
@@ -44,9 +45,9 @@
       ...split.options,
       value,
       indicator: indicatorContent !== undefined,
-      onChange: (next: string) => {
-        value = next;
-        report?.(next);
+      onChange: (next: string, details: ChangeDetails) => {
+        report?.(next, details as never);
+        if (!details.canceled) value = next;
       },
     };
   }, _uid);

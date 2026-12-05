@@ -1,7 +1,12 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { PrimitiveCheckboxGroupItem, PrimitiveCheckboxGroupOptions } from "@bevelo/core";
+  import { createDetails } from "@bevelo/core";
+  import type {
+    CheckboxGroupChangeReason,
+    PrimitiveCheckboxGroupItem,
+    PrimitiveCheckboxGroupOptions,
+  } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** Props for `CheckboxGroup`. `value` is bindable. */
@@ -23,6 +28,7 @@
 </script>
 
 <script lang="ts">
+  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `CheckboxGroup` on the headless path: the primitive
   // owns the multi-select machine and the roving tab stop; Svelte owns the rows.
   // Focus follows the active id through the DOM probe.
@@ -48,9 +54,9 @@
     return {
       ...split.options,
       value,
-      onChange: (next: string[]) => {
-        value = next;
-        report?.(next);
+      onChange: (next: string[], details: ChangeDetails) => {
+        report?.(next, details as never);
+        if (!details.canceled) value = next;
       },
     };
   }, _uid);
@@ -60,9 +66,9 @@
   const chosen = (): readonly string[] => value ?? split.options.defaultValue ?? [];
   const commit = (next: string[] | undefined): void => {
     if (next === undefined || split.options.disabled === true) return;
-    const report = split.options.onChange;
-    value = next;
-    report?.(next);
+    const details = createDetails<CheckboxGroupChangeReason>({ reason: "press" });
+    split.options.onChange?.(next, details);
+    if (!details.canceled) value = next;
   };
   setContext<CheckboxGroupScope>(CHECKBOX_GROUP_SCOPE, {
     isChecked: (id) => chosen().includes(id),
