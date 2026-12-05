@@ -1612,6 +1612,7 @@ export type {
 
 export {
   defaultCommandFilter,
+  fuzzyCommandFilter,
   filterCommandGroups,
   commandEntryMatches,
   commandHighlighted,
