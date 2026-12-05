@@ -359,6 +359,9 @@ function layerTreeContains(element: Element, node: Node | null): boolean {
  */
 function pressPlan(doc: Document, target: Node | null, event: Event): LayerRecord[] {
   const dismissed: LayerRecord[] = [];
+  if (inPersistentLayer(target)) {
+    return dismissed;
+  }
   for (let index = stack.length - 1; index >= 0; index -= 1) {
     const record = stack[index];
     if (!record || record.released || record.doc !== doc || record.press === undefined) {
@@ -721,6 +724,115 @@ export function promoteTopLayer(element: HTMLElement): () => void {
     } else if (previousPopover !== null && previousPopover !== "manual") {
       element.setAttribute("popover", previousPopover);
     }
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Persistent layers
+// ---------------------------------------------------------------------------
+//
+// A persistent layer, like a toast region, stays usable whatever opens after
+// it: a modal leaves it out of the inert pass and its focus trap lets focus
+// into it, and a press inside it dismisses no layer. Shown in the top layer, it
+// goes back above any layer's popover that opens later, because the top layer
+// stacks in the order elements were shown.
+
+const persistentLayers = new Set<Element>();
+const raising = new WeakMap<Document, { count: number; readonly off: () => void }>();
+
+/** Whether a node sits inside a persistent layer. */
+export function inPersistentLayer(node: Node | null | undefined): boolean {
+  if (node === null || node === undefined) {
+    return false;
+  }
+  for (const element of persistentLayers) {
+    if (element.isConnected && composedContains(element, node)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Whether a popover that opened belongs to a layer on the stack. A popover no
+ * layer owns, like an extension's that shows itself again to stay on top, is
+ * left alone, or the two would raise each other forever. */
+function ownedByLayer(opened: Element): boolean {
+  return stack.some(
+    (record) => !record.released && (composedContains(record.element, opened) || composedContains(opened, record.element)),
+  );
+}
+
+/** Shows a top-layer element again, which moves it to the top, keeping focus where it was. */
+function showAgain(element: HTMLElement): void {
+  if (!element.isConnected || !element.matches(":popover-open")) {
+    return;
+  }
+  const doc = element.ownerDocument;
+  const focused = doc.activeElement;
+  const el = element as HTMLElement & { showPopover(): void; hidePopover(): void };
+  try {
+    el.hidePopover();
+    el.showPopover();
+  } catch {
+    // Ignore when detached or forbidden by an ancestor environment.
+  }
+  if (focused instanceof HTMLElement && focused !== doc.activeElement) {
+    focused.focus({ preventScroll: true });
+  }
+}
+
+function raiseAbovePopups(doc: Document): () => void {
+  let entry = raising.get(doc);
+  if (entry === undefined) {
+    const onToggle = (event: Event): void => {
+      const opened = event.target;
+      if ((event as Event & { newState?: string }).newState !== "open" || !(opened instanceof Element)) {
+        return;
+      }
+      if (inPersistentLayer(opened) || !ownedByLayer(opened)) {
+        return;
+      }
+      for (const element of persistentLayers) {
+        if (element instanceof HTMLElement && element.ownerDocument === doc) {
+          showAgain(element);
+        }
+      }
+    };
+    // Toggle events don't bubble, so the document hears them while capturing.
+    doc.addEventListener("toggle", onToggle, true);
+    entry = { count: 0, off: () => doc.removeEventListener("toggle", onToggle, true) };
+    raising.set(doc, entry);
+  }
+  const current = entry;
+  current.count += 1;
+  let done = false;
+  return () => {
+    if (done) {
+      return;
+    }
+    done = true;
+    current.count -= 1;
+    if (current.count === 0) {
+      current.off();
+      raising.delete(doc);
+    }
+  };
+}
+
+/** Marks an element as a persistent layer until the returned cleanup runs. */
+export function bindPersistentLayer(element: HTMLElement): () => void {
+  persistentLayers.add(element);
+  const doc = element.ownerDocument;
+  const stopRaising = raiseAbovePopups(doc);
+  refreshInert(doc);
+  let bound = true;
+  return () => {
+    if (!bound) {
+      return;
+    }
+    bound = false;
+    persistentLayers.delete(element);
+    stopRaising();
   };
 }
 
@@ -1533,7 +1645,7 @@ export function trapFocus(root: HTMLElement): () => void {
     const shift = event.shiftKey;
     const active = deepActiveElement(doc);
     if (!(active instanceof HTMLElement) || !composedContains(root, active)) {
-      if (active instanceof Node && layerTreeContains(root, active)) {
+      if (active instanceof Node && (layerTreeContains(root, active) || inPersistentLayer(active))) {
         return;
       }
       event.preventDefault();
@@ -1587,7 +1699,7 @@ export function trapFocus(root: HTMLElement): () => void {
       connected: root.isConnected,
       visible: doc.visibilityState !== "hidden",
       innermost: innermostTrap(doc) === record,
-      focusInside: target instanceof Node && layerTreeContains(root, target),
+      focusInside: target instanceof Node && (layerTreeContains(root, target) || inPersistentLayer(target)),
     });
     if (verdict === "pull") {
       moveFocusInto(root);
@@ -1963,7 +2075,7 @@ function restoreInert(doc: Document): void {
 function inertOptions(except: readonly HTMLElement[]): InertRegionsOptions {
   return {
     except,
-    keeps: (element) => except.some((kept) => layerTreeContains(kept, element)),
+    keeps: (element) => inPersistentLayer(element) || except.some((kept) => layerTreeContains(kept, element)),
   };
 }
 
@@ -2091,6 +2203,17 @@ function ensureRegion(doc: Document, state: AnnouncerState, priority: AnnouncePr
   }
   (doc.body ?? doc.documentElement).append(region);
   return region;
+}
+
+/** Creates both live regions ahead of the first announcement, so a screen
+ * reader already follows them when it comes. */
+export function prepareAnnouncements(doc: Document = document): void {
+  if (announcer || doc.body === null) {
+    return;
+  }
+  const state = getAnnouncerState(doc);
+  ensureRegion(doc, state, "polite");
+  ensureRegion(doc, state, "assertive");
 }
 
 /**
