@@ -1,324 +1,223 @@
 /**
  * @stable
  */
-import { createContext, createElement, Fragment, isValidElement, useContext, useMemo, useRef } from "react";
+import { createContext, createElement, useContext, useEffect, useReducer, useRef } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, Ref } from "react";
-import * as ScrollAreaParts from "./scroll-area-parts";
-import type { Child } from "@bevelo/core";
-import { scrollAreaPrimitive } from "@bevelo/core/primitives/scroll-area";
+import { scrollAreaViewPrimitive } from "@bevelo/core";
 import type {
-  PrimitiveScrollAreaApi,
-  ScrollAreaOrientation,
-  ScrollPosition,
-} from "@bevelo/core/primitives/scroll-area";
+  PrimitiveScrollAreaViewApi,
+  PrimitiveScrollAreaViewOptions,
+  ScrollAreaViewPartState,
+  ScrollAreaViewType,
+} from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { contentOf } from "./slot-content";
-import { createPartPresenceContext, useAnnouncePart, usePartPresence } from "./part-presence";
-import { mergeRefs, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
+import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
-export type ScrollAreaApi = Omit<PrimitiveScrollAreaApi, "scrollToEnd"> & {
-  isAtStart(): boolean;
-  isAtEnd(): boolean;
-  scrollToStart(options?: ScrollToOptions): void;
-  scrollToEnd(options?: ScrollToOptions): void;
+export type { ScrollAreaScrollOptions } from "@bevelo/core";
+
+/** When the scrollbars show. */
+export type ScrollAreaType = ScrollAreaViewType;
+
+/** What a scroll area's controller does. */
+export type ScrollAreaApi = Omit<PrimitiveScrollAreaViewApi, "view">;
+
+/** What the root's render function and function children receive. */
+export type ScrollAreaState = ScrollAreaViewPartState;
+
+/** What a scrollbar's render function receives. */
+export type ScrollAreaScrollbarState = {
+  readonly orientation: "vertical" | "horizontal";
+  /** Whether it should show now, by `type`. */
+  readonly visible: boolean;
+  readonly scrolling: boolean;
+  readonly hovering: boolean;
+  readonly dragging: boolean;
 };
 
-export type ScrollAreaType = "hover" | "scroll" | "auto" | "always";
+type Handle = HeadlessHandle<Record<string, unknown>, unknown, PrimitiveScrollAreaViewApi>;
 
-type ScrollAreaRenderState = {
-  readonly x: number;
-  readonly y: number;
-  readonly atStart: boolean;
-  readonly atEnd: boolean;
-};
+const ScrollAreaContext = createContext<Handle | null>(null);
+const OrientationContext = createContext<"vertical" | "horizontal">("vertical");
 
-type ScrollAreaHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
-const ScrollAreaCompoundContext = createContext<{
-  readonly handle: ScrollAreaHandle;
-  readonly viewportElRef: { current: HTMLElement | null };
-} | null>(null);
-const ScrollAreaPartPresence = createPartPresenceContext();
-const ScrollAreaScrollbarAxisContext = createContext<"x" | "y" | null>(null);
+function useHandle(part: string): Handle {
+  const handle = useContext(ScrollAreaContext);
+  if (handle === null) {
+    throw new Error(`ScrollArea${part} must be inside a ScrollArea.`);
+  }
+  return handle;
+}
 
 export type ScrollAreaProps = {
-  /** Axes that may scroll, and therefore get a bar. */
-  orientation?: ScrollAreaOrientation | undefined;
-  /** Thickness of both bars, in pixels. */
-  scrollbarSize?: number | undefined;
-  /** Accessible name of the scrolling region. */
-  label?: string | undefined;
-  /** Scrollbar visibility mode. */
+  /**
+   * When the scrollbars show: "auto" whenever the content overflows, "always"
+   * even when it does not, "scroll" while scrolling, and "hover" (the default)
+   * while scrolling or while the pointer is over the scroll area. Each
+   * scrollbar has `data-visible` while it should show.
+   */
   type?: ScrollAreaType | undefined;
-  /** Text direction for RTL layout. */
-  dir?: "ltr" | "rtl" | undefined;
-  /** The content that scrolls: React nodes, description list, or render function. */
-  children?: ReactNode | readonly Child[] | ((state: ScrollAreaRenderState) => ReactNode) | undefined;
-  /** Reports the position once per frame, after the browser has settled it. */
-  onScroll?: ((position: ScrollPosition) => void) | undefined;
-  /** The viewport's id. Generated when absent. */
-  id?: string | undefined;
-  className?: string | undefined;
-  style?: CSSProperties | undefined;
+  /** How long scrollbars stay after they stop being needed, in ms, with "scroll" and "hover". Defaults to 600. */
+  scrollHideDelay?: number | undefined;
+  /**
+   * Keeps the end in view while the content grows, like a chat: it starts at
+   * the end and stays there. Scrolling toward the start lets go, and back at
+   * the end it sticks again.
+   */
+  stickToEnd?: boolean | undefined;
+  /** The parts, or a function of the root's state that returns them. */
+  children?: ReactNode | ((state: ScrollAreaState) => ReactNode) | undefined;
+  className?: string | ((state: ScrollAreaState) => string | undefined) | undefined;
+  style?: CSSProperties | ((state: ScrollAreaState) => CSSProperties | undefined) | undefined;
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
-  /** The region's element. */
   ref?: Ref<HTMLElement> | undefined;
-  /** Receives the component's api while mounted. */
-  controller?: Controller<ScrollAreaApi>;
+  /** Drives it from anywhere. Create one with `createScrollAreaController()`. */
+  controller?: Controller<ScrollAreaApi> | undefined;
+  dir?: "ltr" | "rtl" | undefined;
+  id?: string | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
-function hasScrollAreaCompound(node: ReactNode): boolean {
-  if (
-    node === null ||
-    node === undefined ||
-    typeof node === "boolean" ||
-    typeof node === "string" ||
-    typeof node === "number"
-  ) {
-    return false;
+/**
+ * The root's state for a function child, recording which fields it read, so
+ * the root renders again only when one of those changes. Scrolling between the
+ * edges changes none of them and renders nothing.
+ */
+function useTrackedState(handle: Handle, tracking: boolean): ScrollAreaState | undefined {
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
+  const read = useRef(new Set<keyof ScrollAreaState>());
+  const shown = useRef<ScrollAreaState | undefined>(undefined);
+  const current = (): ScrollAreaState => handle.part("root")?.state as unknown as ScrollAreaState;
+  useEffect(() => {
+    if (!tracking) {
+      return undefined;
+    }
+    const check = (): void => {
+      const before = shown.current;
+      if (before === undefined) {
+        return;
+      }
+      const now = current();
+      for (const key of read.current) {
+        if (now[key] !== before[key]) {
+          rerender();
+          return;
+        }
+      }
+    };
+    check();
+    return handle.instance.subscribeLive(check);
+  });
+  if (!tracking) {
+    return undefined;
   }
-  if (Array.isArray(node)) {
-    return node.some((item) => hasScrollAreaCompound(item as ReactNode));
-  }
-  if (!isValidElement(node)) {
-    return false;
-  }
-  if (
-    node.type === ScrollAreaViewport ||
-    node.type === ScrollAreaContent ||
-    node.type === ScrollAreaScrollbar ||
-    node.type === ScrollAreaCorner ||
-    node.type === ScrollAreaParts.ScrollAreaContentPart ||
-    node.type === ScrollAreaParts.ScrollAreaCornerPart
-  ) {
-    return true;
-  }
-  const nested = (node.props as { readonly children?: ReactNode } | null)?.children;
-  return nested !== undefined && hasScrollAreaCompound(nested);
+  const snapshot = current();
+  shown.current = snapshot;
+  read.current = new Set();
+  const keys = read.current;
+  return new Proxy(snapshot, {
+    get(target, key) {
+      if (typeof key === "string") {
+        keys.add(key as keyof ScrollAreaState);
+      }
+      return target[key as keyof ScrollAreaState];
+    },
+  });
 }
 
+/**
+ * Groups the parts. The scrollbars are placed against it.
+ */
 export function ScrollArea(props: ScrollAreaProps): ReactNode {
-  const {
-    orientation = "vertical",
-    scrollbarSize = 8,
-    label = "",
-    id = "",
-    onScroll,
-    type,
-    dir,
-    children,
-    render,
-    ref: capture,
-    controller,
-    ...element
-  } = props;
-
-  const viewportElRef = useRef<HTMLElement | null>(null);
-  const handle = usePrimitive(scrollAreaPrimitive, {
-    orientation,
-    scrollbarSize,
-    label,
-    id,
-    ...(onScroll === undefined ? {} : { onScroll }),
-  });
-  const api = handle.api;
-  const state = handle.state as {
-    readonly x?: number;
-    readonly y?: number;
-    readonly clientWidth?: number;
-    readonly clientHeight?: number;
-    readonly scrollWidth?: number;
-    readonly scrollHeight?: number;
-  };
-  const controllerApi = useMemo<ScrollAreaApi>(
-    () => ({
-      ...api,
-      isAtStart: () => {
-        const el = viewportElRef.current;
-        if (el) return el.scrollTop <= 0 && el.scrollLeft <= 0;
-        return (state.y ?? 0) <= 0 && (state.x ?? 0) <= 0;
-      },
-      isAtEnd: () => {
-        const el = viewportElRef.current;
-        if (el) {
-          const maxY = Math.max(0, el.scrollHeight - el.clientHeight);
-          const maxX = Math.max(0, el.scrollWidth - el.clientWidth);
-          return el.scrollTop >= maxY - 1 && el.scrollLeft >= maxX - 1;
-        }
-        const maxY = Math.max(0, (state.scrollHeight ?? 0) - (state.clientHeight ?? 0));
-        const maxX = Math.max(0, (state.scrollWidth ?? 0) - (state.clientWidth ?? 0));
-        return (state.y ?? 0) >= maxY - 1 && (state.x ?? 0) >= maxX - 1;
-      },
-      scrollToStart: (options) => {
-        const el = viewportElRef.current;
-        if (el) el.scrollTo({ top: 0, left: 0, ...options });
-        api.scrollTo({ x: 0, y: 0 });
-      },
-      scrollToEnd: (options) => {
-        const el = viewportElRef.current;
-        if (el) el.scrollTo({ top: el.scrollHeight, left: el.scrollWidth, ...options });
-        api.scrollToEnd();
-      },
-    }),
-    [api, state.x, state.y, state.clientWidth, state.clientHeight, state.scrollWidth, state.scrollHeight],
-  );
-  useControllerAttach(controller, controllerApi);
-  const x = state.x ?? 0;
-  const y = state.y ?? 0;
-  const maxY = Math.max(0, (state.scrollHeight ?? 0) - (state.clientHeight ?? 0));
-  const maxX = Math.max(0, (state.scrollWidth ?? 0) - (state.clientWidth ?? 0));
-  const renderState: ScrollAreaRenderState = {
-    x,
-    y,
-    atStart: y <= 0 && x <= 0,
-    atEnd: y >= maxY && x >= maxX,
-  };
-
-  const isFnChildren = typeof children === "function";
-  const resolvedChildren = isFnChildren ? children(renderState) : children;
-  // The walk settles server markup and the first render; a part wrapped in a
-  // host component announces itself once mounted.
-  const [partsMounted, announcePart] = usePartPresence();
-  const isCompound =
-    isFnChildren || partsMounted || hasScrollAreaCompound(resolvedChildren as ReactNode);
-
-  // Every part is read unconditionally: the hooks inside usePart cannot be
-  // conditional, and a part the shape excludes renders null.
-  const content = usePart(handle as never, "content", {
-    children: isCompound ? undefined : contentOf(resolvedChildren as ReactNode | readonly Child[]),
-  });
-  const viewport = usePart(handle as never, "viewport", {
-    children: content,
-  });
-  const thumbX = usePart(handle as never, "thumb", {}, undefined, { scope: "x" });
-  const barX = usePart(handle as never, "scrollbar", { children: thumbX }, undefined, { scope: "x" });
-  const thumbY = usePart(handle as never, "thumb", {}, undefined, { scope: "y" });
-  const barY = usePart(handle as never, "scrollbar", { children: thumbY }, undefined, { scope: "y" });
-  const corner = usePart(handle as never, "corner", {});
-
+  const { type, scrollHideDelay, stickToEnd, controller, children, render, ref, ...element } = props;
+  const options = { type, scrollHideDelay, stickToEnd } as PrimitiveScrollAreaViewOptions;
+  const handle = usePrimitive(scrollAreaViewPrimitive, options) as unknown as Handle;
+  useControllerAttach(controller, handle.api);
+  const state = useTrackedState(handle, typeof children === "function");
   const root = usePart(
     handle as never,
     "root",
     {
       ...element,
-      ...(dir === undefined ? {} : { dir }),
-      ...(type === undefined ? {} : { "data-type": type }),
-      ref: capture,
-      children: isCompound
-        ? (resolvedChildren as ReactNode)
-        : createElement(Fragment, null, viewport, barX, barY, corner),
+      ref,
+      children: typeof children === "function" ? children(state!) : children,
     },
     render as never,
-  ) as ReactNode;
-
-  return createElement(
-    ScrollAreaPartPresence.Provider,
-    { value: announcePart },
-    createElement(
-      ScrollAreaCompoundContext.Provider,
-      { value: { handle: handle as unknown as ScrollAreaHandle, viewportElRef } },
-      root,
-    ),
   );
+  return createElement(ScrollAreaContext.Provider, { value: handle }, root);
 }
 
-type ScrollAreaPartProps = ComponentPropsWithoutRef<"div"> & {
+type ScrollAreaPartProps<State> = Omit<ComponentPropsWithoutRef<"div">, "className" | "style" | "children"> & {
   readonly ref?: Ref<HTMLDivElement> | undefined;
-  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  readonly render?: RenderProp<PartElementProps<State>, State> | undefined;
+  readonly className?: string | ((state: State) => string | undefined) | undefined;
+  readonly style?: CSSProperties | ((state: State) => CSSProperties | undefined) | undefined;
+  readonly children?: ReactNode | undefined;
 };
 
-export function ScrollAreaViewport({ render, children, ref, ...rest }: ScrollAreaPartProps): ReactNode {
-  useAnnouncePart(ScrollAreaPartPresence);
-  const ctx = useContext(ScrollAreaCompoundContext);
-  if (ctx === null) {
-    return createElement("div", { "data-part": "viewport", ref, ...rest }, children);
-  }
-  const mergedRef = ref ? mergeRefs(ctx.viewportElRef, ref) : ctx.viewportElRef;
-  return usePart(
-    ctx.handle as never,
-    "viewport",
-    children === undefined ? { ...rest, ref: mergedRef } : { ...rest, ref: mergedRef, children },
-    render as never,
-  );
+function partProps(rest: Record<string, unknown>, children: ReactNode | undefined): Record<string, unknown> {
+  return children === undefined ? rest : { ...rest, children };
 }
 
-export function ScrollAreaContent(props: ScrollAreaPartProps): ReactNode {
-  useAnnouncePart(ScrollAreaPartPresence);
-  const ctx = useContext(ScrollAreaCompoundContext);
-  if (ctx === null) {
-    return ScrollAreaParts.ScrollAreaContentPart(props as never);
-  }
-  const { render, children, ...rest } = props;
-  return usePart(
-    ctx.handle as never,
-    "content",
-    children === undefined ? rest : { ...rest, children },
-    render as never,
-  );
+/**
+ * The native scroller. Keyboard, wheel, touch, find in page and screen readers scroll it.
+ */
+export function ScrollAreaViewport({ render, children, ...rest }: ScrollAreaPartProps<ScrollAreaState>): ReactNode {
+  const handle = useHandle("Viewport");
+  return usePart(handle as never, "viewport", partProps(rest, children), render as never);
 }
 
+/** Wraps the content inside the viewport. */
+export function ScrollAreaContent({ render, children, ...rest }: ScrollAreaPartProps<ScrollAreaState>): ReactNode {
+  const handle = useHandle("Content");
+  return usePart(handle as never, "content", partProps(rest, children), render as never);
+}
+
+/** A scrollbar for one axis, over the viewport's edge. */
 export function ScrollAreaScrollbar({
   orientation = "vertical",
   render,
   children,
   ...rest
-}: ScrollAreaPartProps & { readonly orientation?: "vertical" | "horizontal" | undefined }): ReactNode {
-  useAnnouncePart(ScrollAreaPartPresence);
-  const ctx = useContext(ScrollAreaCompoundContext);
-  const axis: "x" | "y" = orientation === "horizontal" ? "x" : "y";
-  if (ctx === null) {
-    return createElement(
-      ScrollAreaScrollbarAxisContext.Provider,
-      { value: axis },
-      createElement("div", { "data-part": "scrollbar", "data-orientation": orientation, ...rest }, children),
-    );
-  }
-  const bar = usePart(
-    ctx.handle as never,
-    "scrollbar",
-    children === undefined ? rest : { ...rest, children },
-    render as never,
-    { scope: axis },
-  );
-  return createElement(ScrollAreaScrollbarAxisContext.Provider, { value: axis }, bar);
+}: ScrollAreaPartProps<ScrollAreaScrollbarState> & {
+  /** The axis it scrolls. */
+  readonly orientation?: "vertical" | "horizontal" | undefined;
+}): ReactNode {
+  const handle = useHandle("Scrollbar");
+  const bar = usePart(handle as never, "scrollbar", partProps(rest, children), render as never, {
+    scope: orientation === "horizontal" ? "x" : "y",
+  });
+  return createElement(OrientationContext.Provider, { value: orientation }, bar);
 }
 
-export function ScrollAreaThumb({ render, children, ...rest }: ScrollAreaPartProps): ReactNode {
-  const ctx = useContext(ScrollAreaCompoundContext);
-  const axis = useContext(ScrollAreaScrollbarAxisContext) ?? "y";
-  if (ctx === null) {
-    return createElement("div", { "data-part": "thumb", ...rest }, children);
-  }
-  return usePart(
-    ctx.handle as never,
-    "thumb",
-    children === undefined ? rest : { ...rest, children },
-    render as never,
-    { scope: axis },
-  );
+/** The part of the scrollbar that shows where the view is, and drags. */
+export function ScrollAreaThumb({ render, children, ...rest }: ScrollAreaPartProps<PrimitiveState>): ReactNode {
+  const handle = useHandle("Thumb");
+  const orientation = useContext(OrientationContext);
+  return usePart(handle as never, "thumb", partProps(rest, children), render as never, {
+    scope: orientation === "horizontal" ? "x" : "y",
+  });
 }
 
-export function ScrollAreaCorner(props: ScrollAreaPartProps): ReactNode {
-  useAnnouncePart(ScrollAreaPartPresence);
-  const ctx = useContext(ScrollAreaCompoundContext);
-  if (ctx === null) {
-    return ScrollAreaParts.ScrollAreaCornerPart(props as never);
-  }
-  const { render, children, ...rest } = props;
-  return usePart(
-    ctx.handle as never,
-    "corner",
-    children === undefined ? rest : { ...rest, children },
-    render as never,
-  );
+/** Where the two scrollbars meet. */
+export function ScrollAreaCorner({ render, children, ...rest }: ScrollAreaPartProps<PrimitiveState>): ReactNode {
+  const handle = useHandle("Corner");
+  return usePart(handle as never, "corner", partProps(rest, children), render as never);
 }
 
+/** A button that scrolls to the end, like "Jump to latest". Name it with its content. */
+export function ScrollAreaScrollToEnd({
+  render,
+  children,
+  ...rest
+}: Omit<ScrollAreaPartProps<PrimitiveState>, "ref"> & { readonly ref?: Ref<HTMLButtonElement> | undefined }): ReactNode {
+  const handle = useHandle("ScrollToEnd");
+  return usePart(handle as never, "scroll-to-end", partProps(rest, children), render as never);
+}
 
-/** A controller for a `ScrollArea`: its api, once the region is mounted. */
+/** A controller for a `ScrollArea`: it scrolls and reads the area from anywhere, once mounted. */
 export function createScrollAreaController(): Controller<ScrollAreaApi> {
   return createController<ScrollAreaApi>();
 }

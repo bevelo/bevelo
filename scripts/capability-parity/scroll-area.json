@@ -27,5 +27,10 @@
       "solid": "the viewport, scrollbar and thumb only work with the adapter's DOM bindings attached (the viewport channel and the thumb drag), which the generated parts surface (scripts/generate-parts.mjs) does not project; the whole component renders all five parts, and its children are the content",
       "web": "the element renders all five parts with their bindings; its light-DOM children are the content"
     }
+  },
+  "reactOnly": {
+    "scrollHideDelay": "React's scroll area is the native-scroller redesign, whose hover and scroll scrollbars hide after a delay; the other adapters keep the bar primitive, which has no hide timer",
+    "stickToEnd": "React's scroll area keeps the end in view as the content grows; the other adapters keep the bar primitive, which does not follow the end",
+    "ScrollAreaScrollToEnd": "the jump-to-latest button belongs to sticking to the end, which only React's scroll area does"
   }
 }

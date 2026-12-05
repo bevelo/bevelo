@@ -525,10 +525,18 @@ export {
   ScrollAreaContent,
   ScrollAreaCorner,
   ScrollAreaScrollbar,
+  ScrollAreaScrollToEnd,
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from "./scroll-area";
-export type { ScrollAreaApi, ScrollAreaProps, ScrollAreaType } from "./scroll-area";
+export type {
+  ScrollAreaApi,
+  ScrollAreaProps,
+  ScrollAreaScrollbarState,
+  ScrollAreaScrollOptions,
+  ScrollAreaState,
+  ScrollAreaType,
+} from "./scroll-area";
 export {
   createSegmentedControlController,
   SegmentedControl,

@@ -1509,6 +1509,15 @@ export type {
   ScrollPosition,
 } from "./primitives/scroll-area-logic";
 export { scrollAreaControllerMethods, scrollAreaEdges } from "./primitives/scroll-area-logic";
+export {
+  type PrimitiveScrollAreaViewApi,
+  type PrimitiveScrollAreaViewOptions,
+  type PrimitiveScrollAreaViewState,
+  type ScrollAreaScrollOptions,
+  type ScrollAreaType as ScrollAreaViewType,
+  type ScrollAreaViewPartState,
+  scrollAreaViewPrimitive,
+} from "./primitives/scroll-area-view";
 
 
 export type {

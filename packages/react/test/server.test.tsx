@@ -67,11 +67,11 @@ describe("server rendering", () => {
   });
 
   it("renders a component whose view reads measured state", async () => {
-    const { ScrollArea } = await import("../src/scroll-area");
+    const { ScrollArea, ScrollAreaViewport } = await import("../src/scroll-area");
     // No DOM, so nothing was ever measured: the initial description is the one a
     // browser would show before its first frame, which is what hydration needs.
     const markup = renderToString(
-      createElement(ScrollArea, { id: "list", label: "Notes" }, "First note"),
+      createElement(ScrollArea, { id: "list" }, createElement(ScrollAreaViewport, null, "First note")),
     );
     expect(markup).toContain('id="list"');
     expect(markup).toContain("First note");

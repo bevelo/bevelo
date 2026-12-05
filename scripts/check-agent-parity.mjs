@@ -49,7 +49,11 @@ const DIVERGENT = new Map([
     [`preferences:${framework}`, "React's example switches the view with buttons; this one with a SegmentedControl"],
     [`carousel:${framework}`, "React's Carousel is built on the scroll-snap carousel-scroll primitive; this one keeps the translated-track carousel"],
   ]),
-  ["context-menu:web", "the web example opens its menu only on a context-menu gesture; React's opens on load"],
+  ...["vue", "solid", "svelte"].map((framework) => [
+    `scroll-area:${framework}`,
+    "React's scroll area is the native-scroller redesign, whose agent actions are scrollToEnd and scrollToStart; this one keeps scrollTo",
+  ]),
+  ["context-menu:web","the web example opens its menu only on a context-menu gesture; React's opens on load"],
   ["input-group:web", "the web example has no input or button inside the group"],
   ["sheet:web", "the web example has no trigger button and opens no sheet on load"],
   ["item:web", "the web example puts an Open button in the item; React's has no control, so no role an agent sees"],

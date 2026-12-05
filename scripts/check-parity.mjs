@@ -41,6 +41,7 @@ const INTERNAL = new Map([
   ["carousel-scroll", "the primitive React's `Carousel` is built on; `carousel`'s demo mounts it"],
   ["otp-field", "the primitive React's `OTPInput` is built on; `otp-input`'s demo mounts it"],
   ["toast-region", "the primitive React's `ToastRegion` is built on; the React toast examples mount it"],
+  ["scroll-area-view", "the primitive React's `ScrollArea` is built on; `scroll-area`'s demo mounts it"],
   ["sortable-engine", "the interaction machine under `sortable`; `sortable`'s demo mounts it"],
   ["sortable-strict", "the composition `Sortable` is built from; `sortable`'s demo mounts it"],
   ["sortable-board-strict", "the multi-container composition exported beside `Sortable`; the board demo mounts it"],
@@ -60,6 +61,7 @@ const NO_WRAPPER = new Map([
 const WRAPPER_ALIASES = new Map([
   ["carousel-scroll", "carousel"],
   ["otp-field", "otp-input"],
+  ["scroll-area-view", "scroll-area"],
   ["switch-control", "switch"],
   ["toast-region", "toast"],
   ["sortable-strict", "sortable-root"],

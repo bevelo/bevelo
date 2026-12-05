@@ -72,10 +72,14 @@ import {
   Rating,
   Resizable,
   ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaScrollToEnd,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
   SegmentedControl,
   createInputController,
   createMenuController,
-  createScrollAreaController,
   createVirtualListController,
   Select,
   Slider,
@@ -1497,10 +1501,9 @@ function Lyrics() {
         <span className="ly-artist">Wren &amp; the Tidelines</span>
       </p>
       <div className="ly-scroll">
-        {/* The scroller's content is a description tree, so the verses are plain
-            elements: a kit button cannot live inside the scroll area's own DOM,
-            and a plain button with an onClick is what the renderer can patch. */}
-        <ScrollArea label="Lyrics" orientation="vertical">
+        <ScrollArea>
+          <ScrollAreaViewport role="region" aria-label="Lyrics">
+          <ScrollAreaContent>
           {lyricsVerses.map((verse) => (
             <section key={verse.id} className="ly-verse">
               <h4 className="ly-sticky">{verse.title}</h4>
@@ -1511,8 +1514,6 @@ function Lyrics() {
                     type="button"
                     className="ly-save"
                     aria-label={"Save the line: " + line.text}
-                    // Description content writes attributes as given, so a
-                    // boolean would become an empty attribute, not "false".
                     aria-pressed={saved.includes(line.id) ? "true" : "false"}
                     onClick={() => toggle(line.id)}
                   >
@@ -1522,6 +1523,11 @@ function Lyrics() {
               ))}
             </section>
           ))}
+          </ScrollAreaContent>
+          </ScrollAreaViewport>
+          <ScrollAreaScrollbar>
+            <ScrollAreaThumb />
+          </ScrollAreaScrollbar>
         </ScrollArea>
       </div>
       <p className="tile-note" data-log>
@@ -4712,7 +4718,9 @@ function Credits() {
         />
       </div>
       <div className="cr-notes">
-        <ScrollArea label="Liner notes" orientation="vertical">
+        <ScrollArea>
+          <ScrollAreaViewport role="region" aria-label="Liner notes">
+          <ScrollAreaContent>
           <p className="cr-note">
             Recorded over four nights in a converted boathouse, with the harbour doors left open
             for the third track.
@@ -4729,6 +4737,11 @@ function Credits() {
             Junko Aoki's cover is a photograph of the boathouse at six in the morning, folded twice
             and reprinted.
           </p>
+          </ScrollAreaContent>
+          </ScrollAreaViewport>
+          <ScrollAreaScrollbar>
+            <ScrollAreaThumb />
+          </ScrollAreaScrollbar>
         </ScrollArea>
       </div>
       <p className="tile-note" data-log>
@@ -5144,15 +5157,11 @@ function copyLine(index: number) {
 }
 
 /**
- * A stick-to-bottom log out of the ScrollArea's own instance API: the tile
- * clamps a scroll request to the bottom while it is following, stops following
- * the moment the reader scrolls up, and hands back a Jump to latest button.
+ * A stick-to-bottom log: the scroll area follows the tail as lines arrive,
+ * lets go the moment the reader scrolls up, and offers Jump to latest.
  */
 function SyncLog() {
-  const area = useMemo(() => createScrollAreaController(), []);
   const [count, setCount] = useState(9);
-  const [following, setFollowing] = useState(true);
-  const lastY = useRef(0);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -5161,67 +5170,36 @@ function SyncLog() {
     return () => clearInterval(timer);
   }, []);
 
-  // The tail: while following, every new line asks for the bottom. The request
-  // is clamped by the component, so the tile needs no measurement of its own.
-  useEffect(() => {
-    if (following) {
-      area.scrollTo({ y: Number.MAX_SAFE_INTEGER });
-    }
-  }, [count, following]);
-
   const lines = useMemo(
     () => Array.from({ length: count }, (_, index) => copyLine(count - Math.min(count, 120) + index)),
     [count],
   );
 
-  const jump = (): void => {
-    setFollowing(true);
-    area.scrollTo({ y: Number.MAX_SAFE_INTEGER });
-  };
-
   return (
-    <div className="tile-form syl" data-following={following ? "true" : "false"} data-count={count}>
+    <div className="tile-form syl" data-count={count}>
       <div className="syl-head">
-        <span className="syl-live" data-live={following ? "true" : undefined}>
-          Copying to pocket player
-        </span>
+        <span className="syl-live">Copying to pocket player</span>
         <span className="syl-count">{count + " files"}</span>
       </div>
-      <div className="syl-wrap">
-        <ScrollArea
-          controller={area}
-          label="Copy log"
-          orientation="vertical"
-          onScroll={(position) => {
-            const up = position.y < lastY.current - 1;
-            lastY.current = position.y;
-            if (up) {
-              setFollowing(false);
-            }
-          }}
-        >
-          {lines.map((line) => ({
-            tag: "div",
-            key: line.id,
-            attrs: { class: "syl-line", "data-skipped": line.skipped ? "true" : undefined },
-            children: [
-              { tag: "span", attrs: { class: "syl-time" }, children: [line.time] },
-              { tag: "span", attrs: { class: "syl-name" }, children: [line.name] },
-              { tag: "span", attrs: { class: "syl-size" }, children: [line.size] },
-            ],
-          }))}
-        </ScrollArea>
-        <button
-          type="button"
-          className="syl-jump"
-          data-visible={following ? undefined : "true"}
-          onClick={jump}
-        >
-          Jump to latest
-        </button>
-      </div>
+      <ScrollArea className="syl-wrap" stickToEnd>
+        <ScrollAreaViewport role="log" aria-label="Copy log">
+          <ScrollAreaContent>
+            {lines.map((line) => (
+              <div key={line.id} className="syl-line" data-skipped={line.skipped ? "true" : undefined}>
+                <span className="syl-time">{line.time}</span>
+                <span className="syl-name">{line.name}</span>
+                <span className="syl-size">{line.size}</span>
+              </div>
+            ))}
+          </ScrollAreaContent>
+        </ScrollAreaViewport>
+        <ScrollAreaScrollbar>
+          <ScrollAreaThumb />
+        </ScrollAreaScrollbar>
+        <ScrollAreaScrollToEnd className="syl-jump">Jump to latest</ScrollAreaScrollToEnd>
+      </ScrollArea>
       <p className="tile-note" data-log>
-        {(following ? "following the tail" : "paused while you read") + " · " + count + " files"}
+        {count + " files"}
       </p>
     </div>
   );

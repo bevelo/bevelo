@@ -1464,19 +1464,39 @@ input[type="checkbox"].controls-input {
   min-block-size: 0;
 }
 
-.ly-scroll > div,
-.ly-scroll [role="region"] {
-  block-size: 100%;
+/* The tiles' scroll areas: the root fills its box, the viewport fills the
+   root, and a thin scrollbar shows while the pointer is over it. */
+:is(.ly-scroll, .cr-notes, .syl-wrap) {
+  [data-slot="scroll-area"] {
+    block-size: 100%;
+    overflow: hidden;
+  }
+
+  [data-slot="scroll-area-viewport"] {
+    block-size: 100%;
+    inline-size: 100%;
+  }
+
+  [data-slot="scroll-area-scrollbar"] {
+    display: flex;
+    inline-size: 8px;
+    padding: 2px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  [data-slot="scroll-area-scrollbar"][data-visible] {
+    opacity: 1;
+  }
+
+  [data-slot="scroll-area-thumb"] {
+    flex: 1;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--tile-ink) 34%, transparent);
+  }
 }
 
-/* The kit's image-cropper styles [data-viewport] generically (a tinted surface,
-   no touch scrolling), and the scroll area reuses that attribute for its own
-   viewport. A scroller wants neither: the page beneath it is the surface, and a
-   pointer must scroll it. */
-.ly-scroll [data-viewport] {
-  background: transparent;
-  border-radius: 0;
-  touch-action: auto;
+.ly-scroll [data-slot="scroll-area-viewport"] {
   mask-image: linear-gradient(
     to bottom,
     transparent 0,
@@ -1484,10 +1504,6 @@ input[type="checkbox"].controls-input {
     black calc(100% - 14px),
     transparent
   );
-}
-
-.ly-scroll [role="scrollbar"][data-thumb] {
-  background: color-mix(in oklab, var(--tile-ink) 34%, transparent);
 }
 
 .ly-verse {
@@ -2674,15 +2690,8 @@ input[type="checkbox"].controls-input {
   border-radius: 8px;
 }
 
-.cr-notes > div,
-.cr-notes [role="region"] {
-  block-size: 100%;
-}
-
-.cr-notes [data-viewport] {
+.cr-notes [data-slot="scroll-area-viewport"] {
   padding: 0 2px;
-  border-radius: 0;
-  background: transparent;
 }
 
 .cr-note {
@@ -4140,10 +4149,6 @@ input[type="checkbox"].controls-input {
   inline-size: 6px;
   block-size: 6px;
   border-radius: 999px;
-  background: var(--tile-ink-3);
-}
-
-.syl-live[data-live="true"]::before {
   background: oklch(0.68 0.17 150);
 }
 
@@ -4163,21 +4168,6 @@ input[type="checkbox"].controls-input {
   overflow: hidden;
   border-radius: 12px;
   background: var(--tile-surface-2);
-}
-
-.syl-wrap > div,
-.syl-wrap [role="region"] {
-  block-size: 100%;
-}
-
-.syl-wrap [data-viewport] {
-  background: transparent;
-  border-radius: 0;
-  touch-action: auto;
-}
-
-.syl-wrap [role="scrollbar"][data-thumb] {
-  background: color-mix(in oklab, var(--tile-ink) 34%, transparent);
 }
 
 .syl-line {
@@ -4220,7 +4210,7 @@ input[type="checkbox"].controls-input {
   box-shadow: 0 5px 14px -8px oklch(0.2 0.02 60 / 0.6);
 }
 
-.syl-jump[data-visible="true"] {
+.syl-jump[data-visible] {
   display: inline-flex;
 }
 
