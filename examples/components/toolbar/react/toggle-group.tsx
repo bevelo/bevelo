@@ -2,8 +2,7 @@
 "use client"
 
 import { Toggle, ToggleGroup, ToggleIcon } from "@bevelo/react/toggle"
-import { Toolbar } from "@bevelo/react/toolbar";
-import { ToolbarSeparatorPart } from "@bevelo/react/toolbar/parts";
+import { Toolbar, ToolbarSeparator } from "@bevelo/react/toolbar"
 import {
   AlignCenterIcon,
   AlignLeftIcon,
@@ -41,7 +40,7 @@ function Example() {
           </Toggle>
         ))}
       </ToggleGroup>
-      <ToolbarSeparatorPart />
+      <ToolbarSeparator />
       <ToggleGroup
         aria-label="List"
         onChange={([value]) =>

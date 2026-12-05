@@ -2,8 +2,7 @@
 "use client"
 
 import { Toggle, ToggleGroup, ToggleIcon } from "@bevelo/react/toggle"
-import { Toolbar } from "@bevelo/react/toolbar";
-import { ToolbarButtonPart, ToolbarSeparatorPart } from "@bevelo/react/toolbar/parts";
+import { Toolbar, ToolbarButton, ToolbarSeparator } from "@bevelo/react/toolbar"
 import {
   MousePointer2Icon,
   PencilIcon,
@@ -40,13 +39,13 @@ function Example() {
           </Toggle>
         ))}
       </ToggleGroup>
-      <ToolbarSeparatorPart />
-      <ToolbarButtonPart
+      <ToolbarSeparator />
+      <ToolbarButton
         aria-label="Delete"
         onClick={() => log("Deleted selection")}
       >
         <Trash2Icon aria-hidden="true" />
-      </ToolbarButtonPart>
+      </ToolbarButton>
     </Toolbar>
   )
 }

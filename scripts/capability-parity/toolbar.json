@@ -7,5 +7,13 @@
       "solid": true,
       "web": true
     }
+  },
+  "reactOnly": {
+    "loop": "whether the arrows wrap from the last control to the first in React's composed toolbar; the other adapters render an item list, whose arrows clamp at its ends",
+    "ToolbarButton": "a button composed into React's toolbar as its own element, with the tab stop read from document order; the other adapters describe a button as an entry of the `items` list",
+    "ToolbarLink": "a link composed into React's toolbar as its own element; the other adapters describe a link as an entry of the `items` list",
+    "ToolbarInput": "a text field composed into React's toolbar as its own element, which keeps the keys that move its caret; the other adapters describe a field as an entry of the `items` list",
+    "ToolbarGroup": "a group composed into React's toolbar, whose `disabled` reaches the toggles and toggle groups inside it through context; the other adapters nest entries under a group entry of the `items` list",
+    "ToolbarSeparator": "a line composed into React's toolbar as its own element; the other adapters describe a separator as an entry of the `items` list"
   }
 }

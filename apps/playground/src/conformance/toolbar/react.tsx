@@ -73,7 +73,7 @@ function Fixture() {
           <ToolbarButton render={<MenuTrigger />}>{f.font.trigger}</ToolbarButton>
           <MenuContent className="popup">
             {f.font.items.map((item) => (
-              <MenuItem key={item} className="item" value={item}>
+              <MenuItem key={item} value={item}>
                 {item}
               </MenuItem>
             ))}

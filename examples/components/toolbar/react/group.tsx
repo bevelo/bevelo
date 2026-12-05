@@ -1,7 +1,6 @@
 "use client"
 
-import { Toolbar } from "@bevelo/react/toolbar";
-import { ToolbarButtonPart, ToolbarGroupPart, ToolbarSeparatorPart } from "@bevelo/react/toolbar/parts";
+import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from "@bevelo/react/toolbar"
 import {
   ClipboardIcon,
   CopyIcon,
@@ -21,26 +20,26 @@ function Example() {
   const log = useLog()
   return (
     <Toolbar aria-label="Edit">
-      <ToolbarGroupPart aria-label="Clipboard">
+      <ToolbarGroup aria-label="Clipboard">
         {clipboard.map(({ label, icon: Icon }) => (
-          <ToolbarButtonPart
+          <ToolbarButton
             key={label}
             aria-label={label}
             onClick={() => log(label)}
           >
             <Icon aria-hidden="true" />
-          </ToolbarButtonPart>
+          </ToolbarButton>
         ))}
-      </ToolbarGroupPart>
-      <ToolbarSeparatorPart />
-      <ToolbarGroupPart disabled aria-label="History">
-        <ToolbarButtonPart aria-label="Undo">
+      </ToolbarGroup>
+      <ToolbarSeparator />
+      <ToolbarGroup disabled aria-label="History">
+        <ToolbarButton aria-label="Undo">
           <UndoIcon aria-hidden="true" />
-        </ToolbarButtonPart>
-        <ToolbarButtonPart aria-label="Redo">
+        </ToolbarButton>
+        <ToolbarButton aria-label="Redo">
           <RedoIcon aria-hidden="true" />
-        </ToolbarButtonPart>
-      </ToolbarGroupPart>
+        </ToolbarButton>
+      </ToolbarGroup>
     </Toolbar>
   )
 }

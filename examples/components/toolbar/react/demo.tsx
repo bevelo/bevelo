@@ -2,8 +2,7 @@
 "use client"
 
 import { Toggle, ToggleIcon } from "@bevelo/react/toggle"
-import { Toolbar } from "@bevelo/react/toolbar";
-import { ToolbarButtonPart, ToolbarSeparatorPart } from "@bevelo/react/toolbar/parts";
+import { Toolbar, ToolbarButton, ToolbarSeparator } from "@bevelo/react/toolbar"
 import { BoldIcon, ItalicIcon, LinkIcon, UnderlineIcon } from "lucide-react"
 import { useLog } from "../../../shared/react/log"
 
@@ -30,13 +29,13 @@ function Example() {
           </ToggleIcon>
         </Toggle>
       ))}
-      <ToolbarSeparatorPart />
-      <ToolbarButtonPart
+      <ToolbarSeparator />
+      <ToolbarButton
         aria-label="Insert link"
         onClick={() => log("Insert link")}
       >
         <LinkIcon aria-hidden="true" />
-      </ToolbarButtonPart>
+      </ToolbarButton>
     </Toolbar>
   )
 }
