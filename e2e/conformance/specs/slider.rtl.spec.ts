@@ -11,16 +11,12 @@ import {
   volume,
 } from "./slider.helpers"
 
-const needsRedesign =
-  "Bevelo's Slider is one thumb whose control carries role=slider and aria-valuenow. It has no native range input in each thumb, no range thumbs, and no largeStep, format, locale or commit callback."
-
 // Right to left, a horizontal slider starts at the right, and Left and Right swap.
 
 test("ArrowLeft increases it and ArrowRight decreases it", async ({
   page,
   open,
 }) => {
-  test.fixme(true, needsRedesign)
   await open("slider", { dir: "rtl" })
   await volume(page).focus()
   await page.keyboard.press("ArrowLeft")
@@ -31,7 +27,6 @@ test("ArrowLeft increases it and ArrowRight decreases it", async ({
 })
 
 test("the minimum is at the right", async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
   await open("slider", { dir: "rtl" })
   const low = await center(thumbBox(page, minimum(page)))
   const high = await center(thumbBox(page, maximum(page)))
@@ -44,7 +39,6 @@ test(
   "thumbs stay centered on their values when the direction changes",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider")
     await page.evaluate(() => (document.documentElement.dir = "rtl"))
     const box = (await track(page, 1).boundingBox())!
@@ -55,7 +49,6 @@ test(
 )
 
 test("dragging left increases it", async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
   await open("slider", { dir: "rtl" })
   const from = await center(thumbBox(page, volume(page)))
   await drag(page, from, { x: -40 })
@@ -66,7 +59,6 @@ test(
   "a vertical slider keeps ArrowRight increasing right to left",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider", { dir: "rtl", orientation: "vertical" })
     await volume(page).focus()
     await page.keyboard.press("ArrowRight")

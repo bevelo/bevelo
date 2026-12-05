@@ -13,16 +13,12 @@ import {
   volume,
 } from "./slider.helpers"
 
-const needsRedesign =
-  "Bevelo's Slider is one thumb whose control carries role=slider and aria-valuenow. It has no native range input in each thumb, no range thumbs, and no largeStep, format, locale or commit callback."
-
 // Behavior past the WAI-ARIA pattern, tagged `@enhancement`.
 
 test(
   "a dragged range thumb stops at its neighbour, as the APG's multi-thumb slider says",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider")
     const from = await center(thumbBox(page, minimum(page)))
     const to = await pointOn(track(page, 1), 0.95)
@@ -36,7 +32,6 @@ test(
   "each range thumb's own range ends at its neighbour",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider")
     await expect(minimum(page)).toHaveAttribute("max", "80")
     await expect(maximum(page)).toHaveAttribute("min", "20")
@@ -50,7 +45,6 @@ test(
   "a form reset returns every slider to its default",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider")
     await volume(page).focus()
     await page.keyboard.press("End")
@@ -67,7 +61,6 @@ test(
   "holding an arrow key commits once, when the key comes up",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider")
     await volume(page).focus()
     await page.keyboard.down("ArrowRight")
@@ -84,7 +77,6 @@ test(
   "dragging left from stacked thumbs moves the lower one",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider", { price: "50,50" })
     const from = await center(thumbBox(page, maximum(page)))
     await drag(page, from, { x: -40 })
@@ -97,7 +89,6 @@ test(
   "pressing the track beside stacked thumbs moves the one on that side",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider", { price: "50,50" })
     await pressAt(page, track(page, 1), 0.3)
     await expect(minimum(page)).toHaveValue("30")
@@ -110,7 +101,6 @@ test(
   "a key moves a thumb as close to its neighbour as the minimum distance allows",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider", { price: "20,30", "min-steps": "5" })
     await minimum(page).focus()
     await page.keyboard.press("PageUp")
@@ -135,7 +125,6 @@ test(
   "a range submits one start/end value",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider")
     await page.getByRole("button", { name: "Save" }).click()
     await expect
@@ -148,7 +137,6 @@ test(
   "clicking a range's label focuses its first thumb",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider")
     await page.getByText("Price", { exact: true }).click()
     await expect(minimum(page)).toBeFocused()

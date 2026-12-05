@@ -16,13 +16,23 @@ import "../forms/styles.css";
 function Fixture() {
   const options = sliderOptions();
   const [action, setAction] = React.useState("");
-  const [commits] = React.useState<string[]>([]);
+  const [commits, setCommits] = React.useState<string[]>([]);
   const [submitted, setSubmitted] = React.useState("");
   const [volume, setVolume] = React.useState(options.volume);
-  const report = (name: string, value: number | number[]) => setAction(`${name}:${String(value)}`);
+  // Records a change, or cancels it when the URL asks.
+  const report = (name: string, value: number | number[], details: { cancel: () => void }) => {
+    if (options.cancel === name) {
+      return details.cancel();
+    }
+    setAction(`${name}:${String(value)}`);
+  };
+  const commit = (name: string) => (value: number | number[]) =>
+    setCommits((list) => [...list, `${name}:${String(value)}`]);
   const shared = {
     orientation: options.orientation,
     disabled: options.disabled,
+    largeStep: options.largeStep,
+    locale: options.locale,
   };
 
   return (
@@ -41,11 +51,15 @@ function Fixture() {
           <Slider
             {...shared}
             name={f.volume.name}
+            format={options.volumeFormat}
             {...(options.controlled ? { value: volume } : { defaultValue: options.volume })}
-            onChange={(value) => {
-              report(f.volume.name, value);
-              setVolume(value as number);
+            onChange={(value, details) => {
+              report(f.volume.name, value, details);
+              if (!details.canceled) {
+                setVolume(value);
+              }
             }}
+            onCommit={commit(f.volume.name)}
           >
             <SliderValue className="slider-value" />
             <SliderControl className="slider-control">
@@ -64,7 +78,10 @@ function Fixture() {
             {...shared}
             name={f.price.name}
             defaultValue={options.price}
-            onChange={(value) => report(f.price.name, value)}
+            minStepsBetweenThumbs={options.minSteps}
+            format={options.format}
+            onChange={(value, details) => report(f.price.name, value, details)}
+            onCommit={commit(f.price.name)}
           >
             <SliderValue className="slider-value" />
             <SliderControl className="slider-control">

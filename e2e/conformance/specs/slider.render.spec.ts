@@ -4,9 +4,6 @@ import { expect, lastAction, test } from "../fixtures"
 const stringClassName =
   "Bevelo's NumberInput control is role=spinbutton, not a textbox, and Bevelo's slider parts take a string className and style, not functions of the part's state."
 
-const needsRedesign =
-  "Bevelo's Slider is one thumb whose control carries role=slider and aria-valuenow. It has no native range input in each thumb, no range thumbs, and no largeStep, format, locale or commit callback."
-
 // Parts render as any element, through `render` in React, the `render`
 // slot in Vue. Custom elements are the parts themselves. One fixture
 // covers Slider and Number Input.
@@ -19,7 +16,6 @@ test.describe("custom rendering", () => {
     page,
     framework,
   }) => {
-    test.fixme(true, needsRedesign)
     const thumb = page.getByRole("slider", { name: "Brightness" })
     if (!framework.startsWith("web")) {
       expect(await thumb.evaluate((el) => el.parentElement!.tagName)).toBe(
@@ -68,7 +64,6 @@ test.describe("custom rendering", () => {
     page,
     framework,
   }) => {
-    test.fixme(true, stringClassName)
     test.skip(
       !framework.startsWith("react"),
       "Class functions are React only. Vue uses slot state."

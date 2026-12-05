@@ -297,7 +297,7 @@ for (const adapter of ["react", "vue", "solid", "svelte"] as const) {
     const slider = page.getByRole("slider").first();
     const track = page.locator('[data-slot="slider-track"]').first();
     const thumb = page.locator('[data-slot="slider-thumb"]').first();
-    const percent = Number(await slider.getAttribute("aria-valuenow"));
+    const percent = Number(await slider.inputValue());
     const t = await boxOf(track);
     const center = await centerOf(thumb);
     expect(Math.abs(center.x - (t.x + (t.width * percent) / 100))).toBeLessThan(2);

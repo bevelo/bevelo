@@ -3,9 +3,6 @@ import type { Page } from "playwright/test"
 import { expect, test } from "../fixtures"
 import { minimum, volume } from "./slider.helpers"
 
-const needsRedesign =
-  "Bevelo's Slider is one thumb whose control carries role=slider and aria-valuenow. It has no native range input in each thumb, no range thumbs, and no largeStep, format, locale or commit callback."
-
 // What a screen reader announces, recorded by a virtual screen reader that
 // follows focus and the accessibility tree. Every implementation must say the same.
 
@@ -41,7 +38,6 @@ test("announcements while moving to a slider with a keyboard", async ({
   open,
   tab,
 }) => {
-  test.fixme(true, needsRedesign)
   await open("slider", { sr: "", percent: "" })
   const log = await record(page, async () => {
     await page.getByRole("button", { name: "Before" }).focus()
@@ -61,7 +57,6 @@ test(
   "a range thumb announces how far it can go and its formatted value",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
     await open("slider", { sr: "", currency: "" })
     const log = await record(page, async () => {
       await minimum(page).focus()

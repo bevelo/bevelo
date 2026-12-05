@@ -3,9 +3,6 @@ import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "../fixtures"
 import { maximum, minimum, volume } from "./slider.helpers"
 
-const needsRedesign =
-  "Bevelo's Slider is one thumb whose control carries role=slider and aria-valuenow. It has no native range input in each thumb, no range thumbs, and no largeStep, format, locale or commit callback."
-
 async function axeViolations(page: import("playwright/test").Page) {
   // Page structure rules are about the fixture page, not the components.
   const results = await new AxeBuilder({ page })
@@ -46,7 +43,6 @@ test("range thumbs have their own names, in a group named by the label", async (
   page,
   open,
 }) => {
-  test.fixme(true, needsRedesign)
   await open("slider")
   await expect(minimum(page)).toBeVisible()
   await expect(maximum(page)).toBeVisible()
@@ -54,7 +50,6 @@ test("range thumbs have their own names, in a group named by the label", async (
 })
 
 test("the accessibility tree", async ({ page, open }) => {
-  test.fixme(true, needsRedesign)
   await open("slider")
   await expect(page.getByRole("group").filter({ has: volume(page) }))
     .toMatchAriaSnapshot(`

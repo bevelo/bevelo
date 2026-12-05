@@ -17,12 +17,15 @@ function Fixture() {
   return (
     <div className="fixture">
       <button>Before</button>
-      <Slider defaultValue={40} label="Brightness" onChange={(value) => setAction(`brightness:${String(value)}`)}>
+      <Slider defaultValue={40} onChange={(value) => setAction(`brightness:${String(value)}`)}>
         <SliderValue className="slider-value">{(state) => `Brightness ${state.text}`}</SliderValue>
         <SliderControl className="slider-control">
           <SliderTrack className="slider-track">
-            <SliderIndicator className="slider-indicator" />
-            <SliderThumb className="slider-thumb" render={<span />}>
+            <SliderIndicator
+              className={(state) => `slider-indicator ${state.dragging ? "is-dragging" : "is-idle"}`}
+              style={(state) => ({ opacity: state.dragging ? 0.5 : 1 })}
+            />
+            <SliderThumb className="slider-thumb" aria-label="Brightness" render={<span />}>
               {(state) => <span className="thumb-label">{state.thumbValue}</span>}
             </SliderThumb>
           </SliderTrack>

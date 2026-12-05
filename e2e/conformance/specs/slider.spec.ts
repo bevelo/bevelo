@@ -12,9 +12,6 @@ import {
   volume,
 } from "./slider.helpers"
 
-const needsRedesign =
-  "Bevelo's Slider is one thumb whose control carries role=slider and aria-valuenow. It has no native range input in each thumb, no range thumbs, and no largeStep, format, locale or commit callback."
-
 // Behavior follows the WAI-ARIA slider patterns:
 // https://www.w3.org/WAI/ARIA/apg/patterns/slider/
 // https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/
@@ -25,14 +22,12 @@ test.describe("keyboard", () => {
   })
 
   test("starts at its default value", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await expect(volume(page)).toHaveValue("50")
     await expect(minimum(page)).toHaveValue("20")
     await expect(maximum(page)).toHaveValue("80")
   })
 
   test("ArrowRight and ArrowUp increase it by one step", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await volume(page).focus()
     await page.keyboard.press("ArrowRight")
     await expect(volume(page)).toHaveValue("51")
@@ -42,7 +37,6 @@ test.describe("keyboard", () => {
   })
 
   test("ArrowLeft and ArrowDown decrease it by one step", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await volume(page).focus()
     await page.keyboard.press("ArrowLeft")
     await expect(volume(page)).toHaveValue("49")
@@ -51,7 +45,6 @@ test.describe("keyboard", () => {
   })
 
   test("Page Up and Page Down move by the large step", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await volume(page).focus()
     await page.keyboard.press("PageUp")
     await expect(volume(page)).toHaveValue("60")
@@ -61,7 +54,6 @@ test.describe("keyboard", () => {
   })
 
   test("Shift with an arrow key moves by the large step", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await volume(page).focus()
     await page.keyboard.press("Shift+ArrowRight")
     await expect(volume(page)).toHaveValue("60")
@@ -70,7 +62,6 @@ test.describe("keyboard", () => {
   })
 
   test("Home and End go to the minimum and the maximum", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await volume(page).focus()
     await page.keyboard.press("End")
     await expect(volume(page)).toHaveValue("100")
@@ -79,7 +70,6 @@ test.describe("keyboard", () => {
   })
 
   test("a value never goes past the bounds", async ({ page, open }) => {
-    test.fixme(true, needsRedesign)
     await open("slider", { volume: "99" })
     await volume(page).focus()
     await page.keyboard.press("ArrowRight")
@@ -88,7 +78,6 @@ test.describe("keyboard", () => {
   })
 
   test("Tab moves through the thumbs in order", async ({ page, tab }) => {
-    test.fixme(true, needsRedesign)
     await page.getByRole("button", { name: "Before" }).focus()
     await tab()
     await expect(volume(page)).toBeFocused()
@@ -101,7 +90,6 @@ test.describe("keyboard", () => {
   test("Home and End move a range thumb as far as its neighbour", async ({
     page,
   }) => {
-    test.fixme(true, needsRedesign)
     await maximum(page).focus()
     await page.keyboard.press("Home")
     await expect(maximum(page)).toHaveValue("20")
@@ -113,7 +101,6 @@ test.describe("keyboard", () => {
   })
 
   test("a range thumb stops at its neighbour", async ({ page, open }) => {
-    test.fixme(true, needsRedesign)
     await open("slider", { price: "49,51" })
     await minimum(page).focus()
     for (let index = 0; index < 4; index++) {
@@ -124,7 +111,6 @@ test.describe("keyboard", () => {
   })
 
   test("a canceled change keeps the value", async ({ page, open }) => {
-    test.fixme(true, needsRedesign)
     await open("slider", { cancel: "volume" })
     await volume(page).focus()
     await page.keyboard.press("ArrowRight")
@@ -132,7 +118,6 @@ test.describe("keyboard", () => {
   })
 
   test("a controlled slider follows its value", async ({ page, open }) => {
-    test.fixme(true, needsRedesign)
     await open("slider", { controlled: "" })
     await volume(page).focus()
     await page.keyboard.press("ArrowRight")
@@ -146,14 +131,12 @@ test.describe("pointer", () => {
   })
 
   test("pressing the track moves the thumb there", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await pressAt(page, track(page, 0), 0.25)
     await expect(volume(page)).toHaveValue("25")
     expect(await status(page, "Last action")).toBe("volume:25")
   })
 
   test("pressing the track focuses the thumb", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await pressAt(page, track(page, 0), 0.8)
     await expect(volume(page)).toBeFocused()
   })
@@ -161,7 +144,6 @@ test.describe("pointer", () => {
   test("pressing the track shows no focus ring, as a native range doesn't", async ({
     page,
   }) => {
-    test.fixme(true, needsRedesign)
     await pressAt(page, track(page, 0), 0.8)
     await expect(volume(page)).toBeFocused()
     expect(
@@ -170,7 +152,6 @@ test.describe("pointer", () => {
   })
 
   test("pressing a range's track moves the nearest thumb", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await pressAt(page, track(page, 1), 0.3)
     await expect(minimum(page)).toHaveValue("30")
     await expect(maximum(page)).toHaveValue("80")
@@ -180,14 +161,12 @@ test.describe("pointer", () => {
   })
 
   test("dragging a thumb follows the pointer", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     const from = await center(thumbBox(page, volume(page)))
     await drag(page, from, { x: 40 })
     await expect(volume(page)).toHaveValue("70")
   })
 
   test("grabbing a thumb off center doesn't move it", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     const middle = await center(thumbBox(page, volume(page)))
     await page.mouse.move(middle.x + 5, middle.y)
     await page.mouse.down()
@@ -198,14 +177,12 @@ test.describe("pointer", () => {
   })
 
   test("dragging past the end stops at the bound", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     const from = await center(thumbBox(page, volume(page)))
     await drag(page, from, { x: 400 })
     await expect(volume(page)).toHaveValue("100")
   })
 
   test("dragging continues outside the slider", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     const from = await center(thumbBox(page, volume(page)))
     await page.mouse.move(from.x, from.y)
     await page.mouse.down()
@@ -218,7 +195,6 @@ test.describe("pointer", () => {
     page,
     open,
   }) => {
-    test.fixme(true, needsRedesign)
     await open("slider", { price: "50,50" })
     const from = await center(thumbBox(page, minimum(page)))
     await drag(page, from, { x: 40 })
@@ -227,7 +203,6 @@ test.describe("pointer", () => {
   })
 
   test("the value commits once, when the pointer lifts", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     const from = await center(thumbBox(page, volume(page)))
     await page.mouse.move(from.x, from.y)
     await page.mouse.down()
@@ -241,7 +216,6 @@ test.describe("pointer", () => {
   test("a screen reader's adjustment reaches the form as one input and one change", async ({
     page,
   }) => {
-    test.fixme(true, needsRedesign)
     await countFormEvents(page)
     // A screen reader sets the range input's value and fires its native events.
     await volume(page).evaluate((el) => {
@@ -258,7 +232,6 @@ test.describe("pointer", () => {
   test("a browser agent's snapshot gives the thumb a ref, and filling it sets the value", async ({
     page,
   }) => {
-    test.fixme(true, needsRedesign)
     // Playwright gives a ref only to an element that takes pointer events.
     const snapshot = await page.ariaSnapshot({ mode: "ai" })
     const ref = /slider "Volume" \[ref=(\w+)\]/.exec(snapshot)?.[1]
@@ -271,7 +244,6 @@ test.describe("pointer", () => {
   test("a drag sends input as it moves, and change once when the pointer lifts", async ({
     page,
   }) => {
-    test.fixme(true, needsRedesign)
     await countFormEvents(page)
     const from = await center(thumbBox(page, volume(page)))
     await page.mouse.move(from.x, from.y)
@@ -286,20 +258,17 @@ test.describe("pointer", () => {
   })
 
   test("pressing a thumb without moving commits nothing", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await thumbBox(page, volume(page)).click()
     await expect(volume(page)).toBeFocused()
     expect(await status(page, "Committed")).toBe("")
   })
 
   test("a press on the track commits", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await pressAt(page, track(page, 0), 0.25)
     await expect.poll(() => status(page, "Committed")).toBe("volume:25")
   })
 
   test("the thumb sits at its value along the track", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     const box = (await track(page, 0).boundingBox())!
     const thumb = await center(thumbBox(page, volume(page)))
     expect(Math.abs(thumb.x - (box.x + box.width / 2))).toBeLessThan(1.5)
@@ -319,7 +288,6 @@ test.describe("vertical", () => {
   })
 
   test("ArrowUp increases it and ArrowDown decreases it", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await volume(page).focus()
     await page.keyboard.press("ArrowUp")
     await expect(volume(page)).toHaveValue("51")
@@ -329,13 +297,11 @@ test.describe("vertical", () => {
   })
 
   test("the bottom is the minimum", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     await pressAt(page, track(page, 0), 0.25, { vertical: true })
     await expect(volume(page)).toHaveValue("25")
   })
 
   test("dragging up increases it", async ({ page }) => {
-    test.fixme(true, needsRedesign)
     const from = await center(thumbBox(page, volume(page)))
     await drag(page, from, { y: -40 })
     await expect(volume(page)).toHaveValue("70")
@@ -347,7 +313,6 @@ test.describe("value and state", () => {
     page,
     open,
   }) => {
-    test.fixme(true, needsRedesign)
     await open("slider")
     await expect(page.locator(".slider-value").nth(0)).toHaveText("50")
     await expect(page.locator(".slider-value").nth(1)).toHaveText("20 – 80")
@@ -360,7 +325,6 @@ test.describe("value and state", () => {
     page,
     open,
   }) => {
-    test.fixme(true, needsRedesign)
     await open("slider", { currency: "", locale: "de-DE" })
     await expect(minimum(page)).toHaveAttribute("aria-valuetext", /^20,00\s€/)
     await expect(page.locator(".slider-value").nth(1)).toHaveText(
@@ -372,7 +336,6 @@ test.describe("value and state", () => {
     page,
     open,
   }) => {
-    test.fixme(true, needsRedesign)
     await open("slider", { disabled: "" })
     await expect(volume(page)).toBeDisabled()
     await pressAt(page, track(page, 0), 0.9)
@@ -380,7 +343,6 @@ test.describe("value and state", () => {
   })
 
   test("its parts say when it's dragged", async ({ page, open }) => {
-    test.fixme(true, needsRedesign)
     await open("slider")
     const box = thumbBox(page, volume(page))
     const from = await center(box)
@@ -396,7 +358,6 @@ test.describe("value and state", () => {
     page,
     open,
   }) => {
-    test.fixme(true, needsRedesign)
     await open("slider")
     await volume(page).focus()
     await page.keyboard.press("ArrowRight")
