@@ -679,7 +679,7 @@ export function TriggerMenuInput({
 
 export function TriggerMenuItem({
   value = "",
-  label: itemLabel,
+  label: _label,
   disabled = false,
   onSelect,
   onClick,
@@ -695,7 +695,6 @@ export function TriggerMenuItem({
 }): ReactNode {
   const scope = useContext(TriggerMenuScope);
   const highlighted = scope !== null && scope.state.highlighted === value;
-  void itemLabel;
   return createElement(
     "div",
     {

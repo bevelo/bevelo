@@ -32,6 +32,7 @@ import {
   findTriggerMatch,
   mapDismissedMatch,
   triggerArgumentHints,
+  triggerLookBehind,
 } from "./trigger-menu-match";
 import type { DismissedMatch, TextOffsetRange, TriggerTextMatch } from "./trigger-menu-match";
 
@@ -269,14 +270,8 @@ export function createTriggerSession(options: TriggerSessionOptions): TriggerSes
   const matchAtCaret = (): TriggerTextMatch | undefined => {
     if (caret() === null) return undefined;
     const rules = triggers();
-    const before = editor()?.textBefore(lookBehind(rules));
+    const before = editor()?.textBefore(triggerLookBehind(rules));
     return before === null || before === undefined ? undefined : findTriggerMatch(before.text, before.offset, rules);
-  };
-
-  const lookBehind = (rules: readonly TriggerDefinition[]): number => {
-    let longest = 0;
-    for (const rule of rules) longest = Math.max(longest, (rule.maxLength ?? 50) + rule.char.length);
-    return longest + 1;
   };
 
   /** The items the current level lists: an argument's, else the trigger's. */
