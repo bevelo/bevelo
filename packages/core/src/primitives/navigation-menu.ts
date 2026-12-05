@@ -48,11 +48,13 @@ import type { AttrValue } from "../description";
 import { generateId } from "../id";
 import {
   bindNavigationIndicator,
+  bindNavigationItem,
   bindNavigationPanel,
   bindNavigationRoot,
   bindNavigationTrigger,
   bindNavigationViewport,
 } from "../bindings/navigation-menu";
+import { readDirectionForKey } from "../bindings/roving-dom";
 import { inputDefaultPrevented, inputKeyStroke, preventInputDefault } from "../kernel/input";
 import { createDetails } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
@@ -75,23 +77,60 @@ export type PrimitiveNavigationMenuOrientation = "horizontal" | "vertical";
 export type PrimitiveNavigationMenuFocusKind = "trigger" | "panel" | "restore";
 
 /** Why a panel was dismissed. */
-export type PrimitiveNavigationMenuDismissReason = "escape" | "outside";
+export type PrimitiveNavigationMenuDismissReason = "escape" | "outside" | "focus-out";
+
+/**
+ * Which pattern the bar follows.
+ *
+ * `menubar` gives the list and its triggers the menu roles and keeps one
+ * roving tab stop. `disclosure` leaves the list a plain list of buttons and
+ * links that Tab reaches one by one, and the arrows stop at the ends.
+ */
+export type PrimitiveNavigationMenuPattern = "menubar" | "disclosure";
+
+/** The reason a press on a trigger reports, by pattern. */
+const PRESS_REASON: Record<PrimitiveNavigationMenuPattern, string> = {
+  menubar: "item-press",
+  disclosure: "trigger-press",
+};
+
+/**
+ * Longest a pointer waits before a panel that is already open gives way to the
+ * trigger it has moved on to. A switch is quicker than the first open, so the
+ * bar follows the pointer along the bar without waiting out the open delay.
+ */
+const SWITCH_DELAY = 100;
 
 export type PrimitiveNavigationMenuOptions = {
   /** The sections of the bar, in order. */
   items?: readonly NavigationMenuItem[];
   /** Which axis the bar lies on; also which arrow pair moves. */
   orientation?: PrimitiveNavigationMenuOrientation;
+  /** Which pattern the bar follows: the menu roles, or a plain list of disclosures. */
+  pattern?: PrimitiveNavigationMenuPattern;
   /** Accessible name of the navigation landmark. */
   label?: string;
-  /** The host's value. A present value makes the panel controlled. */
-  openId?: string;
+  /** The section open before the bar owns the value. */
+  defaultOpenId?: string;
+  /**
+   * The host's value. A present value makes the panel controlled, and `null`
+   * is a controlled bar with nothing open.
+   */
+  openId?: string | null;
   /** Reported whenever the open section changes; undefined for closed.
    * `details.reason` names the cause and `details.cancel()` keeps the current
    * open when the bar owns it. */
   onOpenChange?: (id: string | undefined, details: ChangeDetails<string>) => void;
   /** How long a hover waits before a panel opens, in milliseconds. */
   hoverDelay?: number;
+  /** How long the pointer has to be away before the open panel closes, in milliseconds. */
+  closeDelay?: number;
+  /** Whether resting the pointer on a trigger opens its panel. */
+  openOnHover?: boolean;
+  /** Whether pressing a link inside a panel closes the bar. */
+  closeOnSelect?: boolean;
+  /** Whether the indicator follows the item under the pointer. */
+  indicatorFollowHover?: boolean;
   /** The clock hover intent runs on. Defaults to setTimeout. */
   schedule?: Schedule;
   /** Id prefix for the bar's buttons and panels. */
@@ -108,7 +147,7 @@ export type PrimitiveNavigationMenuOptions = {
 
 export type PrimitiveNavigationMenuState = {
   /** The uncontrolled open section; the host's `openId` wins when supplied. */
-  openId: string | undefined;
+  openId: string | null | undefined;
   /** The trigger that holds the bar's single tab stop. */
   tabStop: string | undefined;
   /** Bumped whenever a gesture asks the adapter to move focus. */
@@ -140,10 +179,26 @@ export type PrimitiveNavigationMenuApi = {
   focusItem(id: string): void;
   /** Opens a closed section or closes the open one, without focus. */
   toggle(id: string, event?: unknown): void;
-  /** Schedules a pointer open after `hoverDelay`. */
+  /**
+   * A press on a trigger. It toggles the section, except on the trigger of a
+   * panel the pointer itself opened: a press there confirms what the pointer
+   * already did instead of undoing it.
+   */
+  pressTrigger(id: string, event?: unknown): void;
+  /** Schedules a pointer open after `hoverDelay`, or after the switch delay while another panel is open. */
   hover(id: string): void;
-  /** Cancels a pending pointer open for this section. */
+  /** Cancels a pending pointer open for this section, and schedules the close. */
   leave(id: string): void;
+  /** The pointer reached the open panel: nothing pending applies any more. */
+  enterSurface(): void;
+  /** The pointer left the open panel: the close is scheduled. */
+  leaveSurface(): void;
+  /** A press on a link inside a panel; closes the bar when `closeOnSelect`. */
+  selectLink(event?: unknown): void;
+  /** Find in page matched a closed panel's content. */
+  found(id: string): void;
+  /** Keeps the pointer from reopening the panel it is still resting on. */
+  suppressPointer(): void;
   /** The keyboard contract of a trigger. */
   pressKey(id: string, event: unknown): void;
   /** Records that a trigger took focus, which moves the tab stop to it. */
@@ -172,13 +227,19 @@ function itemsOf(options: PrimitiveNavigationMenuOptions): readonly NavigationMe
   return options.items ?? [];
 }
 
-/** The open value in effect: the host's, or the uncontrolled copy. An empty id is closed. */
+/** Whether a pointer event came from a finger. */
+function fromTouch(event: unknown): boolean {
+  return (event as { readonly pointerType?: unknown } | null)?.pointerType === "touch";
+}
+
+/** The open value in effect: the host's, or the uncontrolled copy. An empty id and `null` are closed. */
 function openOf(
   state: PrimitiveNavigationMenuState,
   options: PrimitiveNavigationMenuOptions,
 ): string | undefined {
-  const id = options.openId ?? state.openId;
-  return id === "" ? undefined : id;
+  const host = options.openId;
+  const id = host === undefined ? state.openId : host;
+  return id === "" || id === null ? undefined : id;
 }
 
 /** The open section the viewport can actually show. */
@@ -214,17 +275,27 @@ export const navigationMenuPrimitive = definePrimitive<
   defaults: {
     items: [],
     orientation: "horizontal",
+    pattern: "menubar",
     label: "Navigation",
     hoverDelay: 120,
+    closeDelay: 0,
+    openOnHover: true,
+    closeOnSelect: true,
     id: "",
   },
   options: {
     items: "value",
     orientation: "string",
+    pattern: "string",
     label: "string",
-    openId: "string",
+    defaultOpenId: "string",
+    openId: "value",
     onOpenChange: "callback",
     hoverDelay: "number",
+    closeDelay: "number",
+    openOnHover: "boolean",
+    closeOnSelect: "boolean",
+    indicatorFollowHover: "boolean",
     schedule: "value",
     id: "string",
     idSeed: "value",
@@ -232,10 +303,11 @@ export const navigationMenuPrimitive = definePrimitive<
   },
   controlled: ["openId"],
   state: (options) => ({
-    // The uncontrolled copy. A host's `openId` is never copied here: the latch
-    // keeps the copy unwritten while the host controls, so a copied value would
-    // stay open after the host sent `undefined` to close.
-    openId: undefined,
+    // The uncontrolled copy, seeded from `defaultOpenId`. A host's `openId` is
+    // never seeded here: the latch keeps the copy unwritten while the host
+    // controls, so a copied value would stay open after the host sent
+    // `undefined` to close.
+    openId: options.defaultOpenId,
     tabStop: itemsOf(options)[0]?.id,
     focusToken: 0,
     focusTarget: undefined,
@@ -249,19 +321,27 @@ export const navigationMenuPrimitive = definePrimitive<
     // means closed, not uncontrolled.
     let controlled = options().openId !== undefined;
 
-    // One pending hover open at a time. A second trigger replaces the first, and
-    // leaving the one that scheduled it calls it off. The generation counter is
-    // the belt to the clock's braces: a host clock that runs a cancelled job
-    // anyway must not open a panel the pointer has already left.
+    // The pointer's intent, as one pending job at a time: the bar is either
+    // waiting to open a section, waiting to close the open one, or waiting for
+    // nothing. Every pointer event replaces the pending job, so the two can
+    // never both be live and the last gesture always wins. The generation
+    // counter is the belt to the clock's braces: a host clock that runs a
+    // cancelled job anyway must not act on a gesture the pointer has undone.
     let timer: ScheduleHandle | undefined;
-    let pendingId: string | undefined;
+    let pending: { readonly kind: "open"; readonly id: string } | { readonly kind: "close" } | undefined;
     let generation = 0;
+    // Set by the open the pointer itself caused, so a press on that trigger
+    // confirms the panel instead of toggling it shut.
+    let openedByPointer = false;
+    // Set by Escape, so the pointer still resting on the trigger does not
+    // reopen what the keyboard just closed. Cleared when it leaves.
+    let suppressed = false;
 
     const cancelPending = (): void => {
       generation += 1;
       timer?.cancel();
       timer = undefined;
-      pendingId = undefined;
+      pending = undefined;
     };
 
     /** The one place the value changes: state, the report and the focus request
@@ -277,6 +357,7 @@ export const navigationMenuPrimitive = definePrimitive<
         return;
       }
       const details = createDetails({ reason, ...(event === undefined ? {} : { event }) });
+      openedByPointer = next !== undefined && reason === "trigger-hover";
       emit("onOpenChange", next, details);
       // A controlled bar reports and nothing else; its open comes from props.
       if (options().openId !== undefined) controlled = true;
@@ -302,24 +383,53 @@ export const navigationMenuPrimitive = definePrimitive<
       set({ openId: next, ...focusFields });
     };
 
-    const scheduleOpen = (id: string): void => {
-      const p = options();
+    /** Runs a pointer job after its delay, or at once when there is none. */
+    const schedulePointer = (
+      job: { readonly kind: "open"; readonly id: string } | { readonly kind: "close" },
+      delay: number,
+      run: () => void,
+    ): void => {
       cancelPending();
-      const delay = delayOf(p.hoverDelay);
       if (delay === 0) {
-        setOpen(id, false, "trigger-hover");
+        run();
         return;
       }
-      pendingId = id;
+      pending = job;
       const mine = ++generation;
-      timer = resolveSchedule(p.schedule)(() => {
+      timer = resolveSchedule(options().schedule)(() => {
         if (mine !== generation) {
           return;
         }
         timer = undefined;
-        pendingId = undefined;
-        setOpen(id, false, "trigger-hover");
+        pending = undefined;
+        run();
       }, delay);
+    };
+
+    const scheduleOpen = (id: string): void => {
+      const p = options();
+      if (p.openOnHover === false || suppressed) {
+        return;
+      }
+      if (open() === id) {
+        cancelPending();
+        return;
+      }
+      const wait = delayOf(p.hoverDelay);
+      // A panel already open gives way sooner than the first one opens, so the
+      // bar follows the pointer along the bar instead of waiting out the delay.
+      const delay = open() === undefined ? wait : Math.min(wait, SWITCH_DELAY);
+      schedulePointer({ kind: "open", id }, delay, () => setOpen(id, false, "trigger-hover"));
+    };
+
+    const scheduleClose = (): void => {
+      const p = options();
+      if (p.openOnHover === false || open() === undefined) {
+        return;
+      }
+      schedulePointer({ kind: "close" }, delayOf(p.closeDelay), () =>
+        setOpen(undefined, false, "pointer-leave"),
+      );
     };
 
     const handleTriggerKey = (id: string, event: unknown): void => {
@@ -329,11 +439,34 @@ export const navigationMenuPrimitive = definePrimitive<
       }
       const p = options();
       const orientation = p.orientation ?? "horizontal";
+      const disclosure = p.pattern === "disclosure";
       const key = stroke.key;
       const openKey = orientation === "vertical" ? "ArrowRight" : "ArrowDown";
-      if (key === openKey || key === "Enter" || key === " " || key === "Spacebar") {
+      // An item that is a destination of its own has no panel to disclose, so
+      // the keys that open one are the page's to handle.
+      const discloses = itemsOf(p).find((item) => item.id === id)?.kind !== "link";
+      if (discloses && (key === "Enter" || key === " " || key === "Spacebar")) {
         preventInputDefault(event);
-        setOpen(id, true, "item-press", event);
+        suppressed = false;
+        // A disclosure's press leaves focus on the trigger; a menubar's press
+        // moves into the panel, as the menu pattern does.
+        if (disclosure) {
+          if (open() === id) setOpen(undefined, false, PRESS_REASON.disclosure, event);
+          else setOpen(id, false, PRESS_REASON.disclosure, event);
+        } else {
+          setOpen(id, true, PRESS_REASON.menubar, event);
+        }
+        return;
+      }
+      if (discloses && key === openKey) {
+        preventInputDefault(event);
+        suppressed = false;
+        if (disclosure && open() === id) {
+          // Already open: the key only moves focus into the panel.
+          set({ focusToken: get().focusToken + 1, focusTarget: id, focusKind: "panel" });
+          return;
+        }
+        setOpen(id, true, disclosure ? PRESS_REASON.disclosure : PRESS_REASON.menubar, event);
         return;
       }
       const ids = itemsOf(p).map((item) => item.id);
@@ -341,19 +474,22 @@ export const navigationMenuPrimitive = definePrimitive<
       if (position === -1) {
         return;
       }
+      const last = ids.length - 1;
+      // The arrows stop at the ends of a disclosure bar and wrap round a menubar.
+      const step = (to: number): number => (disclosure ? Math.min(Math.max(to, 0), last) : (to + ids.length) % ids.length);
+      const horizontal = orientation === "horizontal";
+      const rtl = horizontal && readDirectionForKey(event) === "rtl";
+      const nextKey = horizontal ? (rtl ? "ArrowLeft" : "ArrowRight") : "ArrowDown";
+      const previousKey = horizontal ? (rtl ? "ArrowRight" : "ArrowLeft") : "ArrowUp";
       let target: number | undefined;
       if (key === "Home") {
         target = 0;
       } else if (key === "End") {
-        target = ids.length - 1;
-      } else if (orientation === "horizontal" && key === "ArrowRight") {
-        target = (position + 1) % ids.length;
-      } else if (orientation === "horizontal" && key === "ArrowLeft") {
-        target = (position - 1 + ids.length) % ids.length;
-      } else if (orientation === "vertical" && key === "ArrowDown") {
-        target = (position + 1) % ids.length;
-      } else if (orientation === "vertical" && key === "ArrowUp") {
-        target = (position - 1 + ids.length) % ids.length;
+        target = last;
+      } else if (key === nextKey) {
+        target = step(position + 1);
+      } else if (key === previousKey) {
+        target = step(position - 1);
       }
       if (target === undefined) {
         return;
@@ -369,6 +505,11 @@ export const navigationMenuPrimitive = definePrimitive<
         focusTarget: next,
         focusKind: "trigger",
       });
+    };
+
+    const toggleAt = (id: string, event?: unknown): void => {
+      const reason = PRESS_REASON[options().pattern ?? "menubar"] ?? "item-press";
+      setOpen(open() === id ? undefined : id, false, reason, event);
     };
 
     return {
@@ -405,20 +546,45 @@ export const navigationMenuPrimitive = definePrimitive<
           focusKind: "trigger",
         });
       },
-      toggle(id, event?) {
-        if (open() === id) {
-          setOpen(undefined, false, "item-press", event);
+      toggle: toggleAt,
+      pressTrigger(id, event?) {
+        cancelPending();
+        suppressed = false;
+        // A press on the trigger of a panel the pointer opened confirms it.
+        if (open() === id && openedByPointer) {
+          openedByPointer = false;
           return;
         }
-        setOpen(id, false, "item-press", event);
+        toggleAt(id, event);
       },
       hover(id) {
         scheduleOpen(id);
       },
       leave(id) {
-        if (pendingId === id) {
+        suppressed = false;
+        if (pending?.kind === "open" && pending.id === id) {
           cancelPending();
         }
+        scheduleClose();
+      },
+      enterSurface() {
+        cancelPending();
+      },
+      leaveSurface() {
+        scheduleClose();
+      },
+      selectLink(event?) {
+        if (options().closeOnSelect === false) {
+          return;
+        }
+        setOpen(undefined, false, "link-press", event);
+      },
+      found(id) {
+        setOpen(id, false, "find-in-page");
+      },
+      suppressPointer() {
+        suppressed = true;
+        cancelPending();
       },
       pressKey(id, event) {
         handleTriggerKey(id, event);
@@ -429,10 +595,14 @@ export const navigationMenuPrimitive = definePrimitive<
         }
       },
       dismiss(reason, event?) {
+        if (reason === "escape") {
+          suppressed = true;
+        }
+        cancelPending();
         setOpen(
           undefined,
           reason === "escape",
-          reason === "escape" ? "escape-key" : "outside-press",
+          reason === "escape" ? "escape-key" : reason === "focus-out" ? "focus-out" : "outside-press",
           event,
         );
       },
@@ -467,6 +637,7 @@ export const navigationMenuPrimitive = definePrimitive<
     const buttonId = (id: string): string => base + "-" + id;
     const panelId = (id: string): string => base + "-" + id + "-panel";
     const tabStop = tabStopOf(state, options);
+    const disclosure = (options.pattern ?? "menubar") === "disclosure";
 
     const itemAt = (index: number | undefined): NavigationMenuItem | undefined =>
       index === undefined ? undefined : items[index];
@@ -490,18 +661,20 @@ export const navigationMenuPrimitive = definePrimitive<
       },
       list: {
         tag: "ul",
-        role: "menubar",
+        ...(disclosure ? {} : { role: "menubar" }),
         state: () => ({ orientation, openId }),
         attrs: (): Record<string, AttrValue> => ({
-          role: "menubar",
+          // A disclosure bar is a plain list of buttons and links, so it keeps
+          // the list role its element already has.
+          role: disclosure ? undefined : "menubar",
           "data-slot": "navigation-menu-list",
-          "aria-orientation": orientation,
+          "aria-orientation": disclosure ? undefined : orientation,
           "data-orientation": orientation,
         }),
       },
       item: {
         tag: "li",
-        role: "none",
+        ...(disclosure ? {} : { role: "none" }),
         when: (_current, _options, address) => itemAt(address.index) !== undefined,
         state: (_current, _options, address) => {
           const item = itemAt(address.index);
@@ -514,17 +687,19 @@ export const navigationMenuPrimitive = definePrimitive<
           const item = itemAt(address.index);
           const open = item !== undefined && item.id === openId;
           return {
-            role: "none",
+            role: disclosure ? undefined : "none",
             "data-part": "item",
             "data-slot": "navigation-menu-item",
+            "data-value": item?.id,
             "data-state": open ? "open" : "closed",
             "data-open": open ? "" : undefined,
           };
         },
+        bind: bindNavigationItem,
       },
       trigger: {
         tag: "button",
-        role: "menuitem",
+        ...(disclosure ? {} : { role: "menuitem" }),
         when: (_current, _options, address) => itemAt(address.index) !== undefined,
         state: (_current, _options, address) => {
           const item = itemAt(address.index);
@@ -543,16 +718,18 @@ export const navigationMenuPrimitive = definePrimitive<
           const open = item.id === openId;
           return {
             type: "button",
-            role: "menuitem",
+            role: disclosure ? undefined : "menuitem",
             "data-slot": "navigation-menu-trigger",
             id: buttonId(item.id),
             "aria-controls": panelId(item.id),
             "aria-expanded": open ? "true" : "false",
             "data-value": item.id,
             "data-state": open ? "open" : "closed",
+            "data-closed": open ? undefined : "",
             "data-open": open ? "" : undefined,
-            // Exactly one trigger is tabbable, which is the bar's roving stop.
-            tabindex: item.id === tabStop ? "0" : "-1",
+            // A menubar has exactly one tabbable trigger, its roving stop; Tab
+            // reaches every trigger of a disclosure bar in turn.
+            tabindex: disclosure ? undefined : item.id === tabStop ? "0" : "-1",
           };
         },
         bind: bindNavigationTrigger,
@@ -564,10 +741,16 @@ export const navigationMenuPrimitive = definePrimitive<
           return {
             click: (event) => {
               preventInputDefault(event);
-              ctx.api.toggle(item.id);
+              ctx.api.pressTrigger(item.id, event);
             },
-            pointerenter: () => ctx.api.hover(item.id),
-            pointerleave: () => ctx.api.leave(item.id),
+            // A touch has no resting pointer: a tap is the whole gesture, and
+            // the click handler above owns it.
+            pointerenter: (event) => {
+              if (!fromTouch(event)) ctx.api.hover(item.id);
+            },
+            pointerleave: (event) => {
+              if (!fromTouch(event)) ctx.api.leave(item.id);
+            },
             keydown: (event) => {
               ctx.api.pressKey(item.id, event);
             },
@@ -600,6 +783,7 @@ export const navigationMenuPrimitive = definePrimitive<
             "aria-labelledby": buttonId(item.id),
             "data-state": open ? "open" : "closed",
             "data-open": open ? "" : undefined,
+            "data-closed": open ? undefined : "",
             "data-menu-panel": item.id,
             tabindex: -1,
             // Every panel exists so aria-controls resolves; content is only
