@@ -17,6 +17,32 @@ interface FixtureModule {
 // @ts-expect-error -- Vite's import.meta.glob; vite/client types are not installed in this app.
 const modules = import.meta.glob("./*/{react,vue,solid,svelte,web}.{ts,tsx}") as Record<string, () => Promise<FixtureModule>>;
 
+// The engine modules a spec can drive directly, as the instances the fixtures
+// use, whether Vite serves the page or it is built. A module is named by its
+// file, so "positioning" is engines/positioning.ts.
+// @ts-expect-error -- Vite's import.meta.glob; vite/client types are not installed in this app.
+const engines = import.meta.glob("../../../../packages/core/src/engines/*.ts") as Record<
+  string,
+  () => Promise<Record<string, unknown>>
+>;
+
+/** Publishes `window.loadCoreModule`, which a spec calls to reach one engine. */
+function publishCoreModules(): void {
+  Object.assign(window, {
+    loadCoreModule: (name: string): Promise<Record<string, unknown>> => {
+      const path = Object.keys(engines).find((candidate) => candidate.endsWith(`/${name}.ts`));
+      if (path === undefined) {
+        throw new Error(`no core module named ${name}`);
+      }
+      const load = engines[path];
+      if (load === undefined) {
+        throw new Error(`no core module at ${path}`);
+      }
+      return load();
+    },
+  });
+}
+
 /**
  * The options every fixture shares, which act on the page rather than the
  * component: ?dir=rtl, ?layout=<name>, ?animate[=<name>] (motion on popups)
@@ -54,6 +80,7 @@ export async function renderConformance(root: HTMLElement, name: string, framewo
   }
   const params = new URLSearchParams(location.search);
   applyPageOptions(params);
+  publishCoreModules();
   // ?sr puts a virtual screen reader on the page as `window.virtual`, which
   // the .sr specs start and read.
   if (params.has("sr")) {
