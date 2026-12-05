@@ -1,15 +1,15 @@
 ---
 title: "Slider"
-description: "One thumb over a numeric range. It handles pointer drags directly and rounds every value to the step, so a 0.1 step never renders 0.30000000000000004. It is meant for an approximate value; a precise number belongs in a number input."
+description: "A number or a range on a scale, with one native range input per thumb. Every value is rounded to the step, so a 0.1 step never renders 0.30000000000000004. It is meant for an approximate value; a precise number belongs in a number input."
 ---
 
 <ComponentMeta component="slider" />
 
-Slider is one thumb over a numeric range. It handles pointer drags directly and rounds every value to the step, so a `0.1` step never renders `0.30000000000000004`. It is meant for an approximate value; a precise number belongs in a [NumberInput](/docs/components/number-input).
+Slider picks a number, or a range when its value is an array, along a scale. It is a group around one thumb per value, and each thumb holds a visually hidden `<input type="range">` that takes focus, so screen readers on phones adjust it with their own gestures. Every value is rounded to `step`, so a `0.1` step never renders `0.30000000000000004`. It is meant for an approximate value; a precise number belongs in a [NumberInput](/docs/components/number-input).
 
 ## Usage
 
-`min`, `max` and `step` bound the range; `defaultValue` seeds an uncontrolled slider, `value` makes it controlled, and `onChange` reports each step the thumb lands on. `orientation` picks the axis, `label`/`labelledBy` name it, `name` puts it in a form through a hidden input, and `readOnly`/`invalid`/`disabled` cover the states.
+`min`, `max` and `step` bound the range; `defaultValue` seeds an uncontrolled slider, `value` makes it controlled, and `onChange` reports each step with its details: the `reason` (`track-press`, `drag`, `step-key`, `accessibility-adjust`, `reset` or `imperative`), the `thumb` that moved, and `cancel()` to keep the current value. `onCommit` reports the value once a drag or a key press ends. `largeStep` sets the Page Up/Page Down and Shift step (ten steps by default), `minStepsBetweenThumbs` keeps a range's thumbs apart, and `format`/`locale` shape the announced and shown value. `orientation` picks the axis, `label`/`labelledBy` name a single thumb (or the group of a range), `name` puts it in a form, and `readOnly`/`invalid`/`required`/`disabled` cover the states.
 
 ```svelte
 <Slider label="Volume" min={0} max={100} step={5} defaultValue={40} onChange={changed} />
@@ -33,13 +33,13 @@ Every reported value is already rounded to `step` — drag, arrow keys and the a
 
 ## Forms, Thumb Content and the Imperative API
 
-With `name` set, a hidden input carries the value; `form` joins it to a form elsewhere in the page. The `thumb` snippet places content inside the thumb and receives the thumb's state (`value`, `percent`, ...).
+With `name` set, a hidden input carries the value: a number for one thumb, `"start/end"` for a range. `form` joins it to a form elsewhere in the page, and a form reset returns it to `defaultValue` with the `reset` reason. The `thumb` snippet places content inside the thumb and receives the thumb's state (`index`, `thumbValue`, `percent`, ...).
 
-The component exports `api()`: the primitive's `value`, `dragging`, `setValue(next)`, `beginDrag()`, `endDrag()` and `pointerDown(input)`, plus `getValue()` and `focus()`.
+The component exports `api()`: the primitive's `value`, `dragging`, `setValue(next)` and `getValue()`, plus `focus(thumb)`, which focuses a thumb's range input (the first by default).
 
 ```svelte
 <Slider bind:this={volume} label="Volume" name="volume" form="settings">
-  {#snippet thumb(state)}{state.value}{/snippet}
+  {#snippet thumb(state)}{state.thumbValue}{/snippet}
 </Slider>
 ```
 

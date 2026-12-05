@@ -7,7 +7,7 @@ Direct manipulation is not one behaviour here. Each control that maps a pointer 
 
 | Control | Pure part | Where |
 | --- | --- | --- |
-| slider | `valueFromPointer`, `snap`, `clamp` | `components/slider.ts` |
+| slider | `sliderRange`, `snap`, `clamp` | `components/slider.ts` |
 | colour picker | `hueFromPoint`, `saturationValueFromPoint`, `hexToHsv`/`hsvToHex` | `components/color-picker.ts`, `foundation/color.ts` |
 | image cropper | `clampZoom`, `clampOffset`, `maxOffset`, `computeCrop` | `foundation/image.ts` |
 | resizable | pointer-to-percentage with constraints | `components/resizable.ts` |
@@ -17,18 +17,16 @@ Direct manipulation is not one behaviour here. Each control that maps a pointer 
 ## The slider
 
 ```ts
-import { clamp, snap, valueFromPointer } from "@bevelo/core";
+import { clamp, sliderRange, snap } from "@bevelo/core";
 
+const range = sliderRange({ min, max, step });
 const rect = track.getBoundingClientRect();
-const raw = valueFromPointer(
-  { clientX: event.clientX, clientY: event.clientY },
-  rect,
-  { min, max, orientation: "horizontal", rtl: false },
-);
-const value = snap(clamp(raw, min, max), min, step);
+const fraction = (event.clientX - rect.left) / rect.width;
+const raw = range.min + fraction * (range.max - range.min);
+const value = snap(clamp(raw, range.min, range.max), range.min, range.step);
 ```
 
-The mapping is a function of the track's rect, the pointer position, the orientation and the reading direction — not of the component's state. The component owns the machine (`idle → dragging`) and the ARIA (`role="slider"`, `aria-valuenow`, `aria-valuetext`), which is why a slider and a host's own track can agree on the value maths.
+The mapping is a function of the track's rect, the pointer position, the orientation and the reading direction — not of the component's state. The component owns the drag and the markup: one native `<input type="range">` per thumb carries the value, its bounds and `aria-valuetext`, which is why a slider and a host's own track can agree on the value maths.
 
 <ComponentExample name="slider/basic" />
 

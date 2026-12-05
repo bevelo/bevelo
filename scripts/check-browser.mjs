@@ -324,18 +324,19 @@ try {
 
   // 2. A slider dragged with real pointer coordinates. This is the only check in
   //    the repo that proves the geometry works, because jsdom has no boxes.
-  await open("/docs/components/slider", '[role="slider"]');
+  await open("/docs/components/slider", '[data-slot="slider-thumb"]');
   // CDP input uses viewport coordinates. The first example is below the docs
   // hero on a 900px-high window, so bring the slider into the viewport before
   // measuring it; a box can exist far below the fold and still be impossible to
   // hit with a real pointer.
-  await evaluate(`document.querySelector('[role="slider"]').scrollIntoView({ block: "center", inline: "center" })`);
+  await evaluate(`document.querySelector('[data-slot="slider-track"]').scrollIntoView({ block: "center", inline: "center" })`);
   await evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
   const before = await evaluate(`
     (() => {
-      const slider = document.querySelector('[role="slider"]');
-      const box = slider.getBoundingClientRect();
-      return { value: Number(slider.getAttribute("aria-valuenow")), x: box.x, y: box.y, width: box.width, height: box.height };
+      const track = document.querySelector('[data-slot="slider-track"]');
+      const box = track.getBoundingClientRect();
+      const input = track.querySelector('input[type="range"]');
+      return { value: Number(input.value), x: box.x, y: box.y, width: box.width, height: box.height };
     })()
   `);
   check("slider: has a box", before.width > 0 && before.height > 0, JSON.stringify(before));
@@ -347,7 +348,7 @@ try {
   await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: endX, y, button: "left", clickCount: 1, pointerType: "mouse" });
   await evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
   const after = await evaluate(`
-    Number(document.querySelector('[role="slider"]').getAttribute("aria-valuenow"))
+    Number(document.querySelector('[data-slot="slider-track"] input[type="range"]').value)
   `);
   check("slider: dragging right raises the value", after > before.value, `${before.value} -> ${after}`);
   check("page: no console errors", errors.length === 0, errors.join(" | "));
