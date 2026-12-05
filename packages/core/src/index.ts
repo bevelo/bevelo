@@ -2122,6 +2122,7 @@ export {
   checkboxPrimitive,
 } from "./primitives/checkbox";
 export {
+  type CollapsibleOpenChangeReason,
   type PrimitiveCollapsibleVariant,
   type PrimitiveCollapsibleOptions,
   type PrimitiveCollapsibleState,

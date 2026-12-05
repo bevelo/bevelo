@@ -94,23 +94,23 @@ describe("Collapsible", () => {
     expect(rootElement(host).getAttribute("data-state")).toBe("open");
   });
 
-  it("toggles on click and reports each value once", () => {
+  it("toggles on click and reports each value once", async () => {
     const onOpenChange = vi.fn();
     const host = render(createElement(Collapsible, { label: "More", onOpenChange }));
     act(() => {
       triggerOf(host).click();
     });
     expect(onOpenChange).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: "trigger-press" }));
     expect(triggerOf(host).getAttribute("aria-expanded")).toBe("true");
     expect(panelOf(host)).not.toBeNull();
 
     act(() => {
       triggerOf(host).click();
     });
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "trigger-press" }));
     expect(onOpenChange).toHaveBeenCalledTimes(2);
-    expect(panelOf(host)).toBeNull();
+    await vi.waitFor(() => expect(panelOf(host)).toBeNull());
   });
 
   it("toggles on Enter and Space and claims the key from the button", () => {
@@ -130,25 +130,25 @@ describe("Collapsible", () => {
     act(() => {
       triggerOf(host).click();
     });
-    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: "trigger-press" }));
     expect(triggerOf(host).getAttribute("aria-expanded")).toBe("false");
     expect(panelOf(host)).toBeNull();
   });
 
-  it("follows the controlled value through a rerender", () => {
+  it("follows the controlled value through a rerender", async () => {
     const host = render(createElement(Collapsible, { label: "More", open: false }));
     rerender(createElement(Collapsible, { label: "More", open: true }));
     expect(triggerOf(host).getAttribute("aria-expanded")).toBe("true");
     expect(panelOf(host)).not.toBeNull();
     rerender(createElement(Collapsible, { label: "More", open: false }));
-    expect(panelOf(host)).toBeNull();
+    await vi.waitFor(() => expect(panelOf(host)).toBeNull());
   });
 
   it("refuses presses while disabled and says so in attributes", () => {
     const onOpenChange = vi.fn();
     const host = render(createElement(Collapsible, { label: "More", disabled: true, onOpenChange }));
     const trigger = triggerOf(host);
-    expect(trigger.hasAttribute("disabled")).toBe(true);
+    expect(trigger.hasAttribute("disabled")).toBe(false);
     expect(trigger.getAttribute("aria-disabled")).toBe("true");
     expect(trigger.getAttribute("data-disabled")).toBe("");
     expect(rootElement(host).getAttribute("data-disabled")).toBe("");
@@ -297,7 +297,7 @@ describe("Collapsible composition", () => {
     act(() => {
       triggerOf(host).click();
     });
-    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: "trigger-press" }));
     expect(panelOf(host)?.textContent).toBe("Body");
   });
 

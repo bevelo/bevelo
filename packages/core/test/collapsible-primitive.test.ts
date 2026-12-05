@@ -89,13 +89,13 @@ describe("collapsible primitive interaction", () => {
     expect(collapsible.part("trigger")?.attrs["aria-expanded"]).toBe("true");
     expect(collapsible.part("panel")).not.toBeUndefined();
     expect(onOpenChange).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: "trigger-press" }));
 
     collapsible.part("trigger")?.on["click"]?.(click());
     expect(collapsible.get().open).toBe(false);
     expect(collapsible.part("panel")).toBeUndefined();
     expect(onOpenChange).toHaveBeenCalledTimes(2);
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "trigger-press" }));
     collapsible.dispose();
   });
 
@@ -137,7 +137,7 @@ describe("collapsible primitive controlled", () => {
     const onOpenChange = vi.fn();
     const collapsible = collapsiblePrimitive({ open: false, onOpenChange });
     collapsible.part("trigger")?.on["click"]?.(click());
-    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: "trigger-press" }));
     expect(collapsible.part("trigger")?.attrs["aria-expanded"]).toBe("false");
     expect(collapsible.part("panel")).toBeUndefined();
     collapsible.dispose();
@@ -161,7 +161,7 @@ describe("collapsible primitive disabled", () => {
     const root = collapsible.part("root");
     const trigger = collapsible.part("trigger");
     expect(root?.attrs["data-disabled"]).toBe("");
-    expect(trigger?.attrs["disabled"]).toBe(true);
+    expect(trigger?.attrs["disabled"]).toBeUndefined();
     expect(trigger?.attrs["aria-disabled"]).toBe("true");
     expect(trigger?.attrs["data-disabled"]).toBe("");
 
