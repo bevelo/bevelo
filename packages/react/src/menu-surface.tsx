@@ -120,8 +120,9 @@ export type MenuProps = PopupPlacementProps & {
   contextTrigger?: (() => HTMLElement | undefined) | undefined;
   /** Whether activating an item closes the panel. */
   closeOnSelect?: boolean | undefined;
-  /** Which row the next open focuses: the first, or the last. */
-  focusOnOpen?: "first" | "last" | undefined;
+  /** Which row the next open focuses: the first, the last, or `panel` for the
+   * panel itself with no row highlighted. */
+  focusOnOpen?: "first" | "last" | "panel" | undefined;
   /** How long a hover waits before a submenu opens, in milliseconds. */
   hoverDelay?: number | undefined;
   /** The clock hover intent and the typeahead expiry run on. */

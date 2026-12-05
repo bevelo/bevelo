@@ -285,6 +285,13 @@ function applyPendingFocus(el: HTMLElement, ctx: Ctx, runtime: MenuRuntime): voi
     if (!api.isOpen()) api.clearPendingFocus(target);
     return;
   }
+  if (target.edge === "none") {
+    // The panel itself, with no row highlighted: an arrow then enters the rows
+    // from the edge it points at.
+    panel.focus({ preventScroll: true });
+    api.clearPendingFocus(target);
+    return;
+  }
   const engine = store.engines.get(target.key);
   const index = target.edge === "last" ? lastEnabledIndex(panel) : enabledIndex(panel);
   if (index < 0) {
