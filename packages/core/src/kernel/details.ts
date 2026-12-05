@@ -43,6 +43,13 @@ export type DismissAttemptDetails<Reason extends string = string> = {
   readonly source: ChangeSource;
 };
 
+/** The fields of an event this module reads, whatever kind of event it is. */
+type EventFields = {
+  readonly type?: unknown;
+  readonly isTrusted?: unknown;
+  readonly pointerType?: unknown;
+};
+
 /**
  * How a change came about, for a callback's `source` field. A DOM event names
  * its input family; programmatic and cascade changes report themselves.
@@ -51,9 +58,14 @@ export function resolveSource(event: unknown): ChangeSource {
   if (event === undefined) {
     return "programmatic";
   }
-  const type = (event as { type?: unknown } | null)?.type;
+  const fields = (event ?? {}) as EventFields;
+  const type = fields.type;
   if (typeof type !== "string") {
     return "virtual";
+  }
+  // An event a script dispatched, like `el.click()`, is the page's own doing.
+  if (fields.isTrusted === false) {
+    return "programmatic";
   }
   if (type.startsWith("key")) {
     return "keyboard";
@@ -61,7 +73,7 @@ export function resolveSource(event: unknown): ChangeSource {
   if (type.startsWith("touch")) {
     return "touch";
   }
-  const pointerType = (event as { pointerType?: unknown } | null)?.pointerType;
+  const pointerType = fields.pointerType;
   if (typeof pointerType === "string") {
     if (pointerType === "pen") {
       return "pen";
