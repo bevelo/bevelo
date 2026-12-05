@@ -544,7 +544,16 @@
       "name": "bindNavigationIndicator",
       "layer": "kernel",
       "signature": "bindNavigationIndicator(el, ctx)",
-      "text": "The indicator registers and drives the sync; the open trigger is its anchor.",
+      "text": "The indicator registers and drives the sync; the item it belongs under is its anchor.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindNavigationItem",
+      "layer": "kernel",
+      "signature": "bindNavigationItem(el, ctx)",
+      "text": "A row registers under its item id so the arrows and the indicator can reach what it holds, whether that is a trigger or a plain link.",
       "type": false,
       "experimental": false,
       "members": []
@@ -571,7 +580,7 @@
       "name": "bindNavigationTrigger",
       "layer": "kernel",
       "signature": "bindNavigationTrigger(el, ctx)",
-      "text": "A trigger registers under its item id so the surface can position and focus it. Registration is a commit-time act rather than a bind-time one: some adapters run refs before the kernel writes the part's attributes, and the id lives in `data-value`, so the bind retries until the attribute lands.",
+      "text": "A trigger registers under its item id so the surface can position and focus it. Registration is a commit-time act rather than a bind-time one: some adapters run refs before the kernel writes the part's attributes, and the id lives in `data-value`, so the bind retries until the attribute lands. It also owns the hover, where the pointer's own destination says whether it left the bar.",
       "type": false,
       "experimental": false,
       "members": []
@@ -21251,6 +21260,11 @@
           "name": "content?",
           "type": "readonly Child[]",
           "text": "Content of the panel; rendered only while the panel is open."
+        },
+        {
+          "name": "kind?",
+          "type": "\"trigger\" | \"link\"",
+          "text": "Whether the item discloses a panel or is a destination of its own. A `link` item has no panel, so the keys that open one pass through it. Defaults to `trigger`."
         }
       ]
     },
@@ -21268,9 +21282,19 @@
           "text": "A ref for one trigger: the element, or null when it unmounts."
         },
         {
+          "name": "item",
+          "type": "(id: string, node: Element | null) => void",
+          "text": "A ref for one item's row, which holds its trigger or its link."
+        },
+        {
           "name": "panel",
           "type": "(id: string, node: Element | null) => void",
           "text": "A ref for one panel."
+        },
+        {
+          "name": "panelOf",
+          "type": "(id: string) => HTMLElement | undefined",
+          "text": "The panel element registered for an item, for a caller that walks its stops."
         },
         {
           "name": "syncFocus",
@@ -21281,6 +21305,11 @@
           "name": "sync",
           "type": "(elements: NavigationSurfaceElements, position: PositionElementOptions) => void",
           "text": "Applies one commit of the viewport, its position and the indicator."
+        },
+        {
+          "name": "hoverItem",
+          "type": "(id: string | undefined) => void",
+          "text": "Follows the item under the pointer, for an indicator with `indicatorFollowHover`."
         },
         {
           "name": "dispose",
@@ -31560,6 +31589,16 @@
           "text": "Records that an item received focus without asking for focus. The item's own focus listener calls this, so pointer and Tab focus move the tab stop the way they do in the engine."
         },
         {
+          "name": "focus",
+          "type": "() => void",
+          "text": "Moves DOM focus to the item that carries the tab stop."
+        },
+        {
+          "name": "close",
+          "type": "() => void",
+          "text": "Reports a close request for whatever menu the host has open, as Escape does."
+        },
+        {
           "name": "activeValue",
           "type": "string",
           "text": "The value that carries the tab stop right now."
@@ -31708,7 +31747,7 @@
       "name": "PrimitiveMenuFocusTarget",
       "layer": "kernel",
       "signature": "type PrimitiveMenuFocusTarget",
-      "text": "Which element an adapter should focus next.",
+      "text": "Which element an adapter should focus next. An edge of `none` names the panel element itself, which leaves every row unfocused.",
       "type": true,
       "experimental": false,
       "members": []
@@ -31950,8 +31989,8 @@
         },
         {
           "name": "focusOnOpen?",
-          "type": "\"first\" | \"last\"",
-          "text": "Which row the next open focuses: the first, or the last as ArrowUp on a trigger asks. Defaults to the first."
+          "type": "\"first\" | \"last\" | \"panel\"",
+          "text": "Which row the next open focuses: the first, the last as ArrowUp on a trigger asks, or `panel` for the panel itself with no row highlighted, as a pointer-driven open asks. Defaults to the first."
         },
         {
           "name": "hoverDelay?",
@@ -32476,14 +32515,44 @@
           "text": "Opens a closed section or closes the open one, without focus."
         },
         {
+          "name": "pressTrigger",
+          "type": "(id: string, event?: unknown) => void",
+          "text": "A press on a trigger. It toggles the section, except on the trigger of a panel the pointer itself opened: a press there confirms what the pointer already did instead of undoing it."
+        },
+        {
           "name": "hover",
           "type": "(id: string) => void",
-          "text": "Schedules a pointer open after `hoverDelay`."
+          "text": "Schedules a pointer open after `hoverDelay`, or after the switch delay while another panel is open."
         },
         {
           "name": "leave",
           "type": "(id: string) => void",
-          "text": "Cancels a pending pointer open for this section."
+          "text": "Cancels a pending pointer open for this section, and schedules the close."
+        },
+        {
+          "name": "enterSurface",
+          "type": "() => void",
+          "text": "The pointer reached the open panel: nothing pending applies any more."
+        },
+        {
+          "name": "leaveSurface",
+          "type": "() => void",
+          "text": "The pointer left the open panel: the close is scheduled."
+        },
+        {
+          "name": "selectLink",
+          "type": "(event?: unknown) => void",
+          "text": "A press on a link inside a panel; closes the bar when `closeOnSelect`."
+        },
+        {
+          "name": "found",
+          "type": "(id: string) => void",
+          "text": "Find in page matched a closed panel's content."
+        },
+        {
+          "name": "suppressPointer",
+          "type": "() => void",
+          "text": "Keeps the pointer from reopening the panel it is still resting on."
         },
         {
           "name": "pressKey",
@@ -32589,14 +32658,24 @@
           "text": "Which axis the bar lies on; also which arrow pair moves."
         },
         {
+          "name": "pattern?",
+          "type": "PrimitiveNavigationMenuPattern",
+          "text": "Which pattern the bar follows: the menu roles, or a plain list of disclosures."
+        },
+        {
           "name": "label?",
           "type": "string",
           "text": "Accessible name of the navigation landmark."
         },
         {
-          "name": "openId?",
+          "name": "defaultOpenId?",
           "type": "string",
-          "text": "The host's value. A present value makes the panel controlled."
+          "text": "The section open before the bar owns the value."
+        },
+        {
+          "name": "openId?",
+          "type": "string | null",
+          "text": "The host's value. A present value makes the panel controlled, and `null` is a controlled bar with nothing open."
         },
         {
           "name": "onOpenChange?",
@@ -32607,6 +32686,31 @@
           "name": "hoverDelay?",
           "type": "number",
           "text": "How long a hover waits before a panel opens, in milliseconds."
+        },
+        {
+          "name": "closeDelay?",
+          "type": "number",
+          "text": "How long the pointer has to be away before the open panel closes, in milliseconds."
+        },
+        {
+          "name": "openOnHover?",
+          "type": "boolean",
+          "text": "Whether resting the pointer on a trigger opens its panel."
+        },
+        {
+          "name": "closeOnSelect?",
+          "type": "boolean",
+          "text": "Whether pressing a link inside a panel closes the bar."
+        },
+        {
+          "name": "indicatorFollowHover?",
+          "type": "boolean",
+          "text": "Whether the indicator follows the item under the pointer."
+        },
+        {
+          "name": "nested?",
+          "type": "boolean",
+          "text": "Whether this bar sits inside another one's panel. A nested bar is no landmark of its own, so its root drops the navigation role and its name."
         },
         {
           "name": "schedule?",
@@ -32640,6 +32744,15 @@
       "members": []
     },
     {
+      "name": "PrimitiveNavigationMenuPattern",
+      "layer": "kernel",
+      "signature": "type PrimitiveNavigationMenuPattern",
+      "text": "Which pattern the bar follows. `menubar` gives the list and its triggers the menu roles and keeps one roving tab stop. `disclosure` leaves the list a plain list of buttons and links that Tab reaches one by one, and the arrows stop at the ends.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "PrimitiveNavigationMenuState",
       "layer": "kernel",
       "signature": "type PrimitiveNavigationMenuState",
@@ -32649,7 +32762,7 @@
       "members": [
         {
           "name": "openId",
-          "type": "string | undefined",
+          "type": "string | null | undefined",
           "text": "The uncontrolled open section; the host's `openId` wins when supplied."
         },
         {
@@ -38572,6 +38685,11 @@
           "text": "Whether the arrows wrap from one end to the other. Defaults to true."
         },
         {
+          "name": "tabStop?",
+          "type": "\"own\" | \"inherited\"",
+          "text": "Who owns the group's single tab stop. `own` is the default: the group writes each button's tabindex and answers the arrows. `inherited` hands both to the roving container the group sits in, such as a toolbar, so the group is no tab stop of its own and arrows carry on past its ends."
+        },
+        {
           "name": "items?",
           "type": "readonly PrimitiveToggleGroupItem[]",
           "text": "The buttons, in render order."
@@ -38678,6 +38796,11 @@
           "name": "disabled?",
           "type": "boolean",
           "text": "Refuses every press."
+        },
+        {
+          "name": "focusableWhenDisabled?",
+          "type": "boolean",
+          "text": "Whether a disabled toggle stays focusable, with `aria-disabled` and no native `disabled`. A toggle inside a roving container such as a toolbar turns it on, so the arrows still reach it and a tooltip can say why it is off. Defaults to false."
         },
         {
           "name": "label?",
@@ -41435,6 +41558,16 @@
           "name": "focusableWhenDisabled?",
           "type": "boolean",
           "text": "Whether movement stops on disabled items, as a menu's does so a person can hear that a command exists but is unavailable. Defaults to false."
+        },
+        {
+          "name": "chooses?",
+          "type": "boolean",
+          "text": "Whether a chosen item — pressed, checked, selected or the current page — claims the tab stop ahead of the first enabled one. Defaults to true. A toolbar turns it off: a pressed toggle is still just an item there, so Tab lands where the group's own rules put it."
+        },
+        {
+          "name": "keeps?",
+          "type": "(item: HTMLElement, event: KeyboardEvent) => boolean",
+          "text": "Asked before a key is handled, with the item focus is on. True leaves the key to that item, so a text field keeps the arrows that move its caret."
         },
         {
           "name": "itemTargetOnly?",
