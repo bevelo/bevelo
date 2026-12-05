@@ -1,0 +1,47 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* File input. */
+.zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 2px dashed #a3a3a3;
+  border-radius: 8px;
+}
+
+.zone[data-drag-accept] {
+  border-color: #16a34a;
+}
+
+.zone[data-drag-reject] {
+  border-color: #dc2626;
+}
+
+.page-zone {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #171717;
+  color: white;
+  pointer-events: none;
+}
+
+.page-zone:not([data-dragging]) {
+  display: none;
+}
+
+.file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid #d4d4d4;
+  border-radius: 6px;
+}

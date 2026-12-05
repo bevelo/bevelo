@@ -216,3 +216,14 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The controller's `setPage` is `goTo`. Its reason is `"imperative"`, as UI SDK's is.
 - The range entries for a gap are `"start-ellipsis"` and `"end-ellipsis"`, where UI SDK's are `"ellipsis-start"` and `"ellipsis-end"`. The fixtures only test whether an entry is a number.
 - The fixtures keep their styles in `pagination/styles.css`, which lays the list out in a row without bullets, as UI SDK's default stylesheet does.
+
+## Password input
+
+- The fixtures import from `@bevelo/react/password-input` and `@bevelo/react/field`. Their styles live in `password-input/styles.css`.
+
+## File input
+
+- `onValueChange` is `onChange` on FileInput, with the same `(value, details)` arguments, and the fixture imports `PrimitiveFileInputDetails` from `@bevelo/core` and `FileRejection` from `@bevelo/core/primitives/file-input` for its handlers, and copies each rejection's read-only `reasons` before passing it to the contract's `describeChange`.
+- Inside a Field, the field's label points at the hidden file input, so a press on it opens the picker, and the trigger is named by the label and its own text through `aria-labelledby`.
+- The fixture's styles live in `file-input/styles.css`.
+- Not yet supported, marked `test.fixme` in `file-input.spec.ts`: "a required file input blocks submission and shows the field's error". The file input blocks the submit and sends focus to the trigger, but Bevelo's Field does not show a control's own validation message: `FieldError` renders only the field's `error` prop.
