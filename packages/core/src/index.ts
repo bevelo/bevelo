@@ -169,6 +169,7 @@ export type {
   ComputedPosition,
   ComputePositionInput,
   Placement,
+  PositionAnchor,
   PositionBinding,
   PositionElementOptions,
   Rect,
