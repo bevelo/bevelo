@@ -1,0 +1,90 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* Scroll Area: fixed-size boxes with thin scrollbars over their edges. */
+@layer conformance {
+  :root[data-view="conformance"] .scroll-fixture {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  :root[data-view="conformance"] .scroll-fixture-spacer {
+    width: 100%;
+    height: 1600px;
+  }
+
+  :root[data-view="conformance"] :is(.scroll-area, [data-slot="scroll-area"]) {
+    width: 180px;
+    height: 200px;
+    overflow: hidden;
+    border: 1px solid #ddd;
+  }
+
+  :root[data-view="conformance"] .scroll-area.is-wide {
+    width: 300px;
+  }
+
+  :root[data-view="conformance"] .scroll-area.is-chat {
+    width: 260px;
+    height: 240px;
+  }
+
+  :root[data-view="conformance"] :is(.scroll-area-viewport, [data-slot="scroll-area-viewport"]) {
+    width: 100%;
+    height: 100%;
+  }
+
+  :root[data-view="conformance"] .scroll-area-item {
+    height: 24px;
+    margin: 0;
+    padding: 0 8px;
+    line-height: 24px;
+  }
+
+  :root[data-view="conformance"] .scroll-area-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 120px);
+    gap: 4px;
+    padding: 4px;
+  }
+
+  :root[data-view="conformance"] .scroll-area-grid a {
+    display: block;
+    height: 80px;
+    background: #f4f4f4;
+  }
+
+  :root[data-view="conformance"] .scroll-area-message {
+    margin: 0;
+    padding: 8px;
+    min-height: 40px;
+  }
+
+  :root[data-view="conformance"] :is(.scroll-area-scrollbar, [data-slot="scroll-area-scrollbar"]) {
+    display: flex;
+    padding: 2px;
+  }
+
+  :root[data-view="conformance"] .scroll-area-scrollbar[data-orientation="vertical"] {
+    width: 10px;
+  }
+
+  :root[data-view="conformance"] .scroll-area-scrollbar[data-orientation="horizontal"] {
+    height: 10px;
+    flex-direction: column;
+  }
+
+  :root[data-view="conformance"] :is(.scroll-area-thumb, [data-slot="scroll-area-thumb"]) {
+    flex: 1;
+    border-radius: 3px;
+    background: #999;
+  }
+
+  :root[data-view="conformance"] .scroll-area-corner {
+    background: #eee;
+  }
+
+  :root[data-view="conformance"] .scroll-area-end {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+  }
+}

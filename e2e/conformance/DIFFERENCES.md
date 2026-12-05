@@ -195,3 +195,9 @@ a Bevelo bug to fix. See [README.md](README.md).
 - Parts carry Bevelo's `data-part` names (`region`, `viewport`, `track`, `slide`, `dots`, `dot`, `autoplay`) beside the same `data-slot` names as UI SDK.
 - The carousel styles live in `apps/playground/src/conformance/carousel/styles.css`, shared by the `carousel` and `carousel-render` fixtures.
 - "a loop with too few slides to go round says so in development" is skipped unless `E2E_CONFORMANCE_DEV=1`: the warning is development-only and the preview build strips it.
+
+## Scroll area
+
+- The fixtures import from `@bevelo/react/scroll-area` and take every UI SDK prop and part as named: `type`, `scrollHideDelay`, `stickToEnd` and `ScrollAreaScrollToEnd` included.
+- The fixture styles live in `apps/playground/src/conformance/scroll-area/styles.css`, in the conformance layer, and `scroll-area-render` imports them from there.
+- The web-only tests (the turned scrollbar, the element's `api` controller and the iframe timers) skip for React, as they do in UI SDK.
