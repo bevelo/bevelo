@@ -80,8 +80,8 @@ describe("value helpers", () => {
 
   it("folds the labels past maxLabels into a count", () => {
     expect(comboboxValueText(["A", "B", "C"])).toBe("A, B, C");
-    expect(comboboxValueText(["A", "B", "C"], 1)).toBe("A +2");
-    expect(comboboxValueText(["A", "B", "C"], 2, (count) => `and ${count} more`)).toBe("A, B and 1 more");
+    expect(comboboxValueText(["A", "B", "C"], 1)).toBe("A and 2 more");
+    expect(comboboxValueText(["A", "B", "C"], 2, (count) => `${count} others`)).toBe("A, B, and 1 others");
     expect(comboboxValueText([], 0)).toBe("");
   });
 

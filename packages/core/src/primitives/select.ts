@@ -697,7 +697,9 @@ export const selectPrimitive = definePrimitive<
         return;
       }
       const was = rawOpen();
-      const nav = navOf({ ...get(), query: "" }, p);
+      // Opening lands on an option; the select-all row is a bulk action the
+      // arrow keys still reach.
+      const nav = navOf({ ...get(), query: "" }, p).filter((entry) => entry.option.value !== SELECT_ALL);
       const index =
         focus === "first"
           ? firstEnabled(nav)

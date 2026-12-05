@@ -559,8 +559,16 @@ export type {
   WordMoveOptions,
   WordSpanOptions,
 } from "./text-caret";
-export { fuzzyMatch, fuzzyScore, rankFuzzy } from "./text-fuzzy";
-export type { FuzzyHit, FuzzyMatch, FuzzyRankOptions } from "./text-fuzzy";
+export {
+  containsSegments,
+  containsSpan,
+  fuzzyMatch,
+  fuzzyScore,
+  fuzzySegments,
+  rankFuzzy,
+  textMatchSegments,
+} from "./text-fuzzy";
+export type { FuzzyHit, FuzzyMatch, FuzzyRankOptions, TextMatchSegment } from "./text-fuzzy";
 export { createInputHistory } from "./text-history";
 export type { HistoryStep, InputHistory, InputHistoryOptions } from "./text-history";
 export { accessibleNameOf } from "./text-name";

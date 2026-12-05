@@ -35,7 +35,9 @@ export function isItemDisabled(element: Element): boolean {
 
 /** The row's searchable text: the visible label, in lower case. */
 export function labelOf(element: HTMLElement): string {
-  return element.querySelector("[data-menu-label]")?.textContent?.trim().toLowerCase() ?? "";
+  const text = element.querySelector("[data-menu-label]")?.textContent?.trim() ?? "";
+  // A row whose content is only an icon has no label text, so typeahead takes its name.
+  return (text === "" ? (element.getAttribute("aria-label") ?? "").trim() : text).toLowerCase();
 }
 
 export function enabledIndex(panel: HTMLElement): number {

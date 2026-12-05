@@ -386,6 +386,79 @@ export function fuzzyScore(text: string, query: string): number {
 }
 
 /**
+ * Where `query` occurs in `text` as one run, in the original text's offsets, or
+ * undefined when it does not.
+ *
+ * Both sides fold first, so "áus" finds the "Aus" of "Australia" and the span
+ * still addresses the text the element renders. This is the "contains" filter's
+ * own comparison, which is why the two cannot disagree about what matched.
+ */
+export function containsSpan(text: string, query: string): TextSpan | undefined {
+  const needle = foldSearchText(query);
+  if (needle === "") {
+    return undefined;
+  }
+  const folded = foldWithMap(text);
+  // The filter's fold collapses runs of whitespace where this one keeps them, so
+  // a needle whose own spaces were collapsed is compared against the kept text.
+  const at = folded.text.indexOf(needle);
+  if (at === -1) {
+    return undefined;
+  }
+  const start = folded.starts[at];
+  const end = folded.ends[at + needle.length - 1];
+  return start === undefined || end === undefined ? undefined : { start, end };
+}
+
+/** A run of a text, marked when the query matched it. */
+export interface TextMatchSegment {
+  readonly text: string;
+  readonly match: boolean;
+}
+
+/**
+ * A text split at `ranges`, each piece marked when it lies inside one.
+ *
+ * The ranges address `text` itself, so the pieces joined back together are the
+ * text unchanged however the match was folded.
+ */
+export function textMatchSegments(text: string, ranges: readonly TextSpan[]): readonly TextMatchSegment[] {
+  if (ranges.length === 0) {
+    return [{ text, match: false }];
+  }
+  const segments: TextMatchSegment[] = [];
+  let at = 0;
+  for (const { start, end } of ranges) {
+    if (start > at) {
+      segments.push({ text: text.slice(at, start), match: false });
+    }
+    if (end > start) {
+      segments.push({ text: text.slice(Math.max(at, start), end), match: true });
+    }
+    at = Math.max(at, end);
+  }
+  if (at < text.length) {
+    segments.push({ text: text.slice(at), match: false });
+  }
+  return segments;
+}
+
+/** A text split around the one run a "contains" query matched. */
+export function containsSegments(text: string, query: string): readonly TextMatchSegment[] {
+  const span = containsSpan(text, query);
+  return textMatchSegments(text, span === undefined ? [] : [span]);
+}
+
+/** A text split at every run a fuzzy match found: the query's letters in order, neighbours joined. */
+export function fuzzySegments(text: string, query: string): readonly TextMatchSegment[] {
+  if (foldSearchText(query) === "") {
+    return [{ text, match: false }];
+  }
+  const { score, ranges } = fuzzyMatch(text, query);
+  return textMatchSegments(text, score > 0 ? ranges : []);
+}
+
+/**
  * The items a query leaves, best first, with the ranges to highlight.
  *
  * Ties keep their original order, because a palette whose first row depends on the

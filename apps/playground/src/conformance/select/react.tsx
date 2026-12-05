@@ -14,6 +14,7 @@ import {
   SelectItemText,
   SelectLabel,
   SelectList,
+  SelectSelectAll,
   SelectSeparator,
   SelectTrigger,
   SelectValue,
@@ -64,8 +65,9 @@ function DataItems({ items }: { items: ListData }): React.ReactNode {
   });
 }
 
-// What the list holds: the items, grouped with ?grouped.
-function renderItems({ list, grouped }: { list: Entry[]; grouped: boolean }) {
+// What the list holds: the items, grouped with ?grouped, each group with its
+// own select-all row with ?select-all.
+function renderItems({ list, grouped, selectAll }: { list: Entry[]; grouped: boolean; selectAll: boolean }) {
   if (!grouped) {
     return list.map((item) => <Item key={item.value} {...item} />);
   }
@@ -74,6 +76,11 @@ function renderItems({ list, grouped }: { list: Entry[]; grouped: boolean }) {
       {index > 0 && <SelectSeparator className="separator" />}
       <SelectGroup>
         <SelectGroupLabel className="label">{group.label}</SelectGroupLabel>
+        {selectAll && (
+          <SelectSelectAll className="item">
+            {f.selectAll} {group.label}
+          </SelectSelectAll>
+        )}
         {group.items.map((item) => (
           <Item key={item.value} {...item} />
         ))}
@@ -104,7 +111,7 @@ function Fixture() {
     long: _long,
     container,
     search,
-    selectAll: _selectAll,
+    selectAll,
     recent,
     max,
     presentation: _presentation,
@@ -172,14 +179,18 @@ function Fixture() {
                 />
                 <SelectEmpty className="empty">{f.empty}</SelectEmpty>
                 <SelectList>
-                  {(state) =>
-                    data ? <DataItems items={state.items} /> : renderItems({ list: shown, grouped })
-                  }
+                  {(state) => (
+                    <>
+                      {selectAll && !grouped && <SelectSelectAll className="item">{f.selectAll}</SelectSelectAll>}
+                      {data ? <DataItems items={state.items} /> : renderItems({ list: shown, grouped, selectAll })}
+                    </>
+                  )}
                 </SelectList>
               </SelectContent>
             ) : (
               <SelectContent className="popup list-popup" alignItemWithTrigger={align}>
-                {renderItems({ list, grouped })}
+                {selectAll && !grouped && <SelectSelectAll className="item">{f.selectAll}</SelectSelectAll>}
+                {renderItems({ list, grouped, selectAll })}
               </SelectContent>
             )}
           </Select>
