@@ -7,6 +7,7 @@ import type { ColorFormat } from "@bevelo/core";
 import { colorPickerPrimitive } from "@bevelo/core/primitives/color-picker";
 import type {
   PrimitiveColorPickerApi,
+  PrimitiveColorPickerChangeDetails,
   PrimitiveColorPickerOptions,
   PrimitiveColorPickerState,
 } from "@bevelo/core/primitives/color-picker";
@@ -49,6 +50,9 @@ interface ColorPickerRootState {
   readonly state: "open" | "closed";
 }
 
+/** What a change or a commit reports after the colour. */
+export type ColorPickerChangeDetails = PrimitiveColorPickerChangeDetails;
+
 export type ColorPickerApi = PrimitiveColorPickerApi & {
   setValue(value: string): void;
   focus(): void;
@@ -67,6 +71,8 @@ export type ColorPickerProps = {
   label?: string | undefined;
   /** Swatches offered at the bottom of the panel, and in the composed form. */
   presets?: readonly string[] | undefined;
+  /** Form field name; with one, a hidden input carries the colour. */
+  name?: string | undefined;
   /**
    * The composition switch. Internal: the composition root sets it, and a host
    * writing its own adapter may too. Left out, the shape is inferred from the
@@ -74,7 +80,9 @@ export type ColorPickerProps = {
    */
   parts?: boolean | undefined;
   /** Reports the colour a gesture produced, as a normalized hex string. */
-  onChange?: ((value: string) => void) | undefined;
+  onChange?: ((value: string, details: ColorPickerChangeDetails) => void) | undefined;
+  /** Reports the colour once the gesture that changed it has ended. */
+  onCommit?: ((value: string, details: ColorPickerChangeDetails) => void) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the root's element. It receives the part's props and state. */
@@ -212,9 +220,11 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     disabled = false,
     label = "",
     presets,
+    name,
     parts: _parts,
     children: _children,
     onChange,
+    onCommit,
     className,
     style,
     render,
@@ -230,7 +240,9 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     disabled,
     label,
     ...(presets === undefined ? {} : { presets }),
+    ...(name === undefined ? {} : { name }),
     ...(onChange === undefined ? {} : { onChange }),
+    ...(onCommit === undefined ? {} : { onCommit }),
   });
 
   const api = handle.api;
@@ -257,6 +269,7 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
   const input = usePart(handle as never, "input");
   const preview = usePart(handle as never, "preview");
   const panelContent = usePart(handle as never, "panel-content");
+  const formValue = usePart(handle as never, "form-value");
   const swatches = usePart(handle as never, "swatches", {
     children: colors.map((preset, index) =>
       createElement(ColorPickerPreset, {
@@ -309,6 +322,7 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
           { children: createElement(Fragment, null, trigger, valueNode) },
         ),
         panel,
+        formValue,
       ),
     },
     render as never,
@@ -345,11 +359,14 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
     ref: _ref,
     controller,
     onChange,
+    onCommit,
+    name,
     value,
     defaultValue,
     format,
     disabled,
     label,
+    ...element
   } = props;
   // The instance treats a new array identity as a change, so the derived list
   // is memoised: building it inline would notify on every render and loop. An
@@ -370,7 +387,9 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
     label: label ?? "",
     presets: values,
     parts: true,
+    ...(name === undefined ? {} : { name }),
     ...(onChange === undefined ? {} : { onChange }),
+    ...(onCommit === undefined ? {} : { onCommit }),
   });
 
   const api = handle.api;
@@ -389,13 +408,18 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
   // The root is a part of its own: the picker's group box stays the component's
   // (its data-color, its disabled flag and its name for CSS), and the host's
   // parts are what it holds. The instance's own element is never inserted.
+  // A named picker carries its colour in a hidden input of its own: the host's
+  // parts are the visible markup, so there is nowhere else for it to go.
+  const formValue = usePart(typed as never, "form-value");
   const root = usePart(typed as never, "root", {
+    ...element,
     className,
     style,
     children: createElement(
       ColorPickerScopeContext.Provider,
       { value: { presets: values, register: hostPresets === undefined ? collection.register : undefined } },
       children,
+      formValue,
     ),
   });
   return createElement(
@@ -573,12 +597,12 @@ function SwatchItemPart(props: { readonly host: ColorPickerPartProps; readonly i
 
 /** The props one per-channel input takes. */
 export interface ColorPickerChannelInputProps extends ColorPickerPartProps {
-  /** The rgb channel this input edits. */
-  readonly channel?: "red" | "green" | "blue" | undefined;
+  /** The channel this input edits. */
+  readonly channel?: "red" | "green" | "blue" | "alpha" | undefined;
 }
 
 /** The order the rgb channel inputs are rendered in, which names each part. */
-const CHANNEL_INDEX: Readonly<Record<string, number>> = { red: 0, green: 1, blue: 2 };
+const CHANNEL_INDEX: Readonly<Record<string, number>> = { red: 0, green: 1, blue: 2, alpha: 3 };
 
 /**
  * A number input for one rgb channel, in the units people read it in: 0 to 255.
@@ -592,7 +616,7 @@ export function ColorPickerChannelInput({
     throw new Error(
       '<ColorPickerChannelInput channel="' +
         String(channel) +
-        '">: the channel must be "red", "green" or "blue", the three the rgb model has.',
+        '">: the channel must be "red", "green", "blue" or "alpha".',
     );
   }
   return useColorPickerPart(

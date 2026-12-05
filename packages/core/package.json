@@ -152,6 +152,7 @@
     "./primitives/hover-card": "./src/primitives/hover-card.ts",
     "./primitives/icon-button": "./src/primitives/icon-button.ts",
     "./primitives/image-cropper": "./src/primitives/image-cropper.ts",
+    "./primitives/image-cropper-box": "./src/primitives/image-cropper-box.ts",
     "./primitives/image": "./src/primitives/image.ts",
     "./primitives/input-group": "./src/primitives/input-group.ts",
     "./primitives/input": "./src/primitives/input.ts",
@@ -836,6 +837,10 @@
       "./primitives/image-cropper": {
         "types": "./dist/primitives/image-cropper.d.ts",
         "import": "./dist/primitives/image-cropper.js"
+      },
+      "./primitives/image-cropper-box": {
+        "types": "./dist/primitives/image-cropper-box.d.ts",
+        "import": "./dist/primitives/image-cropper-box.js"
       },
       "./primitives/image": {
         "types": "./dist/primitives/image.d.ts",

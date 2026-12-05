@@ -111,7 +111,7 @@ describe("Solid ColorPicker (whole)", () => {
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     expect(panel()?.hasAttribute("hidden")).toBe(false);
     expect(part("[data-square]").getAttribute("aria-valuetext")).toBe(
-      "Saturation 100%, brightness 100%",
+      "Saturation 100%, Brightness 100%",
     );
     expect(part("[data-hue]").getAttribute("aria-valuemax")).toBe("360");
     // The marks live inside their tracks.
@@ -148,7 +148,7 @@ describe("Solid ColorPicker (whole)", () => {
     click(trigger());
     click(part("[data-preset]"));
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith("#0000ff");
+    expect(onChange).toHaveBeenLastCalledWith("#0000ff", expect.objectContaining({ reason: "item-press" }));
     expect(part('[data-slot="color-picker-value"]').textContent).toBe("#0000ff");
   });
 
@@ -165,9 +165,12 @@ describe("Solid ColorPicker (whole)", () => {
     const onChange = vi.fn();
     renderView(() => <ColorPicker defaultValue="#ff0000" onChange={onChange} />);
     click(trigger());
-    input(part("[data-hex]") as HTMLInputElement, "#00ff00");
-    expect(onChange).toHaveBeenLastCalledWith("#00ff00");
-    input(part("[data-hex]") as HTMLInputElement, "#12");
+    const field = part("[data-hex]") as HTMLInputElement;
+    input(field, "#00ff00");
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(onChange).toHaveBeenLastCalledWith("#00ff00", expect.objectContaining({ reason: "input-commit" }));
+    input(field, "#12");
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
@@ -260,7 +263,7 @@ describe("Solid ColorPicker (composed)", () => {
     const onChange = vi.fn();
     const view = composed({ onChange });
     click(view.querySelector('[data-part="swatch-item"]') as Element);
-    expect(onChange).toHaveBeenLastCalledWith("#0000ff");
+    expect(onChange).toHaveBeenLastCalledWith("#0000ff", expect.objectContaining({ reason: "item-press" }));
 
     const red = view.querySelector('[data-part="channel-input"]') as HTMLInputElement;
     input(red, "255");
@@ -273,7 +276,7 @@ describe("Solid ColorPicker (composed)", () => {
     const view = composed();
     key(view.querySelector("[data-square]") as Element, "ArrowLeft");
     expect(view.querySelector("[data-square]")?.getAttribute("aria-valuetext")).toBe(
-      "Saturation 99%, brightness 100%",
+      "Saturation 99%, Brightness 100%",
     );
     key(view.querySelector("[data-hue]") as Element, "ArrowRight");
     expect(view.querySelector("[data-hue]")?.getAttribute("aria-valuenow")).toBe("1");

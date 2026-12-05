@@ -148,7 +148,7 @@ describe("React ColorPicker (whole)", () => {
     expect(dialog?.hasAttribute("hidden")).toBe(false);
     expect(dialog?.getAttribute("data-state")).toBe("open");
     expect(part("[data-square]").getAttribute("aria-valuetext")).toBe(
-      "Saturation 100%, brightness 100%",
+      "Saturation 100%, Brightness 100%",
     );
     expect(part("[data-hue]").getAttribute("aria-valuemax")).toBe("360");
     // The marks live inside their tracks.
@@ -175,7 +175,7 @@ describe("React ColorPicker (whole)", () => {
     open();
     click(part("[data-preset]"));
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith("#0000ff");
+    expect(onChange).toHaveBeenLastCalledWith("#0000ff", expect.objectContaining({ reason: "item-press" }));
     expect(part('[data-slot="color-picker-value"]').textContent).toBe("#0000ff");
   });
 
@@ -196,8 +196,9 @@ describe("React ColorPicker (whole)", () => {
     act(() => {
       field.value = "#00ff00";
       field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
-    expect(onChange).toHaveBeenLastCalledWith("#00ff00");
+    expect(onChange).toHaveBeenLastCalledWith("#00ff00", expect.objectContaining({ reason: "input-commit" }));
     expect(part('[data-slot="color-picker-value"]').textContent).toBe("#00ff00");
 
     act(() => {
@@ -305,16 +306,16 @@ describe("React ColorPicker (composed)", () => {
     const onChange = vi.fn();
     const container = composed({ onChange });
     click(container.querySelector('[data-part="swatch-item"]') as Element);
-    expect(onChange).toHaveBeenLastCalledWith("#0000ff");
+    expect(onChange).toHaveBeenLastCalledWith("#0000ff", expect.objectContaining({ reason: "item-press" }));
 
     const red = container.querySelector('[data-part="channel-input"]') as HTMLInputElement;
     act(() => {
-      red.value = "0";
+      red.value = "255";
       red.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    expect(onChange).toHaveBeenLastCalledWith("#0000ff");
+    expect(onChange).toHaveBeenLastCalledWith("#ff00ff", expect.objectContaining({ reason: "channel-input" }));
     expect(container.querySelector('[data-slot="color-picker"]')?.getAttribute("data-color")).toBe(
-      "#0000ff",
+      "#ff00ff",
     );
   });
 
@@ -322,7 +323,7 @@ describe("React ColorPicker (composed)", () => {
     const container = composed();
     key(container.querySelector("[data-square]") as Element, "ArrowLeft");
     expect(container.querySelector("[data-square]")?.getAttribute("aria-valuetext")).toBe(
-      "Saturation 99%, brightness 100%",
+      "Saturation 99%, Brightness 100%",
     );
     key(container.querySelector("[data-hue]") as Element, "ArrowRight");
     expect(container.querySelector("[data-hue]")?.getAttribute("aria-valuenow")).toBe("1");

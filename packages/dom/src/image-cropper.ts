@@ -44,6 +44,18 @@ export function imageCropperAnchor(
   };
 }
 
+/** The pointer's position inside the viewport, from its top left corner. */
+export function imageCropperViewportPoint(
+  input: unknown,
+): { readonly x: number; readonly y: number } | undefined {
+  const viewport = viewportOf(input);
+  if (viewport === undefined) return undefined;
+  const raw = input as { clientX?: unknown; clientY?: unknown } | null;
+  if (typeof raw?.clientX !== "number" || typeof raw.clientY !== "number") return undefined;
+  const rect = viewport.getBoundingClientRect();
+  return { x: raw.clientX - rect.left, y: raw.clientY - rect.top };
+}
+
 /** Captures the gesture on the viewport when the browser supports it. */
 export function imageCropperCaptureViewport(input: unknown): void {
   const viewport = viewportOf(input);

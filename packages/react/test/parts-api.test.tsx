@@ -258,7 +258,7 @@ describe("composing a colour picker out of parts", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     const area = bySelector<HTMLElement>(view, "[data-part=area]");
     expect(area.getAttribute("role")).toBe("slider");
-    expect(area.getAttribute("aria-valuetext")).toBe("Saturation 100%, brightness 100%");
+    expect(area.getAttribute("aria-valuetext")).toBe("Saturation 100%, Brightness 100%");
     expect(bySelector(view, "[data-part=area-thumb]")).toBeDefined();
     const slider = bySelector<HTMLElement>(view, "[data-part=slider]");
     expect(slider.getAttribute("role")).toBe("slider");
@@ -279,8 +279,8 @@ describe("composing a colour picker out of parts", () => {
     await act(async () => {
       area.dispatchEvent(pointer("pointerdown", 50, 25));
     });
-    // Half way across is saturation 50%, a quarter down is brightness 75%.
-    expect(area.getAttribute("aria-valuetext")).toBe("Saturation 50%, brightness 75%");
+    // Half way across is saturation 50%, a quarter down is Brightness 75%.
+    expect(area.getAttribute("aria-valuetext")).toBe("Saturation 50%, Brightness 75%");
     expect(seen).toHaveLength(1);
     expect(seen[0]).toMatch(/^#[0-9a-f]{6}$/u);
     view.unmount();
@@ -325,10 +325,11 @@ describe("composing a colour picker out of parts", () => {
     await act(async () => {
       input.value = "#00ff00";
       input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
     expect(seen).toEqual(["#00ff00"]);
     expect(bySelector(view, "[data-part=area]").getAttribute("aria-valuetext")).toBe(
-      "Saturation 100%, brightness 100%",
+      "Saturation 100%, Brightness 100%",
     );
     view.unmount();
   });
