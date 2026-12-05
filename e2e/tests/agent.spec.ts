@@ -59,15 +59,21 @@ for (const adapter of ADAPTERS) {
       expect(unknown).toMatchObject({ ok: false, reason: "no-effect" });
     });
 
-    test("otp-input: each box reads its own digit after setValue", async ({ page }) => {
+    test("otp-input: the code reads the digits after setValue", async ({ page }) => {
       await openAgent(page, "otp-input", adapter);
       const result = await act(page, { kind: "invoke", target: "otp-input", action: "setValue", args: "71" });
       expect(result.ok).toBe(true);
-      expect(result.changes).toContainEqual(expect.objectContaining({ name: "Digit 1 of 6", change: "value", to: "7" }));
-      expect(result.changes).toContainEqual(expect.objectContaining({ name: "Digit 2 of 6", change: "value", to: "1" }));
       const text = await outline(page);
-      expect(text).toContain('textbox "Digit 1 of 6" value="7"');
-      expect(text).toContain('textbox "Digit 2 of 6" value="1"');
+      if (adapter === "react") {
+        // React's code is one text field under the slots.
+        expect(result.changes).toContainEqual(expect.objectContaining({ role: "textbox", change: "value", to: "71" }));
+        expect(text).toMatch(/textbox "[^"]*" \[otp-input\] value="71"/u);
+      } else {
+        expect(result.changes).toContainEqual(expect.objectContaining({ name: "Digit 1 of 6", change: "value", to: "7" }));
+        expect(result.changes).toContainEqual(expect.objectContaining({ name: "Digit 2 of 6", change: "value", to: "1" }));
+        expect(text).toContain('textbox "Digit 1 of 6" value="7"');
+        expect(text).toContain('textbox "Digit 2 of 6" value="1"');
+      }
       expect(text).toMatch(/\[otp-input\] value="71"/u);
       const wrong = await act(page, { kind: "invoke", target: "otp-input", action: "setValue" });
       expect(wrong).toMatchObject({ ok: false, reason: "invalid-args" });

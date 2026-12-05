@@ -9,16 +9,12 @@ import {
   shownCode,
 } from "./otp-input.helpers"
 
-const needsOneTextbox =
-  "Bevelo's OTP input is one input per slot, not one textbox under the slots, and it has no defaultValue, required, controller or change details."
-
 const input = (page: import("playwright/test").Page) =>
   page.getByRole("textbox", { name: "Verification code" })
 
 // A one-time code, typed into slots.
 
 test("typing fills the slots in order", async ({ page, open }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input")
   await focusCode(page)
   await page.keyboard.type("123")
@@ -111,7 +107,6 @@ test("a partial default code is too short to submit", async ({
   page,
   open,
 }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input", { default: "12" })
   await page.getByRole("button", { name: "Verify" }).click()
   await expect(
@@ -128,7 +123,6 @@ test("a typed partial code is too short, not the wrong format", async ({
   page,
   open,
 }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input")
   await focusCode(page)
   await page.keyboard.type("1234")
@@ -144,7 +138,6 @@ test("a typed partial code is too short, not the wrong format", async ({
 })
 
 test("a canceled change keeps the code", async ({ page, open }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input", { cancel: "5" })
   await focusCode(page)
   await page.keyboard.type("12345")
@@ -188,7 +181,6 @@ test("the input asks for a one-time code and a numeric keyboard", async ({
   page,
   open,
 }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input")
   await expect(
     page.getByRole("textbox", { name: "Verification code" })
@@ -202,7 +194,6 @@ test("the input asks for a one-time code and a numeric keyboard", async ({
 })
 
 test("typing a whole code with no waits fills it", async ({ page, open }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input")
   await page.getByRole("textbox", { name: "Verification code" }).focus()
   await page.keyboard.type("987654", { delay: 0 })

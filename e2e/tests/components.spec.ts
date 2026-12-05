@@ -320,10 +320,11 @@ test("otp input (react): the six boxes and the separator sit on one row", async 
     cells.map((cell) => cell.getBoundingClientRect().left),
   );
   expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
-  await page.locator('[data-slot="otp-input-slot"]').first().click();
+  await page.locator('[data-slot="otp-input-slot"]').first().click({ force: true });
   await page.keyboard.type("71");
-  await expect(page.locator('[data-slot="otp-input-slot"]').nth(0)).toHaveValue("7");
-  await expect(page.locator('[data-slot="otp-input-slot"]').nth(1)).toHaveValue("1");
+  await expect(page.locator('[data-slot="otp-input-slot"]').nth(0)).toHaveText("7");
+  await expect(page.locator('[data-slot="otp-input-slot"]').nth(1)).toHaveText("1");
+  await expect(page.getByRole("textbox", { name: "Verification code" })).toHaveValue("71");
 });
 
 test("carousel (vue): shows the first slide and pages with Next", async ({ page }) => {
@@ -372,7 +373,9 @@ const FIELD_CONTROLS = [
 
 for (const adapter of ADAPTERS) {
   test(`field controls (${adapter}): each control inside a Field is named by the field's label`, async ({ page }) => {
-    for (const [fixture, role, name] of FIELD_CONTROLS) {
+    for (const [fixture, groupRole, name] of FIELD_CONTROLS) {
+      // React's one-time code is one text field under the slots.
+      const role = adapter === "react" && fixture === "otp-input" ? "textbox" : groupRole;
       await openFixture(page, fixture, adapter);
       await expect(page.locator('[data-slot="field"]').getByRole(role, { name, exact: true })).toHaveCount(1);
     }

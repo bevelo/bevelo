@@ -1,5 +1,6 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
 import {
+  createOTPInputController,
   OTPInput,
   OTPInputGroup,
   OTPInputSeparator,
@@ -10,10 +11,12 @@ import { createRoot } from "react-dom/client";
 import { otpInputAction, otpInputFixture, otpInputOptions } from "../../../../../e2e/conformance/fixtures/otp-input";
 import "../forms/styles.css";
 
+const controller = createOTPInputController();
+
 function Fixture() {
   const [action, setAction] = React.useState("");
   const [submitted, setSubmitted] = React.useState("");
-  const { disabled } = otpInputOptions();
+  const { cancel, ...options } = otpInputOptions();
   const { code, recovery, form } = otpInputFixture;
   let index = 0;
   return (
@@ -31,8 +34,14 @@ function Fixture() {
           aria-label={code.label}
           name={code.name}
           maxLength={code.length}
-          disabled={disabled}
-          onChange={(value) => setAction(otpInputAction.change(value, "input"))}
+          controller={controller}
+          {...options}
+          onChange={(value, details) => {
+            if (cancel && value.includes(cancel)) {
+              return details.cancel();
+            }
+            setAction(otpInputAction.change(value, details.reason));
+          }}
           onComplete={(value) => setAction(otpInputAction.complete(value))}
         >
           {code.groups.map((size, group) => (
@@ -56,8 +65,8 @@ function Fixture() {
           ))}
         </OTPInputGroup>
       </OTPInput>
-      <button>Fill code</button>
-      <button>Clear code</button>
+      <button onClick={() => controller.setValue(otpInputFixture.filled)}>Fill code</button>
+      <button onClick={() => controller.clear()}>Clear code</button>
       <button>After</button>
       <output role="status" aria-label="Last action">
         {action}

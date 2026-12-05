@@ -2,9 +2,6 @@
 import { expect, test } from "../fixtures"
 import { codeSlots, focusCode, shownCode } from "./otp-input.helpers"
 
-const needsOneTextbox =
-  "Bevelo's OTP input is one input per slot, not one textbox under the slots, and it has no defaultValue, required, controller or change details."
-
 // Right to left, the code still reads from its first slot, and the arrows follow the layout.
 
 test.beforeEach(async ({ open }) => {

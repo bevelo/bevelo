@@ -9,9 +9,6 @@ import {
   shownCode,
 } from "./otp-input.helpers"
 
-const needsOneTextbox =
-  "Bevelo's OTP input is one input per slot, not one textbox under the slots, and it has no defaultValue, required, controller or change details."
-
 const input = (page: import("playwright/test").Page) =>
   page.getByRole("textbox", { name: "Verification code" })
 
@@ -32,7 +29,6 @@ test("an incomplete code stops the form, and typing carries on @enhancement", as
   page,
   open,
 }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input")
   await focusCode(page)
   await page.keyboard.type("12")
@@ -46,7 +42,6 @@ test("full-width digits from an input method become digits @enhancement", async 
   page,
   open,
 }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input")
   await focusCode(page)
   await page.keyboard.insertText("１２３")
@@ -58,7 +53,6 @@ test("undo after a paste brings back the code before it @enhancement", async ({
   open,
   browserName,
 }) => {
-  test.fixme(true, needsOneTextbox)
   test.skip(
     browserName !== "chromium",
     "Only Chromium keeps clipboard data on synthetic paste events."
@@ -77,7 +71,6 @@ test("the code is one textbox, so screen readers read it as one field @enhanceme
   page,
   open,
 }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input")
   await expect(page.getByRole("form", { name: "Verify" })).toMatchAriaSnapshot(`
     - form "Verify":
@@ -91,7 +84,6 @@ test("the slot where typing goes is active, and draws a caret while empty @enhan
   page,
   open,
 }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input")
   await focusCode(page)
   await page.keyboard.type("12")
@@ -109,7 +101,6 @@ test("a password manager's badge is pushed past the last slot @enhancement", asy
   page,
   open,
 }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input")
   await page.evaluate(() => {
     const badge = document.createElement("div")
@@ -128,7 +119,6 @@ test("a form reset returns to the default code @enhancement", async ({
   page,
   open,
 }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input", { default: "123" })
   await expect.poll(() => shownCode(page)).toBe("123")
   await focusCode(page)
@@ -141,7 +131,6 @@ test("a controller fills the code and completes it @enhancement", async ({
   page,
   open,
 }) => {
-  test.fixme(true, needsOneTextbox)
   await open("otp-input")
   await page.getByRole("button", { name: "Fill code" }).click()
   await expect.poll(() => shownCode(page)).toBe("654321")
