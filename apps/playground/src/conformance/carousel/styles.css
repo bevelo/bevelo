@@ -1,0 +1,52 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* In their own cascade layer, so classes a test adds win over these. Three
+   hundred pixels wide, so specs know where each slide lands. */
+@layer conformance {
+  :root[data-view="conformance"] :is(.carousel, [data-slot="carousel"]) {
+    display: grid;
+    gap: 8px;
+    width: 300px;
+  }
+
+  :root[data-view="conformance"] :is(.carousel-viewport, [data-slot="carousel-viewport"]) {
+    width: 300px;
+  }
+
+  :root[data-view="conformance"]
+    :is(.carousel, [data-slot="carousel"])[data-orientation="vertical"]
+    :is(.carousel-viewport, [data-slot="carousel-viewport"]) {
+    height: 120px;
+  }
+
+  :root[data-view="conformance"] :is(.carousel-slide, [data-slot="carousel-item"]) {
+    flex: 0 0 calc(100% / var(--per-view, 1));
+    min-width: 0;
+    height: 120px;
+    padding: 12px;
+    border: 1px solid #e5e5e5;
+  }
+
+  /* A percentage basis in a scroller's column is indefinite, which Firefox sizes by content. */
+  :root[data-view="conformance"]
+    :is(.carousel, [data-slot="carousel"])[data-orientation="vertical"]
+    :is(.carousel-slide, [data-slot="carousel-item"]) {
+    flex-basis: auto;
+    height: calc(120px / var(--per-view, 1));
+  }
+
+  :root[data-view="conformance"] .carousel-slide:is([data-active], .is-snapped) {
+    background: #f5f5f5;
+  }
+
+  :root[data-view="conformance"] .carousel-controls {
+    display: flex;
+    gap: 4px;
+  }
+
+  :root[data-view="conformance"] :is(.carousel-indicator, [data-slot="carousel-indicator"]) {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    font-size: 11px;
+  }
+}

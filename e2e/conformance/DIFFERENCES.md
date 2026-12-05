@@ -188,3 +188,10 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `toast.promise()` returns the task's promise, where UI SDK returns the toast's id, so the fixture catches it.
 - The fixture styles live in `apps/playground/src/conformance/toast/styles.css`, and the page imports `dialog/styles.css` for the modal dialog's `.dialog` and `.title`.
 - No spec needed `test.fixme`. The two skipped tests are the web components' `renderToast` tests, which UI SDK also skips for React.
+
+## Carousel
+
+- React's Carousel is built on a new core primitive, `carousel-scroll`, that scrolls a native scroll-snap viewport over measured pages. Vue, Solid, Svelte and Web keep the older translated-track `carousel` primitive, so only React matches UI SDK here.
+- Parts carry Bevelo's `data-part` names (`region`, `viewport`, `track`, `slide`, `dots`, `dot`, `autoplay`) beside the same `data-slot` names as UI SDK.
+- The carousel styles live in `apps/playground/src/conformance/carousel/styles.css`, shared by the `carousel` and `carousel-render` fixtures.
+- "a loop with too few slides to go round says so in development" is skipped unless `E2E_CONFORMANCE_DEV=1`: the warning is development-only and the preview build strips it.
