@@ -1,0 +1,50 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* Toasts. Newest first in the DOM, so a region on the bottom edge lists them upward. */
+@layer conformance {
+  :root[data-view="conformance"] .toast-region {
+    width: 320px;
+    margin: 16px;
+  }
+
+  :root[data-view="conformance"] .toast-region ol {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  :root[data-view="conformance"] .toast-region[data-side="bottom"] ol {
+    flex-direction: column-reverse;
+  }
+
+  :root[data-view="conformance"] .toast {
+    display: grid;
+    gap: 4px;
+    padding: 12px;
+    border: 1px solid #d4d4d4;
+    border-radius: 8px;
+    background: white;
+    translate: var(--toast-swipe-x, 0) var(--toast-swipe-y, 0);
+  }
+
+  :root[data-view="conformance"] .toast[data-type="error"] {
+    border-color: #dc2626;
+  }
+
+  :root[data-view="conformance"] .toast [data-pending] {
+    opacity: 0.6;
+  }
+
+  body[data-animate] .toast {
+    transition:
+      opacity 150ms,
+      translate 150ms;
+  }
+
+  body[data-animate] .toast:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  body[data-animate="infinite"] .toast[data-ending-style] {
+    transition-duration: 100s;
+  }
+}

@@ -179,3 +179,12 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `pattern="alphanumeric"` is `type="alphanumeric"` on OTPInput, and `onValueCommit` is `onComplete`. Bevelo's `type` takes `numeric` or `alphanumeric`, with no `letters` preset and no regular expression, and OTPInput has no `inputMode` or `textAlign` option.
 - Not yet supported, marked `test.fixme`:
   - `slider.a11y.spec.ts` "checkPattern finds no problems with the slider pattern": the fixtures have no page-level `patternProblems` helper.
+
+## Toast
+
+- The specs find the live regions by `[data-bevelo-announcer="polite"]` and `[data-bevelo-announcer="assertive"]`, where UI SDK uses `[data-ui-sdk-announcer=""]` and `[data-ui-sdk-announcer="assertive"]`: Bevelo's announcer attribute and its value for the polite region.
+- The fixture keeps its toaster, its handlers and `window.showToast` in `react.tsx`, with `createToaster` from `@bevelo/react/toast`, where UI SDK shares them across frameworks in `shared.ts` with core's `createToaster`.
+- With `?host` the fixture creates its toaster with `overlays: sharedOverlays`: a Bevelo toaster registers with an overlay host when it is given one, rather than mounting on the shared host by itself.
+- `toast.promise()` returns the task's promise, where UI SDK returns the toast's id, so the fixture catches it.
+- The fixture styles live in `apps/playground/src/conformance/toast/styles.css`, and the page imports `dialog/styles.css` for the modal dialog's `.dialog` and `.title`.
+- No spec needed `test.fixme`. The two skipped tests are the web components' `renderToast` tests, which UI SDK also skips for React.
