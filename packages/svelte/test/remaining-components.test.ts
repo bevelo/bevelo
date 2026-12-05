@@ -99,7 +99,10 @@ describe("Svelte missing components behavioral suite", () => {
     radios[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     flushSync();
     expect(radios[1]?.getAttribute("aria-checked")).toBe("true");
-    expect(onChange).toHaveBeenCalledWith("grid");
+    expect(onChange).toHaveBeenCalledWith(
+      "grid",
+      expect.objectContaining({ reason: "list-navigation" }),
+    );
   });
 
   it("Collapsible toggles panel visibility when trigger is clicked", () => {
