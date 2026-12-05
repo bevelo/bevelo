@@ -40,6 +40,10 @@ export interface TreeCheckOptions {
   /** Whether a leaf can be checked. Asked about leaves only; inherited disabling is in
    * {@link TreeCollection.disabledOf}. */
   readonly checkable?: (id: string) => boolean;
+  /** Whether a leaf counts toward its branches' checked fraction, and reads as checked
+   * when the value lists it. Defaults to `checkable`; a tree that shows a branch with a
+   * refused leaf as mixed counts every leaf. */
+  readonly counted?: (id: string) => boolean;
 }
 
 /** A predicate for the leaves the caller may change, defaulting to "not disabled". */
@@ -48,6 +52,13 @@ function checkableOf<Node extends TreeNode<Node>>(
   options: TreeCheckOptions,
 ): (id: string) => boolean {
   return options.checkable ?? ((id: string) => collection.disabledOf.get(id) !== true);
+}
+
+function countedOf<Node extends TreeNode<Node>>(
+  collection: TreeCollection<Node>,
+  options: TreeCheckOptions,
+): (id: string) => boolean {
+  return options.counted ?? checkableOf(collection, options);
 }
 
 /** Whether a node has no children: a leaf, or a branch whose children have not loaded. */
@@ -115,15 +126,15 @@ export function treeChecked<Node extends TreeNode<Node>>(
   value: readonly string[],
   options: TreeCheckOptions = {},
 ): ReadonlyMap<string, TreeCheck> {
-  const checkable = checkableOf(collection, options);
-  const leaves = checkedLeaves(collection, value, checkable);
+  const counted = countedOf(collection, options);
+  const leaves = checkedLeaves(collection, value, counted);
   const states = new Map<string, TreeCheck>();
   // Post order: every branch adds up its children's checkable leaves, so each node is
   // visited once however wide the tree is.
   const count = (node: Node): { readonly total: number; readonly checked: number } => {
     const children = collection.childrenOf.get(node.id) ?? [];
     if (children.length === 0) {
-      const usable = checkable(node.id) ? 1 : 0;
+      const usable = counted(node.id) ? 1 : 0;
       const checked = usable === 1 && leaves.has(node.id) ? 1 : 0;
       states.set(node.id, checked === 1);
       return { total: usable, checked };
@@ -168,7 +179,7 @@ export function treeToggleChecked<Node extends TreeNode<Node>>(
     return value;
   }
   const checkable = checkableOf(collection, options);
-  const leaves = checkedLeaves(collection, value, checkable);
+  const leaves = checkedLeaves(collection, value, countedOf(collection, options));
   const affected = leavesUnder(collection, id).filter(checkable);
   if (affected.length === 0) {
     return value;

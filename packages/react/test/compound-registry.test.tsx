@@ -201,7 +201,7 @@ describe("collection parts inside host components", () => {
     const first = host.querySelector<HTMLElement>('[data-value="src"]') as HTMLElement;
     act(() => first.focus());
     press(tree, "ArrowRight");
-    expect(onChange).toHaveBeenLastCalledWith(["src"]);
+    expect(onChange).toHaveBeenLastCalledWith(["src"], expect.anything());
     press(tree, "ArrowRight");
     expect(document.activeElement?.getAttribute("data-value")).toBe("index");
   });

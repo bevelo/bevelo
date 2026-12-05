@@ -124,7 +124,7 @@ describe("compound Tree", () => {
       </Tree>,
     );
     click(label(view.container, "frontend"));
-    expect(onChange).toHaveBeenLastCalledWith(["frontend"]);
+    expect(onChange).toHaveBeenLastCalledWith(["frontend"], expect.anything());
     expect(onSelect).toHaveBeenLastCalledWith("frontend");
     expect(visible(view.container)).toEqual(["frontend", "react", "vue", "svelte", "backend", "docs"]);
     expect(row(view.container, "react").getAttribute("aria-level")).toBe("2");
@@ -132,7 +132,7 @@ describe("compound Tree", () => {
     expect(row(view.container, "frontend").querySelector('[data-slot="tree-indicator"]')?.textContent).toBe("v");
     expect(document.activeElement).toBe(row(view.container, "frontend"));
     click(label(view.container, "frontend"));
-    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(onChange).toHaveBeenLastCalledWith([], expect.anything());
     expect(visible(view.container)).toEqual(["frontend", "backend", "docs"]);
   });
 
@@ -148,24 +148,23 @@ describe("compound Tree", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("moves through rows with arrows, Home and End, skipping disabled rows", () => {
+  it("moves through rows with arrows, Home and End, landing on disabled rows", () => {
     const view = render(
       <Tree defaultExpanded={["frontend"]}>
         <Items items={data} />
       </Tree>,
     );
-    const root = tree(view.container);
     act(() => row(view.container, "frontend").focus());
-    press(root, "ArrowDown");
+    press(row(view.container, "frontend"), "ArrowDown");
     expect(document.activeElement).toBe(row(view.container, "react"));
-    press(root, "ArrowDown");
-    expect(document.activeElement).toBe(row(view.container, "svelte"));
-    press(root, "ArrowUp");
+    press(row(view.container, "react"), "ArrowDown");
+    expect(document.activeElement).toBe(row(view.container, "vue"));
+    press(row(view.container, "vue"), "ArrowUp");
     expect(document.activeElement).toBe(row(view.container, "react"));
-    press(root, "End");
+    press(row(view.container, "react"), "End");
     expect(document.activeElement).toBe(row(view.container, "docs"));
     expect(row(view.container, "docs").tabIndex).toBe(0);
-    press(root, "Home");
+    press(row(view.container, "docs"), "Home");
     expect(document.activeElement).toBe(row(view.container, "frontend"));
   });
 
@@ -176,36 +175,35 @@ describe("compound Tree", () => {
         <Items items={data} />
       </Tree>,
     );
-    const root = tree(view.container);
     act(() => row(view.container, "backend").focus());
-    press(root, "ArrowRight");
-    expect(onChange).toHaveBeenLastCalledWith(["backend"]);
-    press(root, "ArrowRight");
+    press(row(view.container, "backend"), "ArrowRight");
+    expect(onChange).toHaveBeenLastCalledWith(["backend"], expect.anything());
+    press(row(view.container, "backend"), "ArrowRight");
     expect(document.activeElement).toBe(row(view.container, "node"));
-    press(root, "ArrowLeft");
+    press(row(view.container, "node"), "ArrowLeft");
     expect(document.activeElement).toBe(row(view.container, "backend"));
-    press(root, "ArrowLeft");
-    expect(onChange).toHaveBeenLastCalledWith([]);
+    press(row(view.container, "backend"), "ArrowLeft");
+    expect(onChange).toHaveBeenLastCalledWith([], expect.anything());
     expect(visible(view.container)).toEqual(["frontend", "backend", "docs"]);
   });
 
-  it("selects and toggles with Enter and Space and jumps by first letter", () => {
+  it("selects with Enter, toggles the selection with Space, and jumps by typed text", () => {
     const onSelect = vi.fn();
+    const onValueChange = vi.fn();
     const view = render(
-      <Tree onSelect={onSelect}>
+      <Tree onSelect={onSelect} onValueChange={onValueChange}>
         <Items items={data} />
       </Tree>,
     );
-    const root = tree(view.container);
-    act(() => row(view.container, "frontend").focus());
-    press(root, "d");
-    expect(document.activeElement).toBe(row(view.container, "docs"));
-    press(root, "Enter");
+    act(() => row(view.container, "docs").focus());
+    press(row(view.container, "docs"), "Enter");
     expect(onSelect).toHaveBeenLastCalledWith("docs");
-    press(root, "b");
-    press(root, " ");
-    expect(onSelect).toHaveBeenLastCalledWith("backend");
-    expect(row(view.container, "backend").getAttribute("aria-expanded")).toBe("true");
+    expect(onValueChange).toHaveBeenLastCalledWith("docs", expect.objectContaining({ reason: "item-press" }));
+    press(row(view.container, "docs"), " ");
+    expect(onValueChange).toHaveBeenLastCalledWith(null, expect.objectContaining({ reason: "item-press" }));
+    expect(row(view.container, "docs").getAttribute("aria-selected")).toBe("false");
+    press(row(view.container, "docs"), "b");
+    expect(document.activeElement).toBe(row(view.container, "backend"));
   });
 
   it("toggles several selections in multiple mode", () => {
@@ -230,7 +228,7 @@ describe("compound Tree", () => {
     );
     click(label(view.container, "docs"));
     expect(onAction).toHaveBeenCalledWith("docs", expect.objectContaining({ event: expect.anything() }));
-    expect(row(view.container, "docs").getAttribute("aria-selected")).toBe("false");
+    expect(row(view.container, "docs").hasAttribute("aria-selected")).toBe(false);
   });
 
   it("checks rows through their checkboxes", () => {
@@ -240,15 +238,17 @@ describe("compound Tree", () => {
         <Items items={data} checkbox />
       </Tree>,
     );
-    const react = view.container.querySelector<HTMLInputElement>('input[aria-label="React"]') as HTMLInputElement;
-    const svelte = view.container.querySelector<HTMLInputElement>('input[aria-label="Svelte"]') as HTMLInputElement;
-    const vue = view.container.querySelector<HTMLInputElement>('input[aria-label="Vue"]') as HTMLInputElement;
-    expect(react.checked).toBe(true);
-    expect(vue.disabled).toBe(true);
+    const box = (value: string) =>
+      row(view.container, value).querySelector<HTMLElement>('[data-slot="tree-checkbox"]') as HTMLElement;
+    const react = box("react");
+    const svelte = box("svelte");
+    expect(react.hasAttribute("data-checked")).toBe(true);
+    expect(box("vue").hasAttribute("data-disabled")).toBe(true);
+    expect(box("frontend").hasAttribute("data-indeterminate")).toBe(true);
     click(svelte);
-    expect(onCheckedChange).toHaveBeenLastCalledWith(["react", "svelte"]);
+    expect(onCheckedChange).toHaveBeenLastCalledWith(["react", "svelte"], expect.anything());
     click(react);
-    expect(onCheckedChange).toHaveBeenLastCalledWith(["svelte"]);
+    expect(onCheckedChange).toHaveBeenLastCalledWith(["svelte"], expect.anything());
   });
 
   it("shows loading and failure states while children load", async () => {
@@ -295,7 +295,7 @@ describe("compound Tree", () => {
     );
     expect(visible(view.container)).toContain("postgres");
     click(label(view.container, "backend"));
-    expect(onChange).toHaveBeenLastCalledWith(["databases"]);
+    expect(onChange).toHaveBeenLastCalledWith(["databases"], expect.anything());
     expect(visible(view.container)).toContain("postgres");
   });
 
@@ -309,12 +309,12 @@ describe("compound Tree", () => {
       </Tree>,
     );
     act(() => controller.expandAll());
-    expect(onChange).toHaveBeenLastCalledWith(["frontend", "backend", "databases"]);
+    expect(onChange).toHaveBeenLastCalledWith(["frontend", "backend", "databases"], expect.anything());
     expect(visible(view.container)).toContain("postgres");
     act(() => controller.collapseAll());
     expect(visible(view.container)).toEqual(["frontend", "backend", "docs"]);
     act(() => controller.reveal("postgres"));
-    expect(onChange).toHaveBeenLastCalledWith(["backend", "databases"]);
+    expect(onChange).toHaveBeenLastCalledWith(["backend", "databases"], expect.anything());
     expect(row(view.container, "postgres").tabIndex).toBe(0);
     act(() => controller.setValue("node"));
     expect(onSelect).toHaveBeenLastCalledWith("node");

@@ -115,7 +115,7 @@ describe("React Tree", () => {
     click(row(host, "src") as HTMLElement);
     expect(row(host, "src")?.getAttribute("aria-expanded")).toBe("true");
     expect(row(host, "index")).not.toBeNull();
-    expect(onChange).toHaveBeenLastCalledWith(["docs", "src"]);
+    expect(onChange).toHaveBeenLastCalledWith(["docs", "src"], expect.anything());
     expect(onSelect).toHaveBeenLastCalledWith("src");
     expect(document.activeElement).toBe(row(host, "src"));
   });
@@ -161,7 +161,7 @@ describe("React Tree", () => {
     const host = render(createElement(Tree, { items: ITEMS, expanded: [], onChange }));
     expect(row(host, "docs")?.getAttribute("aria-expanded")).toBe("false");
     click(row(host, "docs") as HTMLElement);
-    expect(onChange).toHaveBeenLastCalledWith(["docs"]);
+    expect(onChange).toHaveBeenLastCalledWith(["docs"], expect.anything());
     expect(row(host, "docs")?.getAttribute("aria-expanded")).toBe("false");
     rerender(createElement(Tree, { items: ITEMS, expanded: ["docs"], onChange }));
     expect(row(host, "docs")?.getAttribute("aria-expanded")).toBe("true");
@@ -235,7 +235,7 @@ describe("React Tree data path capabilities", () => {
       row(host, id)?.querySelector<HTMLInputElement>('[data-slot="tree-checkbox"]') ?? null;
     expect(box("readme")?.checked).toBe(true);
     act(() => box("src")?.click());
-    expect(onCheckedChange).toHaveBeenLastCalledWith(["readme", "src"]);
+    expect(onCheckedChange).toHaveBeenLastCalledWith(["readme", "src"], expect.anything());
     expect(box("src")?.checked).toBe(true);
     expect(row(host, "src")?.getAttribute("aria-expanded")).toBe("false");
   });

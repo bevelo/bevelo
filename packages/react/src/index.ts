@@ -730,7 +730,17 @@ export {
   TreeItemLabel,
   visibleTreeRows,
 } from "./tree";
-export type { TreeApi, TreeIndicatorState, TreeItemData, TreeProps, VisibleTreeNode } from "./tree";
+export type {
+  TreeApi,
+  TreeChangeDetails,
+  TreeChangeReason,
+  TreeGroupProps,
+  TreeIndicatorState,
+  TreeItemData,
+  TreeProps,
+  TreeValue,
+  VisibleTreeNode,
+} from "./tree";
 export { TreeGrid } from "./tree-grid";
 export type { TreeGridProps } from "./tree-grid";
 export {
