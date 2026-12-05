@@ -135,6 +135,9 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
     ...(id === undefined ? {} : { id }),
     ...(onOpenChange === undefined ? {} : { onOpenChange }),
     ...(onOpenChangeComplete === undefined ? {} : { onOpenChangeComplete }),
+    changeDetails: true,
+    animatePanel: true,
+    focusableWhenDisabled: true,
     keepMounted: retention.keepMounted === true,
     hiddenUntilFound: retention.hiddenUntilFound === true,
   });

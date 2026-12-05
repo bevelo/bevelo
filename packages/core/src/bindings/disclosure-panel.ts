@@ -221,16 +221,17 @@ export function bindDisclosurePanel(el: HTMLElement, panel: DisclosurePanelOptio
     size("0px");
   }
   const unsubscribe = panel.subscribe(() => {
+    // The change first: a closing panel counts as shown while it exits, which
+    // the check below must see.
+    if (panel.isOpen() !== open) {
+      open = !open;
+      if (open) {
+        opening();
+      } else {
+        closing();
+      }
+    }
     findable.check();
-    if (panel.isOpen() === open) {
-      return;
-    }
-    open = !open;
-    if (open) {
-      opening();
-    } else {
-      closing();
-    }
   });
   return () => {
     unsubscribe();

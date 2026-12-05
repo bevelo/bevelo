@@ -26,21 +26,25 @@
 //   root     the disclosure's box: data-slot/data-part "collapsible", the state
 //            and the variant hook a stylesheet selects.
 //   trigger  a button: the id, `aria-expanded`, `aria-controls` (only while the
-//            panel exists), `aria-disabled` without the native `disabled`, so a
-//            disabled trigger stays focusable, and the Enter/Space paths with
-//            the native click default prevented.
-//   panel    the region. It is in the DOM while open, while it animates out, and
-//            while closed only with `keepMounted` (hidden) or
-//            `hiddenUntilFound` (`hidden="until-found"`, which find in page can
-//            reveal). Its binding writes `--collapsible-panel-height` and
-//            `-width` for a height animation and reports
-//            `onOpenChangeComplete` once the animation ends.
+//            panel exists), the native `disabled` and `aria-disabled` (only
+//            `aria-disabled` with `focusableWhenDisabled`, so it stays
+//            focusable), and the Enter/Space paths with the native click
+//            default prevented.
+//   panel    the region. It is in the DOM while open and, while closed, only
+//            with `keepMounted` (hidden) or `hiddenUntilFound`
+//            (`hidden="until-found"`, which find in page can reveal). With
+//            `animatePanel` its binding keeps it while it animates out, writes
+//            `--collapsible-panel-height` and `-width` for a height animation
+//            and reports `onOpenChangeComplete` once the animation ends.
+//
+// `changeDetails` passes `onOpenChange` cancellable details as its second
+// argument.
 //
 // `collapsible` is also published as an alias part of `root` (the same element),
 // because the generated composition surface exports `CollapsibleSurface` under
 // that name; the alias gives that export and its `data-part` a real element.
 //
-// Focus inside a panel that closes moves to the trigger.
+// With `animatePanel`, focus inside a panel that closes moves to the trigger.
 //
 // @stable
 
@@ -87,6 +91,24 @@ export type PrimitiveCollapsibleOptions = {
   onOpenChange?: (open: boolean, details: ChangeDetails<CollapsibleOpenChangeReason>) => void;
   /** Reports that the panel finished opening or closing, after any animation. */
   onOpenChangeComplete?: (open: boolean) => void;
+  /**
+   * Passes cancellable details with each change report: the change callback
+   * gets `(value, details)`, and `details.cancel()` keeps the current value.
+   * @defaultValue false
+   */
+  changeDetails?: boolean;
+  /**
+   * Binds each panel: it stays painted while it animates out, writes its size
+   * variables, reports `onOpenChangeComplete`, opens on a find in page match
+   * and hands focus to its trigger when it closes around it.
+   * @defaultValue false
+   */
+  animatePanel?: boolean;
+  /**
+   * Writes only `aria-disabled` on a disabled trigger, without the native
+   * `disabled`, so it stays focusable. @defaultValue false
+   */
+  focusableWhenDisabled?: boolean;
   /** Keeps the closed panel in the page, hidden. */
   keepMounted?: boolean;
   /**
@@ -175,6 +197,9 @@ export const collapsiblePrimitive = definePrimitive<
     onOpenChangeComplete: "callback",
     keepMounted: "boolean",
     hiddenUntilFound: "boolean",
+    changeDetails: "boolean",
+    animatePanel: "boolean",
+    focusableWhenDisabled: "boolean",
   },
   controlled: ["open"],
   state: (options) => ({
@@ -189,10 +214,14 @@ export const collapsiblePrimitive = definePrimitive<
     // the first paint or by the host's value, which shows without animating.
     let openedBy: CollapsibleOpenChangeReason | undefined;
     const request = (next: boolean, reason: CollapsibleOpenChangeReason, event?: Event): void => {
-      const details = createDetails<CollapsibleOpenChangeReason>({ reason, event });
-      emit("onOpenChange", next, details);
-      if (details.canceled) {
-        return;
+      if (options().changeDetails === true) {
+        const details = createDetails<CollapsibleOpenChangeReason>({ reason, event });
+        emit("onOpenChange", next, details);
+        if (details.canceled) {
+          return;
+        }
+      } else {
+        (emit as (name: "onOpenChange", open: boolean) => void)("onOpenChange", next);
       }
       openedBy = next ? reason : undefined;
       // A controlled disclosure ignores this write (the kernel latches `open`)
@@ -295,8 +324,10 @@ export const collapsiblePrimitive = definePrimitive<
             // Written only while the panel is in the DOM: a reference that does
             // not resolve is a broken relationship, not a promise of one.
             "aria-controls": panelPresent(current) ? prefix + "-panel" : undefined,
-            // aria-disabled only: a disabled trigger stays focusable, so a
-            // keyboard user still finds it and hears that it is disabled.
+            // With `focusableWhenDisabled`, aria-disabled only: a disabled
+            // trigger stays focusable, so a keyboard user still finds it and
+            // hears that it is disabled.
+            disabled: current.disabled && options.focusableWhenDisabled !== true ? true : undefined,
             "aria-disabled": current.disabled ? "true" : undefined,
             "data-state": openState(current.open),
             "data-open": current.open ? "" : undefined,
@@ -366,8 +397,11 @@ export const collapsiblePrimitive = definePrimitive<
             "data-closed": current.open ? undefined : "",
           };
         },
-        bind: (el, ctx) =>
-          bindDisclosurePanel(el, {
+        bind: (el, ctx) => {
+          if (ctx.options().animatePanel !== true) {
+            return undefined;
+          }
+          return bindDisclosurePanel(el, {
             sizeVariable: "--collapsible-panel",
             isOpen: () => ctx.get().open,
             isFindable: () => ctx.options().hiddenUntilFound === true,
@@ -380,7 +414,8 @@ export const collapsiblePrimitive = definePrimitive<
             subscribe: ctx.subscribeFirst ?? ctx.subscribe,
             setExiting: (exiting) => ctx.api.panelExiting(exiting),
             settled: (open) => ctx.api.panelSettled(open),
-          }),
+          });
+        },
       },
     };
   },

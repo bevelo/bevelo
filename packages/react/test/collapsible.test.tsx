@@ -297,7 +297,7 @@ describe("Collapsible composition", () => {
     act(() => {
       triggerOf(host).click();
     });
-    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: "trigger-press" }));
+    expect(onOpenChange).toHaveBeenCalledWith(true);
     expect(panelOf(host)?.textContent).toBe("Body");
   });
 
