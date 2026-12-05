@@ -128,7 +128,7 @@ describe("Pagination", () => {
     const nav = navOf(view);
     expect(currentButton(nav)?.textContent).toBe("1");
     act(() => pageButtons(nav).find((button) => button.dataset["page"] === "3")?.click());
-    expect(onChange).toHaveBeenLastCalledWith(3);
+    expect(onChange).toHaveBeenLastCalledWith(3, expect.anything());
     expect(currentButton(nav)?.textContent).toBe("3");
     expect(nav.getAttribute("data-page")).toBe("3");
     view.unmount();
@@ -139,7 +139,7 @@ describe("Pagination", () => {
     const view = render(<Pagination page={2} pageCount={5} onChange={onChange} />);
     const nav = navOf(view);
     act(() => pageButtons(nav).find((button) => button.dataset["page"] === "4")?.click());
-    expect(onChange).toHaveBeenLastCalledWith(4);
+    expect(onChange).toHaveBeenLastCalledWith(4, expect.anything());
     expect(currentButton(nav)?.textContent).toBe("2");
     view.unmount();
   });
@@ -150,9 +150,9 @@ describe("Pagination", () => {
     const nav = navOf(view);
     act(() => pageButtons(nav).find((button) => button.dataset["page"] === "3")?.focus());
     expect(press(document.activeElement as Element, "Enter").defaultPrevented).toBe(true);
-    expect(onChange).toHaveBeenLastCalledWith(3);
+    expect(onChange).toHaveBeenLastCalledWith(3, expect.anything());
     expect(press(document.activeElement as Element, " ").defaultPrevented).toBe(true);
-    expect(onChange).toHaveBeenLastCalledWith(3);
+    expect(onChange).toHaveBeenLastCalledWith(3, expect.anything());
     view.unmount();
   });
 
@@ -205,9 +205,9 @@ describe("Pagination", () => {
     const nav = navOf(view);
     expect(ref.current).toBe(nav);
     act(() => pager.goTo(99));
-    expect(onChange).toHaveBeenLastCalledWith(10);
+    expect(onChange).toHaveBeenLastCalledWith(10, expect.anything());
     act(() => pager.goTo(-4));
-    expect(onChange).toHaveBeenLastCalledWith(1);
+    expect(onChange).toHaveBeenLastCalledWith(1, expect.anything());
     // The kernel refuses the write: the host still owns the page.
     expect(currentButton(nav)?.dataset["page"]).toBe("5");
     view.unmount();

@@ -84,9 +84,9 @@ describe("compound Pagination", () => {
   it("moves to a clicked page and steps with previous and next", () => {
     const onChange = vi.fn();
     const view = render(<Pages total={95} pageSize={10} onChange={onChange} />);
-    expect(previous(view.container).disabled).toBe(true);
+    expect(previous(view.container).getAttribute("aria-disabled")).toBe("true");
     click(link(view.container, 2));
-    expect(onChange).toHaveBeenLastCalledWith(2);
+    expect(onChange).toHaveBeenLastCalledWith(2, expect.objectContaining({ reason: expect.any(String) }));
     expect(current(view.container)).toBe("2");
     click(next(view.container));
     expect(current(view.container)).toBe("3");
@@ -94,23 +94,28 @@ describe("compound Pagination", () => {
     expect(current(view.container)).toBe("2");
     click(link(view.container, 10));
     expect(current(view.container)).toBe("10");
-    expect(next(view.container).disabled).toBe(true);
+    expect(next(view.container).getAttribute("aria-disabled")).toBe("true");
     click(link(view.container, 10));
     expect(onChange).toHaveBeenCalledTimes(4);
   });
 
-  it("passes the reason to a two-argument onChange", () => {
-    const onChange = vi.fn((_page: number, _details: { reason: string }) => {});
+  it("passes the reason, and a canceled change keeps the page", () => {
+    const onChange = vi.fn((page: number, details: { reason: string; cancel: () => void }) => {
+      if (page === 3) details.cancel();
+    });
     const view = render(<Pages pageCount={3} onChange={onChange} />);
     click(next(view.container));
-    expect(onChange).toHaveBeenCalledWith(2, { reason: "press" });
+    expect(onChange).toHaveBeenLastCalledWith(2, expect.objectContaining({ reason: "next-press" }));
+    click(link(view.container, 3));
+    expect(onChange).toHaveBeenLastCalledWith(3, expect.objectContaining({ reason: "item-press" }));
+    expect(current(view.container)).toBe("2");
   });
 
   it("keeps a controlled page", () => {
     const onChange = vi.fn();
     const view = render(<Pages pageCount={5} page={3} onChange={onChange} />);
     click(next(view.container));
-    expect(onChange).toHaveBeenLastCalledWith(4);
+    expect(onChange).toHaveBeenLastCalledWith(4, expect.objectContaining({ reason: expect.any(String) }));
     expect(current(view.container)).toBe("3");
     view.rerender(<Pages pageCount={5} page={4} onChange={onChange} />);
     expect(current(view.container)).toBe("4");
@@ -119,9 +124,9 @@ describe("compound Pagination", () => {
   it("disables every control when disabled", () => {
     const onChange = vi.fn();
     const view = render(<Pages pageCount={5} defaultPage={2} disabled onChange={onChange} />);
-    expect(previous(view.container).disabled).toBe(true);
-    expect(next(view.container).disabled).toBe(true);
-    expect((link(view.container, 3) as HTMLButtonElement).disabled).toBe(true);
+    expect(previous(view.container).getAttribute("aria-disabled")).toBe("true");
+    expect(next(view.container).getAttribute("aria-disabled")).toBe("true");
+    expect(link(view.container, 3).getAttribute("aria-disabled")).toBe("true");
     click(link(view.container, 3));
     expect(onChange).not.toHaveBeenCalled();
   });

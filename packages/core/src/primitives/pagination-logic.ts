@@ -65,20 +65,21 @@ export function clampPage(page: number, pageCount: number): number {
 /**
  * The page numbers and ellipses a pagination renders.
  *
- * The first and last page are always present, the current page always has its
- * `siblingCount` neighbours on each side, and a gap is shown as an ellipsis
- * rather than a jump. Radix's rule is used for the small-range case: with
- * `2 * siblingCount + 5` pages or fewer every page fits, and the extra slots
- * there are given to the side the current page is on instead of to a second
- * ellipsis.
+ * `boundaryCount` pages always show at each end, and the current page always
+ * has its `siblingCount` neighbours on each side. The list has the same length
+ * on every page of a given count: the window around the current page slides to
+ * stay clear of the ends, so nothing shifts under the pointer while paging. An
+ * ellipsis stands for two pages or more; a gap of one page shows that page.
  */
 export function paginationRange(
   page: number,
   pageCount: number,
   siblingCount = 1,
+  boundaryCount = 1,
 ): readonly PaginationRangeItem[] {
   const count = normalizeCount(pageCount);
   const siblings = normalizeSiblings(siblingCount);
+  const ends = Number.isFinite(boundaryCount) ? Math.max(0, Math.trunc(boundaryCount)) : 1;
   const current = clampPage(page, count);
   const pages = (from: number, to: number): PaginationPageItem[] => {
     const result: PaginationPageItem[] = [];
@@ -87,43 +88,17 @@ export function paginationRange(
     }
     return result;
   };
-  const ellipsis = (side: "start" | "end"): PaginationEllipsisItem => ({
-    type: "ellipsis",
-    side,
-  });
-
-  if (count <= 2 * siblings + 5) {
+  // Both ends, the current page with its siblings, and two gaps.
+  if (count <= 2 * ends + 2 * siblings + 3) {
     return pages(1, count);
   }
-
-  const leftSibling = Math.max(current - siblings, 1);
-  const rightSibling = Math.min(current + siblings, count);
-  const showLeft = leftSibling > 2;
-  const showRight = rightSibling < count - 1;
-
-  if (!showLeft && !showRight) {
-    // Not reachable for a range this large, but the fallback keeps the function
-    // total instead of returning a nav with no current page in it.
-    return pages(1, count);
-  }
-
-  if (!showLeft) {
-    // Room at the start: spend the free slots on more leading pages.
-    const end = 3 + 2 * siblings;
-    return [...pages(1, end), ellipsis("end"), ...pages(count, count)];
-  }
-
-  if (!showRight) {
-    const start = count - (3 + 2 * siblings) + 1;
-    return [...pages(1, 1), ellipsis("start"), ...pages(start, count)];
-  }
-
+  const start = Math.min(Math.max(current - siblings, ends + 2), count - ends - 1 - 2 * siblings);
+  const end = start + 2 * siblings;
   return [
-    ...pages(1, 1),
-    ellipsis("start"),
-    ...pages(leftSibling, rightSibling),
-    ellipsis("end"),
-    ...pages(count, count),
+    ...pages(1, ends),
+    start > ends + 2 ? { type: "ellipsis", side: "start" } : { type: "page", page: ends + 1 },
+    ...pages(start, end),
+    end < count - ends - 1 ? { type: "ellipsis", side: "end" } : { type: "page", page: count - ends },
+    ...pages(count - ends + 1, count),
   ];
 }
-

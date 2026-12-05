@@ -461,7 +461,9 @@ export type {
 export {
   Pagination,
   PaginationEllipsis,
+  PaginationFirst,
   PaginationItem,
+  PaginationLast,
   PaginationLink,
   PaginationList,
   PaginationNext,

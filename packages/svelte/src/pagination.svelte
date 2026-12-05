@@ -1,7 +1,7 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { PrimitivePaginationApi, PrimitivePaginationOptions } from "@bevelo/core";
+  import type { PaginationChangeDetails, PrimitivePaginationApi, PrimitivePaginationOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
 
   /** One page button, as the `item` snippet receives it. */
@@ -71,9 +71,9 @@
       ...split.options,
       ...derived,
       page,
-      onChange: (next: number) => {
-        page = next;
-        report?.(next);
+      onChange: (next: number, details: PaginationChangeDetails) => {
+        report?.(next, details);
+        if (!details.canceled) page = next;
       },
     };
   }, _uid);

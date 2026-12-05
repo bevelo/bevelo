@@ -28,7 +28,9 @@ describe("web pagination capabilities", () => {
     const element = document.createElement("bevelo-pagination");
     element.pageCount = 5;
     const reports: number[] = [];
-    element.addEventListener("bevelo-change", (event) => reports.push((event as CustomEvent<number>).detail));
+    element.addEventListener("bevelo-change", (event) =>
+      reports.push((event as CustomEvent<readonly [number, unknown]>).detail[0]),
+    );
     document.body.append(element);
     flush();
     element.api.goTo(3);

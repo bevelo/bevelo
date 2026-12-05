@@ -174,7 +174,7 @@ export function Pagination(props: PaginationProps): JSX.Element {
     ...(local.siblingCount === undefined ? {} : { siblingCount: local.siblingCount }),
     ...(local.disabled === undefined ? {} : { disabled: local.disabled }),
     ...(local.label === undefined ? {} : { label: local.label }),
-    ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
+    ...(local.onChange === undefined ? {} : { onChange: (page: number) => local.onChange?.(page) }),
   });
 
   const handle = usePrimitive(paginationPrimitive, options);

@@ -2465,6 +2465,8 @@ export {
   type PrimitivePaginationOptions,
   type PrimitivePaginationState,
   type PrimitivePaginationApi,
+  type PaginationChangeReason,
+  type PaginationChangeDetails,
   paginationPrimitive,
 } from "./primitives/pagination";
 export {

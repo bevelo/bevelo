@@ -26,6 +26,8 @@
 // @stable
 
 import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { ReadingDirectionProbe } from "../kernel/input";
 import { definePrimitive } from "../primitive";
@@ -48,14 +50,28 @@ export type PrimitivePaginationOptions = {
   pageCount?: number;
   /** Neighbours on each side of the current page. */
   siblingCount?: number;
+  /** Pages that always show at each end. */
+  boundaryCount?: number;
   disabled?: boolean;
   /** Accessible name of the nav. */
   label?: string;
   /** Adapter-owned probe for the reading direction of one keyboard input. */
   directionForKey?: ReadingDirectionProbe;
-  /** Reports a page the user asked for, already clamped. */
-  onChange?: (page: number) => void;
+  /** Reports a page the user asked for, already clamped. `details.cancel()` keeps the current page. */
+  onChange?: (page: number, details: PaginationChangeDetails) => void;
 };
+
+/** Why the page wants to change: a page, a step, or a controller. */
+export type PaginationChangeReason =
+  | "item-press"
+  | "previous-press"
+  | "next-press"
+  | "first-press"
+  | "last-press"
+  | "imperative";
+
+/** What `onChange` receives after the page. */
+export type PaginationChangeDetails = ChangeDetails<PaginationChangeReason>;
 
 export type PrimitivePaginationState = {
   /** The page the primitive renders when the host does not control it. */
@@ -73,8 +89,11 @@ export type PrimitivePaginationApi = {
   readonly page: number;
   /** The page whose button carries the tab stop right now. */
   readonly activePage: number;
-  /** Reports a page change, clamped; useful for host-driven shortcuts. */
-  goTo(page: number): void;
+  /**
+   * Asks for a page, clamped, and reports it with its reason. Returns false when
+   * the page is already current, the pagination is disabled, or the host canceled.
+   */
+  goTo(page: number, reason?: PaginationChangeReason, event?: unknown): boolean;
   /** Records focus a page button already received, without asking for focus. */
   trackFocus(page: number): void;
   /** Moves the tab stop and focus to a page button, for a keyboard move. */
@@ -112,6 +131,7 @@ function rangeOf(
     currentPage(options, state),
     pageCountOf(options.pageCount),
     siblingCountOf(options.siblingCount),
+    options.boundaryCount ?? 1,
   );
 }
 
@@ -202,6 +222,7 @@ export const paginationPrimitive = definePrimitive<
     defaultPage: "number",
     pageCount: "number",
     siblingCount: "number",
+    boundaryCount: "number",
     disabled: "boolean",
     label: "string",
     directionForKey: "callback",
@@ -250,16 +271,24 @@ export const paginationPrimitive = definePrimitive<
       get activePage() {
         return get().activePage;
       },
-      goTo(target) {
+      goTo(target, reason = "imperative", event) {
         const current = options();
         if (current.disabled === true) {
-          return;
+          return false;
         }
         const next = clampPage(target, pageCountOf(current.pageCount));
+        if (next === rendered()) {
+          return false;
+        }
+        const details = createDetails<PaginationChangeReason>({ reason, event });
+        emit("onChange", next, details);
+        if (details.canceled) {
+          return false;
+        }
         // A controlled pagination refuses this write (the kernel's latch); the
         // host still gets the report and decides.
         set({ page: next });
-        emit("onChange", next);
+        return true;
       },
       trackFocus(page) {
         const next = clampPage(page, pageCountOf(options().pageCount));
@@ -368,7 +397,7 @@ export const paginationPrimitive = definePrimitive<
           return {};
         }
         return {
-          click: () => ctx.api.goTo(page),
+          click: (event) => ctx.api.goTo(page, "item-press", event),
           keydown: (event) => {
             if (rootDisabled) {
               return;
@@ -376,7 +405,7 @@ export const paginationPrimitive = definePrimitive<
             const key = inputKey(event);
             if (key === "Enter" || key === " " || key === "Spacebar") {
               preventInputDefault(event);
-              ctx.api.goTo(page);
+              ctx.api.goTo(page, "item-press", event);
               return;
             }
             move(ctx, event, current);
@@ -429,7 +458,7 @@ export const paginationPrimitive = definePrimitive<
         const spec = (): StepState =>
           stepState(direction, ctx.api.page, pageCountOf(options.pageCount), rootDisabled);
         return {
-          click: () => ctx.api.goTo(spec().target),
+          click: (event) => ctx.api.goTo(spec().target, `${direction}-press`, event),
           keydown: (event) => {
             const key = inputKey(event);
             if (key !== "Enter" && key !== " " && key !== "Spacebar") {
@@ -442,7 +471,7 @@ export const paginationPrimitive = definePrimitive<
               return;
             }
             preventInputDefault(event);
-            ctx.api.goTo(target.target);
+            ctx.api.goTo(target.target, `${direction}-press`, event);
           },
         };
       },
@@ -455,6 +484,7 @@ export const paginationPrimitive = definePrimitive<
           page: currentPage(options, current),
           pageCount: pageCountOf(options.pageCount),
           siblingCount: siblingCountOf(options.siblingCount),
+          boundaryCount: options.boundaryCount ?? 1,
           activePage: current.activePage,
           focusRequest: current.focusRequest,
           disabled: rootDisabled,
