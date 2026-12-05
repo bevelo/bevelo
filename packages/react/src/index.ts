@@ -423,8 +423,21 @@ export {
   OTPInputSeparator,
   OTPInputSlot,
   OtpInput,
+  createOTPInputController,
 } from "./otp-input";
-export type { OTPInputProps, OtpInputProps, OtpSlotState } from "./otp-input";
+export type {
+  OTPInputApi,
+  OTPInputProps,
+  OtpChangeDetails,
+  OtpChangeReason,
+  OtpCompleteDetails,
+  OtpInputApi,
+  OtpInputProps,
+  OtpInputState,
+  OtpSetOptions,
+  OtpSlotData,
+  OtpSlotState,
+} from "./otp-input";
 export {
   Pagination,
   PaginationEllipsis,

@@ -2425,6 +2425,19 @@ export {
   otpInputPrimitive,
 } from "./primitives/otp-input";
 export {
+  type OtpChangeDetails,
+  type OtpChangeReason,
+  type OtpCompleteDetails,
+  type OtpFieldPartState,
+  type OtpRange,
+  type OtpSetOptions,
+  type OtpSlotData,
+  type PrimitiveOtpFieldOptions,
+  type PrimitiveOtpFieldState,
+  type PrimitiveOtpFieldApi,
+  otpFieldPrimitive,
+} from "./primitives/otp-field";
+export {
   type PrimitivePaginationOptions,
   type PrimitivePaginationState,
   type PrimitivePaginationApi,

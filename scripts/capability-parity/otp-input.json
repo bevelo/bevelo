@@ -12,10 +12,14 @@
   },
   "reactOnly": {
     "maxLength": "names the same cell count as `length`, which every adapter accepts",
-    "onValueCommit": "reports the same completed code as `onComplete`, which every adapter reports",
     "OTPInput": "an upper-case alias export of OtpInput",
     "OTPInputGroup": "arranges cells in hand-built markup; `groupSize` renders the grouped layout in every adapter, and the Vue and Solid parts layers (OtpInputGroupPart) place groups by hand",
     "OTPInputSeparator": "a dash between hand-built groups; `groupSize` renders the separators in every adapter, Svelte's `separator` snippet replaces the mark, and the Vue and Solid parts layers export OtpInputSeparatorPart",
-    "OTPInputSlot": "places a cell in hand-built markup with its char, caret and active state; every adapter renders the same cell inputs, which carry `data-index`, `data-filled` and focus for a stylesheet to draw from"
+    "OTPInputSlot": "draws one character over React's text field with its char, caret and active state; the other adapters render a cell input per character",
+    "defaultValue": "React's code is one real text field; the other adapters' per-cell inputs take a controlled or internal code only",
+    "autoComplete": "sets the one text field's autocomplete; the other adapters write one-time-code on the first cell",
+    "required": "constraint validation on React's one text field; the other adapters submit the code through a hidden input",
+    "controller": "React's createOTPInputController reads and writes the code from outside; the other adapters expose the same writes through their api",
+    "autoFocus": "focuses React's one text field on mount; the other adapters have a cell per character"
   }
 }
