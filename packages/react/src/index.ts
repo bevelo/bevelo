@@ -564,7 +564,11 @@ export {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "./segmented-control";
-export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-control";
+export type {
+  SegmentedControlApi,
+  SegmentedControlIndicatorProps,
+  SegmentedControlProps,
+} from "./segmented-control";
 export {
   Select,
   SelectArrow,

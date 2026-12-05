@@ -222,7 +222,10 @@ describe("collection parts inside host components", () => {
     const items = host.querySelectorAll<HTMLElement>('[data-part="control-item"]');
     expect([...items].map((i) => i.textContent)).toEqual(["List", "Grid"]);
     click(items[1]);
-    expect(onChange).toHaveBeenLastCalledWith("grid");
+    expect(onChange).toHaveBeenLastCalledWith(
+      "grid",
+      expect.objectContaining({ reason: "item-press" }),
+    );
     expect(items[1]?.getAttribute("aria-checked")).toBe("true");
   });
 

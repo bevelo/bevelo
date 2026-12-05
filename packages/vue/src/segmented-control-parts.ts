@@ -20,3 +20,6 @@ export const SegmentedControlControlPart = createVuePart(segmentedControlPrimiti
 
 /** The `control-item` part. */
 export const SegmentedControlControlItemPart = createVuePart(segmentedControlPrimitive, "control-item");
+
+/** The `input` part. */
+export const SegmentedControlInputPart = createVuePart(segmentedControlPrimitive, "input");

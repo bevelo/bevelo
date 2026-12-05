@@ -227,6 +227,14 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The fixture keeps its styles in `rating/styles.css`, which gives each star a 24px box filled to `--rating-fill`, the same job UI SDK's own fixture stylesheet does for its rating.
 - `rating.ssr.spec.ts` is not ported, as in every batch.
 
+## Segmented control
+
+- `onValueChange` is `onChange`, Bevelo's name on every component. It now takes `(value, details)` with `details.reason` of `"item-press"`, `"list-navigation"`, `"reset"` or `"imperative"`, and `details.cancel()`; every adapter's report gained the second argument, and the web element's `bevelo-change` detail is `[value, reason]`.
+- The whole fix is in the shared primitive and the shared indicator binding, so Vue, Svelte, Solid and the web components get the same radio group: `role="radiogroup"` with `aria-orientation`, both arrow pairs moving whichever axis the control is drawn on, the hidden input a named control submits, and an indicator measured from the layout rather than from rounded offsets.
+- `followHover` is a prop on React's `SegmentedControlIndicator`, which passes it to the binding; the other adapters' indicators call the binding without options, so theirs stay on the checked segment.
+- The stylesheet's segmented-control and radio blocks are now scoped by `[data-slot="segmented-control"]` and `[data-slot="radio-group"]`: both were keyed on roles that the new radio group and the radio-group rating would have matched.
+- `segmented-control.ssr.spec.ts` is not ported, as in every batch.
+
 ## Pagination
 
 - `onPageChange` is `onChange` on Pagination, with the same `(page, details)` arguments. `siblings` is `siblingCount` and `boundaries` is `boundaryCount`.

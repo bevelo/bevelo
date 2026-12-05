@@ -2572,6 +2572,7 @@ export {
   type PrimitiveSegmentedControlOptions,
   type PrimitiveSegmentedControlState,
   type PrimitiveSegmentedControlApi,
+  type SegmentedControlChangeReason,
   segmentedControlPrimitive,
 } from "./primitives/segmented-control";
 export {
@@ -2816,7 +2817,11 @@ export type { InlineEditBinding, InlineEditCommitDetails, InlineEditOptions, Inl
 export { bindStickToBottom } from "./bindings/stick-to-bottom";
 export type { StickToBottomBinding, StickToBottomOptions } from "./bindings/stick-to-bottom";
 export { bindSegmentedIndicator, segmentedIndicatorDirection } from "./bindings/segmented-indicator";
-export type { SegmentedIndicatorBox, SegmentedIndicatorDirection } from "./bindings/segmented-indicator";
+export type {
+  SegmentedIndicatorBox,
+  SegmentedIndicatorDirection,
+  SegmentedIndicatorOptions,
+} from "./bindings/segmented-indicator";
 export type { ControlBinding, ControlBindingOptions, FormCarrierBinding } from "./bindings/control";
 export { bindGridFocus } from "./bindings/grid-focus";
 export type { GridFocusBinding, GridFocusBindingOptions } from "./bindings/grid-focus";

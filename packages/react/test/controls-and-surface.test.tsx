@@ -56,7 +56,10 @@ describe("React SegmentedControl, ToggleGroup, and DialogSurface", () => {
       radios[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     });
     expect(radios[2]?.getAttribute("aria-checked")).toBe("true");
-    expect(onChange).toHaveBeenCalledWith("month");
+    expect(onChange).toHaveBeenCalledWith(
+      "month",
+      expect.objectContaining({ reason: "list-navigation" }),
+    );
   });
 
   it("ToggleGroup toggles multiple pressed items independently", () => {

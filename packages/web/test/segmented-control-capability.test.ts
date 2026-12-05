@@ -35,15 +35,23 @@ function place(configure: (element: HTMLElementTagNameMap["bevelo-segmented-cont
 
 describe("web segmented control capabilities", () => {
   it("capability(segmented-control.controller) selects through the element's api, setValue included", () => {
-    const reports: string[] = [];
-    const element = place((el) => el.addEventListener("bevelo-change", (event) => reports.push((event as CustomEvent<string>).detail)));
+    const reports: unknown[] = [];
+    const element = place((el) =>
+      el.addEventListener("bevelo-change", (event) =>
+        reports.push((event as CustomEvent<unknown>).detail),
+      ),
+    );
     element.api.setValue("grid");
     flush();
     expect(element.api.value()).toBe("grid");
     element.api.select("list");
     flush();
     expect(element.querySelector('[aria-checked="true"]')?.textContent).toBe("List");
-    expect(reports).toEqual(["grid", "list"]);
+    // The report carries the value and the reason it changed.
+    expect(reports).toEqual([
+      ["grid", "imperative"],
+      ["list", "imperative"],
+    ]);
   });
 
   it("capability(segmented-control.indicator) measures the checked segment and the direction it moved", async () => {

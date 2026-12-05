@@ -98,7 +98,10 @@ describe("Vue form and input controls", () => {
     const radios = seg.element.querySelectorAll('[role="radio"]');
     radios[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     await nextTick();
-    expect(onSeg).toHaveBeenCalledWith("grid");
+    expect(onSeg).toHaveBeenCalledWith(
+      "grid",
+      expect.objectContaining({ reason: "list-navigation" }),
+    );
     seg.unmount();
 
     const onToggle = vi.fn();

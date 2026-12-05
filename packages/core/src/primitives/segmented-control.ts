@@ -2,8 +2,9 @@
 //
 // It IS a single-choice control, unlike the toggle group: exactly one segment is
 // checked, the checked segment carries the tab stop, and the arrows change the
-// choice, not only the focus. That is the radio-group contract, so the items are
-// `button[role=radio]` with `aria-checked` rather than pressed toggles.
+// choice, not only the focus. That is the radio-group contract, so the group is
+// `role=radiogroup`, the items are `button[role=radio]` with `aria-checked`
+// rather than pressed toggles, and both arrow pairs move, as on native radios.
 //
 // The primitive owns the choice, the tab stop and the movement model:
 //
@@ -18,6 +19,8 @@
 // - `step(delta)` wraps at the ends (a radio group wraps), `edge("first"|"last")`
 //   does not; both skip disabled segments. Arrow movement also selects, because
 //   that is the radio-group contract.
+// - A named control renders a hidden input carrying the checked value, so the
+//   value submits with the form and a form reset returns to `defaultValue`.
 //
 // It does **not** own focus: focusing an element is DOM, and the kernel has none.
 // The adapter that renders the segments focuses the button whose `data-value` is
@@ -32,10 +35,21 @@
 //
 // @stable
 
+import { bindFormCarrier, controlOf, registerControl } from "../bindings/form-carrier";
 import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
+import { formValueCarrier } from "../foundation/forms";
+import { createDetails } from "../kernel/details";
 import { definePrimitive } from "../primitive";
+import type { ChangeDetails } from "../kernel/details";
 import type { ReadingDirectionProbe } from "../kernel/input";
 import type { AttrValue } from "../description";
+
+/** Why a segmented control's choice changed. */
+export type SegmentedControlChangeReason =
+  | "item-press"
+  | "list-navigation"
+  | "reset"
+  | "imperative";
 
 /** One segment. */
 export interface PrimitiveSegmentedControlItem {
@@ -65,10 +79,12 @@ export type PrimitiveSegmentedControlOptions = {
   label?: string;
   /** The segments, in render order. */
   items?: readonly PrimitiveSegmentedControlItem[];
+  /** Form field name; with one, the checked value renders a hidden input. */
+  name?: string;
   /** Adapter-owned probe for the reading direction of one keyboard input. */
   directionForKey?: ReadingDirectionProbe;
-  /** Reports a new selection. */
-  onChange?: (value: string) => void;
+  /** The new selection and why; `details.cancel()` refuses it. */
+  onChange?: (value: string, details: ChangeDetails<SegmentedControlChangeReason>) => void;
 };
 
 export type PrimitiveSegmentedControlState = {
@@ -89,7 +105,9 @@ export type PrimitiveSegmentedControlApi = {
   /** The value in effect: the controlled one, or the internal one. */
   value(): string;
   /** Selects a value through the same path a click takes. */
-  select(value: string): void;
+  select(value: string, event?: unknown): void;
+  /** Returns to `defaultValue`, as a form reset does. */
+  reset(): void;
   /** Moves the tab stop without selecting anything. */
   setActive(value: string): void;
   /** Moves the tab stop one enabled segment forward or back; wraps at the ends. */
@@ -139,6 +157,7 @@ export const segmentedControlPrimitive = definePrimitive<
     orientation: "horizontal",
     label: "",
     items: [],
+    name: "",
     directionForKey: readDirectionForKey,
   },
   options: {
@@ -148,6 +167,7 @@ export const segmentedControlPrimitive = definePrimitive<
     orientation: "string",
     label: "string",
     items: "value",
+    name: "string",
     directionForKey: "callback",
     onChange: "callback",
   },
@@ -203,7 +223,34 @@ export const segmentedControlPrimitive = definePrimitive<
         ...(keyboard ? { focusRequest: current.focusRequest + 1 } : {}),
       });
     };
-    const select = (value: string, keyboard = false): void => {
+    // The report, then the write. A host that cancels keeps the choice it has,
+    // and a controlled control is written by the host's prop either way.
+    const commit = (
+      value: string,
+      reason: SegmentedControlChangeReason,
+      event?: unknown,
+    ): void => {
+      if (effective() === value) {
+        return;
+      }
+      const details = createDetails<SegmentedControlChangeReason>({
+        reason,
+        ...(event === undefined ? {} : { event }),
+      });
+      emit("onChange", value, details);
+      if (details.canceled) {
+        return;
+      }
+      if (get().value === undefined) {
+        set({ selected: value });
+      }
+    };
+    const select = (
+      value: string,
+      reason: SegmentedControlChangeReason,
+      event?: unknown,
+      keyboard = false,
+    ): void => {
       const current = options();
       if (current.disabled === true) {
         return;
@@ -215,21 +262,24 @@ export const segmentedControlPrimitive = definePrimitive<
       // A pointer focus or a key on a segment makes it the tab stop even when the
       // value does not change.
       setActive(value, keyboard);
-      if (effective() === value) {
-        return;
-      }
-      // The controlled path reports without writing; the host's copy stays the
-      // single source of truth.
-      if (get().value === undefined) {
-        set({ selected: value });
-      }
-      emit("onChange", value);
+      commit(value, reason, event);
     };
     return {
       value() {
         return effective();
       },
-      select,
+      select(value, event) {
+        select(value, event === undefined ? "imperative" : "item-press", event);
+      },
+      reset() {
+        const value = options().defaultValue ?? "";
+        // No default means nothing checked, which no segment can express.
+        if (value === "") {
+          commit("", "reset");
+          return;
+        }
+        select(value, "reset");
+      },
       setActive,
       step(delta) {
         const list = enabled();
@@ -241,14 +291,14 @@ export const segmentedControlPrimitive = definePrimitive<
         const next = ((start + delta) % list.length + list.length) % list.length;
         const target = list[next];
         if (target !== undefined) {
-          select(target.value, true);
+          select(target.value, "list-navigation", undefined, true);
         }
       },
       edge(to) {
         const list = enabled();
         const target = to === "first" ? list[0] : list[list.length - 1];
         if (target !== undefined) {
-          select(target.value, true);
+          select(target.value, "list-navigation", undefined, true);
         }
       },
       activeValue() {
@@ -283,11 +333,12 @@ export const segmentedControlPrimitive = definePrimitive<
     const groupAttrs = (
       current: PrimitiveSegmentedControlState,
     ): Record<string, AttrValue> => ({
-      role: "group",
+      role: "radiogroup",
       "data-slot": "segmented-control",
       "data-part": "control",
       "aria-label": options.label === "" ? undefined : options.label,
       "aria-disabled": current.disabled ? "true" : undefined,
+      "aria-orientation": orientation,
       "data-orientation": orientation,
       "data-disabled": current.disabled ? "" : undefined,
       "data-value": checkedOf(current),
@@ -312,25 +363,26 @@ export const segmentedControlPrimitive = definePrimitive<
         }
         const input = event as SegmentedKeyInput;
         const key = input.key;
-        const horizontal = orientation === "horizontal";
         const direction = options.directionForKey?.(event) ?? "ltr";
-        const rtl = horizontal && direction === "rtl";
-        const nextKey = horizontal ? (rtl ? "ArrowLeft" : "ArrowRight") : "ArrowDown";
-        const previousKey = horizontal ? (rtl ? "ArrowRight" : "ArrowLeft") : "ArrowUp";
+        const rtl = direction === "rtl";
+        // Both arrow pairs move, as on native radios, and the horizontal pair
+        // follows the reading direction.
+        const nextKey = rtl ? "ArrowLeft" : "ArrowRight";
+        const previousKey = rtl ? "ArrowRight" : "ArrowLeft";
         if (key === " " || key === "Spacebar" || key === "Enter") {
           // Space is the radio-group key; Enter is what a native button does.
           // preventDefault keeps the click from selecting a second time.
           input.preventDefault();
-          ctx.api.select(item.value);
+          ctx.api.select(item.value, event);
           return;
         }
-        if (key === nextKey) {
+        if (key === nextKey || key === "ArrowDown") {
           input.preventDefault();
           ctx.api.setActive(item.value);
           ctx.api.step(1);
           return;
         }
-        if (key === previousKey) {
+        if (key === previousKey || key === "ArrowUp") {
           input.preventDefault();
           ctx.api.setActive(item.value);
           ctx.api.step(-1);
@@ -354,21 +406,27 @@ export const segmentedControlPrimitive = definePrimitive<
       // markup, where the root IS the control.
       root: {
         tag: "div",
-        role: "group",
+        role: "radiogroup",
         state: groupState,
         attrs: groupAttrs,
-        bind: (el, ctx) =>
-          bindRovingGroup(el, ctx, {
+        bind: (el, ctx) => {
+          const offControl = registerControl(ctx.api, el);
+          const offRoving = bindRovingGroup(el, ctx, {
             selector: '[data-part="control-item"]',
             targetValue: (_s, api) => api.activeValue(),
             focusRequest: (s) => s.focusRequest,
-          }),
+          });
+          return () => {
+            offControl();
+            offRoving();
+          };
+        },
       },
       // A second part name for the same element, used by the generated parts
       // surface (`SegmentedControlControl`).
       control: {
         tag: "div",
-        role: "group",
+        role: "radiogroup",
         state: groupState,
         attrs: groupAttrs,
       },
@@ -417,13 +475,46 @@ export const segmentedControlPrimitive = definePrimitive<
             return {};
           }
           return {
-            click: () => ctx.api.select(item.value),
+            click: (event: unknown) => ctx.api.select(item.value, event),
             keydown: keydownFor(item, ctx),
             // Pointer focus and Tab both land on a segment without a keydown;
             // tracking them makes the tab stop follow every way focus arrives.
             focus: () => ctx.api.setActive(item.value),
           };
         },
+      },
+      // The form value carrier: one hidden input holding the checked value, so
+      // a named control submits it and a form reset returns to the default.
+      input: {
+        tag: "input",
+        // Nothing checked submits nothing, as an unchecked radio group does.
+        when: (current) => (options.name ?? "") !== "" && checkedOf(current) !== "",
+        selects: (current) => [checkedOf(current), current.disabled],
+        state: (current) => ({
+          value: checkedOf(current),
+          disabled: current.disabled,
+        }),
+        attrs: (current): Record<string, AttrValue> => {
+          const carrier = formValueCarrier({
+            name: options.name ?? "",
+            type: "hidden",
+            value: checkedOf(current),
+            disabled: current.disabled,
+            slot: "segmented-control-input",
+          });
+          return { ...(carrier ?? {}), "data-part": "input" };
+        },
+        bind: (el, ctx) =>
+          bindFormCarrier(el as HTMLInputElement, {
+            focus: () => {
+              const group = controlOf(ctx.api);
+              const segment = group?.querySelector<HTMLElement>(
+                '[data-part="control-item"]:not([disabled])',
+              );
+              (segment ?? group)?.focus();
+            },
+            reset: () => ctx.api.reset(),
+          }),
       },
     };
   },
