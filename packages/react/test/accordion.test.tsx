@@ -51,8 +51,6 @@ const trigger = (host: ParentNode, value: string): HTMLButtonElement | null =>
   host.querySelector<HTMLButtonElement>('[data-part="trigger"][data-value="' + value + '"]');
 const panel = (host: ParentNode, value: string): HTMLElement | null =>
   host.querySelector<HTMLElement>('[data-part="panel"][data-value="' + value + '"]');
-const tabStops = (host: ParentNode): HTMLButtonElement[] =>
-  triggers(host).filter((element) => element.getAttribute("tabindex") === "0");
 
 /** Dispatches a keydown the way a browser delivers it: on the focused element,
  * bubbling, cancelable. Returns whether the component claimed the key. */
@@ -98,7 +96,7 @@ describe("Accordion", () => {
     expect(region?.textContent).toBe("Body one");
   });
 
-  it("opens another item in single mode and reports the next set once", () => {
+  it("opens another item in single mode and reports the next set once", async () => {
     const onChange = vi.fn();
     const host = render(
       createElement(Accordion, { items, defaultValue: ["one"], onChange }),
@@ -107,10 +105,10 @@ describe("Accordion", () => {
       trigger(host, "two")?.click();
     });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith(["two"]);
+    expect(onChange).toHaveBeenLastCalledWith(["two"], expect.objectContaining({ reason: "trigger-press" }));
     expect(trigger(host, "one")?.getAttribute("aria-expanded")).toBe("false");
     expect(trigger(host, "two")?.getAttribute("aria-expanded")).toBe("true");
-    expect(host.querySelectorAll('[data-part="panel"]')).toHaveLength(1);
+    await vi.waitFor(() => expect(host.querySelectorAll('[data-part="panel"]')).toHaveLength(1));
   });
 
   it("keeps a set in multiple mode", () => {
@@ -122,7 +120,7 @@ describe("Accordion", () => {
       trigger(host, "one")?.click();
       trigger(host, "three")?.click();
     });
-    expect(onChange).toHaveBeenLastCalledWith(["one", "three"]);
+    expect(onChange).toHaveBeenLastCalledWith(["one", "three"], expect.objectContaining({ reason: "trigger-press" }));
     expect(host.querySelectorAll('[data-part="panel"]')).toHaveLength(2);
   });
 
@@ -146,7 +144,7 @@ describe("Accordion", () => {
     act(() => {
       trigger(host, "one")?.click();
     });
-    expect(onChange).toHaveBeenCalledWith(["one"]);
+    expect(onChange).toHaveBeenCalledWith(["one"], expect.objectContaining({ reason: "trigger-press" }));
     expect(trigger(host, "one")?.getAttribute("aria-expanded")).toBe("false");
     expect(panel(host, "one")).toBeNull();
   });
@@ -240,32 +238,12 @@ describe("Accordion", () => {
 });
 
 describe("Accordion keyboard", () => {
-  it("puts exactly one trigger in the tab order", () => {
+  it("puts every trigger in the tab order and leaves the arrows to the page", () => {
     const host = render(createElement(Accordion, { items, defaultValue: ["two"] }));
-    expect(tabStops(host)).toHaveLength(1);
-    expect(tabStops(host)[0]?.getAttribute("data-value")).toBe("two");
-  });
-
-  it("moves DOM focus with the arrows and the tab stop follows", () => {
-    const host = render(createElement(Accordion, { items }));
-    expect(tabStops(host)[0]?.getAttribute("data-value")).toBe("one");
-    expect(press(trigger(host, "one")!, "ArrowDown")).toBe(true);
-    expect(document.activeElement).toBe(trigger(host, "two"));
-    expect(tabStops(host)[0]?.getAttribute("data-value")).toBe("two");
-
-    expect(press(trigger(host, "two")!, "ArrowUp")).toBe(true);
-    expect(document.activeElement).toBe(trigger(host, "one"));
-  });
-
-  it("moves to the ends with Home and End and clamps there", () => {
-    const host = render(createElement(Accordion, { items }));
-    expect(press(trigger(host, "one")!, "End")).toBe(true);
-    expect(document.activeElement).toBe(trigger(host, "three"));
-    // Nothing after the last trigger: the key is not claimed and focus stays.
-    expect(press(trigger(host, "three")!, "ArrowDown")).toBe(false);
-    expect(document.activeElement).toBe(trigger(host, "three"));
-    expect(press(trigger(host, "three")!, "Home")).toBe(true);
-    expect(document.activeElement).toBe(trigger(host, "one"));
+    for (const element of triggers(host)) {
+      expect(element.hasAttribute("tabindex")).toBe(false);
+    }
+    expect(press(trigger(host, "one")!, "ArrowDown")).toBe(false);
   });
 
   it("toggles on Enter and Space and claims the key from the button", () => {
@@ -276,7 +254,7 @@ describe("Accordion keyboard", () => {
     expect(trigger(host, "one")?.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("skips a disabled item when moving and cannot open it", () => {
+  it("cannot open a disabled item", () => {
     const onChange = vi.fn();
     const withDisabled = [
       { value: "one", label: "One" },
@@ -284,8 +262,6 @@ describe("Accordion keyboard", () => {
       { value: "three", label: "Three" },
     ];
     const host = render(createElement(Accordion, { items: withDisabled, onChange }));
-    expect(press(trigger(host, "one")!, "ArrowDown")).toBe(true);
-    expect(document.activeElement).toBe(trigger(host, "three"));
     expect(trigger(host, "two")?.getAttribute("aria-disabled")).toBe("true");
     act(() => {
       trigger(host, "two")?.click();
@@ -298,10 +274,8 @@ describe("Accordion keyboard", () => {
     const onChange = vi.fn();
     const host = render(createElement(Accordion, { items, disabled: true, onChange }));
     expect(host.querySelector('[data-slot="accordion"]')?.getAttribute("data-disabled")).toBe("");
-    expect(tabStops(host)).toHaveLength(0);
     for (const element of triggers(host)) {
       expect(element.getAttribute("aria-disabled")).toBe("true");
-      expect(element.getAttribute("tabindex")).toBe("-1");
     }
     act(() => {
       trigger(host, "one")?.click();
