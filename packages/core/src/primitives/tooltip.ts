@@ -619,6 +619,7 @@ export const tooltipPrimitive = definePrimitive<
           // A closing bubble is out of the accessibility tree even while it
           // fades; the id stays, so aria-describedby keeps resolving.
           inert: exiting ? "" : undefined,
+          "aria-hidden": exiting ? "true" : undefined,
           // Referenced by aria-describedby or aria-labelledby: hidden while
           // closed, still part of the name or description the anchor computes.
           // The exit keeps it visible to CSS for the length of its animation.
