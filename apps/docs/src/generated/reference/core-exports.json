@@ -10921,6 +10921,15 @@
       ]
     },
     {
+      "name": "ButtonElement",
+      "layer": "kernel",
+      "signature": "type ButtonElement",
+      "text": "What a button-like part is rendered as.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ButtonEvents",
       "layer": "kernel",
       "signature": "type ButtonEvents",
@@ -11763,6 +11772,24 @@
       "layer": "kernel",
       "signature": "type ChangeSource",
       "text": "How the user caused a change.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "CheckboxChangeReason",
+      "layer": "kernel",
+      "signature": "type CheckboxChangeReason",
+      "text": "Why a checkbox's checked state changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "CheckboxGroupChangeReason",
+      "layer": "kernel",
+      "signature": "type CheckboxGroupChangeReason",
+      "text": "Why a checkbox group's chosen list changed.",
       "type": true,
       "experimental": false,
       "members": []
@@ -24251,6 +24278,11 @@
           "name": "error",
           "type": "unknown",
           "text": ""
+        },
+        {
+          "name": "setElement",
+          "type": "(element: ButtonElement) => void",
+          "text": "Records what the root is rendered as; a binding's channel."
         }
       ]
     },
@@ -24409,6 +24441,11 @@
           "name": "label",
           "type": "string",
           "text": ""
+        },
+        {
+          "name": "element?",
+          "type": "ButtonElement",
+          "text": "What the root is rendered as, once it has bound."
         }
       ]
     },
@@ -24906,13 +24943,23 @@
       "members": [
         {
           "name": "toggle",
-          "type": "() => void",
-          "text": ""
+          "type": "(event?: unknown) => void",
+          "text": "Toggles it. With an event, the change reports a press that event caused."
         },
         {
           "name": "setChecked",
-          "type": "(checked: boolean) => void",
+          "type": "(checked: boolean, event?: unknown) => void",
           "text": "Applies a state the browser already produced (a native `change`)."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to the default checked state, as a form reset does."
+        },
+        {
+          "name": "setFormDisabled",
+          "type": "(disabled: boolean) => void",
+          "text": "A fieldset around the checkbox disabled it, or enabled it again."
         },
         {
           "name": "getChecked",
@@ -24951,8 +24998,8 @@
         },
         {
           "name": "toggle",
-          "type": "(id: string) => void",
-          "text": "Toggles one box, exactly as a click on it would."
+          "type": "(id: string, event?: unknown) => void",
+          "text": "Toggles one box, exactly as a click on it would. With an event, the change reports a press."
         },
         {
           "name": "setActive",
@@ -25046,7 +25093,7 @@
         },
         {
           "name": "onChange?",
-          "type": "(ids: string[]) => void",
+          "type": "(ids: string[], details: ChangeDetails<CheckboxGroupChangeReason>) => void",
           "text": "Reports the next chosen list; the host owns what follows."
         }
       ]
@@ -25170,8 +25217,8 @@
         },
         {
           "name": "onChange?",
-          "type": "(checked: boolean) => void",
-          "text": "Reports the next checked state."
+          "type": "(checked: boolean, details: ChangeDetails<CheckboxChangeReason>) => void",
+          "text": "Reports the next checked state and why. `details.cancel()` keeps the current state when the checkbox owns it."
         }
       ]
     },
@@ -25227,6 +25274,11 @@
           "name": "indeterminateSource",
           "type": "boolean",
           "text": "The last `indeterminate` option this instance synced from."
+        },
+        {
+          "name": "formDisabled",
+          "type": "boolean",
+          "text": "Disabled by a fieldset around it."
         }
       ]
     },
@@ -27932,6 +27984,11 @@
           "name": "error",
           "type": "unknown",
           "text": ""
+        },
+        {
+          "name": "setElement",
+          "type": "(element: ButtonElement) => void",
+          "text": "Records what the root is rendered as; a binding's channel."
         }
       ]
     },
@@ -31113,6 +31170,11 @@
           "text": "Records the cell the user focused (the focus listener)."
         },
         {
+          "name": "blur",
+          "type": "() => void",
+          "text": "Records that focus left the cells."
+        },
+        {
           "name": "accepts",
           "type": "(key: string) => boolean",
           "text": "Whether this code's alphabet accepts a typed character."
@@ -31206,6 +31268,11 @@
           "name": "focusIndex",
           "type": "number",
           "text": "Where the roving tab stop is."
+        },
+        {
+          "name": "focused",
+          "type": "boolean",
+          "text": "Whether a cell has focus, so the cell typing goes to is active."
         },
         {
           "name": "focusRequest",
@@ -31909,13 +31976,13 @@
         },
         {
           "name": "select",
-          "type": "(value: string) => void",
-          "text": "Chooses a value, reports it and records where focus belongs."
+          "type": "(value: string, event?: unknown) => void",
+          "text": "Chooses a value, reports it and records where focus belongs. With an event, the change reports what that event was."
         },
         {
           "name": "step",
-          "type": "(direction: 1 | -1) => void",
-          "text": "Moves the tab stop one enabled radio forward or back."
+          "type": "(direction: 1 | -1, event?: unknown) => void",
+          "text": "Moves the tab stop one enabled radio forward or back, and chooses it."
         },
         {
           "name": "jump",
@@ -32029,8 +32096,8 @@
         },
         {
           "name": "onChange?",
-          "type": "(value: string) => void",
-          "text": "Reports the next selection."
+          "type": "(value: string, details: ChangeDetails<RadioChangeReason>) => void",
+          "text": "Reports the next selection and why. `details.cancel()` keeps the current one when the group owns it."
         }
       ]
     },
@@ -34449,13 +34516,23 @@
       "members": [
         {
           "name": "toggle",
-          "type": "() => void",
-          "text": ""
+          "type": "(event?: unknown) => void",
+          "text": "Toggles it. With an event, the change reports a press that event caused."
         },
         {
           "name": "setChecked",
-          "type": "(checked: boolean) => void",
+          "type": "(checked: boolean, event?: unknown) => void",
           "text": ""
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to the default checked state, as a form reset does."
+        },
+        {
+          "name": "setFormDisabled",
+          "type": "(disabled: boolean) => void",
+          "text": "A fieldset around the switch disabled it, or enabled it again."
         },
         {
           "name": "getChecked",
@@ -34539,8 +34616,8 @@
         },
         {
           "name": "onChange?",
-          "type": "(checked: boolean) => void",
-          "text": "Reports the next checked state."
+          "type": "(checked: boolean, details: ChangeDetails<SwitchChangeReason>) => void",
+          "text": "Reports the next checked state and why. `details.cancel()` keeps the current state when the switch owns it."
         }
       ]
     },
@@ -34576,6 +34653,11 @@
           "name": "labelled",
           "type": "boolean",
           "text": "The shape this instance was created with: a `label` row or the bare control."
+        },
+        {
+          "name": "formDisabled",
+          "type": "boolean",
+          "text": "Disabled by a fieldset around it."
         }
       ]
     },
@@ -35560,13 +35642,18 @@
         },
         {
           "name": "press",
-          "type": "() => void",
+          "type": "(event?: unknown) => void",
           "text": "Presses, exactly as a click would."
         },
         {
           "name": "setPressed",
           "type": "(pressed: boolean) => void",
           "text": "The host's channel: sets the value regardless of the disabled prop."
+        },
+        {
+          "name": "setElement",
+          "type": "(element: ButtonElement) => void",
+          "text": "Records what the root is rendered as; a binding's channel."
         }
       ]
     },
@@ -35585,7 +35672,7 @@
         },
         {
           "name": "toggle",
-          "type": "(value: string) => void",
+          "type": "(value: string, event?: unknown) => void",
           "text": "Presses or releases one button, exactly as a click on it would."
         },
         {
@@ -35596,17 +35683,22 @@
         {
           "name": "stepFocus",
           "type": "(delta: 1 | -1) => void",
-          "text": "Moves the tab stop one enabled button forward or back; clamps at the ends."
+          "text": "Moves the tab stop one button forward or back; wraps unless `loop` is off."
         },
         {
           "name": "edgeFocus",
           "type": "(to: \"first\" | \"last\") => void",
-          "text": "Moves the tab stop to the first or last enabled button."
+          "text": "Moves the tab stop to the first or last button."
         },
         {
           "name": "focusValue",
           "type": "() => string",
           "text": "The value carrying the tab stop, or \"\" when the group has none."
+        },
+        {
+          "name": "setElement",
+          "type": "(value: string, element: ButtonElement) => void",
+          "text": "Records what one button is rendered as; a binding's channel."
         }
       ]
     },
@@ -35631,7 +35723,7 @@
         {
           "name": "disabled?",
           "type": "boolean",
-          "text": "A disabled button cannot be pressed or reached with the arrows."
+          "text": "A disabled button cannot be pressed; the arrows still reach it."
         },
         {
           "name": "icon?",
@@ -35674,6 +35766,16 @@
           "text": "Disables every button at once."
         },
         {
+          "name": "deselectable?",
+          "type": "boolean",
+          "text": "Whether pressing the pressed button of a `single` group unpresses it. Defaults to true."
+        },
+        {
+          "name": "loop?",
+          "type": "boolean",
+          "text": "Whether the arrows wrap from one end to the other. Defaults to true."
+        },
+        {
           "name": "items?",
           "type": "readonly PrimitiveToggleGroupItem[]",
           "text": "The buttons, in render order."
@@ -35695,8 +35797,8 @@
         },
         {
           "name": "onChange?",
-          "type": "(values: string[]) => void",
-          "text": "Reports the next pressed list; the host owns what follows."
+          "type": "(values: string[], details: ChangeDetails<\"item-press\">) => void",
+          "text": "Reports the next pressed list; `details.cancel()` keeps the current one."
         }
       ]
     },
@@ -35741,6 +35843,11 @@
           "name": "disabled",
           "type": "boolean",
           "text": ""
+        },
+        {
+          "name": "elements",
+          "type": "Readonly<Record<string, ButtonElement>>",
+          "text": "What each button is rendered as, by value, once it has bound."
         }
       ]
     },
@@ -35793,8 +35900,8 @@
         },
         {
           "name": "onChange?",
-          "type": "(pressed: boolean) => void",
-          "text": "Reports the next value; the host owns what follows."
+          "type": "(pressed: boolean, details: ChangeDetails<\"press\">) => void",
+          "text": "Reports the next value; `details.cancel()` keeps the current one."
         }
       ]
     },
@@ -35815,6 +35922,11 @@
           "name": "disabled",
           "type": "boolean",
           "text": ""
+        },
+        {
+          "name": "element",
+          "type": "ButtonElement",
+          "text": "What the root is rendered as, once it has bound."
         }
       ]
     },
@@ -37181,6 +37293,15 @@
           "text": ""
         }
       ]
+    },
+    {
+      "name": "RadioChangeReason",
+      "layer": "kernel",
+      "signature": "type RadioChangeReason",
+      "text": "Why a radio group's selection changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "RadioGroupBinding",
@@ -41037,6 +41158,15 @@
       ]
     },
     {
+      "name": "SwitchChangeReason",
+      "layer": "kernel",
+      "signature": "type SwitchChangeReason",
+      "text": "Why a switch's checked state changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "SwitchState",
       "layer": "kernel",
       "signature": "type SwitchState",
@@ -42126,6 +42256,15 @@
       "members": []
     },
     {
+      "name": "ToggleChangeReason",
+      "layer": "kernel",
+      "signature": "type ToggleChangeReason",
+      "text": "Why a toggle's pressed state changes.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ToggleEvents",
       "layer": "kernel",
       "signature": "type ToggleEvents",
@@ -42245,6 +42384,15 @@
       "layer": "kernel",
       "signature": "type ToggleGroupBindingType",
       "text": "`single` keeps at most one value pressed; `multiple` keeps a set.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ToggleGroupChangeReason",
+      "layer": "kernel",
+      "signature": "type ToggleGroupChangeReason",
+      "text": "Why a toggle group's pressed list changes.",
       "type": true,
       "experimental": false,
       "members": []
