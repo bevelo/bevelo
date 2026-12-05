@@ -53,6 +53,10 @@ import { useIsomorphicLayoutEffect } from "./primitive";
 export type ListFieldKind = "combobox" | "autocomplete";
 type ListData = readonly ListDataItem[];
 
+// One reference for "no items", so a host that passes no `items` sends the same
+// array every render and the kernel's identity diff sees no change.
+const NO_ITEMS: ListData = [];
+
 /** The match a field applies: on, off, a named rule, or the host's predicate. */
 export type ListFieldFilter =
   | boolean
@@ -854,7 +858,7 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     values,
     maxSelected,
     status: props.status ?? "idle",
-    items: (query.trim() === "" && props.emptyItems !== undefined ? props.emptyItems : props.items) ?? [],
+    items: (query.trim() === "" && props.emptyItems !== undefined ? props.emptyItems : props.items) ?? NO_ITEMS,
     count,
     createText,
     inline: inlineComplete,
