@@ -678,8 +678,8 @@
     {
       "name": "bindSegmentedIndicator",
       "layer": "kernel",
-      "signature": "bindSegmentedIndicator(indicator)",
-      "text": "Binds an indicator element inside a segmented control: it measures the checked segment now, again whenever a segment's `aria-checked` changes or the group or the segment resizes, and returns the teardown.",
+      "signature": "bindSegmentedIndicator(indicator, options?)",
+      "text": "Binds an indicator element inside a segmented control: it measures the segment it covers now, again whenever a segment's `aria-checked` changes, a pointer moves over the group with `followHover`, or the group or the segment resizes, and returns the teardown.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3344,6 +3344,15 @@
       "layer": "direct-manipulation",
       "signature": "FULL_TURN",
       "text": "One full turn, in degrees.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "fuzzyCommandFilter",
+      "layer": "kernel",
+      "signature": "fuzzyCommandFilter(item, query)",
+      "text": "Matches the label and every keyword with the kit's fuzzy scorer: the query's letters in order, so \"sem\" finds \"Search Emoji\" and \"gp\" finds \"Git push\". An empty query matches all.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6085,6 +6094,24 @@
       "members": []
     },
     {
+      "name": "ratingRadiosPrimitive",
+      "layer": "kernel",
+      "signature": "ratingRadiosPrimitive(options?)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ratingScores",
+      "layer": "kernel",
+      "signature": "ratingScores(max?, step?)",
+      "text": "Every score a rating offers, lowest first.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ratingStarCount",
       "layer": "kernel",
       "signature": "ratingStarCount(max)",
@@ -6094,10 +6121,28 @@
       "members": []
     },
     {
+      "name": "ratingStarFill",
+      "layer": "kernel",
+      "signature": "ratingStarFill(score, index)",
+      "text": "How much of a star a score covers, 0 to 1. `index` counts stars from 0.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ratingStarIndex",
       "layer": "kernel",
       "signature": "ratingStarIndex(value, max)",
       "text": "The star an \"activate\" key belongs to when focus is on the slider itself.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ratingStarScores",
+      "layer": "kernel",
+      "signature": "ratingStarScores(index, step?)",
+      "text": "The scores inside one star, lowest first. `index` counts stars from 0.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8605,10 +8650,28 @@
       "members": []
     },
     {
+      "name": "waterfallTraceAxisTicks",
+      "layer": "kernel",
+      "signature": "waterfallTraceAxisTicks(range, maxTicks?)",
+      "text": "The ticks of a time axis: round times inside the range, at most `maxTicks` of them, six when left out, each labelled in the one unit the whole axis reads in. A label sits after its tick, in the step before the next one, so the last tick keeps a step of room before the end of the axis. {@link * waterfallTraceTicks} divides the range evenly instead, which gives a tick on each end and times that are not round.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "waterfallTraceBarLabel",
+      "layer": "kernel",
+      "signature": "waterfallTraceBarLabel(item)",
+      "text": "What a span's bar tells a screen reader: when it starts and how long it lasts.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "waterfallTraceBarStyle",
       "layer": "kernel",
       "signature": "waterfallTraceBarStyle(item, range)",
-      "text": "The custom properties a span's bar carries: its start and its size, as percentages.",
+      "text": "The custom properties a span's bar carries: its start and its size, as percentages of the range. A span that falls outside the range covers none of it, so a zoomed axis draws nothing for it.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8644,7 +8707,7 @@
       "name": "waterfallTraceOffset",
       "layer": "kernel",
       "signature": "waterfallTraceOffset(time, range)",
-      "text": "Where a time sits on the range, as a percentage of its width.",
+      "text": "Where a time sits on the range, as a percentage of its width, clamped to its ends.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8672,6 +8735,15 @@
       "layer": "kernel",
       "signature": "waterfallTraceTicks(range, maxTicks?)",
       "text": "Evenly spaced ticks across the range: `maxTicks` of them, five when left out or below two.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "waterfallTraceTimeLabel",
+      "layer": "kernel",
+      "signature": "waterfallTraceTimeLabel(time, scale?, step?)",
+      "text": "A time in milliseconds, seconds or minutes, whichever `scale` reads best in, so every tick of one axis carries the same unit. `scale` is the number that picks the unit — a tick's axis, or the time itself for a label that stands alone — and `step` the distance between two ticks, which decides how many decimals they need.",
       "type": false,
       "experimental": false,
       "members": []
@@ -10999,6 +11071,15 @@
       "layer": "kernel",
       "signature": "type AvatarStatus",
       "text": "What the image is doing right now.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "AvatarStatusChangeReason",
+      "layer": "kernel",
+      "signature": "type AvatarStatusChangeReason",
+      "text": "Why the image's lifecycle moved.",
       "type": true,
       "experimental": false,
       "members": []
@@ -25068,12 +25149,12 @@
         },
         {
           "name": "markLoaded",
-          "type": "() => void",
+          "type": "(event?: unknown) => void",
           "text": "The image reported that it loaded; ignored once the state is error."
         },
         {
           "name": "markError",
-          "type": "() => void",
+          "type": "(event?: unknown) => void",
           "text": "The image reported that it failed; error is terminal."
         }
       ]
@@ -25123,7 +25204,7 @@
         },
         {
           "name": "onStatusChange?",
-          "type": "(status: AvatarStatus) => void",
+          "type": "(status: AvatarStatus, details: ChangeDetails<AvatarStatusChangeReason>) => void",
           "text": "Called when the image lifecycle changes, never for the initial state."
         }
       ]
@@ -34437,6 +34518,176 @@
       ]
     },
     {
+      "name": "PrimitiveRatingRadiosApi",
+      "layer": "kernel",
+      "signature": "type PrimitiveRatingRadiosApi",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "() => number | null",
+          "text": "The score in effect, or null."
+        },
+        {
+          "name": "focused",
+          "type": "() => number | undefined",
+          "text": "The score whose radio carries the tab stop."
+        },
+        {
+          "name": "highlighted",
+          "type": "() => number | null",
+          "text": "The previewed score, or null."
+        },
+        {
+          "name": "check",
+          "type": "(score: number, event?: unknown) => void",
+          "text": "Checks a score the way a press does: the checked one clears a deselectable rating."
+        },
+        {
+          "name": "setValue",
+          "type": "(score: number | null, event?: unknown, reason?: RatingRadiosChangeReason | undefined) => boolean",
+          "text": "Sets the score, refusing one no radio has. Returns whether it was taken."
+        },
+        {
+          "name": "step",
+          "type": "(direction: 1 | -1, event?: unknown) => void",
+          "text": "Moves the tab stop one score forward or back, and checks it."
+        },
+        {
+          "name": "jump",
+          "type": "(to: \"first\" | \"last\") => void",
+          "text": "Moves the tab stop to the first or last score, without checking it."
+        },
+        {
+          "name": "highlight",
+          "type": "(score: number | null) => void",
+          "text": "Previews a score, or clears the preview with null."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to `defaultValue`, as a form reset does."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveRatingRadiosOptions",
+      "layer": "kernel",
+      "signature": "type PrimitiveRatingRadiosOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value?",
+          "type": "number | null",
+          "text": "The score when the host controls it; `null` means no score yet."
+        },
+        {
+          "name": "defaultValue?",
+          "type": "number | null",
+          "text": "The score an uncontrolled rating starts with, and a form reset returns to."
+        },
+        {
+          "name": "max?",
+          "type": "number",
+          "text": "How many stars there are."
+        },
+        {
+          "name": "step?",
+          "type": "number",
+          "text": "The smallest change, as a fraction of a star: `0.5` makes half stars."
+        },
+        {
+          "name": "deselectable?",
+          "type": "boolean",
+          "text": "Lets a press on the checked star clear the score."
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": "Refuses every change, and its stars leave the tab order."
+        },
+        {
+          "name": "readOnly?",
+          "type": "boolean",
+          "text": "Shows the score as an image that cannot be changed."
+        },
+        {
+          "name": "label?",
+          "type": "string",
+          "text": "Accessible name of the group."
+        },
+        {
+          "name": "name?",
+          "type": "string",
+          "text": "Form field name; with one, each score renders a hidden radio input."
+        },
+        {
+          "name": "loop?",
+          "type": "boolean",
+          "text": "Whether the arrows wrap at the ends or stop there."
+        },
+        {
+          "name": "getValueLabel?",
+          "type": "RatingValueLabel",
+          "text": "Names a score; by default \"1 star\" and \"N stars\"."
+        },
+        {
+          "name": "directionForKey?",
+          "type": "ReadingDirectionProbe",
+          "text": "Adapter-owned probe for the reading direction of one keyboard input."
+        },
+        {
+          "name": "onChange?",
+          "type": "(value: number | null, details: ChangeDetails<RatingRadiosChangeReason>) => void",
+          "text": "Reports the next score and why. `details.cancel()` keeps the current one when the rating owns it."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveRatingRadiosState",
+      "layer": "kernel",
+      "signature": "type PrimitiveRatingRadiosState",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "number | null",
+          "text": "The score in effect: the host's when controlled, ours otherwise."
+        },
+        {
+          "name": "focus",
+          "type": "number | undefined",
+          "text": "The score the user moved the tab stop to, when it is still a score."
+        },
+        {
+          "name": "focusRequest",
+          "type": "number",
+          "text": "Monotonic counter bumped when a key or a press moves the tab stop."
+        },
+        {
+          "name": "highlighted",
+          "type": "number | null",
+          "text": "The score a pointer previews over the stars, or null while none does."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "PrimitiveRatingState",
       "layer": "kernel",
       "signature": "type PrimitiveRatingState",
@@ -35051,8 +35302,13 @@
         },
         {
           "name": "select",
-          "type": "(value: string) => void",
+          "type": "(value: string, event?: unknown) => void",
           "text": "Selects a value through the same path a click takes."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to `defaultValue`, as a form reset does."
         },
         {
           "name": "setActive",
@@ -35140,14 +35396,19 @@
           "text": "The segments, in render order."
         },
         {
+          "name": "name?",
+          "type": "string",
+          "text": "Form field name; with one, the checked value renders a hidden input."
+        },
+        {
           "name": "directionForKey?",
           "type": "ReadingDirectionProbe",
           "text": "Adapter-owned probe for the reading direction of one keyboard input."
         },
         {
           "name": "onChange?",
-          "type": "(value: string) => void",
-          "text": "Reports a new selection."
+          "type": "(value: string, details: ChangeDetails<SegmentedControlChangeReason>) => void",
+          "text": "The new selection and why; `details.cancel()` refuses it."
         }
       ]
     },
@@ -40252,10 +40513,28 @@
       ]
     },
     {
+      "name": "RatingRadiosChangeReason",
+      "layer": "kernel",
+      "signature": "type RatingRadiosChangeReason",
+      "text": "Why a rating's score changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "RatingStarState",
       "layer": "kernel",
       "signature": "type RatingStarState",
       "text": "",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "RatingValueLabel",
+      "layer": "kernel",
+      "signature": "type RatingValueLabel",
+      "text": "Names a score, for a radio and for a read-only rating.",
       "type": true,
       "experimental": false,
       "members": []
@@ -41156,6 +41435,16 @@
           "name": "focusableWhenDisabled?",
           "type": "boolean",
           "text": "Whether movement stops on disabled items, as a menu's does so a person can hear that a command exists but is unavailable. Defaults to false."
+        },
+        {
+          "name": "itemTargetOnly?",
+          "type": "boolean",
+          "text": "Whether an arrow, Home or End only moves when the key was pressed on an item itself, so a control inside an item keeps the keys it needs. A held Shift is left alone too, since it is a selection gesture. Defaults to false, which moves from anywhere inside the group."
+        },
+        {
+          "name": "pageKeys?",
+          "type": "boolean",
+          "text": "Whether Page Down and Page Up move to the next and previous item, from anywhere inside one, as the feed pattern asks. They never wrap. Defaults to false, which leaves the keys to the page."
         },
         {
           "name": "onFocus?",
@@ -42141,6 +42430,15 @@
       ]
     },
     {
+      "name": "SegmentedControlChangeReason",
+      "layer": "kernel",
+      "signature": "type SegmentedControlChangeReason",
+      "text": "Why a segmented control's choice changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "SegmentedIndicatorBox",
       "layer": "kernel",
       "signature": "type SegmentedIndicatorBox",
@@ -42178,6 +42476,21 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "SegmentedIndicatorOptions",
+      "layer": "kernel",
+      "signature": "type SegmentedIndicatorOptions",
+      "text": "How an indicator follows its group.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "followHover?",
+          "type": "boolean",
+          "text": "Whether the indicator leaves the checked segment for the hovered one."
+        }
+      ]
     },
     {
       "name": "SegmentedItem",
@@ -48851,7 +49164,7 @@
       "name": "WaterfallTickData",
       "layer": "kernel",
       "signature": "type WaterfallTickData",
-      "text": "One axis tick: a time and its label.",
+      "text": "One axis tick: a time, its label, and where it sits on the axis from 0 to 100.",
       "type": true,
       "experimental": false,
       "members": [
@@ -48864,6 +49177,11 @@
           "name": "label",
           "type": "string",
           "text": ""
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "text": "Also written as `--waterfall-tick`."
         }
       ]
     },

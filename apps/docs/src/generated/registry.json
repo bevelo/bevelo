@@ -256,10 +256,11 @@
       "description": "A person's picture with an initials fallback, driven by the image's own load and error events. The fallback is derived rather than configured, so a host never has to keep a second flag in sync with the picture.",
       "notes": [
         "Initials are the first letter of the first and last word, uppercased; a single word keeps one letter, so Ada Lovelace is AL and Prince is P.",
-        "status is a lifecycle: loading, loaded or error. error is terminal, so a late load event from an old source is ignored, while a new src starts a new attempt.",
+        "status is a lifecycle: loading, loaded or error. error is terminal, so a late load event from an old source is ignored, while a new src starts a new attempt. A new src while the picture is loaded keeps showing it until the next one arrives.",
         "An empty src starts in error and shows the initials: there is no third state in which neither image nor fallback is shown.",
-        "The root is labelled once. alt labels it when given, otherwise name does; when name labels the root the image is decorative (alt empty and aria-hidden), and the initials are always aria-hidden.",
-        "onStatusChange does not fire for the initial state, only for later changes.",
+        "The initials cover every moment that is not a loaded picture: no source, downloading, and failed. Until it has loaded the image is on the page but out of sight, so it is fetched once and a cached picture replaces the initials before the first paint.",
+        "The root is labelled once. alt labels it when given, otherwise name does; when name labels the root the image is decorative (alt empty and aria-hidden), and the initials are aria-hidden. A composed avatar leaves the label to the parts the host placed: their own text is what is read.",
+        "onStatusChange does not fire for the initial state, only for later changes. Its details say why: image-load, image-error or src-change.",
         "size only sets data-size, and loading only switches the img between lazy and eager: the host stylesheet owns the look."
       ],
       "examples": [
@@ -2619,68 +2620,70 @@
     {
       "name": "rating",
       "title": "Rating",
-      "description": "A rating of one number on a scale, rendered as a row of stars. It is a slider rather than five buttons, so assistive technology reads \"3 of 5\" and the whole row is one tab stop; the stars are the pointer surface.",
+      "description": "A rating of one score on a scale, rendered as a row of stars. It is a radio group: one radio per score, so assistive technology reads \"3 stars, 3 of 5\" and the arrows move between the scores the way native radios do.",
       "keyboard": [
         {
           "keys": "ArrowRight",
-          "does": "Raises the value by one star, or by half a star when allowHalf is on."
+          "does": "Checks the next score, one step up."
         },
         {
-          "keys": "ArrowUp",
+          "keys": "ArrowDown",
           "does": "Same as ArrowRight."
         },
         {
           "keys": "ArrowLeft",
-          "does": "Lowers the value by one star, or by half a star when allowHalf is on."
+          "does": "Checks the previous score, one step down."
         },
         {
-          "keys": "ArrowDown",
+          "keys": "ArrowUp",
           "does": "Same as ArrowLeft."
         },
         {
           "keys": "Home",
-          "does": "Jumps to 0, which clears the rating: the minimum is unrated, not one star."
+          "does": "Checks the lowest score."
         },
         {
           "keys": "End",
-          "does": "Jumps to the maximum, so with max 10 it reaches the tenth star."
-        },
-        {
-          "keys": "1–9",
-          "does": "Sets the value to that star count, clamped to max; the tenth star has no digit key."
-        },
-        {
-          "keys": "Enter",
-          "does": "Activates the star that has focus — the one a pointer clicked — or the star of the current value when the slider itself is focused."
+          "does": "Checks the highest score."
         },
         {
           "keys": "Space",
-          "does": "Same as Enter."
+          "does": "Checks the score that has focus, or clears the score when the rating is deselectable and that score is already checked."
+        },
+        {
+          "keys": "Enter",
+          "does": "Submits the form, as a native radio does; it never checks a score."
         }
       ],
       "notes": [
-        "value works as both a starting value and a control channel: the component keeps its own value and adopts a new prop value only when the host changes it. One prop therefore serves both a one-off initial rating and a fully controlled one.",
-        "The whole widget is one role=slider with aria-valuetext such as \"3 of 5\"; it is not five buttons, and the stars carry tabindex -1 so the row stays a single tab stop.",
-        "allowHalf moves the step, the rounding and the click target together: a click on the left half of a star gives the half value, and values snap to the half-star grid.",
-        "readOnly refuses every change but still claims the arrow keys so the page does not scroll under the widget, and it keeps the tab stop. disabled refuses changes and leaves the tab order entirely.",
-        "In the readOnly rendering the stars become aria-hidden spans: the slider already announces the value, so the stars are only its picture.",
-        "0 means unrated, and Home reaches it; the component clamps to 0..max and ignores non-finite values."
+        "The group holds one radio per score: with step 0.5 each star carries two, laid over its halves, so a click on the left half of a star is the half score.",
+        "value works as both a starting score and a control channel: the component keeps its own score and adopts a new prop value only when the host changes it. null means unrated.",
+        "onChange reports the next score and why — item-press, list-navigation, reset or imperative — and details.cancel() refuses it.",
+        "deselectable lets a press on the checked score clear it; without it a score, once given, can only move.",
+        "readOnly turns the group into one role=\"img\" named by getValueLabel, with nothing focusable inside, which is what a picture of an average needs. disabled keeps the radios but refuses every change and leaves the tab order.",
+        "name renders a hidden native radio per score, so a form submits the score and a form reset returns to defaultValue.",
+        "A star's content is the host's: <RatingItem> receives how full it is, 0 to 1, and the kit draws its own glyph when the host gives none."
       ],
       "examples": [
         {
           "id": "rating-basic",
           "title": "Basic",
-          "description": "A five-star rating held in the host. Arrows, the number keys and a click on a star all report the settled value, which the log prints."
+          "description": "A five-star rating held in the host. A click on a star, or an arrow key, reports the score the log prints."
         },
         {
           "id": "rating-half",
           "title": "Half stars",
-          "description": "With allowHalf the arrows step by half a star and a click on the left half of a star gives the half value. The value is what decides the picture, so 2.5 renders two full stars and one half."
+          "description": "With step 0.5 every star carries two radios, one over each half, so a click on the left half of a star is the half score and the arrows step by half a star."
+        },
+        {
+          "id": "rating-deselectable",
+          "title": "Clearing the score",
+          "description": "A deselectable rating drops its score when the checked star is pressed again, so a rating given by mistake can be taken back."
         },
         {
           "id": "rating-readonly",
           "title": "Read only",
-          "description": "A rating shown but not editable — an average, say. It stays in the tab order and announces its value, and the stars drop out of the accessibility tree because the slider already says the number."
+          "description": "An average, shown and not editable. The group becomes one image named by getValueLabel and holds nothing focusable, because a picture has no controls."
         },
         {
           "id": "rating-disabled",
@@ -2689,8 +2692,8 @@
         },
         {
           "id": "rating-max",
-          "title": "Ten stars",
-          "description": "max sets the scale, not only the number of stars: End jumps to 10 and the value is snapped into 0..10. The 1 to 9 shortcuts can only reach the first nine, so the last star is reached with End or the arrows."
+          "title": "Ten stars, drawn by the host",
+          "description": "One RatingItem inside a Rating is the star, repeated for every star on the scale. Its content is a function of how full it is, so a host can draw anything."
         }
       ]
     },
@@ -2816,7 +2819,7 @@
         },
         {
           "keys": "ArrowDown / ArrowUp",
-          "does": "The same movement in a vertical group."
+          "does": "The same movement, whichever axis the group is drawn on: both pairs move, as on native radios."
         },
         {
           "keys": "Home / End",
@@ -2828,11 +2831,12 @@
         }
       ],
       "notes": [
-        "value makes the selection controlled; with only defaultValue the control keeps its own. Both paths report through onChange, and the controlled path never writes back.",
+        "value makes the selection controlled; with only defaultValue the control keeps its own. Both paths report through onChange, which receives the value and why it changed - item-press, list-navigation, reset or imperative - and details.cancel() refuses the change.",
         "The arrows select, not just focus: that is the radio-group contract and the reason this component is not a toggle group.",
         "A disabled item is skipped by pointer and keyboard, and a disabled control has no tab stop at all.",
-        "The component writes the roving tabindex on the segment buttons; it owns no ids and renders no hidden inputs, so a form must read the value from onChange.",
-        "orientation swaps the arrow pair and sets data-orientation. The layout along that orientation is the stylesheet's job."
+        "The component writes the roving tabindex on the segment buttons and owns no ids. With a name it renders one hidden input carrying the checked value, so the choice submits with the form and a form reset returns to defaultValue.",
+        "orientation sets aria-orientation and data-orientation. The layout along that orientation is the stylesheet's job.",
+        "SegmentedControlIndicator is a decoration the kit measures: it publishes the covered segment's box as --segmented-control-indicator-top, -left, -width and -height, with data-activation-direction saying which way the choice moved, and followHover sends it to the segment under the pointer."
       ],
       "examples": [
         {
