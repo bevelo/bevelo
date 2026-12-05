@@ -35,6 +35,7 @@ const REACT_ATTRIBUTES: Record<string, string> = {
   maxlength: "maxLength",
   minlength: "minLength",
   autocomplete: "autoComplete",
+  autocorrect: "autoCorrect",
   autofocus: "autoFocus",
   autoplay: "autoPlay",
   enctype: "encType",
@@ -165,9 +166,10 @@ function styleObject(style: string): Record<string, string> {
       continue;
     }
     // `background-color` and `-webkit-line-clamp` both become camelCase, and a
-    // leading dash turns the second segment into the capital (`WebkitLineClamp`).
+    // leading dash turns the vendor prefix into the capital (`WebkitLineClamp`),
+    // except `-ms-`, which React spells in lower case (`msTransform`).
     const name = property
-      .replace(/^-/u, "")
+      .replace(/^-ms-/u, "ms-")
       .replace(/-([a-z])/gu, (_match, letter: string) => letter.toUpperCase());
     out[name] = value;
   }
