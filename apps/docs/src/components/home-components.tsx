@@ -376,21 +376,15 @@ function RatingDemo() {
       <Rating
         aria-label="Your stay"
         value={value}
-        onChange={setValue}
+        onChange={(next) => setValue(next ?? 0)}
         className="flex justify-between gap-[2.5cqi]"
       >
-        {[1, 2, 3, 4, 5].map((star) => (
-          <RatingItem
-            key={star}
-            value={star}
-            className="group/star relative inline-flex cursor-default text-foreground/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue"
-          >
+        <RatingItem className="group/star relative inline-flex cursor-default text-foreground/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue">
+          <Star />
+          <span className="pointer-events-none absolute inset-y-0 start-0 w-[calc(var(--rating-fill)*100%)] overflow-hidden text-foreground group-data-highlighted/star:text-foreground/60">
             <Star />
-            <span className="pointer-events-none absolute inset-y-0 start-0 w-0 overflow-hidden text-foreground group-data-[state=filled]/star:w-full group-data-[state=half]/star:w-1/2 group-data-highlighted/star:text-foreground/60">
-              <Star />
-            </span>
-          </RatingItem>
-        ))}
+          </span>
+        </RatingItem>
       </Rating>
     </Measure>
   )

@@ -6,7 +6,7 @@
 type AvatarFixtureItem = {
   name: string
   initials: string
-  src?: string
+  src?: string | undefined
   delay?: number
   referrerPolicy?: "no-referrer"
   crossOrigin?: "anonymous"
