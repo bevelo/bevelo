@@ -9043,6 +9043,15 @@
       ]
     },
     {
+      "name": "AccordionChangeReason",
+      "layer": "kernel",
+      "signature": "type AccordionChangeReason",
+      "text": "Why an item opened or closed: its trigger was pressed, find in page matched text in its closed panel, or the host's controller asked.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "AccordionItem",
       "layer": "kernel",
       "signature": "type AccordionItem",
@@ -12385,6 +12394,15 @@
           "text": "The host's controlled value arriving as a prop."
         }
       ]
+    },
+    {
+      "name": "CollapsibleOpenChangeReason",
+      "layer": "kernel",
+      "signature": "type CollapsibleOpenChangeReason",
+      "text": "Why a collapsible opened or closed: its trigger was pressed, or find in page matched text in its closed panel.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "CollapsibleStates",
@@ -24067,8 +24085,28 @@
         },
         {
           "name": "toggle",
-          "type": "(value: string) => void",
+          "type": "(value: string, event?: Event | undefined, reason?: AccordionChangeReason | undefined) => void",
           "text": "Opens or closes one item, exactly as a click on its trigger would."
+        },
+        {
+          "name": "reveal",
+          "type": "(value: string, event?: Event | undefined) => void",
+          "text": "Opens one item for a find in page match, unless the host cancels."
+        },
+        {
+          "name": "panelOpening",
+          "type": "(value: string) => \"instant\" | \"mount\" | \"animate\"",
+          "text": "How an item's panel shows when it opens: with the page, at once, or animated."
+        },
+        {
+          "name": "panelExiting",
+          "type": "(value: string, exiting: boolean) => void",
+          "text": "Keeps an item's closed panel painted while it animates out, or lets it go."
+        },
+        {
+          "name": "panelSettled",
+          "type": "(value: string, open: boolean) => void",
+          "text": "An item's panel finished opening or closing."
         },
         {
           "name": "setFocus",
@@ -24166,6 +24204,26 @@
           "text": "Keeps a closed panel in the DOM, marked `hidden`, for CSS animation."
         },
         {
+          "name": "hiddenUntilFound?",
+          "type": "boolean",
+          "text": "Keeps closed panels in the DOM as `hidden=\"until-found\"`, so find in page can match their text and open them."
+        },
+        {
+          "name": "arrowKeys?",
+          "type": "boolean",
+          "text": "Whether the arrow keys, Home and End move focus between triggers, with one trigger in the tab order. Off, every trigger is a tab stop and the arrows are left to the page."
+        },
+        {
+          "name": "changeDetails?",
+          "type": "boolean",
+          "text": "Passes cancellable details with each change report: the change callback gets `(value, details)`, and `details.cancel()` keeps the current value."
+        },
+        {
+          "name": "animatePanel?",
+          "type": "boolean",
+          "text": "Binds each panel: it stays painted while it animates out, writes its size variables, reports `onOpenChangeComplete`, opens on a find in page match and hands focus to its trigger when it closes around it."
+        },
+        {
           "name": "items?",
           "type": "readonly PrimitiveAccordionItem[]",
           "text": "The disclosures, in render order."
@@ -24182,8 +24240,13 @@
         },
         {
           "name": "onChange?",
-          "type": "(values: string[]) => void",
-          "text": "Reports the next open set; the host owns what follows."
+          "type": "(values: string[], details: ChangeDetails<AccordionChangeReason>) => void",
+          "text": "Reports the next open set; the host owns what follows. `details.cancel()` keeps the current one."
+        },
+        {
+          "name": "onOpenChangeComplete?",
+          "type": "(value: string, open: boolean) => void",
+          "text": "Reports that an item's panel finished opening or closing, after any animation."
         }
       ]
     },
@@ -24224,6 +24287,11 @@
           "name": "autoId",
           "type": "string",
           "text": "The generated id prefix, allocated once at creation."
+        },
+        {
+          "name": "exiting",
+          "type": "readonly string[]",
+          "text": "The closed items whose panels are still painted, animating out."
         }
       ]
     },
@@ -26587,13 +26655,33 @@
         },
         {
           "name": "toggle",
-          "type": "() => void",
+          "type": "(event?: Event | undefined) => void",
           "text": "Toggles, exactly as a press on the trigger would."
+        },
+        {
+          "name": "reveal",
+          "type": "(event?: Event | undefined) => void",
+          "text": "Opens the panel for a find in page match, unless the host cancels."
         },
         {
           "name": "setOpen",
           "type": "(open: boolean) => void",
           "text": "The host's channel: opens or closes regardless of the disabled prop."
+        },
+        {
+          "name": "panelOpening",
+          "type": "() => \"instant\" | \"mount\" | \"animate\"",
+          "text": "How the panel shows when it opens: with the page, at once, or animated."
+        },
+        {
+          "name": "panelExiting",
+          "type": "(exiting: boolean) => void",
+          "text": "Keeps a closed panel painted while it animates out, or lets it go."
+        },
+        {
+          "name": "panelSettled",
+          "type": "(open: boolean) => void",
+          "text": "The panel finished opening or closing."
         }
       ]
     },
@@ -26642,8 +26730,38 @@
         },
         {
           "name": "onOpenChange?",
+          "type": "(open: boolean, details: ChangeDetails<CollapsibleOpenChangeReason>) => void",
+          "text": "Reports the next value; the host owns what follows. `details.cancel()` keeps the current one."
+        },
+        {
+          "name": "onOpenChangeComplete?",
           "type": "(open: boolean) => void",
-          "text": "Reports the next value; the host owns what follows."
+          "text": "Reports that the panel finished opening or closing, after any animation."
+        },
+        {
+          "name": "changeDetails?",
+          "type": "boolean",
+          "text": "Passes cancellable details with each change report: the change callback gets `(value, details)`, and `details.cancel()` keeps the current value."
+        },
+        {
+          "name": "animatePanel?",
+          "type": "boolean",
+          "text": "Binds each panel: it stays painted while it animates out, writes its size variables, reports `onOpenChangeComplete`, opens on a find in page match and hands focus to its trigger when it closes around it."
+        },
+        {
+          "name": "focusableWhenDisabled?",
+          "type": "boolean",
+          "text": "Writes only `aria-disabled` on a disabled trigger, without the native `disabled`, so it stays focusable."
+        },
+        {
+          "name": "keepMounted?",
+          "type": "boolean",
+          "text": "Keeps the closed panel in the page, hidden."
+        },
+        {
+          "name": "hiddenUntilFound?",
+          "type": "boolean",
+          "text": "Keeps the closed panel in the page as `hidden=\"until-found\"`, so find in page can match its text and open it."
         }
       ]
     },
@@ -26669,6 +26787,11 @@
           "name": "autoId",
           "type": "string",
           "text": "The generated id prefix, allocated once at creation."
+        },
+        {
+          "name": "exiting",
+          "type": "boolean",
+          "text": "True while a closed panel is still painted, animating out."
         }
       ]
     },
@@ -37021,8 +37144,28 @@
         },
         {
           "name": "select",
-          "type": "(value: string, options?: { readonly rtl?: boolean | undefined; } | undefined) => void",
+          "type": "(value: string, options?: { readonly rtl?: boolean | undefined; readonly reason?: PrimitiveTabsChangeReason | undefined; readonly event?: unknown; } | undefined) => void",
           "text": "Selects a tab, exactly as a click on it would. Unknown or disabled values are ignored."
+        },
+        {
+          "name": "press",
+          "type": "(value: string, event?: unknown) => void",
+          "text": "A press on a tab: a click, or the click an arrow key gives a link tab."
+        },
+        {
+          "name": "navigate",
+          "type": "(el: HTMLElement, event: unknown, rtl: boolean) => void",
+          "text": "Selects a link tab by clicking it, so the browser follows the link."
+        },
+        {
+          "name": "resetFocus",
+          "type": "() => void",
+          "text": "Hands the tab stop back to the selected tab, once focus leaves the tablist."
+        },
+        {
+          "name": "panelSettled",
+          "type": "(value: string) => void",
+          "text": "A panel's exit finished."
         },
         {
           "name": "setFocus",
@@ -37045,6 +37188,15 @@
           "text": "The id the panel for `value` carries."
         }
       ]
+    },
+    {
+      "name": "PrimitiveTabsChangeReason",
+      "layer": "kernel",
+      "signature": "type PrimitiveTabsChangeReason",
+      "text": "Why the selection changed: a tab was pressed, the arrow keys moved it, or an `api` call or controller changed it.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "PrimitiveTabsDirection",
@@ -37159,8 +37311,33 @@
           "text": "Adapter-owned probe for the reading direction of one keyboard input."
         },
         {
+          "name": "changeDetails?",
+          "type": "boolean",
+          "text": "Reports the change before it applies, with cancellable details as the second argument to `onChange`. Off, `onChange` gets the value alone, after the change."
+        },
+        {
+          "name": "bindPanels?",
+          "type": "boolean",
+          "text": "Binds each panel: the previous panel stays painted while it animates out (`data-ending-style`), the next one animates in (`data-starting-style`), and a panel is a tab stop only while nothing inside it can take focus."
+        },
+        {
+          "name": "focusableWhenDisabled?",
+          "type": "boolean",
+          "text": "The arrow keys land on disabled tabs, which still never select."
+        },
+        {
+          "name": "indicatorVariables?",
+          "type": "boolean",
+          "text": "Writes the indicator's box as `--active-tab-*` variables with `data-visible`, instead of its inline `left`, `top`, `width` and `height`."
+        },
+        {
+          "name": "indicatorFollowHover?",
+          "type": "boolean",
+          "text": "The indicator follows the tab under the pointer, back to the selected one when it leaves."
+        },
+        {
           "name": "onChange?",
-          "type": "(value: string) => void",
+          "type": "(value: string, details: ChangeDetails<PrimitiveTabsChangeReason>) => void",
           "text": "Reports the next value; the host owns what follows."
         }
       ]
@@ -37216,6 +37393,16 @@
           "name": "autoId",
           "type": "string",
           "text": "The generated id prefix, allocated once at creation."
+        },
+        {
+          "name": "exiting",
+          "type": "readonly string[]",
+          "text": "Panels still painted while they animate out, with `bindPanels`."
+        },
+        {
+          "name": "changed",
+          "type": "boolean",
+          "text": "Whether the selection has changed since creation."
         }
       ]
     },
