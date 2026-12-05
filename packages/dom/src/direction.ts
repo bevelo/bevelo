@@ -24,7 +24,11 @@ function elementTarget(input: unknown): (Element & ElementLike) | null {
 
 /** Resolve the reading direction for one keyboard event's target. */
 export function directionOfKeyEvent(input: unknown): "ltr" | "rtl" {
-  const target = elementTarget(input);
+  return directionOfElement(elementTarget(input));
+}
+
+/** Resolve the reading direction for one element. */
+export function directionOfElement(target: (Element & ElementLike) | null): "ltr" | "rtl" {
   if (target === null) {
     return "ltr";
   }

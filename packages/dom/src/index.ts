@@ -3,7 +3,7 @@
 // stack; adapters must not maintain a second one.
 //
 // This is the kit's DOM layer, not a general-purpose DOM library. Component
-// helpers such as ratingStarFractionForPress or resizablePrepareDrag are exported
+// helpers such as ratingStarFractionForPress or resizableSpace are exported
 // because core and the framework adapters import them; their shape follows those
 // components, not a standalone contract.
 //
@@ -14,14 +14,21 @@ export * from "./foundation/platform/index";
 export { createScrollAreaChannel } from "./scroll-area";
 export type { ScrollAreaDomAxis, ScrollAreaDomElements } from "./scroll-area";
 export { createWaterfallChannel } from "./waterfall";
-export { directionOfKeyEvent } from "./direction";
+export { directionOfElement, directionOfKeyEvent } from "./direction";
 export { ratingStarFractionForPress, ratingStarIndexForInput } from "./rating";
 export { carouselCaptureRegion, carouselReleaseRegion, carouselViewportExtent } from "./carousel";
 export { imageCropperAnchor, imageCropperCaptureViewport, imageCropperReleaseViewport, imageCropperViewportSize } from "./image-cropper";
 export { startPadSession } from "./pad";
 export type { PadPoint } from "./pad";
-export { resizableGroupExtent, resizablePrepareDrag, resizableReleaseDrag } from "./resizable";
-export type { ResizableDomDirection } from "./resizable";
+export {
+  refreshResizableCursor,
+  registerResizableHandle,
+  releaseResizableHandle,
+  resizableCursor,
+  resizableSpace,
+  trackResizableDrag,
+} from "./resizable";
+export type { ResizableDomDirection, ResizableDragSample, ResizableHandleTarget } from "./resizable";
 export { createRovingFocus } from "./roving";
 export { createWaterfallChartRoving } from "./waterfall-chart-roving";
 export type { WaterfallChartRoving } from "./waterfall-chart-roving";

@@ -1524,8 +1524,17 @@ export type {
   ResizableController,
   ResizableDirection,
   ResizablePanel,
+  ResizableSize,
+  ResizableStorage,
 } from "./primitives/resizable-logic";
-export { RESIZABLE_COLLAPSED_AT, resizableController, resizePanelIn } from "./primitives/resizable-logic";
+export {
+  RESIZABLE_COLLAPSED_AT,
+  loadResizableLayout,
+  resizableController,
+  resizableStorageKey,
+  resizePanelIn,
+  saveResizableLayout,
+} from "./primitives/resizable-logic";
 
 export {
   flattenTree,
@@ -2541,6 +2550,10 @@ export {
   type PrimitiveResizableOptions,
   type PrimitiveResizableState,
   type PrimitiveResizableApi,
+  type ResizableLayoutChangeDetails,
+  type ResizableLayoutChangeReason,
+  type ResizableLayoutCommitDetails,
+  type ResizableWriteOptions,
   resizablePrimitive,
 } from "./primitives/resizable";
 export {

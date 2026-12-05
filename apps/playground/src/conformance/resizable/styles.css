@@ -1,0 +1,38 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* The resizable group: 800 by 300 pixels with 2px handles, so its panels share 794. */
+@layer conformance {
+  .fixture:has(.resizable) {
+    flex-wrap: wrap;
+  }
+
+  .resizable {
+    flex: none;
+    width: 800px;
+    height: 300px;
+    border: 1px solid #d4d4d4;
+  }
+
+  .resizable-nested {
+    height: 100%;
+  }
+
+  .resizable-panel {
+    overflow: hidden;
+  }
+
+  .resizable-handle {
+    width: 2px;
+    background: #d4d4d4;
+  }
+
+  .resizable-handle[data-direction="vertical"] {
+    width: auto;
+    height: 2px;
+  }
+
+  .resizable-handle:focus-visible,
+  .resizable-handle[data-hovering],
+  .resizable-handle[data-dragging] {
+    background: #2563eb;
+  }
+}
