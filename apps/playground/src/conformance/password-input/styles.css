@@ -1,0 +1,20 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* Password input. The caps lock note shows while the field reports it. */
+.password-input,
+[data-slot="password-input"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.password-toggle[aria-pressed="true"] {
+  background: #e5e5e5;
+}
+
+.password-form .caps-lock {
+  display: none;
+}
+
+.password-form:has([data-capslock]) .caps-lock {
+  display: block;
+}
