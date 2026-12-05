@@ -185,3 +185,10 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `createCollapsibleController` comes from `@bevelo/react/collapsible`, not from core.
 - Generated ids start with `bevelo-`, so "generated ids start with ui-sdk-" checks that prefix instead and is renamed after it.
 - The fixtures keep their styles in `collapsible/styles.css` rather than in the shared conformance stylesheet.
+
+## Accordion
+
+- `onValueChange` is `onChange` on Accordion, with the same `(value, details)` arguments.
+- `multiple` on Accordion is `type="multiple"`, so the fixture passes `type={multiple ? "multiple" : "single"}`.
+- `createAccordionController` comes from `@bevelo/react/accordion`, not from core.
+- The fixtures keep their styles in `accordion/styles.css` rather than in the shared conformance stylesheet.
