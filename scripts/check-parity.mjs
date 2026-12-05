@@ -39,6 +39,7 @@ const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const INTERNAL = new Map([
   ["attached-tabs", "a behaviour for markup the host already wrote; there is no element to demo"],
   ["otp-field", "the primitive React's `OTPInput` is built on; `otp-input`'s demo mounts it"],
+  ["toast-region", "the primitive React's `ToastRegion` is built on; the React toast examples mount it"],
   ["sortable-engine", "the interaction machine under `sortable`; `sortable`'s demo mounts it"],
   ["sortable-strict", "the composition `Sortable` is built from; `sortable`'s demo mounts it"],
   ["sortable-board-strict", "the multi-container composition exported beside `Sortable`; the board demo mounts it"],
@@ -58,6 +59,7 @@ const NO_WRAPPER = new Map([
 const WRAPPER_ALIASES = new Map([
   ["otp-field", "otp-input"],
   ["switch-control", "switch"],
+  ["toast-region", "toast"],
   ["sortable-strict", "sortable-root"],
   ["sortable-board-strict", "sortable-board"],
 ]);
