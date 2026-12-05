@@ -1,0 +1,31 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* A tree with indented groups and a box for each row's checkbox. */
+@layer conformance {
+  :root[data-view="conformance"] .tree {
+    padding: 4px;
+  }
+
+  :root[data-view="conformance"] .tree-group {
+    padding-inline-start: 16px;
+  }
+
+  :root[data-view="conformance"] .tree-indicator {
+    display: inline-block;
+    width: 1em;
+    cursor: default;
+  }
+
+  :root[data-view="conformance"] .tree-checkbox {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-inline-end: 4px;
+    border: 1px solid #737373;
+    border-radius: 2px;
+    vertical-align: middle;
+  }
+
+  :root[data-view="conformance"] .tree-checkbox:is([data-checked], [data-indeterminate]) {
+    background: #171717;
+  }
+}
