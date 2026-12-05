@@ -22,7 +22,7 @@ function Fixture() {
   const [action, setAction] = React.useState("");
   const [complete, setComplete] = React.useState("");
   const [warrantyEnabled, setWarrantyEnabled] = React.useState(false);
-  const { cancel, multiple, ...options } = accordionOptions();
+  const { cancel, multiple, defaultValue, ...options } = accordionOptions();
   return (
     <div className="fixture">
       <button>Before</button>
@@ -31,6 +31,7 @@ function Fixture() {
         controller={controller}
         type={multiple ? "multiple" : "single"}
         {...options}
+        {...(defaultValue === undefined ? {} : { defaultValue })}
         onChange={(value, details) => {
           if (cancel && value.includes(cancel) && !controller.getValue().includes(cancel)) {
             return details.cancel();
