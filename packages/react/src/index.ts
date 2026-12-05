@@ -645,7 +645,9 @@ export type {
   ToasterOptions,
   ToastInput,
   ToastProps,
+  ToastPartState,
   ToastRegionProps,
+  ToastType,
 } from "./toast";
 export { Toggle, ToggleIcon } from "./toggle";
 export type { ToggleProps } from "./toggle";
