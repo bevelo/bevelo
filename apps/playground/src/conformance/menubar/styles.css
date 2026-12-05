@@ -1,0 +1,41 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* In its own cascade layer, so classes a test adds win over these. */
+@layer conformance {
+
+  :root[data-view="conformance"] .menubar {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 2px;
+    width: max-content;
+    padding: 2px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+  }
+
+  :root[data-view="conformance"] .menubar[data-orientation="vertical"] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :root[data-view="conformance"] .menubar [role="menuitem"] {
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    font: inherit;
+    text-align: start;
+    cursor: default;
+    outline: none;
+    user-select: none;
+  }
+
+  :root[data-view="conformance"] .menubar [role="menuitem"][data-state="open"] {
+    background: #f5f5f5;
+  }
+
+  :root[data-view="conformance"] .menubar [role="menuitem"][data-disabled] {
+    opacity: 0.5;
+  }
+}
