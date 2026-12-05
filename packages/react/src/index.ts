@@ -185,6 +185,7 @@ export {
 } from "./color-picker";
 export type {
   ColorPickerApi,
+  ColorPickerChangeDetails,
   ColorPickerChannelInputProps,
   ColorPickerPartProps,
   ColorPickerProps,

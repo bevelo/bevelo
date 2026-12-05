@@ -19,7 +19,7 @@ export { ratingStarFractionForPress, ratingStarIndexForInput } from "./rating";
 export { carouselCaptureRegion, carouselReleaseRegion, carouselViewportExtent } from "./carousel";
 export { imageCropperAnchor, imageCropperCaptureViewport, imageCropperReleaseViewport, imageCropperViewportSize } from "./image-cropper";
 export { startPadSession } from "./pad";
-export type { PadPoint } from "./pad";
+export type { PadPhase, PadPoint } from "./pad";
 export {
   refreshResizableCursor,
   registerResizableHandle,

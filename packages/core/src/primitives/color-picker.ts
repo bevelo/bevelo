@@ -37,6 +37,7 @@ import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { clampNumber, roundNumber } from "../foundation/number";
 import {
+  describeColor,
   formatColor,
   hexToRgb,
   hsvToRgb,
@@ -45,25 +46,60 @@ import {
   rgbToHsv,
 } from "../foundation/color";
 import type { ColorFormat, Hsv, Rgba } from "../foundation/color";
+import { createDetails, resolveSource } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
+import { formValueCarrier } from "../foundation/forms";
+import { bindFormCarrier } from "../bindings/form-carrier";
+import { bindRovingGroup } from "../bindings/roving-dom";
 import { inputKeyStroke, inputPointer, inputValue, preventInputDefault } from "../kernel/input";
 import { bindAnchoredPanel, bindAnchoredTrigger } from "../bindings/anchored-panel";
 
 /** The two states of the panel. */
 export type PrimitiveColorPickerStateName = "closed" | "open";
 
-/** The rgb channels the composed picker offers as number inputs, in display
- * order, with the reader for each one's current value. */
+/** The channels the composed picker offers as number inputs, in display order,
+ * with each one's reader, its top of range and the units it reads in. */
 const CHANNEL_INPUTS = [
-  ["red", "Red", (rgba: Rgba): number => rgba.r],
-  ["green", "Green", (rgba: Rgba): number => rgba.g],
-  ["blue", "Blue", (rgba: Rgba): number => rgba.b],
+  ["red", "Red", (rgba: Rgba): number => rgba.r, 255],
+  ["green", "Green", (rgba: Rgba): number => rgba.g, 255],
+  ["blue", "Blue", (rgba: Rgba): number => rgba.b, 255],
+  ["alpha", "Alpha", (rgba: Rgba): number => rgba.a * 100, 100],
 ] as const;
 
 export type PrimitiveColorPickerChannel = (typeof CHANNEL_INPUTS)[number][0];
 
+/** Why the colour changed. */
+export type PrimitiveColorPickerChangeReason =
+  | "track-press"
+  | "drag"
+  | "step-key"
+  | "input-commit"
+  | "item-press"
+  | "channel-input"
+  | "eye-drop"
+  | "reset"
+  | "imperative";
+
+/** What a change or a commit reports after the colour. */
+export type PrimitiveColorPickerChangeDetails =
+  ChangeDetails<PrimitiveColorPickerChangeReason>;
+
+/** Where a pad gesture is: its press, one of its moves, or its release. */
+export type PrimitiveColorPickerPadPhase = "press" | "move" | "end" | "cancel";
+
 const SQUARE_STEP = 0.01;
 const HUE_STEP = 1;
 const LARGE_MULTIPLIER = 10;
+
+/** How far each key moves the swatch list's tab stop. */
+const PRESET_KEYS: Readonly<Record<string, number | "first" | "last">> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+  Home: "first",
+  End: "last",
+};
 
 /** The shape of the platform `EyeDropper`, which TypeScript's DOM library does
  * not declare yet. Only `open` is used, and it is the whole API. */
@@ -107,6 +143,8 @@ export type PrimitiveColorPickerOptions = {
   label?: string;
   /** Swatches offered at the bottom of the panel. */
   presets?: readonly string[];
+  /** Form field name; with one, a hidden input carries the colour. */
+  name?: string;
   /**
    * Composed mode: the host places the part components, so the primitive
    * describes the inline structure with no trigger and no panel.
@@ -114,7 +152,9 @@ export type PrimitiveColorPickerOptions = {
    */
   parts?: boolean;
   /** Reports the colour a gesture produced, as a normalized hex string. */
-  onChange?: (value: string) => void;
+  onChange?: (value: string, details: PrimitiveColorPickerChangeDetails) => void;
+  /** Reports the colour once the gesture that changed it has ended. */
+  onCommit?: (value: string, details: PrimitiveColorPickerChangeDetails) => void;
   /**
    * Adapter-owned pad session starter. The slot's pointerdown passes the
    * opaque input, the pad's selector, and the commit sink; the adapter
@@ -124,7 +164,7 @@ export type PrimitiveColorPickerOptions = {
   startPadSession?: (
     input: unknown,
     padSelector: string,
-    emit: (point: PrimitiveColorPickerPadPoint) => void,
+    emit: (point: PrimitiveColorPickerPadPoint, phase: PrimitiveColorPickerPadPhase) => void,
   ) => void;
 };
 
@@ -134,6 +174,15 @@ export type PrimitiveColorPickerState = {
   /** HSV alongside the hex: hue is not recoverable from a hex. */
   hsv: Hsv;
   open: boolean;
+  /** The colour a form reset returns to. */
+  initial: string;
+  /** The preset that holds the swatch list's tab stop. */
+  presetFocus: number;
+  /** Bumped whenever focus has to move to `presetFocus`. */
+  presetFocusRequest: number;
+  /** What the text field is showing while it is being typed into; absent when
+   * it shows the colour in effect. */
+  text: string | undefined;
 };
 
 export type PrimitiveColorPickerApi = {
@@ -145,18 +194,30 @@ export type PrimitiveColorPickerApi = {
   toggle(): void;
   isOpen(): boolean;
   /** Commits an HSV colour, reporting the hex it produced. */
-  commit(next: Hsv): void;
-  /** Writes one rgb channel of the current colour, keeping the others whole. */
-  setChannel(channel: PrimitiveColorPickerChannel, value: number): void;
+  commit(next: Hsv, reason?: PrimitiveColorPickerChangeReason, event?: unknown): void;
+  /** Returns to the colour a form reset asks for. */
+  reset(): void;
+  /** Holds what is being typed into the text field, before it names a colour. */
+  setText(text: string): void;
+  /** Reads what the text field holds; text that names no colour goes back. */
+  settleText(text: string, event?: unknown): void;
+  /** Writes one channel of the current colour, keeping the others whole. */
+  setChannel(channel: PrimitiveColorPickerChannel, value: number, event?: unknown): void;
+  /** The preset that holds the swatch list's tab stop. */
+  focusedPreset(): number;
+  /** Moves the swatch list's tab stop by `delta`, or to an end. */
+  movePreset(delta: number | "first" | "last"): void;
+  /** Picks the preset at `index`. */
+  choosePreset(index: number, event?: unknown): void;
   /**
    * Applies one position on the saturation/brightness square, each axis a
    * fraction of the pad's box. The adapter measures; the primitive maps.
    */
-  applySquarePoint(point: PrimitiveColorPickerPadPoint): void;
+  applySquarePoint(point: PrimitiveColorPickerPadPoint, phase?: PrimitiveColorPickerPadPhase): void;
   /** Applies one position on the hue track. */
-  applyHuePoint(point: PrimitiveColorPickerPadPoint): void;
+  applyHuePoint(point: PrimitiveColorPickerPadPoint, phase?: PrimitiveColorPickerPadPhase): void;
   /** Applies one position on the alpha track. */
-  applyAlphaPoint(point: PrimitiveColorPickerPadPoint): void;
+  applyAlphaPoint(point: PrimitiveColorPickerPadPoint, phase?: PrimitiveColorPickerPadPhase): void;
 };
 
 /** A position inside a pad, each axis a fraction of the pad's box. The adapter
@@ -189,6 +250,7 @@ export const colorPickerPrimitive = definePrimitive<
     disabled: false,
     label: "",
     presets: [],
+    name: "",
     parts: false,
   },
   options: {
@@ -198,19 +260,32 @@ export const colorPickerPrimitive = definePrimitive<
     disabled: "boolean",
     label: "string",
     presets: "list",
+    name: "string",
     parts: "boolean",
     onChange: "callback",
+    onCommit: "callback",
     startPadSession: "callback",
   },
   state: (options) => {
-    const initial =
-      parseColor(options.value ?? "") ??
-      parseColor(options.defaultValue ?? "") ??
-      "#000000";
-    return { value: initial, hsv: hsvOf(initial), open: false };
+    const start = parseColor(options.defaultValue ?? "") ?? "#000000";
+    const initial = parseColor(options.value ?? "") ?? start;
+    return {
+      value: initial,
+      hsv: hsvOf(initial),
+      open: false,
+      initial: start,
+      presetFocus: 0,
+      presetFocusRequest: 0,
+      text: undefined,
+    };
   },
   sync: (options, state) => {
     const partial: Partial<PrimitiveColorPickerState> = {};
+    // Like `defaultChecked`, a new default changes what a reset returns to.
+    const start = parseColor(options.defaultValue ?? "") ?? "#000000";
+    if (start !== state.initial) {
+      partial.initial = start;
+    }
     // The host's value is the source of truth whenever it is present: copying
     // it into the state keeps the HSV (and therefore the hue) derived from the
     // colour the trigger shows.
@@ -232,54 +307,142 @@ export const colorPickerPrimitive = definePrimitive<
 
     const isOpen = (): boolean => isEnabled() && get().open;
 
-    const commit = (next: Hsv): void => {
-      if (!isEnabled()) {
-        return;
-      }
+    /** The colour the running pad gesture started from, and why it last changed. */
+    let gesture:
+      | { readonly start: string; reason: PrimitiveColorPickerChangeReason; event: unknown }
+      | undefined;
+
+    /** Reports the colour once, unless the host refuses it. */
+    const change = (
+      next: Hsv,
+      reason: PrimitiveColorPickerChangeReason,
+      event: unknown,
+    ): boolean => {
       const hex = hsvToHexOf(next);
       // The hue can change while the hex does not (End at 360 is the same colour
       // as 0); the HSV is kept either way, and only a real colour change reports.
-      const changed = hex !== get().value;
-      set(changed ? { hsv: next, value: hex } : { hsv: next });
-      if (changed) {
-        emit("onChange", hex);
+      if (hex === get().value) {
+        set({ hsv: next, text: undefined });
+        return false;
       }
+      const details = createDetails<PrimitiveColorPickerChangeReason>({
+        reason,
+        ...(event === undefined ? {} : { event }),
+      });
+      emit("onChange", hex, details);
+      if (details.canceled) {
+        return false;
+      }
+      set({ hsv: next, value: hex, text: undefined });
+      return true;
     };
 
-    const applySquarePoint = (point: PrimitiveColorPickerPadPoint): void => {
+    /** Reports the colour a finished gesture settled on. */
+    const settle = (
+      start: string,
+      reason: PrimitiveColorPickerChangeReason,
+      event: unknown,
+    ): void => {
+      if (start === get().value) {
+        return;
+      }
+      emit("onCommit", get().value, {
+        reason,
+        ...(event === undefined ? {} : { event }),
+        source: resolveSource(event),
+        cancel: () => {},
+        canceled: false,
+      });
+    };
+
+    /** One step of a gesture that both changes and settles at once. */
+    const commit = (
+      next: Hsv,
+      reason: PrimitiveColorPickerChangeReason = "imperative",
+      event?: unknown,
+    ): void => {
       if (!isEnabled()) {
         return;
       }
-      const current = get().hsv;
-      commit({
+      const start = get().value;
+      if (change(next, reason, event)) {
+        settle(start, reason, event);
+      }
+    };
+
+    /** Runs one pad position through `place`, keeping the gesture's bookkeeping. */
+    const pad = (
+      phase: PrimitiveColorPickerPadPhase,
+      place: (current: Hsv) => Hsv,
+      event?: unknown,
+    ): void => {
+      if (!isEnabled()) {
+        return;
+      }
+      if (phase === "cancel") {
+        gesture = undefined;
+        return;
+      }
+      if (phase === "press") {
+        gesture = { start: get().value, reason: "track-press", event };
+      }
+      const running = gesture;
+      // A press is a press until a move turns the gesture into a drag; the
+      // release carries whichever of the two the gesture ended as.
+      const reason: PrimitiveColorPickerChangeReason =
+        phase === "move" ? "drag" : (running?.reason ?? "track-press");
+      if (change(place(get().hsv), reason, event) && running !== undefined) {
+        running.reason = reason;
+      }
+      if (phase === "end" && running !== undefined) {
+        gesture = undefined;
+        settle(running.start, running.reason, event);
+      }
+    };
+
+    const applySquarePoint = (
+      point: PrimitiveColorPickerPadPoint,
+      phase: PrimitiveColorPickerPadPhase = "press",
+    ): void => {
+      pad(phase, (current) => ({
         h: current.h,
         s: roundNumber(clampNumber(point.x, 0, 1), 2),
         v: roundNumber(clampNumber(1 - point.y, 0, 1), 2),
         a: current.a,
-      });
+      }));
     };
-    const applyHuePoint = (point: PrimitiveColorPickerPadPoint): void => {
-      if (!isEnabled()) {
-        return;
-      }
-      const current = get().hsv;
-      const value = Math.round(clampNumber(point.x, 0, 1) * 360);
-      commit({ h: value === 360 ? 0 : value, s: current.s, v: current.v, a: current.a });
+    const applyHuePoint = (
+      point: PrimitiveColorPickerPadPoint,
+      phase: PrimitiveColorPickerPadPhase = "press",
+    ): void => {
+      pad(phase, (current) => {
+        const value = Math.round(clampNumber(point.x, 0, 1) * 360);
+        return { h: value === 360 ? 0 : value, s: current.s, v: current.v, a: current.a };
+      });
     };
     // Alpha is its own pad rather than a mode of the hue pad: the value it
     // carries is in a different range (0..1 against 0..360) and commits a
     // different field.
-    const applyAlphaPoint = (point: PrimitiveColorPickerPadPoint): void => {
-      if (!isEnabled()) {
-        return;
-      }
-      const current = get().hsv;
-      commit({
+    const applyAlphaPoint = (
+      point: PrimitiveColorPickerPadPoint,
+      phase: PrimitiveColorPickerPadPhase = "press",
+    ): void => {
+      pad(phase, (current) => ({
         h: current.h,
         s: current.s,
         v: current.v,
         a: roundNumber(clampNumber(point.x, 0, 1), 2),
-      });
+      }));
+    };
+
+    const presetCount = (): number => (options().presets ?? []).length;
+
+    const focusedPreset = (): number => {
+      const presets = options().presets ?? [];
+      const chosen = presets.findIndex(
+        (preset) => (parseColor(preset) ?? preset).toLowerCase() === get().value.toLowerCase(),
+      );
+      return chosen >= 0 ? chosen : clampNumber(get().presetFocus, 0, Math.max(0, presets.length - 1));
     };
 
     return {
@@ -306,11 +469,38 @@ export const colorPickerPrimitive = definePrimitive<
       },
       isOpen,
       commit,
-      setChannel(channel, value) {
+      reset() {
+        if (options().value !== undefined) {
+          return;
+        }
+        commit(hsvOf(get().initial), "reset");
+      },
+      setText(text) {
+        set({ text });
+      },
+      settleText(text, event) {
+        const parsed = parseColor(text);
+        if (parsed === undefined) {
+          set({ text: undefined });
+          return;
+        }
+        set({ text: undefined });
+        commit(hsvOf(parsed), "input-commit", event);
+      },
+      setChannel(channel, value, event) {
         if (!Number.isFinite(value)) {
           return;
         }
         const rgba = hexToRgb(get().value);
+        if (channel === "alpha") {
+          const current = get().hsv;
+          commit(
+            { h: current.h, s: current.s, v: current.v, a: roundNumber(clampNumber(value / 100, 0, 1), 2) },
+            "channel-input",
+            event,
+          );
+          return;
+        }
         const byte = Math.round(clampNumber(value, 0, 255));
         commit(
           hsvOf(
@@ -321,7 +511,36 @@ export const colorPickerPrimitive = definePrimitive<
               a: rgba.a,
             }),
           ),
+          "channel-input",
+          event,
         );
+      },
+      focusedPreset,
+      movePreset(delta) {
+        const count = presetCount();
+        if (count === 0 || !isEnabled()) {
+          return;
+        }
+        const from = focusedPreset();
+        const next =
+          delta === "first"
+            ? 0
+            : delta === "last"
+              ? count - 1
+              : clampNumber(from + delta, 0, count - 1);
+        set({ presetFocus: next, presetFocusRequest: get().presetFocusRequest + 1 });
+      },
+      choosePreset(index, event) {
+        const preset = (options().presets ?? [])[index];
+        if (preset === undefined) {
+          return;
+        }
+        const parsed = parseColor(preset);
+        if (parsed === undefined) {
+          return;
+        }
+        set({ presetFocus: index });
+        commit(hsvOf(parsed), "item-press", event);
       },
       applySquarePoint,
       applyHuePoint,
@@ -340,8 +559,19 @@ export const colorPickerPrimitive = definePrimitive<
     // The hue that is on screen, which can differ from the hex's own hue when
     // the colour is desaturated: keeping it here is why the slider does not jump.
     const pickerColor = hsvToHexOf(current);
-    const fieldText = formatColor(hex, format);
+    const valueText = formatColor(hex, format);
+    // The field shows what is being typed into it, the readout always the colour.
+    const fieldText = state.text ?? valueText;
     const rgba = hexToRgb(hex);
+    /** Whether a preset is the colour in effect; a preset is written in any format. */
+    const isPreset = (preset: string): boolean =>
+      preset !== "" && (parseColor(preset) ?? preset).toLowerCase() === hex.toLowerCase();
+    // The chosen preset holds the list's tab stop, or the one last moved to.
+    const chosenPreset = presets.findIndex((preset) => isPreset(preset));
+    const rovingPreset =
+      chosenPreset >= 0
+        ? chosenPreset
+        : clampNumber(state.presetFocus, 0, Math.max(0, presets.length - 1));
 
     /** A style declaration only the composed form writes. */
     const inline = (declarations: string): string | undefined =>
@@ -362,7 +592,7 @@ export const colorPickerPrimitive = definePrimitive<
     /** The area's key contract: arrows adjust by one, Shift by ten. */
     const areaKeydown = (
       event: unknown,
-      commit: (next: Hsv) => void,
+      commit: (next: Hsv, reason: PrimitiveColorPickerChangeReason, event: unknown) => void,
       read: () => Hsv,
       blocked: boolean,
     ): void => {
@@ -386,12 +616,16 @@ export const colorPickerPrimitive = definePrimitive<
         return;
       }
       preventInputDefault(event);
-      commit({
-        h: base.h,
-        s: roundNumber(clampNumber(s, 0, 1), 2),
-        v: roundNumber(clampNumber(v, 0, 1), 2),
-        a: base.a,
-      });
+      commit(
+        {
+          h: base.h,
+          s: roundNumber(clampNumber(s, 0, 1), 2),
+          v: roundNumber(clampNumber(v, 0, 1), 2),
+          a: base.a,
+        },
+        "step-key",
+        event,
+      );
     };
 
     return {
@@ -494,7 +728,7 @@ export const colorPickerPrimitive = definePrimitive<
       value: {
         tag: "span",
         when: () => !composed,
-        state: () => ({ text: fieldText, value: hex }),
+        state: () => ({ text: valueText, value: hex }),
         attrs: (): Record<string, AttrValue> => ({
           "data-slot": "color-picker-value",
           "data-value": hex,
@@ -553,12 +787,12 @@ export const colorPickerPrimitive = definePrimitive<
         }),
         attrs: (): Record<string, AttrValue> => ({
           role: "slider",
-          tabindex: disabled ? undefined : 0,
+          tabindex: disabled ? -1 : 0,
           "aria-label": "Saturation and brightness",
           "aria-valuemin": 0,
           "aria-valuemax": 100,
           "aria-valuenow": percentageOf(current.s),
-          "aria-valuetext": `Saturation ${String(percentageOf(current.s))}%, brightness ${String(percentageOf(current.v))}%`,
+          "aria-valuetext": `Saturation ${String(percentageOf(current.s))}%, Brightness ${String(percentageOf(current.v))}%`,
           "aria-disabled": disabled ? "true" : undefined,
           "data-square": "",
           "data-part": "area",
@@ -618,13 +852,13 @@ export const colorPickerPrimitive = definePrimitive<
         state: () => ({ value: Math.round(current.h), disabled }),
         attrs: (): Record<string, AttrValue> => ({
           role: "slider",
-          tabindex: disabled ? undefined : 0,
+          tabindex: disabled ? -1 : 0,
           "aria-label": "Hue",
           "aria-orientation": "horizontal",
           "aria-valuemin": 0,
           "aria-valuemax": 360,
           "aria-valuenow": Math.round(current.h),
-          "aria-valuetext": `Hue ${String(Math.round(current.h))} degrees`,
+          "aria-valuetext": `${String(Math.round(current.h))} degrees`,
           "aria-disabled": disabled ? "true" : undefined,
           "data-hue": "",
           "data-part": "slider",
@@ -656,12 +890,16 @@ export const colorPickerPrimitive = definePrimitive<
               return;
             }
             preventInputDefault(event);
-            ctx.api.commit({
-              h: stroke.key === "End" ? 360 : ((hue % 360) + 360) % 360,
-              s: base.s,
-              v: base.v,
-              a: base.a,
-            });
+            ctx.api.commit(
+              {
+                h: stroke.key === "End" ? 360 : ((hue % 360) + 360) % 360,
+                s: base.s,
+                v: base.v,
+                a: base.a,
+              },
+              "step-key",
+              event,
+            );
           },
           pointerdown: (event) => {
             if (inputPointer(event) === undefined || options.disabled === true) {
@@ -698,13 +936,13 @@ export const colorPickerPrimitive = definePrimitive<
         state: () => ({ value: Math.round(current.a * 100), disabled }),
         attrs: (): Record<string, AttrValue> => ({
           role: "slider",
-          tabindex: disabled ? undefined : 0,
+          tabindex: disabled ? -1 : 0,
           "aria-label": "Alpha",
           "aria-orientation": "horizontal",
           "aria-valuemin": 0,
           "aria-valuemax": 100,
           "aria-valuenow": Math.round(current.a * 100),
-          "aria-valuetext": `${String(Math.round(current.a * 100))}% opaque`,
+          "aria-valuetext": `${String(Math.round(current.a * 100))}%`,
           "aria-disabled": disabled ? "true" : undefined,
           "data-alpha": "",
           "data-part": "alpha-slider",
@@ -735,12 +973,11 @@ export const colorPickerPrimitive = definePrimitive<
               return;
             }
             preventInputDefault(event);
-            ctx.api.commit({
-              h: base.h,
-              s: base.s,
-              v: base.v,
-              a: roundNumber(clampNumber(alpha, 0, 1), 2),
-            });
+            ctx.api.commit(
+              { h: base.h, s: base.s, v: base.v, a: roundNumber(clampNumber(alpha, 0, 1), 2) },
+              "step-key",
+              event,
+            );
           },
           pointerdown: (event) => {
             if (inputPointer(event) === undefined || options.disabled === true) {
@@ -770,6 +1007,12 @@ export const colorPickerPrimitive = definePrimitive<
       // parser reads all four formats, so the field can accept the one it prints.
       input: {
         tag: "input",
+        selects: (currentState, opts) => [
+          currentState.value,
+          currentState.text,
+          opts.format ?? "hex",
+          opts.disabled === true,
+        ],
         state: () => ({ text: fieldText, value: hex, format }),
         attrs: (): Record<string, AttrValue> => ({
           type: "text",
@@ -783,18 +1026,36 @@ export const colorPickerPrimitive = definePrimitive<
           spellcheck: "false",
           autocomplete: "off",
         }),
-        on: (_state, _options, ctx) => ({
-          input: (event) => {
+        // Typing is not committing: a half-typed colour is not a colour, so the
+        // field keeps the text until Enter or a blur, and text that names no
+        // colour goes back to the one in effect rather than reading as black.
+        on: (_state, _options, ctx) => {
+          const settle = (event: unknown): void => {
             const value = inputValue(event);
             if (value === undefined || options.disabled === true) {
               return;
             }
-            const parsed = parseColor(value);
-            if (parsed !== undefined) {
-              ctx.api.commit(hsvOf(parsed));
-            }
-          },
-        }),
+            ctx.api.settleText(value, event);
+          };
+          return {
+            input: (event) => {
+              const value = inputValue(event);
+              if (value === undefined || options.disabled === true) {
+                return;
+              }
+              ctx.api.setText(value);
+            },
+            keydown: (event) => {
+              const stroke = inputKeyStroke(event);
+              if (stroke?.key !== "Enter") {
+                return;
+              }
+              preventInputDefault(event);
+              settle(event);
+            },
+            blur: settle,
+          };
+        },
       },
       // The colour itself, as an element a host can place. The whole component
       // keeps it inside the trigger, so the standalone one is composed-only.
@@ -855,32 +1116,47 @@ export const colorPickerPrimitive = definePrimitive<
           },
         }),
       },
-      // The presets sit in one group: it carries the name, while each button is
-      // a swatch item.
+      // The presets are a list of colours to choose from, so they are a listbox
+      // of options: one tab stop for the whole list, and the arrows move inside
+      // it.
       swatches: {
         tag: "div",
-        role: "group",
+        role: "listbox",
         when: () => presets.length > 0,
         selects: (_currentState, opts) => [
           (opts.presets ?? []).length > 0,
           opts.disabled === true,
         ],
         attrs: (): Record<string, AttrValue> => ({
-          // A group, not a listbox: the items are buttons, and a listbox whose
-          // children are not options is the wrong role.
-          role: "group",
+          role: "listbox",
           "aria-label": "Presets",
+          "aria-orientation": "horizontal",
+          "aria-disabled": disabled ? "true" : undefined,
           "data-part": "swatches",
           "data-slot": "color-picker-swatches",
           "data-disabled": disabled ? "" : undefined,
         }),
+        bind: (el, ctx) =>
+          bindRovingGroup(el as HTMLElement, ctx, {
+            role: "option",
+            valueAttr: "data-index",
+            targetValue: (_current, api) => String(api.focusedPreset()),
+            focusRequest: (current) => current.presetFocusRequest,
+          }),
       },
       "swatch-item": {
         tag: "button",
+        role: "option",
         when: (_state, _options, address) => {
           const index = address.index ?? -1;
           return index >= 0 && index < presets.length;
         },
+        selects: (currentState, opts, address) => [
+          (opts.presets ?? [])[address.index ?? -1],
+          currentState.value,
+          currentState.presetFocus,
+          opts.disabled === true,
+        ],
         state: (_state, _options, address) => {
           const preset = presets[address.index ?? -1];
           return {
@@ -890,31 +1166,48 @@ export const colorPickerPrimitive = definePrimitive<
           };
         },
         attrs: (_state, _options, address): Record<string, AttrValue> => {
-          const preset = presets[address.index ?? -1] ?? "";
+          const index = address.index ?? -1;
+          const preset = presets[index] ?? "";
+          const selected = isPreset(preset);
           return {
             type: "button",
+            role: "option",
+            "aria-selected": selected ? "true" : "false",
+            // A swatch's only name is the colour it paints, so the name is that
+            // colour in words.
+            "aria-label": describeColor(preset),
+            "aria-disabled": disabled ? "true" : undefined,
+            tabindex: disabled ? -1 : index === rovingPreset ? 0 : -1,
             "data-preset": preset,
+            "data-index": index,
             "data-slot": "color-picker-swatch-item",
             "data-part": "swatch-item",
             // A swatch is a colour chip, and a chip with no background is a
             // blank square. `data-selected` is what the stylesheet's selected
             // ring keys on.
             style: `background-color: ${preset};`,
-            "data-selected":
-              pickerColor.toLowerCase() === preset.toLowerCase() ? "" : undefined,
-            "aria-label": `Use ${preset}`,
+            "data-selected": selected ? "" : undefined,
             disabled: disabled ? true : undefined,
           };
         },
         on: (_state, _options, ctx, address) => ({
-          click: () => {
-            const preset = presets[address.index ?? -1];
-            if (preset === undefined) {
+          click: (event) => {
+            ctx.api.choosePreset(address.index ?? -1, event);
+          },
+          keydown: (event) => {
+            const stroke = inputKeyStroke(event);
+            if (stroke === undefined || disabled) {
               return;
             }
-            const parsed = parseColor(preset);
-            if (parsed !== undefined) {
-              ctx.api.commit(hsvOf(parsed));
+            const step = PRESET_KEYS[stroke.key];
+            if (step !== undefined) {
+              preventInputDefault(event);
+              ctx.api.movePreset(step);
+              return;
+            }
+            if (stroke.key === "Enter" || stroke.key === " ") {
+              preventInputDefault(event);
+              ctx.api.choosePreset(address.index ?? -1, event);
             }
           },
         }),
@@ -944,7 +1237,7 @@ export const colorPickerPrimitive = definePrimitive<
             type: "number",
             inputmode: "decimal",
             min: 0,
-            max: 255,
+            max: channel[3],
             step: 1,
             value: Math.round(channel[2](rgba)),
             "aria-label": channel[1],
@@ -965,6 +1258,40 @@ export const colorPickerPrimitive = definePrimitive<
             ctx.api.setChannel(channel[0], numeric);
           },
         }),
+      },
+      // The form value carrier: one hidden input with the colour, so a named
+      // picker submits and resets the way a native control does.
+      "form-value": {
+        tag: "input",
+        when: (_state, opts) => (opts.name ?? "") !== "",
+        selects: (currentState, opts) => [
+          currentState.value,
+          opts.name,
+          opts.disabled === true,
+        ],
+        state: () => ({ value: hex, name: options.name ?? "" }),
+        attrs: (): Record<string, AttrValue> => ({
+          ...(formValueCarrier({
+            name: options.name ?? "",
+            type: "hidden",
+            value: hex,
+            disabled,
+            slot: "color-picker-input-value",
+          }) ?? {}),
+          "data-part": "form-value",
+        }),
+        bind: (el, ctx) => {
+          const input = el as HTMLInputElement;
+          return bindFormCarrier(input, {
+            focus: () => {
+              const root = input.closest('[data-slot="color-picker"]');
+              root?.querySelector<HTMLElement>('[role="slider"]')?.focus();
+            },
+            reset: () => {
+              ctx.api.reset();
+            },
+          });
+        },
       },
       // The panel's own read-out of the colour being edited: the same variable
       // the swatches use, so a stylesheet paints the current colour.

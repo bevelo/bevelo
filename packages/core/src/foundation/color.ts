@@ -992,6 +992,51 @@ export function formatColorValue(
   }
 }
 
+// The hue words, each paired with the Oklch angle it reaches up to. Twelve
+// bands rather than a continuum: a swatch announced as "between orange and
+// yellow" tells a listener less than "orange" does.
+const HUE_WORDS: readonly (readonly [number, string])[] = [
+  [20, "pink"],
+  [45, "red"],
+  [70, "orange"],
+  [110, "yellow"],
+  [135, "lime"],
+  [170, "green"],
+  [215, "cyan"],
+  [270, "blue"],
+  [320, "purple"],
+  [350, "magenta"],
+  [360, "pink"],
+];
+
+/**
+ * What a colour is called in words, for a swatch whose only name is the colour
+ * it paints: "vivid red", "dark grayish blue", "white, 40% opaque".
+ *
+ * The words come from Oklch, not from the hex, because Oklch's lightness and
+ * chroma are the two things a person is describing when they say "dark" and
+ * "vivid"; sRGB's own channels answer neither question.
+ */
+export function describeColor(color: Color | Rgba | string): string {
+  const source = asColor(color);
+  if (source.alpha === 0) {
+    return "transparent";
+  }
+  const [lightness, chroma, angle] = convertColor(source, "oklch").coords;
+  const opacity = source.alpha < 1 ? `, ${Math.round(source.alpha * 100)}% opaque` : "";
+  const gray =
+    chroma < 0.02 ? (lightness < 0.15 ? "black" : lightness > 0.97 ? "white" : undefined) : undefined;
+  if (gray !== undefined) {
+    return gray + opacity;
+  }
+  const tone = lightness < 0.45 ? "dark " : lightness > 0.82 ? "light " : "";
+  const strength = chroma < 0.02 ? "" : chroma < 0.08 ? "grayish " : chroma > 0.2 ? "vivid " : "";
+  const hue = ((angle % 360) + 360) % 360;
+  const word =
+    chroma < 0.02 ? "gray" : (HUE_WORDS.find(([end]) => hue < end)?.[1] ?? "pink");
+  return `${tone}${strength}${word}${opacity}`;
+}
+
 function trimNumber(value: number, places: number): string {
   const text = value.toFixed(places);
   const trimmed = text.includes(".") ? text.replace(/\.?0+$/u, "") : text;

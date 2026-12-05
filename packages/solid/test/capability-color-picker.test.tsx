@@ -57,12 +57,12 @@ describe("Solid ColorPicker capabilities", () => {
     expect(view.querySelector('[data-part="alpha-slider"] [data-part="alpha-slider-thumb"]')).not.toBeNull();
 
     (view.querySelector('[data-part="swatch-item"]') as HTMLElement).click();
-    expect(onChange).toHaveBeenLastCalledWith("#0000ff");
+    expect(onChange).toHaveBeenLastCalledWith("#0000ff", expect.objectContaining({ reason: "item-press" }));
 
     const green = view.querySelector('[data-part="channel-input"]') as HTMLInputElement;
     green.value = "255";
     green.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(onChange).toHaveBeenLastCalledWith("#00ffff");
+    expect(onChange).toHaveBeenLastCalledWith("#00ffff", expect.objectContaining({ reason: "channel-input" }));
     expect(root.getAttribute("data-color")).toBe("#00ffff");
   });
 
@@ -79,7 +79,7 @@ describe("Solid ColorPicker capabilities", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
 
     controller.setValue("rgb(0, 128, 255)");
-    expect(onChange).toHaveBeenLastCalledWith("#0080ff");
+    expect(onChange).toHaveBeenLastCalledWith("#0080ff", expect.objectContaining({ reason: "imperative" }));
     expect(controller.value()).toBe("#0080ff");
     controller.setValue("not a colour");
     expect(controller.value()).toBe("#0080ff");

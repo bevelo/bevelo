@@ -26,7 +26,7 @@ describe("<bevelo-color-picker> capabilities", () => {
       <input data-color-picker-part="channel-input" data-channel="green">`;
     const changes: string[] = [];
     element.addEventListener("bevelo-change", (event) => {
-      changes.push((event as CustomEvent<string>).detail);
+      changes.push((event as CustomEvent<readonly [string, unknown]>).detail[0]);
     });
     document.body.append(element);
     flush();
@@ -60,7 +60,7 @@ describe("<bevelo-color-picker> capabilities", () => {
     element.setAttribute("label", "Accent");
     const changes: string[] = [];
     element.addEventListener("bevelo-change", (event) => {
-      changes.push((event as CustomEvent<string>).detail);
+      changes.push((event as CustomEvent<readonly [string, unknown]>).detail[0]);
     });
     document.body.append(element);
     flush();

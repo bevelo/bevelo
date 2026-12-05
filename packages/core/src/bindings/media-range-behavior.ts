@@ -29,6 +29,7 @@ import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import type {
   PrimitiveColorPickerApi,
   PrimitiveColorPickerOptions,
+  PrimitiveColorPickerPadPhase,
   PrimitiveColorPickerPadPoint,
   PrimitiveColorPickerState,
 } from "../primitives/color-picker";
@@ -446,7 +447,7 @@ export function colorPickerPadSessionProbe(
   options: PrimitiveColorPickerOptions,
   input: unknown,
   selector: string,
-  emit: (point: PrimitiveColorPickerPadPoint) => void,
+  emit: (point: PrimitiveColorPickerPadPoint, phase: PrimitiveColorPickerPadPhase) => void,
 ): void {
   (options.startPadSession ?? startPadSession)(input, selector, emit);
 }

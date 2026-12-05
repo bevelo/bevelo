@@ -2160,6 +2160,9 @@ export {
   type PrimitiveColorPickerState,
   type PrimitiveColorPickerApi,
   type PrimitiveColorPickerPadPoint,
+  type PrimitiveColorPickerPadPhase,
+  type PrimitiveColorPickerChangeReason,
+  type PrimitiveColorPickerChangeDetails,
   colorPickerPrimitive,
 } from "./primitives/color-picker";
 export {
@@ -3068,7 +3071,7 @@ export type {
   ColorFormat,
 } from "./primitives/color-picker-logic";
 
-export { formatColor, parseColor, COLOR_FORMATS } from "./foundation/color";
+export { describeColor, formatColor, parseColor, COLOR_FORMATS } from "./foundation/color";
 
 export type {
   Hsv,
