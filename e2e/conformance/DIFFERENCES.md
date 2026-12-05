@@ -287,3 +287,15 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `NavigationMenuIndicator` and `onOpenChangeComplete` are React-only; both are in `reactOnly` in `scripts/capability-parity/navigation-menu.json` with the reason.
 - The fixtures keep their styles in `navigation-menu/styles.css` rather than in the shared conformance stylesheet, and the render fixture reuses that file.
 - Skipped, with UI SDK's own reason: "the indicator follows an item added later as it grows" in `navigation-menu.enhancements.spec.ts`, which adds an item through the DOM and runs for web components only. Two `render` specs carry UI SDK's own web-components skip as well, and run for React. Nothing is `test.fixme`.
+## Trigger menu
+
+- `trigger-menu.ssr.spec.ts` is not ported: this harness has no server-rendering project, and no ported component ports its `.ssr` specs.
+- "the package's Textarea works as the field" reads "the SDK's Textarea" upstream: the repo's hygiene gate rejects that name.
+- The fixture passes `render={<textarea />}` when neither `?input` nor `?textarea` is set: Bevelo's `TriggerMenuInput` renders an `<input>` when `render` is absent, and the specs' default field is a textarea.
+- `TriggerMenuContent` is a plain wrapper and `TriggerMenuList` is the listbox, so the field's `aria-controls` names the list. Bevelo's content never takes the listbox role itself.
+- `autoHighlight` is a React prop only, recorded in `scripts/capability-parity/trigger-menu.json`: the other adapters leave the highlight to a press or an arrow key.
+- The items React's session reports are already filtered, so `TriggerMenuList`'s function child receives the matching items and renders them straight.
+- `onSelect`'s details carry `trigger`, `arguments` and `insert`. Bevelo has no `match`, `item`, `waitUntil` or `preventDefault` on them, and no spec reads those.
+- A trigger's `spaces` is how many spaces its query may contain, not how many words: Bevelo's name for the option, and the fixture's triggers set none.
+- The fixtures keep their styles in `trigger-menu/styles.css`, which imports `combobox/styles.css` for the list popup.
+- No spec needed `test.fixme`. The two skipped tests are the ones UI SDK itself skips outside React and outside Chromium.

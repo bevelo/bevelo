@@ -1,0 +1,26 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* The composer the trigger menu fixtures render. */
+@layer conformance {
+  :root[data-view="conformance"] .fixture {
+    align-items: start;
+  }
+
+  :root[data-view="conformance"] .composer {
+    display: grid;
+    gap: 6px;
+    width: 320px;
+  }
+
+  :root[data-view="conformance"] .composer textarea {
+    min-height: 60px;
+    padding: 6px 8px;
+    border: 1px solid #d4d4d4;
+    border-radius: 6px;
+    font: inherit;
+  }
+
+  :root[data-view="conformance"] .hint {
+    color: #a3a3a3;
+    font-size: 14px;
+  }
+}

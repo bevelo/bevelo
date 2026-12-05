@@ -1,13 +1,10 @@
-// A trigger button that opens a menu: the three lines most hosts were writing.
+// A trigger menu in two shapes, one component.
 //
-// This is a composition, not a second implementation. `triggerMenuPrimitive`
+// With no children it is a button that opens a menu: `triggerMenuPrimitive`
 // owns the trigger's contract — the open value the panel reports, the decision a
 // press makes, the id, the disabled rule and the focus-return rule — and the
-// real `Menu` component hosts the panel: both components exist, neither
-// duplicates the other, and every option a host can pass to the panel it can
-// pass here.
-//
-// Two behaviours are worth naming, because a naive composition would lose them:
+// real `Menu` component hosts the panel. Two behaviours are worth naming,
+// because a naive composition would lose them:
 //
 // - **Escape returns focus to the trigger.** The panel is a layer, so the
 //   platform's Escape listener is what closes it; a capture-phase listener here
@@ -17,9 +14,12 @@
 // - **A disabled trigger never opens, but always closes.** The policy lives in
 //   the primitive's `toggle()`.
 //
-// The panel is portalled to the layer root, so it is not a DOM child of this
-// wrapper. The `[data-menu-host]` hook element is still rendered, because it is
-// part of the component's markup contract.
+// With children it is suggestions inside a text field: typing "@" or "/" opens
+// a list under the trigger, focus stays in the field, the arrows move a virtual
+// highlight, and choosing writes the item over the trigger and its query.
+// `createTriggerSession` owns that whole grammar — the levels, the dismissed
+// matches, the loading and the keys — and this file owns the elements it is read
+// through and the attributes the field carries.
 //
 // @stable — follows semver.
 
@@ -36,21 +36,37 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, MouseEvent, ReactElement, ReactNode, Ref } from "react";
 import type { Placement, Schedule } from "@bevelo/core";
+import { generateId } from "@bevelo/core";
 import { triggerMenuPrimitive } from "@bevelo/core/primitives/trigger-menu";
 import type {
   PrimitiveTriggerMenuOptions,
   PrimitiveTriggerMenuRequest,
 } from "@bevelo/core/primitives/trigger-menu";
 import type { PrimitiveMenuItem } from "@bevelo/core/primitives/menu";
-import type { ChangeDetails } from "@bevelo/core";
+import type { ChangeDetails, TriggerDefinition, TriggerMenuDataItem } from "@bevelo/core";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { Menu, createMenuController } from "./menu-surface";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
+import {
+  closedTriggerSession,
+  createTriggerFieldEditor,
+  createTriggerPanel,
+  createTriggerSession,
+} from "./trigger-menu-session";
+import type {
+  TriggerFieldElement,
+  TriggerLoadStatus,
+  TriggerOpenReason,
+  TriggerPanel,
+  TriggerSession,
+  TriggerSessionEditor,
+  TriggerSessionState,
+} from "./trigger-menu-session";
 
 /** The root part's state, as a render function sees it. */
 // Shared with every omitting render: the kernel diffs payloads by identity,
@@ -63,54 +79,12 @@ export interface TriggerMenuPartState {
   readonly state: "open" | "closed";
 }
 
-/** Command argument metadata inside `TriggerMenuDataItem`. */
-export interface TriggerMenuArgument {
-  readonly name: string;
-  readonly hint?: string | undefined;
-  readonly required?: boolean | undefined;
-  readonly items?:
-    | readonly (string | { readonly value: string; readonly label?: string | undefined })[]
-    | undefined;
-  readonly allowCustomValue?: boolean | undefined;
-}
-
-/** Item entry used in `TriggerMenu` trigger lists and `<TriggerMenuList>` state. */
-export interface TriggerMenuDataItem {
-  readonly value: string;
-  readonly label?: string | undefined;
-  readonly disabled?: boolean | undefined;
-  readonly keywords?: readonly string[] | undefined;
-  readonly after?: "submit" | "space" | "none" | undefined;
-  readonly arguments?: readonly TriggerMenuArgument[] | undefined;
-  readonly [key: string]: unknown;
-}
-
-/** Static array or async loader backing a `TriggerDefinition`. */
-export type TriggerItemsSource =
-  | readonly (string | TriggerMenuDataItem)[]
-  | ((
-      query: string,
-      context: { readonly signal: AbortSignal },
-    ) => Promise<readonly (string | TriggerMenuDataItem)[]>);
-
-/** Inline trigger configuration for editor / compound `TriggerMenu`. */
-export interface TriggerDefinition {
-  readonly char: string;
-  readonly type?: string | undefined;
-  readonly boundary?: "any" | "word" | "start" | undefined;
-  readonly spaces?: number | undefined;
-  readonly maxLength?: number | undefined;
-  readonly pattern?: RegExp | undefined;
-  readonly filter?:
-    | "fuzzy"
-    | "contains"
-    | "startsWith"
-    | false
-    | ((item: TriggerMenuDataItem, query: string) => boolean)
-    | undefined;
-  readonly items?: TriggerItemsSource | undefined;
-  readonly insert?: ((item: { readonly value: string; readonly label: string }) => string) | undefined;
-}
+export type {
+  TriggerDefinition,
+  TriggerItemsSource,
+  TriggerMenuArgument,
+  TriggerMenuDataItem,
+} from "@bevelo/core";
 
 /** The imperative surface a `TriggerMenu` controller carries. */
 export interface TriggerMenuApi {
@@ -183,6 +157,8 @@ export type TriggerMenuProps = {
   editor?: TextEditorAdapter | undefined;
   /** Trigger configurations (`{ char, items }`) for editor mode. */
   triggers?: readonly TriggerDefinition[] | undefined;
+  /** Whether the first match is highlighted as the query changes. Defaults to true. */
+  autoHighlight?: boolean | undefined;
   children?: ReactNode;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
@@ -216,16 +192,15 @@ export function textFieldAdapter(element: HTMLInputElement | HTMLTextAreaElement
 
 type TriggerHandleInternals = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 
-function normalizeTriggerItems(
-  raw: readonly (string | TriggerMenuDataItem)[] | undefined,
-): readonly TriggerMenuDataItem[] {
-  if (!raw) return EMPTY_ITEMS;
-  return raw.map((entry) =>
-    typeof entry === "string" ? { value: entry, label: entry } : entry,
-  );
+export function TriggerMenu(props: TriggerMenuProps): ReactElement {
+  return props.children === undefined
+    ? createElement(TriggerMenuButton, props)
+    : createElement(TriggerMenuEditor, props);
 }
 
-export function TriggerMenu(props: TriggerMenuProps): ReactElement {
+TriggerMenu.displayName = "trigger-menu";
+
+function TriggerMenuButton(props: TriggerMenuProps): ReactElement {
   const {
     triggerLabel = "Menu",
     items,
@@ -235,7 +210,7 @@ export function TriggerMenu(props: TriggerMenuProps): ReactElement {
     open,
     defaultOpen,
     onOpenChange,
-    onQueryChange,
+    onQueryChange: _onQueryChange,
     closeOnSelect,
     hoverDelay,
     schedule,
@@ -246,182 +221,12 @@ export function TriggerMenu(props: TriggerMenuProps): ReactElement {
     render,
     ref: hostRef,
     controller,
-    editor,
-    triggers,
-    children,
+    editor: _editor,
+    triggers: _triggers,
+    autoHighlight: _autoHighlight,
+    children: _children,
     ...element
   } = props;
-
-  const firstStaticItems = useMemo(() => {
-    const first = triggers?.[0]?.items;
-    return Array.isArray(first) ? normalizeTriggerItems(first) : EMPTY_ITEMS;
-  }, [triggers]);
-
-  const [editorState, setEditorState] = useState<{
-    readonly open: boolean;
-    readonly items: readonly TriggerMenuDataItem[];
-    readonly start: number;
-    readonly query: string;
-    readonly status: string;
-    readonly activeTrigger?: string | undefined;
-  }>({ open: false, items: firstStaticItems, start: 0, query: "", status: "idle" });
-
-  const inputElRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
-  const rootDivRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const targetEl = editor?.element ?? inputElRef.current;
-    if (!targetEl || !triggers?.length) return;
-    let abortCtrl: AbortController | null = null;
-    const onInput = (): void => {
-      const text = editor ? editor.getText() : targetEl.value;
-      const caret = editor ? editor.getCaret() : (targetEl.selectionStart ?? text.length);
-      const before = text.slice(0, caret);
-      for (const t of triggers) {
-        const idx = before.lastIndexOf(t.char);
-        const atBoundary =
-          t.boundary === "start" ? idx === 0 : idx === 0 || /\s/.test(before[idx - 1] ?? "");
-        if (idx !== -1 && atBoundary) {
-          const query = before.slice(idx + t.char.length);
-          const spacesAllowed = t.spaces ?? 0;
-          const spaceCount = (query.match(/\s/g) ?? []).length;
-          if (spaceCount <= spacesAllowed) {
-            onQueryChange?.(query, { trigger: t.char });
-            if (typeof t.items === "function") {
-              abortCtrl?.abort();
-              abortCtrl = new AbortController();
-              const ctrl = abortCtrl;
-              setEditorState((prev) => ({
-                ...prev,
-                open: true,
-                start: idx,
-                query,
-                status: "loading",
-                activeTrigger: t.char,
-              }));
-              void t.items(query, { signal: ctrl.signal }).then(
-                (loaded) => {
-                  if (ctrl.signal.aborted) return;
-                  setEditorState({
-                    open: true,
-                    items: normalizeTriggerItems(loaded),
-                    start: idx,
-                    query,
-                    status: "idle",
-                    activeTrigger: t.char,
-                  });
-                },
-                () => {
-                  if (!ctrl.signal.aborted) {
-                    setEditorState((prev) => ({ ...prev, status: "error" }));
-                  }
-                },
-              );
-              return;
-            }
-            const source = normalizeTriggerItems(t.items);
-            const filtered = source.filter((item) =>
-              (item.label ?? item.value).toLowerCase().includes(query.toLowerCase()),
-            );
-            setEditorState({
-              open: true,
-              items: filtered,
-              start: idx,
-              query,
-              status: "idle",
-              activeTrigger: t.char,
-            });
-            return;
-          }
-        }
-      }
-      setEditorState((prev) => (prev.open ? { ...prev, open: false } : prev));
-    };
-    targetEl.addEventListener("input", onInput);
-    return () => {
-      abortCtrl?.abort();
-      targetEl.removeEventListener("input", onInput);
-    };
-  }, [editor, triggers, onQueryChange]);
-
-  const insertTextIntoEditor = useCallback(
-    (text: string, replaceFrom?: number, replaceTo?: number) => {
-      if (editor) {
-        editor.insertText(text, replaceFrom, replaceTo);
-        editor.focus();
-        return;
-      }
-      const el = inputElRef.current;
-      if (!el) return;
-      const start = replaceFrom ?? el.selectionStart ?? el.value.length;
-      const end = replaceTo ?? el.selectionEnd ?? start;
-      el.value = el.value.slice(0, start) + text + el.value.slice(end);
-      const nextPos = start + text.length;
-      el.setSelectionRange(nextPos, nextPos);
-      el.focus();
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-    },
-    [editor],
-  );
-
-  const effectiveOpen = open ?? editorState.open;
-
-  const compoundControllerApi = useMemo<TriggerMenuApi>(
-    () => ({
-      open: () => setEditorState((prev) => ({ ...prev, open: true })),
-      close: () => setEditorState((prev) => ({ ...prev, open: false })),
-      toggle: () => setEditorState((prev) => ({ ...prev, open: !prev.open })),
-      isOpen: () => effectiveOpen,
-      focus: () => (editor ? editor.focus() : inputElRef.current?.focus()),
-      insert: (text: string) => insertTextIntoEditor(text),
-    }),
-    [effectiveOpen, editor, insertTextIntoEditor],
-  );
-  useControllerAttach(children !== undefined ? controller : undefined, compoundControllerApi);
-
-  if (children !== undefined) {
-    return createElement(
-      TriggerMenuScope.Provider,
-      {
-        value: {
-          open: effectiveOpen,
-          items: editorState.items,
-          query: editorState.query,
-          status: editorState.status,
-          inputElRef,
-          insertText: insertTextIntoEditor,
-          selectItem: (value: string, itemLabel?: string) => {
-            const el = editor?.element ?? inputElRef.current;
-            const caret = editor ? editor.getCaret() : (el?.selectionStart ?? 0);
-            insertTextIntoEditor(`${itemLabel ?? value} `, editorState.start, caret);
-            setEditorState((prev) => ({ ...prev, open: false }));
-            if (onSelect) {
-              if (onSelect.length > 1) {
-                onSelect(value, { arguments: {}, insert: insertTextIntoEditor });
-              } else {
-                (onSelect as (v: string) => void)(value);
-              }
-            }
-          },
-        },
-      },
-      createElement(
-        "div",
-        {
-          "data-slot": "trigger-menu",
-          className,
-          style,
-          ref: (node: HTMLDivElement | null) => {
-            rootDivRef.current = node;
-            if (typeof hostRef === "function") hostRef(node);
-            else if (hostRef && typeof hostRef === "object") (hostRef as { current: unknown }).current = node;
-          },
-          ...element,
-        },
-        children,
-      ),
-    );
-  }
 
   const buttonElement = useRef<HTMLButtonElement | null>(null);
   // The panel this trigger opens. Held by the component, not exposed to the host.
@@ -549,23 +354,256 @@ export function TriggerMenu(props: TriggerMenuProps): ReactElement {
   ) as ReactElement;
 }
 
-TriggerMenu.displayName = "trigger-menu";
-
 /** A controller for a `TriggerMenu`: its open state and focus, while mounted. */
 export function createTriggerMenuController(): Controller<TriggerMenuApi> {
   return createController<TriggerMenuApi>();
 }
 
-interface TriggerMenuCompoundScope {
-  readonly open: boolean;
-  readonly items: readonly TriggerMenuDataItem[];
-  readonly query: string;
-  readonly status: string;
-  readonly inputElRef: { current: HTMLInputElement | HTMLTextAreaElement | null };
-  readonly insertText: (text: string) => void;
-  readonly selectItem: (value: string, label?: string) => void;
+/** An item value as an id fragment, so every option's id is a valid attribute. */
+const idPart = (value: string): string => value.replace(/[^A-Za-z0-9_-]+/gu, "-");
+
+/** The field's own element, which may sit inside whatever `render` produced. */
+function resolveField(node: Element | null): TriggerFieldElement | null {
+  if (node === null) return null;
+  if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) return node;
+  return node.querySelector<TriggerFieldElement>("input, textarea");
 }
+
+/**
+ * How the list is named: like the field, by its labels or its own `aria-label`.
+ * Never by the field itself, whose name as a reference would be its text.
+ */
+function listNaming(field: TriggerFieldElement, id: string): Record<string, string> {
+  const labelledBy = field.getAttribute("aria-labelledby");
+  if (labelledBy !== null) return { "aria-labelledby": labelledBy };
+  const labels = Array.from(field.labels ?? []);
+  if (labels.length > 0) {
+    return {
+      "aria-labelledby": labels.map((label, index) => (label.id ||= `${id}-label-${index}`)).join(" "),
+    };
+  }
+  const label = field.getAttribute("aria-label");
+  return label === null ? {} : { "aria-label": label };
+}
+
+interface TriggerMenuCompoundScope {
+  readonly id: string;
+  readonly state: TriggerSessionState;
+  readonly statusText: string;
+  readonly naming: Record<string, string>;
+  readonly session: TriggerSession;
+  readonly setField: (node: Element | null) => void;
+  readonly setPanel: (node: HTMLElement | null) => void;
+}
+
 const TriggerMenuScope = createContext<TriggerMenuCompoundScope | null>(null);
+
+function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
+  const {
+    open,
+    className,
+    style,
+    ref: hostRef,
+    controller,
+    editor,
+    children,
+    triggerLabel: _triggerLabel,
+    items: _items,
+    placement: _placement,
+    label: _label,
+    onSelect: _onSelect,
+    defaultOpen: _defaultOpen,
+    onOpenChange: _onOpenChange,
+    onQueryChange: _onQueryChange,
+    closeOnSelect: _closeOnSelect,
+    hoverDelay: _hoverDelay,
+    schedule: _schedule,
+    disabled: _disabled,
+    id: _id,
+    render: _render,
+    triggers: _triggers,
+    autoHighlight: _autoHighlight,
+    ...element
+  } = props;
+
+  const [id] = useState(() => generateId("trigger-menu"));
+  const latest = useRef(props);
+  latest.current = props;
+  const [field, setFieldNode] = useState<Element | null>(null);
+  const [panel, setPanelNode] = useState<HTMLElement | null>(null);
+  const [state, setState] = useState<TriggerSessionState>(closedTriggerSession);
+  const [statusText, setStatusText] = useState("");
+  const [naming, setNaming] = useState<Record<string, string>>({});
+  const fieldRef = useRef<TriggerFieldElement | null>(null);
+  const editorRef = useRef<TriggerSessionEditor | undefined>(undefined);
+  const openRef = useRef(false);
+
+  const [session] = useState(() =>
+    createTriggerSession({
+      triggers: () => latest.current.triggers ?? EMPTY_ITEMS,
+      editor: () => editorRef.current,
+      autoHighlight: () => latest.current.autoHighlight ?? true,
+      onState: setState,
+      onOpenChange: (next, details) => latest.current.onOpenChange?.(next, details),
+      onQueryChange: (query, details) => latest.current.onQueryChange?.(query, details),
+      onSelect: (value, details) => {
+        const handler = latest.current.onSelect;
+        if (handler === undefined) return;
+        if (handler.length > 1) {
+          handler(value, details);
+          return;
+        }
+        (handler as (chosen: string) => void)(value);
+      },
+      onStatus: setStatusText,
+    }),
+  );
+
+  const target = editor?.element ?? resolveField(field);
+  fieldRef.current = target;
+  const openNow = open ?? state.open;
+  openRef.current = openNow;
+
+  // The session follows the field's edits, its caret and its keys. The key
+  // listener is in the capture phase, so an open list's Enter wins over the
+  // field's own, like a form's submit.
+  useEffect(() => {
+    if (target === null) {
+      editorRef.current = undefined;
+      return;
+    }
+    editorRef.current = createTriggerFieldEditor(target);
+    const stop = session.attach();
+    const document = target.ownerDocument;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const node = event.target;
+      if (node instanceof Node && target.contains(node)) session.onKeyDown(event);
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      stop();
+      editorRef.current = undefined;
+    };
+  }, [target, session]);
+
+  // The field's fixed ARIA. An <input> is a combobox; a <textarea> stays a
+  // textbox, which ARIA forbids `aria-expanded` on.
+  useEffect(() => {
+    if (target === null) return;
+    const combobox = target.localName === "input";
+    target.setAttribute("aria-autocomplete", "list");
+    target.setAttribute("aria-haspopup", "listbox");
+    if (combobox) target.setAttribute("role", "combobox");
+    setNaming(listNaming(target, id));
+    return () => {
+      target.removeAttribute("aria-autocomplete");
+      target.removeAttribute("aria-haspopup");
+      if (combobox) target.removeAttribute("role");
+    };
+  }, [target, id]);
+
+  // The field's live ARIA: what it controls, and the option an arrow key chose.
+  useEffect(() => {
+    if (target === null) return;
+    if (target.localName === "input") target.setAttribute("aria-expanded", String(openNow));
+    if (openNow) target.setAttribute("aria-controls", `${id}-list`);
+    else target.removeAttribute("aria-controls");
+    const active =
+      openNow && state.navigated && state.highlighted !== null ? `${id}-option-${idPart(state.highlighted)}` : null;
+    if (active === null) target.removeAttribute("aria-activedescendant");
+    else target.setAttribute("aria-activedescendant", active);
+  }, [target, id, openNow, state.navigated, state.highlighted]);
+
+  // The list floats under the match, and a press outside it and the field closes it.
+  const panelApi = useRef<TriggerPanel | undefined>(undefined);
+  useEffect(() => {
+    panelApi.current ??= createTriggerPanel({
+      isOpen: () => openRef.current,
+      anchorOffset: () => session.anchorOffset(),
+      field: () => fieldRef.current,
+      dismiss: (reason, event) => session.close(reason as TriggerOpenReason, event),
+    });
+    panelApi.current.sync(openNow ? panel : null);
+  });
+  useEffect(
+    () => () => {
+      panelApi.current?.dispose();
+      panelApi.current = undefined;
+      session.dispose();
+    },
+    [session],
+  );
+
+  const controllerApi = useMemo<TriggerMenuApi>(
+    () => ({
+      open: (options) => {
+        session.openAt(options?.trigger);
+      },
+      close: () => session.close(),
+      toggle: () => {
+        if (openRef.current) session.close();
+        else session.openAt();
+      },
+      isOpen: () => openRef.current,
+      focus: () => fieldRef.current?.focus(),
+      insert: (text: string) => session.insert(text),
+    }),
+    [session],
+  );
+  useControllerAttach(controller, controllerApi);
+
+  const scope = useMemo<TriggerMenuCompoundScope>(
+    () => ({
+      id,
+      state: openNow === state.open ? state : { ...state, open: openNow },
+      statusText,
+      naming,
+      session,
+      setField: setFieldNode,
+      setPanel: setPanelNode,
+    }),
+    [id, state, openNow, statusText, naming, session],
+  );
+
+  return createElement(
+    TriggerMenuScope.Provider,
+    { value: scope },
+    createElement(
+      "div",
+      {
+        "data-slot": "trigger-menu",
+        className,
+        style,
+        ref: (node: HTMLDivElement | null) => {
+          if (typeof hostRef === "function") hostRef(node);
+          else if (hostRef && typeof hostRef === "object") (hostRef as { current: unknown }).current = node;
+        },
+        ...element,
+      },
+      children,
+    ),
+  );
+}
+
+/** What a `TriggerMenuList` or `TriggerMenuContent` render function reads. */
+export interface TriggerMenuListState {
+  readonly items: readonly TriggerMenuDataItem[];
+  readonly open: boolean;
+  readonly trigger: string | null;
+  readonly query: string;
+  readonly argument: string | null;
+  readonly status: TriggerLoadStatus;
+}
+
+const listState = (state: TriggerSessionState): TriggerMenuListState => ({
+  items: state.items,
+  open: state.open,
+  trigger: state.char,
+  query: state.query,
+  argument: state.argument,
+  status: state.status,
+});
 
 export function TriggerMenuContent({
   keepMounted,
@@ -575,22 +613,43 @@ export function TriggerMenuContent({
   readonly keepMounted?: boolean | undefined;
 }): ReactNode {
   const scope = useContext(TriggerMenuScope);
-  if (scope && !scope.open && keepMounted !== true) return null;
-  return createElement("div", { "data-slot": "content", ...rest });
+  // The setter itself, so the element is never handed back on a state change.
+  const ref = scope?.setPanel;
+  if (scope !== null && !scope.state.open && keepMounted !== true) return null;
+  return createElement("div", {
+    "data-slot": "content",
+    id: scope === null ? undefined : `${scope.id}-content`,
+    // A press in the list keeps focus, the caret and the on-screen keyboard in the field.
+    onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => event.preventDefault(),
+    ...rest,
+    ref,
+  });
 }
+
 export function TriggerMenuList({
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
-  readonly children?: ReactNode | ((state: { readonly items: readonly TriggerMenuDataItem[] }) => ReactNode);
+  readonly children?: ReactNode | ((state: TriggerMenuListState) => ReactNode);
 }): ReactNode {
   const scope = useContext(TriggerMenuScope);
   const content =
     typeof children === "function"
-      ? children({ items: scope?.items ?? EMPTY_ITEMS })
+      ? children(scope === null ? listState(closedTriggerSession) : listState(scope.state))
       : children;
-  return createElement("div", { role: "listbox", "data-part": "list", ...rest }, content);
+  return createElement(
+    "div",
+    {
+      role: "listbox",
+      "data-part": "list",
+      id: scope === null ? undefined : `${scope.id}-list`,
+      ...scope?.naming,
+      ...rest,
+    },
+    content,
+  );
 }
+
 export function TriggerMenuInput({
   render,
   ...props
@@ -601,14 +660,11 @@ export function TriggerMenuInput({
     | undefined;
 }): ReactNode {
   const scope = useContext(TriggerMenuScope);
+  // The setter itself, so the element is never handed back on a state change.
+  const ref = scope?.setField;
   const inputProps: ComponentPropsWithoutRef<"input"> & {
-    ref: (node: HTMLInputElement | null) => void;
-  } = {
-    ...props,
-    ref: (node: HTMLInputElement | null) => {
-      if (scope) scope.inputElRef.current = node;
-    },
-  };
+    ref?: ((node: Element | null) => void) | undefined;
+  } = { ...props, ref };
   if (render !== undefined) {
     if (typeof render === "function") return render(inputProps);
     if (isValidElement(render)) {
@@ -620,9 +676,10 @@ export function TriggerMenuInput({
   }
   return createElement("input", { "data-part": "input", ...inputProps });
 }
+
 export function TriggerMenuItem({
   value = "",
-  label: itemLabel,
+  label: _label,
   disabled = false,
   onSelect,
   onClick,
@@ -637,25 +694,33 @@ export function TriggerMenuItem({
     | undefined;
 }): ReactNode {
   const scope = useContext(TriggerMenuScope);
+  const highlighted = scope !== null && scope.state.highlighted === value;
   return createElement(
     "div",
     {
       role: "option",
       "data-part": "option",
+      id: scope === null ? undefined : `${scope.id}-option-${idPart(value)}`,
+      "aria-selected": highlighted ? "true" : "false",
       "aria-disabled": disabled ? "true" : undefined,
       "data-disabled": disabled ? "" : undefined,
-      onClick: (e: React.MouseEvent<HTMLDivElement>) => {
+      "data-highlighted": highlighted ? "" : undefined,
+      onPointerMove: () => {
+        if (!disabled) scope?.session.highlight(value);
+      },
+      onClick: (event: MouseEvent<HTMLDivElement>) => {
         if (!disabled) {
-          onSelect?.(value, { insert: scope?.insertText ?? (() => {}) });
-          scope?.selectItem(value, itemLabel);
+          onSelect?.(value, { insert: (text: string) => scope?.session.insert(text) });
+          scope?.session.choose(value, event.nativeEvent);
         }
-        onClick?.(e);
+        onClick?.(event);
       },
       ...rest,
     },
     children,
   );
 }
+
 export function TriggerMenuEmpty({
   children,
   ...rest
@@ -670,16 +735,22 @@ export function TriggerMenuEmpty({
       }) => ReactNode);
 }): ReactNode {
   const scope = useContext(TriggerMenuScope);
-  const count = scope?.items.length ?? 0;
-  const loading = scope?.status === "loading";
-  const empty = count === 0;
+  const session = scope?.session;
+  // Rendering this part keeps the list open with no matches, so the session
+  // hears that it is there.
+  useEffect(() => session?.notifyEmptyPart(), [session]);
+  const count = scope?.state.items.length ?? 0;
+  const loading = scope?.state.status === "loading";
+  const empty = count === 0 && !loading;
+  const attrs = { "data-part": "empty", role: "status", "aria-live": "polite", "aria-atomic": "true", ...rest };
   if (typeof children === "function") {
-    const content = children({ empty, loading, query: scope?.query ?? "", count });
+    const content = children({ empty, loading, query: scope?.state.query ?? "", count });
     if (content === null || content === undefined || content === false) return null;
-    return createElement("div", { "data-part": "empty", ...rest }, content);
+    return createElement("div", attrs, content);
   }
-  return createElement("div", { "data-part": "empty", ...rest }, children);
+  return createElement("div", attrs, empty ? children : null);
 }
+
 export function TriggerMenuStatus({
   children,
   ...rest
@@ -694,18 +765,29 @@ export function TriggerMenuStatus({
       }) => ReactNode);
 }): ReactNode {
   const scope = useContext(TriggerMenuScope);
-  const count = scope?.items.length ?? 0;
-  const status = scope?.status ?? "idle";
+  const count = scope?.state.items.length ?? 0;
+  const status = scope?.state.status ?? "idle";
   const loading = status === "loading";
   const content =
     typeof children === "function"
-      ? children({ loading, count, query: scope?.query ?? "", status })
-      : children;
-  return createElement("div", { role: "status", "data-part": "status", ...rest }, content);
+      ? children({ loading, count, query: scope?.state.query ?? "", status })
+      : children === undefined
+        ? (scope?.statusText ?? "")
+        : children;
+  return createElement(
+    "div",
+    { role: "status", "aria-live": "polite", "aria-atomic": "true", "data-part": "status", ...rest },
+    content,
+  );
 }
-export function TriggerMenuHint(props: ComponentPropsWithoutRef<"div">): ReactNode {
-  return createElement("div", { "data-part": "hint", ...props });
+
+export function TriggerMenuHint({ children, ...props }: ComponentPropsWithoutRef<"div">): ReactNode {
+  const scope = useContext(TriggerMenuScope);
+  const hint = scope?.state.hint ?? "";
+  if (children === undefined && hint === "") return null;
+  return createElement("div", { "data-part": "hint", "aria-hidden": "true", ...props }, children ?? hint);
 }
+
 export function TriggerMenuGroup({
   children,
   ...rest
