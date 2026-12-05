@@ -1,0 +1,44 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* In their own cascade layer, so classes a test adds win over these. */
+@layer conformance {
+  :root[data-view="conformance"] .command {
+    display: flex;
+    width: 320px;
+    flex-direction: column;
+    align-self: flex-start;
+    gap: 4px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    padding: 8px;
+  }
+
+  :root[data-view="conformance"] .command .item {
+    padding: 4px 8px;
+    cursor: default;
+  }
+
+  :root[data-view="conformance"] .command .item[data-highlighted] {
+    background: #f0f0f0;
+  }
+
+  :root[data-view="conformance"] .command .item[aria-disabled="true"] {
+    color: #767676;
+  }
+
+  :root[data-view="conformance"] .command .label {
+    display: block;
+    color: #595959;
+  }
+
+  :root[data-view="conformance"] .command .shortcut {
+    margin-inline-start: 8px;
+    color: #595959;
+  }
+
+  :root[data-view="conformance"] .command .separator {
+    display: block;
+    height: 1px;
+    margin: 4px 0;
+    background: #e5e5e5;
+  }
+}

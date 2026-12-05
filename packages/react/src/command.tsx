@@ -31,7 +31,7 @@
 //
 // @stable — follows semver.
 
-import { Fragment, cloneElement, createContext, createElement, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, cloneElement, createContext, createElement, isValidElement, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import type {
   CommandDismissReason,
@@ -52,8 +52,11 @@ import type { HeadlessHandle, PartOptions } from "./headless";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { defaultCommandFilter } from "./text-match";
+import { fuzzyCommandFilter } from "./text-match";
+import { commandTextSegments } from "@bevelo/core";
+import type { CommandTextSegment } from "@bevelo/core";
 import { nodeText } from "./compound-helpers";
+import { registerShortcut, useShortcutHint } from "./shortcuts";
 import * as CommandParts from "./command-parts";
 
 /** A command entry inside `CommandData`. */
@@ -98,6 +101,27 @@ export interface CommandPartState {
   readonly state: "open" | "closed";
   readonly query: string;
   readonly count: number;
+  /** The page on top of the stack, or null on the first page. */
+  readonly page: string | null;
+  readonly loading: boolean;
+}
+
+/** Why the highlighted command changed. */
+export type CommandHighlightReason =
+  | "list-navigation"
+  | "item-hover"
+  | "input-change"
+  | "item-press"
+  | "shortcut"
+  | "back"
+  | "escape-key"
+  | "imperative";
+
+/** What `onHighlight` receives besides the value. */
+export interface CommandHighlightDetails {
+  /** Where the command sits among the ones a reader can reach; -1 for none. */
+  readonly index: number;
+  readonly reason: CommandHighlightReason;
 }
 
 export type CommandProps = {
@@ -119,13 +143,30 @@ export type CommandProps = {
   status?: string | undefined;
   /** Controlled page stack for multi-page `<CommandPage>` palettes. */
   pages?: readonly string[] | undefined;
+  /** The pages open at first, when the host does not control the stack. */
+  defaultPages?: readonly string[] | undefined;
   onPagesChange?: ((pages: string[]) => void) | undefined;
   /** Controlled page stack identifier for `<CommandPage>`. */
   page?: string | undefined;
   onPageChange?: ((page: string | undefined) => void) | undefined;
-  /** Reports the id of the command that was run. */
-  onRun?: ((id: string) => void) | undefined;
-  onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
+  /**
+   * Reports the id of the command that was run. A returned Promise marks that
+   * command pending until it settles; a rejection puts the reason in its
+   * `error` state until its next run.
+   */
+  onRun?: ((id: string) => unknown) | undefined;
+  /** The highlighted command, when the host controls the highlight. */
+  value?: string | null | undefined;
+  /** The command highlighted at first, when the host does not control it. */
+  defaultValue?: string | null | undefined;
+  onHighlight?: ((value: string | undefined, details: CommandHighlightDetails) => void) | undefined;
+  /**
+   * Whether the first command is highlighted while nothing else is, and the
+   * best match as the reader types, so Enter runs it.
+   */
+  autoHighlight?: boolean | undefined;
+  /** Whether the arrow keys wrap from the last command to the first. */
+  loop?: boolean | undefined;
   /** Reports every open request; the host owns what follows. */
   onOpenChange?:
     | ((open: boolean, reason: CommandDismissReason) => void)
@@ -147,7 +188,7 @@ export type CommandProps = {
   idSeed?: string | undefined;
   /** The host's own parts, placed after the palette's rows in the panel. */
   children?: ReactNode;
-  className?: string | undefined;
+  className?: string | ((state: CommandPartState) => string) | undefined;
   style?: CSSProperties | undefined;
   /** Replace the panel's element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<CommandPartState>, CommandPartState> | undefined;
@@ -163,6 +204,7 @@ const noop = (): void => {};
 
 /** Stable empty default: a fresh array on every render would look like a change. */
 const NO_GROUPS: readonly CommandGroupData[] = [];
+const NO_ITEMS: CommandData = [];
 
 /** One row's content: its icon, label and shortcut. */
 function CommandItemRow(props: {
@@ -257,63 +299,127 @@ function resolveCommandFilter(filter: CommandFilterProp | undefined): InternalFi
       return item.keywords?.some((kw) => kw.toLowerCase().startsWith(q)) ?? false;
     };
   }
-  return defaultCommandFilter;
+  return fuzzyCommandFilter;
 }
 
-function buildTextSegments(
-  text: string,
-  query: string,
-): readonly { readonly text: string; readonly match: boolean }[] {
-  const q = query.trim();
-  if (!q) return [{ text, match: false }];
-  const lower = text.toLowerCase();
-  const qLower = q.toLowerCase();
-  const idx = lower.indexOf(qLower);
-  if (idx === -1) return [{ text, match: false }];
-  const segments: { readonly text: string; readonly match: boolean }[] = [];
-  if (idx > 0) segments.push({ text: text.slice(0, idx), match: false });
-  segments.push({ text: text.slice(idx, idx + q.length), match: true });
-  if (idx + q.length < text.length) segments.push({ text: text.slice(idx + q.length), match: false });
-  return segments;
+/** One row an inline command list knows about, in the order the rows mounted. */
+interface InlineEntry {
+  readonly value: string;
+  readonly label: string;
+  readonly keywords?: readonly string[] | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly shortcut?: string | undefined;
+  readonly page?: string | undefined;
+  readonly onSelect?: ((value: string) => unknown) | undefined;
+  readonly onSelectRef?: { readonly current: ((value: string) => unknown) | undefined } | undefined;
+}
+
+function isPromise(value: unknown): value is Promise<unknown> {
+  return typeof value === "object" && value !== null && typeof (value as Promise<unknown>).then === "function";
+}
+
+/**
+ * A shortcut written as a chord ("mod+p"), which the platform's own key names
+ * and `aria-keyshortcuts` are derived from; null for one written as the keys to
+ * show ("⌘N"), which is shown as it was given and binds nothing.
+ */
+function chordOf(shortcut: string): string | null {
+  return shortcut !== "" && /^[\w+ -]+$/.test(shortcut) ? shortcut : null;
+}
+
+/** An id fragment a command's value can always be written as. */
+function idPart(value: string): string {
+  return encodeURIComponent(value).replace(/[^a-zA-Z0-9_-]/g, "_");
+}
+
+function entryMatches(entry: InlineEntry, query: string, filter: InternalFilterFn): boolean {
+  if (query === "") return true;
+  return filter(
+    { id: entry.value, label: entry.label, ...(entry.keywords === undefined ? {} : { keywords: entry.keywords }) },
+    query,
+  );
 }
 
 interface CommandInlineScope {
+  readonly listId: string;
+  readonly optionId: (value: string) => string;
+  /** How the search field is named, which the list is named by too. */
+  readonly fieldName: { readonly label?: string | undefined; readonly labelledBy?: string | undefined };
+  readonly publishFieldName: (name: { label?: string | undefined; labelledBy?: string | undefined }) => void;
   readonly query: string;
-  readonly setQuery: (q: string) => void;
-  readonly activeValue: string | undefined;
-  readonly setActiveValue: (v: string | undefined, index?: number) => void;
+  readonly setQuery: (query: string, reason?: CommandHighlightReason) => void;
+  readonly highlighted: string | undefined;
+  readonly highlight: (value: string | undefined, reason: CommandHighlightReason) => void;
   readonly page: string | undefined;
-  readonly pushPage: (p: string) => void;
-  readonly popPage: () => void;
   readonly filter: InternalFilterFn;
-  readonly onRun: ((value: string) => void) | undefined;
   readonly status: string;
   readonly items: CommandData;
-  readonly hasTreeMatch: boolean;
   readonly matchingCount: number;
-  readonly registerItem: (
-    value: string,
-    label: string,
-    keywords?: readonly string[],
-    disabled?: boolean,
-    onSelectRef?: { readonly current: ((value: string) => unknown) | undefined } | undefined,
-  ) => () => void;
-  readonly itemsRef: {
-    current: Array<{
-      value: string;
-      label: string;
-      keywords?: readonly string[] | undefined;
-      disabled?: boolean | undefined;
-      onSelectRef?: { readonly current: ((value: string) => unknown) | undefined } | undefined;
-    }>;
-  };
-  readonly itemsVersion: number;
+  readonly empty: boolean;
+  readonly pending: readonly string[];
+  readonly errorOf: (value: string) => unknown;
+  readonly run: (value: string, event?: Event) => void;
+  readonly registerItem: (entry: InlineEntry) => () => void;
 }
+
 const CommandInlineContext = createContext<CommandInlineScope | null>(null);
 const CommandItemScopeContext = createContext<{
   readonly label: string;
   readonly shortcut: string;
 } | null>(null);
+const CommandGroupContext = createContext<{ readonly labelId: string } | null>(null);
+
+/** The text a command is matched by, and the value that identifies it. */
+function entryOfProps(props: Record<string, unknown>): InlineEntry {
+  const labelProp = props["label"];
+  const children = props["children"];
+  const value = typeof props["value"] === "string" ? props["value"] : undefined;
+  const label =
+    typeof labelProp === "string"
+      ? labelProp
+      : typeof children === "function"
+        ? value ?? ""
+        : nodeText(children as ReactNode);
+  return {
+    value: value ?? label,
+    label,
+    keywords: props["keywords"] as readonly string[] | undefined,
+    disabled: props["disabled"] === true,
+    shortcut: typeof props["shortcut"] === "string" ? props["shortcut"] : undefined,
+    page: typeof props["page"] === "string" ? props["page"] : undefined,
+    onSelect: props["onSelect"] as ((value: string) => unknown) | undefined,
+  };
+}
+
+/**
+ * The commands of the page on top of the stack, read off the element tree in
+ * document order.
+ *
+ * A command the host wrote is in the tree before its own effect could announce
+ * it, so this is what keeps the highlight, the arrow keys and the empty message
+ * right in the commit a page opens in, rather than one commit later. Commands a
+ * host component or a list render function produces are invisible here and
+ * announce themselves instead; `registerItem` collects those.
+ */
+function collectEntries(node: ReactNode, page: string | undefined, out: InlineEntry[]): void {
+  if (Array.isArray(node)) {
+    for (const child of node) collectEntries(child as ReactNode, page, out);
+    return;
+  }
+  if (!isValidElement(node)) return;
+  const el = node as ReactElement<Record<string, unknown>>;
+  if (el.type === CommandPage) {
+    const key = (el.props["id"] ?? el.props["value"]) as string | undefined;
+    if (key !== page) return;
+    collectEntries(el.props["children"] as ReactNode, page, out);
+    return;
+  }
+  if (el.type === CommandItem) {
+    out.push(entryOfProps(el.props));
+    return;
+  }
+  collectEntries(el.props["children"] as ReactNode, page, out);
+}
 
 function inlineTreeHasMatch(
   node: ReactNode,
@@ -327,24 +433,19 @@ function inlineTreeHasMatch(
   const el = node as ReactElement<Record<string, unknown>>;
   if (el.type === CommandItem) {
     if (!query) return true;
-    const labelProp = el.props["label"];
-    const itemChildren = el.props["children"];
-    const textLabel =
-      typeof labelProp === "string"
-        ? labelProp
-        : typeof itemChildren === "function"
-          ? typeof el.props["value"] === "string"
-            ? el.props["value"]
-            : ""
-          : nodeText(itemChildren as ReactNode);
-    const id = typeof el.props["value"] === "string" ? el.props["value"] : textLabel;
-    const keywords = el.props["keywords"] as readonly string[] | undefined;
-    return filter(
-      { id, label: textLabel, ...(keywords ? { keywords } : {}) },
-      query,
-    );
+    const entry = entryOfProps(el.props);
+    return entryMatches(entry, query, filter);
   }
   return inlineTreeHasMatch(el.props["children"] as ReactNode, query, filter);
+}
+
+/** Whether a group's children name it, so the group can point at that label. */
+function hasGroupLabel(node: ReactNode): boolean {
+  if (Array.isArray(node)) {
+    return node.some((child) => hasGroupLabel(child as ReactNode));
+  }
+  if (!isValidElement(node)) return false;
+  return (node as ReactElement).type === CommandGroupLabel;
 }
 
 function CommandInline(props: CommandProps): ReactNode {
@@ -353,253 +454,375 @@ function CommandInline(props: CommandProps): ReactNode {
     onInput,
     onRun,
     onHighlight,
+    value: controlledValue,
+    defaultValue,
+    autoHighlight = true,
+    loop = true,
     page: pageProp,
     pages: pagesProp,
+    defaultPages,
     onPagesChange,
+    onPageChange,
     items: itemsProp,
     status: statusProp = "idle",
     filter: filterProp,
-    label = "Command",
     className,
     style,
     ref,
     controller,
     children,
-    placeholder: _p,
-    open: _o,
-    defaultOpen: _do,
-    groups: _g,
-    onOpenChange: _oo,
-    shortcuts: _sc,
-    openShortcut: _os,
-    id: _id,
-    idSeed: _ids,
-    render: _r,
-    onPageChange,
+    id: idProp,
+    idSeed,
+    label: _label,
+    placeholder: _placeholder,
+    open: _open,
+    defaultOpen: _defaultOpen,
+    groups: _groups,
+    onOpenChange: _onOpenChange,
+    shortcuts: _shortcuts,
+    openShortcut: _openShortcut,
+    render: _render,
     ...rest
   } = props;
+
+  const generatedId = useId();
+  const baseId = idProp ?? idSeed ?? generatedId;
+  const listId = `${baseId}-list`;
+  const optionId = useCallback((value: string) => `${baseId}-o-${idPart(value)}`, [baseId]);
+
   const filter = useMemo(() => resolveCommandFilter(filterProp), [filterProp]);
+
   const [uncontrolledQuery, setUncontrolledQuery] = useState("");
   const query = controlledQuery ?? uncontrolledQuery;
-  const [activeValueState, setActiveValueState] = useState<string | undefined>(undefined);
-  const [internalPages, setInternalPages] = useState<string[]>(() => (pageProp ? [pageProp] : []));
-  const resolvedPages = pagesProp ?? (pageProp !== undefined ? [pageProp] : internalPages);
-  const currentPage = resolvedPages.length > 0 ? resolvedPages[resolvedPages.length - 1] : undefined;
-  const [itemsVersion, setItemsVersion] = useState(0);
-  const rootElRef = useRef<HTMLDivElement | null>(null);
-  const itemsRef = useRef<
-    Array<{
-      value: string;
-      label: string;
-      keywords?: readonly string[] | undefined;
-      disabled?: boolean | undefined;
-      onSelectRef?: { readonly current: ((value: string) => unknown) | undefined } | undefined;
-    }>
-  >([]);
 
+  const [requestedState, setRequestedState] = useState<string | null>(() => defaultValue ?? null);
+  const requested = (controlledValue === undefined ? requestedState : controlledValue) ?? undefined;
+
+  const [internalPages, setInternalPages] = useState<readonly string[]>(() =>
+    pageProp === undefined ? (defaultPages ?? []) : [pageProp],
+  );
+  const resolvedPages = pagesProp ?? (pageProp === undefined ? internalPages : [pageProp]);
+  const currentPage = resolvedPages.length > 0 ? resolvedPages[resolvedPages.length - 1] : undefined;
+
+  const [fieldName, setFieldName] = useState<{ label?: string | undefined; labelledBy?: string | undefined }>({});
+  const [entriesVersion, setEntriesVersion] = useState(0);
+  const [pending, setPending] = useState<readonly string[]>([]);
+  const [failure, setFailure] = useState<{ readonly key: string; readonly reason: unknown } | undefined>(undefined);
+  const entriesRef = useRef<InlineEntry[]>([]);
+  const queriesRef = useRef<string[]>([]);
+  const rootElRef = useRef<HTMLDivElement | null>(null);
+  const pendingRef = useRef<readonly string[]>(pending);
+  pendingRef.current = pending;
+  // The reader's last action, which names the reason the highlight moved next.
+  const causeRef = useRef<CommandHighlightReason>("input-change");
+  const reportedRef = useRef<string | undefined>(undefined);
+
+  const publishFieldName = useCallback(
+    (name: { label?: string | undefined; labelledBy?: string | undefined }) => {
+      setFieldName((current) =>
+        current.label === name.label && current.labelledBy === name.labelledBy ? current : { ...name },
+      );
+    },
+    [],
+  );
+
+  const registerItem = useCallback((entry: InlineEntry) => {
+    const list = entriesRef.current;
+    const at = list.findIndex((other) => other.value === entry.value);
+    entriesRef.current =
+      at === -1 ? [...list, entry] : [...list.slice(0, at), entry, ...list.slice(at + 1)];
+    setEntriesVersion((version) => version + 1);
+    return () => {
+      entriesRef.current = entriesRef.current.filter((other) => other !== entry);
+      setEntriesVersion((version) => version + 1);
+    };
+  }, []);
+
+  const collected = useMemo(() => {
+    const found: InlineEntry[] = [];
+    collectEntries(children, currentPage, found);
+    return found;
+  }, [children, currentPage]);
+  const registered = useMemo(() => {
+    void entriesVersion;
+    return entriesRef.current;
+  }, [entriesVersion]);
+  // The tree's commands first, in their own order, then the ones only their
+  // own effects could announce, such as a list render function's.
+  const entries = useMemo(() => {
+    if (collected.length === 0) return registered;
+    const known = new Set(collected.map((entry) => entry.value));
+    return [...collected, ...registered.filter((entry) => !known.has(entry.value))];
+  }, [collected, registered]);
+  const allRef = useRef<readonly InlineEntry[]>(entries);
+  allRef.current = entries;
+  const chords = entries
+    .map((entry) => `${entry.value}:${entry.shortcut ?? ""}`)
+    .join("|");
+  const matching = useMemo(
+    () => entries.filter((entry) => entryMatches(entry, query, filter)),
+    [entries, query, filter],
+  );
+  const runnable = useMemo(() => matching.filter((entry) => entry.disabled !== true), [matching]);
+  const highlighted = useMemo(() => {
+    if (requested !== undefined && runnable.some((entry) => entry.value === requested)) return requested;
+    return autoHighlight ? runnable[0]?.value : undefined;
+  }, [requested, runnable, autoHighlight]);
+
+  useEffect(() => {
+    if (reportedRef.current === highlighted) return;
+    reportedRef.current = highlighted;
+    const index = highlighted === undefined ? -1 : runnable.findIndex((entry) => entry.value === highlighted);
+    onHighlight?.(highlighted, { index, reason: causeRef.current });
+  });
+
+  const highlight = useCallback(
+    (value: string | undefined, reason: CommandHighlightReason) => {
+      causeRef.current = reason;
+      if (controlledValue === undefined) setRequestedState(value ?? null);
+    },
+    [controlledValue],
+  );
 
   const setQuery = useCallback(
-    (next: string) => {
-      if (controlledQuery === undefined) {
-        setUncontrolledQuery(next);
-      }
+    (next: string, reason: CommandHighlightReason = "input-change") => {
+      causeRef.current = reason;
+      if (controlledQuery === undefined) setUncontrolledQuery(next);
       onInput?.(next);
     },
     [controlledQuery, onInput],
   );
 
-  const setActiveValue = useCallback(
-    (next: string | undefined, index?: number) => {
-      setActiveValueState(next);
-      const idx =
-        index ?? (next === undefined ? -1 : itemsRef.current.findIndex((i) => i.value === next));
-      onHighlight?.(next, { index: idx });
+  const setPages = useCallback(
+    (next: readonly string[]) => {
+      if (pagesProp === undefined && pageProp === undefined) setInternalPages(next);
+      onPagesChange?.([...next]);
+      onPageChange?.(next[next.length - 1]);
     },
-    [onHighlight],
+    [pagesProp, pageProp, onPagesChange, onPageChange],
   );
 
+  // Opening a page empties the field and remembers what was typed there.
   const pushPage = useCallback(
-    (page: string) => {
-      const next = [...resolvedPages, page];
-      if (pagesProp === undefined) setInternalPages(next);
-      onPagesChange?.(next);
-      onPageChange?.(page);
+    (page: string, reason: CommandHighlightReason) => {
+      queriesRef.current[resolvedPages.length] = query;
+      setPages([...resolvedPages, page]);
+      setQuery("", reason);
     },
-    [resolvedPages, pagesProp, onPagesChange, onPageChange],
+    [resolvedPages, query, setPages, setQuery],
   );
 
-  const popPage = useCallback(() => {
-    const next = resolvedPages.slice(0, -1);
-    if (pagesProp === undefined) setInternalPages(next);
-    onPagesChange?.(next);
-    onPageChange?.(next[next.length - 1]);
-  }, [resolvedPages, pagesProp, onPagesChange, onPageChange]);
-
-  const registerItem = useCallback(
-    (
-      value: string,
-      text: string,
-      keywords?: readonly string[],
-      disabled?: boolean,
-      onSelectRef?: { readonly current: ((value: string) => unknown) | undefined } | undefined,
-    ) => {
-      const entry = { value, label: text, keywords, disabled, onSelectRef };
-      itemsRef.current = [...itemsRef.current.filter((i) => i.value !== value), entry];
-      setItemsVersion((v) => v + 1);
-      return () => {
-        itemsRef.current = itemsRef.current.filter((i) => i.value !== value);
-        setItemsVersion((v) => v + 1);
-      };
+  const popPage = useCallback(
+    (reason: CommandHighlightReason) => {
+      if (resolvedPages.length === 0) return;
+      const next = resolvedPages.slice(0, -1);
+      setPages(next);
+      setQuery(queriesRef.current[next.length] ?? "", reason);
     },
-    [],
+    [resolvedPages, setPages, setQuery],
   );
 
-  const matchingEnabled = useMemo(() => {
-    void itemsVersion;
-    return itemsRef.current.filter(
-      (i) =>
-        !i.disabled &&
-        (!query ||
-          filter(
-            { id: i.value, label: i.label, ...(i.keywords ? { keywords: i.keywords } : {}) },
-            query,
-          )),
-    );
-  }, [itemsVersion, query, filter]);
+  const settle = useCallback((value: string) => {
+    setPending((current) => current.filter((other) => other !== value));
+  }, []);
 
-  const effectiveActiveValue = useMemo(() => {
-    if (activeValueState !== undefined && matchingEnabled.some((i) => i.value === activeValueState)) {
-      return activeValueState;
-    }
-    return matchingEnabled[0]?.value;
-  }, [activeValueState, matchingEnabled]);
-
-  const hasTreeMatch = useMemo(
-    () => inlineTreeHasMatch(children, query, filter),
-    [children, query, filter],
+  const run = useCallback(
+    (value: string, event?: Event) => {
+      const entry = allRef.current.find((other) => other.value === value);
+      if (entry === undefined || entry.disabled === true || pendingRef.current.includes(value)) {
+        // A command rendered as a link would still follow its href.
+        if (event?.type === "click") event.preventDefault();
+        return;
+      }
+      setFailure((current) => (current?.key === value ? undefined : current));
+      const results: unknown[] = [];
+      const own = entry.onSelect ?? entry.onSelectRef?.current;
+      if (own !== undefined) {
+        try {
+          results.push(own(value));
+        } catch (thrown) {
+          setFailure({ key: value, reason: thrown });
+        }
+      }
+      if (entry.page !== undefined) {
+        pushPage(entry.page, "item-press");
+      } else {
+        results.push(onRun?.(value));
+      }
+      const promises = results.filter(isPromise);
+      if (promises.length === 0) return;
+      setPending((current) => [...current, value]);
+      Promise.all(promises).then(
+        () => settle(value),
+        (reason: unknown) => {
+          settle(value);
+          setFailure({ key: value, reason });
+        },
+      );
+    },
+    [onRun, pushPage, settle],
   );
+  const runRef = useRef(run);
+  runRef.current = run;
+
+  // A command's shortcut runs it from anywhere in the page, whatever the search
+  // hides and whatever page the list is on.
+  useEffect(() => {
+    const offs = allRef.current
+      .map((entry) => ({ value: entry.value, chord: chordOf(entry.shortcut ?? "") }))
+      .filter((bound): bound is { value: string; chord: string } => bound.chord !== null)
+      .map(({ value, chord }) =>
+        registerShortcut(chord, (event) => {
+          runRef.current(value, event as Event);
+          return true;
+        }),
+      );
+    return () => {
+      for (const off of offs) off();
+    };
+  }, [chords]);
 
   const controllerApi = useMemo<CommandApi>(
     () => ({
       open: noop,
       close: noop,
       toggle: noop,
-      setQuery,
+      setQuery: (next: string) => setQuery(next, "imperative"),
       query: () => query,
       active: () =>
-        effectiveActiveValue === undefined
+        highlighted === undefined
           ? undefined
-          : { groupIndex: 0, itemIndex: 0, item: { id: effectiveActiveValue, label: effectiveActiveValue } },
-      activeId: () => effectiveActiveValue,
+          : { groupIndex: 0, itemIndex: 0, item: { id: highlighted, label: highlighted } },
+      activeId: () => highlighted,
       move: () => {},
       run: (id?: string) => {
-        const targetId = id ?? effectiveActiveValue;
-        if (targetId === undefined) return false;
-        const entry = itemsRef.current.find((i) => i.value === targetId);
-        entry?.onSelectRef?.current?.(targetId);
-        onRun?.(targetId);
+        const target = id ?? highlighted;
+        if (target === undefined) return false;
+        runRef.current(target);
         return true;
       },
       isOpen: () => true,
-      count: () => matchingEnabled.length,
+      count: () => runnable.length,
       matches: () => [],
       options: () => [],
       runItem: (item) => {
-        onRun?.(item.id);
+        runRef.current(item.id);
       },
       runActive: () => {
-        if (effectiveActiveValue !== undefined) onRun?.(effectiveActiveValue);
+        if (highlighted !== undefined) runRef.current(highlighted);
       },
-      typeQuery: setQuery,
+      typeQuery: (next: string) => setQuery(next, "imperative"),
       inputId: () => "",
-      listboxId: () => "",
+      listboxId: () => listId,
       optionId: () => "",
       groupLabelId: () => "",
-      instanceId: () => "",
-      push: pushPage,
-      pop: popPage,
-      setValue: (v: string | null) => setActiveValue(v ?? undefined),
+      instanceId: () => baseId,
+      push: (page: string) => pushPage(page, "imperative"),
+      pop: () => popPage("imperative"),
+      setValue: (value: string | null) => highlight(value ?? undefined, "imperative"),
       focus: () => {
         rootElRef.current?.querySelector<HTMLInputElement>("input")?.focus();
       },
     }),
-    [setQuery, query, effectiveActiveValue, matchingEnabled.length, onRun, pushPage, popPage, setActiveValue],
+    [setQuery, query, highlighted, runnable.length, pushPage, popPage, highlight, listId, baseId],
   );
   useControllerAttach(controller, controllerApi as never);
 
   const onKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLElement>) => {
-      const list = itemsRef.current.filter(
-        (i) =>
-          !i.disabled &&
-          (!query ||
-            filter(
-              { id: i.value, label: i.label, ...(i.keywords ? { keywords: i.keywords } : {}) },
-              query,
-            )),
-      );
-      if (list.length === 0) return;
-      const currentIdx = list.findIndex((i) => i.value === effectiveActiveValue);
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        const nextIdx = (currentIdx + 1) % list.length;
-        const next = list[nextIdx];
-        if (next) setActiveValue(next.value, nextIdx);
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        const nextIdx = (currentIdx - 1 + list.length) % list.length;
-        const next = list[nextIdx];
-        if (next) setActiveValue(next.value, nextIdx);
-      } else if (e.key === "Home") {
-        e.preventDefault();
-        setActiveValue(list[0]?.value, 0);
-      } else if (e.key === "End") {
-        e.preventDefault();
-        setActiveValue(list[list.length - 1]?.value, list.length - 1);
-      } else if (e.key === "Enter") {
-        const chosen = list[currentIdx >= 0 ? currentIdx : 0];
-        if (chosen) {
-          e.preventDefault();
-          chosen.onSelectRef?.current?.(chosen.value);
-          onRun?.(chosen.value);
+    (event: KeyboardEvent<HTMLElement>) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (runnable.length === 0) return;
+        event.preventDefault();
+        const current = runnable.findIndex((entry) => entry.value === highlighted);
+        const last = runnable.length - 1;
+        const next =
+          event.key === "ArrowDown"
+            ? current >= last
+              ? loop
+                ? 0
+                : last
+              : current + 1
+            : current <= 0
+              ? loop
+                ? last
+                : 0
+              : current - 1;
+        const entry = runnable[next];
+        if (entry !== undefined) highlight(entry.value, "list-navigation");
+        return;
+      }
+      if (event.key === "Enter") {
+        // The search is not form data, so Enter never submits a form around it.
+        event.preventDefault();
+        if (highlighted === undefined) return;
+        const element =
+          typeof document === "undefined" ? null : document.getElementById(optionId(highlighted));
+        // A command rendered as a link follows itself, so routers keep working.
+        if (element !== null && element.matches("a[href]")) element.click();
+        else runRef.current(highlighted, event.nativeEvent);
+        return;
+      }
+      // Escape steps back one thing at a time: the search text, then a page.
+      if (event.key === "Escape") {
+        if (query === "" && resolvedPages.length === 0) return;
+        event.preventDefault();
+        if (query === "") popPage("escape-key");
+        else setQuery("", "escape-key");
+        return;
+      }
+      if (event.key === "Backspace") {
+        const field = event.target as HTMLInputElement;
+        if (field.value === "" && resolvedPages.length > 0) {
+          event.preventDefault();
+          popPage("back");
         }
       }
     },
-    [effectiveActiveValue, query, filter, onRun, setActiveValue],
+    [runnable, highlighted, loop, highlight, optionId, query, resolvedPages.length, popPage, setQuery],
   );
 
-  const inlineItems: CommandData = itemsProp ?? [];
+  const loading = statusProp === "loading";
+  const rootState: CommandPartState = {
+    open: true,
+    state: "open",
+    query,
+    count: matching.length,
+    page: currentPage ?? null,
+    loading,
+  };
+
+  const scope: CommandInlineScope = {
+    listId,
+    optionId,
+    fieldName,
+    publishFieldName,
+    query,
+    setQuery,
+    highlighted,
+    highlight,
+    page: currentPage,
+    filter,
+    status: statusProp,
+    items: itemsProp ?? NO_ITEMS,
+    matchingCount: runnable.length,
+    empty: entries.length > 0 && matching.length === 0,
+    pending,
+    errorOf: (value: string) => (failure?.key === value ? failure.reason : undefined),
+    run,
+    registerItem,
+  };
 
   return createElement(
     CommandInlineContext.Provider,
-    {
-      value: {
-        query,
-        setQuery,
-        activeValue: effectiveActiveValue,
-        setActiveValue,
-        page: currentPage,
-        pushPage,
-        popPage,
-        filter,
-        onRun,
-        status: statusProp,
-        items: inlineItems,
-        hasTreeMatch,
-        matchingCount: matchingEnabled.length,
-        registerItem,
-        itemsRef,
-        itemsVersion,
-      },
-    },
+    { value: scope },
     createElement(
       "div",
       {
         ...rest,
-        role: "region",
-        "aria-label": label,
         "data-slot": "command",
-        className,
+        ...(currentPage === undefined ? {} : { "data-page": currentPage }),
+        ...(loading ? { "data-loading": "" } : {}),
+        className: typeof className === "function" ? className(rootState) : className,
         style,
         ref: (node: HTMLDivElement | null) => {
           rootElRef.current = node;
@@ -741,24 +964,45 @@ export function createCommandController(): Controller<CommandApi> {
   return createController<CommandApi>();
 }
 
-export function CommandInput(props: ComponentPropsWithoutRef<"input">): ReactNode {
-  const ctx = useContext(CommandInlineContext);
-  if (ctx === null) {
-    return CommandParts.CommandInputPart(props as never);
-  }
+/** The search field, inside an inline list: a combobox over the always-open list. */
+function CommandInlineInput({
+  scope,
+  ...props
+}: ComponentPropsWithoutRef<"input"> & { readonly scope: CommandInlineScope }): ReactNode {
   const { onChange, ...rest } = props;
+  const label = typeof props["aria-label"] === "string" ? props["aria-label"] : undefined;
+  const labelledBy = typeof props["aria-labelledby"] === "string" ? props["aria-labelledby"] : undefined;
+  const publishFieldName = scope.publishFieldName;
+  useEffect(() => {
+    publishFieldName({ label, labelledBy });
+  }, [publishFieldName, label, labelledBy]);
   return createElement("input", {
     type: "text",
     role: "combobox",
+    autoComplete: "off",
+    spellCheck: false,
+    "aria-autocomplete": "list",
     "aria-expanded": "true",
+    "aria-controls": scope.listId,
+    ...(scope.highlighted === undefined
+      ? {}
+      : { "aria-activedescendant": scope.optionId(scope.highlighted) }),
     "data-part": "input",
     ...rest,
-    value: ctx.query,
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-      ctx.setQuery(e.target.value);
-      onChange?.(e);
+    value: scope.query,
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+      scope.setQuery(event.target.value);
+      onChange?.(event);
     },
   });
+}
+
+export function CommandInput(props: ComponentPropsWithoutRef<"input">): ReactNode {
+  const ctx = useContext(CommandInlineContext);
+  if (ctx === null) {
+    return createElement(CommandParts.CommandInputPart as never, props as never);
+  }
+  return createElement(CommandInlineInput, { ...props, scope: ctx });
 }
 
 export function CommandList({
@@ -782,9 +1026,23 @@ export function CommandList({
   }
   const content =
     typeof children === "function"
-      ? children({ items: ctx.items, highlightedValue: ctx.activeValue })
+      ? children({ items: ctx.items, highlightedValue: ctx.highlighted })
       : children;
-  return createElement("div", { role: "listbox", "data-part": "list", ...rest }, content);
+  const { label, labelledBy } = ctx.fieldName;
+  return createElement(
+    "div",
+    {
+      role: "listbox",
+      id: ctx.listId,
+      // The list is named by the field, not by what the field holds.
+      ...(label === undefined ? {} : { "aria-label": label }),
+      ...(label === undefined && labelledBy !== undefined ? { "aria-labelledby": labelledBy } : {}),
+      ...(ctx.status === "loading" ? { "aria-busy": "true" } : {}),
+      "data-part": "list",
+      ...rest,
+    },
+    content,
+  );
 }
 
 export function CommandEmpty({
@@ -809,20 +1067,9 @@ export function CommandEmpty({
         : children;
     return CommandParts.CommandEmptyPart({ ...rest, children: content } as never);
   }
-  const anyRegisteredMatch =
-    ctx.itemsRef.current.length > 0 &&
-    ctx.itemsRef.current.some(
-      (it) =>
-        !ctx.query ||
-        ctx.filter(
-          { id: it.value, label: it.label, ...(it.keywords ? { keywords: it.keywords } : {}) },
-          ctx.query,
-        ),
-    );
-  const empty = !(ctx.hasTreeMatch || anyRegisteredMatch);
   if (typeof children === "function") {
     const content = children({
-      empty,
+      empty: ctx.empty,
       loading: ctx.status === "loading",
       count: ctx.matchingCount,
       query: ctx.query,
@@ -831,16 +1078,21 @@ export function CommandEmpty({
     if (content === null || content === undefined || content === false) return null;
     return createElement("div", { "data-part": "empty", ...rest }, content);
   }
-  if (!empty) return null;
+  if (!ctx.empty) return null;
   return createElement("div", { "data-part": "empty", ...rest }, children);
 }
 
 export function CommandGroupLabel(props: ComponentPropsWithoutRef<"div">): ReactNode {
   const ctx = useContext(CommandInlineContext);
+  const group = useContext(CommandGroupContext);
   if (ctx === null) {
     return CommandParts.CommandGroupLabelPart(props as never);
   }
-  return createElement("div", { "data-part": "group-label", ...props });
+  return createElement("div", {
+    ...(group === null ? {} : { id: group.labelId }),
+    "data-part": "group-label",
+    ...props,
+  });
 }
 
 export function CommandItemIcon({
@@ -868,15 +1120,31 @@ export function CommandGroup({
   readonly heading?: ReactNode;
 }): ReactNode {
   const ctx = useContext(CommandInlineContext);
-  if (ctx !== null && ctx.query && !inlineTreeHasMatch(children, ctx.query, ctx.filter)) {
-    return null;
-  }
+  const labelId = useId();
+  const group = useMemo(() => ({ labelId }), [labelId]);
+  // A group the search has emptied hides rather than unmounts, so the commands
+  // inside keep their shortcuts and still count as commands the search hid.
+  const hidden =
+    ctx !== null && ctx.query !== "" && !inlineTreeHasMatch(children, ctx.query, ctx.filter);
   const groupTitle = label ?? heading;
+  const named = groupTitle !== undefined || hasGroupLabel(children);
   return createElement(
-    "div",
-    { role: "group", "data-part": "group", ...rest },
-    groupTitle ? createElement("div", { "data-part": "group-label" }, groupTitle) : null,
-    children,
+    CommandGroupContext.Provider,
+    { value: group },
+    createElement(
+      "div",
+      {
+        role: "group",
+        ...(named ? { "aria-labelledby": labelId } : {}),
+        ...(hidden ? { hidden: true } : {}),
+        "data-part": "group",
+        ...rest,
+      },
+      groupTitle === undefined
+        ? null
+        : createElement("div", { id: labelId, "data-part": "group-label" }, groupTitle),
+      children,
+    ),
   );
 }
 
@@ -899,9 +1167,11 @@ export function CommandItem({
   render,
   onSelect,
   onClick,
+  onPointerMove,
+  className,
   children,
   ...rest
-}: Omit<ComponentPropsWithoutRef<"div">, "onSelect" | "children"> & {
+}: Omit<ComponentPropsWithoutRef<"div">, "onSelect" | "children" | "className"> & {
   readonly value?: string | undefined;
   readonly label?: string | undefined;
   readonly keywords?: readonly string[] | undefined;
@@ -909,6 +1179,7 @@ export function CommandItem({
   readonly page?: string | undefined;
   readonly index?: number | undefined;
   readonly disabled?: boolean | undefined;
+  readonly className?: string | ((state: CommandItemRenderState) => string) | undefined;
   readonly render?:
     | ReactElement
     | RenderProp<PartElementProps<CommandItemRenderState>, CommandItemRenderState>
@@ -919,50 +1190,36 @@ export function CommandItem({
   const ctx = useContext(CommandInlineContext);
   const textLabel = labelProp ?? (typeof children === "function" ? value ?? "" : nodeText(children));
   const id = value ?? textLabel;
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<unknown>(undefined);
+  const hint = useShortcutHint(chordOf(shortcut));
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const registerItem = ctx?.registerItem;
+  const keywordsKey = keywords === undefined ? undefined : keywords.join("\u0000");
+  const keywordsRef = useRef(keywords);
+  keywordsRef.current = keywords;
   useEffect(() => {
-    if (ctx === null) return;
-    return ctx.registerItem(id, textLabel, keywords, disabled, onSelectRef);
-  }, [ctx?.registerItem, id, textLabel, keywords, disabled]);
+    if (registerItem === undefined) return;
+    return registerItem({
+      value: id,
+      label: textLabel,
+      keywords: keywordsRef.current,
+      disabled,
+      shortcut,
+      page,
+      onSelectRef,
+    });
+  }, [registerItem, id, textLabel, keywordsKey, disabled, shortcut, page]);
 
-  const active = ctx !== null && ctx.activeValue === id;
+  const active = ctx !== null && ctx.highlighted === id;
+  const pending = ctx?.pending.includes(id) ?? false;
   const itemState: CommandItemRenderState = {
     highlighted: active,
     selected: active,
     disabled,
     pending,
-    error,
+    error: ctx?.errorOf(id),
   };
   const body = typeof children === "function" ? children(itemState) : children;
-
-  const runSelection = () => {
-    if (disabled) return;
-    if (page !== undefined && ctx !== null) {
-      ctx.pushPage(page);
-    }
-    if (onSelect) {
-      try {
-        const res = onSelect(id);
-        if (res && typeof (res as Promise<unknown>).then === "function") {
-          setPending(true);
-          setError(undefined);
-          (res as Promise<unknown>).then(
-            () => setPending(false),
-            (err) => {
-              setPending(false);
-              setError(err);
-            },
-          );
-        }
-      } catch (err) {
-        setError(err);
-      }
-    }
-    ctx?.onRun?.(id);
-  };
 
   if (ctx !== null && ctx.query) {
     const matches = ctx.filter(
@@ -973,6 +1230,7 @@ export function CommandItem({
   }
 
   const elementProps: Record<string, unknown> = {
+    ...(ctx === null ? {} : { id: ctx.optionId(id) }),
     role: "option",
     tabIndex: -1,
     "data-part": "option",
@@ -981,15 +1239,19 @@ export function CommandItem({
     "data-active": active ? "" : undefined,
     "data-highlighted": active ? "" : undefined,
     "data-pending": pending ? "" : undefined,
-    "aria-disabled": disabled ? "true" : undefined,
+    "aria-busy": pending ? "true" : undefined,
+    "aria-disabled": disabled || pending ? "true" : undefined,
     "data-disabled": disabled ? "" : undefined,
+    ...(hint.ariaKeyshortcuts === "" ? {} : { "aria-keyshortcuts": hint.ariaKeyshortcuts }),
+    className: typeof className === "function" ? className(itemState) : className,
     ...rest,
-    onPointerMove: () => {
-      if (ctx !== null && !disabled && ctx.activeValue !== id) ctx.setActiveValue(id);
+    onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
+      if (ctx !== null && !disabled && ctx.highlighted !== id) ctx.highlight(id, "item-hover");
+      onPointerMove?.(event);
     },
-    onClick: (e: React.MouseEvent<HTMLDivElement>) => {
-      runSelection();
-      onClick?.(e);
+    onClick: (event: React.MouseEvent<HTMLDivElement>) => {
+      ctx?.run(id, event.nativeEvent);
+      onClick?.(event);
     },
   };
 
@@ -1019,16 +1281,14 @@ export function CommandItemText({
 }: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
   readonly children?:
     | ReactNode
-    | ((state: {
-        readonly segments: readonly { readonly text: string; readonly match: boolean }[];
-      }) => ReactNode);
+    | ((state: { readonly segments: readonly CommandTextSegment[] }) => ReactNode);
 }): ReactNode {
   const ctx = useContext(CommandInlineContext);
   const itemCtx = useContext(CommandItemScopeContext);
   const label = itemCtx?.label ?? "";
   const content =
     typeof children === "function"
-      ? children({ segments: buildTextSegments(label, ctx?.query ?? "") })
+      ? children({ segments: commandTextSegments(label, ctx?.query ?? "") })
       : children ?? label;
   return createElement("span", { "data-part": "option-label", ...rest }, content);
 }
@@ -1040,7 +1300,10 @@ export function CommandShortcut({
   readonly children?: ReactNode | ((state: { readonly text: string }) => ReactNode);
 }): ReactNode {
   const itemCtx = useContext(CommandItemScopeContext);
-  const text = itemCtx?.shortcut ?? "";
+  const keys = itemCtx?.shortcut ?? "";
+  const hint = useShortcutHint(chordOf(keys));
+  // A chord shows its platform's keys; anything else is shown as it was given.
+  const text = hint.text === "" ? keys : hint.text;
   const content =
     typeof children === "function" ? children({ text }) : children ?? text;
   return createElement(
@@ -1051,7 +1314,16 @@ export function CommandShortcut({
 }
 
 export function CommandSeparator(props: ComponentPropsWithoutRef<"div">): ReactNode {
-  return createElement("div", { role: "separator", "data-slot": "command-separator", ...props });
+  const ctx = useContext(CommandInlineContext);
+  // A line between groups the search has emptied would divide nothing.
+  const hidden = ctx !== null && ctx.query !== "" && ctx.items.length === 0;
+  return createElement("div", {
+    role: "none",
+    "aria-hidden": "true",
+    "data-slot": "command-separator",
+    ...(hidden ? { hidden: true } : {}),
+    ...props,
+  });
 }
 
 export function CommandPage({
@@ -1097,7 +1369,7 @@ export function CommandStatus({
           loading: ctx.status === "loading",
           count: ctx.matchingCount,
           query: ctx.query,
-          empty: ctx.matchingCount === 0,
+          empty: ctx.empty,
           status: ctx.status,
         })
       : children;
@@ -1112,4 +1384,3 @@ export function CommandStatus({
     content,
   );
 }
-

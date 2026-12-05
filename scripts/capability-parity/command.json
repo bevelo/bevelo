@@ -36,5 +36,11 @@
     "item-state": { "react": ["CommandItemText"], "vue": true, "svelte": true, "solid": true, "web": true },
     "controller": { "react": ["controller"], "vue": true, "svelte": true, "solid": true, "web": true }
   },
-  "reactOnly": {}
+  "reactOnly": {
+    "value": "controls which command React's inline list highlights; the command primitive the other adapters drive keeps the highlight in its own state and takes no value",
+    "defaultValue": "the command React's inline list highlights at first (see value)",
+    "autoHighlight": "whether React's inline list highlights the best match as the reader types; the command primitive always highlights the first runnable command",
+    "loop": "whether the arrow keys wrap in React's inline list; the command primitive always wraps",
+    "defaultPages": "the pages React's inline list starts on; the other adapters start on the first page and push through CommandPage"
+  }
 }

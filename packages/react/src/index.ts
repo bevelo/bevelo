@@ -1000,6 +1000,7 @@ export {
   filterCommandGroups,
   filterOptions,
   filterSuggestions,
+  fuzzyCommandFilter,
 } from "./text-match";
 export type { AutocompleteFilter, CommandFilter, CommandMatch } from "./text-match";
 
@@ -1082,7 +1083,7 @@ export { CheckboxIndicator } from "./checkbox";
 // entry points and the root entry name the same types.
 export type { AutocompleteApi, AutocompletePartState } from "./autocomplete";
 export type { ComboboxApi, ComboboxPartState } from "./combobox";
-export type { CommandPartState } from "./command";
+export type { CommandHighlightDetails, CommandHighlightReason, CommandPartState } from "./command";
 export type { ContextMenuPartState } from "./context-menu";
 export type { FileInputPartState, FileInputApi } from "./file-input";
 export type { InputApi } from "./input";

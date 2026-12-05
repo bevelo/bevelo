@@ -269,3 +269,15 @@ a Bevelo bug to fix. See [README.md](README.md).
 - Bevelo's Meter also takes `low`, `high` and `optimum`, and reports the region it lands in as `data-state`. No ported spec sets them.
 - `meter.ssr.spec.ts` is not ported: the harness has no server-render project.
 - No spec needed `test.fixme`. The one skipped test is the development-warning test, which UI SDK itself runs only for web components.
+## Command
+
+- `onAction` is `onRun` on Command, and it receives the command's value only, without a details argument: Bevelo's name for the run event. A returned Promise still marks that command pending.
+- `onValueChange` is `onHighlight` on Command, with the same `(value, details)` arguments: `details.index` and `details.reason`.
+- `onQueryChange` is `onInput`, which receives the typed text only.
+- `createCommandController` comes from `@bevelo/react/command`, not from core.
+- A composed Command's root is the element the fixture puts the `command` class on; its `label` prop names the primitive palette's dialog, not the composed root, so the field is named by `aria-label` on `CommandInput` as in UI SDK.
+- `CommandItemText` renders the label and hands a function child the `segments` the query matched, rather than wrapping the match in `<mark>` itself. The `?highlight` option therefore changes the markup but not the text.
+- `commandOptions()` leaves out `?long`: only `command.virtual.spec.ts` reads it, and that spec is not ported.
+- `command.ssr.spec.ts`, `command.kitchen-sink.spec.ts` and `command.virtual.spec.ts` are not ported, and neither are the `command-virtual` and `command-kitchen-sink` fixtures: the harness has no project for them.
+- The fixtures keep their styles in `apps/playground/src/conformance/command/styles.css`, which the `command-render` fixture imports too, rather than in the shared conformance stylesheet.
+- No spec needed `test.fixme` or a skip.
