@@ -64,7 +64,7 @@
       "description": null,
       "entryPoints": 211,
       "modules": 395,
-      "lines": 106849,
+      "lines": 107459,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -145,8 +145,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 172,
-      "modules": 202,
-      "lines": 48643,
+      "modules": 206,
+      "lines": 51771,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -332,8 +332,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 615,
-      "lines": 40787,
+      "modules": 626,
+      "lines": 41782,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
