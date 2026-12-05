@@ -100,12 +100,17 @@ function Palette(props: Record<string, unknown>) {
 }
 
 describe("inline Command", () => {
-  it("renders a labelled region with groups, items and the first enabled item active", () => {
+  it("renders a combobox over a named listbox, with the first enabled item active", () => {
     const view = render(<Palette />);
-    const region = view.container.querySelector('[data-slot="command"]') as HTMLElement;
-    expect(region.getAttribute("role")).toBe("region");
-    expect(region.getAttribute("aria-label")).toBe("Actions");
-    expect(field(view.container).getAttribute("role")).toBe("combobox");
+    const root = view.container.querySelector('[data-slot="command"]') as HTMLElement;
+    expect(root.getAttribute("role")).toBeNull();
+    const input = field(view.container);
+    const list = view.container.querySelector('[role="listbox"]') as HTMLElement;
+    expect(input.getAttribute("role")).toBe("combobox");
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    expect(input.getAttribute("aria-controls")).toBe(list.id);
+    expect(list.getAttribute("aria-label")).toBe("Search");
+    expect(input.getAttribute("aria-activedescendant")).toBe(option(view.container, "new").id);
     expect(optionValues(view.container)).toEqual(["new", "open", "delete", "dark"]);
     expect(active(view.container)).toBe("new");
     expect(option(view.container, "delete").getAttribute("aria-disabled")).toBe("true");
@@ -122,7 +127,8 @@ describe("inline Command", () => {
     type(field(view.container), "dark");
     expect(onInput).toHaveBeenLastCalledWith("dark");
     expect(optionValues(view.container)).toEqual(["dark"]);
-    expect(view.container.querySelectorAll('[role="group"]').length).toBe(1);
+    const groups = [...view.container.querySelectorAll<HTMLElement>('[role="group"]')];
+    expect(groups.map((group) => group.hasAttribute("hidden"))).toEqual([true, false]);
     expect(active(view.container)).toBe("dark");
     type(field(view.container), "create");
     expect(optionValues(view.container)).toEqual(["new"]);
@@ -133,23 +139,29 @@ describe("inline Command", () => {
     expect(view.container.querySelector('[data-part="empty"]')?.textContent).toBe("No results");
   });
 
-  it("moves the active item with arrows, Home and End, wrapping, and skips disabled items", () => {
+  it("moves the active item with arrows, wrapping, and skips disabled items", () => {
     const onHighlight = vi.fn();
     const view = render(<Palette onHighlight={onHighlight} />);
     const input = field(view.container);
     press(input, "ArrowDown");
     expect(active(view.container)).toBe("open");
-    expect(onHighlight).toHaveBeenLastCalledWith("open", { index: 1 });
+    expect(onHighlight).toHaveBeenLastCalledWith("open", { index: 1, reason: "list-navigation" });
     press(input, "ArrowDown");
     expect(active(view.container)).toBe("dark");
     press(input, "ArrowDown");
     expect(active(view.container)).toBe("new");
     press(input, "ArrowUp");
     expect(active(view.container)).toBe("dark");
-    press(input, "Home");
-    expect(active(view.container)).toBe("new");
-    press(input, "End");
-    expect(active(view.container)).toBe("dark");
+  });
+
+  it("leaves Home and End to the field, for the caret", () => {
+    const view = render(<Palette />);
+    const input = field(view.container);
+    press(input, "ArrowDown");
+    expect(active(view.container)).toBe("open");
+    expect(press(input, "Home").defaultPrevented).toBe(false);
+    expect(press(input, "End").defaultPrevented).toBe(false);
+    expect(active(view.container)).toBe("open");
   });
 
   it("runs the active item on Enter and a clicked item, calling its onSelect", () => {
