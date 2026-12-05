@@ -6,12 +6,12 @@
   import { ref } from "vue";
   import { NumberInput } from "@bevelo/vue";
 
-  const value = ref<number | undefined>(undefined);
+  const value = ref<number | null>(null);
   const log = ref("reported: no value");
 
-  function changed(next: number | undefined): void {
+  function changed(next: number | null): void {
     value.value = next;
-    log.value = "reported: " + (next === undefined ? "no value" : String(next));
+    log.value = "reported: " + (next === null ? "no value" : String(next));
   }
 </script>
 

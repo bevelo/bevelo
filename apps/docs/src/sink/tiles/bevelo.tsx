@@ -121,7 +121,7 @@ function DatePickerDemo() {
 function ControlsDemo() {
   const [checked, setChecked] = useState(true);
   const [pressed, setPressed] = useState(false);
-  const [qty, setQty] = useState<number | undefined>(3);
+  const [qty, setQty] = useState<number | null>(3);
   return (
     <div className="sink-card">
       <div className="sink-row">

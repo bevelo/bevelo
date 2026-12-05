@@ -86,7 +86,7 @@ Use `min` and `max` to set bounds. A step button disables at its bound. Typed va
 
 ## Step and Large Step
 
-`step` sets the usual increment, and defaults to 1. Steps are measured from `min`, or from zero when no minimum is set. When they don't land on `max`, End and the increment button stop at the highest step below it, so stepping keeps the value on the step grid, as [Slider](./slider#step-and-bounds) does. Shift, Page Up and Page Down use `largeStep`, ten steps by default. [Keyboard](#keyboard) lists every key.
+`step` sets the usual increment, and defaults to 1. Steps are measured from `min`, or from zero when no minimum is set. When they don't land on `max`, End and the increment button stop at the highest step below it, so stepping keeps the value on the step grid, as [Slider](./slider#step-and-bounds) does. Shift, Page Up and Page Down use `largeStep`, ten steps by default, and Alt uses `smallStep`, a tenth of a step by default. [Keyboard](#keyboard) lists every key.
 
 <ComponentExample
   name="number-input/step"
@@ -110,6 +110,10 @@ Set `locale` to choose separators, currency symbols, and grouping. Without it, t
   name="number-input/locale"
   caption="Edit Preis using a comma for decimals, or step Budget to see Indian digit grouping. The displayed and accepted formats follow each field's locale."
 />
+
+## Wheel
+
+Set `wheel` to step the value with the mouse wheel or a trackpad while the input has focus. Each wheel event steps once, Shift uses `largeStep`, and the change is committed once the wheel goes quiet.
 
 ## Scrub Area
 
@@ -193,6 +197,24 @@ Pass `value` and update it in `onChange`. `onChange` reports valid changes while
 />
 
 See [State and Events](../state-and-events) for the shared state conventions and [Reasons](#reasons) for the events specific to Number Input.
+
+`onCommit` reports once an interaction that changed the value ends: typed text is committed, a key or a step button is released, the wheel goes quiet, or a scrub ends.
+
+### Reasons
+
+`onChange` and `onCommit` receive the value and `details`. `details.reason` names what changed it, and calling `details.cancel()` in `onChange` keeps the current value.
+
+| Reason            | Cause                                         |
+| ----------------- | --------------------------------------------- |
+| `input-change`    | Typed text became a valid number.             |
+| `input-commit`    | Enter or blur parsed, clamped and snapped it. |
+| `step-key`        | An arrow, Page, Home or End key.              |
+| `increment-press` | The increment button.                         |
+| `decrement-press` | The decrement button.                         |
+| `wheel`           | The mouse wheel, with `wheel` set.            |
+| `scrub`           | A drag on a scrub area.                       |
+| `reset`           | A form reset.                                 |
+| `imperative`      | A controller call such as `setValue()`.       |
 
 ## Controller
 
@@ -281,6 +303,7 @@ Follows the keyboard model of the [WAI-ARIA spinbutton pattern](https://www.w3.o
 | --------------------------------------------------- | ------------------------------------------------- |
 | ArrowUp, ArrowDown, or a step button                | `step`, which defaults to 1.                      |
 | Shift with an arrow or button; Page Up or Page Down | `largeStep`, which defaults to ten steps.         |
+| Alt with an arrow                                   | `smallStep`, which defaults to a tenth of a step. |
 | Home or End                                         | The minimum or maximum, when set.                 |
 
 Enter commits typed text. The step buttons stay out of the Tab order, because the focused input gives the same steps through its arrow keys.

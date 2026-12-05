@@ -5,11 +5,11 @@
 <script lang="ts">
   import { NumberInput } from "@bevelo/svelte";
 
-  let value = $state<number | undefined>(undefined);
+  let value = $state<number | null>(null);
   let log = $state("reported: no value");
 
-  function changed(next: number | undefined): void {
-    log = "reported: " + (next === undefined ? "no value" : String(next));
+  function changed(next: number | null): void {
+    log = "reported: " + (next === null ? "no value" : String(next));
   }
 </script>
 

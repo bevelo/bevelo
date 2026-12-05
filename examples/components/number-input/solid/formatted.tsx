@@ -15,7 +15,7 @@ function parse(text: string): number | undefined {
 
 /** format writes, parse reads: the field can show a symbol Number() would refuse. */
 export function Example() {
-  const [value, setValue] = createSignal<number | undefined>(12.5);
+  const [value, setValue] = createSignal<number | null>(12.5);
   const [log, setLog] = createSignal("reported: 12.5");
   return (
     <div class="stack">
@@ -28,7 +28,7 @@ export function Example() {
         parse={parse}
         onChange={(next) => {
           setValue(next);
-          setLog("reported: " + (next === undefined ? "no value" : String(next)));
+          setLog("reported: " + (next === null ? "no value" : String(next)));
         }}
       />
       <p data-log class="muted">{log()}</p>

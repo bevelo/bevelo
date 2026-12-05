@@ -5,7 +5,7 @@
 <script lang="ts">
   import { NumberInput } from "@bevelo/svelte";
 
-  let value = $state<number | undefined>(12.5);
+  let value = $state<number | null>(12.5);
   let log = $state("reported: 12.5");
 
   function format(amount: number): string {
@@ -18,9 +18,9 @@
     return cleaned === "" || !Number.isFinite(parsed) ? undefined : parsed;
   }
 
-  function changed(next: number | undefined): void {
+  function changed(next: number | null): void {
     value = next;
-    log = "reported: " + (next === undefined ? "no value" : String(next));
+    log = "reported: " + (next === null ? "no value" : String(next));
   }
 </script>
 

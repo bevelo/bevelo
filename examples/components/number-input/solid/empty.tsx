@@ -3,7 +3,7 @@
 import { createSignal } from "solid-js";
 import { NumberInput } from "@bevelo/solid";
 
-/** Empty: an emptied or unparseable field commits undefined on blur. */
+/** Empty: an emptied or unparseable field commits null on blur. */
 export function Example() {
   const [log, setLog] = createSignal("reported: no value");
   return (
@@ -12,7 +12,7 @@ export function Example() {
         label="Optional width"
         min={0}
         onChange={(next) => {
-          setLog("reported: " + (next === undefined ? "no value" : String(next)));
+          setLog("reported: " + (next === null ? "no value" : String(next)));
         }}
       />
       <p data-log class="muted">{log()}</p>
