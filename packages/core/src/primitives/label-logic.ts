@@ -66,9 +66,15 @@ export function labelParts(options: LabelPartsOptions): Description {
           options.controlId === undefined || options.controlId === ""
             ? null
             : (label?.ownerDocument.getElementById(options.controlId) ?? null);
-        if (control instanceof HTMLElement && !isLabelable(control) && !control.contains(event.target as Node)) {
-          control.click();
-          control.focus();
+        const activatable = control as (Element & { click?: () => void; focus?: () => void }) | null;
+        if (
+          activatable !== null &&
+          typeof activatable.click === "function" &&
+          !isLabelable(activatable) &&
+          !activatable.contains(event.target as Node)
+        ) {
+          activatable.click();
+          activatable.focus?.();
         }
       },
     },

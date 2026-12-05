@@ -5,6 +5,8 @@
 // The kernel never sees the element, so the kind is learned when the part binds
 // and kept on the instance's state. Until then, which is all a server renders,
 // the part is treated as a native button.
+//
+// Internal module: not a public subpath.
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { AttrValue } from "../description";
