@@ -414,6 +414,7 @@ export type { MeterFormatOptions, MeterPartState, MeterProps } from "./meter";
 export {
   NavigationMenu,
   NavigationMenuContent,
+  NavigationMenuIndicator,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuLinkIcon,
@@ -421,7 +422,7 @@ export {
   NavigationMenuTrigger,
   NavigationMenuViewport,
 } from "./navigation-menu";
-export type { NavigationMenuProps } from "./navigation-menu";
+export type { NavigationMenuContentProps, NavigationMenuProps } from "./navigation-menu";
 export {
   NumberInput,
   NumberInputControl,

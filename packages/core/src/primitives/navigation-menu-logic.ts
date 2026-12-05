@@ -57,5 +57,11 @@ export interface NavigationMenuItem {
   readonly label: string;
   /** Content of the panel; rendered only while the panel is open. */
   readonly content?: readonly Child[];
+  /**
+   * Whether the item discloses a panel or is a destination of its own. A
+   * `link` item has no panel, so the keys that open one pass through it.
+   * Defaults to `trigger`.
+   */
+  readonly kind?: "trigger" | "link";
 }
 

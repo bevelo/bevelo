@@ -79,7 +79,7 @@
   // The binding's echo of a section the bar opened itself stays uncontrolled:
   // fed back as `openId` it would latch the bar into reporting only, and a
   // later close would fall back to the copy it never cleared.
-  const openBound = bound<string>(undefined);
+  const openBound = bound<string | null>(undefined);
 
   const _uid = $props.id();
   const handle = usePrimitive(navigationMenuPrimitive, () => {

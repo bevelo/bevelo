@@ -2406,6 +2406,7 @@ export {
 } from "./primitives/native-select";
 export {
   type PrimitiveNavigationMenuOrientation,
+  type PrimitiveNavigationMenuPattern,
   type PrimitiveNavigationMenuFocusKind,
   type PrimitiveNavigationMenuChangeOptions,
   type PrimitiveNavigationMenuDismissReason,
@@ -3059,6 +3060,7 @@ export {
 
 export {
   bindNavigationIndicator,
+  bindNavigationItem,
   bindNavigationPanel,
   bindNavigationRoot,
   bindNavigationTrigger,
