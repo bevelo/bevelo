@@ -2300,6 +2300,13 @@
       ]
     },
     {
+      "component": "password-field",
+      "parts": [
+        "input",
+        "toggle"
+      ]
+    },
+    {
       "component": "password-input",
       "parts": [
         "caps-lock",

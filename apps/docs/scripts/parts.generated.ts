@@ -61,6 +61,7 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "number-input", parts: ["control", "group", "input", "scrub-area", "scrub-area-cursor"] },
   { component: "otp-field", parts: ["control", "group", "separator", "slot"] },
   { component: "otp-input", parts: ["group", "input", "separator"] },
+  { component: "password-field", parts: ["input", "toggle"] },
   { component: "password-input", parts: ["caps-lock", "strength"] },
   { component: "progress", parts: ["bar", "label", "track", "value"] },
   { component: "radio", parts: ["group", "indicator", "input", "label", "radio"] },

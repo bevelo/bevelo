@@ -2557,6 +2557,15 @@
       "members": []
     },
     {
+      "name": "describeFileChange",
+      "layer": "kernel",
+      "signature": "describeFileChange(change)",
+      "text": "What a change announces, like \"2 files accepted. 1 file rejected.\" or \"photo.png removed.\"",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "destroyInstance",
       "layer": "kernel",
       "signature": "destroyInstance(instance)",
@@ -2935,10 +2944,37 @@
       "members": []
     },
     {
+      "name": "fileFieldPrimitive",
+      "layer": "kernel",
+      "signature": "fileFieldPrimitive(options?)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "fileInputPrimitive",
       "layer": "kernel",
       "signature": "fileInputPrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "fileKey",
+      "layer": "kernel",
+      "signature": "fileKey(file)",
+      "text": "A key for a file that stays the same while the file lives, for lists keyed by file.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "fileTriggerId",
+      "layer": "kernel",
+      "signature": "fileTriggerId(id)",
+      "text": "The trigger's id, from the hidden input's.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5475,8 +5511,8 @@
     {
       "name": "paginationRange",
       "layer": "kernel",
-      "signature": "paginationRange(page, pageCount, siblingCount?)",
-      "text": "The page numbers and ellipses a pagination renders. The first and last page are always present, the current page always has its `siblingCount` neighbours on each side, and a gap is shown as an ellipsis rather than a jump. Radix's rule is used for the small-range case: with `2 * siblingCount + 5` pages or fewer every page fits, and the extra slots there are given to the side the current page is on instead of to a second ellipsis.",
+      "signature": "paginationRange(page, pageCount, siblingCount?, boundaryCount?)",
+      "text": "The page numbers and ellipses a pagination renders. `boundaryCount` pages always show at each end, and the current page always has its `siblingCount` neighbours on each side. The list has the same length on every page of a given count: the window around the current page slides to stay clear of the ends, so nothing shifts under the pointer while paging. An ellipsis stands for two pages or more; a gap of one page shows that page.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5540,6 +5576,15 @@
       "layer": "kernel",
       "signature": "parseTimeText(text)",
       "text": "Reads `H:MM` or `HH:MM[:SS]` text as a time, clamping each field; anything else is undefined.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "passwordFieldPrimitive",
+      "layer": "kernel",
+      "signature": "passwordFieldPrimitive(options?)",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6781,6 +6826,15 @@
       "name": "scrollAreaPrimitive",
       "layer": "kernel",
       "signature": "scrollAreaPrimitive(options?)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "scrollAreaViewPrimitive",
+      "layer": "kernel",
+      "signature": "scrollAreaViewPrimitive(options?)",
       "text": "",
       "type": false,
       "experimental": false,
@@ -15473,6 +15527,222 @@
       "members": []
     },
     {
+      "name": "FileDragStatus",
+      "layer": "kernel",
+      "signature": "type FileDragStatus",
+      "text": "Whether the files dragged over a zone look acceptable, from their types and count.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "FileFieldChange",
+      "layer": "kernel",
+      "signature": "type FileFieldChange",
+      "text": "What a change did, beside the new value.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "FileFieldChangeReason",
+          "text": ""
+        },
+        {
+          "name": "added",
+          "type": "File[]",
+          "text": "The files that joined the value."
+        },
+        {
+          "name": "removed",
+          "type": "File[]",
+          "text": "The files that left the value, including the one a new file replaces without `multiple`."
+        },
+        {
+          "name": "rejected",
+          "type": "FileRejection[]",
+          "text": "The files that failed the checks, each with its reasons. They never join the value."
+        }
+      ]
+    },
+    {
+      "name": "FileFieldChangeDetails",
+      "layer": "kernel",
+      "signature": "type FileFieldChangeDetails",
+      "text": "What `onChange` receives after the files. `cancel()` keeps the files as they were.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "FileFieldChangeReason",
+      "layer": "kernel",
+      "signature": "type FileFieldChangeReason",
+      "text": "Why the files changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "FileFieldDropzoneState",
+      "layer": "kernel",
+      "signature": "type FileFieldDropzoneState",
+      "text": "What a drop zone's render functions receive.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "dragging",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "dragAccept",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "dragReject",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "FileFieldItemState",
+      "layer": "kernel",
+      "signature": "type FileFieldItemState",
+      "text": "What an item's render functions receive.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "file",
+          "type": "File",
+          "text": ""
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "FileFieldPartState",
+      "layer": "kernel",
+      "signature": "type FileFieldPartState",
+      "text": "What render functions and state-based class names of the root, trigger and list receive.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "readonly File[]",
+          "text": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "dragging",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "FileFieldPasteTarget",
+      "layer": "kernel",
+      "signature": "type FileFieldPasteTarget",
+      "text": "Where a drop zone takes pasted files from, on top of pastes inside it.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "FileFieldRejectDetails",
+      "layer": "kernel",
+      "signature": "type FileFieldRejectDetails",
+      "text": "What `onReject` receives after the rejected files.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "FileFieldChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "FileFieldSetOptions",
+      "layer": "kernel",
+      "signature": "type FileFieldSetOptions",
+      "text": "Options for a write from outside the file input.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason?",
+          "type": "FileFieldChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "FileFieldZoneProps",
+      "layer": "kernel",
+      "signature": "type FileFieldZoneProps",
+      "text": "A drop zone's settings, read when each event happens.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "target?",
+          "type": "\"element\" | \"document\"",
+          "text": "`\"document\"` takes files dropped anywhere on the page."
+        },
+        {
+          "name": "pasteTarget?",
+          "type": "FileFieldPasteTarget",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "FileInputBinding",
       "layer": "kernel",
       "signature": "type FileInputBinding",
@@ -21866,6 +22136,50 @@
       ]
     },
     {
+      "name": "PaginationChangeDetails",
+      "layer": "kernel",
+      "signature": "type PaginationChangeDetails",
+      "text": "What `onChange` receives after the page.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "PaginationChangeReason",
+          "text": "Why it changed, like `\"escape-key\"`."
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": "The DOM event behind it, when one caused the change."
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": "How the user caused it, for analytics and focus choices."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Stops the change. A controlled component ignores it."
+        },
+        {
+          "name": "canceled",
+          "type": "boolean",
+          "text": "Whether `cancel()` was called."
+        }
+      ]
+    },
+    {
+      "name": "PaginationChangeReason",
+      "layer": "kernel",
+      "signature": "type PaginationChangeReason",
+      "text": "Why the page wants to change: a page, a step, or a controller.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "PaginationEllipsisItem",
       "layer": "kernel",
       "signature": "type PaginationEllipsisItem",
@@ -22080,6 +22394,56 @@
       ]
     },
     {
+      "name": "PasswordFieldPartState",
+      "layer": "kernel",
+      "signature": "type PasswordFieldPartState",
+      "text": "What render functions and state-based class names receive.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "visible",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "capsLock",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "filled",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "shown",
+          "type": "boolean",
+          "text": "The same as `visible`."
+        },
+        {
+          "name": "strength",
+          "type": "number",
+          "text": "How strong the password looks, 0 to 4."
+        }
+      ]
+    },
+    {
       "name": "PasswordInputPartState",
       "layer": "kernel",
       "signature": "type PasswordInputPartState",
@@ -22120,6 +22484,70 @@
         {
           "name": "hintId",
           "type": "string",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "PasswordVisibleChangeDetails",
+      "layer": "kernel",
+      "signature": "type PasswordVisibleChangeDetails",
+      "text": "What `onVisibleChange` receives after the next visibility. `cancel()` keeps it as it was.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "PasswordVisibleChangeReason",
+          "text": "Why it changed, like `\"escape-key\"`."
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": "The DOM event behind it, when one caused the change."
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": "How the user caused it, for analytics and focus choices."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Stops the change. A controlled component ignores it."
+        },
+        {
+          "name": "canceled",
+          "type": "boolean",
+          "text": "Whether `cancel()` was called."
+        }
+      ]
+    },
+    {
+      "name": "PasswordVisibleChangeReason",
+      "layer": "kernel",
+      "signature": "type PasswordVisibleChangeReason",
+      "text": "Why the password is shown or hidden.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PasswordVisibleSetOptions",
+      "layer": "kernel",
+      "signature": "type PasswordVisibleSetOptions",
+      "text": "Options for a show or hide from outside the field.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason?",
+          "type": "PasswordVisibleChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
           "text": ""
         }
       ]
@@ -28408,6 +28836,236 @@
       ]
     },
     {
+      "name": "PrimitiveFileFieldApi",
+      "layer": "kernel",
+      "signature": "type PrimitiveFileFieldApi",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "getValue",
+          "type": "() => File[]",
+          "text": ""
+        },
+        {
+          "name": "setValue",
+          "type": "(files: readonly File[], options?: FileFieldSetOptions | undefined) => boolean",
+          "text": "Replaces the files without checking them. False when canceled or unchanged."
+        },
+        {
+          "name": "addFiles",
+          "type": "(files: readonly File[], options?: FileFieldSetOptions | undefined) => boolean",
+          "text": "Runs files through the checks and adds the accepted ones, like a drop. False when disabled, canceled or unchanged."
+        },
+        {
+          "name": "removeFile",
+          "type": "(file: File, options?: FileFieldSetOptions | undefined) => boolean",
+          "text": "Removes one file. False when it isn't there, or the change is canceled."
+        },
+        {
+          "name": "remove",
+          "type": "(index: number) => boolean",
+          "text": "Removes the file at `index`. False when there is none, or the change is canceled."
+        },
+        {
+          "name": "clear",
+          "type": "(options?: FileFieldSetOptions | undefined) => boolean",
+          "text": "Removes every file."
+        },
+        {
+          "name": "open",
+          "type": "() => boolean",
+          "text": "Opens the file picker. False when disabled."
+        },
+        {
+          "name": "focus",
+          "type": "() => void",
+          "text": "Moves focus to the trigger."
+        },
+        {
+          "name": "isDragging",
+          "type": "() => boolean",
+          "text": "Whether files are dragged over a drop zone."
+        },
+        {
+          "name": "reset",
+          "type": "(event?: unknown) => void",
+          "text": "Puts the files a form reset returns to back."
+        },
+        {
+          "name": "rules",
+          "type": "() => { accept: string; multiple: boolean; maxFiles: number; }",
+          "text": "The rules for the next files; `maxFiles` counts the room left."
+        },
+        {
+          "name": "setDrag",
+          "type": "(key: string, status: FileDragStatus | null) => void",
+          "text": "Records how the files dragged over a zone look, or that they left."
+        },
+        {
+          "name": "setZone",
+          "type": "(key: string, props: FileFieldZoneProps) => void",
+          "text": "Records a drop zone's settings."
+        },
+        {
+          "name": "zone",
+          "type": "(key: string) => FileFieldZoneProps",
+          "text": "A drop zone's settings."
+        },
+        {
+          "name": "setActiveItem",
+          "type": "(file: File) => void",
+          "text": "Records the item focus last went to."
+        },
+        {
+          "name": "setFormDisabled",
+          "type": "(disabled: boolean) => void",
+          "text": "Records whether a `<fieldset>` around the input disables it."
+        },
+        {
+          "name": "disabled",
+          "type": "() => boolean",
+          "text": "Whether it's disabled, by itself or a fieldset."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveFileFieldOptions",
+      "layer": "kernel",
+      "signature": "type PrimitiveFileFieldOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value?",
+          "type": "File[]",
+          "text": "The files, for a controlled file input."
+        },
+        {
+          "name": "defaultValue?",
+          "type": "File[]",
+          "text": "The files at first. A form reset returns to them."
+        },
+        {
+          "name": "accept?",
+          "type": "string",
+          "text": "HTML accept syntax: extensions, exact MIME types, or type wildcards."
+        },
+        {
+          "name": "multiple?",
+          "type": "boolean",
+          "text": "Holds more than one file. Without it, a new file replaces the one it has."
+        },
+        {
+          "name": "directory?",
+          "type": "boolean",
+          "text": "Picks a whole folder. Turns on `multiple`."
+        },
+        {
+          "name": "capture?",
+          "type": "boolean | \"user\" | \"environment\"",
+          "text": "Opens the camera on phones instead of the files."
+        },
+        {
+          "name": "maxFiles?",
+          "type": "number",
+          "text": "Most files it holds; 0 means no limit."
+        },
+        {
+          "name": "maxSize?",
+          "type": "number",
+          "text": "Largest accepted file in bytes; 0 means no limit."
+        },
+        {
+          "name": "minSize?",
+          "type": "number",
+          "text": "Smallest accepted file in bytes; 0 means no minimum."
+        },
+        {
+          "name": "validate?",
+          "type": "FileValidator",
+          "text": "A check of your own, after the built-in ones. Return a reason to refuse the file."
+        },
+        {
+          "name": "name?",
+          "type": "string",
+          "text": "The name the files submit under. Without one, nothing is submitted."
+        },
+        {
+          "name": "form?",
+          "type": "string",
+          "text": "The id of a form to belong to, when it isn't inside that form."
+        },
+        {
+          "name": "required?",
+          "type": "boolean",
+          "text": "Blocks form submission until it holds a file."
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "id?",
+          "type": "string",
+          "text": "The hidden input's id, which a label's `for` names so a press on it opens the picker. The trigger's id is this one with `-trigger`."
+        },
+        {
+          "name": "announcement?",
+          "type": "(change: FileFieldChange) => string | null | undefined",
+          "text": "What screen readers hear after a change. Return null for nothing."
+        },
+        {
+          "name": "onChange?",
+          "type": "(files: File[], details: FileFieldChangeDetails) => void",
+          "text": "Every change that adds or removes files."
+        },
+        {
+          "name": "onReject?",
+          "type": "(rejected: FileRejection[], details: FileFieldRejectDetails) => void",
+          "text": "Every batch with files that failed the checks, after `onChange`, even when none were accepted."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveFileFieldState",
+      "layer": "kernel",
+      "signature": "type PrimitiveFileFieldState",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "File[]",
+          "text": ""
+        },
+        {
+          "name": "initial",
+          "type": "File[]",
+          "text": "What a form reset returns to."
+        },
+        {
+          "name": "formDisabled",
+          "type": "boolean",
+          "text": "Disabled by a `<fieldset>` around the input."
+        },
+        {
+          "name": "drags",
+          "type": "Readonly<Record<string, FileDragStatus>>",
+          "text": "The drop zones files are over, by key, with how the files look."
+        },
+        {
+          "name": "activeItem",
+          "type": "File | null",
+          "text": "The file whose item takes Tab into the list; the first one until another is focused."
+        }
+      ]
+    },
+    {
       "name": "PrimitiveFileInputApi",
       "layer": "kernel",
       "signature": "type PrimitiveFileInputApi",
@@ -28580,8 +29238,8 @@
         },
         {
           "name": "onReject?",
-          "type": "(rejected: readonly FileRejection[]) => void",
-          "text": "One call per `add`, with every refused file and every reason it failed."
+          "type": "(rejected: readonly FileRejection[], details: { readonly reason: PrimitiveFileInputChangeReason; readonly event?: unknown; readonly source: ChangeSource; }) => void",
+          "text": "One call per `add`, with every refused file and every reason it failed, and why the batch came."
         }
       ]
     },
@@ -32519,8 +33177,8 @@
         },
         {
           "name": "goTo",
-          "type": "(page: number) => void",
-          "text": "Reports a page change, clamped; useful for host-driven shortcuts."
+          "type": "(page: number, reason?: PaginationChangeReason | undefined, event?: unknown) => boolean",
+          "text": "Asks for a page, clamped, and reports it with its reason. Returns false when the page is already current, the pagination is disabled, or the host canceled."
         },
         {
           "name": "trackFocus",
@@ -32563,6 +33221,11 @@
           "text": "Neighbours on each side of the current page."
         },
         {
+          "name": "boundaryCount?",
+          "type": "number",
+          "text": "Pages that always show at each end."
+        },
+        {
           "name": "disabled?",
           "type": "boolean",
           "text": ""
@@ -32579,8 +33242,8 @@
         },
         {
           "name": "onChange?",
-          "type": "(page: number) => void",
-          "text": "Reports a page the user asked for, already clamped."
+          "type": "(page: number, details: PaginationChangeDetails) => void",
+          "text": "Reports a page the user asked for, already clamped. `details.cancel()` keeps the current page."
         }
       ]
     },
@@ -32696,6 +33359,191 @@
           "name": "emit",
           "type": "PrimitiveEmit<Options>",
           "text": "Calls a host callback option with its payload."
+        }
+      ]
+    },
+    {
+      "name": "PrimitivePasswordFieldApi",
+      "layer": "kernel",
+      "signature": "type PrimitivePasswordFieldApi",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "getValue",
+          "type": "() => string",
+          "text": ""
+        },
+        {
+          "name": "setValue",
+          "type": "(value: string) => void",
+          "text": "Reports a value as the user typed it."
+        },
+        {
+          "name": "clear",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "isVisible",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "setVisible",
+          "type": "(visible: boolean, options?: PasswordVisibleSetOptions | undefined) => boolean",
+          "text": "Shows or hides the password. False when canceled or unchanged."
+        },
+        {
+          "name": "toggleVisible",
+          "type": "(options?: PasswordVisibleSetOptions | undefined) => boolean",
+          "text": "Shows a hidden password and hides a shown one. False when canceled."
+        },
+        {
+          "name": "focus",
+          "type": "() => void",
+          "text": "Moves focus to the field."
+        },
+        {
+          "name": "setCapsLock",
+          "type": "(on: boolean) => void",
+          "text": ""
+        },
+        {
+          "name": "readCapsLock",
+          "type": "(event: unknown) => void",
+          "text": "Reads Caps Lock off a key or mouse event; a no-op for an event that cannot answer."
+        },
+        {
+          "name": "setFormDisabled",
+          "type": "(disabled: boolean) => void",
+          "text": "Records whether a `<fieldset>` around the field disables it."
+        },
+        {
+          "name": "setToggleElement",
+          "type": "(element: ButtonElement) => void",
+          "text": "Records what the toggle is rendered as."
+        }
+      ]
+    },
+    {
+      "name": "PrimitivePasswordFieldOptions",
+      "layer": "kernel",
+      "signature": "type PrimitivePasswordFieldOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value?",
+          "type": "string",
+          "text": "The password, for a controlled field."
+        },
+        {
+          "name": "defaultValue?",
+          "type": "string",
+          "text": "The password an uncontrolled field starts with. A form reset returns to it."
+        },
+        {
+          "name": "visible?",
+          "type": "boolean",
+          "text": "Whether the password is shown, for a controlled field."
+        },
+        {
+          "name": "defaultVisible?",
+          "type": "boolean",
+          "text": "Whether the password is shown at first."
+        },
+        {
+          "name": "autoComplete?",
+          "type": "string",
+          "text": "What password managers fill in: `current-password` to sign in, `new-password` to choose one."
+        },
+        {
+          "name": "name?",
+          "type": "string",
+          "text": "The name the password submits under."
+        },
+        {
+          "name": "form?",
+          "type": "string",
+          "text": "The id of a form elsewhere in the page the field belongs to."
+        },
+        {
+          "name": "required?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": "Disables the field and the toggle."
+        },
+        {
+          "name": "readOnly?",
+          "type": "boolean",
+          "text": "The field can't change, but the toggle still shows and hides it."
+        },
+        {
+          "name": "invalid?",
+          "type": "boolean",
+          "text": "Marks the field `aria-invalid`."
+        },
+        {
+          "name": "id?",
+          "type": "string",
+          "text": "The field's id, which the toggle's `aria-controls` names."
+        },
+        {
+          "name": "onChange?",
+          "type": "(value: string) => void",
+          "text": "Every value the field takes."
+        },
+        {
+          "name": "onVisibleChange?",
+          "type": "(visible: boolean, details: PasswordVisibleChangeDetails) => void",
+          "text": "Every show or hide: the toggle, a form submit or reset, the page hiding, or a write from code."
+        }
+      ]
+    },
+    {
+      "name": "PrimitivePasswordFieldState",
+      "layer": "kernel",
+      "signature": "type PrimitivePasswordFieldState",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "initial",
+          "type": "string",
+          "text": "What a form reset returns to."
+        },
+        {
+          "name": "visible",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "capsLock",
+          "type": "boolean",
+          "text": "Whether Caps Lock is on while the field has focus."
+        },
+        {
+          "name": "formDisabled",
+          "type": "boolean",
+          "text": "Disabled by a `<fieldset>` around the field."
+        },
+        {
+          "name": "toggleElement",
+          "type": "ButtonElement",
+          "text": "What the toggle is rendered as, once it has bound."
         }
       ]
     },
@@ -33740,6 +34588,176 @@
           "name": "dragging",
           "type": "boolean",
           "text": "True between a thumb's pointerdown and its pointerup/cancel."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveScrollAreaViewApi",
+      "layer": "kernel",
+      "signature": "type PrimitiveScrollAreaViewApi",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "scrollToEnd",
+          "type": "(options?: ScrollAreaScrollOptions | undefined) => void",
+          "text": "Scrolls to the end: the bottom, or the inline end when only the horizontal axis overflows. With `stickToEnd`, sticks again."
+        },
+        {
+          "name": "scrollToStart",
+          "type": "(options?: ScrollAreaScrollOptions | undefined) => void",
+          "text": "Scrolls to the start: the top, or the inline start when only the horizontal axis overflows."
+        },
+        {
+          "name": "isAtEnd",
+          "type": "() => boolean",
+          "text": "Whether the view is at the end now, even in a scroll event, before the attributes catch up."
+        },
+        {
+          "name": "isAtStart",
+          "type": "() => boolean",
+          "text": "Whether the view is at the start now."
+        },
+        {
+          "name": "isSticking",
+          "type": "() => boolean",
+          "text": "Whether the view follows the end as the content grows."
+        },
+        {
+          "name": "view",
+          "type": "{ bindRoot: (el: HTMLElement) => () => void; bindViewport: (el: HTMLElement) => () => void; bindScrollbar: (el: HTMLElement, axis: ScrollAxis) => () => void; bindThumb: (el: HTMLElement, axis: ScrollAxis) => () => void; scrollToEdge: (edge: \"start\" | \"end\", options?: ScrollAreaScrollOptions) => void; isAt(edge: \"start\" | \"end\"): boolean | undefined; focusViewport(): void; refresh(): void; }",
+          "text": "The engine the parts bind to."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveScrollAreaViewOptions",
+      "layer": "kernel",
+      "signature": "type PrimitiveScrollAreaViewOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "type?",
+          "type": "ScrollAreaType",
+          "text": "When the scrollbars show: \"auto\" whenever the content overflows, \"always\" even when it does not, \"scroll\" while scrolling, and \"hover\" while scrolling or while the pointer is over the scroll area."
+        },
+        {
+          "name": "scrollHideDelay?",
+          "type": "number",
+          "text": "How long scrollbars stay after they stop being needed, in ms, with \"scroll\" and \"hover\"."
+        },
+        {
+          "name": "stickToEnd?",
+          "type": "boolean",
+          "text": "Keeps the end in view while the content grows: it starts at the end and stays there. Scrolling toward the start lets go; back at the end it sticks again."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveScrollAreaViewState",
+      "layer": "kernel",
+      "signature": "type PrimitiveScrollAreaViewState",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "type",
+          "type": "ScrollAreaType",
+          "text": ""
+        },
+        {
+          "name": "scrollHideDelay",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "stickToEnd",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "scrollbarsX",
+          "type": "number",
+          "text": "How many scrollbars of each axis are on the page. Native scrollbars hide while any is."
+        },
+        {
+          "name": "scrollbarsY",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "counted",
+          "type": "boolean",
+          "text": "Whether the scrollbars have been counted. Until then custom ones are assumed, so native ones never flash."
+        },
+        {
+          "name": "overflowX",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "overflowY",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "atXStart",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "atXEnd",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "atYStart",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "atYEnd",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "scrollingX",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "scrollingY",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "hovering",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "visibleX",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "visibleY",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "dragging",
+          "type": "ScrollAxis | null",
+          "text": ""
+        },
+        {
+          "name": "sticking",
+          "type": "boolean",
+          "text": ""
         }
       ]
     },
@@ -40131,6 +41149,66 @@
       ]
     },
     {
+      "name": "ScrollAreaScrollOptions",
+      "layer": "kernel",
+      "signature": "type ScrollAreaScrollOptions",
+      "text": "How a programmatic scroll moves. \"smooth\" is instant when the user prefers reduced motion.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "behavior?",
+          "type": "\"smooth\" | \"instant\"",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ScrollAreaViewPartState",
+      "layer": "kernel",
+      "signature": "type ScrollAreaViewPartState",
+      "text": "What the root, viewport and content render functions receive.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "overflowX",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "overflowY",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "atStart",
+          "type": "boolean",
+          "text": "At the start of the main axis: the top, or the inline start when only the horizontal axis overflows."
+        },
+        {
+          "name": "atEnd",
+          "type": "boolean",
+          "text": "At the end of the main axis."
+        },
+        {
+          "name": "scrolling",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "hovering",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "sticking",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "ScrollAreaViewportChannel",
       "layer": "kernel",
       "signature": "type ScrollAreaViewportChannel",
@@ -40169,6 +41247,15 @@
           "text": ""
         }
       ]
+    },
+    {
+      "name": "ScrollAreaViewType",
+      "layer": "kernel",
+      "signature": "type ScrollAreaViewType",
+      "text": "When a scroll area shows its scrollbars.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "ScrollBox",
@@ -42019,6 +43106,11 @@
           "text": ""
         },
         {
+          "name": "subscribe",
+          "type": "(listener: () => void) => () => void",
+          "text": ""
+        },
+        {
           "name": "options",
           "type": "() => PrimitiveSortableStrictOptions",
           "text": ""
@@ -42026,11 +43118,6 @@
         {
           "name": "emit",
           "type": "PrimitiveEmit<PrimitiveSortableStrictOptions>",
-          "text": ""
-        },
-        {
-          "name": "subscribe",
-          "type": "(listener: () => void) => () => void",
           "text": ""
         }
       ]
@@ -45417,6 +46504,11 @@
           "name": "checkable?",
           "type": "(id: string) => boolean",
           "text": "Whether a leaf can be checked. Asked about leaves only; inherited disabling is in {@link TreeCollection.disabledOf}."
+        },
+        {
+          "name": "counted?",
+          "type": "(id: string) => boolean",
+          "text": "Whether a leaf counts toward its branches' checked fraction, and reads as checked when the value lists it. Defaults to `checkable`; a tree that shows a branch with a refused leaf as mixed counts every leaf."
         }
       ]
     },
