@@ -2,7 +2,7 @@
   import NumberInput from "../src/number-input.svelte";
   import NumberInputScrubArea from "../src/number-input-scrub-area.svelte";
 
-  let { onChange }: { onChange?: (value: number | undefined) => void } = $props();
+  let { onChange }: { onChange?: (value: number | null) => void } = $props();
 </script>
 
 <NumberInput defaultValue={10} label="Qty" {onChange}>

@@ -9,7 +9,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-type Api = { focus(): void; increment(options?: number | { large?: boolean }): void; decrement(options?: number | { large?: boolean }): void; setValue(next: number | undefined): void; getValue(): number | undefined };
+type Api = { focus(): void; increment(options?: number | { large?: boolean }): void; decrement(options?: number | { large?: boolean }): void; setValue(next: number | null): void; getValue(): number | null };
 
 function drag(area: Element, from: number, to: number): void {
   const make = (type: string, clientX: number): Event => {
@@ -35,13 +35,13 @@ describe("capability parity: Vue NumberInput", () => {
 
     api().increment();
     await nextTick();
-    expect(onChange).toHaveBeenLastCalledWith(11);
+    expect(onChange).toHaveBeenLastCalledWith(11, expect.anything());
     api().increment({ large: true });
     await nextTick();
-    expect(onChange).toHaveBeenLastCalledWith(16);
+    expect(onChange).toHaveBeenLastCalledWith(16, expect.anything());
     api().decrement(2);
     await nextTick();
-    expect(onChange).toHaveBeenLastCalledWith(14);
+    expect(onChange).toHaveBeenLastCalledWith(14, expect.anything());
     api().setValue(3);
     await nextTick();
     expect(api().getValue()).toBe(3);
@@ -69,7 +69,7 @@ describe("capability parity: Vue NumberInput", () => {
     const area = view.querySelector("[data-slot='number-input-scrub-area'], [slot='scrub-area']") as HTMLElement;
     drag(area, 100, 124);
     await nextTick();
-    expect(onChange).toHaveBeenLastCalledWith(13);
+    expect(onChange).toHaveBeenLastCalledWith(13, expect.anything());
 
   });
 });

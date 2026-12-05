@@ -42,13 +42,13 @@ describe("capability parity: Solid NumberInput", () => {
 
     api().increment();
     
-    expect(onChange).toHaveBeenLastCalledWith(11);
+    expect(onChange).toHaveBeenLastCalledWith(11, expect.anything());
     api().increment({ large: true });
     
-    expect(onChange).toHaveBeenLastCalledWith(16);
+    expect(onChange).toHaveBeenLastCalledWith(16, expect.anything());
     api().decrement(2);
     
-    expect(onChange).toHaveBeenLastCalledWith(14);
+    expect(onChange).toHaveBeenLastCalledWith(14, expect.anything());
     api().setValue(3);
     
     expect(api().getValue()).toBe(3);
@@ -75,7 +75,7 @@ describe("capability parity: Solid NumberInput", () => {
     const area = view.querySelector("[data-slot='number-input-scrub-area'], [slot='scrub-area']") as HTMLElement;
     drag(area, 100, 124);
     
-    expect(onChange).toHaveBeenLastCalledWith(13);
+    expect(onChange).toHaveBeenLastCalledWith(13, expect.anything());
 
   });
 });

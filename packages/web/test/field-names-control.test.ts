@@ -69,7 +69,7 @@ describe("a bevelo-field names the control inside it", () => {
 
   it("names a number input", () => {
     const host = render('<bevelo-field label="Quantity"><bevelo-number-input default-value="1"></bevelo-number-input></bevelo-field>');
-    expect(nameOf(only(host, '[role="spinbutton"]'))).toBe("Quantity");
+    expect(nameOf(only(host, '[data-slot="number-input-control"]'))).toBe("Quantity");
   });
 
   it("names a textarea", () => {

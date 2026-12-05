@@ -1,16 +1,17 @@
-// The Vue adapter for `NumberInput`: the primitive owns
-// the value machine and the step arithmetic; the wrapper binds `createRepeat`
-// to each stepper button's element.
-// A repeat tick focuses the field and steps.
+// The Vue adapter for `NumberInput`: a group holding the decrement button, the
+// text field and the increment button, and the hidden input the form submits.
+// The primitive and core's bindings own the value, the text, the keys, the
+// press-and-hold repeat and the scrub.
 //
 // @stable — follows semver.
 
-import { defineComponent, h, inject, onBeforeUnmount, onMounted, provide, ref } from "vue";
+import { defineComponent, h, inject, provide, ref } from "vue";
 import type { InjectionKey, PropType } from "vue";
-import { bindNumberScrub, numberInputPrimitive } from "@bevelo/core";
-import type { NumberScrubState, PrimitiveNumberInputApi } from "@bevelo/core";
+import { focusNumberInput, numberInputPrimitive, startNumberInputScrub } from "@bevelo/core";
+import type { NumberInputSetOptions, PrimitiveNumberInputApi } from "@bevelo/core";
+import { fieldKey } from "./field-context";
 import { usePrimitive, renderPart } from "./headless";
-import { hiddenInputPart } from "./form";
+import type { HeadlessHandle } from "./headless";
 import { vueOptions } from "./options";
 
 const schema = vueOptions(numberInputPrimitive, {
@@ -18,75 +19,76 @@ const schema = vueOptions(numberInputPrimitive, {
   value: ["value", "onChange"],
 });
 
-/** What a scrub area inside a number input steps through. */
-interface ScrubTarget {
-  step(steps: number): void;
-  blocked(): boolean;
-}
+/** The number input a scrub area inside it renders its part from. */
+const scrubTargetKey: InjectionKey<HeadlessHandle<never, never, never>> = Symbol("number-input-scrub");
 
-const scrubTargetKey: InjectionKey<ScrubTarget> = Symbol("number-input-scrub");
+type StepOptions = number | (NumberInputSetOptions & { readonly large?: boolean });
 
-/** Whole steps for an `increment`/`decrement` call: a count, one large step, or one step. */
-function stepsFor(options: number | { readonly large?: boolean } | undefined, step: number, largeStep: number): number {
-  if (typeof options === "number") return options;
-  return options?.large === true ? Math.round(largeStep / (step || 1)) : 1;
-}
+const stepCall = (api: PrimitiveNumberInputApi, direction: 1 | -1, options: StepOptions | undefined): boolean =>
+  typeof options === "number"
+    ? api.step(direction * options)
+    : direction > 0
+      ? api.increment(options)
+      : api.decrement(options);
 
 export const NumberInput = defineComponent({
   name: "NumberInput",
   inheritAttrs: false,
   props: {
     ...schema.props,
-    value: { type: [Number, String], required: false },
-    defaultValue: { type: [Number, String], required: false },
+    value: { type: [Number, null] as PropType<number | null>, default: undefined },
+    defaultValue: { type: [Number, null] as PropType<number | null>, default: undefined },
     min: { type: Number, required: false },
     max: { type: Number, required: false },
     step: { type: Number, required: false },
-    precision: { type: Number, required: false },
-    disabled: { type: Boolean, default: false },
-    readOnly: { type: Boolean, default: false },
-    label: { type: String, default: "" },
-    name: { type: String, default: "" },
-    format: { type: Function, required: false },
-    parse: { type: Function, required: false },
-    /** The steps one `{ large: true }` api call moves; defaults to ten steps. */
     largeStep: { type: Number, required: false },
-    /** The id of a form elsewhere in the page that the hidden carrier joins. */
+    smallStep: { type: Number, required: false },
+    precision: { type: Number, required: false },
+    format: { type: [Object, Function] as PropType<Intl.NumberFormatOptions | ((value: number) => string)>, required: false },
+    parse: { type: Function as PropType<(text: string) => number | undefined>, required: false },
+    locale: { type: String, required: false },
+    wheel: { type: Boolean, default: false },
+    disabled: { type: Boolean, default: undefined },
+    readOnly: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
+    label: { type: String, default: "" },
+    name: { type: String, default: undefined },
     form: { type: String, required: false },
   },
   emits: schema.emits,
   setup(props, { attrs, slots, expose }) {
-    const handle = usePrimitive(numberInputPrimitive, schema.bind(props));
+    const field = inject(fieldKey, null);
+    const handle = usePrimitive(
+      numberInputPrimitive,
+      schema.bind(props, () => {
+        const fieldOptions = field?.instance.options() as { name?: string } | undefined;
+        const fieldState = field?.instance.get() as { disabled?: boolean } | undefined;
+        return {
+          ...(field ? { controlId: field.api.controlId() } : {}),
+          ...(props.name === undefined && fieldOptions?.name !== undefined ? { name: fieldOptions.name } : {}),
+          ...(props.disabled === undefined && fieldState?.disabled === true ? { disabled: true } : {}),
+        };
+      }),
+    );
     const kernel = handle.api as PrimitiveNumberInputApi;
-    const control = ref<HTMLElement | null>(null);
-    const step = (): number => props.step ?? 1;
-    const largeStep = (): number => props.largeStep ?? step() * 10;
     expose({
       api: {
-        focus: () => control.value?.focus(),
-        increment: (options?: number | { readonly large?: boolean }) => kernel.step(stepsFor(options, step(), largeStep())),
-        decrement: (options?: number | { readonly large?: boolean }) => kernel.step(-stepsFor(options, step(), largeStep())),
-        setValue: (next: number | undefined) => kernel.setValue(next),
-        getValue: () => (handle.instance.get() as { value?: number }).value,
+        getValue: () => kernel.getValue(),
+        setValue: (next: number | null, options?: NumberInputSetOptions) => kernel.setValue(next, options),
+        increment: (options?: StepOptions) => stepCall(kernel, 1, options),
+        decrement: (options?: StepOptions) => stepCall(kernel, -1, options),
+        focus: () => focusNumberInput(kernel),
+        scrub: (event: PointerEvent, area: HTMLElement) => startNumberInputScrub(kernel, event, area),
       },
     });
-    provide(scrubTargetKey, {
-      step: (steps) => kernel.step(steps),
-      blocked: () => props.disabled || props.readOnly,
-    });
+    provide(scrubTargetKey, handle as unknown as HeadlessHandle<never, never, never>);
     return () => {
-      const controlNode = renderPart(handle, "control", {
-        key: "control",
-        ref: (node: unknown) => {
-          control.value = node as HTMLElement | null;
-        },
-      });
       const decrement = renderPart(handle, "decrement", { key: "decrement" });
+      const control = renderPart(handle, "control", { key: "control" });
       const increment = renderPart(handle, "increment", { key: "increment" });
-      const group = renderPart(handle, "group", { key: "group" }, [controlNode, decrement, increment]);
-      const host: Record<string, unknown> = { ...attrs };
-      const carrier = hiddenInputPart(handle, "input", undefined, props.form === undefined ? undefined : { form: props.form });
-      return renderPart(handle, "root", host, [...(slots.default?.() ?? []), group, carrier]);
+      const group = renderPart(handle, "group", { key: "group" }, [decrement, control, increment]);
+      const hidden = renderPart(handle, "input", { key: "input" });
+      return renderPart(handle, "root", { ...attrs }, [...(slots.default?.() ?? []), group, hidden]);
     };
   },
 });
@@ -95,34 +97,52 @@ export const NumberInput = defineComponent({
 export type NumberInputProps = InstanceType<typeof NumberInput>["$props"];
 
 /**
- * A scrub area inside a `NumberInput`: pressing on it and dragging steps the
- * value. Its default slot receives `{ scrubbing, x, y }`, the pointer position
- * a cursor follows.
+ * Drag across it to change the value. Inside a `NumberInput` it renders the
+ * primitive's scrub area; outside, it starts scrubs through `controller`, the
+ * number input's exposed `api`. Its default slot receives the part's state.
  */
 export const NumberInputScrubArea = defineComponent({
   name: "NumberInputScrubArea",
+  inheritAttrs: false,
   props: {
-    direction: { type: String as PropType<"horizontal" | "vertical">, default: "horizontal" },
-    pixelsPerStep: { type: Number, default: 8 },
+    orientation: { type: String as PropType<"horizontal" | "vertical">, required: false },
+    pixelsPerStep: { type: Number, required: false },
+    controller: {
+      type: Object as PropType<{ scrub(event: PointerEvent, area: HTMLElement): void }>,
+      required: false,
+    },
+    as: { type: String, required: false },
   },
-  setup(props, { slots }) {
+  setup(props, { attrs, slots }) {
     const target = inject(scrubTargetKey, null);
     const element = ref<HTMLElement | null>(null);
-    const scrub = ref<NumberScrubState>({ scrubbing: false, x: 0, y: 0 });
-    let detach: (() => void) | undefined;
-    onMounted(() => {
-      if (target === null || element.value === null) return;
-      detach = bindNumberScrub(element.value, {
-        step: (steps) => target.step(steps),
-        blocked: () => target.blocked(),
-        direction: props.direction,
-        pixelsPerStep: props.pixelsPerStep,
-        onScrub: (state) => {
-          scrub.value = state;
+    return () => {
+      const own: Record<string, unknown> = {
+        ...attrs,
+        ...(props.orientation === undefined ? {} : { "data-orientation": props.orientation }),
+        ...(props.pixelsPerStep === undefined ? {} : { "data-pixels-per-step": props.pixelsPerStep }),
+      };
+      if (target !== null) {
+        const state = (target.instance.part("scrub-area")?.state ?? {}) as Record<string, unknown>;
+        return renderPart(target as never, "scrub-area", props.as === undefined ? own : { ...own, tag: props.as }, slots.default?.(state));
+      }
+      return h(
+        props.as ?? "span",
+        {
+          "data-orientation": "horizontal",
+          ...own,
+          "data-part": "scrub-area",
+          "data-slot": "number-input-scrub-area",
+          style: "touch-action:none;user-select:none;-webkit-user-select:none",
+          ref: element,
+          onPointerdown: (event: PointerEvent) => {
+            if (props.controller !== undefined && element.value !== null) {
+              props.controller.scrub(event, element.value);
+            }
+          },
         },
-      });
-    });
-    onBeforeUnmount(() => detach?.());
-    return () => h("div", { ref: element, "data-slot": "number-input-scrub-area" }, slots.default?.(scrub.value));
+        slots.default?.({}),
+      );
+    };
   },
 });

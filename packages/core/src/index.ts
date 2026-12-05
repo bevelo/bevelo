@@ -2404,9 +2404,18 @@ export {
   navigationMenuPrimitive,
 } from "./primitives/navigation-menu";
 export {
+  type NumberInputChangeDetails,
+  type NumberInputChangeReason,
+  type NumberInputCommitDetails,
+  type NumberInputFormat,
+  type NumberInputKey,
+  type NumberInputNotice,
+  type NumberInputSetOptions,
+  type NumberInputStepSize,
   type PrimitiveNumberInputOptions,
   type PrimitiveNumberInputState,
   type PrimitiveNumberInputApi,
+  formatNumberInput,
   numberInputPrimitive,
 } from "./primitives/number-input";
 export {
@@ -2603,8 +2612,15 @@ export { bindListbox } from "./bindings/listbox";
 export type { ListboxBinding, ListboxBindingOptions } from "./bindings/listbox";
 export { bindPressKeepsFocus, keepFocus } from "./bindings/focus-keep";
 export type { KeepFocusCancel, PressKeepsFocusBinding, PressKeepsFocusOptions } from "./bindings/focus-keep";
-export { bindNumberScrub, scrubSteps } from "./bindings/number-scrub";
-export type { NumberScrubOptions, NumberScrubState } from "./bindings/number-scrub";
+export {
+  bindNumberInputButton,
+  bindNumberInputControl,
+  bindNumberInputRoot,
+  bindNumberInputScrubArea,
+  clickNumberInputButton,
+  focusNumberInput,
+  startNumberInputScrub,
+} from "./bindings/number-input";
 export type { SpatialFocusBinding, SpatialFocusOptions } from "./bindings/spatial-focus";
 export type { FocusRingBinding, FocusRingBindingOptions } from "./bindings/focus-ring";
 export type { LocalFilterBinding, LocalFilterOptions } from "./bindings/local-filter";

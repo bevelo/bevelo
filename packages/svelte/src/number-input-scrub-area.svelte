@@ -1,45 +1,55 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { NumberScrubState } from "@bevelo/core";
 
   /** Props for `NumberInputScrubArea`. */
   export interface NumberInputScrubAreaProps {
-    /** Which drag axis steps the value. Up and right step up. */
-    direction?: "horizontal" | "vertical" | undefined;
-    /** Pixels of travel per step. */
+    /** Which way to drag: right and up increase. Horizontal by default. */
+    orientation?: "horizontal" | "vertical" | undefined;
+    /** How far the pointer moves for one step, in CSS pixels. 2 by default. */
     pixelsPerStep?: number | undefined;
-    /** The area's content; it receives `{ scrubbing, x, y }`, the pointer position a cursor follows. */
-    children?: Snippet<[NumberScrubState]> | undefined;
+    /** Connects a scrub area outside the number input: its `api()`. Inside it, it connects on its own. */
+    controller?: { scrub(event: PointerEvent, area: HTMLElement): void } | undefined;
+    /** The area's content; it receives the part's state, like `scrubbing`. */
+    children?: Snippet<[Record<string, unknown>]> | undefined;
+    class?: string | undefined;
   }
 </script>
 
 <script lang="ts">
-  // A scrub area inside a `NumberInput`: pressing on it and dragging steps the
-  // value through the number input's own `step`.
+  // Drag across it to change the value. Inside a `NumberInput` it renders the
+  // primitive's scrub area; outside, it starts scrubs through `controller`.
   import { getContext } from "svelte";
-  import { bindNumberScrub } from "@bevelo/core";
+  import { partProps } from "./headless.svelte.js";
   import { SCRUB_TARGET } from "./number-input-scrub.js";
   import type { ScrubTarget } from "./number-input-scrub.js";
 
-  let { direction = "horizontal", pixelsPerStep = 8, children }: NumberInputScrubAreaProps = $props();
+  let { orientation, pixelsPerStep, controller, children, ...attrs }: NumberInputScrubAreaProps = $props();
 
   const target = getContext<ScrubTarget | undefined>(SCRUB_TARGET);
-  let element: HTMLDivElement | undefined = $state();
-  let scrub: NumberScrubState = $state({ scrubbing: false, x: 0, y: 0 });
-
-  $effect(() => {
-    if (target === undefined || element === undefined) return;
-    return bindNumberScrub(element, {
-      step: (steps) => target.step(steps),
-      blocked: () => target.blocked(),
-      direction,
-      pixelsPerStep,
-      onScrub: (state) => {
-        scrub = state;
-      },
-    });
+  const area = $derived(target?.part("scrub-area"));
+  const own = $derived({
+    ...attrs,
+    ...(orientation === undefined ? {} : { "data-orientation": orientation }),
+    ...(pixelsPerStep === undefined ? {} : { "data-pixels-per-step": pixelsPerStep }),
   });
+  let element: HTMLElement | undefined = $state();
+  const press = (event: PointerEvent): void => {
+    if (controller !== undefined && element !== undefined) {
+      controller.scrub(event, element);
+    }
+  };
 </script>
 
-<div bind:this={element} data-slot="number-input-scrub-area">{@render children?.(scrub)}</div>
+{#if area}
+  <svelte:element this={area.tag} {...partProps(area, own)}>{@render children?.((area.state ?? {}) as Record<string, unknown>)}</svelte:element>
+{:else}
+  <span
+    bind:this={element}
+    data-orientation="horizontal"
+    {...own}
+    data-part="scrub-area"
+    data-slot="number-input-scrub-area"
+    style="touch-action:none;user-select:none;-webkit-user-select:none"
+    onpointerdown={press}>{@render children?.({})}</span>
+{/if}

@@ -2,10 +2,11 @@
 //
 // Internal: not exported from any public subpath.
 
-/** What a scrub area inside a number input steps through. */
+import type { PrimitivePart } from "@bevelo/core";
+
+/** The number input a scrub area inside it renders its part from. */
 export interface ScrubTarget {
-  step(steps: number): void;
-  blocked(): boolean;
+  part(name: string): PrimitivePart | undefined;
 }
 
 export const SCRUB_TARGET = Symbol("number-input-scrub");

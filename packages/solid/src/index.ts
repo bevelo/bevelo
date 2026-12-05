@@ -169,8 +169,28 @@ export { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from "./met
 export type { MeterPartState, MeterProps } from "./meter";
 export { NavigationMenu, createNavigationMenuController } from "./navigation-menu";
 export type { NavigationMenuItemState, NavigationMenuProps } from "./navigation-menu";
-export { NumberInput, NumberInputScrubArea, createNumberInputController } from "./number-input";
-export type { NumberInputProps } from "./number-input";
+export {
+  NumberInput,
+  NumberInputControl,
+  NumberInputDecrement,
+  NumberInputGroup,
+  NumberInputIncrement,
+  NumberInputScrubArea,
+  NumberInputScrubAreaCursor,
+  createNumberInputController,
+} from "./number-input";
+export type {
+  NumberInputApi,
+  NumberInputButtonProps,
+  NumberInputChangeDetails,
+  NumberInputChangeReason,
+  NumberInputCommitDetails,
+  NumberInputFormat,
+  NumberInputPartProps,
+  NumberInputProps,
+  NumberInputScrubAreaProps,
+  NumberInputSetOptions,
+} from "./number-input";
 export { OtpInput } from "./otp-input";
 export type { OtpInputProps } from "./otp-input";
 export { Pagination, createPaginationController } from "./pagination";

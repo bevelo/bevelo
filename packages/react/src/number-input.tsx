@@ -1,33 +1,51 @@
-// A number input, on the headless kernel.
-//
-// The primitive owns the value, the draft text, the parsing/clamping/formatting
-// and the keyboard grammar; React owns the field, the two step buttons and the
-// hidden form carrier. Two behaviours stay here because they are DOM facts:
-//
-// - press-and-hold on a step button. The primitive still steps (`api.step`); this
-//   wrapper binds `createRepeat` to each button's element and calls it.
-// - moving focus back to the field after a step press. The host's `onClick` chains after the primitive's, so the focus
-//   lands after the step has been applied.
+// A number input, on the headless kernel: a plain text field that holds a
+// number, its step buttons, any number of scrub areas, and the hidden input
+// the form submits. The primitive and its bindings own the value, the text,
+// the keys, the press-and-hold repeat and the scrub.
 //
 // @stable — follows semver.
 
-import { createContext, createElement, Fragment, useContext, useMemo, useRef, useState } from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import { numberInputPrimitive } from "@bevelo/core";
+import { Fragment, cloneElement, createContext, createElement, isValidElement, useContext, useMemo, useRef } from "react";
+import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { numberInputPrimitive } from "@bevelo/core/primitives/number-input";
+import type {
+  NumberInputChangeDetails,
+  NumberInputCommitDetails,
+  NumberInputSetOptions,
+  PrimitiveNumberInputApi,
+  PrimitiveNumberInputOptions,
+  PrimitiveNumberInputState,
+} from "@bevelo/core/primitives/number-input";
+import { focusNumberInput, startNumberInputScrub } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
+import { FieldContext, FieldNameContext } from "./field-context";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
-import * as NumberInputParts from "./number-input-parts";
 
-/** Imperative handle for `NumberInput`. */
+export type {
+  NumberInputChangeDetails,
+  NumberInputChangeReason,
+  NumberInputCommitDetails,
+  NumberInputFormat,
+  NumberInputSetOptions,
+} from "@bevelo/core/primitives/number-input";
+
+/** Steps and inspects a number input from outside it. */
 export interface NumberInputApi {
+  /** The value, or null when the field is empty. */
+  getValue(): number | null;
+  /** Sets the value as a user would: clamped and snapped to the step. */
+  setValue(value: number | null, options?: NumberInputSetOptions): boolean;
+  /** Steps up, by `largeStep` with `{ large: true }`, or by a count of steps. */
+  increment(options?: number | (NumberInputSetOptions & { readonly large?: boolean })): boolean;
+  /** Steps down, by `largeStep` with `{ large: true }`, or by a count of steps. */
+  decrement(options?: number | (NumberInputSetOptions & { readonly large?: boolean })): boolean;
+  /** Moves focus to the field. */
   focus(): void;
-  increment(options?: number | { readonly large?: boolean | undefined }): void;
-  decrement(options?: number | { readonly large?: boolean | undefined }): void;
-  setValue(value: number | undefined): void;
-  getValue(): number | undefined;
+  /** Starts a scrub from a press on an element outside the number input. */
+  scrub(event: PointerEvent, area: HTMLElement): void;
 }
 
 /** Creates an imperative controller for a `NumberInput`. */
@@ -35,353 +53,320 @@ export function createNumberInputController(): Controller<NumberInputApi> {
   return createController<NumberInputApi>();
 }
 
-/** The field's part state, as a render function sees it. */
-interface NumberInputPartState {
+/** What a part's render function, function child, class name and style receive. */
+export type NumberInputState = {
+  readonly value: number | null;
   readonly text: string;
-  readonly value: number | undefined;
   readonly empty: boolean;
   readonly disabled: boolean;
   readonly readOnly: boolean;
-}
-
-export type NumberInputProps = {
-  /** Controlled value. When left out, the input keeps its own copy. */
-  value?: number | null | undefined;
-  /** Starting value when uncontrolled. */
-  defaultValue?: number | undefined;
-  /** Lower bound; absent means unbounded. */
-  min?: number | undefined;
-  /** Upper bound; absent means unbounded. */
-  max?: number | undefined;
-  step?: number | undefined;
-  largeStep?: number | undefined;
-  locale?: string | undefined;
-  /** The id of a form elsewhere in the page that the hidden input joins. */
-  form?: string | undefined;
-  /** Decimal places used to format; derived from step when absent. */
-  precision?: number | undefined;
-  disabled?: boolean | undefined;
-  readOnly?: boolean | undefined;
-  /** Accessible name when the host has no separate label element. */
-  label?: string | undefined;
-  onChange?: ((value: number | undefined) => void) | undefined;
-  /** Formats the committed value (`Intl.NumberFormatOptions` or function). */
-  format?: Intl.NumberFormatOptions | ((value: number) => string) | undefined;
-  /** Parses typed text; returning undefined reports "no value". */
-  parse?: ((text: string) => number | undefined) | undefined;
-  /** Form field name; when present a hidden input submits the value. */
-  name?: string | undefined;
-  controller?: Controller<NumberInputApi> | undefined;
-  children?: ReactNode;
-  className?: string | undefined;
-  style?: CSSProperties | undefined;
-  /** Replace the root's element. It receives the part's props and state. */
-  render?: RenderProp<PartElementProps<NumberInputPartState>, NumberInputPartState> | undefined;
-  /** The root element. */
-  ref?: Ref<HTMLDivElement> | undefined;
-  readonly [key: `data-${string}`]: string | number | boolean | undefined;
-  readonly [key: `aria-${string}`]: string | number | boolean | undefined;
+  readonly required: boolean;
+  readonly scrubbing: boolean;
 };
 
-const NumberInputCompoundContext = createContext<HeadlessHandle<Record<string, unknown>, unknown, unknown> | null>(null);
+/** A step button's state: whether it can't step, and whether the value is at its bound. */
+export type NumberInputButtonState = NumberInputState & { readonly atBound: boolean };
 
-export function NumberInput(props: NumberInputProps): ReactNode {
-  const {
-    value: valueProp,
-    defaultValue,
-    min,
-    max,
-    step = 1,
-    largeStep = step * 10,
-    locale,
-    form,
-    precision,
-    disabled = false,
-    readOnly = false,
-    label = "",
-    onChange,
-    format: formatProp,
-    parse,
-    name = "",
-    controller,
-    children,
-    className,
-    style,
-    render,
-    ref,
-    ...element
-  } = props;
+/** The props one number input part takes. Children, class names and styles may be functions of its state. */
+export type NumberInputPartProps<State = NumberInputState> = Omit<
+  PartElementProps<State>,
+  "children" | "className" | "style"
+> & {
+  children?: ReactNode | ((state: State) => ReactNode);
+  render?: RenderProp<PartElementProps<State>, State> | undefined;
+  className?: string | ((state: State) => string | undefined) | undefined;
+  style?: CSSProperties | ((state: State) => CSSProperties | undefined) | undefined;
+  ref?: Ref<HTMLElement> | undefined;
+};
 
-  const value = valueProp === null ? undefined : valueProp;
-  const format = useMemo(() => {
-    if (typeof formatProp === "function") return formatProp;
-    if (formatProp && typeof formatProp === "object") {
-      try {
-        const nf = new Intl.NumberFormat(locale, formatProp);
-        return (v: number) => nf.format(v);
-      } catch {
-        return undefined;
-      }
+/** The props `NumberInput` takes: the options, the controller and the root element's props. */
+export type NumberInputProps = {
+  [Key in Exclude<
+    keyof PrimitiveNumberInputOptions,
+    "onChange" | "onCommit" | "idSeed" | "controlId"
+  >]?: PrimitiveNumberInputOptions[Key] | undefined;
+} & {
+  /** Every change: as typed text becomes a valid number, and on every step. `details.cancel()` keeps the current value. */
+  onChange?: ((value: number | null, details: NumberInputChangeDetails) => void) | undefined;
+  /** Once an interaction that changed the value ends: typing is committed, a key or a button is released, or a scrub ends. */
+  onCommit?: ((value: number | null, details: NumberInputCommitDetails) => void) | undefined;
+  controller?: Controller<NumberInputApi> | undefined;
+} & NumberInputPartProps;
+
+type NumberInputHandle = HeadlessHandle<PrimitiveNumberInputOptions, PrimitiveNumberInputState, PrimitiveNumberInputApi>;
+
+const OPTION_KEYS = [
+  "value",
+  "defaultValue",
+  "min",
+  "max",
+  "step",
+  "largeStep",
+  "smallStep",
+  "precision",
+  "format",
+  "parse",
+  "locale",
+  "wheel",
+  "disabled",
+  "readOnly",
+  "required",
+  "label",
+  "name",
+  "form",
+  "onChange",
+  "onCommit",
+] as const;
+
+const NumberInputContext = createContext<NumberInputHandle | null>(null);
+
+function useNumberInputHandle(part: string): NumberInputHandle {
+  const handle = useContext(NumberInputContext);
+  if (handle === null) {
+    throw new Error(`<${part}> must be rendered inside <NumberInput>.`);
+  }
+  return handle;
+}
+
+const stepCall = (
+  api: PrimitiveNumberInputApi,
+  direction: 1 | -1,
+  options: number | (NumberInputSetOptions & { readonly large?: boolean }) | undefined,
+): boolean => {
+  if (typeof options === "number") {
+    return api.step(direction * options);
+  }
+  return direction > 0 ? api.increment(options) : api.decrement(options);
+};
+
+/**
+ * A number input. Without children it renders the decrement button, the
+ * field and the increment button in a group. With children the host places
+ * `NumberInputGroup`, `NumberInputControl`, the buttons and scrub areas
+ * itself. Either way the root renders the hidden input the form submits.
+ */
+export function NumberInput(props: NumberInputProps): ReactElement {
+  const options: Record<string, unknown> = {};
+  const element: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(props)) {
+    if ((OPTION_KEYS as readonly string[]).includes(key)) {
+      options[key] = value;
+    } else if (key !== "controller" && key !== "children" && key !== "render") {
+      element[key] = value;
     }
-    return undefined;
-  }, [formatProp, locale]);
-
-  const handle = usePrimitive(numberInputPrimitive, {
-    ...(value === undefined ? {} : { value }),
-    ...(defaultValue === undefined ? {} : { defaultValue }),
-    ...(min === undefined ? {} : { min }),
-    ...(max === undefined ? {} : { max }),
-    ...(step === undefined ? {} : { step }),
-    ...(precision === undefined ? {} : { precision }),
-    disabled,
-    readOnly,
-    label,
-    name,
-    ...(onChange === undefined ? {} : { onChange }),
-    ...(format === undefined ? {} : { format }),
-    ...(parse === undefined ? {} : { parse }),
-  });
-  const controlRef = useRef<HTMLInputElement | null>(null);
+  }
+  const field = useContext(FieldContext);
+  const fieldName = useContext(FieldNameContext);
+  const fieldState = field?.state as { readonly disabled?: boolean; readonly required?: boolean } | undefined;
+  if (fieldState?.disabled === true && options["disabled"] === undefined) {
+    options["disabled"] = true;
+  }
+  if (options["name"] === undefined && fieldName !== undefined) {
+    options["name"] = fieldName;
+  }
+  options["controlId"] = field === null ? undefined : field.api.controlId();
+  const handle = usePrimitive(numberInputPrimitive, options as Partial<PrimitiveNumberInputOptions>) as NumberInputHandle;
   const controllerApi = useMemo<NumberInputApi>(
     () => ({
-      focus: () => controlRef.current?.focus(),
-      increment: (opts) => {
-        const delta =
-          typeof opts === "number" ? opts : opts?.large ? Math.round(largeStep / (step || 1)) : 1;
-        (handle.api as { step?: (n: number) => void }).step?.(delta);
-      },
-      decrement: (opts) => {
-        const delta =
-          typeof opts === "number" ? opts : opts?.large ? Math.round(largeStep / (step || 1)) : 1;
-        (handle.api as { step?: (n: number) => void }).step?.(-delta);
-      },
-      setValue: (next) => (handle.api as { setValue?: (v: number | undefined) => void }).setValue?.(next),
-      getValue: () => (handle.state as { value?: number | undefined }).value,
+      getValue: () => handle.api.getValue(),
+      setValue: (value, setOptions) => handle.api.setValue(value, setOptions),
+      increment: (stepOptions) => stepCall(handle.api, 1, stepOptions),
+      decrement: (stepOptions) => stepCall(handle.api, -1, stepOptions),
+      focus: () => focusNumberInput(handle.api),
+      scrub: (event, area) => startNumberInputScrub(handle.api, event, area),
     }),
-    [handle, largeStep, step],
+    [handle],
   );
-  useControllerAttach(controller, controllerApi);
+  useControllerAttach(props.controller, controllerApi);
 
-  if (children !== undefined) {
-    const carrier = usePart(handle as never, "input", form === undefined ? {} : { form });
-    return createElement(
-      NumberInputCompoundContext.Provider,
-      { value: handle as unknown as HeadlessHandle<Record<string, unknown>, unknown, unknown> },
-      usePart<NumberInputPartState>(
-        handle as never,
-        "root",
-        {
-          ...element,
-          className,
-          style,
-          ref,
-          children: createElement(Fragment, null, children, carrier),
-        },
-        render,
-      ),
+  const children =
+    props.children ??
+    createElement(
+      NumberInputGroup,
+      null,
+      createElement(NumberInputDecrement, null),
+      createElement(NumberInputControl, null),
+      createElement(NumberInputIncrement, null),
     );
-  }
-
-  const control = usePart<NumberInputPartState>(handle as never, "control", {});
-  const decrement = usePart(handle as never, "decrement", {});
-  const increment = usePart(handle as never, "increment", {});
-  const group = usePart(handle as never, "group", {
-    children: createElement(Fragment, null, control, decrement, increment),
-  });
-  const carrier = usePart(handle as never, "input", form === undefined ? {} : { form });
-
-  return usePart<NumberInputPartState>(
-    handle as never,
-    "root",
-    {
-      ...element,
-      className,
-      style,
-      ref,
-      children: createElement(Fragment, null, group, carrier),
-    },
-    render,
-  );
-}
-
-NumberInput.displayName = "number-input";
-
-export function NumberInputGroup(props: ComponentPropsWithoutRef<"div">): ReactNode {
-  const handle = useContext(NumberInputCompoundContext);
-  if (handle === null) return NumberInputParts.NumberInputGroupPart(props as never);
-  return usePart(handle, "group", props);
-}
-
-export function NumberInputControl(props: ComponentPropsWithoutRef<"input">): ReactNode {
-  const handle = useContext(NumberInputCompoundContext);
-  if (handle === null) return createElement("input", { "data-part": "control", ...props });
-  return usePart(handle, "control", props);
-}
-
-type StepPartState = { readonly atBound: boolean; readonly disabled: boolean };
-
-export function NumberInputIncrement({
-  children,
-  render,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "children"> & {
-  readonly render?: RenderProp<PartElementProps<StepPartState>, StepPartState> | ReactElement | undefined;
-  readonly children?: ReactNode | ((state: StepPartState) => ReactNode);
-}): ReactNode {
-  const handle = useContext(NumberInputCompoundContext);
-  const st = (handle?.state ?? {}) as { value?: number; disabled?: boolean };
-  const max = (handle?.instance.options() as { max?: number } | undefined)?.max;
-  const stepState: StepPartState = {
-    atBound: max !== undefined && st.value !== undefined && st.value >= max,
-    disabled: Boolean(st.disabled),
-  };
-  const body = typeof children === "function" ? children(stepState) : children;
-  if (handle === null) return createElement("button", { type: "button", "data-part": "increment", ...rest }, body);
-  return usePart(
-    handle,
-    "increment",
-    { ...rest, children: body },
-    typeof render === "function" ? (p => (render as (props: PartElementProps<StepPartState>, state: StepPartState) => ReactNode)(p as never, stepState)) : undefined,
-  );
-}
-
-export function NumberInputDecrement({
-  children,
-  render,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "children"> & {
-  readonly render?: RenderProp<PartElementProps<StepPartState>, StepPartState> | ReactElement | undefined;
-  readonly children?: ReactNode | ((state: StepPartState) => ReactNode);
-}): ReactNode {
-  const handle = useContext(NumberInputCompoundContext);
-  const st = (handle?.state ?? {}) as { value?: number; disabled?: boolean };
-  const min = (handle?.instance.options() as { min?: number } | undefined)?.min;
-  const stepState: StepPartState = {
-    atBound: min !== undefined && st.value !== undefined && st.value <= min,
-    disabled: Boolean(st.disabled),
-  };
-  const body = typeof children === "function" ? children(stepState) : children;
-  if (handle === null) return createElement("button", { type: "button", "data-part": "decrement", ...rest }, body);
-  return usePart(
-    handle,
-    "decrement",
-    { ...rest, children: body },
-    typeof render === "function" ? (p => (render as (props: PartElementProps<StepPartState>, state: StepPartState) => ReactNode)(p as never, stepState)) : undefined,
-  );
-}
-
-const NumberInputScrubContext = createContext<{
-  readonly scrubbing: boolean;
-  readonly x: number;
-  readonly y: number;
-} | null>(null);
-
-export function NumberInputScrubArea({
-  direction = "horizontal",
-  pixelsPerStep = 8,
-  onPointerDown,
-  onPointerMove,
-  onPointerUp,
-  onPointerCancel,
-  ...rest
-}: ComponentPropsWithoutRef<"div"> & {
-  readonly direction?: "horizontal" | "vertical" | undefined;
-  readonly pixelsPerStep?: number | undefined;
-}): ReactNode {
-  const handle = useContext(NumberInputCompoundContext);
-  const [scrub, setScrub] = useState<{
-    readonly scrubbing: boolean;
-    readonly x: number;
-    readonly y: number;
-  }>({ scrubbing: false, x: 0, y: 0 });
-  const dragRef = useRef<{ active: boolean; start: number; acc: number }>({
-    active: false,
-    start: 0,
-    acc: 0,
-  });
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
-    onPointerDown?.(e);
-    if (e.defaultPrevented || e.button !== 0) return;
-    const state = handle?.state as { disabled?: boolean; readOnly?: boolean } | undefined;
-    if (state?.disabled || state?.readOnly) return;
-    e.preventDefault();
-    try {
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-    } catch {}
-    dragRef.current = {
-      active: true,
-      start: direction === "vertical" ? e.clientY : e.clientX,
-      acc: 0,
-    };
-    setScrub({ scrubbing: true, x: e.clientX, y: e.clientY });
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>): void => {
-    onPointerMove?.(e);
-    if (!dragRef.current.active) return;
-    const coord = direction === "vertical" ? e.clientY : e.clientX;
-    const delta = direction === "vertical" ? dragRef.current.start - coord : coord - dragRef.current.start;
-    dragRef.current.start = coord;
-    dragRef.current.acc += delta;
-    const threshold = Math.max(1, pixelsPerStep);
-    const steps = Math.trunc(dragRef.current.acc / threshold);
-    if (steps !== 0) {
-      dragRef.current.acc -= steps * threshold;
-      (handle?.api as { step?: (n: number) => void } | undefined)?.step?.(steps);
-    }
-    setScrub({ scrubbing: true, x: e.clientX, y: e.clientY });
-  };
-
-  const endScrub = (e: React.PointerEvent<HTMLDivElement>): void => {
-    if (!dragRef.current.active) return;
-    dragRef.current.active = false;
-    dragRef.current.acc = 0;
-    setScrub((prev) => ({ ...prev, scrubbing: false }));
-    try {
-      e.currentTarget.releasePointerCapture?.(e.pointerId);
-    } catch {}
-  };
-
+  const hidden = usePart(handle, "input");
   return createElement(
-    NumberInputScrubContext.Provider,
-    { value: scrub },
-    createElement("div", {
-      "data-slot": "scrub-area",
-      ...(scrub.scrubbing ? { "data-scrubbing": "" } : {}),
-      ...rest,
-      onPointerDown: handlePointerDown,
-      onPointerMove: handlePointerMove,
-      onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
-        onPointerUp?.(e);
-        endScrub(e);
+    NumberInputContext.Provider,
+    { value: handle },
+    usePart(
+      handle,
+      "root",
+      {
+        ...element,
+        children: (state: NumberInputState) =>
+          createElement(
+            Fragment,
+            null,
+            typeof children === "function" ? (children as (s: NumberInputState) => ReactNode)(state) : children,
+            hidden,
+          ),
       },
-      onPointerCancel: (e: React.PointerEvent<HTMLDivElement>) => {
-        onPointerCancel?.(e);
-        endScrub(e);
-      },
-    }),
+      props.render as never,
+    ),
   );
 }
 
-export function NumberInputScrubAreaCursor({
-  style,
-  ...props
-}: ComponentPropsWithoutRef<"span">): ReactNode {
-  const scrub = useContext(NumberInputScrubContext);
-  if (!scrub?.scrubbing) return null;
-  return createElement("span", {
-    "data-slot": "scrub-area-cursor",
-    ...props,
-    style: {
-      position: "fixed",
-      left: scrub.x,
-      top: scrub.y,
-      transform: "translate(-50%, -50%)",
-      pointerEvents: "none",
-      zIndex: 50,
-      ...style,
-    },
-  });
+NumberInput.displayName = "NumberInput";
+
+/** Holds the field and its buttons. */
+export function NumberInputGroup(props: NumberInputPartProps): ReactNode {
+  const { render, ...element } = props;
+  return usePart(useNumberInputHandle("NumberInputGroup"), "group", element as Record<string, unknown>, render as never);
 }
 
+/** The text field. It's named by a `FieldLabel`, or by its own `aria-label`. */
+export function NumberInputControl(props: NumberInputPartProps): ReactNode {
+  const { render, ...element } = props;
+  return usePart(useNumberInputHandle("NumberInputControl"), "control", element as Record<string, unknown>, render as never);
+}
+
+/** The props a step button takes. */
+export type NumberInputButtonProps = NumberInputPartProps<NumberInputButtonState> & {
+  /** Turns off this button alone: pressing, clicking or holding it doesn't step. */
+  readonly disabled?: boolean | undefined;
+};
+
+function StepButton(props: NumberInputButtonProps & { readonly part: "increment" | "decrement"; readonly component: string }): ReactNode {
+  const { part, component, disabled, render, children, ...element } = props;
+  const host = element as Record<string, unknown>;
+  if (disabled === true) {
+    host["disabled"] = true;
+    host["aria-disabled"] = "true";
+    host["data-disabled"] = "";
+  }
+  const own = (state: NumberInputButtonState): NumberInputButtonState =>
+    disabled === true ? { ...state, disabled: true } : state;
+  if (typeof host["className"] === "function") {
+    const className = host["className"] as (state: NumberInputButtonState) => string | undefined;
+    host["className"] = (state: NumberInputButtonState) => className(own(state));
+  }
+  if (typeof host["style"] === "function") {
+    const style = host["style"] as (state: NumberInputButtonState) => CSSProperties | undefined;
+    host["style"] = (state: NumberInputButtonState) => style(own(state));
+  }
+  return usePart(
+    useNumberInputHandle(component),
+    part,
+    {
+      ...host,
+      children: (state: NumberInputButtonState) => (typeof children === "function" ? children(own(state)) : children),
+    },
+    (typeof render === "function"
+      ? (renderProps: PartElementProps<NumberInputButtonState>, state: NumberInputButtonState) =>
+          (render as (p: PartElementProps<NumberInputButtonState>, s: NumberInputButtonState) => ReactNode)(renderProps, own(state))
+      : render) as never,
+  );
+}
+
+/** Steps the value up; holding it repeats. Not in the tab order. */
+export function NumberInputIncrement(props: NumberInputButtonProps): ReactNode {
+  return createElement(StepButton, { ...props, part: "increment", component: "NumberInputIncrement" });
+}
+
+/** Steps the value down; holding it repeats. Not in the tab order. */
+export function NumberInputDecrement(props: NumberInputButtonProps): ReactNode {
+  return createElement(StepButton, { ...props, part: "decrement", component: "NumberInputDecrement" });
+}
+
+/** The props a scrub area takes. */
+export type NumberInputScrubAreaProps = NumberInputPartProps & {
+  /** Which way to drag: right and up increase. Horizontal by default. */
+  readonly orientation?: "horizontal" | "vertical" | undefined;
+  /** How far the pointer moves for one step, in CSS pixels. 2 by default. */
+  readonly pixelsPerStep?: number | undefined;
+  /** Connects a scrub area outside the number input, like an icon in a toolbar. Inside it, it connects on its own. */
+  readonly controller?: Controller<NumberInputApi> | undefined;
+};
+
+const SCRUB_STYLE: CSSProperties = { touchAction: "none", userSelect: "none", WebkitUserSelect: "none" };
+
+/**
+ * Drag across it to change the value, like a label in a design tool. Inside
+ * a `NumberInput` it drives that one; outside, give it the number input's
+ * `controller`.
+ */
+export function NumberInputScrubArea(props: NumberInputScrubAreaProps): ReactNode {
+  const { orientation, pixelsPerStep, controller, render, ...element } = props;
+  const handle = useContext(NumberInputContext);
+  const host: Record<string, unknown> = {
+    ...element,
+    ...(orientation === undefined ? {} : { "data-orientation": orientation }),
+    ...(pixelsPerStep === undefined ? {} : { "data-pixels-per-step": pixelsPerStep }),
+  };
+  if (handle !== null) {
+    return createElement(InsideScrubArea, { handle, host, render });
+  }
+  return createElement(OutsideScrubArea, { host, render, controller });
+}
+
+function InsideScrubArea(props: {
+  readonly handle: NumberInputHandle;
+  readonly host: Record<string, unknown>;
+  readonly render: NumberInputScrubAreaProps["render"];
+}): ReactNode {
+  return usePart(props.handle, "scrub-area", props.host, props.render as never);
+}
+
+/** A scrub area outside the number input, driving it through its controller. */
+function OutsideScrubArea(props: {
+  readonly host: Record<string, unknown>;
+  readonly render: NumberInputScrubAreaProps["render"];
+  readonly controller: Controller<NumberInputApi> | undefined;
+}): ReactNode {
+  const { host, render, controller } = props;
+  const element = useRef<HTMLElement | null>(null);
+  const { children, className, style, ref, ...rest } = host as {
+    children?: ReactNode | ((state: NumberInputState) => ReactNode);
+    className?: unknown;
+    style?: unknown;
+    ref?: Ref<HTMLElement>;
+  } & Record<string, unknown>;
+  const state: NumberInputState = {
+    value: null,
+    text: "",
+    empty: true,
+    disabled: false,
+    readOnly: false,
+    required: false,
+    scrubbing: false,
+  };
+  const elementProps: Record<string, unknown> = {
+    "data-orientation": "horizontal",
+    ...rest,
+    "data-part": "scrub-area",
+    "data-slot": "number-input-scrub-area",
+    className: typeof className === "function" ? (className as (s: NumberInputState) => string)(state) : className,
+    style: { ...SCRUB_STYLE, ...((typeof style === "function" ? (style as (s: NumberInputState) => CSSProperties)(state) : style) as CSSProperties | undefined) },
+    ref: (node: HTMLElement | null) => {
+      element.current = node;
+      if (typeof ref === "function") {
+        ref(node);
+      } else if (ref !== null && ref !== undefined) {
+        (ref as { current: HTMLElement | null }).current = node;
+      }
+    },
+    onPointerDown: (event: { nativeEvent: PointerEvent }) => {
+      if (controller !== undefined && element.current !== null) {
+        controller.scrub(event.nativeEvent, element.current);
+      }
+    },
+    children: typeof children === "function" ? children(state) : children,
+  };
+  if (isValidElement(render)) {
+    return cloneElement(render as ReactElement<Record<string, unknown>>, elementProps);
+  }
+  if (typeof render === "function") {
+    return (render as (p: Record<string, unknown>, s: NumberInputState) => ReactNode)(elementProps, state);
+  }
+  return createElement("span", elementProps);
+}
+
+/** Stands in for the mouse cursor while a scrub has the pointer locked. */
+export function NumberInputScrubAreaCursor(props: NumberInputPartProps): ReactNode {
+  const { render, ...element } = props;
+  return usePart(useNumberInputHandle("NumberInputScrubAreaCursor"), "scrub-area-cursor", element as Record<string, unknown>, render as never);
+}

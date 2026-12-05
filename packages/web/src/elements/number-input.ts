@@ -1,67 +1,70 @@
-// <bevelo-number-input> — strict custom element: a spinbutton with decrement and
-// increment buttons, clamped to min/max and rounded to the step and precision.
-// Form-associated: the number is submitted in its decimal form.
+// <bevelo-number-input> — strict custom element: a group holding the decrement
+// button, a plain text field and the increment button. Typing settles when
+// focus leaves or on Enter, clamped to min/max, snapped to the step and
+// written in the locale. Form-associated: the number is submitted as is.
+//
+// Children with `slot="scrub-area"` are scrub areas: a press and drag on one
+// steps the value, with the pointer locked where the browser allows it.
 //
 // @stable — follows semver.
 
-import { bindNumberScrub } from "@bevelo/core";
+import { bindNumberInputScrubArea, focusNumberInput, startNumberInputScrub } from "@bevelo/core";
 import { numberInputPrimitive } from "@bevelo/core/primitives/number-input";
-import type { PrimitiveNumberInputApi } from "@bevelo/core/primitives/number-input";
+import type { NumberInputSetOptions, PrimitiveNumberInputApi } from "@bevelo/core/primitives/number-input";
 import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
 
+type StepOptions = number | (NumberInputSetOptions & { readonly large?: boolean });
+
 export const UiNumberInputElement = defineStrictElement(numberInputPrimitive, {
   tag: "bevelo-number-input",
-  form: formField("value"),
+  form: formField("value", "value", (raw) => (raw === null ? "" : raw)),
   bindings: {
-    // Not a primitive option: the api's `{ large: true }` steps read it.
+    value: "number",
+    defaultValue: "number",
+    min: "number",
+    max: "number",
+    step: "number",
     largeStep: "number",
+    smallStep: "number",
+    precision: "number",
+    wheel: "boolean",
+    disabled: "boolean",
+    readOnly: "boolean",
+    required: "boolean",
+    label: "text",
+    name: "text",
+    locale: "text",
   },
   events: {
     onChange: "bevelo-change",
+    onCommit: "bevelo-commit",
   },
-  extendApi: (api: PrimitiveNumberInputApi, host) => {
-    const options = (): { step?: number; largeStep?: number } =>
-      (host as unknown as { instance: { options(): { step?: number; largeStep?: number } } }).instance.options();
-    const stepsFor = (by: number | { readonly large?: boolean } | undefined): number => {
-      if (typeof by === "number") return by;
-      const step = options().step ?? 1;
-      return by?.large === true ? Math.round((options().largeStep ?? step * 10) / (step || 1)) : 1;
-    };
+  extendApi: (api: PrimitiveNumberInputApi) => {
+    const stepCall = (direction: 1 | -1, by: StepOptions | undefined): boolean =>
+      typeof by === "number" ? api.step(direction * by) : direction > 0 ? api.increment(by) : api.decrement(by);
     return {
-      focus: () => host.querySelector<HTMLElement>("input:not([type='hidden'])")?.focus(),
-      increment: (by?: number | { readonly large?: boolean }) => api.step(stepsFor(by)),
-      decrement: (by?: number | { readonly large?: boolean }) => api.step(-stepsFor(by)),
-      setValue: (next: number | undefined) => api.setValue(next),
-      getValue: () => api.value(),
+      getValue: () => api.getValue(),
+      setValue: (next: number | null, options?: NumberInputSetOptions) => api.setValue(next, options),
+      increment: (by?: StepOptions) => stepCall(1, by),
+      decrement: (by?: StepOptions) => stepCall(-1, by),
+      focus: () => focusNumberInput(api),
+      scrub: (event: PointerEvent, area: HTMLElement) => startNumberInputScrub(api, event, area),
     };
   },
-  // Children with `slot="scrub-area"` are scrub areas: a press and drag on one
-  // steps the value. While scrubbing it carries `data-scrubbing` and the pointer
-  // position as `--bevelo-scrub-x` / `--bevelo-scrub-y`, for a cursor to follow.
   bind: (host, instance) => {
+    const api = instance.api as PrimitiveNumberInputApi;
     const areas = [...host.querySelectorAll<HTMLElement>("[slot='scrub-area']")];
-    const detach = areas.map((area) =>
-      bindNumberScrub(area, {
-        step: (steps) => (instance.api as PrimitiveNumberInputApi).step(steps),
-        blocked: () => {
-          const options = instance.options() as { disabled?: boolean; readOnly?: boolean };
-          return options.disabled === true || options.readOnly === true;
-        },
-        direction: area.getAttribute("data-direction") === "vertical" ? "vertical" : "horizontal",
-        pixelsPerStep: Number(area.getAttribute("data-pixels-per-step") ?? "8") || 8,
-        onScrub: (state) => {
-          area.style.setProperty("--bevelo-scrub-x", `${state.x}px`);
-          area.style.setProperty("--bevelo-scrub-y", `${state.y}px`);
-        },
-      }),
-    );
+    const detach = areas.map((area) => {
+      area.setAttribute("data-slot", "number-input-scrub-area");
+      return bindNumberInputScrubArea(area, api);
+    });
     return () => {
       for (const off of detach) off();
     };
   },
   compose: ({ part, slotted }) => [
-    part("root", [...slotted("scrub-area"), part("group", [part("control"), part("decrement"), part("increment")])]),
+    part("root", [...slotted("scrub-area"), part("group", [part("decrement"), part("control"), part("increment")])]),
   ],
 });
 

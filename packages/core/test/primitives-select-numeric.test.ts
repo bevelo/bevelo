@@ -1,10 +1,9 @@
-// The four select/numeric primitives on the headless kernel: state, attributes,
+// The select/numeric primitives on the headless kernel: state, attributes,
 // listeners, controlled fields and the form carrier — with no element anywhere.
 
 import { describe, expect, it, vi } from "vite-plus/test";
 import { nativeSelectPrimitive, nativeSelectPrompt } from "../src/primitives/native-select";
 import { timeInputPrimitive } from "../src/primitives/time-input";
-import { numberInputPrimitive } from "../src/primitives/number-input";
 import { otpInputPrimitive } from "../src/primitives/otp-input";
 
 /** A change/input event whose target carries a value, without a DOM element. */
@@ -36,11 +35,6 @@ function keydown(key: string, shiftKey = false): FakeKey {
     },
   };
   return event;
-}
-
-/** A click whose detail can be recorded (0 is keyboard/programmatic). */
-function click(detail: number): MouseEvent {
-  return { detail, preventDefault() {} } as unknown as MouseEvent;
 }
 
 const countries = [
@@ -304,154 +298,6 @@ describe("time-input primitive", () => {
     instance.update({ value: { hour: 11, minute: 30 } });
     expect(instance.get().value).toEqual({ hour: 11, minute: 30 });
     expect(instance.part("input-segment", 0)!.attrs.value).toBe("11");
-  });
-});
-
-describe("number-input primitive", () => {
-  it("publishes the root, the group, the field and the two step buttons", () => {
-    const instance = numberInputPrimitive({ defaultValue: 3, min: 1, max: 8, label: "Seats" });
-    const root = instance.part("root")!;
-    expect(root.attrs["data-slot"]).toBe("number-input");
-    expect(root.attrs["data-state"]).toBe("filled");
-    expect(root.attrs["data-value"]).toBe(3);
-    expect(instance.part("group")!.attrs["data-part"]).toBe("group");
-
-    const control = instance.part("control")!;
-    expect(control.tag).toBe("input");
-    expect(control.attrs.value).toBe("3");
-    expect(control.attrs.role).toBe("spinbutton");
-    expect(control.attrs["aria-valuemin"]).toBe(1);
-    expect(control.attrs["aria-valuemax"]).toBe(8);
-    expect(control.attrs["aria-valuenow"]).toBe(3);
-    expect(control.attrs["aria-label"]).toBe("Seats");
-    expect(control.attrs.inputmode).toBe("decimal");
-    expect(control.attrs["data-slot"]).toBe("number-input-control");
-
-    const decrement = instance.part("decrement")!;
-    const increment = instance.part("increment")!;
-    expect(decrement.attrs["aria-label"]).toBe("Decrease");
-    expect(decrement.attrs["data-step"]).toBe("down");
-    expect(increment.attrs["aria-label"]).toBe("Increase");
-    expect(increment.attrs["data-step"]).toBe("up");
-    expect(decrement.attrs.disabled).toBeUndefined();
-    expect(increment.attrs.disabled).toBeUndefined();
-    // No name, no carrier.
-    expect(instance.part("input")).toBeUndefined();
-  });
-
-  it("steps from a programmatic click and ignores a pointer press", () => {
-    const onChange = vi.fn();
-    const instance = numberInputPrimitive({ defaultValue: 3, onChange });
-    instance.part("increment")!.on["click"]!(click(0));
-    expect(onChange).toHaveBeenCalledWith(4);
-    expect(instance.get().value).toBe(4);
-    // detail 1 is a pointer press; the repeat already stepped.
-    instance.part("increment")!.on["click"]!(click(1));
-    expect(onChange).toHaveBeenCalledTimes(1);
-    instance.part("decrement")!.on["click"]!(click(0));
-    expect(onChange).toHaveBeenLastCalledWith(3);
-  });
-
-  it("commits the draft on blur and Enter, clamping to the bounds", () => {
-    const onChange = vi.fn();
-    const instance = numberInputPrimitive({ defaultValue: 3, min: 1, max: 8, onChange });
-    const control = instance.part("control")!;
-    control.on["focus"]!(new Event("focus"));
-    expect(instance.get().draft).toBe("3");
-    control.on["input"]!(valueEvent("99"));
-    expect(instance.get().draft).toBe("99");
-    control.on["blur"]!(new Event("blur"));
-    expect(onChange).toHaveBeenLastCalledWith(8);
-    expect(instance.get().value).toBe(8);
-    expect(instance.part("control")!.attrs.value).toBe("8");
-
-    instance.part("control")!.on["input"]!(valueEvent("5"));
-    instance.part("control")!.on["keydown"]!(keydown("Enter") as unknown as Event);
-    expect(onChange).toHaveBeenLastCalledWith(5);
-  });
-
-  it("steps with the arrow, page and edge keys", () => {
-    const onChange = vi.fn();
-    const instance = numberInputPrimitive({ defaultValue: 3, min: 1, max: 8, onChange });
-    const control = instance.part("control")!;
-    const arrow = keydown("ArrowUp");
-    control.on["keydown"]!(arrow as unknown as Event);
-    expect(arrow.defaultPrevented).toBe(true);
-    expect(instance.get().value).toBe(4);
-    control.on["keydown"]!(keydown("PageUp") as unknown as Event);
-    expect(instance.get().value).toBe(8);
-    control.on["keydown"]!(keydown("Home") as unknown as Event);
-    expect(instance.get().value).toBe(1);
-    control.on["keydown"]!(keydown("End") as unknown as Event);
-    expect(instance.get().value).toBe(8);
-    const tab = keydown("Tab");
-    control.on["keydown"]!(tab as unknown as Event);
-    expect(tab.defaultPrevented).toBe(false);
-    // Shift is the ten-step stride.
-    control.on["keydown"]!(keydown("ArrowUp", true) as unknown as Event);
-    expect(instance.get().value).toBe(8);
-  });
-
-  it("uses a host format and parse at the commit points", () => {
-    const onChange = vi.fn();
-    const instance = numberInputPrimitive({
-      defaultValue: 2.5,
-      step: 0.5,
-      format: (value) => value.toFixed(1) + " kg",
-      parse: (text) => Number(text.replace(" kg", "")),
-      onChange,
-    });
-    expect(instance.part("control")!.attrs.value).toBe("2.5 kg");
-    instance.part("control")!.on["input"]!(valueEvent("3.5 kg"));
-    instance.part("control")!.on["blur"]!(new Event("blur"));
-    expect(onChange).toHaveBeenLastCalledWith(3.5);
-    expect(instance.part("control")!.attrs.value).toBe("3.5 kg");
-  });
-
-  it("exposes the agent contract's text and restore", () => {
-    const onChange = vi.fn();
-    const instance = numberInputPrimitive({ defaultValue: 3, min: 1, max: 8, onChange });
-    expect(instance.api.text()).toBe("3");
-    expect(instance.api.restore("7")).toBe(true);
-    expect(onChange).toHaveBeenLastCalledWith(7);
-    expect(instance.api.text()).toBe("7");
-    expect(instance.api.restore("nope")).toBe(false);
-    instance.update({ readOnly: true });
-    expect(instance.api.restore("2")).toBe(false);
-  });
-
-  it("renders the hidden form carrier only when named", () => {
-    const instance = numberInputPrimitive({ defaultValue: 3, name: "seats" });
-    const carrier = instance.part("input")!;
-    expect(carrier.tag).toBe("input");
-    expect(carrier.attrs.type).toBe("hidden");
-    expect(carrier.attrs.name).toBe("seats");
-    expect(carrier.attrs.value).toBe("3");
-    expect(carrier.attrs["data-part"]).toBe("input");
-    expect(carrier.attrs["data-slot"]).toBe("number-input-hidden-input");
-    expect(carrier.attrs["aria-hidden"]).toBe("true");
-    expect(carrier.attrs.tabindex).toBe(-1);
-    expect(numberInputPrimitive({}).part("input")).toBeUndefined();
-  });
-
-  it("keeps a controlled value and reports the next one", () => {
-    const onChange = vi.fn();
-    const instance = numberInputPrimitive({ value: 3, onChange });
-    instance.part("increment")!.on["click"]!(click(0));
-    expect(onChange).toHaveBeenCalledWith(4);
-    expect(instance.get().value).toBe(3);
-    instance.update({ value: 4 });
-    expect(instance.get().value).toBe(4);
-  });
-
-  it("refuses gestures while disabled or readOnly", () => {
-    const instance = numberInputPrimitive({ defaultValue: 3, readOnly: true });
-    instance.part("increment")!.on["click"]!(click(0));
-    instance.part("control")!.on["keydown"]!(keydown("ArrowUp") as unknown as Event);
-    instance.api.setValue(9);
-    expect(instance.get().value).toBe(3);
-    expect(instance.part("control")!.attrs.readonly).toBe(true);
-    expect(instance.part("control")!.attrs["aria-readonly"]).toBe("true");
   });
 });
 

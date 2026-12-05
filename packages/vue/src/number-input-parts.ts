@@ -18,5 +18,14 @@ export const NumberInputRootPart = createVuePartsRoot(numberInputPrimitive);
 /** The `group` part. */
 export const NumberInputGroupPart = createVuePart(numberInputPrimitive, "group");
 
+/** The `control` part. */
+export const NumberInputControlPart = createVuePart(numberInputPrimitive, "control");
+
+/** The `scrub-area` part. */
+export const NumberInputScrubAreaPart = createVuePart(numberInputPrimitive, "scrub-area");
+
+/** The `scrub-area-cursor` part. */
+export const NumberInputScrubAreaCursorPart = createVuePart(numberInputPrimitive, "scrub-area-cursor");
+
 /** The `input` part. */
 export const NumberInputInputPart = createVuePart(numberInputPrimitive, "input");

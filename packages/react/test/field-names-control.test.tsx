@@ -81,7 +81,7 @@ describe("a Field names the control inside it", () => {
         </NumberInput>
       </Field>,
     );
-    expect(nameOf(only(host, '[role="spinbutton"]'))).toBe("Quantity");
+    expect(nameOf(only(host, '[data-slot="number-input-control"]'))).toBe("Quantity");
   });
 
   it("names a textarea", () => {

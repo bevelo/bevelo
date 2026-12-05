@@ -4,7 +4,7 @@ import { flush } from "@bevelo/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import "../src/elements";
 
-type Api = { focus(): void; increment(options?: number | { large?: boolean }): void; decrement(options?: number | { large?: boolean }): void; setValue(next: number | undefined): void; getValue(): number | undefined };
+type Api = { focus(): void; increment(options?: number | { large?: boolean }): void; decrement(options?: number | { large?: boolean }): void; setValue(next: number | null): void; getValue(): number | null };
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -39,13 +39,13 @@ describe("capability parity: <bevelo-number-input>", () => {
 
     api().increment();
     flush();
-    expect(onChange).toHaveBeenLastCalledWith(11);
+    expect(onChange).toHaveBeenLastCalledWith([11, expect.anything()]);
     api().increment({ large: true });
     flush();
-    expect(onChange).toHaveBeenLastCalledWith(16);
+    expect(onChange).toHaveBeenLastCalledWith([16, expect.anything()]);
     api().decrement(2);
     flush();
-    expect(onChange).toHaveBeenLastCalledWith(14);
+    expect(onChange).toHaveBeenLastCalledWith([14, expect.anything()]);
     api().setValue(3);
     flush();
     expect(api().getValue()).toBe(3);
@@ -69,7 +69,7 @@ describe("capability parity: <bevelo-number-input>", () => {
     const area = view.querySelector("[data-slot='number-input-scrub-area'], [slot='scrub-area']") as HTMLElement;
     drag(area, 100, 124);
     flush();
-    expect(onChange).toHaveBeenLastCalledWith(13);
+    expect(onChange).toHaveBeenLastCalledWith([13, expect.anything()]);
 
   });
 });

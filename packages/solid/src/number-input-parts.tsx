@@ -14,6 +14,9 @@ import type { HeadlessRootPropsOf } from "./headless";
 const parts = createParts(numberInputPrimitive, {
   root: "div",
   group: "div",
+  control: "input",
+  "scrub-area": "span",
+  "scrub-area-cursor": "span",
   input: "input",
 });
 
@@ -24,8 +27,14 @@ export const NumberInputRootPart = parts.Root;
 
 export const {
   Group: NumberInputGroupPart,
+  Control: NumberInputControlPart,
+  ScrubArea: NumberInputScrubAreaPart,
+  ScrubAreaCursor: NumberInputScrubAreaCursorPart,
   Input: NumberInputInputPart,
 } = parts;
 
 /** The `group` part. */
+/** The `control` part. */
+/** The `scrub-area` part. */
+/** The `scrub-area-cursor` part. */
 /** The `input` part. */

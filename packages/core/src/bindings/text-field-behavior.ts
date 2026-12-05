@@ -5,11 +5,8 @@
 //
 // @internal — shared across core primitive slots.
 
-import { createRepeat } from "../interactions/repeat";
-import type { Repeat } from "../interactions/repeat";
 import type { PrimitiveBoundContext } from "../primitive";
 import type { PrimitiveFileInputApi, PrimitiveFileInputState } from "../primitives/file-input";
-import type { PrimitiveNumberInputApi, PrimitiveNumberInputState } from "../primitives/number-input";
 import type { PrimitiveOtpInputApi, PrimitiveOtpInputState } from "../primitives/otp-input";
 import type {
   PrimitivePasswordInputApi,
@@ -338,77 +335,6 @@ export function bindFileInputTrigger<Options extends PrimitiveOptions>(
   el.addEventListener("click", onClick);
   return () => {
     el.removeEventListener("click", onClick);
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Number input (stepper press-and-hold repeat + focus restoration)
-// ---------------------------------------------------------------------------
-
-interface NumberInputController {
-  control: HTMLInputElement | null;
-  repeat: Repeat | null;
-  steppers: number;
-}
-
-const numberInputControllers = new WeakMap<object, NumberInputController>();
-
-function numberInputControllerFor(api: PrimitiveNumberInputApi): NumberInputController {
-  let controller = numberInputControllers.get(api);
-  if (controller === undefined) {
-    controller = { control: null, repeat: null, steppers: 0 };
-    numberInputControllers.set(api, controller);
-  }
-  return controller;
-}
-
-/** Tracks the spinbutton `<input>` element so steppers can restore focus after presses. */
-export function bindNumberInputControl<Options extends PrimitiveOptions>(
-  el: Element,
-  ctx: PrimitiveBoundContext<Options, PrimitiveNumberInputState, PrimitiveNumberInputApi>,
-): () => void {
-  const controller = numberInputControllerFor(ctx.api);
-  if (typeof HTMLInputElement === "function" && el instanceof HTMLInputElement) {
-    controller.control = el;
-  }
-  return () => {
-    if (controller.control === el) {
-      controller.control = null;
-    }
-  };
-}
-
-/** Binds press-and-hold `createRepeat` and click focus restoration on increment/decrement buttons. */
-export function bindNumberInputStep<Options extends PrimitiveOptions>(
-  el: Element,
-  ctx: PrimitiveBoundContext<Options, PrimitiveNumberInputState, PrimitiveNumberInputApi>,
-): () => void {
-  const controller = numberInputControllerFor(ctx.api);
-  controller.repeat ??= createRepeat({
-    tick: (button) => {
-      controller.control?.focus();
-      ctx.api.step(button.getAttribute("data-step") === "down" ? -1 : 1);
-    },
-  });
-  controller.steppers += 1;
-  const release =
-    typeof HTMLElement === "function" && el instanceof HTMLElement
-      ? controller.repeat.bind(el)
-      : undefined;
-  const onClick = (): void => {
-    controller.control?.focus();
-  };
-  el.addEventListener("click", onClick);
-
-  return () => {
-    el.removeEventListener("click", onClick);
-    release?.();
-    controller.steppers -= 1;
-    if (controller.steppers <= 0) {
-      controller.repeat?.dispose();
-      controller.repeat = null;
-      controller.steppers = 0;
-    }
   };
 }
 

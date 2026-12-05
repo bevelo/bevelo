@@ -44,7 +44,7 @@ describe("a Field names the control inside it", () => {
   });
 
   it("names a number input", () => {
-    expect(nameOf(only(render({ kind: "number-input", label: "Quantity" }), '[role="spinbutton"]'))).toBe(
+    expect(nameOf(only(render({ kind: "number-input", label: "Quantity" }), '[data-slot="number-input-control"]'))).toBe(
       "Quantity",
     );
   });

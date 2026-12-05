@@ -403,7 +403,20 @@ export {
   NumberInputScrubArea,
   NumberInputScrubAreaCursor,
 } from "./number-input";
-export type { NumberInputApi, NumberInputProps } from "./number-input";
+export type {
+  NumberInputApi,
+  NumberInputButtonProps,
+  NumberInputButtonState,
+  NumberInputChangeDetails,
+  NumberInputChangeReason,
+  NumberInputCommitDetails,
+  NumberInputFormat,
+  NumberInputPartProps,
+  NumberInputProps,
+  NumberInputScrubAreaProps,
+  NumberInputSetOptions,
+  NumberInputState,
+} from "./number-input";
 export {
   OTPInput,
   OTPInputGroup,
