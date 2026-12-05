@@ -75,6 +75,8 @@ import {
 import type {
   ComponentPropsWithoutRef,
   CSSProperties,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
   ReactElement,
   ReactNode,
   Ref,
@@ -104,6 +106,8 @@ import {
   pickPlacement,
   type OverlayController,
 } from "./compound-helpers";
+import { useMenubar } from "./menubar-bar";
+import type { MenubarBar, MenubarEntry } from "./menubar-bar";
 
 export type MenuController<TPayload = unknown, TReturn = unknown> = OverlayController<
   TPayload,
@@ -309,7 +313,13 @@ interface MenuRoot {
   readonly toggle: () => void;
   /** Opens from the keyboard, focusing the first row or the last. */
   readonly openAt: (edge: "first" | "last") => void;
-  readonly focusOnOpen: "first" | "last";
+  readonly focusOnOpen: "first" | "last" | "panel";
+  /** The menubar this menu is a row of, when it sits in one. */
+  readonly bar: MenubarBar | null;
+  /** This menu's registration in that menubar. */
+  readonly barEntry: MenubarEntry | null;
+  /** The placement the panel takes when neither the root nor the content names one. */
+  readonly defaultPlacement: Placement;
   readonly registerTrigger: (element: HTMLButtonElement | null) => void;
   readonly registerContextTrigger: (element: HTMLElement | null) => void;
   readonly anchor: () => HTMLElement | undefined;
@@ -1003,7 +1013,19 @@ export function MenuContent<TPayload = unknown>(props: MenuContentProps<TPayload
         {...(root.label === "" && root.triggerElementId !== undefined
           ? { "aria-labelledby": root.triggerElementId }
           : {})}
-        {...pickPlacement({ placement: "bottom-start" }, root.placement, rest)}
+        {...(root.bar === null
+          ? {}
+          : {
+              // Every panel of every menu in a bar lives in the one element the
+              // bar owns, so the bar can hear the keys that cross between them.
+              ...(root.bar.container === undefined ? {} : { container: root.bar.container }),
+              ref: (element: HTMLElement | null) => {
+                if (root.barEntry !== null) {
+                  root.barEntry.panel = element;
+                }
+              },
+            })}
+        {...pickPlacement({ placement: root.defaultPlacement }, root.placement, rest)}
         className={className}
         style={style}
         {...pickDOMAttrs(rest)}
@@ -1115,16 +1137,31 @@ export function MenuTrigger(props: MenuTriggerProps): ReactElement {
     throw new Error("<MenuTrigger> must be rendered inside <Menu>.");
   }
   const triggerElement = useRef<HTMLButtonElement | null>(null);
+  const bar = root?.bar ?? null;
+  const barEntry = root?.barEntry ?? null;
   const setRef = (element: HTMLButtonElement | null): void => {
     triggerElement.current = element;
     root?.registerTrigger(element);
+    if (barEntry !== null) {
+      barEntry.trigger = element;
+    }
     assignRef(forwardedRef, element);
   };
   const open = root?.open ?? false;
+  // The bar searches its triggers by text and refuses to open a disabled one,
+  // so the registration carries both.
+  const barDisabled = disabled === true || bar?.disabled === true;
+  useIsomorphicLayoutEffect(() => {
+    if (barEntry === null) {
+      return;
+    }
+    barEntry.disabled = barDisabled;
+    barEntry.label = textOf(children);
+  });
   useShortcut(
     shortcut,
     () => {
-      if (disabled === true || root === null) return false;
+      if (barDisabled || root === null) return false;
       if (root.open) root.toggle();
       else root.openAt("first");
       return undefined;
@@ -1139,14 +1176,17 @@ export function MenuTrigger(props: MenuTriggerProps): ReactElement {
   const attrs: Record<string, AttrValue> = {
     type: "button",
     ...(id ?? root?.triggerId ? { id: id ?? root?.triggerId } : {}),
+    // A trigger inside a menubar is one of its rows, so it carries the row's
+    // role; on its own it is a plain menu button.
+    ...(bar === null ? {} : { role: "menuitem" }),
     "aria-haspopup": "menu",
     "aria-expanded": open ? "true" : "false",
-    ...(disabled === true ? { "aria-disabled": "true", "data-disabled": "" } : {}),
+    ...(barDisabled ? { "aria-disabled": "true", "data-disabled": "" } : {}),
     ...(keyshortcuts === "" ? {} : { "aria-keyshortcuts": keyshortcuts }),
-    "data-state": open ? "open" : "closed",
+    "data-state": barDisabled && bar !== null ? "disabled" : open ? "open" : "closed",
   };
   const handleClick: TriggerClick = (event) => {
-    if (!disabled) {
+    if (!barDisabled) {
       if (root !== null) {
         root.toggle();
       } else if (controller !== undefined) {
@@ -1162,7 +1202,7 @@ export function MenuTrigger(props: MenuTriggerProps): ReactElement {
   // ArrowUp on the last. Enter and Space reach the click above.
   const handleKeyDown: TriggerKeyDown = (event) => {
     onKeyDown?.(event);
-    if (event.defaultPrevented || disabled || root === null) {
+    if (event.defaultPrevented || barDisabled || root === null) {
       return;
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -1170,12 +1210,30 @@ export function MenuTrigger(props: MenuTriggerProps): ReactElement {
       root.openAt(event.key === "ArrowDown" ? "first" : "last");
     }
   };
+  // Inside a bar the pointer is one of the ways a menu opens: crossing a
+  // trigger while another menu is open hands over to this one. The press keeps
+  // its own focus out of it, so a menu the pointer opened keeps focus where the
+  // menu put it.
+  const barPointer =
+    bar === null || barEntry === null
+      ? {}
+      : {
+          onPointerMove: (event: ReactPointerEvent<HTMLButtonElement>) => {
+            if (event.pointerType === "touch") {
+              return;
+            }
+            bar.pointerOn(barEntry.token, { x: event.clientX, y: event.clientY });
+          },
+          onPointerLeave: () => bar.pointerOff(barEntry.token),
+          onMouseDown: (event: ReactMouseEvent<HTMLButtonElement>) => event.preventDefault(),
+        };
   // The host's own props go under the kit's, exactly as the JSX spread did
   // (kit attributes were written after the spread): a host can restyle the
   // trigger, not redefine what it announces.
   const part: PartHostProps<PrimitiveState> = {
     ...rest,
     ...reactAttributes("button", attrs),
+    ...barPointer,
     ref: setRef,
     onClick: handleClick,
     onKeyDown: handleKeyDown,
@@ -1254,8 +1312,19 @@ export function Menu(props: MenuProps): ReactElement {
   const primitiveCtrl = !isOverlayController
     ? (controller as Controller<PrimitiveMenuApi> | undefined)
     : undefined;
+  const bar = useMenubar();
+  const [barEntry] = useState<MenubarEntry>(() => ({
+    token: {},
+    trigger: null,
+    panel: null,
+    disabled: false,
+    label: "",
+  }));
+  // The menu joins the bar once its trigger is in the page, so the bar can read
+  // its menus in document order.
+  useIsomorphicLayoutEffect(() => (bar === null ? undefined : bar.join(barEntry)), [bar, barEntry]);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const open = controlledOpen ?? uncontrolledOpen;
+  const open = bar === null ? controlledOpen ?? uncontrolledOpen : bar.isOpen(barEntry.token);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const [ctrlAnchor, setCtrlAnchor] = useState<HTMLElement | null>(() =>
     asHTMLElement(overlayCtrl?._getState().anchor),
@@ -1289,16 +1358,33 @@ export function Menu(props: MenuProps): ReactElement {
   };
   const [focusOnOpen, setFocusOnOpen] = useState<"first" | "last">("first");
   const toggle = (): void => {
+    if (bar !== null) {
+      bar.press(barEntry.token);
+      return;
+    }
     setFocusOnOpen("first");
     setOpenState(!open, "imperative");
   };
   const openAt = (edge: "first" | "last"): void => {
+    if (bar !== null) {
+      bar.openAt(barEntry.token, edge);
+      return;
+    }
     setFocusOnOpen(edge);
     if (!open) {
       setOpenState(true, "trigger");
     }
   };
   const handleOpenChange = (next: boolean): void => {
+    // In a bar the open value is the bar's: the menu only reports that it closed
+    // itself, whether a choice, Escape, Tab or a press outside did it.
+    if (bar !== null) {
+      onOpenChange?.(next);
+      if (!next) {
+        bar.reportClose(barEntry.token);
+      }
+      return;
+    }
     setOpenState(next, next ? "trigger" : "dismiss");
   };
 
@@ -1342,7 +1428,10 @@ export function Menu(props: MenuProps): ReactElement {
         triggerElementId,
         toggle,
         openAt,
-        focusOnOpen,
+        focusOnOpen: bar === null ? focusOnOpen : bar.focusOnOpen(barEntry.token),
+        bar,
+        barEntry,
+        defaultPlacement: bar?.placement ?? "bottom-start",
         registerTrigger,
         registerContextTrigger,
         anchor: () => ctrlAnchor ?? trigger.current ?? undefined,

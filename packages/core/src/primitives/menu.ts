@@ -126,9 +126,10 @@ export type PrimitiveMenuCloseReason =
   /** The window lost focus to another window. */
   | "blur";
 
-/** Which element an adapter should focus next. */
+/** Which element an adapter should focus next. An edge of `none` names the
+ * panel element itself, which leaves every row unfocused. */
 export type PrimitiveMenuFocusTarget =
-  | { readonly kind: "panel"; readonly key: string; readonly edge?: "first" | "last" }
+  | { readonly kind: "panel"; readonly key: string; readonly edge?: "first" | "last" | "none" }
   | { readonly kind: "item"; readonly key: string };
 
 /** One row of a panel, as the kernel renders it. */
@@ -234,11 +235,18 @@ function pathSegments(key: string): readonly string[] {
   return key === "" ? [] : key.split("/");
 }
 
-/** The focus an open asks for: the root panel's first row, or its last. */
-function rootFocus(options: { readonly focusOnOpen?: "first" | "last" | undefined }): PrimitiveMenuFocusTarget {
-  return options.focusOnOpen === "last"
-    ? { kind: "panel", key: MENU_ROOT_KEY, edge: "last" }
-    : { kind: "panel", key: MENU_ROOT_KEY };
+/** The focus an open asks for: the root panel's first row, its last, or the
+ * panel itself, which a pointer-driven open asks for so no row is highlighted. */
+function rootFocus(options: {
+  readonly focusOnOpen?: "first" | "last" | "panel" | undefined;
+}): PrimitiveMenuFocusTarget {
+  if (options.focusOnOpen === "last") {
+    return { kind: "panel", key: MENU_ROOT_KEY, edge: "last" };
+  }
+  if (options.focusOnOpen === "panel") {
+    return { kind: "panel", key: MENU_ROOT_KEY, edge: "none" };
+  }
+  return { kind: "panel", key: MENU_ROOT_KEY };
 }
 
 /** Every prefix of a chain, shallowest first: one per panel it describes. */
@@ -397,9 +405,10 @@ export type PrimitiveMenuOptions = {
   contextTrigger?: () => unknown;
   /** Whether activating an item closes the panel. */
   closeOnSelect?: boolean;
-  /** Which row the next open focuses: the first, or the last as ArrowUp on a
-   * trigger asks. Defaults to the first. */
-  focusOnOpen?: "first" | "last";
+  /** Which row the next open focuses: the first, the last as ArrowUp on a
+   * trigger asks, or `panel` for the panel itself with no row highlighted, as a
+   * pointer-driven open asks. Defaults to the first. */
+  focusOnOpen?: "first" | "last" | "panel";
   /** How long a hover waits before a submenu opens, in milliseconds. */
   hoverDelay?: number;
   /** The clock hover intent and the typeahead expiry run on. Defaults to

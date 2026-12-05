@@ -66,6 +66,10 @@ export type PrimitiveMenubarApi = {
    * the way they do in the engine.
    */
   trackFocus(value: string): void;
+  /** Moves DOM focus to the item that carries the tab stop. */
+  focus(): void;
+  /** Reports a close request for whatever menu the host has open, as Escape does. */
+  close(): void;
   /** The value that carries the tab stop right now. */
   readonly activeValue: string;
 };
@@ -147,7 +151,7 @@ export const menubarPrimitive = definePrimitive<
     const next = rovingTabStop(rovingItems(options), state.activeValue);
     return next === state.activeValue ? undefined : { activeValue: next };
   },
-  api: ({ get, set, options }) => ({
+  api: ({ get, set, options, emit }) => ({
     focusItem(value) {
       const entry = rovingItems(options()).find((item) => item.value === value);
       if (entry === undefined || entry.disabled === true) {
@@ -163,6 +167,15 @@ export const menubarPrimitive = definePrimitive<
       if (get().activeValue !== value) {
         set({ activeValue: value });
       }
+    },
+    focus() {
+      if (get().activeValue === "") {
+        return;
+      }
+      set({ focusRequest: get().focusRequest + 1 });
+    },
+    close() {
+      emit("onMenuClose");
     },
     get activeValue() {
       return get().activeValue;

@@ -253,6 +253,13 @@ export function createRovingFocus(
       if (hit) {
         return hit;
       }
+      // Focus is in the group but on no item, as a menu panel focused on its
+      // own is, and no item has ever had it: an arrow enters the items from the
+      // edge it points at rather than carrying on from the tab stop, which the
+      // group wrote and nobody has visited.
+      if (lastFocused === undefined && (active === container || container.contains(active))) {
+        return undefined;
+      }
     }
     if (lastFocused && list.includes(lastFocused)) {
       return lastFocused;

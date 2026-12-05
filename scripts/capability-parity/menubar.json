@@ -7,5 +7,10 @@
       "solid": true,
       "web": true
     }
+  },
+  "reactOnly": {
+    "orientation": "which arrow pair moves between the triggers of a React Menubar that hosts compound Menu children; the other adapters take their menus as data and lay the row out horizontally",
+    "loop": "whether those arrows wrap at the ends of a React Menubar hosting compound Menu children; the other adapters always wrap",
+    "disabled": "turns every menu of a React Menubar hosting compound Menu children off, with the triggers still focusable and announced; the other adapters disable a menu one item at a time"
   }
 }
