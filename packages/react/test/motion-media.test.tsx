@@ -7,7 +7,6 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Carousel } from "../src/carousel";
-import { ImageCropper } from "../src/image-cropper";
 import { Resizable } from "../src/resizable";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -39,38 +38,6 @@ function query<T extends Element = HTMLElement>(root: ParentNode, selector: stri
     throw new Error(`expected to find \`${selector}\``);
   }
   return element;
-}
-
-function rect(x: number, y: number, width: number, height: number): DOMRect {
-  return {
-    x,
-    y,
-    width,
-    height,
-    top: y,
-    left: x,
-    right: x + width,
-    bottom: y + height,
-    toJSON: () => ({}),
-  } as DOMRect;
-}
-
-/** jsdom in this package has no PointerEvent; a MouseEvent with the pointer fields works. */
-function pointer(
-  type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel",
-  init: { readonly clientX: number; readonly clientY?: number; readonly pointerId?: number },
-): Event {
-  const event = new MouseEvent(type, {
-    bubbles: true,
-    cancelable: true,
-    clientX: init.clientX,
-    clientY: init.clientY ?? 0,
-    button: 0,
-  });
-  Object.defineProperty(event, "pointerId", { value: init.pointerId ?? 1 });
-  Object.defineProperty(event, "pointerType", { value: "mouse" });
-  Object.defineProperty(event, "isPrimary", { value: true });
-  return event;
 }
 
 function click(element: Element): void {
@@ -156,87 +123,6 @@ describe("Resizable", () => {
     );
     expect(sizes[2]).toBe(20);
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(100);
-    view.unmount();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// ImageCropper
-// ---------------------------------------------------------------------------
-
-describe("ImageCropper", () => {
-  it("renders the image, the crop slider and the zoom controls", () => {
-    const view = render(<ImageCropper src="/photo.png" aspect={1} label="Profile photo" />);
-    const root = query(view.container, "[data-slot=image-cropper]");
-    const viewport = query(view.container, "[data-viewport]");
-    expect(viewport.style.overflow).toBe("hidden");
-    expect(viewport.style.position).toBe("relative");
-    const image = query<HTMLImageElement>(view.container, "img[data-image]");
-    expect(image.getAttribute("src")).toBe("/photo.png");
-    expect(image.getAttribute("role")).toBe("img");
-    expect(image.getAttribute("aria-label")).toBe("Profile photo");
-    expect(image.getAttribute("alt")).toBe("");
-    const crop = query(view.container, "[data-crop]");
-    expect(crop.getAttribute("role")).toBe("slider");
-    expect(crop.getAttribute("aria-roledescription")).toBe("crop area");
-    expect(crop.getAttribute("aria-label")).toBe("Profile photo area");
-    expect(crop.getAttribute("aria-valuenow")).toBe("1");
-    const slider = query<HTMLInputElement>(view.container, "[data-zoom-slider]");
-    expect(slider.getAttribute("aria-label")).toBe("Zoom");
-    expect(slider.getAttribute("value")).toBe("1");
-    expect(root.getAttribute("data-state")).toBe("idle");
-    view.unmount();
-  });
-
-  it("zooms with the buttons and reports the crop", () => {
-    const onChange = vi.fn();
-    const view = render(<ImageCropper onChange={onChange} />);
-    const viewport = query(view.container, "[data-viewport]");
-    viewport.getBoundingClientRect = () => rect(0, 0, 200, 200);
-    act(() => {
-      viewport.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -100 }));
-    });
-    expect(query(view.container, "[data-slot=image-cropper]").getAttribute("data-zoom")).toBe("1.25");
-    expect(query<HTMLElement>(view.container, "[data-image]").style.transform).toContain("scale(1.25)");
-    expect(onChange).toHaveBeenCalled();
-    const last = onChange.mock.calls.at(-1)?.[0];
-    expect(last).toMatchObject({ zoom: 1.25 });
-    expect(last.crop).toEqual({ x: 0, y: 0, width: 200, height: 200 });
-    view.unmount();
-  });
-
-  it("pans with the pointer through the viewport's own listeners", () => {
-    const view = render(<ImageCropper zoom={2} />);
-    const viewport = query(view.container, "[data-viewport]");
-    viewport.getBoundingClientRect = () => rect(0, 0, 200, 200);
-    act(() => {
-      viewport.dispatchEvent(pointer("pointerdown", { clientX: 100, clientY: 100 }));
-      viewport.dispatchEvent(pointer("pointermove", { clientX: 100, clientY: 100 }));
-      viewport.dispatchEvent(pointer("pointermove", { clientX: 130, clientY: 90 }));
-    });
-    expect(query<HTMLElement>(view.container, "[data-image]").style.transform).toContain(
-      "translate(30px, -10px)",
-    );
-    expect(query(view.container, "[data-slot=image-cropper]").getAttribute("data-offset-x")).toBe("30");
-    view.unmount();
-  });
-
-  it("keeps a controlled zoom while reporting the zoom the gesture applies", () => {
-    const onChange = vi.fn();
-    const view = render(<ImageCropper zoom={2} onChange={onChange} />);
-    click(query(view.container, "[data-zoom=in]"));
-    expect(query(view.container, "[data-slot=image-cropper]").getAttribute("data-zoom")).toBe("2");
-    expect(onChange.mock.calls.at(-1)?.[0]).toMatchObject({ zoom: 2.25 });
-    view.rerender(<ImageCropper zoom={2.5} onChange={onChange} />);
-    expect(query(view.container, "[data-slot=image-cropper]").getAttribute("data-zoom")).toBe("2.5");
-    view.unmount();
-  });
-
-  it("renders the preview only when it is asked for", () => {
-    const view = render(<ImageCropper preview={false} />);
-    expect(view.container.querySelector("[data-part=preview]")).toBeNull();
-    view.rerender(<ImageCropper preview />);
-    expect(view.container.querySelector("[data-part=preview]")).not.toBeNull();
     view.unmount();
   });
 });

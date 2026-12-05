@@ -2302,6 +2302,19 @@ export {
   imageCropperPrimitive,
 } from "./primitives/image-cropper";
 export {
+  type ImageCropperBox,
+  type ImageCropperBoxChangeDetails,
+  type ImageCropperBoxLayout,
+  type ImageCropperBoxReason,
+  type ImageCropperHandlePosition,
+  type ImageCropperRect,
+  type PrimitiveImageCropperBoxOptions,
+  type PrimitiveImageCropperBoxState,
+  type PrimitiveImageCropperBoxApi,
+  IMAGE_CROPPER_HANDLES,
+  imageCropperBoxPrimitive,
+} from "./primitives/image-cropper-box";
+export {
   type PrimitiveImageStatus,
   type PrimitiveImageFit,
   type PrimitiveImageOptions,

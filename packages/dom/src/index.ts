@@ -17,9 +17,17 @@ export { createWaterfallChannel } from "./waterfall";
 export { directionOfElement, directionOfKeyEvent } from "./direction";
 export { ratingStarFractionForPress, ratingStarIndexForInput } from "./rating";
 export { carouselCaptureRegion, carouselReleaseRegion, carouselViewportExtent } from "./carousel";
-export { imageCropperAnchor, imageCropperCaptureViewport, imageCropperReleaseViewport, imageCropperViewportSize } from "./image-cropper";
+export {
+  imageCropperAnchor,
+  imageCropperCaptureViewport,
+  imageCropperReleaseViewport,
+  imageCropperViewportPoint,
+  imageCropperViewportSize,
+} from "./image-cropper";
 export { startPadSession } from "./pad";
 export type { PadPhase, PadPoint } from "./pad";
+export { startDragSession } from "./drag-track";
+export type { DragTravel } from "./drag-track";
 export {
   refreshResizableCursor,
   registerResizableHandle,

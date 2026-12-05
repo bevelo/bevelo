@@ -1,0 +1,36 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* A viewport the size of the image, so one crop pixel is one page pixel. */
+@layer conformance {
+  :root[data-view="conformance"] [data-slot="image-cropper"] {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
+  }
+
+  :root[data-view="conformance"] [data-slot="image-cropper-viewport"] {
+    inline-size: 400px;
+    block-size: 300px;
+    background: #f4f4f5;
+  }
+
+  :root[data-view="conformance"] [data-slot="image-cropper-selection"] {
+    outline: 2px solid #fff;
+    outline-offset: -1px;
+  }
+
+  :root[data-view="conformance"] [data-slot="image-cropper-selection"][data-shape="circle"] {
+    border-radius: 50%;
+  }
+
+  :root[data-view="conformance"] [data-slot="image-cropper-handle"] {
+    inline-size: 12px;
+    block-size: 12px;
+    background: #fff;
+    border: 1px solid #0006;
+  }
+
+  :root[data-view="conformance"] [data-slot="image-cropper-zoom"] {
+    inline-size: 200px;
+  }
+}

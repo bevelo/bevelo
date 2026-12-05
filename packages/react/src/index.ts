@@ -347,6 +347,7 @@ export {
 } from "./hover-card";
 export type { HoverCardProps } from "./hover-card";
 export {
+  createImageCropperController,
   ImageCropper,
   ImageCropperFlip,
   ImageCropperGrid,
@@ -357,7 +358,14 @@ export {
   ImageCropperViewport,
   ImageCropperZoom,
 } from "./image-cropper";
-export type { ImageCrop, ImageCropperProps } from "./image-cropper";
+export type {
+  ImageCrop,
+  ImageCropChangeDetails,
+  ImageCropHandlePosition,
+  ImageCropperApi,
+  ImageCropperPartProps,
+  ImageCropperProps,
+} from "./image-cropper";
 export { Input, InputClear } from "./input";
 export type { InputProps } from "./input";
 export { Label } from "./label";
