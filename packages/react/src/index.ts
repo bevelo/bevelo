@@ -1095,7 +1095,7 @@ export type { TablePartState } from "./table";
 export type { TextareaApi } from "./textarea";
 export type { TreePartState } from "./tree";
 export type { TreeGridPartState } from "./tree-grid";
-export type { TriggerMenuApi, TriggerMenuPartState } from "./trigger-menu";
+export type { TriggerMenuApi, TriggerMenuListState, TriggerMenuPartState } from "./trigger-menu";
 export type {
   HeadlessHandle,
   HeadlessPartDefinition,

@@ -52,7 +52,7 @@ function Composer({
         render={input ? <input /> : textarea ? <Textarea autoResize /> : <textarea />}
         {...(controlled && {
           value: text,
-          onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => setText(event.currentTarget.value),
+          onChange: (event: React.ChangeEvent<HTMLInputElement>) => setText(event.currentTarget.value),
         })}
       />
       <TriggerMenuHint className="hint" />

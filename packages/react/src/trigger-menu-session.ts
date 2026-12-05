@@ -23,21 +23,17 @@
 
 import { bindDismissals, layerRoot } from "@bevelo/dom";
 import type { DismissReason } from "@bevelo/dom";
-import { createDetails } from "../kernel/details";
-import type { ChangeDetails } from "../kernel/details";
-import { matchesQuery } from "../foundation/lists/filter";
-import { positionElement } from "../engines/positioning";
-import type { PositionBinding } from "../engines/positioning";
-import { caretBoxAt, createCaretAnchor } from "./caret-mirror";
+import { createDetails, matchesQuery, normalizeTriggerItems, positionElement } from "@bevelo/core";
+import type { ChangeDetails, PositionBinding } from "@bevelo/core";
+import type { TriggerDefinition, TriggerMenuArgument, TriggerMenuDataItem } from "@bevelo/core";
+import { caretBoxAt, createCaretAnchor } from "@bevelo/core/bindings/caret-mirror";
 import {
   diffText,
   findTriggerMatch,
   mapDismissedMatch,
   triggerArgumentHints,
-} from "../primitives/trigger-menu-match";
-import type { DismissedMatch, TextOffsetRange, TriggerTextMatch } from "../primitives/trigger-menu-match";
-import { normalizeTriggerItems } from "../primitives/trigger-menu-logic";
-import type { TriggerDefinition, TriggerMenuArgument, TriggerMenuDataItem } from "../primitives/trigger-menu-logic";
+} from "./trigger-menu-match";
+import type { DismissedMatch, TextOffsetRange, TriggerTextMatch } from "./trigger-menu-match";
 
 /** A field edit or caret move the session follows. */
 export type TriggerEditorChange =
@@ -160,6 +156,8 @@ export interface TriggerSession {
   close(reason?: TriggerOpenReason, event?: Event): void;
   /** Opens the match at the caret, even one that was dismissed. */
   reopen(reason?: TriggerOpenReason, event?: Event): boolean;
+  /** Types a trigger character at the caret, unless its match is already there, and opens it. */
+  openAt(char?: string): boolean;
   /** Writes text at the caret, replacing the active match if there is one. */
   insert(text: string): void;
   /** Remembers that an empty part is rendered, which keeps the list open with no matches. */
@@ -170,7 +168,8 @@ export interface TriggerSession {
   dispose(): void;
 }
 
-const CLOSED: TriggerSessionState = {
+/** The state a session reports while nothing is active. */
+export const closedTriggerSession: TriggerSessionState = {
   open: false,
   active: false,
   char: null,
@@ -246,7 +245,7 @@ export function createTriggerSession(options: TriggerSessionOptions): TriggerSes
   let navigated = false;
   let sawEmpty = false;
   let writing = false;
-  let published: TriggerSessionState = CLOSED;
+  let published: TriggerSessionState = closedTriggerSession;
   let depth = 0;
   let loadTimer: ReturnType<typeof setTimeout> | undefined;
   let loading: AbortController | undefined;
@@ -292,7 +291,7 @@ export function createTriggerSession(options: TriggerSessionOptions): TriggerSes
   const anchorOffset = (): number | null => (level === null ? null : level.item === undefined ? level.start : level.queryStart);
 
   function buildState(): TriggerSessionState {
-    if (level === null) return CLOSED;
+    if (level === null) return closedTriggerSession;
     return {
       open,
       active: true,
@@ -412,7 +411,7 @@ export function createTriggerSession(options: TriggerSessionOptions): TriggerSes
     level = next;
     shown = next;
     navigated = false;
-    hint = triggerArgumentHints(next.item, next.starts.length - 1, levelQuery !== "");
+    hint = triggerArgumentHints(next.item?.arguments, next.starts.length - 1, levelQuery !== "");
     setQuery(levelQuery);
     loadLevel(levelQuery, changed);
     settle(openReason, event);
@@ -754,6 +753,19 @@ export function createTriggerSession(options: TriggerSessionOptions): TriggerSes
         if (level !== null) end(reason, event);
       }),
     reopen: (reason = "imperative", event) => run(() => reopenAt(reason, event)),
+    openAt: (char) =>
+      run(() => {
+        const target = editor();
+        const want = char ?? triggers()[0]?.char;
+        if (target === undefined || want === undefined) return false;
+        if (caret() === null) target.focus();
+        if (matchAtCaret()?.trigger.char !== want) {
+          const at = caret();
+          if (at === null) return false;
+          write({ start: at, end: at }, want);
+        }
+        return reopenAt("imperative");
+      }),
     insert: (text) =>
       run(() => {
         const at = caret();

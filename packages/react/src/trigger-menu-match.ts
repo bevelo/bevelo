@@ -13,13 +13,27 @@
 //
 // Internal module: not a public subpath.
 
-import type { TriggerDefinition, TriggerMenuArgument, TriggerMenuDataItem } from "./trigger-menu-logic";
+/** What matching needs to know about one trigger. */
+export interface TriggerRule {
+  readonly char: string;
+  readonly boundary?: "any" | "word" | "start" | undefined;
+  /** How many spaces the query may contain before the trigger stops matching. */
+  readonly spaces?: number | undefined;
+  readonly maxLength?: number | undefined;
+  readonly pattern?: RegExp | undefined;
+}
+
+/** One argument a command asks for, as the hints read it. */
+export interface TriggerHintArgument {
+  readonly name: string;
+  readonly hint?: string | undefined;
+}
 
 /** A trigger and the text after it, up to the caret. */
 export interface TriggerTextMatch {
   /** The trigger's position in the host's list. */
   readonly rule: number;
-  readonly trigger: TriggerDefinition;
+  readonly trigger: TriggerRule;
   /** Where the trigger's character sits. */
   readonly start: number;
   /** Where the query ends, which is the caret. */
@@ -85,7 +99,7 @@ function characterPattern(pattern: RegExp): RegExp {
  * no line break, no leading space, every character in the trigger's pattern,
  * and no more spaces than it allows.
  */
-export function isValidTriggerQuery(query: string, trigger: TriggerDefinition): boolean {
+export function isValidTriggerQuery(query: string, trigger: TriggerRule): boolean {
   if (query.length > (trigger.maxLength ?? DEFAULT_MAX_LENGTH)) {
     return false;
   }
@@ -123,7 +137,7 @@ export function isAtTriggerBoundary(
   text: string,
   index: number,
   offset: number,
-  boundary: TriggerDefinition["boundary"],
+  boundary: TriggerRule["boundary"],
 ): boolean {
   const absolute = offset + index;
   if (boundary === "any" || absolute === 0) {
@@ -144,7 +158,7 @@ export function isAtTriggerBoundary(
  * How many characters before the caret a match may need: the longest query and
  * trigger, plus one for the character a boundary looks at.
  */
-export function triggerLookBehind(triggers: readonly TriggerDefinition[]): number {
+export function triggerLookBehind(triggers: readonly TriggerRule[]): number {
   let longest = 0;
   for (const trigger of triggers) {
     longest = Math.max(longest, (trigger.maxLength ?? DEFAULT_MAX_LENGTH) + trigger.char.length);
@@ -160,7 +174,7 @@ export function triggerLookBehind(triggers: readonly TriggerDefinition[]): numbe
 export function findTriggerMatch(
   text: string,
   offset: number,
-  triggers: readonly TriggerDefinition[],
+  triggers: readonly TriggerRule[],
 ): TriggerTextMatch | undefined {
   if (triggers.length === 0) {
     return undefined;
@@ -242,16 +256,15 @@ export function diffText(before: string, after: string): { readonly range: TextO
  * being typed drops out of the list once its text has started.
  */
 export function triggerArgumentHints(
-  item: TriggerMenuDataItem | undefined,
+  list: readonly TriggerHintArgument[] | undefined,
   index: number,
   started: boolean,
 ): string {
-  const list = item?.arguments;
   if (list === undefined) {
     return "";
   }
   return list
     .slice(started ? index + 1 : index)
-    .map((argument: TriggerMenuArgument) => argument.hint ?? `<${argument.name}>`)
+    .map((argument) => argument.hint ?? `<${argument.name}>`)
     .join(" ");
 }

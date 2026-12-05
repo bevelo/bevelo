@@ -24,5 +24,7 @@
     },
     "controller": { "react": ["controller"], "vue": true, "svelte": true, "solid": true, "web": true }
   },
-  "reactOnly": {}
+  "reactOnly": {
+    "autoHighlight": "highlights the first match of React's editor session as the query changes; the other adapters leave the highlight to a press or an arrow key"
+  }
 }
