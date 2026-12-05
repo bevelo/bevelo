@@ -11,8 +11,8 @@ function Example() {
     <Field>
       <FieldLabel>Verification code</FieldLabel>
       <OTPInput
-        onValueCommit={(value) =>
-          log(`Checking ${value}`)
+        onComplete={(value, details) =>
+          log(`Checking ${value} (${details.reason})`)
         }
       >
         <OTPInputGroup>

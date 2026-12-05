@@ -872,7 +872,7 @@ export const COMPONENT_ATTRIBUTES: Readonly<Record<string, readonly string[]>> =
   "meter": ["data-high", "data-low", "data-max", "data-min", "data-optimum", "data-part", "data-percent", "data-state", "data-value", "aria-label", "aria-valuemax", "aria-valuemin", "aria-valuenow", "aria-valuetext"],
   "navigation-menu": ["data-menu-panel", "data-orientation", "data-state", "data-value", "aria-controls", "aria-expanded", "aria-label", "aria-labelledby", "aria-orientation"],
   "number-input": ["data-at-bound", "data-disabled", "data-orientation", "data-part", "data-pixels-per-step", "data-readonly", "data-required", "data-scrubbing", "data-state", "data-step", "aria-controls", "aria-disabled", "aria-label"],
-  "otp-input": ["data-disabled", "data-filled", "data-filled-count", "data-index", "data-length", "data-readonly", "data-state", "aria-disabled", "aria-label", "aria-readonly"],
+  "otp-input": ["data-active", "data-complete", "data-disabled", "data-fake-caret", "data-filled", "data-filled-count", "data-focused", "data-index", "data-length", "data-part", "data-readonly", "data-state", "aria-disabled", "aria-hidden", "aria-label", "aria-readonly"],
   "pagination": ["data-current", "data-direction", "data-disabled", "data-ellipsis", "data-page", "data-page-count", "data-state", "aria-current", "aria-disabled", "aria-hidden", "aria-label"],
   "password-input": ["data-action", "data-disabled", "data-hint", "data-revealed", "data-state", "data-visually-hidden", "aria-describedby", "aria-disabled", "aria-label", "aria-live", "aria-pressed"],
   "popover": ["data-disabled", "data-placement", "data-state", "aria-label", "aria-modal"],

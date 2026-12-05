@@ -96,9 +96,23 @@ Pass `value` and update it in `onChange`. Call `details.cancel()` in the change 
 
 See [State and Events](../state-and-events) for the shared state conventions. The [reason](#reasons) distinguishes typing, pasting, undo, and controller actions.
 
+### Reasons
+
+`onChange` and `onComplete` receive the code and `details`, whose `reason` names what changed it.
+
+| Reason         | Cause                                                        |
+| -------------- | ------------------------------------------------------------ |
+| `input-change` | Typing, deleting, autofill, or a code the keyboard suggests. |
+| `paste`        | A paste.                                                     |
+| `undo`         | The browser's undo.                                          |
+| `redo`         | The browser's redo.                                          |
+| `reset`        | A form reset.                                                |
+| `restore`      | The browser restored the code when going back to the page.   |
+| `imperative`   | A controller call such as `setValue()`.                      |
+
 ## On Complete
 
-`onValueCommit` runs when a change fills every slot, including typing, paste, autofill, and controller writes. Changing an already-full code runs it again. Form resets and page restoration do not.
+`onComplete` runs when a change fills every slot, including typing, paste, autofill, and controller writes. Changing an already-full code runs it again. Form resets and page restoration do not.
 
 <ComponentExample
   name="otp-input/complete"
@@ -107,7 +121,9 @@ See [State and Events](../state-and-events) for the shared state conventions. Th
 
 ## Forms
 
-Set `name` to include the code in `FormData`. Use `form` to associate a control outside the form with its ID.
+Set `name` to include the code in `FormData`. Use `form` to associate a control outside the form with its ID. `defaultValue` sets the code an uncontrolled input starts with, and a form reset returns to it.
+
+The input carries `maxlength`, `minlength` and a `pattern`, so a partial code is too short to submit, whether it was typed or set. Set `required` to block an empty code too.
 
 <ComponentExample
   name="otp-input/form"
