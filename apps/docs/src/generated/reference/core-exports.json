@@ -2593,6 +2593,15 @@
       "members": []
     },
     {
+      "name": "describeColor",
+      "layer": "foundation",
+      "signature": "describeColor(color)",
+      "text": "What a colour is called in words, for a swatch whose only name is the colour it paints: \"vivid red\", \"dark grayish blue\", \"white, 40% opaque\". The words come from Oklch, not from the hex, because Oklch's lightness and chroma are the two things a person is describing when they say \"dark\" and \"vivid\"; sRGB's own channels answer neither question.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "describeFileChange",
       "layer": "kernel",
       "signature": "describeFileChange(change)",
@@ -3848,6 +3857,24 @@
       "layer": "kernel",
       "signature": "IMAGE_CROPPER_HANDLE_COUNT",
       "text": "The number of grip parts the crop area publishes, one per corner/edge.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "IMAGE_CROPPER_HANDLES",
+      "layer": "kernel",
+      "signature": "IMAGE_CROPPER_HANDLES",
+      "text": "The corners and edges a host can place a grip on, in tab order.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "imageCropperBoxPrimitive",
+      "layer": "kernel",
+      "signature": "imageCropperBoxPrimitive(options?)",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -5944,7 +5971,7 @@
       "name": "positionElement",
       "layer": "engines",
       "signature": "positionElement(anchor, floating, options?)",
-      "text": "Positions a floating element against an anchor, and keeps it there. The element is positioned once immediately, so a caller that never calls update() still gets a correct first frame. Afterwards one ResizeObserver on the floating element and one window scroll listener (capture, so scrolls inside nested containers count) and one resize listener keep it correct. `destroy` removes exactly those. The binding writes only `transform`, `data-placement` and the available-room custom properties: the caller's stylesheet owns `position`, `max-*` and every other property, and writing layout properties from here would make the engine's measurements self-invalidating.",
+      "text": "Positions a floating element against an anchor, and keeps it there. The element is positioned once immediately, so a caller that never calls update() still gets a correct first frame. Afterwards a ResizeObserver on the floating element and on the anchor, a window scroll listener (capture, so scrolls inside nested containers count), the same listener on every shadow root the two sit inside, since a scroll there never reaches the window, and a window resize listener keep it correct. `destroy` removes exactly those. The binding writes only `transform`, `data-placement` and the available-room custom properties: the caller's stylesheet owns `position`, `max-*` and every other property, and writing layout properties from here would make the engine's measurements self-invalidating.",
       "type": false,
       "experimental": false,
       "members": []
@@ -18346,6 +18373,120 @@
       "members": []
     },
     {
+      "name": "ImageCropperBox",
+      "layer": "kernel",
+      "signature": "type ImageCropperBox",
+      "text": "The crop a host reads: the rectangle, and how the image is turned.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "rotation",
+          "type": "number",
+          "text": "Quarter turns clockwise."
+        },
+        {
+          "name": "flipX",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "flipY",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ImageCropperBoxChangeDetails",
+      "layer": "kernel",
+      "signature": "type ImageCropperBoxChangeDetails",
+      "text": "What a change or a commit reports after the crop.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "ImageCropperBoxReason",
+          "text": "Why it changed, like `\"escape-key\"`."
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": "The DOM event behind it, when one caused the change."
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": "How the user caused it, for analytics and focus choices."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Stops the change. A controlled component ignores it."
+        },
+        {
+          "name": "canceled",
+          "type": "boolean",
+          "text": "Whether `cancel()` was called."
+        }
+      ]
+    },
+    {
+      "name": "ImageCropperBoxLayout",
+      "layer": "kernel",
+      "signature": "type ImageCropperBoxLayout",
+      "text": "Where everything is drawn, in the viewport's own pixels.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "scale",
+          "type": "number",
+          "text": "The scale the image is drawn at."
+        },
+        {
+          "name": "image",
+          "type": "{ readonly left: number; readonly top: number; readonly width: number; readonly height: number; }",
+          "text": "The turned image's box."
+        },
+        {
+          "name": "selection",
+          "type": "{ readonly left: number; readonly top: number; readonly width: number; readonly height: number; }",
+          "text": "The crop's box."
+        }
+      ]
+    },
+    {
+      "name": "ImageCropperBoxReason",
+      "layer": "kernel",
+      "signature": "type ImageCropperBoxReason",
+      "text": "Why the crop changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ImageCropperContext",
       "layer": "kernel",
       "signature": "type ImageCropperContext",
@@ -18407,6 +18548,45 @@
           "name": "sync",
           "type": "{ readonly zoom?: number | undefined; readonly offsetX?: number | undefined; readonly offsetY?: number | undefined; }",
           "text": "The host's controlled props arriving; undefined leaves a value alone."
+        }
+      ]
+    },
+    {
+      "name": "ImageCropperHandlePosition",
+      "layer": "kernel",
+      "signature": "type ImageCropperHandlePosition",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ImageCropperRect",
+      "layer": "kernel",
+      "signature": "type ImageCropperRect",
+      "text": "A rectangle of the image, in the image's own pixels.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "x",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "text": ""
         }
       ]
     },
@@ -23521,6 +23701,15 @@
       ]
     },
     {
+      "name": "PositionAnchor",
+      "layer": "engines",
+      "signature": "type PositionAnchor",
+      "text": "The anchor a binding measures: one element, or a function the binding calls on every update, for a caller whose anchor is replaced while the popup is open.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "PositionBinding",
       "layer": "engines",
       "signature": "type PositionBinding",
@@ -26851,6 +27040,11 @@
           "text": "The host's channel: opens or closes regardless of the disabled prop."
         },
         {
+          "name": "requestOpen",
+          "type": "(open: boolean) => void",
+          "text": "A controller's channel: the same, reported as an imperative change."
+        },
+        {
           "name": "panelOpening",
           "type": "() => \"instant\" | \"mount\" | \"animate\"",
           "text": "How the panel shows when it opens: with the page, at once, or animated."
@@ -27026,30 +27220,104 @@
         },
         {
           "name": "commit",
-          "type": "(next: Hsv) => void",
+          "type": "(next: Hsv, reason?: PrimitiveColorPickerChangeReason | undefined, event?: unknown) => void",
           "text": "Commits an HSV colour, reporting the hex it produced."
         },
         {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to the colour a form reset asks for."
+        },
+        {
+          "name": "setText",
+          "type": "(text: string) => void",
+          "text": "Holds what is being typed into the text field, before it names a colour."
+        },
+        {
+          "name": "settleText",
+          "type": "(text: string, event?: unknown) => void",
+          "text": "Reads what the text field holds; text that names no colour goes back."
+        },
+        {
           "name": "setChannel",
-          "type": "(channel: \"red\" | \"green\" | \"blue\", value: number) => void",
-          "text": "Writes one rgb channel of the current colour, keeping the others whole."
+          "type": "(channel: \"red\" | \"green\" | \"blue\" | \"alpha\", value: number, event?: unknown) => void",
+          "text": "Writes one channel of the current colour, keeping the others whole."
+        },
+        {
+          "name": "focusedPreset",
+          "type": "() => number",
+          "text": "The preset that holds the swatch list's tab stop."
+        },
+        {
+          "name": "movePreset",
+          "type": "(delta: number | \"first\" | \"last\") => void",
+          "text": "Moves the swatch list's tab stop by `delta`, or to an end."
+        },
+        {
+          "name": "choosePreset",
+          "type": "(index: number, event?: unknown) => void",
+          "text": "Picks the preset at `index`."
         },
         {
           "name": "applySquarePoint",
-          "type": "(point: PrimitiveColorPickerPadPoint) => void",
+          "type": "(point: PrimitiveColorPickerPadPoint, phase?: PrimitiveColorPickerPadPhase | undefined) => void",
           "text": "Applies one position on the saturation/brightness square, each axis a fraction of the pad's box. The adapter measures; the primitive maps."
         },
         {
           "name": "applyHuePoint",
-          "type": "(point: PrimitiveColorPickerPadPoint) => void",
+          "type": "(point: PrimitiveColorPickerPadPoint, phase?: PrimitiveColorPickerPadPhase | undefined) => void",
           "text": "Applies one position on the hue track."
         },
         {
           "name": "applyAlphaPoint",
-          "type": "(point: PrimitiveColorPickerPadPoint) => void",
+          "type": "(point: PrimitiveColorPickerPadPoint, phase?: PrimitiveColorPickerPadPhase | undefined) => void",
           "text": "Applies one position on the alpha track."
         }
       ]
+    },
+    {
+      "name": "PrimitiveColorPickerChangeDetails",
+      "layer": "kernel",
+      "signature": "type PrimitiveColorPickerChangeDetails",
+      "text": "What a change or a commit reports after the colour.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "PrimitiveColorPickerChangeReason",
+          "text": "Why it changed, like `\"escape-key\"`."
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": "The DOM event behind it, when one caused the change."
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": "How the user caused it, for analytics and focus choices."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Stops the change. A controlled component ignores it."
+        },
+        {
+          "name": "canceled",
+          "type": "boolean",
+          "text": "Whether `cancel()` was called."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveColorPickerChangeReason",
+      "layer": "kernel",
+      "signature": "type PrimitiveColorPickerChangeReason",
+      "text": "Why the colour changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "PrimitiveColorPickerChannel",
@@ -27099,21 +27367,40 @@
           "text": "Swatches offered at the bottom of the panel."
         },
         {
+          "name": "name?",
+          "type": "string",
+          "text": "Form field name; with one, a hidden input carries the colour."
+        },
+        {
           "name": "parts?",
           "type": "boolean",
           "text": "Composed mode: the host places the part components, so the primitive describes the inline structure with no trigger and no panel. Left false, the trigger row and the portalled panel are the shape."
         },
         {
           "name": "onChange?",
-          "type": "(value: string) => void",
+          "type": "(value: string, details: PrimitiveColorPickerChangeDetails) => void",
           "text": "Reports the colour a gesture produced, as a normalized hex string."
         },
         {
+          "name": "onCommit?",
+          "type": "(value: string, details: PrimitiveColorPickerChangeDetails) => void",
+          "text": "Reports the colour once the gesture that changed it has ended."
+        },
+        {
           "name": "startPadSession?",
-          "type": "(input: unknown, padSelector: string, emit: (point: PrimitiveColorPickerPadPoint) => void) => void",
+          "type": "(input: unknown, padSelector: string, emit: (point: PrimitiveColorPickerPadPoint, phase: PrimitiveColorPickerPadPhase) => void) => void",
           "text": "Adapter-owned pad session starter. The slot's pointerdown passes the opaque input, the pad's selector, and the commit sink; the adapter resolves the element, measures its box, owns capture and the document listeners, and reports each position as fractions of the box."
         }
       ]
+    },
+    {
+      "name": "PrimitiveColorPickerPadPhase",
+      "layer": "kernel",
+      "signature": "type PrimitiveColorPickerPadPhase",
+      "text": "Where a pad gesture is: its press, one of its moves, or its release.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "PrimitiveColorPickerPadPoint",
@@ -27157,6 +27444,26 @@
           "name": "open",
           "type": "boolean",
           "text": ""
+        },
+        {
+          "name": "initial",
+          "type": "string",
+          "text": "The colour a form reset returns to."
+        },
+        {
+          "name": "presetFocus",
+          "type": "number",
+          "text": "The preset that holds the swatch list's tab stop."
+        },
+        {
+          "name": "presetFocusRequest",
+          "type": "number",
+          "text": "Bumped whenever focus has to move to `presetFocus`."
+        },
+        {
+          "name": "text",
+          "type": "string | undefined",
+          "text": "What the text field is showing while it is being typed into; absent when it shows the colour in effect."
         }
       ]
     },
@@ -28511,14 +28818,14 @@
           "text": "How the user caused it, for analytics and focus choices."
         },
         {
-          "name": "reason",
-          "type": "PrimitiveDialogReason",
-          "text": "Why it changed, like `\"escape-key\"`."
-        },
-        {
           "name": "cancel",
           "type": "() => void",
           "text": "Stops the change. A controlled component ignores it."
+        },
+        {
+          "name": "reason",
+          "type": "PrimitiveDialogReason",
+          "text": "Why it changed, like `\"escape-key\"`."
         },
         {
           "name": "canceled",
@@ -29908,6 +30215,201 @@
           "name": "wheel",
           "type": "(event: unknown) => void",
           "text": "Feeds one wheel event: preventDefault, then zoom about the pointer."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveImageCropperBoxApi",
+      "layer": "kernel",
+      "signature": "type PrimitiveImageCropperBoxApi",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "crop",
+          "type": "() => ImageCropperBox",
+          "text": "The crop in effect."
+        },
+        {
+          "name": "zoom",
+          "type": "() => number",
+          "text": "How far the crop is zoomed in, 1 being the widest crop at the ratio."
+        },
+        {
+          "name": "measure",
+          "type": "(viewport: Size, natural?: Size | undefined) => void",
+          "text": "Records the two layout facts the attributes are computed from."
+        },
+        {
+          "name": "setCrop",
+          "type": "(rect: ImageCropperRect, reason?: ImageCropperBoxReason | undefined, event?: unknown) => void",
+          "text": "Writes a crop, clamped to the image and to the ratio."
+        },
+        {
+          "name": "moveBy",
+          "type": "(dx: number, dy: number, reason: ImageCropperBoxReason, event?: unknown) => void",
+          "text": "Moves the crop by whole pixels."
+        },
+        {
+          "name": "resizeBy",
+          "type": "(handle: \"nw\" | \"n\" | \"ne\" | \"e\" | \"se\" | \"s\" | \"sw\" | \"w\", dx: number, dy: number, reason: ImageCropperBoxReason, event?: unknown) => void",
+          "text": "Moves one grip's edges by whole pixels."
+        },
+        {
+          "name": "zoomTo",
+          "type": "(zoom: number, reason: ImageCropperBoxReason, event?: unknown) => void",
+          "text": "Zooms to a multiple of the widest crop, about the crop's middle."
+        },
+        {
+          "name": "zoomBy",
+          "type": "(factor: number, reason: ImageCropperBoxReason, event?: unknown) => void",
+          "text": "Multiplies the zoom, about the crop's middle."
+        },
+        {
+          "name": "rotate",
+          "type": "(reason: ImageCropperBoxReason, event?: unknown) => void",
+          "text": "Turns the image a quarter clockwise, carrying the crop with it."
+        },
+        {
+          "name": "flip",
+          "type": "(reason: ImageCropperBoxReason, event?: unknown) => void",
+          "text": "Mirrors the image left to right, carrying the crop with it."
+        },
+        {
+          "name": "press",
+          "type": "(input: unknown, what: \"nw\" | \"n\" | \"ne\" | \"e\" | \"se\" | \"s\" | \"sw\" | \"w\" | \"crop\" | \"pan\") => void",
+          "text": "Feeds one pointer press that drags the crop, pans the image or resizes."
+        },
+        {
+          "name": "wheel",
+          "type": "(input: unknown) => void",
+          "text": "Feeds one wheel notch."
+        },
+        {
+          "name": "cancelGesture",
+          "type": "() => boolean",
+          "text": "Puts the crop back where the running gesture found it."
+        },
+        {
+          "name": "layout",
+          "type": "() => ImageCropperBoxLayout",
+          "text": "Where the image and the crop are drawn, in viewport pixels."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to the crop the cropper started with."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveImageCropperBoxOptions",
+      "layer": "kernel",
+      "signature": "type PrimitiveImageCropperBoxOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "src?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "label?",
+          "type": "string",
+          "text": "Accessible name of the cropper."
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "mode?",
+          "type": "\"frame\" | \"box\"",
+          "text": "`box` drags the crop over the image; `frame` pans the image under it."
+        },
+        {
+          "name": "shape?",
+          "type": "\"circle\" | \"rectangle\"",
+          "text": "The shape the crop is for: a rectangle, or the circle an avatar is cut from."
+        },
+        {
+          "name": "aspect?",
+          "type": "number",
+          "text": "Width over height; left out, a gesture may make any shape."
+        },
+        {
+          "name": "defaultCrop?",
+          "type": "ImageCropperRect",
+          "text": "The crop an uncontrolled cropper starts with, once the image has loaded."
+        },
+        {
+          "name": "maxZoom?",
+          "type": "number",
+          "text": "The largest the crop may be zoomed, as a multiple of the widest crop."
+        },
+        {
+          "name": "onChange?",
+          "type": "(crop: ImageCropperBox, details: ImageCropperBoxChangeDetails) => void",
+          "text": "Reports the crop a gesture produced."
+        },
+        {
+          "name": "onCommit?",
+          "type": "(crop: ImageCropperBox, details: ImageCropperBoxChangeDetails) => void",
+          "text": "Reports the crop once the gesture that changed it has ended."
+        },
+        {
+          "name": "measureAnchor?",
+          "type": "(input: unknown) => { readonly x: number; readonly y: number; } | undefined",
+          "text": "Adapter-owned measurement of the pointer's place inside the viewport."
+        },
+        {
+          "name": "startDrag?",
+          "type": "(input: unknown, emit: (travel: { readonly dx: number; readonly dy: number; }, phase: \"press\" | \"end\" | \"move\" | \"cancel\") => void) => void",
+          "text": "Adapter-owned pointer drag session, reporting travel in viewport pixels."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveImageCropperBoxState",
+      "layer": "kernel",
+      "signature": "type PrimitiveImageCropperBoxState",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "crop",
+          "type": "ImageCropperRect",
+          "text": "The crop, in the pixels of the image as it is turned."
+        },
+        {
+          "name": "rotation",
+          "type": "number",
+          "text": "Quarter turns clockwise."
+        },
+        {
+          "name": "flipX",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "flipY",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "natural",
+          "type": "Size",
+          "text": "The image's natural size; zero until it has loaded."
+        },
+        {
+          "name": "viewport",
+          "type": "Size",
+          "text": "The viewport's box, as the adapter measured it."
         }
       ]
     },
@@ -50511,6 +51013,13 @@
       "page": "image-cropper",
       "href": "/docs/react/components/image-cropper",
       "names": []
+    },
+    {
+      "entry": "@bevelo/core/primitives/image-cropper-box",
+      "names": [
+        "IMAGE_CROPPER_HANDLES",
+        "imageCropperBoxPrimitive"
+      ]
     },
     {
       "entry": "@bevelo/core/primitives/image",
