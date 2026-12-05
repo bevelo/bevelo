@@ -26,6 +26,7 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "calendar", parts: ["day", "grid", "heading", "month", "next", "previous", "year"] },
   { component: "card", parts: ["action", "content", "description", "footer", "title"] },
   { component: "carousel", parts: ["autoplay", "dot", "dots", "next", "previous", "progress", "region", "slide", "tile", "track", "viewport"] },
+  { component: "carousel-scroll", parts: ["autoplay", "dot", "dots", "region", "slide", "track", "viewport"] },
   { component: "checkbox", parts: ["indicator"] },
   { component: "checkbox-group", parts: ["checkbox", "group", "indicator"] },
   { component: "collapsible", parts: ["collapsible", "panel", "trigger"] },

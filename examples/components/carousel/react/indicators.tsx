@@ -34,7 +34,7 @@ function Example() {
         {photos.map((photo, index) => (
           <CarouselIndicator
             key={photo.name}
-            index={index}
+            page={index + 1}
             aria-label={photo.name}
           />
         ))}

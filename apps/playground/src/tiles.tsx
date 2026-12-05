@@ -1598,7 +1598,7 @@ function Throw() {
       <Carousel
         label="Fares"
         children={[throwSlide("£180", "return"), throwSlide("£240", "return"), throwSlide("£310", "return")]}
-        onChange={setIndex}
+        onPageChange={(page) => setIndex(page - 1)}
         loop
       />
       <p className="tile-note" data-log>
@@ -4787,8 +4787,8 @@ function NewReleases() {
       <Carousel
         label="New releases"
         loop
-        index={index}
-        onChange={setIndex}
+        page={index + 1}
+        onPageChange={(page) => setIndex(page - 1)}
         children={releases.map((release) => ({
           tag: "div",
           key: release.id,

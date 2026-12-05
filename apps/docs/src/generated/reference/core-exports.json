@@ -1108,6 +1108,15 @@
       "members": []
     },
     {
+      "name": "carouselScrollPrimitive",
+      "layer": "kernel",
+      "signature": "carouselScrollPrimitive(options?)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "carouselSlideCount",
       "layer": "kernel",
       "signature": "carouselSlideCount(slideCount, children)",
@@ -11628,6 +11637,15 @@
       ]
     },
     {
+      "name": "CarouselAlign",
+      "layer": "kernel",
+      "signature": "type CarouselAlign",
+      "text": "Where a page lines up in the viewport.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "CarouselApi",
       "layer": "kernel",
       "signature": "type CarouselApi",
@@ -11703,6 +11721,143 @@
       ]
     },
     {
+      "name": "CarouselOrientation",
+      "layer": "kernel",
+      "signature": "type CarouselOrientation",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "CarouselPageChangeDetails",
+      "layer": "kernel",
+      "signature": "type CarouselPageChangeDetails",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "CarouselPageChangeReason",
+          "text": "Why it changed, like `\"escape-key\"`."
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": "The DOM event behind it, when one caused the change."
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": "How the user caused it, for analytics and focus choices."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Stops the change. A controlled component ignores it."
+        },
+        {
+          "name": "canceled",
+          "type": "boolean",
+          "text": "Whether `cancel()` was called."
+        }
+      ]
+    },
+    {
+      "name": "CarouselPageChangeReason",
+      "layer": "kernel",
+      "signature": "type CarouselPageChangeReason",
+      "text": "Why the page changed: the Previous or Next part, an indicator or a slide peeking in, arrow keys, a finger or a mouse drag, another kind of scroll, rotation, a layout change that removed the page, or a controller.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "CarouselPageOptions",
+      "layer": "kernel",
+      "signature": "type CarouselPageOptions",
+      "text": "Options for the page methods.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason?",
+          "type": "CarouselPageChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CarouselPlayingChangeDetails",
+      "layer": "kernel",
+      "signature": "type CarouselPlayingChangeDetails",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "CarouselPlayingChangeReason",
+          "text": "Why it changed, like `\"escape-key\"`."
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": "The DOM event behind it, when one caused the change."
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": "How the user caused it, for analytics and focus choices."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Stops the change. A controlled component ignores it."
+        },
+        {
+          "name": "canceled",
+          "type": "boolean",
+          "text": "Whether `cancel()` was called."
+        }
+      ]
+    },
+    {
+      "name": "CarouselPlayingChangeReason",
+      "layer": "kernel",
+      "signature": "type CarouselPlayingChangeReason",
+      "text": "Why rotation started or stopped.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "CarouselPlayingOptions",
+      "layer": "kernel",
+      "signature": "type CarouselPlayingOptions",
+      "text": "Options for the rotation methods.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason?",
+          "type": "CarouselPlayingChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "CarouselPlayingSnapshot",
       "layer": "kernel",
       "signature": "type CarouselPlayingSnapshot",
@@ -11727,6 +11882,15 @@
       "layer": "kernel",
       "signature": "type CarouselReason",
       "text": "Why the index changed. No callback reports it; it is named for hosts that want to mirror the component's vocabulary in their own analytics.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "CarouselSlidesPerPage",
+      "layer": "kernel",
+      "signature": "type CarouselSlidesPerPage",
+      "text": "How many slides one page holds, or `\"auto\"` for as many as fit.",
       "type": true,
       "experimental": false,
       "members": []
@@ -25286,6 +25450,286 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "PrimitiveCarouselScrollApi",
+      "layer": "kernel",
+      "signature": "type PrimitiveCarouselScrollApi",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "getPage",
+          "type": "() => number",
+          "text": "The current page, from 1."
+        },
+        {
+          "name": "getPageCount",
+          "type": "() => number | null",
+          "text": "How many pages there are, or null before the slides are measured."
+        },
+        {
+          "name": "setPage",
+          "type": "(page: number, options?: CarouselPageOptions | undefined) => boolean",
+          "text": "Goes to a page, from 1, clamped. Returns false when canceled or already there."
+        },
+        {
+          "name": "next",
+          "type": "(options?: CarouselPageOptions | undefined) => boolean",
+          "text": ""
+        },
+        {
+          "name": "previous",
+          "type": "(options?: CarouselPageOptions | undefined) => boolean",
+          "text": ""
+        },
+        {
+          "name": "canNext",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "canPrevious",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "getProgress",
+          "type": "() => number",
+          "text": "How far the slides have scrolled, 0 at the first page to 1 at the last, or round the loop."
+        },
+        {
+          "name": "isPlaying",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "setPlaying",
+          "type": "(playing: boolean, options?: CarouselPlayingOptions | undefined) => boolean",
+          "text": ""
+        },
+        {
+          "name": "play",
+          "type": "(options?: CarouselPlayingOptions | undefined) => boolean",
+          "text": ""
+        },
+        {
+          "name": "pause",
+          "type": "(options?: CarouselPlayingOptions | undefined) => boolean",
+          "text": ""
+        },
+        {
+          "name": "engine",
+          "type": "CarouselEngine",
+          "text": "The DOM half, which the slots bind."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveCarouselScrollOptions",
+      "layer": "kernel",
+      "signature": "type PrimitiveCarouselScrollOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "page?",
+          "type": "number",
+          "text": "The current page, from 1. Pass it to control the carousel."
+        },
+        {
+          "name": "defaultPage?",
+          "type": "number",
+          "text": "The page it starts on, from 1, when uncontrolled."
+        },
+        {
+          "name": "onPageChange?",
+          "type": "(page: number, details: CarouselPageChangeDetails) => void",
+          "text": "Runs when the page wants to change; `details.cancel()` stays on the page."
+        },
+        {
+          "name": "onPageChangeComplete?",
+          "type": "(page: number) => void",
+          "text": "Runs once the slides come to rest on a page."
+        },
+        {
+          "name": "playing?",
+          "type": "boolean",
+          "text": "Whether it rotates through the pages on its own. Pass it to control rotation."
+        },
+        {
+          "name": "defaultPlaying?",
+          "type": "boolean",
+          "text": "Whether it starts rotating, when uncontrolled; not when the user prefers reduced motion."
+        },
+        {
+          "name": "onPlayingChange?",
+          "type": "(playing: boolean, details: CarouselPlayingChangeDetails) => void",
+          "text": "Runs when rotation wants to start or stop."
+        },
+        {
+          "name": "interval?",
+          "type": "number",
+          "text": "How long each page shows while rotating, in ms."
+        },
+        {
+          "name": "orientation?",
+          "type": "CarouselOrientation",
+          "text": ""
+        },
+        {
+          "name": "align?",
+          "type": "CarouselAlign",
+          "text": "Where a page lines up in the viewport."
+        },
+        {
+          "name": "slidesPerPage?",
+          "type": "CarouselSlidesPerPage",
+          "text": "How many slides one page holds; `\"auto\"` fits as many as show."
+        },
+        {
+          "name": "loop?",
+          "type": "boolean",
+          "text": "Whether the slides go round."
+        },
+        {
+          "name": "skipSnaps?",
+          "type": "boolean",
+          "text": "Whether a fast swipe can pass over pages."
+        },
+        {
+          "name": "dragFree?",
+          "type": "boolean",
+          "text": "Whether swipes and drags coast to wherever they stop instead of a page."
+        },
+        {
+          "name": "drag?",
+          "type": "boolean",
+          "text": "Whether swiping, dragging and scrolling move the slides."
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": "Whether it stops being a carousel for now: no roles, inline styles or listeners, and the controls hide."
+        },
+        {
+          "name": "slideCount?",
+          "type": "number",
+          "text": "How many slides the adapter counted, for labels before the slides are measured."
+        },
+        {
+          "name": "idSeed?",
+          "type": "string",
+          "text": "Seeds the ids the parts point at each other with."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveCarouselScrollState",
+      "layer": "kernel",
+      "signature": "type PrimitiveCarouselScrollState",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "page",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "playing",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "baseId",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "orientation",
+          "type": "CarouselOrientation",
+          "text": ""
+        },
+        {
+          "name": "align",
+          "type": "CarouselAlign",
+          "text": ""
+        },
+        {
+          "name": "slidesPerPage",
+          "type": "CarouselSlidesPerPage",
+          "text": ""
+        },
+        {
+          "name": "loop",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "skipSnaps",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "dragFree",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "drag",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "interval",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "slideCount",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "pageCount",
+          "type": "number | null",
+          "text": "How many pages there are, or null before the slides are measured."
+        },
+        {
+          "name": "pages",
+          "type": "readonly (readonly number[])[]",
+          "text": "The slides each page holds, by their place among the slides."
+        },
+        {
+          "name": "inView",
+          "type": "readonly number[]",
+          "text": "Live: the slides at least half in view, the slide holding focus, a mouse drag, a rotation pause."
+        },
+        {
+          "name": "focused",
+          "type": "number | null",
+          "text": ""
+        },
+        {
+          "name": "dragging",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "paused",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
     },
     {
       "name": "PrimitiveCarouselState",

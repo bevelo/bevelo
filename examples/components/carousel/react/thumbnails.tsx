@@ -18,17 +18,17 @@ const photos = [
 ]
 
 function Example() {
-  const [index, setIndex] = React.useState(0)
+  const [page, setPage] = React.useState(1)
   const strip = React.useRef<HTMLDivElement>(null)
   const show = (next: number) => {
-    setIndex(next)
+    setPage(next)
     strip.current
       ?.querySelectorAll("button")
-      [next]?.scrollIntoView({ block: "nearest", inline: "nearest" })
+      [next - 1]?.scrollIntoView({ block: "nearest", inline: "nearest" })
   }
   return (
     <div data-slot="stack">
-      <Carousel aria-label="Photos" index={index} onChange={show}>
+      <Carousel aria-label="Photos" page={page} onPageChange={show}>
         <CarouselViewport>
           <CarouselContent>
             {photos.map((photo) => (
@@ -50,8 +50,8 @@ function Example() {
               <CarouselItem key={photo.name} aria-label={photo.name}>
                 <button
                   type="button"
-                  aria-pressed={index === slide}
-                  onClick={() => setIndex(slide)}
+                  aria-pressed={page === slide + 1}
+                  onClick={() => setPage(slide + 1)}
                 >
                   {photo.name}
                 </button>

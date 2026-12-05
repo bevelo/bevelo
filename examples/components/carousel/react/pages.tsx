@@ -41,7 +41,7 @@ function Example() {
             Array.from({ length: state.pageCount ?? 3 }, (_, index) => (
               <CarouselIndicator
                 key={index}
-                index={index}
+                page={index + 1}
                 aria-label={`Page ${index + 1}`}
               />
             ))

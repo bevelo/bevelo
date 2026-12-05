@@ -1982,6 +1982,18 @@
       ]
     },
     {
+      "component": "carousel-scroll",
+      "parts": [
+        "autoplay",
+        "dot",
+        "dots",
+        "region",
+        "slide",
+        "track",
+        "viewport"
+      ]
+    },
+    {
       "component": "checkbox",
       "parts": [
         "indicator"
