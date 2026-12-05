@@ -72,7 +72,8 @@ describe("compound Timeline", () => {
 
   it("announces itself as a busy feed", () => {
     const view = render(<Events feed busy aria-label="Activity" />);
-    const list = view.container.querySelector("ol") as HTMLOListElement;
+    const list = view.container.querySelector('[data-slot="timeline"]') as HTMLElement;
+    expect(list.tagName).toBe("DIV");
     expect(list.getAttribute("role")).toBe("feed");
     expect(list.getAttribute("aria-busy")).toBe("true");
     expect(list.getAttribute("aria-label")).toBe("Activity");

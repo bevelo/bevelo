@@ -289,7 +289,8 @@ describe("Waterfall trace keyboard and controller", () => {
     expect(focused()).toBe("a");
     key("ArrowRight");
     expect(rowsOf(view.container).map((row) => row.dataset["value"])).toEqual(["root", "a", "a1", "b"]);
-    key("ArrowRight");
+    // Right again would move into the row's cells, and these rows have none.
+    key("ArrowDown");
     expect(focused()).toBe("a1");
     key("ArrowLeft");
     expect(focused()).toBe("a");

@@ -38,6 +38,9 @@
 //
 // Internal module: not a public subpath.
 
+import { formatNumber, roundNumber } from "../foundation/number";
+import { waterfallPercentAt, waterfallTickTimes } from "./waterfall-chart-logic";
+
 /** One item's identity and measured height, in pixels. */
 export interface WaterfallItem {
   readonly id: string;
@@ -145,7 +148,8 @@ export function visibleWaterfallItems(
 // The trace mode of a waterfall: spans with a start and a duration, laid on a
 // time axis as rows the host renders itself. The adapters keep the expansion
 // and selection state; these helpers are the arithmetic they share. Offsets are
-// not clamped, so a zoomed range lets a bar run off either end of the axis.
+// clamped to the range, so a zoomed axis shows the part of a bar that falls
+// inside it and nothing outside; the tick arithmetic is the chart's own.
 
 /** One span of a trace: its value, a label, where it starts, how long it runs, and its child spans. */
 export interface WaterfallDataItem {
@@ -162,10 +166,12 @@ export interface WaterfallDataItem {
 /** A trace: the top-level spans, each carrying its children. */
 export type WaterfallData = readonly WaterfallDataItem[];
 
-/** One axis tick: a time and its label. */
+/** One axis tick: a time, its label, and where it sits on the axis from 0 to 100. */
 export interface WaterfallTickData {
   readonly time: number;
   readonly label: string;
+  /** Also written as `--waterfall-tick`. */
+  readonly position: number;
 }
 
 /** One row {@link waterfallTraceRows} shows: the span, its nesting depth and its position among the shown rows. */
@@ -220,19 +226,63 @@ export function waterfallTraceRange(
   return [0, end];
 }
 
-/** Where a time sits on the range, as a percentage of its width. */
+/** Where a time sits on the range, as a percentage of its width, clamped to its ends. */
 export function waterfallTraceOffset(time: number, range: readonly [number, number]): number {
-  return ((time - range[0]) / Math.max(1, range[1] - range[0])) * 100;
+  return waterfallPercentAt(time, [range[0], range[1]]);
 }
 
-/** The custom properties a span's bar carries: its start and its size, as percentages. */
+/**
+ * The custom properties a span's bar carries: its start and its size, as
+ * percentages of the range. A span that falls outside the range covers none of
+ * it, so a zoomed axis draws nothing for it.
+ */
 export function waterfallTraceBarStyle(
   item: WaterfallDataItem | undefined,
   range: readonly [number, number],
 ): { readonly "--waterfall-start": string; readonly "--waterfall-size": string } {
   const start = waterfallTraceOffset(item?.start ?? 0, range);
-  const size = Math.max(0, ((item?.duration ?? 0) / Math.max(1, range[1] - range[0])) * 100);
-  return { "--waterfall-start": `${start}%`, "--waterfall-size": `${size}%` };
+  const end = waterfallTraceOffset((item?.start ?? 0) + Math.max(0, item?.duration ?? 0), range);
+  return { "--waterfall-start": `${start}%`, "--waterfall-size": `${roundNumber(end - start, 4)}%` };
+}
+
+// The decimals a step needs, like 2 for 0.05, so two ticks a step apart read
+// differently.
+function stepDigits(step: number): number {
+  return Math.min(6, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)));
+}
+
+/**
+ * A time in milliseconds, seconds or minutes, whichever `scale` reads best in,
+ * so every tick of one axis carries the same unit.
+ *
+ * `scale` is the number that picks the unit — a tick's axis, or the time itself
+ * for a label that stands alone — and `step` the distance between two ticks,
+ * which decides how many decimals they need.
+ */
+export function waterfallTraceTimeLabel(time: number, scale = time, step?: number): string {
+  const size = Math.abs(scale);
+  const unit =
+    size < 1000
+      ? { unit: "millisecond", ms: 1, digits: Math.abs(time) < 10 ? 1 : 0 }
+      : size < 60_000
+        ? { unit: "second", ms: 1000, digits: 2 }
+        : { unit: "minute", ms: 60_000, digits: 1 };
+  return formatNumber(time / unit.ms, {
+    style: "unit",
+    unit: unit.unit,
+    unitDisplay: "short",
+    maximumFractionDigits: Math.max(
+      unit.digits,
+      step !== undefined && step > 0 ? stepDigits(step / unit.ms) : 0,
+    ),
+  });
+}
+
+/** What a span's bar tells a screen reader: when it starts and how long it lasts. */
+export function waterfallTraceBarLabel(item: WaterfallDataItem | undefined): string {
+  const start = waterfallTraceTimeLabel(item?.start ?? 0);
+  const duration = waterfallTraceTimeLabel(Math.max(0, item?.duration ?? 0));
+  return `Starts at ${start}, lasts ${duration}`;
 }
 
 /** Evenly spaced ticks across the range: `maxTicks` of them, five when left out or below two. */
@@ -245,8 +295,32 @@ export function waterfallTraceTicks(
   const count = Math.max(1, maxTicks && maxTicks > 1 ? maxTicks - 1 : 4);
   return Array.from({ length: count + 1 }, (_, index) => {
     const time = Math.round(start + (span * index) / count);
-    return { time, label: `${time} ms` };
+    return { time, label: `${time} ms`, position: waterfallTraceOffset(time, range) };
   });
+}
+
+/**
+ * The ticks of a time axis: round times inside the range, at most `maxTicks` of
+ * them, six when left out, each labelled in the one unit the whole axis reads in.
+ *
+ * A label sits after its tick, in the step before the next one, so the last
+ * tick keeps a step of room before the end of the axis. {@link
+ * waterfallTraceTicks} divides the range evenly instead, which gives a tick on
+ * each end and times that are not round.
+ */
+export function waterfallTraceAxisTicks(
+  range: readonly [number, number],
+  maxTicks?: number,
+): WaterfallTickData[] {
+  const bounds: readonly [number, number] = [range[0], range[1]];
+  const times = waterfallTickTimes(bounds, maxTicks === undefined || maxTicks < 1 ? 6 : maxTicks);
+  const step = times.length > 1 ? (times[1] as number) - (times[0] as number) : bounds[1] - bounds[0];
+  const scale = Math.max(Math.abs(bounds[0]), Math.abs(bounds[1]));
+  return times.map((time) => ({
+    time,
+    label: waterfallTraceTimeLabel(time, scale, step),
+    position: waterfallTraceOffset(time, bounds),
+  }));
 }
 
 /** The keys of every span that has children, parents before their descendants. */

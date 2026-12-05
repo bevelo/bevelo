@@ -1,0 +1,39 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* The events in a column, or in a row when the list runs horizontally. */
+@layer conformance {
+  :root[data-view="conformance"] .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  :root[data-view="conformance"] .timeline[data-orientation="horizontal"] {
+    flex-direction: row;
+  }
+
+  :root[data-view="conformance"] .timeline [data-slot="timeline-item"] {
+    display: grid;
+    gap: 2px;
+    padding: 4px;
+  }
+
+  :root[data-view="conformance"] .timeline [data-slot="timeline-marker"] {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentcolor;
+  }
+
+  :root[data-view="conformance"] .timeline [data-slot="timeline-connector"] {
+    width: 2px;
+    height: 8px;
+    background: currentcolor;
+  }
+
+  :root[data-view="conformance"] .timeline [data-slot="timeline-title"] {
+    font-weight: 600;
+  }
+}

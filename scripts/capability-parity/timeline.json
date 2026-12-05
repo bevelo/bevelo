@@ -29,5 +29,8 @@
       "solid": true,
       "web": true
     }
+  },
+  "reactOnly": {
+    "loop": "the composed React timeline moves one tab stop with the arrow keys; the other adapters render a presentational list"
   }
 }
