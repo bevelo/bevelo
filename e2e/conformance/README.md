@@ -36,7 +36,7 @@ and name the port:
 
 ```sh
 pnpm --filter @bevelo/playground exec vp dev --port 5471 --strictPort --host 127.0.0.1
-E2E_PLAYGROUND_PORT=5471 E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project conformance calendar
+E2E_PLAYGROUND_PORT=5471 E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project=conformance calendar
 ```
 
 `E2E_SKIP_DOCS=1` leaves the docs server out, which only the docs projects

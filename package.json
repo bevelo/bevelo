@@ -14,7 +14,7 @@
     "build:apps": "pnpm --filter @bevelo/playground build && pnpm --filter @bevelo/docs build",
     "test:e2e": "pnpm build:apps && playwright test -c e2e/playwright.config.ts",
     "verify:e2e": "pnpm test:e2e",
-    "test:conformance": "pnpm --filter @bevelo/playground build && E2E_SKIP_DOCS=1 playwright test -c e2e/playwright.config.ts --project conformance",
+    "test:conformance": "pnpm --filter @bevelo/playground build && E2E_SKIP_DOCS=1 playwright test -c e2e/playwright.config.ts --project=conformance",
     "verify:full": "pnpm verify && pnpm test:e2e",
     "ci": "pnpm verify && pnpm test:e2e",
     "coverage": "node scripts/coverage.mjs",
