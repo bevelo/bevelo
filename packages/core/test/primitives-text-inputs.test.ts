@@ -307,7 +307,7 @@ describe("fileInputPrimitive", () => {
     expect(onReject).toHaveBeenCalledWith([
       { file: expect.objectContaining({ name: "a.txt" }), reasons: ["file-type"] },
       { file: expect.objectContaining({ name: "b.png" }), reasons: ["file-too-large"] },
-    ]);
+    ], expect.objectContaining({ source: expect.any(String) }));
     expect(onChange).not.toHaveBeenCalled();
     expect(instance.api.files()).toEqual([]);
   });
@@ -319,7 +319,7 @@ describe("fileInputPrimitive", () => {
     instance.api.add([big]);
     expect(onReject).toHaveBeenCalledWith([
       { file: big, reasons: ["file-type", "file-too-large"] },
-    ]);
+    ], expect.objectContaining({ source: expect.any(String) }));
   });
 
   it("accepts the first files up to maxFiles and refuses the rest", () => {
@@ -328,13 +328,13 @@ describe("fileInputPrimitive", () => {
     const [a, b, c] = [file("a.txt"), file("b.txt"), file("c.txt")];
     instance.api.add([a as File, b as File, c as File]);
     expect(instance.api.files().map((item) => item.name)).toEqual(["a.txt", "b.txt"]);
-    expect(onReject).toHaveBeenCalledWith([{ file: c, reasons: ["too-many-files"] }]);
+    expect(onReject).toHaveBeenCalledWith([{ file: c, reasons: ["too-many-files"] }], expect.objectContaining({ source: expect.any(String) }));
     // The list it already holds counts against the limit.
     instance.api.add([file("d.txt")]);
     expect(instance.api.files().map((item) => item.name)).toEqual(["a.txt", "b.txt"]);
     expect(onReject).toHaveBeenLastCalledWith([
       { file: expect.objectContaining({ name: "d.txt" }), reasons: ["too-many-files"] },
-    ]);
+    ], expect.objectContaining({ source: expect.any(String) }));
   });
 
   it("refuses a file under minSize with file-too-small", () => {
@@ -342,7 +342,7 @@ describe("fileInputPrimitive", () => {
     const small = file("small.txt", 3);
     const instance = fileInputPrimitive({ minSize: 4, onReject });
     instance.api.add([small]);
-    expect(onReject).toHaveBeenCalledWith([{ file: small, reasons: ["file-too-small"] }]);
+    expect(onReject).toHaveBeenCalledWith([{ file: small, reasons: ["file-too-small"] }], expect.objectContaining({ source: expect.any(String) }));
     expect(instance.api.files()).toEqual([]);
   });
 
@@ -369,7 +369,7 @@ describe("fileInputPrimitive", () => {
     expect(seen[0]?.files.map((item) => item.name)).toEqual(["old.txt"]);
     expect(seen[1]?.accepted).toEqual([first]);
     expect(seen[1]?.files.map((item) => item.name)).toEqual(["old.txt"]);
-    expect(onReject).toHaveBeenCalledWith([{ file: second, reasons: ["duplicate"] }]);
+    expect(onReject).toHaveBeenCalledWith([{ file: second, reasons: ["duplicate"] }], expect.objectContaining({ source: expect.any(String) }));
   });
 
   it("reports a controlled value without writing it", () => {

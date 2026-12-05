@@ -324,7 +324,15 @@ export {
   FileInputTrigger,
   formatFileSize,
 } from "./file-input";
-export type { FileInputProps } from "./file-input";
+export type {
+  FileFieldChange,
+  FileFieldDropzoneState,
+  FileFieldItemState,
+  FileFieldPartState,
+  FileFieldPasteTarget,
+  FileFieldRejectDetails,
+  FileInputProps,
+} from "./file-input";
 export {
   HoverCard,
   HoverCardArrow,
@@ -476,7 +484,13 @@ export {
   PasswordInputControl,
   PasswordInputToggle,
 } from "./password-input";
-export type { PasswordInputProps } from "./password-input";
+export type {
+  PasswordFieldPartState,
+  PasswordInputProps,
+  PasswordVisibleChangeDetails,
+  PasswordVisibleChangeReason,
+  PasswordVisibleSetOptions,
+} from "./password-input";
 export {
   createPopoverController,
   Popover,

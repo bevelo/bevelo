@@ -53,8 +53,8 @@ import { definePrimitive } from "../primitive";
 import type { PartAddress, SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
 import { preventInputDefault } from "../kernel/input";
-import { createDetails } from "../kernel/details";
-import type { ChangeDetails } from "../kernel/details";
+import { createDetails, resolveSource } from "../kernel/details";
+import type { ChangeDetails, ChangeSource } from "../kernel/details";
 import {
   formatFileSize,
   filesFrom,
@@ -99,8 +99,11 @@ export type PrimitiveFileInputOptions = {
    * names the cause and `details.cancel()` keeps the current list when the
    * input owns it. */
   onChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
-  /** One call per `add`, with every refused file and every reason it failed. */
-  onReject?: (rejected: readonly FileRejection[]) => void;
+  /** One call per `add`, with every refused file and every reason it failed, and why the batch came. */
+  onReject?: (
+    rejected: readonly FileRejection[],
+    details: { readonly reason: PrimitiveFileInputChangeReason; readonly event?: unknown; readonly source: ChangeSource },
+  ) => void;
 };
 
 /** What a change did beside the new value: what joined, left, and was refused. */
@@ -327,12 +330,12 @@ export const fileInputPrimitive = definePrimitive<
       }
       set({ files: next });
     };
-    const reject = (rejected: readonly FileRejection[]): void => {
+    const reject = (rejected: readonly FileRejection[], reason: PrimitiveFileInputChangeReason, event: unknown): void => {
       if (rejected.length === 0) {
         return;
       }
       try {
-        emit("onReject", rejected);
+        emit("onReject", rejected, { reason, ...(event === undefined ? {} : { event }), source: resolveSource(event) });
       } catch {
         // Same rule as onChange.
       }
@@ -363,7 +366,7 @@ export const fileInputPrimitive = definePrimitive<
         if (accepted.length === 0) {
           // Nothing joins the list, so onChange has nothing to report; the
           // whole refused batch still reaches onReject once.
-          reject(rejected);
+          reject(rejected, reason, event);
           return;
         }
         // With `multiple`, a file the list already holds is not joined twice.
@@ -377,7 +380,7 @@ export const fileInputPrimitive = definePrimitive<
           ? []
           : files.filter((file) => !next.includes(file));
         report(next, reason, event, { added: joined, removed, rejected });
-        reject(rejected);
+        reject(rejected, reason, event);
       },
       remove(index, reason: PrimitiveFileInputChangeReason = "imperative", event?: unknown) {
         if (!editable()) {

@@ -1,7 +1,9 @@
 {
   "capabilities": {
     "controller": {
-      "react": ["controller"],
+      "react": [
+        "controller"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
@@ -20,5 +22,8 @@
       "solid": true,
       "web": "Web: the element renders its own rows; a host that wants its own list markup renders it from the `bevelo-change` event's files and removes a row with `element.api.remove(index)`, covered by capability(file-input.controller)"
     }
+  },
+  "reactOnly": {
+    "announcement": "React's composed file input says each change through a live region; this hook replaces the words. The other adapters announce nothing of their own"
   }
 }

@@ -1,36 +1,40 @@
-// The file input on the headless path.
+// The file input on the headless path, in two forms.
 //
-// `fileInputPrimitive` owns the chosen files, the drag state, the validation and
-// every part; React owns every element. Three operations stay here because they
-// need a node:
+// Composed, with children: the host places `FileInputTrigger`,
+// `FileInputDropzone` and `FileInputList`, and `fileFieldPrimitive` with its
+// binding owns the files, the hidden input a form submits, drags, drops and
+// pastes, the list's keys and focus, and announcements. Inside a `Field`, the
+// field's label names the trigger and its description describes it.
 //
-// - the picker's click, which calls `click()` on the hidden native input;
-// - keeping the native input's `files` in step with the list (a controlled
-//   value, a drop or a removal), so a form submits files the user dropped;
-// - the owning form's `reset`, which restores `defaultValue`.
-//
-// The primitive publishes `input-item`, `file-name`, `file-size` and
-// `input-item-remove` addressed by index, so each row is a component of its own
-// (`FileRow`) and a shrinking list drops its rows instead of leaving stale ones.
-//
-// The markup: `div[role="group"][data-slot="file-input"][data-part="input"]`
-// holding the hidden input, the picker, the optional drop zone and the optional
-// list. `formatFileSize` is core's, so a row's size text matches the value the
-// component reports.
+// Whole, with no children: `fileInputPrimitive` draws a labelled group with
+// the hidden input, the picker, the optional drop zone and the optional list.
+// It publishes `input-item`, `file-name`, `file-size` and `input-item-remove`
+// addressed by index, so each row is a component of its own (`FileRow`) and a
+// shrinking list drops its rows instead of leaving stale ones.
 //
 // @stable — follows semver.
 
-import { createContext, createElement, Fragment, useContext, useMemo, useRef } from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, Ref } from "react";
-import { fileInputPrimitive, formatFileSize } from "@bevelo/core";
+import { createContext, createElement, Fragment, useContext, useId, useMemo, useRef } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { fileFieldPrimitive, fileInputPrimitive, fileKey, fileTriggerId, formatFileSize } from "@bevelo/core";
 import type {
+  FileFieldChange,
+  FileFieldDropzoneState,
+  FileFieldItemState,
+  FileFieldPartState,
+  FileFieldPasteTarget,
+  FileFieldRejectDetails,
   FileValidator,
+  PrimitiveFileFieldApi,
+  PrimitiveFileFieldOptions,
+  PrimitiveFileFieldState,
   PrimitiveFileInputApi,
   PrimitiveFileInputDetails,
 } from "@bevelo/core";
 import type { FileRejection } from "@bevelo/core/primitives/file-input";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
+import { FieldContext, FieldNameContext } from "./field-context";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -49,6 +53,15 @@ export interface FileInputPartState {
   readonly required: boolean;
   readonly dropzone: boolean;
 }
+
+export type {
+  FileFieldChange,
+  FileFieldDropzoneState,
+  FileFieldItemState,
+  FileFieldPartState,
+  FileFieldPasteTarget,
+  FileFieldRejectDetails,
+} from "@bevelo/core";
 
 /** The imperative surface a controller carries. */
 export interface FileInputApi extends PrimitiveFileInputApi {
@@ -89,10 +102,14 @@ export type FileInputProps = {
   required?: boolean;
   /** Opens the camera instead of the picker where the platform allows it. */
   capture?: "user" | "environment" | boolean;
+  /** Every change that adds or removes files. `details.cancel()` keeps the files as they were. */
   onChange?: (files: File[], details: PrimitiveFileInputDetails) => void;
-  /** One call per batch with every refused file and every reason it failed. */
-  onReject?: (rejected: readonly FileRejection[]) => void;
-  children?: ReactNode;
+  /** One call per batch with every refused file and every reason it failed, with why the batch came. */
+  onReject?: (rejected: readonly FileRejection[], details: FileFieldRejectDetails) => void;
+  /** In the composed form, what screen readers hear after a change. Return null for nothing. */
+  announcement?: (change: FileFieldChange) => string | null | undefined;
+  /** The composed form's parts. Without children, the whole control is drawn. */
+  children?: ReactNode | ((state: FileFieldPartState) => ReactNode);
   className?: string;
   style?: CSSProperties;
   render?: RenderProp<PartElementProps<FileInputPartState>, FileInputPartState>;
@@ -148,37 +165,134 @@ function FileRow(props: {
   );
 }
 
-type LooseFileHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
+type FieldHandle = HeadlessHandle<PrimitiveFileFieldOptions, PrimitiveFileFieldState, PrimitiveFileFieldApi>;
 
-const FileInputCompoundContext = createContext<{
-  readonly handle: LooseFileHandle;
-  readonly files: readonly File[];
-} | null>(null);
+const FileFieldContext = createContext<FieldHandle | null>(null);
 
-const FileInputItemIndexContext = createContext<number | null>(null);
-
-function FileInputCompoundRow(props: {
-  readonly handle: LooseFileHandle;
-  readonly index: number;
-  readonly file: File;
-  readonly renderItem: (state: { readonly file: File; readonly index: number }) => ReactNode;
-  readonly rest: Record<string, unknown>;
-}): ReactNode {
-  const { handle, index, file, renderItem, rest } = props;
-  const item = usePart(
-    handle as never,
-    "input-item",
-    {
-      ...rest,
-      children: renderItem({ file, index }),
-    },
-    undefined,
-    { index },
-  );
-  return createElement(FileInputItemIndexContext.Provider, { value: index }, item);
-}
+/** The file a repetition of the list's children shows, and where it is. */
+const FileItemContext = createContext<{ readonly file: File; readonly index: number } | null>(null);
 
 export function FileInput(props: FileInputProps): ReactNode {
+  return props.children === undefined
+    ? createElement(WholeFileInput, props)
+    : createElement(ComposedFileInput, props);
+}
+
+FileInput.displayName = "FileInput";
+
+/** The composed form: the host places the trigger, drop zones and the list. */
+function ComposedFileInput(props: FileInputProps): ReactNode {
+  const {
+    accept,
+    multiple,
+    directory,
+    disabled,
+    label: _label,
+    maxSize,
+    minSize,
+    maxFiles,
+    dropzone: _dropzone,
+    value,
+    defaultValue,
+    validate,
+    name,
+    form,
+    required,
+    capture,
+    announcement,
+    onChange,
+    onReject,
+    children,
+    className,
+    style,
+    render,
+    ref,
+    controller,
+    ...element
+  } = props;
+  const field = useContext(FieldContext);
+  const fieldName = useContext(FieldNameContext);
+  const fieldState = field?.state as { readonly disabled?: boolean } | undefined;
+  const options: Record<string, unknown> = {
+    value,
+    defaultValue,
+    accept,
+    multiple,
+    directory,
+    capture,
+    maxFiles,
+    maxSize,
+    minSize,
+    validate,
+    name: name ?? fieldName,
+    form,
+    required,
+    disabled: disabled ?? (fieldState?.disabled === true ? true : undefined),
+    id: field?.api.controlId(),
+    announcement,
+    onChange,
+    onReject,
+  };
+  for (const key of Object.keys(options)) {
+    if (options[key] === undefined) {
+      delete options[key];
+    }
+  }
+  const handle = usePrimitive(fileFieldPrimitive, options as Partial<PrimitiveFileFieldOptions>) as FieldHandle;
+  const controllerApi = useMemo<FileInputApi>(() => {
+    const api = handle.api;
+    return {
+      files: () => api.getValue(),
+      add: (files, reason, event) => {
+        api.addFiles(files, { reason, event });
+      },
+      remove: (index, reason, event) => {
+        const file = api.getValue()[index];
+        if (file !== undefined) {
+          api.removeFile(file, { reason, event });
+        }
+      },
+      clear: (reason, event) => {
+        api.clear({ reason, event });
+      },
+      reset: (event) => api.reset(event),
+      dragEnter: () => {},
+      dragOver: () => {},
+      dragLeave: () => {},
+      drop: () => {},
+      open: () => {
+        api.open();
+      },
+    };
+  }, [handle]);
+  useControllerAttach(controller, controllerApi);
+
+  return createElement(
+    FileFieldContext.Provider,
+    { value: handle },
+    usePart<FileFieldPartState>(
+      handle as never,
+      "root",
+      {
+        ...hostChannelProps(element as Record<string, unknown>),
+        className,
+        style,
+        ref,
+        children: (state: FileFieldPartState) =>
+          createElement(
+            Fragment,
+            null,
+            typeof children === "function" ? children(state) : children,
+            createElement(FilePart, { handle, name: "input", host: {} }),
+          ),
+      },
+      render as never,
+    ),
+  );
+}
+
+/** The whole form: the primitive draws every part. */
+function WholeFileInput(props: FileInputProps): ReactNode {
   const {
     accept = "",
     multiple = false,
@@ -257,25 +371,6 @@ export function FileInput(props: FileInputProps): ReactNode {
     ref: elementRef(hidden, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
   });
 
-  if (children !== undefined) {
-    return createElement(
-      FileInputCompoundContext.Provider,
-      { value: { handle: handle as never, files } },
-      usePart<FileInputPartState>(
-        handle as never,
-        "root",
-        {
-          ...hostChannelProps(element as Record<string, unknown>),
-          className,
-          style,
-          ref,
-          children: createElement(Fragment, null, native, children),
-        },
-        render,
-      ),
-    );
-  }
-
   const rows = files.map((file, index) =>
     createElement(FileRow, {
       key: `${String(index)}:${file.name}`,
@@ -306,8 +401,6 @@ export function FileInput(props: FileInputProps): ReactNode {
   );
 }
 
-FileInput.displayName = "FileInput";
-
 /** A controller for a `FileInput`: its api, once the control is mounted. */
 export function createFileInputController(): Controller<FileInputApi> {
   return createController<FileInputApi>();
@@ -315,74 +408,165 @@ export function createFileInputController(): Controller<FileInputApi> {
 
 export { formatFileSize };
 
-export function FileInputTrigger(props: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
-  const ctx = useContext(FileInputCompoundContext);
-  if (ctx === null) {
-    return createElement("button", { type: "button", "data-part": "input-trigger", ...props });
-  }
-  return usePart(ctx.handle as never, "input-trigger", { ...props });
-}
-export function FileInputDropzone(
-  props: ComponentPropsWithoutRef<"div"> & { readonly target?: "zone" | "document" | "page" },
-): ReactNode {
-  const { target: _target, ...rest } = props;
-  const ctx = useContext(FileInputCompoundContext);
-  if (ctx === null) {
-    return createElement("div", { "data-part": "input-dropzone", ...rest });
-  }
-  return usePart(ctx.handle as never, "input-dropzone", { ...rest });
-}
-export function FileInputList(props: ComponentPropsWithoutRef<"ul">): ReactNode {
-  const ctx = useContext(FileInputCompoundContext);
-  if (ctx === null) {
-    return createElement("ul", { "data-part": "input-list", ...props });
-  }
-  return usePart(ctx.handle as never, "input-list", { ...props });
-}
-export function FileInputItem(
-  props: Omit<ComponentPropsWithoutRef<"li">, "children"> & {
-    readonly children?: ReactNode | ((state: { readonly file: File; readonly index: number }) => ReactNode);
+type FilePartProps<Tag extends "button" | "div" | "ul" | "li", State> = Omit<
+  ComponentPropsWithoutRef<Tag>,
+  "className" | "style" | "children"
+> & {
+  readonly className?: string | ((state: State) => string | undefined) | undefined;
+  readonly style?: CSSProperties | ((state: State) => CSSProperties | undefined) | undefined;
+  readonly render?: ReactElement | RenderProp<PartElementProps<State>, State> | undefined;
+  readonly ref?: Ref<HTMLElement> | undefined;
+};
+
+/**
+ * Opens the file picker. Inside a Field, the field's label names it with the
+ * button's own text, and the field's description describes it.
+ */
+export function FileInputTrigger(
+  props: Omit<FilePartProps<"button", FileFieldPartState>, "type"> & {
+    readonly children?: ReactNode | ((state: FileFieldPartState) => ReactNode);
   },
 ): ReactNode {
-  const { children, ...rest } = props;
-  const ctx = useContext(FileInputCompoundContext);
-  if (ctx === null) {
-    if (typeof children === "function") return null;
-    return createElement("li", { "data-part": "input-item", ...rest }, children);
+  const handle = useContext(FileFieldContext);
+  const field = useContext(FieldContext);
+  const { render, ...rest } = props;
+  if (handle === null) {
+    return createElement("button", { type: "button", "data-part": "input-trigger", ...rest } as Record<string, unknown>);
   }
-  if (typeof children === "function") {
+  const host: Record<string, unknown> = { ...rest };
+  if (field !== null) {
+    const id = (rest.id as string | undefined) ?? fileTriggerId(field.api.controlId());
+    if (rest["aria-label"] === undefined && rest["aria-labelledby"] === undefined) {
+      host["aria-labelledby"] = `${field.api.labelId()} ${id}`;
+    }
+    const described = field.api.describedBy();
+    if (rest["aria-describedby"] === undefined && described !== "") {
+      host["aria-describedby"] = described;
+    }
+  }
+  return createElement(FilePart, { handle, name: "trigger", host, render });
+}
+
+/**
+ * Takes dropped and pasted files. Put the trigger inside it, which is how
+ * keyboard and screen reader users choose files.
+ */
+export function FileInputDropzone(
+  props: FilePartProps<"div", FileFieldDropzoneState> & {
+    /** `"document"` takes files dropped anywhere on the page, and shows `data-dragging` while files are over the window. */
+    readonly target?: "element" | "document" | undefined;
+    /** Somewhere else to take pasted files from, on top of pastes inside the zone. */
+    readonly pasteTarget?: FileFieldPasteTarget | undefined;
+    readonly children?: ReactNode | ((state: FileFieldDropzoneState) => ReactNode);
+  },
+): ReactNode {
+  const handle = useContext(FileFieldContext);
+  const key = useId();
+  const { target, pasteTarget, render, ...rest } = props;
+  if (handle === null) {
+    return createElement("div", { "data-part": "input-dropzone", ...rest } as Record<string, unknown>);
+  }
+  handle.api.setZone(key, {
+    ...(target === undefined ? {} : { target }),
+    ...(pasteTarget === undefined ? {} : { pasteTarget }),
+  });
+  return createElement(FilePart, { handle, name: "dropzone", host: rest, render, address: { scope: key } });
+}
+
+/** The files, as a list. Its children render once for each file, so put a FileInputItem in it. */
+export function FileInputList(
+  props: Omit<FilePartProps<"ul", FileFieldPartState>, "children"> & { readonly children?: ReactNode },
+): ReactNode {
+  const handle = useContext(FileFieldContext);
+  const { render, children, ...rest } = props;
+  if (handle === null) {
+    return createElement("ul", { "data-part": "input-list", ...rest } as Record<string, unknown>, children);
+  }
+  return createElement(FilePart, {
+    handle,
+    name: "list",
+    host: {
+      ...rest,
+      children: (state: FileFieldPartState) =>
+        state.value.map((file, index) =>
+          createElement(FileItemContext.Provider, { key: fileKey(file), value: { file, index } }, children),
+        ),
+    },
+    render,
+  });
+}
+
+/**
+ * One file. Arrow keys move between items, and Backspace or Delete removes the
+ * focused one. Outside a FileInputList, it renders once for each file.
+ */
+export function FileInputItem(
+  props: FilePartProps<"li", FileFieldItemState> & {
+    readonly children?: ReactNode | ((state: FileFieldItemState) => ReactNode);
+  },
+): ReactNode {
+  const handle = useContext(FileFieldContext);
+  const item = useContext(FileItemContext);
+  const { render, children, ...rest } = props;
+  if (handle === null) {
+    return typeof children === "function"
+      ? null
+      : createElement("li", { "data-part": "input-item", ...rest } as Record<string, unknown>, children);
+  }
+  if (item === null) {
+    const files = (handle.state as unknown as FileFieldPartState).value;
     return createElement(
       Fragment,
       null,
-      ctx.files.map((file: File, index: number) =>
-        createElement(FileInputCompoundRow, {
-          key: `${String(index)}:${file.name}`,
-          handle: ctx.handle,
-          index,
-          file,
-          renderItem: children,
-          rest: rest as Record<string, unknown>,
-        }),
+      files.map((file, index) =>
+        createElement(FileItemContext.Provider, { key: fileKey(file), value: { file, index } }, createElement(FileInputItem, props)),
       ),
     );
   }
-  return usePart(ctx.handle as never, "input-item", { ...rest, children }, undefined, { index: 0 });
-}
-export function FileInputItemRemove({
-  children,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
-  const ctx = useContext(FileInputCompoundContext);
-  const itemIndex = useContext(FileInputItemIndexContext);
-  if (ctx === null || itemIndex === null) {
-    return createElement("button", { type: "button", "data-part": "input-item-remove", ...rest }, children ?? "\u00d7");
-  }
-  return usePart(
-    ctx.handle as never,
-    "input-item-remove",
-    { ...rest, children: children ?? "\u00d7" },
-    undefined,
-    { index: itemIndex },
-  );
+  return createElement(FilePart, {
+    handle,
+    name: "item",
+    host: { ...rest, children },
+    render,
+    address: { index: item.index },
+  });
 }
 
+/** Removes its item's file. It's named "Remove <file name>" unless you name it. */
+export function FileInputItemRemove(
+  props: Omit<FilePartProps<"button", { readonly disabled: boolean }>, "type"> & { readonly children?: ReactNode },
+): ReactNode {
+  const handle = useContext(FileFieldContext);
+  const item = useContext(FileItemContext);
+  const { render, children, ...rest } = props;
+  if (handle === null || item === null) {
+    return createElement(
+      "button",
+      { type: "button", "data-part": "input-item-remove", ...rest } as Record<string, unknown>,
+      children ?? "×",
+    );
+  }
+  return createElement(FilePart, {
+    handle,
+    name: "item-remove",
+    host: { ...rest, children: children ?? "×" },
+    render,
+    address: { index: item.index },
+  });
+}
+
+function FilePart(props: {
+  readonly handle: FieldHandle;
+  readonly name: string;
+  readonly host: Record<string, unknown>;
+  readonly render?: unknown;
+  readonly address?: { readonly index?: number; readonly scope?: string };
+}): ReactNode {
+  return usePart(
+    props.handle as never,
+    props.name,
+    props.host,
+    props.render as never,
+    props.address,
+  );
+}

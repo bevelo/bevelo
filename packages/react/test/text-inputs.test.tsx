@@ -296,9 +296,9 @@ describe("PasswordInput", () => {
     const view = render(<PasswordInput controller={controller} onVisibleChange={onVisibleChange} />);
     expect(onVisibleChange).not.toHaveBeenCalled();
     act(() => find<HTMLButtonElement>(view.container, "[data-action=toggle-reveal]").click());
-    expect(onVisibleChange).toHaveBeenLastCalledWith(true);
+    expect(onVisibleChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: "toggle-press" }));
     act(() => controller.hide());
-    expect(onVisibleChange).toHaveBeenLastCalledWith(false);
+    expect(onVisibleChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "imperative" }));
     expect(onVisibleChange).toHaveBeenCalledTimes(2);
     view.unmount();
   });
@@ -454,7 +454,7 @@ describe("FileInput", () => {
     expect(onReject).toHaveBeenCalledWith([
       { file: expect.objectContaining({ name: "a.txt" }), reasons: ["file-type"] },
       { file: expect.objectContaining({ name: "b.png" }), reasons: ["file-too-large"] },
-    ]);
+    ], expect.objectContaining({ reason: "picker" }));
     expect(onChange).not.toHaveBeenCalled();
     expect(view.container.querySelector("[data-file-list]")).toBeNull();
     view.unmount();
@@ -510,7 +510,7 @@ describe("FileInput", () => {
       zone.dispatchEvent(drop);
     });
     expect(onReject).toHaveBeenCalledTimes(1);
-    expect(onReject).toHaveBeenCalledWith([{ file: bad, reasons: ["file-type"] }]);
+    expect(onReject).toHaveBeenCalledWith([{ file: bad, reasons: ["file-type"] }], expect.objectContaining({ reason: "drop" }));
     expect(onChange).toHaveBeenCalledWith(
       [good],
       expect.objectContaining({

@@ -2462,6 +2462,26 @@ export {
   carouselScrollPrimitive,
 } from "./primitives/carousel-scroll";
 export {
+  type FileDragStatus,
+  type FileFieldChange,
+  type FileFieldChangeDetails,
+  type FileFieldChangeReason,
+  type FileFieldDropzoneState,
+  type FileFieldItemState,
+  type FileFieldPartState,
+  type FileFieldPasteTarget,
+  type FileFieldRejectDetails,
+  type FileFieldSetOptions,
+  type FileFieldZoneProps,
+  type PrimitiveFileFieldOptions,
+  type PrimitiveFileFieldState,
+  type PrimitiveFileFieldApi,
+  describeFileChange,
+  fileFieldPrimitive,
+  fileKey,
+  fileTriggerId,
+} from "./primitives/file-field";
+export {
   type PrimitivePaginationOptions,
   type PrimitivePaginationState,
   type PrimitivePaginationApi,
