@@ -363,11 +363,11 @@ describe("composing an avatar out of parts", () => {
     const image = bySelector<HTMLImageElement>(view, "[data-part=image]");
     expect(image.getAttribute("alt")).toBe("Ada Lovelace");
     expect(image.src).toBe("https://example.test/ada.png");
-    expect(image.hasAttribute("hidden")).toBe(false);
     const fallback = bySelector<HTMLElement>(view, "[data-part=initials]");
-    // The host's children are the fallback's content.
+    // The host's children are the fallback's content, on screen until the
+    // picture has loaded.
     expect(fallback.textContent).toBe("AL");
-    expect(fallback.hasAttribute("hidden")).toBe(true);
+    expect(fallback.hasAttribute("hidden")).toBe(false);
     view.unmount();
   });
 
@@ -384,7 +384,9 @@ describe("composing an avatar out of parts", () => {
       image.dispatchEvent(new Event("error"));
     });
     expect(statuses).toEqual(["error"]);
-    expect(bySelector<HTMLElement>(view, "[data-part=image]").hasAttribute("hidden")).toBe(true);
+    expect(bySelector<HTMLElement>(view, "[data-part=image]").getAttribute("aria-hidden")).toBe(
+      "true",
+    );
     expect(bySelector<HTMLElement>(view, "[data-part=initials]").hasAttribute("hidden")).toBe(false);
     expect(bySelector<HTMLElement>(view, '[data-slot="avatar"]').getAttribute("data-state")).toBe(
       "error",

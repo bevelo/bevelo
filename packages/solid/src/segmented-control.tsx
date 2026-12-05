@@ -14,12 +14,14 @@
 import { For, Show, onCleanup, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { bindSegmentedIndicator } from "@bevelo/core";
+import type { ChangeDetails } from "@bevelo/core";
 import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
 import type {
   PrimitiveSegmentedControlApi,
   PrimitiveSegmentedControlItem,
   PrimitiveSegmentedControlOptions,
   PrimitiveSegmentedControlState,
+  SegmentedControlChangeReason,
 } from "@bevelo/core/primitives/segmented-control";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
@@ -70,8 +72,12 @@ export type SegmentedControlProps = {
   label?: string;
   /** The segments, in render order. */
   items?: readonly PrimitiveSegmentedControlItem[];
-  /** Reports a new selection. */
-  onChange?: ((value: string) => void) | undefined;
+  /** Form field name; with one, the checked value renders a hidden input. */
+  name?: string;
+  /** The new selection and why it changed; `details.cancel()` refuses it. */
+  onChange?:
+    | ((value: string, details: ChangeDetails<SegmentedControlChangeReason>) => void)
+    | undefined;
   /** Receives the component's api while mounted. */
   controller?: Controller<SegmentedControlApi>;
   /** Renders the measured sliding indicator after the segments. */
@@ -100,6 +106,7 @@ const OPTION_KEYS = [
   "orientation",
   "label",
   "items",
+  "name",
   "onChange",
   "render",
   "controller",
@@ -141,6 +148,7 @@ export function SegmentedControl(props: SegmentedControlProps): JSX.Element {
     orientation: local.orientation ?? "horizontal",
     label: local.label ?? "",
     items: local.items ?? NO_ITEMS,
+    name: local.name ?? "",
     ...(local.value === undefined ? {} : { value: local.value }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
   });
@@ -169,6 +177,8 @@ export function SegmentedControl(props: SegmentedControlProps): JSX.Element {
         <Show when={local.indicator === true}>
           <SegmentedControlIndicator />
         </Show>,
+        // The hidden input a named control submits; nothing without a name.
+        usePart(handle, "input", () => ({})),
       ],
     }),
     local.render,

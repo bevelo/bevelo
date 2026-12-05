@@ -1162,6 +1162,7 @@ export type {
 export type {
   AvatarSize,
   AvatarStatus,
+  AvatarStatusChangeReason,
 } from "./primitives/avatar-logic";
 
 
@@ -2477,6 +2478,17 @@ export {
   carouselScrollPrimitive,
 } from "./primitives/carousel-scroll";
 export {
+  type PrimitiveRatingRadiosApi,
+  type PrimitiveRatingRadiosOptions,
+  type PrimitiveRatingRadiosState,
+  type RatingRadiosChangeReason,
+  type RatingValueLabel,
+  ratingRadiosPrimitive,
+  ratingScores,
+  ratingStarFill,
+  ratingStarScores,
+} from "./primitives/rating-radios";
+export {
   type FileDragStatus,
   type FileFieldChange,
   type FileFieldChangeDetails,
@@ -2577,6 +2589,7 @@ export {
   type PrimitiveSegmentedControlOptions,
   type PrimitiveSegmentedControlState,
   type PrimitiveSegmentedControlApi,
+  type SegmentedControlChangeReason,
   segmentedControlPrimitive,
 } from "./primitives/segmented-control";
 export {
@@ -2821,7 +2834,11 @@ export type { InlineEditBinding, InlineEditCommitDetails, InlineEditOptions, Inl
 export { bindStickToBottom } from "./bindings/stick-to-bottom";
 export type { StickToBottomBinding, StickToBottomOptions } from "./bindings/stick-to-bottom";
 export { bindSegmentedIndicator, segmentedIndicatorDirection } from "./bindings/segmented-indicator";
-export type { SegmentedIndicatorBox, SegmentedIndicatorDirection } from "./bindings/segmented-indicator";
+export type {
+  SegmentedIndicatorBox,
+  SegmentedIndicatorDirection,
+  SegmentedIndicatorOptions,
+} from "./bindings/segmented-indicator";
 export type { ControlBinding, ControlBindingOptions, FormCarrierBinding } from "./bindings/control";
 export { bindGridFocus } from "./bindings/grid-focus";
 export type { GridFocusBinding, GridFocusBindingOptions } from "./bindings/grid-focus";

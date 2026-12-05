@@ -47,7 +47,10 @@ describe("Solid missing component behaviors", () => {
     radios[0]?.focus();
     radios[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     expect(radios[1]?.getAttribute("aria-checked")).toBe("true");
-    expect(onChange).toHaveBeenCalledWith("cozy");
+    expect(onChange).toHaveBeenCalledWith(
+      "cozy",
+      expect.objectContaining({ reason: "list-navigation" }),
+    );
   });
 
   it("ToggleGroup toggles items in multiple mode", () => {

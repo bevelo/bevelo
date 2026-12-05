@@ -55,11 +55,12 @@ function directionForKey(input: unknown): "ltr" | "rtl" {
 }
 
 describe("segmented-control primitive rendering", () => {
-  it("renders a group with one checked radio button", () => {
+  it("renders a radio group with one checked radio button", () => {
     const control = segmentedControlPrimitive({ items, defaultValue: "week", label: "Range" });
     const root = control.part("root");
     expect(root?.tag).toBe("div");
-    expect(root?.attrs["role"]).toBe("group");
+    expect(root?.attrs["role"]).toBe("radiogroup");
+    expect(root?.attrs["aria-orientation"]).toBe("horizontal");
     expect(root?.attrs["data-slot"]).toBe("segmented-control");
     expect(root?.attrs["data-part"]).toBe("control");
     expect(root?.attrs["aria-label"]).toBe("Range");
@@ -109,7 +110,7 @@ describe("segmented-control primitive selection", () => {
     const control = segmentedControlPrimitive({ items, defaultValue: "day", onChange });
     control.part("control-item", { index: 2 })?.on["click"]?.(click());
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith("month");
+    expect(onChange).toHaveBeenCalledWith("month", expect.objectContaining({ reason: "item-press" }));
     expect(control.get().selected).toBe("month");
     expect(control.part("root")?.attrs["data-value"]).toBe("month");
     expect(control.part("control-item", { index: 2 })?.attrs["tabindex"]).toBe(0);
@@ -129,7 +130,7 @@ describe("segmented-control primitive selection", () => {
     const onChange = vi.fn();
     const control = segmentedControlPrimitive({ items, value: "day", onChange });
     control.part("control-item", { index: 2 })?.on["click"]?.(click());
-    expect(onChange).toHaveBeenCalledWith("month");
+    expect(onChange).toHaveBeenCalledWith("month", expect.objectContaining({ reason: "item-press" }));
     expect(control.get().value).toBe("day");
     expect(control.part("root")?.attrs["data-value"]).toBe("day");
     expect(control.part("control-item", { index: 2 })?.attrs["aria-checked"]).toBe("false");
@@ -206,13 +207,15 @@ describe("segmented-control primitive keyboard", () => {
     control.dispose();
   });
 
-  it("uses Up/Down when vertical and ignores the horizontal pair", () => {
+  it("takes both arrow pairs, whichever axis it is drawn on", () => {
     const control = segmentedControlPrimitive({ items, defaultValue: "day", orientation: "vertical" });
     const { buttons } = dom(control);
     expect(control.part("root")?.attrs["data-orientation"]).toBe("vertical");
-    expect(press(buttons[0] as Element, "ArrowRight")).toBe(false);
+    expect(control.part("root")?.attrs["aria-orientation"]).toBe("vertical");
     expect(press(buttons[0] as Element, "ArrowDown")).toBe(true);
     expect(control.get().selected).toBe("week");
+    expect(press(buttons[1] as Element, "ArrowRight")).toBe(true);
+    expect(control.get().selected).toBe("month");
     control.dispose();
   });
 

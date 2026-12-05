@@ -20,6 +20,9 @@ export { initials } from "../foundation/text";
 /** What the image is doing right now. */
 export type AvatarStatus = "loading" | "loaded" | "error";
 
+/** Why the image's lifecycle moved. */
+export type AvatarStatusChangeReason = "image-load" | "image-error" | "src-change";
+
 /** The three sizes the stylesheet has rules for. */
 export type AvatarSize = "sm" | "md" | "lg";
 

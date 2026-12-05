@@ -89,7 +89,12 @@ export {
 } from "./autocomplete";
 export type { AutocompleteFilterProp, AutocompleteProps } from "./autocomplete";
 export { Avatar, AvatarFallback, AvatarImage } from "./avatar";
-export type { AvatarPartProps, AvatarProps, ComposedAvatarProps } from "./avatar";
+export type {
+  AvatarFallbackProps,
+  AvatarPartProps,
+  AvatarProps,
+  ComposedAvatarProps,
+} from "./avatar";
 export { Button, InlineButton } from "./button";
 export type { ButtonProps } from "./button";
 export { ButtonGroup } from "./button-group";
@@ -527,7 +532,7 @@ export type {
   RadioGroupProps,
 } from "./radio";
 export { createRatingController, Rating, RatingItem } from "./rating";
-export type { RatingApi, RatingProps } from "./rating";
+export type { RatingApi, RatingItemProps, RatingItemState, RatingProps } from "./rating";
 export {
   createResizableController,
   Resizable,
@@ -564,7 +569,11 @@ export {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "./segmented-control";
-export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-control";
+export type {
+  SegmentedControlApi,
+  SegmentedControlIndicatorProps,
+  SegmentedControlProps,
+} from "./segmented-control";
 export {
   Select,
   SelectArrow,

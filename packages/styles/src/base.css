@@ -3285,27 +3285,27 @@ div:has(> [data-action="toggle-reveal"])>input {
 }
 
 /* ==========================================================================
-   radio — role=radiogroup with data-orientation on the root; each row is a
-   label[data-slot="label"] (styled by the label row rules in the checkbox
+   radio — [data-slot="radio-group"] with data-orientation on the root; each row
+   is a label[data-slot="label"] (styled by the label row rules in the checkbox
    section, which is why the state mirrors onto the row), and role=radio with
-   aria-checked and data-value is the dot inside it. The circle is drawn here;
-   the segmented-control's radios look like buttons, so the circle is scoped to a
-   radiogroup.
+   aria-checked and data-value is the dot inside it. The circle is drawn here,
+   scoped to this slot: the segmented control and the rating are radio groups
+   too, and their radios are buttons and stars.
 
    The dot is the control and holds no text: [data-slot="radio"] is sized to
    the 16px circle, so the label has to sit beside it.
    ========================================================================== */
-[role="radiogroup"] {
+[data-slot="radio-group"] {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ui-space-3);
 }
 
-[role="radiogroup"][data-orientation="vertical"] {
+[data-slot="radio-group"][data-orientation="vertical"] {
   flex-direction: column;
 }
 
-[role="radiogroup"] [role="radio"] {
+[data-slot="radio-group"] [role="radio"] {
   position: relative;
   display: inline-grid;
   place-items: center;
@@ -3322,27 +3322,27 @@ div:has(> [data-action="toggle-reveal"])>input {
   cursor: pointer;
 }
 
-[role="radiogroup"] [role="radio"][aria-checked="true"] {
+[data-slot="radio-group"] [role="radio"][aria-checked="true"] {
   border-color: var(--ui-color-accent);
   box-shadow: inset 0 0 0 var(--ui-space-1) var(--ui-color-accent);
 }
 
 /* The row owns the disabled opacity (it is the label[data-state] row); the dot
    only stops looking pressable. */
-[role="radiogroup"] [role="radio"][aria-disabled="true"] {
+[data-slot="radio-group"] [role="radio"][aria-disabled="true"] {
   cursor: not-allowed;
 }
 
 /* A custom mark replaces the drawn circle: the component renders the shared
    [data-indicator] hook inside the dot, so the drawn circle would be a second
    mark beside it. The indicator is round here (it is a radio, not a checkbox). */
-[role="radiogroup"] [role="radio"]:has(> [data-indicator]) {
+[data-slot="radio-group"] [role="radio"]:has(> [data-indicator]) {
   border: 0;
   background: transparent;
   box-shadow: none;
 }
 
-[role="radio"]>[data-indicator] {
+[data-slot="radio"]>[data-indicator] {
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
@@ -3351,21 +3351,23 @@ div:has(> [data-action="toggle-reveal"])>input {
 /* The optional icon and description slots are the row's, beside the dot: the
    icon is decorative (aria-hidden) and the description is the same muted
    secondary line as elsewhere. */
-[role="radiogroup"] [role="radio"]+[data-icon] {
+[data-slot="radio-group"] [role="radio"]+[data-icon] {
   display: inline-flex;
   align-items: center;
   flex: none;
 }
 
-[role="radiogroup"] [role="radio"]~[data-description] {
+[data-slot="radio-group"] [role="radio"]~[data-description] {
   color: var(--ui-color-muted);
   font-size: var(--ui-text-xs);
 }
 
 /* ==========================================================================
-   rating — role=slider with data-part=rating, data-value, data-max,
-   data-allow-half; each star is a span or button with data-part=star and
-   data-state=empty|half|full|readonly.
+   rating — data-part=rating with data-value and data-max, in two shapes: a
+   role=slider whose stars are spans or buttons with data-part=star and
+   data-state=empty|half|full|readonly, and a role=radiogroup whose stars are
+   data-part=item carrying --rating-fill, each holding data-part=radio per
+   score.
    ========================================================================== */
 [data-part="rating"] {
   display: inline-flex;
@@ -3405,6 +3407,39 @@ div:has(> [data-action="toggle-reveal"])>input {
 }
 
 [data-part="rating"][data-state="readonly"] {
+  cursor: default;
+}
+
+/* The radio-group rating: one item per star, filled to --rating-fill, with one
+   radio per score laid over the item's halves and a hidden input per score. The
+   gradient is clipped to the glyph, so a half score fills half a star. */
+[data-part="rating"] [data-part="item"] {
+  display: inline-block;
+  font-size: var(--ui-text-xl);
+  line-height: 1;
+  background-image: linear-gradient(
+    to right,
+    var(--ui-color-warning) calc(var(--rating-fill, 0) * 100%),
+    var(--ui-color-line) calc(var(--rating-fill, 0) * 100%)
+  );
+  background-clip: text;
+  color: transparent;
+}
+
+[data-part="rating"] [data-part="radio"] {
+  cursor: pointer;
+}
+
+[data-part="rating"][data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+[data-part="rating"][data-disabled] [data-part="radio"] {
+  cursor: not-allowed;
+}
+
+[data-part="rating"][data-readonly] {
   cursor: default;
 }
 
@@ -3520,15 +3555,12 @@ div:has(> [data-action="toggle-reveal"])>input {
 }
 
 /* ==========================================================================
-   segmented-control — role=group with data-count / data-orientation /
-   data-value, role=radio buttons with aria-checked and data-value.
-
-   The checkbox group also carries data-count (its number of rows), so the
-   segmented container is scoped to a group whose children are radios; a bare
-   [role=group][data-count] would paint every checkbox group as a segmented
-   control.
+   segmented-control — [data-slot="segmented-control"] with data-count /
+   data-orientation / data-value, role=radio buttons with aria-checked and
+   data-value, and an optional [data-part="indicator"] placed from the measured
+   box.
    ========================================================================== */
-[role="group"][data-count]:has(> [role="radio"]) {
+[data-slot="segmented-control"] {
   display: inline-flex;
   align-items: center;
   gap: calc(var(--ui-space-1) / 2);
@@ -3538,12 +3570,12 @@ div:has(> [data-action="toggle-reveal"])>input {
   background: color-mix(in oklab, var(--ui-color-ink) 5%, var(--ui-color-paper));
 }
 
-[role="group"][data-count][data-orientation="vertical"]:has(> [role="radio"]) {
+[data-slot="segmented-control"][data-orientation="vertical"] {
   flex-direction: column;
   align-items: stretch;
 }
 
-[role="group"][data-count]>[role="radio"] {
+[data-slot="segmented-control"]>[role="radio"] {
   block-size: var(--ui-size-control-sm);
   padding: 0 var(--ui-space-3);
   border-radius: var(--ui-radius-row);
@@ -3555,11 +3587,11 @@ div:has(> [data-action="toggle-reveal"])>input {
 
 /* The segmented row owns no shadow of its own (the checked state adds the
    lift), so the ring is restated for it. */
-[role="group"][data-count]>[role="radio"]:focus-visible {
+[data-slot="segmented-control"]>[role="radio"]:focus-visible {
   box-shadow: 0 0 0 3px var(--ui-color-halo);
 }
 
-[role="group"][data-count]>[role="radio"][aria-checked="true"] {
+[data-slot="segmented-control"]>[role="radio"][aria-checked="true"] {
   background: var(--ui-color-surface-1);
   border-color: var(--ui-color-line-faint);
   color: var(--ui-color-ink);
@@ -3567,7 +3599,7 @@ div:has(> [data-action="toggle-reveal"])>input {
   box-shadow: var(--ui-shadow-drop);
 }
 
-[role="group"][data-count]>[role="radio"][aria-disabled="true"] {
+[data-slot="segmented-control"]>[role="radio"][aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
 }

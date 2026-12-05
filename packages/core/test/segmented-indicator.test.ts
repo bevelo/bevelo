@@ -78,14 +78,14 @@ describe("bindSegmentedIndicator", () => {
     stop();
   });
 
-  it("collapses to an empty box when nothing is checked", () => {
+  it("writes no variables when nothing is checked", () => {
     const group = document.createElement("div");
     group.setAttribute("data-slot", "segmented-control");
     const indicator = document.createElement("span");
     group.append(segment(0, false), indicator);
     document.body.append(group);
     const stop = bindSegmentedIndicator(indicator);
-    expect(indicator.style.getPropertyValue("--segmented-control-indicator-width")).toBe("0px");
+    expect(indicator.style.getPropertyValue("--segmented-control-indicator-width")).toBe("");
     expect(indicator.getAttribute("data-activation-direction")).toBe("none");
     stop();
   });

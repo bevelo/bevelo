@@ -12,6 +12,7 @@ const parts = createParts(segmentedControlPrimitive, {
   root: "div",
   control: "div",
   "control-item": "button",
+  input: "input",
 });
 
 /** Props for the composition root: the component's props, plus children. */
@@ -23,3 +24,4 @@ export type SegmentedControlRootPartProps = {
 export const SegmentedControlRootPart = parts.Root;
 export const SegmentedControlControlPart = parts.Control;
 export const SegmentedControlControlItemPart = parts.ControlItem;
+export const SegmentedControlInputPart = parts.Input;

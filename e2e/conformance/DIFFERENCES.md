@@ -210,6 +210,31 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `tree.sr.spec.ts` finds the announcer by `[data-bevelo-announcer]`, the attribute Bevelo's announcer writes.
 - The fixture keeps its styles in `tree/styles.css`, which give each row's checkbox a box to press.
 
+## Avatar
+
+- `onLoadingStatusChange` is `onStatusChange` on Avatar: Bevelo's name for the lifecycle event. Its arguments are the same, `(status, details)` with `details.reason` of `"image-load"`, `"image-error"` or `"src-change"`.
+- Bevelo's statuses are `loading`, `loaded` and `error`, where UI SDK also has `idle`: an avatar with no source reports `error`, and removing an image reports `error` with reason `src-change`. The fallback is on screen in both, and no ported spec reads the name.
+- `AvatarFallback`'s `delay` is a React part prop: Bevelo's other adapters have no delay on their fallback, so it is `reactOnly` in `scripts/capability-parity/avatar.json`.
+- The fixture keeps its styles in `avatar/styles.css`, which gives each avatar a round 32px box; UI SDK's avatar fixture has no styles of its own.
+- `avatar.ssr.spec.ts`, `avatar.kitchen-sink.spec.ts` and the `avatar-kitchen-sink` fixture are not ported, as in every batch.
+
+## Rating
+
+- React's `Rating` is built on a new core primitive, `rating-radios`: a radio group with one radio per score, which is the shape every ported spec reads. Vue, Svelte, Solid and the web components keep the `rating` primitive, a `role="slider"` over five stars, so their ratings answer a different contract. The split is the `carousel-scroll` arrangement: `rating-radios` is `INTERNAL` with a `WRAPPER_ALIASES` entry in `scripts/check-parity.mjs`, and `rating:<framework>` is divergent in `scripts/check-agent-parity.mjs`.
+- `@bevelo/react/rating/parts` still projects the slider primitive, as `carousel/parts` does: the generated surface follows the component's name, and only the wrapper moved.
+- `deselectable`, `loop` and `getValueLabel` exist on React only, and `step` takes any step where the other adapters take `allowHalf`; all four are `reactOnly` in `scripts/capability-parity/rating.json`.
+- `Home` and `End` move the tab stop to the first or last score without checking it, which no ported spec reads. UI SDK's rating leaves both keys to the browser.
+- The fixture keeps its styles in `rating/styles.css`, which gives each star a 24px box filled to `--rating-fill`, the same job UI SDK's own fixture stylesheet does for its rating.
+- `rating.ssr.spec.ts` is not ported, as in every batch.
+
+## Segmented control
+
+- `onValueChange` is `onChange`, Bevelo's name on every component. It now takes `(value, details)` with `details.reason` of `"item-press"`, `"list-navigation"`, `"reset"` or `"imperative"`, and `details.cancel()`; every adapter's report gained the second argument, and the web element's `bevelo-change` detail is `[value, reason]`.
+- The whole fix is in the shared primitive and the shared indicator binding, so Vue, Svelte, Solid and the web components get the same radio group: `role="radiogroup"` with `aria-orientation`, both arrow pairs moving whichever axis the control is drawn on, the hidden input a named control submits, and an indicator measured from the layout rather than from rounded offsets.
+- `followHover` is a prop on React's `SegmentedControlIndicator`, which passes it to the binding; the other adapters' indicators call the binding without options, so theirs stay on the checked segment.
+- The stylesheet's segmented-control and radio blocks are now scoped by `[data-slot="segmented-control"]` and `[data-slot="radio-group"]`: both were keyed on roles that the new radio group and the radio-group rating would have matched.
+- `segmented-control.ssr.spec.ts` is not ported, as in every batch.
+
 ## Pagination
 
 - `onPageChange` is `onChange` on Pagination, with the same `(page, details)` arguments. `siblings` is `siblingCount` and `boundaries` is `boundaryCount`.

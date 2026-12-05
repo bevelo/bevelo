@@ -21,5 +21,8 @@
       "solid": true,
       "web": true
     }
+  },
+  "reactOnly": {
+    "followHover": "whether the indicator leaves the checked segment for the one under the pointer, a prop on React's SegmentedControlIndicator; the other adapters' indicators stay on the checked segment"
   }
 }

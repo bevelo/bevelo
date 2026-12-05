@@ -1,0 +1,24 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* Stars as boxes a pointer can reach, filled up to --rating-fill. */
+@layer conformance {
+  :root[data-view="conformance"] [data-slot="rating"] {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  :root[data-view="conformance"] [data-slot="rating-item"] {
+    display: inline-block;
+    inline-size: 24px;
+    block-size: 24px;
+    font-size: 0;
+    background: linear-gradient(
+      to right,
+      #f5a524 calc(var(--rating-fill) * 100%),
+      #e5e5e5 calc(var(--rating-fill) * 100%)
+    );
+  }
+
+  :root[data-view="conformance"] [data-slot="rating-item"] .star {
+    visibility: hidden;
+  }
+}

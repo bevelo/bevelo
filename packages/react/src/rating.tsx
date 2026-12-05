@@ -1,69 +1,101 @@
 /**
  * @stable
  */
-import { Children, cloneElement, createContext, Fragment, createElement, isValidElement, useContext, useId, useMemo, useRef } from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import { ratingPrimitive } from "@bevelo/core/primitives/rating";
-import type { PrimitiveRatingApi, PrimitiveRatingOptions } from "@bevelo/core/primitives/rating";
+import { createContext, createElement, Fragment, useContext, useMemo, useRef } from "react";
+import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { ratingRadiosPrimitive, ratingStarScores } from "@bevelo/core";
+import type {
+  ChangeDetails,
+  PrimitiveRatingRadiosApi,
+  PrimitiveRatingRadiosOptions,
+  RatingRadiosChangeReason,
+  RatingValueLabel,
+} from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { mergeRefs } from "./primitive";
-import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
-import { useCollection, useCollectionItem } from "./compound-registry";
-import type { CollectionEntry, RegisterEntry } from "./compound-registry";
+import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 
-const NO_ENTRIES: readonly CollectionEntry[] = [];
-
-// The headless path for a rating.
+// The headless path for a rating: a radio group with one radio per star, or per
+// half star.
 //
-// The primitive owns the value (a hybrid: a host write takes over the next
-// render, a click writes the primitive's copy), the star states, the half-star
-// grid, the keyboard model and the pointer preview. This wrapper places the
-// root, one star per star and the hidden form carrier.
-//
-// The star glyph is the component's own content, which the kernel cannot render
-// (it has no children): the wrapper puts it inside each star part. The star's
-// tag follows the mode — a button around it normally, a span when `readOnly`,
-// because the slider already announces the value and a read-only star is only
-// its picture.
+// The primitive owns the score, the roving tab stop, the keyboard model, the
+// previewed score a pointer draws and the native radios that submit it. This
+// wrapper places the elements: the group, one item per star, and inside each
+// item the radios for its scores. The star's picture is the host's content -
+// `<RatingItem>` with an icon inside - and the kit's own glyph when the host
+// gives none, because the kernel cannot render children.
 
-const STAR = "\u2605";
+const STAR = "★";
 
+/** What a star's content receives: how full it is, and the rest of its state. */
+export interface RatingItemState {
+  /** Which star this is, counted from 0. */
+  readonly index: number;
+  /** How much of this star the shown score covers, 0 to 1. */
+  readonly fill: number;
+  /** Whether the score ends in this star. */
+  readonly checked: boolean;
+  /** Whether a previewed score reaches this star. */
+  readonly highlighted: boolean;
+  readonly disabled: boolean;
+  readonly readOnly: boolean;
+  readonly [key: string]: unknown;
+}
+
+/** The rating a controller drives. */
 export type RatingApi = {
-  readonly value: number;
+  /** The score, or null before anyone rates. */
+  readonly value: number | null;
+  /** The previewed score, or null. */
   readonly previewed: number | null;
-  setValue(value: number | null): void;
-  preview(index: number | null): void;
-  getValue(): number;
+  /** Sets the score as a user would; false for a score no star has. */
+  setValue(value: number | null): boolean;
+  /** Previews a score, or clears the preview with null. */
+  preview(value: number | null): void;
+  /** The score, or null. */
+  getValue(): number | null;
+  /** Moves focus to the star carrying the tab stop. */
   focus(): void;
 };
 
 export type RatingProps = {
-  /** The current value; 0 or null means unrated. */
-  value?: number | null;
-  /** Initial value when uncontrolled. */
-  defaultValue?: number;
-  max?: number;
-  /** Shows the value but refuses every change. */
-  readOnly?: boolean;
-  /** Refuses every change and leaves the tab order. */
-  disabled?: boolean;
-  allowHalf?: boolean;
-  /** Optional step size; 0.5 enables half-star rating. */
-  step?: number;
-  /** Accessible name of the slider. */
-  label?: string;
-  /** Form field name; when present a hidden input submits the rating. */
-  name?: string;
+  /** The score when the host controls it; null means no score yet. */
+  value?: number | null | undefined;
+  /** The score an uncontrolled rating starts with; a form reset returns to it. */
+  defaultValue?: number | null | undefined;
+  /** How many stars there are. */
+  max?: number | undefined;
+  /** The smallest change, as a fraction of a star: 0.5 makes half stars. */
+  step?: number | undefined;
+  /** The older spelling of `step: 0.5`. */
+  allowHalf?: boolean | undefined;
+  /** Lets a press on the checked star clear the score. */
+  deselectable?: boolean | undefined;
+  /** Shows the score as an image that cannot be changed. */
+  readOnly?: boolean | undefined;
+  /** Refuses every change, and its stars leave the tab order. */
+  disabled?: boolean | undefined;
+  /** Accessible name of the group. */
+  label?: string | undefined;
+  /** Form field name; with one, each score renders a hidden radio input. */
+  name?: string | undefined;
+  /** Whether the arrows wrap at the ends or stop there. */
+  loop?: boolean | undefined;
+  /** Names a score, for each radio and for a read-only rating. */
+  getValueLabel?: RatingValueLabel | undefined;
   controller?: Controller<RatingApi> | undefined;
-  /** The new value, after the component accepted it. */
-  onChange?: ((value: number) => void) | undefined;
-  /** Replace the root's element. It receives the part's props and state. */
+  /** The next score and why it changed; `details.cancel()` refuses it. */
+  onChange?:
+    | ((value: number | null, details: ChangeDetails<RatingRadiosChangeReason>) => void)
+    | undefined;
+  /** Replace the group's element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  /** One star's content, repeated for every star. */
   children?: ReactNode;
-  /** The root element (role="slider"). */
+  /** The group element (role="radiogroup", or role="img" when read-only). */
   ref?: Ref<HTMLElement> | { current: HTMLElement | null } | null;
   id?: string;
   className?: string;
@@ -72,74 +104,41 @@ export type RatingProps = {
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
-type RatingHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
+/** The props one star takes: a part's, plus its content as a function of state. */
+export type RatingItemProps = Omit<PartHostProps<RatingItemState>, "children"> & {
+  children?: ReactNode | ((state: RatingItemState) => ReactNode);
+};
 
-/** The primitive options for a props object, controlled names only when given. */
-function ratingOptions(props: RatingProps): Partial<PrimitiveRatingOptions> {
-  const ariaLabel = typeof props["aria-label"] === "string" ? props["aria-label"] : undefined;
-  return {
-    value: props.value ?? props.defaultValue ?? 0,
-    max: props.max ?? 5,
-    readOnly: props.readOnly === true,
-    disabled: props.disabled === true,
-    allowHalf: props.allowHalf === true || props.step === 0.5,
-    label: props.label ?? ariaLabel ?? "Rating",
-    name: props.name ?? "",
-    ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
-  };
-}
+type RatingHandle = HeadlessHandle<
+  PrimitiveRatingRadiosOptions,
+  unknown,
+  PrimitiveRatingRadiosApi
+>;
 
-/** One star: the button (or the picture, when read-only) and its glyph. */
-function RatingStarNode(props: {
+/** Which star a `RatingItem` is, and how its scores are spelled. */
+const RatingItemContext = createContext<{
   readonly handle: RatingHandle;
   readonly index: number;
-  readonly readOnly: boolean;
-}): ReactNode {
-  return usePart(
-    props.handle,
-    "star",
-    { children: STAR },
-    undefined,
-    props.readOnly ? { index: props.index, tag: "span" } : { index: props.index },
-  );
-}
-
-const RatingCompoundContext = createContext<{
-  readonly handle: RatingHandle;
-  readonly readOnly: boolean;
-  /** Stars without a value that the root could not number: their index, by document order. */
-  readonly unnumbered: ReadonlyMap<string, number>;
-  readonly register: RegisterEntry<CollectionEntry>;
+  readonly step: number | undefined;
 } | null>(null);
 
-/** The stars the root numbers itself, and how many. */
-function normalizeRatingChildren(children: ReactNode, max: number): { readonly nodes: ReactNode; readonly count: number } {
-  const items = Children.toArray(children);
-  if (items.length === 1 && isValidElement(items[0]) && items[0].type === RatingItem) {
-    const itemProps = items[0].props as { readonly value?: number };
-    if (itemProps.value === undefined) {
-      const nodes = Array.from({ length: max }, (_, index) =>
-        cloneElement(items[0] as ReactElement<{ value?: number }>, {
-          key: `star:${index}`,
-          value: index + 1,
-        }),
-      );
-      return { nodes, count: max };
-    }
-  }
-  let autoIndex = 0;
-  const nodes = Children.map(children, (child) => {
-    if (!isValidElement(child) || child.type !== RatingItem) {
-      return child;
-    }
-    const current = child.props as { readonly value?: number };
-    const nextValue = current.value ?? autoIndex + 1;
-    autoIndex += 1;
-    return current.value === undefined
-      ? cloneElement(child as ReactElement<{ value?: number }>, { value: nextValue })
-      : child;
-  });
-  return { nodes, count: autoIndex };
+/** The primitive options for a props object, controlled names only when given. */
+function ratingOptions(props: RatingProps): PrimitiveRatingRadiosOptions {
+  const ariaLabel = typeof props["aria-label"] === "string" ? props["aria-label"] : undefined;
+  return {
+    ...(props.value === undefined ? {} : { value: props.value }),
+    ...(props.defaultValue === undefined ? {} : { defaultValue: props.defaultValue }),
+    max: props.max ?? 5,
+    step: props.allowHalf === true ? 0.5 : (props.step ?? 1),
+    deselectable: props.deselectable === true,
+    disabled: props.disabled === true,
+    readOnly: props.readOnly === true,
+    loop: props.loop === true,
+    label: props.label ?? ariaLabel ?? "",
+    name: props.name ?? "",
+    ...(props.getValueLabel === undefined ? {} : { getValueLabel: props.getValueLabel }),
+    ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
+  };
 }
 
 export function Rating(props: RatingProps): ReactElement {
@@ -147,12 +146,15 @@ export function Rating(props: RatingProps): ReactElement {
     value: _value,
     defaultValue: _defaultValue,
     max: _max,
+    step,
+    allowHalf,
+    deselectable: _deselectable,
     readOnly: _readOnly,
     disabled: _disabled,
-    allowHalf: _allowHalf,
-    step: _step,
     label: _label,
     name: _name,
+    loop: _loop,
+    getValueLabel: _getValueLabel,
     onChange: _onChange,
     controller,
     children,
@@ -161,135 +163,102 @@ export function Rating(props: RatingProps): ReactElement {
     ...element
   } = props;
 
-  const handle = usePrimitive(ratingPrimitive, ratingOptions(props));
-  const kernel = handle.api as PrimitiveRatingApi;
+  const handle = usePrimitive(ratingRadiosPrimitive, ratingOptions(props));
+  const kernel = handle.api as PrimitiveRatingRadiosApi;
   const rootRef = useRef<HTMLElement | null>(null);
   const ref = useMemo(() => mergeRefs(hostRef, rootRef), [hostRef]);
   const controllerApi = useMemo<RatingApi>(
     () => ({
       get value() {
-        return kernel.value;
+        return kernel.value();
       },
       get previewed() {
-        return kernel.previewed;
+        return kernel.highlighted();
       },
-      setValue: (next) => kernel.setValue(next ?? 0),
-      preview: (index) => kernel.preview(index),
-      getValue: () => kernel.value,
-      focus: () => rootRef.current?.focus(),
+      setValue: (next) => kernel.setValue(next),
+      preview: (next) => kernel.highlight(next),
+      getValue: () => kernel.value(),
+      focus: () => {
+        const group = rootRef.current;
+        const radio =
+          group?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') ??
+          group?.querySelector<HTMLElement>('[role="radio"]');
+        (radio ?? group)?.focus();
+      },
     }),
     [kernel],
   );
   useControllerAttach(controller, controllerApi);
-  const state = handle.state as {
-    readonly max: number;
-    readonly readOnly: boolean;
-  };
-  const input = usePart(handle, "input");
-  const normalized = useMemo(
-    () => (children === undefined ? undefined : normalizeRatingChildren(children, state.max)),
-    [children, state.max],
-  );
-  // A star inside a host component is out of the numbering above; it registers
-  // and takes the next index in document order.
-  const unnumberedStars = useCollection(NO_ENTRIES);
-  const numbered = normalized?.count ?? 0;
-  const unnumbered = useMemo(
-    () => new Map(unnumberedStars.items.map((entry, position) => [entry.value, numbered + position])),
-    [unnumberedStars.items, numbered],
-  );
 
-  if (normalized !== undefined) {
-    const resolvedChildren = normalized.nodes;
-    return createElement(
-      RatingCompoundContext.Provider,
-      {
-        value: {
-          handle: handle as unknown as RatingHandle,
-          readOnly: state.readOnly === true,
-          unnumbered,
-          register: unnumberedStars.register,
-        },
-      },
-      usePart(
-        handle,
-        "root",
-        {
-          ...element,
-          ref,
-          children: createElement(Fragment, null, resolvedChildren, input),
-        },
-        render as never,
-      ) as ReactElement,
-    );
-  }
-
+  const max = props.max ?? 5;
+  const starStep = allowHalf === true ? 0.5 : step;
   const stars: ReactNode[] = [];
-  for (let index = 0; index < state.max; index += 1) {
+  for (let index = 0; index < max; index += 1) {
     stars.push(
-      createElement(RatingStarNode, {
-        key: "star:" + index,
-        handle: handle as unknown as RatingHandle,
-        index,
-        readOnly: state.readOnly === true,
-      }),
+      createElement(
+        RatingItemContext.Provider,
+        {
+          key: "star:" + String(index),
+          value: { handle: handle as unknown as RatingHandle, index, step: starStep },
+        },
+        children === undefined ? createElement(RatingItem, null, STAR) : children,
+      ),
     );
   }
 
   return usePart(
     handle,
     "root",
-    {
-      ...element,
-      ref,
-      children: createElement(Fragment, null, ...stars, input),
-    },
+    { ...element, ref, children: createElement(Fragment, null, ...stars) },
     render as never,
   ) as ReactElement;
 }
 
 Rating.displayName = "rating";
 
-export function RatingItem({
-  value,
-  render,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"button"> & {
-  readonly value?: number;
-  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>;
-}): ReactNode {
-  const ctx = useContext(RatingCompoundContext);
-  const id = useId();
-  const starRef = useCollectionItem(value === undefined ? ctx?.register : undefined, { value: id });
-  const position = ctx?.unnumbered.get(id);
-  if (ctx !== null && value === undefined && position === undefined) {
-    return createElement("span", { ref: starRef, hidden: true });
+/** One star: its picture, with the radios that pick its score over it. */
+export function RatingItem({ children, render, ...rest }: RatingItemProps): ReactNode {
+  const item = useContext(RatingItemContext);
+  if (item === null) {
+    throw new Error("<RatingItem> must be rendered inside <Rating>.");
   }
-  const index = value === undefined ? (position ?? 0) : Math.max(0, value - 1);
-  if (ctx === null) {
-    return createElement("button", { type: "button", "data-part": "star", ...rest }, children ?? STAR);
-  }
-  return createElement(StarPart, {
-    handle: ctx.handle,
-    host: { ...rest, ref: starRef, children: children ?? STAR },
-    render,
-    address: ctx.readOnly ? { index, tag: "span" } : { index },
-  });
+  const scores = ratingStarScores(item.index, item.step);
+  const radios = scores.map((score, part) =>
+    createElement(RatingScore, {
+      key: "score:" + String(score),
+      handle: item.handle,
+      index: item.index * scores.length + part,
+    }),
+  );
+  return usePart(
+    item.handle,
+    "item",
+    {
+      ...rest,
+      children: (state: RatingItemState) =>
+        createElement(
+          Fragment,
+          null,
+          typeof children === "function" ? children(state) : children,
+          ...radios,
+        ),
+    } as never,
+    render as never,
+    { index: item.index },
+  );
 }
 
-/** A star part as its own component, so a star with no index yet calls no part hooks. */
-function StarPart(props: {
+/** One score: the radio a user presses, and the input that submits it. */
+function RatingScore(props: {
   readonly handle: RatingHandle;
-  readonly host: Record<string, unknown>;
-  readonly render: unknown;
-  readonly address: { readonly index: number; readonly tag?: string };
+  readonly index: number;
 }): ReactNode {
-  return usePart(props.handle, "star", props.host, props.render as never, props.address);
+  const radio = usePart(props.handle, "radio", {}, undefined, { index: props.index });
+  const input = usePart(props.handle, "input", {}, undefined, { index: props.index });
+  return createElement(Fragment, null, radio, input);
 }
 
 /** Creates an imperative controller for a `Rating`. */
 export function createRatingController(): Controller<RatingApi> {
   return createController<RatingApi>();
 }
-

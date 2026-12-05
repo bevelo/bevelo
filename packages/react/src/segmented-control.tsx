@@ -1,19 +1,22 @@
 /**
  * @stable
  */
-import { Fragment, createContext, createElement, isValidElement, useContext, useMemo, useRef, useState } from "react";
+import { Fragment, createContext, createElement, isValidElement, useContext, useMemo, useRef } from "react";
 import type { ComponentPropsWithRef, ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref, RefObject } from "react";
 import { nodeText } from "./compound-helpers";
 import { useCollection, useCollectionItem } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
+import { bindSegmentedIndicator } from "@bevelo/core";
+import type { ChangeDetails } from "@bevelo/core";
 import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-control";
 import type {
   PrimitiveSegmentedControlApi,
   PrimitiveSegmentedControlItem,
   PrimitiveSegmentedControlOptions,
   PrimitiveSegmentedControlState,
+  SegmentedControlChangeReason,
 } from "@bevelo/core/primitives/segmented-control";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -23,9 +26,11 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 // The headless path for a segmented control.
 //
 // The primitive owns the choice (controlled and uncontrolled), the tab stop, the
-// wrapping arrows that select, Home/End, the disabled skipping and the report. This
-// wrapper owns every element: the group and its segment buttons. It moves DOM focus
-// after the primitive has moved the tab stop, which a DOM-free kernel cannot do.
+// wrapping arrows that select, Home/End, the disabled skipping, the hidden input
+// a named control submits and the report. This wrapper owns every element: the
+// group, its segment buttons and the indicator, whose box the shared core
+// binding measures. It moves DOM focus after the primitive has moved the tab
+// stop, which a DOM-free kernel cannot do.
 
 export type SegmentedControlApi = PrimitiveSegmentedControlApi & {
   setValue(value: string | null): void;
@@ -43,9 +48,13 @@ export type SegmentedControlProps = {
   label?: string | undefined;
   /** The segments, in render order. */
   items?: readonly PrimitiveSegmentedControlItem[] | undefined;
+  /** Form field name; with one, the checked value renders a hidden input. */
+  name?: string | undefined;
   children?: ReactNode;
-  /** Reports a new selection. */
-  onChange?: ((value: string) => void) | undefined;
+  /** The new selection and why it changed; `details.cancel()` refuses it. */
+  onChange?:
+    | ((value: string, details: ChangeDetails<SegmentedControlChangeReason>) => void)
+    | undefined;
   controller?: Controller<SegmentedControlApi> | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
@@ -71,6 +80,11 @@ function SegmentedRow(props: {
 }): ReactNode {
   const { handle, index, item } = props;
   return usePart(handle as never, "control-item", { children: item.label }, undefined, { index });
+}
+
+/** The hidden input a named control submits; nothing at all without a name. */
+function SegmentedInput(props: { readonly handle: SegmentedHandle }): ReactNode {
+  return usePart(props.handle as never, "input", {}, undefined);
 }
 
 const SegmentedCompoundContext = createContext<{
@@ -120,6 +134,7 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
     orientation = "horizontal",
     label = "",
     items: itemsProp,
+    name = "",
     children,
     onChange,
     controller,
@@ -156,6 +171,7 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
     orientation,
     label,
     items,
+    name,
     ...(onChange === undefined ? {} : { onChange }),
   });
   const kernel = handle.api as PrimitiveSegmentedControlApi;
@@ -185,7 +201,18 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
       usePart(
         handle as never,
         "root",
-        { ...element, className, style, ref: mergedRootRef, children },
+        {
+          ...element,
+          className,
+          style,
+          ref: mergedRootRef,
+          children: createElement(
+            Fragment,
+            null,
+            children,
+            createElement(SegmentedInput, { handle: handle as unknown as SegmentedHandle }),
+          ),
+        },
         render as never,
       ) as ReactElement,
     );
@@ -199,8 +226,13 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
       className,
       style,
       ref,
-      children: items.map((item, index) =>
-        createElement(SegmentedRow, { key: item.value, handle, index, item }),
+      children: createElement(
+        Fragment,
+        null,
+        ...items.map((item, index) =>
+          createElement(SegmentedRow, { key: item.value, handle, index, item }),
+        ),
+        createElement(SegmentedInput, { handle: handle as unknown as SegmentedHandle }),
       ),
     },
     render as never,
@@ -209,120 +241,40 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
 
 SegmentedControl.displayName = "segmented-control";
 
+/** Props for the sliding indicator. */
+export type SegmentedControlIndicatorProps = ComponentPropsWithRef<"span"> & {
+  /** Whether the indicator leaves the checked segment for the hovered one. */
+  readonly followHover?: boolean | undefined;
+};
+
+/**
+ * The sliding indicator: a decoration the shared core binding measures under
+ * the segment it covers, published as `--segmented-control-indicator-top`,
+ * `-left`, `-height` and `-width` for a stylesheet to place it with.
+ */
 export function SegmentedControlIndicator({
-  style,
+  followHover,
   ref,
   ...props
-}: ComponentPropsWithRef<"span">): ReactNode {
-  const ctx = useContext(SegmentedCompoundContext);
-  const [rect, setRect] = useState<{
-    readonly top: number;
-    readonly left: number;
-    readonly height: number;
-    readonly width: number;
-  } | null>(null);
-  const [direction, setDirection] = useState<"none" | "left" | "right" | "up" | "down">("none");
-
+}: SegmentedControlIndicatorProps): ReactNode {
   const spanRef = useRef<HTMLSpanElement | null>(null);
-  const prevRectRef = useRef<{
-    readonly top: number;
-    readonly left: number;
-    readonly height: number;
-    readonly width: number;
-  } | null>(null);
   const mergedSpanRef = useMemo(
     () => (ref ? mergeRefs(spanRef, ref as Ref<HTMLSpanElement>) : spanRef),
     [ref],
   );
 
-  const activeValue = ctx?.activeValue ?? "";
-  const orientation = ctx?.orientation ?? "horizontal";
-  const rootRef = ctx?.rootRef;
-
   useIsomorphicLayoutEffect(() => {
-    const spanEl = spanRef.current;
-    const rootEl =
-      spanEl?.closest<HTMLElement>('[data-slot="segmented-control"]') ??
-      spanEl?.parentElement ??
-      rootRef?.current ??
-      null;
-    if (!rootEl) return;
-    let observedTarget: HTMLElement | undefined;
-    const measure = () => {
-      const target =
-        rootEl.querySelector<HTMLElement>('[data-part="control-item"][aria-checked="true"]') ??
-        (activeValue
-          ? [...rootEl.querySelectorAll<HTMLElement>('[data-part="control-item"]')].find(
-              (el) => el.dataset["value"] === activeValue,
-            )
-          : undefined);
-      observedTarget = target;
-      if (!target) {
-        prevRectRef.current = null;
-        setRect(null);
-        setDirection("none");
-        return;
-      }
-      const next = {
-        top: target.offsetTop,
-        left: target.offsetLeft,
-        height: target.offsetHeight,
-        width: target.offsetWidth,
-      };
-      const prev = prevRectRef.current;
-      if (
-        prev &&
-        prev.top === next.top &&
-        prev.left === next.left &&
-        prev.height === next.height &&
-        prev.width === next.width
-      ) {
-        return;
-      }
-      if (prev === null) {
-        setDirection("none");
-      } else if (orientation === "vertical") {
-        setDirection(next.top > prev.top ? "down" : next.top < prev.top ? "up" : "none");
-      } else {
-        setDirection(next.left > prev.left ? "right" : next.left < prev.left ? "left" : "none");
-      }
-      prevRectRef.current = next;
-      setRect(next);
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(rootEl);
-    if (observedTarget) observer.observe(observedTarget);
-    return () => observer.disconnect();
-  }, [rootRef, activeValue, orientation]);
-
-  const indicatorVars: Record<string, string> = rect
-    ? {
-        "--segmented-control-indicator-top": `${rect.top}px`,
-        "--segmented-control-indicator-left": `${rect.left}px`,
-        "--segmented-control-indicator-height": `${rect.height}px`,
-        "--segmented-control-indicator-width": `${rect.width}px`,
-      }
-    : {
-        "--segmented-control-indicator-top": "0px",
-        "--segmented-control-indicator-left": "0px",
-        "--segmented-control-indicator-height": "0px",
-        "--segmented-control-indicator-width": "0px",
-      };
+    const element = spanRef.current;
+    if (element === null) return;
+    return bindSegmentedIndicator(element, { followHover: followHover === true });
+  }, [followHover]);
 
   return createElement("span", {
     "data-slot": "segmented-control-indicator",
     "data-part": "indicator",
-    "data-orientation": orientation,
-    "data-activation-direction": direction,
     "aria-hidden": "true",
     ...props,
     ref: mergedSpanRef,
-    style: {
-      ...(indicatorVars as unknown as CSSProperties),
-      ...style,
-    },
   });
 }
 
