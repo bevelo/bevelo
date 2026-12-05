@@ -262,6 +262,7 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `toolbar.render.spec.ts`'s last spec is renamed "moving focus renders no item, because the tab stop is in the DOM", and asserts that no item's render count changed. Bevelo's composed toolbar keeps its single tab stop in the DOM, where the roving engine writes each control's tabindex, so moving focus renders no React element at all rather than re-rendering the two controls whose tab stop moved.
 - `toolbar.render.spec.ts` drops the two framework skips UI SDK's specs carry for web components: this harness has only a React project.
 - `toolbar.ssr.spec.ts` and `toolbar.counts.spec.ts` are not ported: this harness has no server-rendering project and no `tests/perf` counting infrastructure, as for every component ported before it.
+
 ## Menubar
 
 - React's Menubar hosts compound `<Menu>` children, and the bar owns the row: one tab stop over the triggers, the arrows, Home, End and typeahead between them, the pointer hand-off from one open menu to the next, and the arrows that cross from an open menu to the one beside it. Vue, Solid, Svelte and Web keep the item-model Menubar, which takes its menus as `items` data and reports an open request instead of rendering a popup, so only React matches here. The item-model Menubar is unchanged and ignores `orientation`, `loop` and `disabled`.
@@ -273,6 +274,7 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The menubar fixture keeps its styles in `menubar/styles.css` and imports `menu/styles.css` for `.fixture`, `.popup` and the rows inside a menu.
 - `menubar.ssr.spec.ts` and `menubar.kitchen-sink.spec.ts` are not ported: this harness has no server-rendering project, and no ported component ports its `.ssr`, `.kitchen-sink` or `.counts` specs.
 - Not yet supported, marked `test.fixme` in `menubar.a11y.spec.ts`: "checkPattern finds no problems with the menubar pattern". Bevelo's `checkPattern` in `@bevelo/testing` runs a list of steps against a pattern, and the conformance fixtures have no page-level `patternProblems` helper.
+
 ## Navigation menu
 
 - `navigation-menu.ssr.spec.ts` and `navigation-menu.kitchen-sink.spec.ts` are not ported: this harness has no server-rendering project, and no component ported so far brings its `.ssr`, `.kitchen-sink` or `.counts` specs.
@@ -287,6 +289,7 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `NavigationMenuIndicator` and `onOpenChangeComplete` are React-only; both are in `reactOnly` in `scripts/capability-parity/navigation-menu.json` with the reason.
 - The fixtures keep their styles in `navigation-menu/styles.css` rather than in the shared conformance stylesheet, and the render fixture reuses that file.
 - Skipped, with UI SDK's own reason: "the indicator follows an item added later as it grows" in `navigation-menu.enhancements.spec.ts`, which adds an item through the DOM and runs for web components only. Two `render` specs carry UI SDK's own web-components skip as well, and run for React. Nothing is `test.fixme`.
+
 ## Trigger menu
 
 - `trigger-menu.ssr.spec.ts` is not ported: this harness has no server-rendering project, and no ported component ports its `.ssr` specs.
