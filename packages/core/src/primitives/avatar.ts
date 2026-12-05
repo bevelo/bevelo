@@ -8,13 +8,22 @@
 // element it renders for the `image` part, so a composed avatar (the host
 // places AvatarImage itself) keeps the same behaviour as the whole one.
 //
+// The picture is on screen only once it has loaded, and the fallback covers
+// every other moment: loading, failed, and no source at all. Until then the
+// image is in the page but out of sight and out of the accessibility tree,
+// with a box of its own rather than `display: none`, so a lazy image still
+// loads and a cached one is fetched once. Its `bind` reads the element's own
+// `complete` before the first paint, so an image the browser already holds
+// never flashes the fallback.
+//
 // What the kernel cannot do is render the fallback's text: SlotDefinition has
 // no children, so a wrapper supplies `initials(name)` as the
 // part's content. The api exposes the same string so both surfaces agree.
 //
 // `parts` selects the composed shape: both parts render, each carrying its own
 // `hidden` flag, because the host placed both and neither may vanish. The
-// whole shape renders only the one that is on screen.
+// whole shape renders only the one that is on screen. A composed avatar also
+// leaves the label to the host's own parts: their text is what is read.
 //
 // The data model is imported, not copied: `initials` from ../foundation/text and
 // `AvatarStatus`/`AvatarSize` from ./avatar-logic, so there is one initials rule
@@ -24,8 +33,10 @@
 
 import { initials } from "../foundation/text";
 import { definePrimitive } from "../primitive";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
 import type { AttrValue } from "../description";
-import type { AvatarSize, AvatarStatus } from "./avatar-logic";
+import type { AvatarSize, AvatarStatus, AvatarStatusChangeReason } from "./avatar-logic";
 
 export type PrimitiveAvatarOptions = {
   /** Image URL; an empty string means "there is no picture". */
@@ -42,7 +53,10 @@ export type PrimitiveAvatarOptions = {
   /** Composed mode: render both parts and mark the hidden one. */
   parts?: boolean;
   /** Called when the image lifecycle changes, never for the initial state. */
-  onStatusChange?: (status: AvatarStatus) => void;
+  onStatusChange?: (
+    status: AvatarStatus,
+    details: ChangeDetails<AvatarStatusChangeReason>,
+  ) => void;
 };
 
 export type PrimitiveAvatarState = {
@@ -62,12 +76,19 @@ export type PrimitiveAvatarApi = {
   /** The initials the fallback shows, derived from the name. */
   readonly initials: string;
   /** The image reported that it loaded; ignored once the state is error. */
-  markLoaded(): void;
+  markLoaded(event?: unknown): void;
   /** The image reported that it failed; error is terminal. */
-  markError(): void;
+  markError(event?: unknown): void;
 };
 
 const NO_SRC = "";
+
+/**
+ * How the image waits: out of sight and out of the layout, but with a box, so
+ * `loading="lazy"` still reaches the intersection a hidden element never does.
+ */
+const HIDDEN_IMAGE_STYLE =
+  "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;";
 
 /**
  * The lifecycle a fresh instance starts in.
@@ -116,17 +137,26 @@ export const avatarPrimitive = definePrimitive<
       };
     }
     if (src !== state.src) {
-      return { src, status: startStatus(undefined, src) };
+      // A loaded picture keeps showing while the next one downloads, as the
+      // browser draws it until the new frame is ready: a new source is a fetch,
+      // not a reason to flash the fallback. A source taken away is, so the
+      // empty case still resets.
+      const keepLoaded = state.status === "loaded" && src !== NO_SRC;
+      return { src, status: keepLoaded ? "loaded" : startStatus(undefined, src) };
     }
     return undefined;
   },
   api: ({ get, set, options, emit }) => {
-    const move = (next: AvatarStatus): void => {
+    const move = (
+      next: AvatarStatus,
+      reason: AvatarStatusChangeReason,
+      event?: unknown,
+    ): void => {
       if (get().status === next) {
         return;
       }
       set({ status: next });
-      emit("onStatusChange", next);
+      emit("onStatusChange", next, createDetails({ reason, event }));
     };
     return {
       get status() {
@@ -135,16 +165,16 @@ export const avatarPrimitive = definePrimitive<
       get initials() {
         return initials(options().name ?? "");
       },
-      markLoaded() {
+      markLoaded(event?: unknown) {
         // A source that errored is finished: a late load from the previous
         // source is a race, not permission to go back online.
         if (get().status === "error") {
           return;
         }
-        move("loaded");
+        move("loaded", "image-load", event);
       },
-      markError() {
-        move("error");
+      markError(event?: unknown) {
+        move("error", "image-error", event);
       },
     };
   },
@@ -155,11 +185,14 @@ export const avatarPrimitive = definePrimitive<
     const composed = options.parts === true;
     const namedLabel = alt === "" && name !== "";
     const label = alt !== "" ? alt : name;
-    const showImage = state.src !== NO_SRC && state.status !== "error";
+    // The picture is on screen once it has loaded, and not before: a half-drawn
+    // or broken image is not a picture of the person.
+    const showImage = state.status === "loaded";
     const showInitials = !showImage;
     // One label, announced once: the name labels the root only when no image
-    // alt already does.
-    const labelledRoot = label !== "" && (!showImage || namedLabel);
+    // alt already does, and never in composed mode, where the host's own parts
+    // carry the words.
+    const labelledRoot = !composed && label !== "" && (!showImage || namedLabel);
 
     return {
       root: {
@@ -184,14 +217,13 @@ export const avatarPrimitive = definePrimitive<
       },
       image: {
         tag: "img",
-        // Composed mode keeps both parts in the tree even before the host has
-        // told the root a source: the host commissioned the part, so it must not
-        // disappear. Its own props carry the src in that mode.
-        when: (_current, current) => {
-          const currentSrc = current.src ?? NO_SRC;
-          const onScreen = currentSrc !== NO_SRC && state.status !== "error";
-          return onScreen || current.parts === true;
-        },
+        // A source means an element, whatever it is doing: the fetch is the
+        // element's, so taking it off the page while it loads or after it
+        // failed would fetch again on the way back. Composed mode keeps it even
+        // before the host has told the root a source, because the host
+        // commissioned the part; its own props carry the src in that mode.
+        when: (_current, current) =>
+          (current.src ?? NO_SRC) !== NO_SRC || current.parts === true,
         state: () => ({ status: state.status, src: state.src }),
         attrs: () => {
           const attrs: Record<string, AttrValue> = {
@@ -200,20 +232,39 @@ export const avatarPrimitive = definePrimitive<
             // decorative then, and announcing "image" after the name would repeat
             // the person without adding information.
             alt,
-            "aria-hidden": alt === "" ? "true" : undefined,
+            // Out of the accessibility tree until it is the picture on screen:
+            // an image still downloading or broken names nothing.
+            "aria-hidden": alt === "" || !showImage ? "true" : undefined,
             loading: options.loading === false ? "eager" : "lazy",
             decoding: "async",
             draggable: "false",
-            hidden: composed && !showImage ? true : undefined,
+            // Out of sight, and out of the layout, but with a box of its own:
+            // `display: none` would keep a lazy image from ever loading.
+            style: showImage ? undefined : HIDDEN_IMAGE_STYLE,
             "data-part": "image",
             "data-slot": "avatar-image",
           };
           return attrs;
         },
         on: (_current, _currentOptions, ctx) => ({
-          load: () => ctx.api.markLoaded(),
-          error: () => ctx.api.markError(),
+          load: (event) => ctx.api.markLoaded(event),
+          error: (event) => ctx.api.markError(event),
         }),
+        // What the element already knows, before the first paint: an image the
+        // browser holds is loaded when it binds, and a broken one has failed,
+        // so neither waits for an event that has already been and gone.
+        bind: (el, ctx) => {
+          const image = el as HTMLImageElement;
+          if ((image.getAttribute("src") ?? "") === "" || !image.complete) {
+            return undefined;
+          }
+          if (image.naturalWidth > 0) {
+            ctx.api.markLoaded();
+          } else {
+            ctx.api.markError();
+          }
+          return undefined;
+        },
       },
       initials: {
         tag: "span",
@@ -226,9 +277,10 @@ export const avatarPrimitive = definePrimitive<
           "data-part": "initials",
           "data-slot": "avatar-fallback",
           hidden: composed && showImage ? true : undefined,
-          // The initials repeat the label the root (or the image) already
-          // carries, so they are never announced twice.
-          "aria-hidden": "true",
+          // In the whole shape the initials repeat the label the root (or the
+          // image) already carries, so they are never announced twice; in
+          // composed mode they are the only words for the person on screen.
+          "aria-hidden": composed ? undefined : "true",
         }),
       },
     };

@@ -1162,6 +1162,7 @@ export type {
 export type {
   AvatarSize,
   AvatarStatus,
+  AvatarStatusChangeReason,
 } from "./primitives/avatar-logic";
 
 

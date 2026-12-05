@@ -89,7 +89,12 @@ export {
 } from "./autocomplete";
 export type { AutocompleteFilterProp, AutocompleteProps } from "./autocomplete";
 export { Avatar, AvatarFallback, AvatarImage } from "./avatar";
-export type { AvatarPartProps, AvatarProps, ComposedAvatarProps } from "./avatar";
+export type {
+  AvatarFallbackProps,
+  AvatarPartProps,
+  AvatarProps,
+  ComposedAvatarProps,
+} from "./avatar";
 export { Button, InlineButton } from "./button";
 export type { ButtonProps } from "./button";
 export { ButtonGroup } from "./button-group";

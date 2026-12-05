@@ -210,6 +210,14 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `tree.sr.spec.ts` finds the announcer by `[data-bevelo-announcer]`, the attribute Bevelo's announcer writes.
 - The fixture keeps its styles in `tree/styles.css`, which give each row's checkbox a box to press.
 
+## Avatar
+
+- `onLoadingStatusChange` is `onStatusChange` on Avatar: Bevelo's name for the lifecycle event. Its arguments are the same, `(status, details)` with `details.reason` of `"image-load"`, `"image-error"` or `"src-change"`.
+- Bevelo's statuses are `loading`, `loaded` and `error`, where UI SDK also has `idle`: an avatar with no source reports `error`, and removing an image reports `error` with reason `src-change`. The fallback is on screen in both, and no ported spec reads the name.
+- `AvatarFallback`'s `delay` is a React part prop: Bevelo's other adapters have no delay on their fallback, so it is `reactOnly` in `scripts/capability-parity/avatar.json`.
+- The fixture keeps its styles in `avatar/styles.css`, which gives each avatar a round 32px box; UI SDK's avatar fixture has no styles of its own.
+- `avatar.ssr.spec.ts`, `avatar.kitchen-sink.spec.ts` and the `avatar-kitchen-sink` fixture are not ported, as in every batch.
+
 ## Pagination
 
 - `onPageChange` is `onChange` on Pagination, with the same `(page, details)` arguments. `siblings` is `siblingCount` and `boundaries` is `boundaryCount`.
