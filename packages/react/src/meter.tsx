@@ -119,6 +119,9 @@ function sharePercent(share: number): string {
  * The value as text. A function decides for itself, a format of any style but
  * percent reads the value itself, and the default percent style reads the
  * share of the range, so 3 of 1 to 5 is 50%.
+ *
+ * With neither a format nor a locale the share is written out directly, so a
+ * server and the browser it hydrates in cannot disagree over a runtime locale.
  */
 function formatGauge(
   value: number,
@@ -128,6 +131,9 @@ function formatGauge(
 ): string {
   if (typeof format === "function") {
     return format(value);
+  }
+  if (format === undefined && locale === undefined) {
+    return `${Math.round(share)}%`;
   }
   if (format !== undefined && (format as { style?: string }).style !== "percent") {
     return new Intl.NumberFormat(locale, format as Intl.NumberFormatOptions).format(value);
