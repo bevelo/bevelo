@@ -1,13 +1,18 @@
 // A navigation menu on the headless kernel: a bar of section triggers, each
 // opening a page-level panel, with no element of its own.
 //
-// The APG menubar contract is the state and the attributes:
+// `pattern` picks which APG contract the state and the attributes follow.
+// `menubar`, the default, is one roving tab stop over menu items:
 //
 //   nav[aria-label]
 //     > ul[role=menubar] > li[data-part=item] > button[role=menuitem]
 //                                              [aria-expanded][aria-controls][tabindex]
 //     > div[data-part=indicator]
 //     > div[data-part=viewport] > div[role=region][hidden until open]
+//
+// `disclosure` is a plain list of buttons and links: no menubar or menuitem
+// role, no roving stop (every row is tabbable), arrows clamp at the ends, and a
+// trigger names its region only while that region is open.
 //
 // What the primitive owns:
 //
@@ -21,7 +26,8 @@
 //   clock across overlays and a test can move time without waiting. Leaving the
 //   trigger before the delay elapses cancels it; a switch cancels the previous
 //   pending open.
-// - **The roving tab stop.** Exactly one trigger is tabbable. Arrows move by the
+// - **The tab stops.** A menubar has exactly one tabbable trigger, its roving
+//   stop; a disclosure bar makes every row tabbable. Arrows move by the
 //   bar's axis, Home/End jump, and the open key is the one pointing into the
 //   panel (Down for a horizontal bar, Right for a vertical one) plus Enter and
 //   Space. The adapter owns focus; the primitive records which element to focus
@@ -31,7 +37,7 @@
 //   returns focus to the trigger (`dismiss("escape")`); an outside press closes
 //   without moving focus (`dismiss("outside")`).
 // - **The markup contract.** root, list, one item and trigger per section, one
-//   panel per section (present but hidden while closed, so aria-controls always
+//   panel per section (present but hidden while closed, so a reference to it
 //   resolves), the shared viewport and the indicator under the open trigger.
 //
 // What it does not own, because the kernel has no element: moving
@@ -131,6 +137,11 @@ export type PrimitiveNavigationMenuOptions = {
   closeOnSelect?: boolean;
   /** Whether the indicator follows the item under the pointer. */
   indicatorFollowHover?: boolean;
+  /**
+   * Whether this bar sits inside another one's panel. A nested bar is no
+   * landmark of its own, so its root drops the navigation role and its name.
+   */
+  nested?: boolean;
   /** The clock hover intent runs on. Defaults to setTimeout. */
   schedule?: Schedule;
   /** Id prefix for the bar's buttons and panels. */
@@ -227,11 +238,6 @@ function itemsOf(options: PrimitiveNavigationMenuOptions): readonly NavigationMe
   return options.items ?? [];
 }
 
-/** Whether a pointer event came from a finger. */
-function fromTouch(event: unknown): boolean {
-  return (event as { readonly pointerType?: unknown } | null)?.pointerType === "touch";
-}
-
 /** The open value in effect: the host's, or the uncontrolled copy. An empty id and `null` are closed. */
 function openOf(
   state: PrimitiveNavigationMenuState,
@@ -296,6 +302,7 @@ export const navigationMenuPrimitive = definePrimitive<
     openOnHover: "boolean",
     closeOnSelect: "boolean",
     indicatorFollowHover: "boolean",
+    nested: "boolean",
     schedule: "value",
     id: "string",
     idSeed: "value",
@@ -638,20 +645,23 @@ export const navigationMenuPrimitive = definePrimitive<
     const panelId = (id: string): string => base + "-" + id + "-panel";
     const tabStop = tabStopOf(state, options);
     const disclosure = (options.pattern ?? "menubar") === "disclosure";
+    const nested = options.nested === true;
 
     const itemAt = (index: number | undefined): NavigationMenuItem | undefined =>
       index === undefined ? undefined : items[index];
 
     return {
       root: {
-        tag: "nav",
+        tag: nested ? "div" : "nav",
         state: () => ({
           openId,
           orientation,
           open: openId !== undefined,
+          nested,
         }),
         attrs: (): Record<string, AttrValue> => ({
-          "aria-label": options.label ?? "Navigation",
+          "aria-label": nested ? undefined : options.label ?? "Navigation",
+          "data-nested": nested ? "" : undefined,
           "data-orientation": orientation,
           "data-state": openId === undefined ? "closed" : "open",
           "data-open": openId === undefined ? undefined : "",
@@ -690,7 +700,9 @@ export const navigationMenuPrimitive = definePrimitive<
             role: disclosure ? undefined : "none",
             "data-part": "item",
             "data-slot": "navigation-menu-item",
-            "data-value": item?.id,
+            // The row's own id, not the trigger's `data-value`: one selector
+            // per thing, so `[data-value]` still names a trigger alone.
+            "data-item-value": item?.id,
             "data-state": open ? "open" : "closed",
             "data-open": open ? "" : undefined,
           };
@@ -721,7 +733,9 @@ export const navigationMenuPrimitive = definePrimitive<
             role: disclosure ? undefined : "menuitem",
             "data-slot": "navigation-menu-trigger",
             id: buttonId(item.id),
-            "aria-controls": panelId(item.id),
+            // A disclosure button names the region only while that region is
+            // there to reach; a menubar item names its panel throughout.
+            "aria-controls": disclosure && !open ? undefined : panelId(item.id),
             "aria-expanded": open ? "true" : "false",
             "data-value": item.id,
             "data-state": open ? "open" : "closed",
@@ -742,14 +756,6 @@ export const navigationMenuPrimitive = definePrimitive<
             click: (event) => {
               preventInputDefault(event);
               ctx.api.pressTrigger(item.id, event);
-            },
-            // A touch has no resting pointer: a tap is the whole gesture, and
-            // the click handler above owns it.
-            pointerenter: (event) => {
-              if (!fromTouch(event)) ctx.api.hover(item.id);
-            },
-            pointerleave: (event) => {
-              if (!fromTouch(event)) ctx.api.leave(item.id);
             },
             keydown: (event) => {
               ctx.api.pressKey(item.id, event);

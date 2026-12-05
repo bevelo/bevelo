@@ -18,6 +18,7 @@
 // @stable
 
 import {
+  directionOfKeyEvent,
   focusables,
   focusFirst,
   isTabbable,
@@ -293,8 +294,8 @@ export function createNavigationSurface(
 
 // ---------------------------------------------------------------------------
 // The slot-bound half: one runtime per instance, keyed on the api the slots
-// share. Elements name themselves: a row and a trigger carry `data-value`, a
-// panel carries `data-menu-panel`, so the binds need no part address.
+// share. Elements name themselves: a row carries `data-item-value`, a trigger
+// `data-value` and a panel `data-menu-panel`, so the binds need no part address.
 // ---------------------------------------------------------------------------
 
 import type { PrimitiveBoundContext } from "../primitive";
@@ -307,6 +308,7 @@ type Ctx = PrimitiveBoundContext<
 >;
 
 interface NavigationRuntime {
+  readonly api: PrimitiveNavigationMenuApi;
   readonly surface: NavigationSurface;
   readonly elements: { nav: HTMLElement | null; viewport: HTMLElement | null; indicator: HTMLElement | null };
 }
@@ -317,6 +319,7 @@ function navigationRuntime(api: PrimitiveNavigationMenuApi, state: () => Primiti
   let runtime = runtimes.get(api);
   if (runtime === undefined) {
     runtime = {
+      api,
       surface: createNavigationSurface(api, state),
       elements: { nav: null, viewport: null, indicator: null },
     };
@@ -335,10 +338,34 @@ function positionOf(options: PrimitiveNavigationMenuOptions): PositionElementOpt
   return position ?? {};
 }
 
+/**
+ * The bar's alignment is logical. The engine's is physical, so a bar read
+ * right-to-left swaps the two ends before it measures.
+ */
+function mirrorPlacement(
+  position: PositionElementOptions,
+  nav: HTMLElement | null,
+): PositionElementOptions {
+  const placement = position.placement;
+  if (nav === null || placement === undefined) return position;
+  if (directionOfKeyEvent({ target: nav }) !== "rtl") return position;
+  const mirrored = placement.endsWith("-start")
+    ? placement.slice(0, -"-start".length) + "-end"
+    : placement.endsWith("-end")
+      ? placement.slice(0, -"-end".length) + "-start"
+      : placement;
+  return mirrored === placement
+    ? position
+    : { ...position, placement: mirrored as typeof placement };
+}
+
 /** One commit of the whole surface: focus requests, then measurement. */
 function syncRuntime(ctx: Ctx, runtime: NavigationRuntime): void {
   runtime.surface.syncFocus();
-  runtime.surface.sync(runtime.elements, positionOf(ctx.options()));
+  runtime.surface.sync(
+    runtime.elements,
+    mirrorPlacement(positionOf(ctx.options()), runtime.elements.nav),
+  );
 }
 
 /** Whether a key press carries a modifier that means something else to the browser. */
@@ -357,7 +384,7 @@ function tabStops(nav: HTMLElement, panel: HTMLElement | undefined, openId: stri
   for (const item of navigationItemsOf(nav)) {
     const stop = rowStop(item);
     if (stop !== undefined) stops.push(stop);
-    if (panel !== undefined && item.getAttribute("data-value") === openId) {
+    if (panel !== undefined && item.getAttribute("data-item-value") === openId) {
       stops.push(...focusables(panel).filter((element) => isTabbable(element)));
     }
   }
@@ -438,7 +465,7 @@ function bindNavigationKeys(nav: HTMLElement, ctx: Ctx, runtime: NavigationRunti
     if (event.pointerType === "touch" || ctx.options().indicatorFollowHover !== true) return;
     const target = event.target;
     const row = target instanceof Element ? target.closest<HTMLElement>(ITEM_SELECTOR) : null;
-    const value = row?.getAttribute("data-value");
+    const value = row?.getAttribute("data-item-value");
     runtime.surface.hoverItem(row !== null && value !== null ? value ?? undefined : undefined);
   };
   const onPointerLeave = (event: PointerEvent): void => {
@@ -459,10 +486,27 @@ function bindNavigationKeys(nav: HTMLElement, ctx: Ctx, runtime: NavigationRunti
   };
 }
 
+/**
+ * Whether a node the pointer moved to is still on the bar's surface: the row
+ * strip, the open panel or the viewport. A pointer crossing from a trigger into
+ * the panel it opened never leaves, so a zero close delay cannot fire between
+ * the two elements.
+ */
+function onSurface(runtime: NavigationRuntime, to: Node): boolean {
+  const { nav, viewport } = runtime.elements;
+  if (viewport?.contains(to) === true) return true;
+  const open = runtime.api.visibleOpenId();
+  const panel = open === undefined ? null : runtime.surface.panelOf(open);
+  if (panel?.contains(to) === true) return true;
+  const list = nav?.querySelector<HTMLElement>(LIST_SELECTOR) ?? null;
+  return list?.contains(to) === true;
+}
+
 /** A trigger registers under its item id so the surface can position and focus it.
  * Registration is a commit-time act rather than a bind-time one: some adapters
  * run refs before the kernel writes the part's attributes, and the id lives in
- * `data-value`, so the bind retries until the attribute lands. */
+ * `data-value`, so the bind retries until the attribute lands. It also owns the
+ * hover, where the pointer's own destination says whether it left the bar. */
 export function bindNavigationTrigger(el: HTMLElement, ctx: Ctx): () => void {
   const runtime = navigationRuntime(ctx.api, ctx.get);
   let registered: string | null = null;
@@ -477,9 +521,30 @@ export function bindNavigationTrigger(el: HTMLElement, ctx: Ctx): () => void {
     syncRuntime(ctx, runtime);
   };
   sync();
+  // A touch has no resting pointer: a tap is the whole gesture, and the slot's
+  // click handler owns it.
+  const onOver = (event: PointerEvent): void => {
+    if (event.pointerType === "touch" || registered === null) return;
+    ctx.api.hover(registered);
+  };
+  const onOut = (event: PointerEvent): void => {
+    if (event.pointerType === "touch" || registered === null) return;
+    const to = event.relatedTarget;
+    // Still on the bar's surface: either inside this trigger, or on the way to
+    // the panel it opened.
+    if (to instanceof Node && (el.contains(to) || onSurface(runtime, to))) return;
+    ctx.api.leave(registered);
+  };
+  // Both pairs: the bubbling one and the row's own. A host that synthesizes
+  // enter and leave from over and out delivers only one of them, and either
+  // answer is the same intent read twice.
+  for (const type of ["pointerover", "pointerenter"]) el.addEventListener(type, onOver as EventListener);
+  for (const type of ["pointerout", "pointerleave"]) el.addEventListener(type, onOut as EventListener);
   const offCommit = ctx.onCommit?.(sync);
   return () => {
     offCommit?.();
+    for (const type of ["pointerover", "pointerenter"]) el.removeEventListener(type, onOver as EventListener);
+    for (const type of ["pointerout", "pointerleave"]) el.removeEventListener(type, onOut as EventListener);
     if (registered !== null) runtime.surface.button(registered, null);
   };
 }
@@ -491,7 +556,7 @@ export function bindNavigationItem(el: HTMLElement, ctx: Ctx): () => void {
   let registered: string | null = null;
   const sync = (): void => {
     if (registered === null) {
-      const id = el.getAttribute("data-value");
+      const id = el.getAttribute("data-item-value");
       if (id !== null) {
         registered = id;
         runtime.surface.item(id, el);
@@ -504,6 +569,18 @@ export function bindNavigationItem(el: HTMLElement, ctx: Ctx): () => void {
     offCommit?.();
     if (registered !== null) runtime.surface.item(registered, null);
   };
+}
+
+/**
+ * Whether the keyboard is inside the open panel. Someone working in there keeps
+ * it open, so the pointer leaving the surface closes nothing.
+ */
+function worksInPanel(el: HTMLElement, runtime: NavigationRuntime): boolean {
+  const active = el.ownerDocument.activeElement;
+  if (!(active instanceof Node)) return false;
+  const open = runtime.api.visibleOpenId();
+  const panel = open === undefined ? null : runtime.surface.panelOf(open);
+  return panel?.contains(active) === true;
 }
 
 /** A panel registers under its item id so the viewport can size itself from it.
@@ -539,6 +616,7 @@ export function bindNavigationPanel(el: HTMLElement, ctx: Ctx): () => void {
     ) {
       return;
     }
+    if (worksInPanel(el, runtime)) return;
     ctx.api.leaveSurface();
   };
   el.addEventListener("beforematch", onBeforeMatch);
@@ -585,6 +663,7 @@ export function bindNavigationViewport(el: HTMLElement, ctx: Ctx): () => void {
     if (event.pointerType === "touch") return;
     const to = event.relatedTarget;
     if (to instanceof Node && runtime.elements.nav?.contains(to) === true) return;
+    if (worksInPanel(el, runtime)) return;
     ctx.api.leaveSurface();
   };
   el.addEventListener("pointerenter", onEnter);
