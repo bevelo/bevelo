@@ -652,7 +652,7 @@ export {
   TabsTab,
   TabsTabIcon,
 } from "./tabs";
-export type { ComposedTabsProps, TabsApi, TabsNamedPartProps, TabsPartProps, TabsProps } from "./tabs";
+export type { ComposedTabsProps, TabsApi, TabsIndicatorProps, TabsNamedPartProps, TabsPartProps, TabsProps } from "./tabs";
 export { Textarea } from "./textarea";
 export type { TextareaProps } from "./textarea";
 export { TimeInput } from "./time-input";

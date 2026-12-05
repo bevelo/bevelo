@@ -227,3 +227,26 @@ a Bevelo bug to fix. See [README.md](README.md).
 - Inside a Field, the field's label points at the hidden file input, so a press on it opens the picker, and the trigger is named by the label and its own text through `aria-labelledby`.
 - The fixture's styles live in `file-input/styles.css`.
 - Not yet supported, marked `test.fixme` in `file-input.spec.ts`: "a required file input blocks submission and shows the field's error". The file input blocks the submit and sends focus to the trigger, but Bevelo's Field does not show a control's own validation message: `FieldError` renders only the field's `error` prop.
+
+## Collapsible
+
+- `createCollapsibleController` comes from `@bevelo/react/collapsible`, not from core.
+- Generated ids start with `bevelo-`, so "generated ids start with ui-sdk-" checks that prefix instead and is renamed after it.
+- The fixtures keep their styles in `collapsible/styles.css` rather than in the shared conformance stylesheet.
+
+## Accordion
+
+- `onValueChange` is `onChange` on Accordion, with the same `(value, details)` arguments.
+- `multiple` on Accordion is `type="multiple"`, so the fixture passes `type={multiple ? "multiple" : "single"}`.
+- `createAccordionController` comes from `@bevelo/react/accordion`, not from core.
+- The fixtures keep their styles in `accordion/styles.css` rather than in the shared conformance stylesheet.
+
+## Tabs
+
+- `onValueChange` is `onChange` on Tabs, with the same `(value, details)` arguments.
+- `activation` is `activationMode`.
+- Panels stay mounted per tablist, not per panel: `keepMounted` on a panel is `mountAllPanels` on Tabs.
+- `createTabsController` comes from `@bevelo/react/tabs`, not from core.
+- A composed Tabs renders no element of its own, so the fixtures wrap it in a `div` with the `tabs` class that the root would carry.
+- The fixtures keep their styles in `tabs/styles.css` rather than in the shared conformance stylesheet.
+- The first-render spec's mutation observer starts before the page parses, so it also sees the document get its `<html>`; it skips that record, which has no attributes, instead of throwing, because this harness fails a test on any page error.

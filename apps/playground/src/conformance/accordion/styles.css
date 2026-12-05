@@ -1,0 +1,63 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* Accordion panels animate their height through the measured variable. */
+@layer conformance {
+  :root[data-view="conformance"] :is(.accordion, [data-slot="accordion"]) {
+    display: flex;
+    flex-direction: column;
+    min-width: 360px;
+  }
+
+  :root[data-view="conformance"] :is(.accordion-header, [data-slot="accordion-header"]) {
+    margin: 0;
+    font-size: inherit;
+  }
+
+  :root[data-view="conformance"] :is(.accordion-trigger, [data-slot="accordion-trigger"]) {
+    display: flex;
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: start;
+    color: inherit;
+  }
+
+  :root[data-view="conformance"] .accordion-trigger:is([aria-disabled="true"], [data-disabled]) {
+    opacity: 0.5;
+  }
+
+  :root[data-view="conformance"] :is(.accordion-panel, [data-slot="accordion-panel"]) {
+    height: var(--accordion-panel-height);
+    overflow: hidden;
+  }
+
+  :root[data-view="conformance"]
+    :is(.accordion-panel, [data-slot="accordion-panel"]):is([data-starting-style], [data-ending-style]) {
+    height: 0;
+  }
+
+  :root[data-view="conformance"] body[data-animate] :is(.accordion-panel, [data-slot="accordion-panel"]) {
+    transition: height 200ms;
+  }
+
+  :root[data-view="conformance"] body[data-animate="slow"] :is(.accordion-panel, [data-slot="accordion-panel"]) {
+    transition-duration: 1s;
+  }
+
+  :root[data-view="conformance"] body[data-animate="infinite"] [role="region"][data-ending-style] {
+    animation: conformance-accordion-spin 300ms linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-view="conformance"] body[data-animate] .accordion-panel {
+      transition: none;
+    }
+  }
+}
+
+@keyframes conformance-accordion-spin {
+  to {
+    rotate: 1turn;
+  }
+}

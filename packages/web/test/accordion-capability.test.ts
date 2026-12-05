@@ -20,7 +20,7 @@ describe("web accordion capabilities", () => {
     element.items = items;
     element.type = "multiple";
     const reports: string[][] = [];
-    element.addEventListener("bevelo-change", (event) => reports.push((event as CustomEvent<string[]>).detail));
+    element.addEventListener("bevelo-change", (event) => reports.push((event as unknown as CustomEvent<string[]>).detail));
     document.body.append(element);
     flush();
     const expanded = () =>

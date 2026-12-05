@@ -19,7 +19,7 @@ describe("web tabs capabilities", () => {
     const element = document.createElement("bevelo-tabs");
     element.items = items;
     const reports: string[] = [];
-    element.addEventListener("bevelo-change", (event) => reports.push((event as CustomEvent<string>).detail));
+    element.addEventListener("bevelo-change", (event) => reports.push((event as unknown as CustomEvent<string>).detail));
     document.body.append(element);
     flush();
     element.api.select("two");

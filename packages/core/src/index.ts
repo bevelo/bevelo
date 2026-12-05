@@ -2032,6 +2032,7 @@ export {
 // React and Solid adapters import them from the package root.
 export {
   type PrimitiveAccordionItem,
+  type AccordionChangeReason,
   type PrimitiveAccordionType,
   type PrimitiveAccordionOptions,
   type PrimitiveAccordionState,
@@ -2131,6 +2132,7 @@ export {
   checkboxPrimitive,
 } from "./primitives/checkbox";
 export {
+  type CollapsibleOpenChangeReason,
   type PrimitiveCollapsibleVariant,
   type PrimitiveCollapsibleOptions,
   type PrimitiveCollapsibleState,
@@ -2857,6 +2859,7 @@ export {
   type PrimitiveTabsOrientation,
   type PrimitiveTabsActivationMode,
   type PrimitiveTabsDirection,
+  type PrimitiveTabsChangeReason,
   type PrimitiveTabsOptions,
   type PrimitiveTabsState,
   type PrimitiveTabsApi,

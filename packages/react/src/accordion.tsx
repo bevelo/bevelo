@@ -8,6 +8,7 @@ import {
   isValidElement,
   useContext,
   useMemo,
+  useRef,
   type CSSProperties,
   type ReactElement,
   type ReactNode,
@@ -15,19 +16,28 @@ import {
 } from "react";
 import { accordionPrimitive } from "@bevelo/core";
 import type { PrimitiveAccordionApi } from "@bevelo/core/primitives/accordion";
-import type { AccordionItem as AccordionItemData } from "@bevelo/core";
+import type { AccordionChangeReason, AccordionItem as AccordionItemData, ChangeDetails } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { mergeRefs, renderElement, type PartElementProps, type PartHostProps, type RenderProp } from "./primitive";
+import {
+  mergeRefs,
+  renderElement,
+  useIsomorphicLayoutEffect,
+  type PartElementProps,
+  type PartHostProps,
+  type RenderProp,
+} from "./primitive";
 import * as AccordionParts from "./accordion-parts";
 import { nodeText } from "./compound-helpers";
 import { useCollection, useCollectionItem } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
 
 export interface AccordionApi {
+  /** The open items' values. */
+  getValue(): string[];
   open(value: string): void;
   close(value: string): void;
   openAll(): void;
@@ -46,11 +56,8 @@ export function createAccordionController(): Controller<AccordionApi> {
 // arrow, Home or End goes to, skipping disabled items and clamping at the ends).
 // It also owns the ids and the heading level.
 //
-// What stays here is exactly the DOM the kernel cannot have: after an arrow, Home
-// or End the primitive has already moved the tab stop, and this wrapper focuses
-// the trigger whose `data-value` is the new `focusValue()`. The tab stop itself
-// is written by the primitive on every trigger, so there is no second writer of
-// `tabindex`.
+// Every trigger is a tab stop and the arrow keys are left to the page, as the
+// WAI-ARIA accordion pattern has it: the primitive's `arrowKeys` is off.
 //
 // Each item is its own component because the parts are addressed by item index:
 // calling `usePart` once per item in the accordion's body would break the rules
@@ -85,6 +92,8 @@ export type AccordionProps = {
   headingLevel?: number;
   /** Keeps a closed panel in the DOM, marked `hidden`, for CSS animation. */
   keepMounted?: boolean;
+  /** Keeps closed panels in the DOM as `hidden="until-found"`, so find in page can open them. */
+  hiddenUntilFound?: boolean;
   /** The disclosures, in render order. */
   items?: readonly AccordionItemData[];
   /** Compound accordion children (<AccordionItem>, <AccordionHeader>, <AccordionTrigger>, <AccordionPanel>). */
@@ -93,8 +102,8 @@ export type AccordionProps = {
   id?: string;
   /** Imperative controller handle. */
   controller?: Controller<AccordionApi> | undefined;
-  /** Reports the next open set; the host owns what follows. */
-  onChange?: (values: string[]) => void;
+  /** Reports the next open set; `details.cancel()` keeps the current one. */
+  onChange?: (values: string[], details: ChangeDetails<AccordionChangeReason>) => void;
   className?: string;
   style?: CSSProperties;
   /** Replace the accordion's root element. */
@@ -147,10 +156,14 @@ function AccordionRow(props: {
   );
 }
 
+type OpenChangeComplete = (open: boolean) => void;
+
 interface AccordionCompoundScope {
   readonly handle: Handle;
   readonly indexByValue: Map<string, number>;
   readonly register: RegisterEntry<AccordionItemData>;
+  /** Each item's `onOpenChangeComplete`, by value. */
+  readonly completions: Map<string, OpenChangeComplete>;
 }
 const AccordionCompoundContext = createContext<AccordionCompoundScope | null>(null);
 const AccordionItemIndexContext = createContext<number | null>(null);
@@ -194,6 +207,7 @@ export function Accordion(props: AccordionProps): ReactNode {
     disabled = false,
     headingLevel = 3,
     keepMounted = false,
+    hiddenUntilFound = false,
     items: itemsProp,
     children,
     id,
@@ -219,6 +233,7 @@ export function Accordion(props: AccordionProps): ReactNode {
     return map;
   }, [items]);
 
+  const completions = useRef(new Map<string, OpenChangeComplete>()).current;
   const handle = usePrimitive(accordionPrimitive, {
     ...(value === undefined ? {} : { value }),
     ...(defaultValue === undefined ? {} : { defaultValue }),
@@ -227,9 +242,14 @@ export function Accordion(props: AccordionProps): ReactNode {
     disabled,
     headingLevel,
     keepMounted,
+    hiddenUntilFound,
+    arrowKeys: false,
+    changeDetails: true,
+    animatePanel: true,
     items,
     ...(id === undefined ? {} : { id }),
     ...(onChange === undefined ? {} : { onChange }),
+    onOpenChangeComplete: (itemValue: string, open: boolean) => completions.get(itemValue)?.(open),
   });
 
   const kernel = handle.api as PrimitiveAccordionApi;
@@ -237,19 +257,20 @@ export function Accordion(props: AccordionProps): ReactNode {
   // presses only the triggers whose state differs from the one asked for.
   const controllerApi = useMemo<AccordionApi>(
     () => ({
+      getValue: () => kernel.openValues(),
       open: (v) => {
-        if (!kernel.isOpen(v)) kernel.toggle(v);
+        if (!kernel.isOpen(v)) kernel.toggle(v, undefined, "imperative");
       },
       close: (v) => {
-        if (kernel.isOpen(v)) kernel.toggle(v);
+        if (kernel.isOpen(v)) kernel.toggle(v, undefined, "imperative");
       },
       openAll: () => {
         for (const it of items) {
-          if (!kernel.isOpen(it.value)) kernel.toggle(it.value);
+          if (!kernel.isOpen(it.value)) kernel.toggle(it.value, undefined, "imperative");
         }
       },
       closeAll: () => {
-        for (const v of kernel.openValues()) kernel.toggle(v);
+        for (const v of kernel.openValues()) kernel.toggle(v, undefined, "imperative");
       },
     }),
     [kernel, items],
@@ -264,6 +285,7 @@ export function Accordion(props: AccordionProps): ReactNode {
             handle: handle as unknown as Handle,
             indexByValue,
             register: collection.register,
+            completions,
           },
         },
         children,
@@ -291,14 +313,26 @@ export function Accordion(props: AccordionProps): ReactNode {
   );
 }
 
-export interface AccordionItemProps extends PartHostProps<Record<string, unknown>> {
+export interface AccordionItemProps extends Omit<PartHostProps<AccordionRowState>, "className"> {
   readonly value?: string | undefined;
   readonly disabled?: boolean | undefined;
+  /** A class name, or a function of the item's state that returns one. */
+  readonly className?: string | ((state: AccordionRowState) => string) | undefined;
+  /** Reports that this item's panel finished opening or closing, after any animation. */
+  readonly onOpenChangeComplete?: OpenChangeComplete | undefined;
   readonly ref?: Ref<HTMLDivElement> | undefined;
 }
 
-export function AccordionItem({ value, disabled, ...props }: AccordionItemProps): ReactNode {
+export function AccordionItem({ value, disabled, onOpenChangeComplete, ...props }: AccordionItemProps): ReactNode {
   const scope = useContext(AccordionCompoundContext);
+  const completions = scope?.completions;
+  useIsomorphicLayoutEffect(() => {
+    if (completions === undefined || value === undefined || onOpenChangeComplete === undefined) return undefined;
+    completions.set(value, onOpenChangeComplete);
+    return () => {
+      if (completions.get(value) === onOpenChangeComplete) completions.delete(value);
+    };
+  }, [completions, value, onOpenChangeComplete]);
   // An item without a value is known by its position in the walk only.
   const itemRef = useCollectionItem(
     value === undefined ? undefined : scope?.register,
@@ -313,7 +347,7 @@ export function AccordionItem({ value, disabled, ...props }: AccordionItemProps)
     scope.handle,
     "item",
     { ...rest, ref: ref === undefined ? itemRef : mergeRefs(itemRef, ref) },
-    render,
+    render as never,
     { index },
   );
   return createElement(AccordionItemIndexContext.Provider, { value: index }, part);

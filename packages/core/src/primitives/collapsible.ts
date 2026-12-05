@@ -13,8 +13,9 @@
 // - the state: `open` (the host's value when it controls the component, else the
 //   uncontrolled copy) and `disabled`;
 // - the api: `open`, `toggle()` (a press; refuses while disabled and reports
-//   `onOpenChange`), and `setOpen()` (the host's channel: it ignores `disabled`
-//   and reports nothing);
+//   `onOpenChange` with details whose `cancel()` keeps the current value),
+//   `reveal()` (find in page matched the closed panel) and `setOpen()` (the
+//   host's channel: it ignores `disabled` and reports nothing);
 // - the ids: the `-trigger`/`-panel` pair, from the host's `id` or from an id
 //   the primitive generates at creation. `idSeed` is the adapter's channel for a
 //   document-unique, render-stable prefix (React's useId, Solid's
@@ -24,20 +25,26 @@
 //
 //   root     the disclosure's box: data-slot/data-part "collapsible", the state
 //            and the variant hook a stylesheet selects.
-//   trigger  a native button: the id, `aria-expanded`, `aria-controls` (only
-//            while the panel exists), the native `disabled` *and* aria-disabled,
-//            and the Enter/Space paths with the native click default prevented.
-//   panel    the region, present only while open. The kernel renders nothing for
-//            a closed disclosure: closed content in the DOM has to be hidden from
-//            assistive technology and can still be found by find-in-page. A host
-//            that wants to animate the close renders the panel itself.
+//   trigger  a button: the id, `aria-expanded`, `aria-controls` (only while the
+//            panel exists), the native `disabled` and `aria-disabled` (only
+//            `aria-disabled` with `focusableWhenDisabled`, so it stays
+//            focusable), and the Enter/Space paths with the native click
+//            default prevented.
+//   panel    the region. It is in the DOM while open and, while closed, only
+//            with `keepMounted` (hidden) or `hiddenUntilFound`
+//            (`hidden="until-found"`, which find in page can reveal). With
+//            `animatePanel` its binding keeps it while it animates out, writes
+//            `--collapsible-panel-height` and `-width` for a height animation
+//            and reports `onOpenChangeComplete` once the animation ends.
+//
+// `changeDetails` passes `onOpenChange` cancellable details as its second
+// argument.
 //
 // `collapsible` is also published as an alias part of `root` (the same element),
 // because the generated composition surface exports `CollapsibleSurface` under
 // that name; the alias gives that export and its `data-part` a real element.
 //
-// The primitive does not own focus: focusing an element is DOM and the kernel
-// has none. The adapter focuses the trigger when `api.setOpen` is called.
+// With `animatePanel`, focus inside a panel that closes moves to the trigger.
 //
 // @stable
 
@@ -46,6 +53,15 @@ import { definePrimitive } from "../primitive";
 import { generateId } from "../id";
 import type { AttrValue } from "../description";
 import { openState, resolveOpen, toggleOpen } from "../foundation/disclosure/open";
+import { bindDisclosurePanel } from "../bindings/disclosure-panel";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
+
+/**
+ * Why a collapsible opened or closed: its trigger was pressed, or find in page
+ * matched text in its closed panel.
+ */
+export type CollapsibleOpenChangeReason = "trigger-press" | "find-in-page";
 
 /** The presentation variants the stylesheet defines. */
 export type PrimitiveCollapsibleVariant = "default" | "card" | "ghost";
@@ -68,8 +84,38 @@ export type PrimitiveCollapsibleOptions = {
    * it; a host never has to. It is not written on any element.
    */
   idSeed?: string;
-  /** Reports the next value; the host owns what follows. */
-  onOpenChange?: (open: boolean) => void;
+  /**
+   * Reports the next value; the host owns what follows. `details.cancel()`
+   * keeps the current one.
+   */
+  onOpenChange?: (open: boolean, details: ChangeDetails<CollapsibleOpenChangeReason>) => void;
+  /** Reports that the panel finished opening or closing, after any animation. */
+  onOpenChangeComplete?: (open: boolean) => void;
+  /**
+   * Passes cancellable details with each change report: the change callback
+   * gets `(value, details)`, and `details.cancel()` keeps the current value.
+   * @defaultValue false
+   */
+  changeDetails?: boolean;
+  /**
+   * Binds each panel: it stays painted while it animates out, writes its size
+   * variables, reports `onOpenChangeComplete`, opens on a find in page match
+   * and hands focus to its trigger when it closes around it.
+   * @defaultValue false
+   */
+  animatePanel?: boolean;
+  /**
+   * Writes only `aria-disabled` on a disabled trigger, without the native
+   * `disabled`, so it stays focusable. @defaultValue false
+   */
+  focusableWhenDisabled?: boolean;
+  /** Keeps the closed panel in the page, hidden. */
+  keepMounted?: boolean;
+  /**
+   * Keeps the closed panel in the page as `hidden="until-found"`, so find in
+   * page can match its text and open it.
+   */
+  hiddenUntilFound?: boolean;
 };
 
 export type PrimitiveCollapsibleState = {
@@ -78,6 +124,8 @@ export type PrimitiveCollapsibleState = {
   disabled: boolean;
   /** The generated id prefix, allocated once at creation. */
   autoId: string;
+  /** True while a closed panel is still painted, animating out. */
+  exiting: boolean;
 };
 
 export type PrimitiveCollapsibleApi = {
@@ -86,9 +134,17 @@ export type PrimitiveCollapsibleApi = {
   /** The same read as `open`, as a method. */
   isOpen(): boolean;
   /** Toggles, exactly as a press on the trigger would. */
-  toggle(): void;
+  toggle(event?: Event): void;
+  /** Opens the panel for a find in page match, unless the host cancels. */
+  reveal(event?: Event): void;
   /** The host's channel: opens or closes regardless of the disabled prop. */
   setOpen(open: boolean): void;
+  /** How the panel shows when it opens: with the page, at once, or animated. */
+  panelOpening(): "mount" | "instant" | "animate";
+  /** Keeps a closed panel painted while it animates out, or lets it go. */
+  panelExiting(exiting: boolean): void;
+  /** The panel finished opening or closing. */
+  panelSettled(open: boolean): void;
 };
 
 /**
@@ -138,38 +194,82 @@ export const collapsiblePrimitive = definePrimitive<
     id: "id",
     idSeed: "id",
     onOpenChange: "callback",
+    onOpenChangeComplete: "callback",
+    keepMounted: "boolean",
+    hiddenUntilFound: "boolean",
+    changeDetails: "boolean",
+    animatePanel: "boolean",
+    focusableWhenDisabled: "boolean",
   },
   controlled: ["open"],
   state: (options) => ({
     open: resolveOpen(options.open, options.defaultOpen === true),
     disabled: options.disabled === true,
     autoId: generatedId(options, "collapsible"),
+    exiting: false,
   }),
   sync: (options) => ({ disabled: options.disabled === true }),
-  api: ({ get, set, options, emit }) => ({
-    get open(): boolean {
-      return get().open;
-    },
-    isOpen(): boolean {
-      return get().open;
-    },
-    toggle(): void {
-      if (options().disabled === true) {
-        return;
+  api: ({ get, set, options, emit }) => {
+    // Why the panel opened, until it settles. Undefined for a panel open from
+    // the first paint or by the host's value, which shows without animating.
+    let openedBy: CollapsibleOpenChangeReason | undefined;
+    const request = (next: boolean, reason: CollapsibleOpenChangeReason, event?: Event): void => {
+      if (options().changeDetails === true) {
+        const details = createDetails<CollapsibleOpenChangeReason>({ reason, event });
+        emit("onOpenChange", next, details);
+        if (details.canceled) {
+          return;
+        }
+      } else {
+        (emit as (name: "onOpenChange", open: boolean) => void)("onOpenChange", next);
       }
-      const next = toggleOpen(get().open);
+      openedBy = next ? reason : undefined;
       // A controlled disclosure ignores this write (the kernel latches `open`)
       // and still reports, which is what lets the host decide.
       set({ open: next });
-      emit("onOpenChange", next);
-    },
-    setOpen(open: boolean): void {
-      // The host's channel: no disabled guard and no report.
-      set({ open });
-    },
-  }),
+    };
+    return {
+      get open(): boolean {
+        return get().open;
+      },
+      isOpen(): boolean {
+        return get().open;
+      },
+      toggle(event?: Event): void {
+        if (options().disabled === true) {
+          return;
+        }
+        request(toggleOpen(get().open), "trigger-press", event);
+      },
+      reveal(event?: Event): void {
+        if (!get().open) {
+          request(true, "find-in-page", event);
+        }
+      },
+      setOpen(open: boolean): void {
+        // The host's channel: no disabled guard and no report.
+        openedBy = open ? "trigger-press" : undefined;
+        set({ open });
+      },
+      panelOpening() {
+        return openedBy === undefined ? "mount" : openedBy === "find-in-page" ? "instant" : "animate";
+      },
+      panelExiting(exiting: boolean): void {
+        if (get().exiting !== exiting) {
+          set({ exiting });
+        }
+      },
+      panelSettled(open: boolean): void {
+        openedBy = undefined;
+        emit("onOpenChangeComplete", open);
+      },
+    };
+  },
   slots: (_state, options) => {
     const variant = options.variant ?? "default";
+    const retained = options.keepMounted === true || options.hiddenUntilFound === true;
+    const panelPresent = (current: PrimitiveCollapsibleState): boolean =>
+      current.open || current.exiting || retained;
 
     /** The disclosure's box; shared by `root` and its `collapsible` alias. */
     const rootAttrs = (
@@ -179,6 +279,7 @@ export const collapsiblePrimitive = definePrimitive<
       "data-part": "collapsible",
       "data-state": openState(current.open),
       "data-open": current.open ? "" : undefined,
+      "data-closed": current.open ? undefined : "",
       "data-variant": variant === "default" ? undefined : variant,
       "data-disabled": current.disabled ? "" : undefined,
     });
@@ -222,19 +323,29 @@ export const collapsiblePrimitive = definePrimitive<
             "aria-expanded": current.open ? "true" : "false",
             // Written only while the panel is in the DOM: a reference that does
             // not resolve is a broken relationship, not a promise of one.
-            "aria-controls": current.open ? prefix + "-panel" : undefined,
-            // Both the native attribute and aria-disabled are written: one
-            // answers "can I press it", the other "will it be announced".
-            disabled: current.disabled ? true : undefined,
+            "aria-controls": panelPresent(current) ? prefix + "-panel" : undefined,
+            // With `focusableWhenDisabled`, aria-disabled only: a disabled
+            // trigger stays focusable, so a keyboard user still finds it and
+            // hears that it is disabled.
+            disabled: current.disabled && options.focusableWhenDisabled !== true ? true : undefined,
             "aria-disabled": current.disabled ? "true" : undefined,
             "data-state": openState(current.open),
             "data-open": current.open ? "" : undefined,
+            "data-closed": current.open ? undefined : "",
             "data-variant": variant === "ghost" ? "ghost" : undefined,
             "data-disabled": current.disabled ? "" : undefined,
           };
         },
         on: (current, _options, ctx) => ({
-          click: () => ctx.api.toggle(),
+          click: (event) => {
+            const el = event.currentTarget as HTMLElement | null;
+            // Safari doesn't focus a button on click, so the next Tab would
+            // start from the page.
+            if (el !== null && el.ownerDocument.activeElement !== el) {
+              el.focus({ preventScroll: true });
+            }
+            ctx.api.toggle(event);
+          },
           keydown: (event) => {
             if (current.disabled) {
               return;
@@ -246,26 +357,64 @@ export const collapsiblePrimitive = definePrimitive<
             // preventDefault keeps the native button from also firing its click
             // for this press, which would toggle twice.
             preventInputDefault(event);
-            ctx.api.toggle();
+            ctx.api.toggle(event as Event);
           },
         }),
+        // A trigger rendered as another element still has to be a button.
+        bind: (el) => {
+          if (el.tagName === "BUTTON") {
+            return;
+          }
+          if (!el.hasAttribute("role")) {
+            el.setAttribute("role", "button");
+          }
+          if (!el.matches("a[href]") && !el.hasAttribute("tabindex")) {
+            el.setAttribute("tabindex", "0");
+          }
+        },
       },
       panel: {
         tag: "div",
         role: "region",
-        when: (current: PrimitiveCollapsibleState) => current.open,
-        state: (): Record<string, unknown> => ({ open: true, state: "open" }),
+        when: panelPresent,
+        state: (current: PrimitiveCollapsibleState): Record<string, unknown> => ({
+          open: current.open,
+          state: openState(current.open),
+          disabled: current.disabled,
+        }),
         attrs: (current: PrimitiveCollapsibleState): Record<string, AttrValue> => {
           const prefix = prefixOf(current, options);
+          const shown = current.open || current.exiting;
           return {
             "data-slot": "collapsible-panel",
             "data-part": "panel",
             id: prefix + "-panel",
             role: "region",
             "aria-labelledby": prefix + "-trigger",
-            "data-state": "open",
-            "data-open": "",
+            hidden: shown ? undefined : options.hiddenUntilFound === true ? "until-found" : true,
+            "data-state": openState(current.open),
+            "data-open": current.open ? "" : undefined,
+            "data-closed": current.open ? undefined : "",
           };
+        },
+        bind: (el, ctx) => {
+          if (ctx.options().animatePanel !== true) {
+            return undefined;
+          }
+          return bindDisclosurePanel(el, {
+            sizeVariable: "--collapsible-panel",
+            isOpen: () => ctx.get().open,
+            isFindable: () => ctx.options().hiddenUntilFound === true,
+            opening: () => ctx.api.panelOpening(),
+            reveal: (event) => ctx.api.reveal(event),
+            trigger: () => {
+              const prefix = prefixOf(ctx.get(), ctx.options());
+              return el.ownerDocument.getElementById(prefix + "-trigger");
+            },
+            subscribe: ctx.subscribeFirst ?? ctx.subscribe,
+            setExiting: (exiting) => ctx.api.panelExiting(exiting),
+            settled: (open) => ctx.api.panelSettled(open),
+          });
         },
       },
     };

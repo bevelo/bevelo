@@ -5,20 +5,23 @@ import {
   createContext,
   createElement,
   Fragment,
+  useCallback,
   useContext,
   useMemo,
+  useState,
   type ComponentPropsWithoutRef,
   type CSSProperties,
   type ReactNode,
   type Ref,
 } from "react";
 import { collapsiblePrimitive, isDescriptionList } from "@bevelo/core";
-import type { Child } from "@bevelo/core";
+import type { ChangeDetails, Child, CollapsibleOpenChangeReason } from "@bevelo/core";
 import { descriptionNodes } from "./describe";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 import * as CollapsibleParts from "./collapsible-parts";
 
@@ -40,8 +43,9 @@ export interface CollapsibleApi {
 // descriptions, and React nodes too.
 //
 // The panel is unmounted while closed, so a closed disclosure has no hidden
-// content in the DOM; the primitive's `panel` part simply does not exist and the
-// trigger drops `aria-controls` with it.
+// content in the DOM, unless `CollapsiblePanel` asks to keep it with
+// `keepMounted` or `hiddenUntilFound`. The panel tells the root, which passes
+// both to the primitive.
 
 /** The part state a render function sees. */
 interface CollapsiblePartState {
@@ -69,9 +73,12 @@ export type CollapsibleProps = {
   children?: ReactNode | readonly Child[];
   /** Id prefix for the trigger and panel ids. */
   id?: string;
-  /** Reports the next value; the host owns what follows. */
-  onOpenChange?: (open: boolean, details: { readonly reason: string }) => void;
-  className?: string;
+  /** Reports the next value; `details.cancel()` keeps the current one. */
+  onOpenChange?: (open: boolean, details: ChangeDetails<CollapsibleOpenChangeReason>) => void;
+  /** Reports that the panel finished opening or closing, after any animation. */
+  onOpenChangeComplete?: (open: boolean) => void;
+  /** A class name, or a function of the root's state that returns one. */
+  className?: string | ((state: CollapsiblePartState) => string);
   style?: CSSProperties;
   /** Replace the root element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<CollapsiblePartState>, CollapsiblePartState>;
@@ -84,6 +91,13 @@ export type CollapsibleProps = {
 
 const CollapsibleCompoundContext = createContext<Handle | null>(null);
 
+/** How the panel asks to stay in the page while closed. */
+interface PanelRetention {
+  readonly keepMounted?: boolean;
+  readonly hiddenUntilFound?: boolean;
+}
+const CollapsibleRetentionContext = createContext<((retention: PanelRetention) => void) | null>(null);
+
 export function Collapsible(props: CollapsibleProps): ReactNode {
   const {
     open,
@@ -93,6 +107,7 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
     label,
     id,
     onOpenChange,
+    onOpenChangeComplete,
     controller,
     className,
     style,
@@ -102,12 +117,12 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
     ...element
   } = props;
 
-  const forwardedOnOpenChange = onOpenChange
-    ? (next: boolean) => {
-        if (onOpenChange.length > 1) onOpenChange(next, { reason: "press" });
-        else (onOpenChange as (open: boolean) => void)(next);
-      }
-    : undefined;
+  const [retention, setRetentionState] = useState<PanelRetention>({});
+  const setRetention = useCallback((next: PanelRetention) => {
+    setRetentionState((current) =>
+      current.keepMounted === next.keepMounted && current.hiddenUntilFound === next.hiddenUntilFound ? current : next,
+    );
+  }, []);
 
   const handle = usePrimitive(collapsiblePrimitive, {
     // Only the values the host actually supplied: an absent controlled prop must
@@ -118,7 +133,13 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
     variant,
     label: label ?? "",
     ...(id === undefined ? {} : { id }),
-    ...(forwardedOnOpenChange === undefined ? {} : { onOpenChange: forwardedOnOpenChange }),
+    ...(onOpenChange === undefined ? {} : { onOpenChange }),
+    ...(onOpenChangeComplete === undefined ? {} : { onOpenChangeComplete }),
+    changeDetails: true,
+    animatePanel: true,
+    focusableWhenDisabled: true,
+    keepMounted: retention.keepMounted === true,
+    hiddenUntilFound: retention.hiddenUntilFound === true,
   });
 
   const rawApi = handle.api as unknown as { isOpen(): boolean; setOpen(next: boolean): void };
@@ -164,7 +185,11 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
     render,
   );
   if (isCompound) {
-    return createElement(CollapsibleCompoundContext.Provider, { value: handle as unknown as Handle }, root);
+    return createElement(
+      CollapsibleRetentionContext.Provider,
+      { value: setRetention },
+      createElement(CollapsibleCompoundContext.Provider, { value: handle as unknown as Handle }, root),
+    );
   }
   return root;
 }
@@ -208,13 +233,25 @@ export function CollapsibleTrigger({
 export function CollapsiblePanel({
   render,
   children,
+  keepMounted,
+  hiddenUntilFound,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"div">, "children"> & {
+  /** Keeps the closed panel in the page, hidden. */
+  readonly keepMounted?: boolean | undefined;
+  /** Keeps the closed panel in the page as `hidden="until-found"`, so find in page can open it. */
+  readonly hiddenUntilFound?: boolean | undefined;
   readonly ref?: Ref<HTMLDivElement> | undefined;
   readonly render?: RenderProp<PartElementProps<CollapsiblePartState>, CollapsiblePartState> | undefined;
   readonly children?: ReactNode | ((state: CollapsiblePartState) => ReactNode) | undefined;
 }): ReactNode {
   const handle = useContext(CollapsibleCompoundContext);
+  const setRetention = useContext(CollapsibleRetentionContext);
+  useIsomorphicLayoutEffect(() => {
+    if (setRetention === null) return undefined;
+    setRetention({ keepMounted: keepMounted === true, hiddenUntilFound: hiddenUntilFound === true });
+    return () => setRetention({});
+  }, [setRetention, keepMounted, hiddenUntilFound]);
   if (handle === null) {
     const fallbackChildren =
       typeof children === "function"

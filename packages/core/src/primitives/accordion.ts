@@ -38,6 +38,13 @@
 // also published as `accordion`, the same element under the name the
 // composition surface's `AccordionSurface` resolves.
 //
+// Three options change that model, each off by default: `arrowKeys: false`
+// leaves every trigger in the tab order and the arrows to the page;
+// `changeDetails` reports `(values, details)` with a `cancel()`; and
+// `animatePanel` binds each panel so it stays while it animates out, writes
+// `--accordion-panel-height`, reports `onOpenChangeComplete` and opens on a
+// find in page match (`hiddenUntilFound`).
+//
 // Two deliberate limits:
 //
 // - Horizontal/RTL movement does not exist: an accordion is a vertical stack, so
@@ -48,7 +55,10 @@
 //
 // @stable
 
+import { bindDisclosurePanel } from "../bindings/disclosure-panel";
 import { bindRovingGroup } from "../bindings/roving-dom";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
 import { inputKey, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
@@ -72,6 +82,12 @@ export interface PrimitiveAccordionItem {
   readonly content?: readonly Child[];
 }
 
+/**
+ * Why an item opened or closed: its trigger was pressed, find in page matched
+ * text in its closed panel, or the host's controller asked.
+ */
+export type AccordionChangeReason = "trigger-press" | "find-in-page" | "imperative";
+
 /** `single` keeps one item open at a time; `multiple` keeps a set. */
 export type PrimitiveAccordionType = "single" | "multiple";
 
@@ -90,6 +106,30 @@ export type PrimitiveAccordionOptions = {
   headingLevel?: number;
   /** Keeps a closed panel in the DOM, marked `hidden`, for CSS animation. */
   keepMounted?: boolean;
+  /**
+   * Keeps closed panels in the DOM as `hidden="until-found"`, so find in page
+   * can match their text and open them.
+   */
+  hiddenUntilFound?: boolean;
+  /**
+   * Whether the arrow keys, Home and End move focus between triggers, with one
+   * trigger in the tab order. Off, every trigger is a tab stop and the arrows
+   * are left to the page. @defaultValue true
+   */
+  arrowKeys?: boolean;
+  /**
+   * Passes cancellable details with each change report: the change callback
+   * gets `(value, details)`, and `details.cancel()` keeps the current value.
+   * @defaultValue false
+   */
+  changeDetails?: boolean;
+  /**
+   * Binds each panel: it stays painted while it animates out, writes its size
+   * variables, reports `onOpenChangeComplete`, opens on a find in page match
+   * and hands focus to its trigger when it closes around it.
+   * @defaultValue false
+   */
+  animatePanel?: boolean;
   /** The disclosures, in render order. */
   items?: readonly PrimitiveAccordionItem[];
   /** Id prefix for the trigger and panel ids. */
@@ -99,8 +139,13 @@ export type PrimitiveAccordionOptions = {
    * it; a host never has to. It is not written on any element.
    */
   idSeed?: string;
-  /** Reports the next open set; the host owns what follows. */
-  onChange?: (values: string[]) => void;
+  /**
+   * Reports the next open set; the host owns what follows. `details.cancel()`
+   * keeps the current one.
+   */
+  onChange?: (values: string[], details: ChangeDetails<AccordionChangeReason>) => void;
+  /** Reports that an item's panel finished opening or closing, after any animation. */
+  onOpenChangeComplete?: (value: string, open: boolean) => void;
 };
 
 export type PrimitiveAccordionState = {
@@ -115,6 +160,8 @@ export type PrimitiveAccordionState = {
   disabled: boolean;
   /** The generated id prefix, allocated once at creation. */
   autoId: string;
+  /** The closed items whose panels are still painted, animating out. */
+  exiting: readonly string[];
 };
 
 export type PrimitiveAccordionApi = {
@@ -123,7 +170,15 @@ export type PrimitiveAccordionApi = {
   /** Whether one item is open right now. */
   isOpen(value: string): boolean;
   /** Opens or closes one item, exactly as a click on its trigger would. */
-  toggle(value: string): void;
+  toggle(value: string, event?: Event, reason?: AccordionChangeReason): void;
+  /** Opens one item for a find in page match, unless the host cancels. */
+  reveal(value: string, event?: Event): void;
+  /** How an item's panel shows when it opens: with the page, at once, or animated. */
+  panelOpening(value: string): "mount" | "instant" | "animate";
+  /** Keeps an item's closed panel painted while it animates out, or lets it go. */
+  panelExiting(value: string, exiting: boolean): void;
+  /** An item's panel finished opening or closing. */
+  panelSettled(value: string, open: boolean): void;
   /** Makes one trigger the tab stop without opening it. */
   setFocus(value: string): void;
   /** Moves the tab stop one enabled trigger forward or back; clamps at the ends. */
@@ -215,10 +270,15 @@ export const accordionPrimitive = definePrimitive<
     disabled: "boolean",
     headingLevel: "number",
     keepMounted: "boolean",
+    hiddenUntilFound: "boolean",
+    arrowKeys: "boolean",
+    changeDetails: "boolean",
+    animatePanel: "boolean",
     items: "value",
     id: "id",
     idSeed: "id",
     onChange: "callback",
+    onOpenChangeComplete: "callback",
   },
   controlled: ["value"],
   state: (options) => ({
@@ -228,6 +288,7 @@ export const accordionPrimitive = definePrimitive<
     focusRequest: 0,
     disabled: options.disabled === true,
     autoId: generatedId(options, "accordion"),
+    exiting: [],
   }),
   sync: (options) => ({ disabled: options.disabled === true }),
   api: ({ get, set, options, emit }) => {
@@ -249,9 +310,17 @@ export const accordionPrimitive = definePrimitive<
       }
     };
 
-    const toggleItem = (item: PrimitiveAccordionItem): void => {
+    // Why each item opened, until its panel settles. An item open from the
+    // first paint or by the host's value is not here, and shows at once.
+    const openedBy = new Map<string, AccordionChangeReason>();
+
+    const toggleItem = (
+      item: PrimitiveAccordionItem,
+      event?: Event,
+      reason: AccordionChangeReason = "trigger-press",
+    ): void => {
       const current = options();
-      if (current.disabled === true || item.disabled === true) {
+      if (reason === "trigger-press" && (current.disabled === true || item.disabled === true)) {
         return;
       }
       const type = current.type ?? "single";
@@ -270,6 +339,20 @@ export const accordionPrimitive = definePrimitive<
       if (!changed) {
         return;
       }
+      if (current.changeDetails === true) {
+        const details = createDetails<AccordionChangeReason>({ reason, event });
+        emit("onChange", next, details);
+        if (details.canceled) {
+          return;
+        }
+      } else {
+        (emit as (name: "onChange", values: string[]) => void)("onChange", next);
+      }
+      for (const value of next) {
+        if (!open.includes(value)) {
+          openedBy.set(value, reason);
+        }
+      }
       // A press makes the trigger the tab stop, as pointer focus does.
       const patch: Partial<PrimitiveAccordionState> = { focused: item.value };
       if (get().value === undefined) {
@@ -279,7 +362,6 @@ export const accordionPrimitive = definePrimitive<
         patch.open = next;
       }
       set(patch);
-      emit("onChange", next);
     };
 
     return {
@@ -289,11 +371,32 @@ export const accordionPrimitive = definePrimitive<
       isOpen(value) {
         return openNow().includes(value);
       },
-      toggle(value) {
+      toggle(value, event, reason) {
         const item = (options().items ?? []).find((entry) => entry.value === value);
         if (item !== undefined) {
-          toggleItem(item);
+          toggleItem(item, event, reason);
         }
+      },
+      reveal(value, event) {
+        const item = (options().items ?? []).find((entry) => entry.value === value);
+        if (item !== undefined && !openNow().includes(value)) {
+          toggleItem(item, event, "find-in-page");
+        }
+      },
+      panelOpening(value) {
+        const reason = openedBy.get(value);
+        return reason === undefined ? "mount" : reason === "find-in-page" ? "instant" : "animate";
+      },
+      panelExiting(value, exiting) {
+        const list = get().exiting;
+        if (list.includes(value) === exiting) {
+          return;
+        }
+        set({ exiting: exiting ? [...list, value] : list.filter((entry) => entry !== value) });
+      },
+      panelSettled(value, open) {
+        openedBy.delete(value);
+        emit("onOpenChangeComplete", value, open);
       },
       setFocus,
       stepFocus(delta) {
@@ -325,7 +428,10 @@ export const accordionPrimitive = definePrimitive<
   slots: (_state, options) => {
     const items = options.items ?? [];
     const type = options.type ?? "single";
-    const keepMounted = options.keepMounted === true;
+    const hiddenUntilFound = options.hiddenUntilFound === true;
+    const keepMounted = options.keepMounted === true || hiddenUntilFound;
+    const arrowKeys = options.arrowKeys !== false;
+    const collapsible = options.collapsible !== false;
     const level = headingTag(options.headingLevel);
 
     const openSet = (current: PrimitiveAccordionState): string[] =>
@@ -350,8 +456,21 @@ export const accordionPrimitive = definePrimitive<
         open: isOpen,
         state: openState(isOpen),
         disabled: rowDisabled(current, item),
+        index: items.indexOf(item),
       };
     };
+
+    /** Open and closed, as data attributes a stylesheet selects. */
+    const openAttrs = (isOpen: boolean): Record<string, AttrValue> => ({
+      "data-state": openState(isOpen),
+      "data-open": isOpen ? "" : undefined,
+      "data-closed": isOpen ? undefined : "",
+    });
+
+    /** Whether the trigger refuses presses: disabled, or the open item of a group that can't close it. */
+    const triggerRefuses = (current: PrimitiveAccordionState, item: PrimitiveAccordionItem): boolean =>
+      rowDisabled(current, item) ||
+      (type === "single" && !collapsible && openSet(current).includes(item.value));
 
     /** The accordion's own box; shared by `root` and its `accordion` alias. */
     const rootAttrs = (
@@ -384,11 +503,17 @@ export const accordionPrimitive = definePrimitive<
     > = {
       tag: level,
       when: (_current, _options, at) => itemAt(items, at.index) !== undefined,
-      state: (_current, _options, at) => {
+      state: (current, _options, at) => {
         const item = itemAt(items, at.index);
-        return { value: item?.value, level };
+        return item === undefined ? { level } : { ...itemState(current, item), level };
       },
-      attrs: (): Record<string, AttrValue> => ({ "data-slot": "accordion-header" }),
+      attrs: (current, _options, at): Record<string, AttrValue> => {
+        const item = itemAt(items, at.index);
+        return {
+          "data-slot": "accordion-header",
+          ...(item === undefined ? {} : openAttrs(openSet(current).includes(item.value))),
+        };
+      },
     };
 
     return {
@@ -427,8 +552,8 @@ export const accordionPrimitive = definePrimitive<
             "data-slot": "accordion-item",
             "data-part": "item",
             "data-value": item.value,
-            "data-state": openState(isOpen),
-            "data-open": isOpen ? "" : undefined,
+            "data-index": items.indexOf(item),
+            ...openAttrs(isOpen),
             "data-disabled": rowDisabled(current, item) ? "" : undefined,
           };
         },
@@ -444,7 +569,7 @@ export const accordionPrimitive = definePrimitive<
           }
           return {
             ...itemState(current, item),
-            tabStop: tabStop(current) === item.value,
+            tabStop: arrowKeys ? tabStop(current) === item.value : !rowDisabled(current, item),
           };
         },
         attrs: (current, _options, at): Record<string, AttrValue> => {
@@ -464,13 +589,15 @@ export const accordionPrimitive = definePrimitive<
             // Only while the panel it names exists; `keepMounted` keeps the
             // panel mounted, so it keeps the attribute.
             "aria-controls":
-              isOpen || keepMounted ? prefix + "-panel-" + item.value : undefined,
-            "aria-disabled": disabled ? "true" : undefined,
-            "data-state": openState(isOpen),
-            "data-open": isOpen ? "" : undefined,
+              isOpen || keepMounted || current.exiting.includes(item.value)
+                ? prefix + "-panel-" + item.value
+                : undefined,
+            "aria-disabled": triggerRefuses(current, item) ? "true" : undefined,
+            ...openAttrs(isOpen),
             "data-disabled": disabled ? "" : undefined,
             "data-value": item.value,
-            tabindex: tabStop(current) === item.value ? 0 : -1,
+            "data-index": items.indexOf(item),
+            tabindex: arrowKeys ? (tabStop(current) === item.value ? 0 : -1) : undefined,
           };
         },
         on: (current, _options, ctx, at) => {
@@ -480,7 +607,15 @@ export const accordionPrimitive = definePrimitive<
           }
           const list = enabledItems(items, current.disabled);
           return {
-            click: () => ctx.api.toggle(item.value),
+            click: (event) => {
+              const el = event.currentTarget as HTMLElement | null;
+              // Safari doesn't focus a button on click, so the next Tab would
+              // start from the page.
+              if (el !== null && el.ownerDocument.activeElement !== el) {
+                el.focus({ preventScroll: true });
+              }
+              ctx.api.toggle(item.value, event);
+            },
             keydown: (event) => {
               if (rowDisabled(current, item)) {
                 return;
@@ -491,7 +626,10 @@ export const accordionPrimitive = definePrimitive<
                 // preventing the default is what stops the same press toggling
                 // twice.
                 preventInputDefault(event);
-                ctx.api.toggle(item.value);
+                ctx.api.toggle(item.value, event as Event);
+                return;
+              }
+              if (!arrowKeys) {
                 return;
               }
               const index = list.findIndex((entry) => entry.value === item.value);
@@ -521,6 +659,18 @@ export const accordionPrimitive = definePrimitive<
             },
           };
         },
+        // A trigger rendered as another element still has to be a button.
+        bind: (el) => {
+          if (el.tagName === "BUTTON") {
+            return;
+          }
+          if (!el.hasAttribute("role")) {
+            el.setAttribute("role", "button");
+          }
+          if (!arrowKeys && !el.matches("a[href]") && !el.hasAttribute("tabindex")) {
+            el.setAttribute("tabindex", "0");
+          }
+        },
       },
       panel: {
         tag: "div",
@@ -530,18 +680,15 @@ export const accordionPrimitive = definePrimitive<
           if (item === undefined) {
             return false;
           }
-          return openSet(current).includes(item.value) || keepMounted;
+          return openSet(current).includes(item.value) || keepMounted || current.exiting.includes(item.value);
         },
         state: (current, _options, at) => {
           const item = itemAt(items, at.index);
           if (item === undefined) {
             return {};
           }
-          const isOpen = openSet(current).includes(item.value);
           return {
-            value: item.value,
-            open: isOpen,
-            state: openState(isOpen),
+            ...itemState(current, item),
             content: item.content ?? [],
           };
         },
@@ -551,6 +698,7 @@ export const accordionPrimitive = definePrimitive<
             return {};
           }
           const isOpen = openSet(current).includes(item.value);
+          const shown = isOpen || current.exiting.includes(item.value);
           const prefix = prefixOf(current, options);
           return {
             "data-slot": "accordion-panel",
@@ -558,11 +706,30 @@ export const accordionPrimitive = definePrimitive<
             id: prefix + "-panel-" + item.value,
             role: "region",
             "aria-labelledby": prefix + "-trigger-" + item.value,
-            "data-state": openState(isOpen),
-            "data-open": isOpen ? "" : undefined,
+            ...openAttrs(isOpen),
             "data-value": item.value,
-            hidden: isOpen ? undefined : true,
+            "data-index": items.indexOf(item),
+            hidden: shown ? undefined : hiddenUntilFound ? "until-found" : true,
           };
+        },
+        bind: (el, ctx) => {
+          const valueOf = (): string | undefined => itemAt(ctx.options().items ?? [], ctx.address().index)?.value;
+          const prefix = (): string => prefixOf(ctx.get(), ctx.options());
+          const value = valueOf();
+          if (value === undefined || ctx.options().animatePanel !== true) {
+            return undefined;
+          }
+          return bindDisclosurePanel(el, {
+            sizeVariable: "--accordion-panel",
+            isOpen: () => ctx.api.isOpen(valueOf() ?? value),
+            isFindable: () => ctx.options().hiddenUntilFound === true,
+            opening: () => ctx.api.panelOpening(valueOf() ?? value),
+            reveal: (event) => ctx.api.reveal(valueOf() ?? value, event),
+            trigger: () => el.ownerDocument.getElementById(prefix() + "-trigger-" + (valueOf() ?? value)),
+            subscribe: ctx.subscribeFirst ?? ctx.subscribe,
+            setExiting: (exiting) => ctx.api.panelExiting(valueOf() ?? value, exiting),
+            settled: (open) => ctx.api.panelSettled(valueOf() ?? value, open),
+          });
         },
       },
     };

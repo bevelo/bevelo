@@ -19,11 +19,12 @@ import type {
 import { tabsPrimitive } from "@bevelo/core/primitives/tabs";
 import type {
   PrimitiveTabsApi,
+  PrimitiveTabsChangeReason,
   PrimitiveTabsItem,
   PrimitiveTabsOptions,
   PrimitiveTabsState,
 } from "@bevelo/core/primitives/tabs";
-import type { TabItem } from "@bevelo/core";
+import type { ChangeDetails, TabItem } from "@bevelo/core";
 import { descriptionNodes } from "./describe";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
@@ -88,8 +89,11 @@ export type TabsProps = {
   mountAllPanels?: boolean;
   /** Disables the whole tablist. */
   disabled?: boolean;
-  /** Reports the next value; the host owns what follows. */
-  onChange?: (value: string) => void;
+  /**
+   * Runs when the selection wants to change, before it does. `details.reason`
+   * says why and `details.cancel()` keeps the current tab.
+   */
+  onChange?: (value: string, details: ChangeDetails<PrimitiveTabsChangeReason>) => void;
   /** Imperative controller handle. */
   controller?: Controller<TabsApi> | undefined;
   /** The tabs, in render order. */
@@ -123,8 +127,14 @@ export interface ComposedTabsProps extends TabsProps {
   children?: ReactNode;
 }
 
-/** The props one tabs part accepts. */
-export type TabsPartProps = PartHostProps<PrimitiveState>;
+/** The props one tabs part accepts; `className` may be a function of the part's state. */
+export type TabsPartProps = {
+  [key: string]: unknown;
+  className?: string | ((state: PrimitiveState) => string) | undefined;
+  style?: CSSProperties | undefined;
+  children?: PartHostProps<PrimitiveState>["children"];
+  render?: PartHostProps<PrimitiveState>["render"];
+};
 
 /** A tab or panel part names its tab by value. */
 export interface TabsNamedPartProps extends TabsPartProps {
@@ -136,6 +146,7 @@ export interface TabsNamedPartProps extends TabsPartProps {
 function tabsOptions(
   props: TabsProps,
   items: readonly PrimitiveTabsItem[],
+  followHover = false,
 ): Partial<PrimitiveTabsOptions> {
   const resolvedValue = props.value === null ? "" : props.value;
   return {
@@ -149,6 +160,11 @@ function tabsOptions(
     ...(props.id === undefined ? {} : { id: props.id }),
     label: props.label ?? "",
     indicator: props.indicator === true,
+    changeDetails: true,
+    bindPanels: true,
+    focusableWhenDisabled: true,
+    indicatorVariables: true,
+    indicatorFollowHover: followHover,
     ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
   };
 }
@@ -259,6 +275,8 @@ interface TabsScope {
   readonly registerTab: RegisterEntry<PrimitiveTabsItem> | undefined;
   readonly registerPanel: RegisterEntry<CollectionEntry>;
   readonly mountAllPanels: boolean;
+  /** A TabsIndicator's `followHover`, which the primitive reads as an option. */
+  readonly setFollowHover: (follow: boolean) => void;
 }
 
 const TabsScopeContext = createContext<TabsScope | null>(null);
@@ -337,7 +355,11 @@ function TabsComposition(props: ComposedTabsProps): ReactElement {
   if (wiringError !== undefined) throw new Error(wiringError);
   // The indicator part is published whenever parts are composed: it renders
   // only where a TabsIndicator asks for it.
-  const handle = usePrimitive(tabsPrimitive, tabsOptions({ ...props, indicator: true }, items));
+  const [followHover, setFollowHover] = useState(false);
+  const handle = usePrimitive(
+    tabsPrimitive,
+    tabsOptions({ ...props, indicator: true }, items, followHover),
+  );
   useControllerAttach(props.controller, handle.api);
   return createElement(
     TabsScopeContext.Provider,
@@ -348,6 +370,7 @@ function TabsComposition(props: ComposedTabsProps): ReactElement {
         registerTab: hostItems === undefined ? tabs.register : undefined,
         registerPanel: panels.register,
         mountAllPanels: props.mountAllPanels !== false,
+        setFollowHover,
       },
     },
     children,
@@ -444,7 +467,8 @@ export function TabsTab({ value, children, ...props }: TabsNamedPartProps): Reac
     return createElement("span", { ref: tabRef, hidden: true });
   }
   const index = itemIndex("TabsTab", items, value);
-  const { render, ...rest } = props;
+  // `disabled` names the item's state; the element keeps aria-disabled and stays focusable.
+  const { render, disabled: _disabled, ...rest } = props;
   // A host that names its tabs in `items` and leaves the part empty still gets
   // the item's label; explicit children win.
   const label = children === undefined ? items[index]?.label : children;
@@ -471,11 +495,11 @@ function TabPart(props: {
  * composed panel for another tab is refused with a message that says so.
  */
 export function TabsPanel({ value, children, ...props }: TabsNamedPartProps): ReactNode {
-  const { handle, items, registerPanel, mountAllPanels } = useTabsScope("TabsPanel");
+  const { handle, items, registerPanel } = useTabsScope("TabsPanel");
   useCollectionItem(value === undefined ? undefined : registerPanel, { value: value ?? "" });
   // Its tab may still be registering; the root reports a panel no tab names.
   if (value !== undefined && !items.some((item) => item.value === value)) return null;
-  return createElement(PanelPart, { handle, items, value, children, props, mountAllPanels });
+  return createElement(PanelPart, { handle, items, value, children, props });
 }
 
 function PanelPart({
@@ -484,9 +508,7 @@ function PanelPart({
   value,
   children,
   props,
-  mountAllPanels,
 }: {
-  readonly mountAllPanels: boolean;
   readonly handle: TabsHandle;
   readonly items: readonly PrimitiveTabsItem[];
   readonly value: string | undefined;
@@ -494,17 +516,9 @@ function PanelPart({
   readonly props: TabsPartProps;
 }): ReactNode {
   const index = itemIndex("TabsPanel", items, value);
-  if (handle.part("panel", { index }) === undefined) {
-    // The primitive has not taken a just-registered tab yet; it renders again when it has.
-    if (mountAllPanels) return null;
-    throw new Error(
-      "<TabsPanel" +
-        ' value="' +
-        String(value) +
-        '">: the panel is not mounted. mountAllPanels is false and its tab is not selected, ' +
-        "so the primitive publishes no panel for it.",
-    );
-  }
+  // Absent while its tab is not selected and `mountAllPanels` is false, or
+  // while the primitive has not taken a just-registered tab yet.
+  if (handle.part("panel", { index }) === undefined) return null;
   const { render, ...rest } = props;
   // The item's description content is the fallback when the part is empty; the
   // host's own children win.
@@ -538,9 +552,19 @@ export function TabsTabIcon({
   );
 }
 
+/** Props for `<TabsIndicator>`. */
+export type TabsIndicatorProps = TabsPartProps & {
+  /** Follows the tab under the pointer, and goes back to the selected one when the pointer leaves the list. */
+  readonly followHover?: boolean | undefined;
+};
+
 /** Active tab indicator inside `<TabsList>`. */
-export function TabsIndicator(props: TabsPartProps): ReactNode {
-  const { handle } = useTabsScope("TabsIndicator");
-  const { render, ...rest } = props;
+export function TabsIndicator(props: TabsIndicatorProps): ReactNode {
+  const { handle, setFollowHover } = useTabsScope("TabsIndicator");
+  const { render, followHover = false, ...rest } = props;
+  useIsomorphicLayoutEffect(() => {
+    setFollowHover(followHover);
+    return () => setFollowHover(false);
+  }, [followHover, setFollowHover]);
   return usePart(handle as never, "indicator", rest, render);
 }

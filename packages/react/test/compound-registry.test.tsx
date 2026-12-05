@@ -9,7 +9,6 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Listbox, ListboxItem } from "../src/listbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../src/select";
-import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "../src/accordion";
 import { Tabs, TabsList, TabsPanel, TabsTab, createTabsController } from "../src/tabs";
 import { Tree, TreeGroup, TreeItem, TreeItemLabel } from "../src/tree";
 import { ToggleGroup } from "../src/toggle-group";
@@ -115,29 +114,6 @@ describe("collection parts inside host components", () => {
     expect(host.querySelector("button")?.textContent).toContain("Pear");
   });
 
-  it("Accordion: arrow keys move between wrapped triggers", () => {
-    function Item({ value }: { readonly value: string }) {
-      return (
-        <AccordionItem value={value}>
-          <AccordionHeader>
-            <AccordionTrigger>{value}</AccordionTrigger>
-          </AccordionHeader>
-          <AccordionPanel>{value} body</AccordionPanel>
-        </AccordionItem>
-      );
-    }
-    const host = render(
-      <Accordion>
-        <Item value="one" />
-        <Item value="two" />
-      </Accordion>,
-    );
-    const triggers = host.querySelectorAll<HTMLButtonElement>("button");
-    act(() => triggers[0]?.focus());
-    press(triggers[0] as Element, "ArrowDown");
-    expect(document.activeElement).toBe(triggers[1]);
-  });
-
   it("Tabs: wrapped tabs are items; arrows and the controller select them", () => {
     const controller = createTabsController();
     const onChange = vi.fn();
@@ -167,7 +143,7 @@ describe("collection parts inside host components", () => {
     expect([...tabs].map((t) => t.textContent)).toEqual(["A", "B"]);
     act(() => tabs[0]?.focus());
     press(tabs[0] as Element, "ArrowRight");
-    expect(onChange).toHaveBeenLastCalledWith("b");
+    expect(onChange.mock.calls.at(-1)?.[0]).toBe("b");
     expect(tabs[1]?.getAttribute("aria-selected")).toBe("true");
     act(() => controller.select("a"));
     expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");

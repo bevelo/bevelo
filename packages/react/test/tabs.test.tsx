@@ -7,7 +7,7 @@ import { act, createElement } from "react";
 import type { ReactElement } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../src/tabs";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -87,7 +87,7 @@ describe("Tabs", () => {
     );
   });
 
-  it("selects on a click and reports the value once", () => {
+  it("selects on a click and reports the value once", async () => {
     const seen: string[] = [];
     const host = render(
       createElement(Tabs, { items, onChange: (value: string) => seen.push(value) }),
@@ -96,7 +96,9 @@ describe("Tabs", () => {
     expect(seen).toEqual(["two"]);
     expect(tab(host, "two")?.getAttribute("aria-selected")).toBe("true");
     expect(panel(host, "two")?.hasAttribute("hidden")).toBe(false);
-    expect(panel(host, "one")?.hasAttribute("hidden")).toBe(true);
+    // The previous panel stays painted while it animates out.
+    expect(panel(host, "one")?.hasAttribute("data-ending-style")).toBe(true);
+    await vi.waitFor(() => expect(panel(host, "one")?.hasAttribute("hidden")).toBe(true));
     expect(tabStops(host)).toEqual([tab(host, "two")]);
   });
 
@@ -215,7 +217,8 @@ describe("Tabs", () => {
     // The measurement runs after mount: the list is the containing block and the
     // indicator has been placed (jsdom has no layout, so the boxes are zero).
     expect(indicator?.parentElement?.style.position).toBe("relative");
-    expect(indicator?.style.width).toBe("0px");
+    expect(indicator?.style.getPropertyValue("--active-tab-width")).toBe("0px");
+    expect(indicator?.hasAttribute("data-visible")).toBe(true);
   });
 
   it("puts the host's unknown props on the root and keeps the id as an id prefix", () => {
@@ -362,25 +365,6 @@ describe("Tabs composition", () => {
         ),
       ),
     ).toThrow(/no item has that value/u);
-  });
-
-  it("refuses a composed panel the primitive is not mounting", () => {
-    expect(() =>
-      render(
-        createElement(
-          Tabs,
-          { defaultValue: "a", mountAllPanels: false },
-          createElement(
-            TabsList,
-            null,
-            createElement(TabsTab, { value: "a" }, "A"),
-            createElement(TabsTab, { value: "b" }, "B"),
-          ),
-          createElement(TabsPanel, { value: "a" }, "one"),
-          createElement(TabsPanel, { value: "b" }, "two"),
-        ),
-      ),
-    ).toThrow(/the panel is not mounted/u);
   });
 
   it("passes props on a part through to its element", () => {

@@ -284,3 +284,44 @@ export {
   transitionedIn,
   waitForStill,
 }
+
+// Disclosure and tabs helpers, for the accordion, collapsible and tabs specs.
+
+// Tabs are found by name. Panels are named by their tabs.
+function tabNamed(page: Page, name: string) {
+  return page.getByRole("tab", { name, exact: true })
+}
+
+function panelNamed(page: Page, name: string) {
+  return page.getByRole("tabpanel", { name, exact: true })
+}
+
+// The indicator is presentational, so it has no role to find it by.
+async function coversTab(page: Page, name: string) {
+  const indicator = await page.locator(".indicator").boundingBox()
+  const tab = await tabNamed(page, name).boundingBox()
+  if (!indicator || !tab) {
+    return false
+  }
+  return (["x", "y", "width", "height"] as const).every(
+    (key) => Math.abs(indicator[key] - tab[key]) <= 1
+  )
+}
+
+// Accordion triggers are buttons named by their text, and panels are regions
+// named by their triggers.
+function triggerNamed(page: Page, name: string) {
+  return page.getByRole("button", { name, exact: true })
+}
+
+function regionNamed(page: Page, name: string) {
+  return page.getByRole("region", { name, exact: true })
+}
+
+// A panel found by its trigger, whether or not it is shown.
+async function panelOf(page: Page, name: string) {
+  const id = await triggerNamed(page, name).getAttribute("id")
+  return page.locator(`[aria-labelledby="${id}"]`)
+}
+
+export { coversTab, panelNamed, panelOf, regionNamed, tabNamed, triggerNamed }

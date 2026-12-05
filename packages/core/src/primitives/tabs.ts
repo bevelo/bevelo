@@ -46,9 +46,21 @@
 //
 // @stable
 
-import { inputKey, preventInputDefault } from "../kernel/input";
+import { inputDefaultPrevented, inputKeyStroke, preventInputDefault } from "../kernel/input";
 import type { ReadingDirectionProbe } from "../kernel/input";
-import { bindTabsIndicator, bindTabsList, readTabsDirection } from "../bindings/tabs-behavior";
+import {
+  bindTabsIndicator,
+  bindTabsList,
+  bindTabsPanel,
+  focusPressedTab,
+  isLinkTab,
+  pressOpensElsewhere,
+  readTabsDirection,
+  tabElementFor,
+  tabHiddenByPage,
+} from "../bindings/tabs-behavior";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
 import { definePrimitive } from "../primitive";
 import type { PrimitivePartContext } from "../primitive";
 import { generateId } from "../id";
@@ -73,6 +85,12 @@ export type PrimitiveTabsOrientation = "horizontal" | "vertical";
 
 /** Whether moving focus also selects, or selection waits for Enter/Space. */
 export type PrimitiveTabsActivationMode = "automatic" | "manual";
+
+/**
+ * Why the selection changed: a tab was pressed, the arrow keys moved it, or an
+ * `api` call or controller changed it.
+ */
+export type PrimitiveTabsChangeReason = "item-press" | "list-navigation" | "imperative";
 
 /** Which way the selected tab moved, the tablist's activation direction. */
 export type PrimitiveTabsDirection = "none" | "left" | "right" | "up" | "down";
@@ -114,8 +132,29 @@ export type PrimitiveTabsOptions = {
   indicator?: boolean;
   /** Adapter-owned probe for the reading direction of one keyboard input. */
   directionForKey?: ReadingDirectionProbe;
+  /**
+   * Reports the change before it applies, with cancellable details as the
+   * second argument to `onChange`. Off, `onChange` gets the value alone, after
+   * the change.
+   */
+  changeDetails?: boolean;
+  /**
+   * Binds each panel: the previous panel stays painted while it animates out
+   * (`data-ending-style`), the next one animates in (`data-starting-style`),
+   * and a panel is a tab stop only while nothing inside it can take focus.
+   */
+  bindPanels?: boolean;
+  /** The arrow keys land on disabled tabs, which still never select. */
+  focusableWhenDisabled?: boolean;
+  /**
+   * Writes the indicator's box as `--active-tab-*` variables with
+   * `data-visible`, instead of its inline `left`, `top`, `width` and `height`.
+   */
+  indicatorVariables?: boolean;
+  /** The indicator follows the tab under the pointer, back to the selected one when it leaves. */
+  indicatorFollowHover?: boolean;
   /** Reports the next value; the host owns what follows. */
-  onChange?: (value: string) => void;
+  onChange?: (value: string, details: ChangeDetails<PrimitiveTabsChangeReason>) => void;
 };
 
 export type PrimitiveTabsState = {
@@ -132,6 +171,10 @@ export type PrimitiveTabsState = {
   focusRequest: number;
   /** The generated id prefix, allocated once at creation. */
   autoId: string;
+  /** Panels still painted while they animate out, with `bindPanels`. */
+  exiting: readonly string[];
+  /** Whether the selection has changed since creation. */
+  changed: boolean;
 };
 
 export type PrimitiveTabsApi = {
@@ -139,7 +182,22 @@ export type PrimitiveTabsApi = {
   selectedValue(): string | undefined;
   /** Selects a tab, exactly as a click on it would. Unknown or disabled values
    * are ignored. */
-  select(value: string, options?: { readonly rtl?: boolean }): void;
+  select(
+    value: string,
+    options?: {
+      readonly rtl?: boolean;
+      readonly reason?: PrimitiveTabsChangeReason;
+      readonly event?: unknown;
+    },
+  ): void;
+  /** A press on a tab: a click, or the click an arrow key gives a link tab. */
+  press(value: string, event?: unknown): void;
+  /** Selects a link tab by clicking it, so the browser follows the link. */
+  navigate(el: HTMLElement, event: unknown, rtl: boolean): void;
+  /** Hands the tab stop back to the selected tab, once focus leaves the tablist. */
+  resetFocus(): void;
+  /** A panel's exit finished. */
+  panelSettled(value: string): void;
   /** Makes one tab the tab stop without selecting it. */
   setFocus(value: string, options?: { readonly keyboard?: boolean }): void;
   /** The value carrying the tab stop, or "" when the tablist has none. */
@@ -194,7 +252,9 @@ function tabStopOf(
   }
   const enabled = itemsOf(options).filter((item) => item.disabled !== true);
   const active = activeOf(options, uncontrolled);
-  const byFocus = enabled.find((item) => item.value === focused);
+  const byFocus = itemsOf(options).find(
+    (item) => item.value === focused && reachable(options, item),
+  );
   const byActive = enabled.find((item) => item.value === active);
   return (byFocus ?? byActive ?? enabled[0])?.value;
 }
@@ -231,6 +291,21 @@ function activationDirection(
   return (rtl ? !forward : forward) ? "right" : "left";
 }
 
+/** The panels still exiting once the selection moves from `from` to `to`. */
+function exitingAfter(
+  exiting: readonly string[],
+  from: string | undefined,
+  to: string | undefined,
+): readonly string[] {
+  const kept = exiting.filter((value) => value !== to);
+  return from !== undefined && from !== to && !kept.includes(from) ? [...kept, from] : kept;
+}
+
+/** Whether the tab can take the tab stop: enabled, or disabled but focusable. */
+function reachable(options: PrimitiveTabsOptions, item: PrimitiveTabsItem): boolean {
+  return item.disabled !== true || options.focusableWhenDisabled === true;
+}
+
 export const tabsPrimitive = definePrimitive<
   PrimitiveTabsOptions,
   PrimitiveTabsState,
@@ -248,6 +323,11 @@ export const tabsPrimitive = definePrimitive<
     idSeed: "",
     label: "",
     indicator: false,
+    changeDetails: false,
+    bindPanels: false,
+    focusableWhenDisabled: false,
+    indicatorVariables: false,
+    indicatorFollowHover: false,
   },
   options: {
     value: "value",
@@ -261,6 +341,11 @@ export const tabsPrimitive = definePrimitive<
     idSeed: "id",
     label: "string",
     indicator: "boolean",
+    changeDetails: "boolean",
+    bindPanels: "boolean",
+    focusableWhenDisabled: "boolean",
+    indicatorVariables: "boolean",
+    indicatorFollowHover: "boolean",
     directionForKey: "callback",
     onChange: "callback",
   },
@@ -277,6 +362,8 @@ export const tabsPrimitive = definePrimitive<
       previous: activeOf(options, uncontrolled),
       focusRequest: 0,
       autoId: generateId("tabs", options.idSeed),
+      exiting: [],
+      changed: false,
     };
   },
   sync: (options, state) => {
@@ -291,13 +378,25 @@ export const tabsPrimitive = definePrimitive<
             // reading direction defaults to left-to-right; a key gesture passes
             // its own through the api.
             direction: activationDirection(options, state.previous, active, false),
+            changed: true,
+            ...(options.bindPanels === true
+              ? { exiting: exitingAfter(state.exiting, state.previous, active) }
+              : {}),
           }),
     };
   },
   api: ({ get, set, options, emit }) => {
     const prefix = (): string => prefixOf(get(), options());
 
-    const commit = (value: string, rtl: boolean): void => {
+    // The arrow key that clicked a link tab, while that click runs.
+    let navigation: { readonly event: unknown; readonly rtl: boolean } | undefined;
+
+    const commit = (
+      value: string,
+      rtl: boolean,
+      reason: PrimitiveTabsChangeReason,
+      event: unknown,
+    ): void => {
       const current = options();
       if (current.disabled === true) {
         return;
@@ -308,6 +407,17 @@ export const tabsPrimitive = definePrimitive<
       }
       const state = get();
       const previous = activeOf(current, state.uncontrolled);
+      const details = current.changeDetails === true;
+      if (details && previous !== value) {
+        const change = createDetails<PrimitiveTabsChangeReason>({
+          reason,
+          event: event as Event | undefined,
+        });
+        emit("onChange", value, change);
+        if (change.canceled) {
+          return;
+        }
+      }
       const patch: Partial<PrimitiveTabsState> = { focused: value };
       if (current.value === undefined) {
         // The uncontrolled copy is written only while the host does not control
@@ -318,10 +428,14 @@ export const tabsPrimitive = definePrimitive<
       if (previous !== value) {
         patch.previous = value;
         patch.direction = activationDirection(current, previous, value, rtl);
+        patch.changed = true;
+        if (current.bindPanels === true) {
+          patch.exiting = exitingAfter(get().exiting, previous, value);
+        }
       }
       set(patch);
-      if (previous !== value) {
-        emit("onChange", value);
+      if (!details && previous !== value) {
+        (emit as (name: "onChange", value: string) => void)("onChange", value);
       }
     };
 
@@ -330,7 +444,47 @@ export const tabsPrimitive = definePrimitive<
         return activeOf(options(), get().uncontrolled);
       },
       select(value, selectOptions) {
-        commit(value, selectOptions?.rtl === true);
+        commit(
+          value,
+          selectOptions?.rtl === true,
+          selectOptions?.reason ?? "imperative",
+          selectOptions?.event,
+        );
+      },
+      press(value, event) {
+        const current = options();
+        const item = itemsOf(current).find((entry) => entry.value === value);
+        if (current.disabled === true || item === undefined || item.disabled === true) {
+          // A disabled link tab must not navigate either.
+          if (event !== undefined) {
+            preventInputDefault(event);
+          }
+          return;
+        }
+        if (navigation !== undefined) {
+          commit(value, navigation.rtl, "list-navigation", navigation.event);
+        } else {
+          commit(value, false, "item-press", event);
+        }
+      },
+      navigate(el, event, rtl) {
+        navigation = { event, rtl };
+        try {
+          el.click();
+        } finally {
+          navigation = undefined;
+        }
+      },
+      resetFocus() {
+        if (get().focused !== "") {
+          set({ focused: "" });
+        }
+      },
+      panelSettled(value) {
+        const { exiting } = get();
+        if (exiting.includes(value)) {
+          set({ exiting: exiting.filter((entry) => entry !== value) });
+        }
       },
       setFocus(value, focusOptions) {
         const current = options();
@@ -338,7 +492,7 @@ export const tabsPrimitive = definePrimitive<
           return;
         }
         const item = itemsOf(current).find((entry) => entry.value === value);
-        if (item === undefined || item.disabled === true) {
+        if (item === undefined || !reachable(current, item)) {
           return;
         }
         if (get().focused !== value || focusOptions?.keyboard === true) {
@@ -438,7 +592,9 @@ export const tabsPrimitive = definePrimitive<
         // Written only when the panel is in the DOM: a reference that does not
         // resolve is a broken relationship, not a promise of one.
         "aria-controls":
-          mountAllPanels || selected ? prefix + "-panel-" + item.value : undefined,
+          mountAllPanels || selected || current.exiting.includes(item.value)
+            ? prefix + "-panel-" + item.value
+            : undefined,
         // aria-selected is written for every tab: an explicit false is what the
         // pattern asks for.
         "aria-selected": selected ? "true" : "false",
@@ -462,23 +618,69 @@ export const tabsPrimitive = definePrimitive<
         PrimitiveTabsApi
       >,
     ) => {
+      const idOf = (entry: PrimitiveTabsItem): string => prefix + "-tab-" + entry.value;
       return {
-        click: () => ctx.api.select(item.value),
-        keydown: (event: unknown) => {
-          if (current.disabled || item.disabled === true) {
+        click: (event: unknown) => {
+          if (pressOpensElsewhere(event)) {
             return;
           }
-          const key = inputKey(event);
+          focusPressedTab(event);
+          ctx.api.press(item.value, event);
+        },
+        focusout: (event: unknown) => {
+          // Leaving the tablist hands the tab stop back to the selected tab, so
+          // coming back lands there.
+          const raw = event as { readonly relatedTarget?: unknown; readonly target?: unknown };
+          const from = raw.target as { closest?: (selector: string) => unknown } | undefined;
+          const list = from?.closest?.('[role="tablist"]') as { contains?: (node: unknown) => boolean } | null | undefined;
+          if (list?.contains?.(raw.relatedTarget ?? null) !== true) {
+            ctx.api.resetFocus();
+          }
+        },
+        keydown: (event: unknown) => {
+          const stroke = inputKeyStroke(event);
+          // A handler that prevented the key keeps it, and a modified arrow is
+          // the browser's.
+          if (
+            stroke === undefined ||
+            inputDefaultPrevented(event) ||
+            stroke.altKey ||
+            stroke.ctrlKey ||
+            stroke.metaKey ||
+            stroke.shiftKey
+          ) {
+            return;
+          }
+          if (current.disabled || (item.disabled === true && options.focusableWhenDisabled !== true)) {
+            return;
+          }
+          const key = stroke.key;
           if (key === "Enter" || key === " " || key === "Spacebar") {
+            const el = tabElementFor(event, idOf(item));
+            if (isLinkTab(el)) {
+              // A link activates itself on Enter; Space needs the click.
+              if (key !== "Enter") {
+                preventInputDefault(event);
+                el.click();
+              }
+              return;
+            }
             // In manual mode this is the activation; in automatic mode the tab
             // is already selected, so the press is a no-op rather than a second
             // path.
             preventInputDefault(event);
-            ctx.api.select(item.value);
+            if (item.disabled !== true) {
+              ctx.api.select(item.value, { reason: "item-press", event });
+            }
             return;
           }
-          const enabled = items.filter((entry) => entry.disabled !== true);
-          const index = enabled.findIndex((entry) => entry.value === item.value);
+          // Tabs the page hides are out of the arrows' reach.
+          const candidates = items.filter(
+            (entry) =>
+              entry === item ||
+              (reachable(options, entry) && !tabHiddenByPage(tabElementFor(event, idOf(entry)))),
+          );
+          const index = candidates.indexOf(item);
           if (index === -1) {
             return;
           }
@@ -495,13 +697,13 @@ export const tabsPrimitive = definePrimitive<
             // The tabs pattern wraps: from the last tab the next arrow goes back
             // to the first, unlike the accordion where movement stops at the
             // ends.
-            target = enabled[(index + 1) % enabled.length];
+            target = candidates[(index + 1) % candidates.length];
           } else if (key === previousKey) {
-            target = enabled[(index - 1 + enabled.length) % enabled.length];
+            target = candidates[(index - 1 + candidates.length) % candidates.length];
           } else if (key === "Home") {
-            target = enabled[0];
+            target = candidates[0];
           } else if (key === "End") {
-            target = enabled[enabled.length - 1];
+            target = candidates[candidates.length - 1];
           } else {
             return;
           }
@@ -512,8 +714,15 @@ export const tabsPrimitive = definePrimitive<
           // A move always makes the target the tab stop and asks the list
           // binding to focus it; in automatic mode it also selects.
           ctx.api.setFocus(target.value, { keyboard: true });
-          if (activationMode === "automatic") {
-            ctx.api.select(target.value, { rtl });
+          if (activationMode !== "automatic" || target.disabled === true || target === item) {
+            return;
+          }
+          // A link follows itself, so routers and history see the navigation.
+          const el = tabElementFor(event, idOf(target));
+          if (isLinkTab(el)) {
+            ctx.api.navigate(el, event, rtl);
+          } else {
+            ctx.api.select(target.value, { rtl, reason: "list-navigation", event });
           }
         },
       };
@@ -524,6 +733,7 @@ export const tabsPrimitive = definePrimitive<
       item: PrimitiveTabsItem,
     ): Record<string, AttrValue> => {
       const selected = item.value === selectedOf(current);
+      const exiting = current.exiting.includes(item.value);
       return {
         role: "tabpanel",
         "data-part": "panel",
@@ -536,7 +746,7 @@ export const tabsPrimitive = definePrimitive<
         "data-selected": selected ? "" : undefined,
         "data-orientation": orientation,
         "data-activation-direction": current.direction,
-        hidden: selected ? undefined : true,
+        hidden: selected || exiting ? undefined : true,
       };
     };
 
@@ -586,6 +796,8 @@ export const tabsPrimitive = definePrimitive<
             orientation,
             mountAllPanels,
             prefixOf(current, options),
+            item === undefined ? false : current.exiting.includes(item.value),
+            options.focusableWhenDisabled,
           ];
         },
         state: (current, _options, address) => {
@@ -654,7 +866,11 @@ export const tabsPrimitive = definePrimitive<
           if (item === undefined) {
             return false;
           }
-          return mountAllPanels || item.value === selectedOf(current);
+          return (
+            mountAllPanels ||
+            item.value === selectedOf(current) ||
+            current.exiting.includes(item.value)
+          );
         },
         selects: (current, _options, address) => {
           const item = itemAt(address.index);
@@ -667,6 +883,7 @@ export const tabsPrimitive = definePrimitive<
             orientation,
             mountAllPanels,
             prefixOf(current, options),
+            item === undefined ? false : current.exiting.includes(item.value),
           ];
         },
         state: (current, _options, address) => {
@@ -676,6 +893,33 @@ export const tabsPrimitive = definePrimitive<
         attrs: (current, _options, address) => {
           const item = itemAt(address.index);
           return item === undefined ? {} : panelAttrs(current, item);
+        },
+        bind: (el, ctx) => {
+          if (ctx.options().bindPanels !== true) {
+            return undefined;
+          }
+          const valueOf = (): string | undefined => {
+            const index = ctx.address().index;
+            return index === undefined ? undefined : itemsOf(ctx.options())[index]?.value;
+          };
+          return bindTabsPanel(el, {
+            isSelected: () => {
+              const value = valueOf();
+              return value !== undefined && value === ctx.api.selectedValue();
+            },
+            isExiting: () => {
+              const value = valueOf();
+              return value !== undefined && ctx.get().exiting.includes(value);
+            },
+            hasChanged: () => ctx.get().changed,
+            subscribe: ctx.subscribeFirst ?? ctx.subscribe,
+            settled: () => {
+              const value = valueOf();
+              if (value !== undefined) {
+                ctx.api.panelSettled(value);
+              }
+            },
+          });
         },
       },
     };

@@ -1,0 +1,90 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* Tabs, with an indicator behind the selected tab and panels that fade. */
+@layer conformance {
+  :root[data-view="conformance"] :is(.tabs, [data-slot="tabs"]) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 360px;
+  }
+
+  :root[data-view="conformance"] :is(.tabs, [data-slot="tabs"])[data-orientation="vertical"] {
+    flex-direction: row;
+  }
+
+  :root[data-view="conformance"] :is(.tablist, [data-slot="tabs-list"]) {
+    position: relative;
+    display: flex;
+    gap: 4px;
+    isolation: isolate;
+  }
+
+  :root[data-view="conformance"] .tablist[aria-orientation="vertical"],
+  :root[data-view="conformance"] [data-slot="tabs-list"][data-orientation="vertical"] {
+    flex-direction: column;
+  }
+
+  :root[data-view="conformance"] :is(.tab, [data-slot="tabs-tab"]) {
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    color: #525252;
+  }
+
+  :root[data-view="conformance"] .tab:is([aria-selected="true"]) {
+    color: #0a0a0a;
+  }
+
+  :root[data-view="conformance"] .tab:is([aria-disabled="true"], [data-disabled]) {
+    opacity: 0.5;
+  }
+
+  /* Behind the tabs, so it never takes their clicks. */
+  :root[data-view="conformance"] :is(.indicator, [data-slot="tabs-indicator"]) {
+    position: absolute;
+    z-index: -1;
+    left: var(--active-tab-left);
+    top: var(--active-tab-top);
+    width: var(--active-tab-width);
+    height: var(--active-tab-height);
+    border-radius: 6px;
+    background: #f0f0f0;
+    pointer-events: none;
+  }
+
+  :root[data-view="conformance"] body[data-animate] :is(.indicator, [data-slot="tabs-indicator"]) {
+    transition:
+      left 200ms,
+      top 200ms,
+      width 200ms,
+      height 200ms;
+  }
+
+  :root[data-view="conformance"] :is(.panel, [data-slot="tabs-panel"]) {
+    padding: 8px;
+    border-radius: 6px;
+    outline: none;
+  }
+
+  :root[data-view="conformance"] body[data-animate] :is(.panel, [data-slot="tabs-panel"]) {
+    transition: opacity 200ms;
+  }
+
+  :root[data-view="conformance"]
+    body[data-animate]
+    :is(.panel, [data-slot="tabs-panel"]):is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  :root[data-view="conformance"] body[data-animate="infinite"] [role="tabpanel"][data-ending-style] {
+    animation: conformance-tabs-spin 300ms linear infinite;
+  }
+}
+
+@keyframes conformance-tabs-spin {
+  to {
+    rotate: 1turn;
+  }
+}
