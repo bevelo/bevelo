@@ -250,3 +250,18 @@ a Bevelo bug to fix. See [README.md](README.md).
 - A composed Tabs renders no element of its own, so the fixtures wrap it in a `div` with the `tabs` class that the root would carry.
 - The fixtures keep their styles in `tabs/styles.css` rather than in the shared conformance stylesheet.
 - The first-render spec's mutation observer starts before the page parses, so it also sees the document get its `<html>`; it skips that record, which has no attributes, instead of throwing, because this harness fails a test on any page error.
+
+## Navigation menu
+
+- `navigation-menu.ssr.spec.ts` and `navigation-menu.kitchen-sink.spec.ts` are not ported: this harness has no server-rendering project, and no component ported so far brings its `.ssr`, `.kitchen-sink` or `.counts` specs.
+- `value`, `defaultValue` and `onValueChange` on NavigationMenu are `openId`, `defaultOpenId` and `onOpenChange`, with the same `(value, details)` arguments. A closed bar reads `undefined` rather than `null`; `openId={null}` is controlled and closed.
+- `delay` is `hoverDelay`, and `aria-label` on the root is `label`.
+- A trigger's press reason is `trigger-press`, as UI SDK's is, where the bar rendered from `items` reports `item-press`. A pointer leaving reports `pointer-leave` rather than another `trigger-hover`; no ported spec reads that reason.
+- The React parts follow the APG disclosure-navigation pattern: a list of buttons and links, every row tabbable, arrows clamped at the ends, no `menubar` or `menuitem` role. The bar rendered from `items` keeps the menubar pattern, which is what every other adapter renders, so `navigation-menu:{vue,solid,svelte,web}` is in `check:agent-parity`'s DIVERGENT list.
+- A trigger carries `aria-controls` only while its panel is open in the disclosure pattern; in the menubar pattern it names its panel throughout, as it did.
+- A panel the host names itself (`aria-label` or `aria-labelledby`, on the part or on its `render` element) keeps that name: the part's own `aria-labelledby`, which points at the trigger, steps aside.
+- `axe` violations are read through the harness's `axeViolations` fixture, so the specs name that instead of UI SDK's own helper, which the repo's hygiene gate rejects.
+- `navigation-menu.bound.spec.ts` drops UI SDK's final assertion that the component relayed nothing through its development history channel: Bevelo records no such channel. The rest of the test, the order and the count of the completions, is intact.
+- `NavigationMenuIndicator` and `onOpenChangeComplete` are React-only; both are in `reactOnly` in `scripts/capability-parity/navigation-menu.json` with the reason.
+- The fixtures keep their styles in `navigation-menu/styles.css` rather than in the shared conformance stylesheet, and the render fixture reuses that file.
+- Skipped, with UI SDK's own reason: "the indicator follows an item added later as it grows" in `navigation-menu.enhancements.spec.ts`, which adds an item through the DOM and runs for web components only. Two `render` specs carry UI SDK's own web-components skip as well, and run for React. Nothing is `test.fixme`.
