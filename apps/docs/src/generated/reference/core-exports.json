@@ -586,10 +586,37 @@
       "members": []
     },
     {
-      "name": "bindNumberScrub",
+      "name": "bindNumberInputButton",
       "layer": "kernel",
-      "signature": "bindNumberScrub(element, options)",
-      "text": "Binds a scrub area to `element`; the return detaches it.",
+      "signature": "bindNumberInputButton(button, ctx, direction)",
+      "text": "Binds a step button: a press steps once and holding repeats, until the button is released, disabled or the value reaches its bound. The release commits.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindNumberInputControl",
+      "layer": "kernel",
+      "signature": "bindNumberInputControl(input, ctx)",
+      "text": "Binds the field: its text, the typing it refuses, and the wheel.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindNumberInputRoot",
+      "layer": "kernel",
+      "signature": "bindNumberInputRoot(element, ctx)",
+      "text": "Binds the root: the page's language, a form reset, and the form's events.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindNumberInputScrubArea",
+      "layer": "kernel",
+      "signature": "bindNumberInputScrubArea(area, api)",
+      "text": "Binds a scrub area inside the number input.",
       "type": false,
       "experimental": false,
       "members": []
@@ -667,10 +694,28 @@
       "members": []
     },
     {
-      "name": "bindSlider",
+      "name": "bindSliderControl",
       "layer": "kernel",
-      "signature": "bindSlider(element, api)",
-      "text": "Binds a rendered slider root to its primitive's api. Returns the cleanup.",
+      "signature": "bindSliderControl(element, ctx)",
+      "text": "Binds the control, where presses land: a press on the track moves the nearest thumb there, a press on a thumb grabs it, and the drag follows the pointer anywhere on the page until it lifts.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindSliderRoot",
+      "layer": "kernel",
+      "signature": "bindSliderRoot(element, ctx)",
+      "text": "Binds the root: the page's language for formatting, and a form reset.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindSliderThumbInput",
+      "layer": "kernel",
+      "signature": "bindSliderThumbInput(input, ctx)",
+      "text": "Keeps a thumb's native input showing the slider's value. Bounds are written before the value, so the browser never clamps it to stale ones.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1211,6 +1256,15 @@
       "layer": "foundation",
       "signature": "clampZoom(zoom, min, max)",
       "text": "Keeps a zoom inside the range the host allowed. A non-finite zoom is the minimum: a broken number must not become an infinite scale.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "clickNumberInputButton",
+      "layer": "kernel",
+      "signature": "clickNumberInputButton(api, event, direction)",
+      "text": "A keyboard or screen reader press on a step button, which carries no pointer.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3052,6 +3106,15 @@
       "members": []
     },
     {
+      "name": "focusNumberInput",
+      "layer": "kernel",
+      "signature": "focusNumberInput(api, select?)",
+      "text": "Focuses the field, with its text selected when asked.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "focusPull",
       "layer": "kernel",
       "signature": "focusPull(state)",
@@ -3142,6 +3205,15 @@
       "members": []
     },
     {
+      "name": "formatNumberInput",
+      "layer": "kernel",
+      "signature": "formatNumberInput(value, state, options)",
+      "text": "A value as the field writes it.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "formatNumberRange",
       "layer": "foundation",
       "signature": "formatNumberRange(from, to, options?)",
@@ -3182,6 +3254,15 @@
       "layer": "foundation",
       "signature": "formatSignificant(value, digits, options?)",
       "text": "Formats at most `digits` significant digits, the way a statistic or a compact readout needs: 0.000123456 to three digits is \"0.000123\", and 1234567 to three is \"1,230,000\" — not \"1234567\", which claims a precision the value does not have. Significant digits rather than decimal places for the same reason: decimal places say how many digits after the point, which is a different promise at every magnitude. The count is clamped to 1..21, the range `Intl` accepts.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "formatSliderValue",
+      "layer": "kernel",
+      "signature": "formatSliderValue(value, state, options)",
+      "text": "Formats one value: Intl options show at least the step's decimals, so a step of 0.001 never reads as 0.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5197,7 +5278,7 @@
       "name": "NUMBER_INPUT_BIG_STEPS",
       "layer": "kernel",
       "signature": "NUMBER_INPUT_BIG_STEPS",
-      "text": "How many steps Shift and PageUp/PageDown move at once.",
+      "text": "How many steps Shift and Page Up/Page Down move when no `largeStep` is given.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5323,6 +5404,15 @@
       "name": "OTP_TYPES",
       "layer": "kernel",
       "signature": "OTP_TYPES",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "otpFieldPrimitive",
+      "layer": "kernel",
+      "signature": "otpFieldPrimitive(options?)",
       "text": "",
       "type": false,
       "experimental": false,
@@ -6688,15 +6778,6 @@
       "members": []
     },
     {
-      "name": "scrubSteps",
-      "layer": "kernel",
-      "signature": "scrubSteps(distance, pixelsPerStep)",
-      "text": "The whole steps `distance` pixels of travel make, and the distance left over for the next move.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "sectionItems",
       "layer": "lists",
       "signature": "sectionItems(items, groupOf)",
@@ -7075,6 +7156,24 @@
       "members": []
     },
     {
+      "name": "sliderRange",
+      "layer": "kernel",
+      "signature": "sliderRange(options)",
+      "text": "The settled range a slider's options describe.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "sliderThumbInputListeners",
+      "layer": "kernel",
+      "signature": "sliderThumbInputListeners(api, index)",
+      "text": "The listeners on a thumb's native input: keys step it and commit when they come up, and a screen reader's adjustment sets and commits it at once.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "smallestDetent",
       "layer": "popups",
       "signature": "smallestDetent(detents)",
@@ -7214,6 +7313,15 @@
       "layer": "kernel",
       "signature": "STARTING_STYLE_ATTRIBUTE",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "startNumberInputScrub",
+      "layer": "kernel",
+      "signature": "startNumberInputScrub(api, event, area)",
+      "text": "Starts a scrub from a press on `area`: each `data-pixels-per-step` pixels (2 by default) along `data-orientation` step the value, right and up increasing, with Shift for the large step and Alt for the small one. Distance adds up across moves, so a slow drag steps as far as a fast one. Once the press becomes a drag the pointer is locked where the browser allows it, so the drag never runs out of screen. A press that doesn't move focuses the field with its text selected.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8195,15 +8303,6 @@
       "layer": "lists",
       "signature": "validateTreeMove(collection, request, constraint?)",
       "text": "Whether one move preserves tree shape. Moving into a node that does not declare children is rejected by default because that would silently turn a leaf into a branch; hosts with different semantics can encode them in the data or a behavior-level drop policy before calling the move.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "valueFromPointer",
-      "layer": "kernel",
-      "signature": "valueFromPointer(point, rect, options)",
-      "text": "The value a pointer at `clientX`/`clientY` points at inside `rect`. Vertical sliders read from the bottom; RTL horizontal sliders from the right.",
       "type": false,
       "experimental": false,
       "members": []
@@ -20626,64 +20725,155 @@
       ]
     },
     {
-      "name": "NumberScrubOptions",
+      "name": "NumberInputChangeDetails",
       "layer": "kernel",
-      "signature": "type NumberScrubOptions",
-      "text": "",
+      "signature": "type NumberInputChangeDetails",
+      "text": "What `onChange` receives after the value.",
       "type": true,
       "experimental": false,
       "members": [
         {
-          "name": "step",
-          "type": "(steps: number) => void",
-          "text": "Moves the value by whole steps; negative steps go down."
+          "name": "reason",
+          "type": "NumberInputChangeReason",
+          "text": "Why it changed, like `\"escape-key\"`."
         },
         {
-          "name": "blocked",
-          "type": "() => boolean",
-          "text": "Whether the input refuses changes right now (disabled or read-only)."
+          "name": "event?",
+          "type": "unknown",
+          "text": "The DOM event behind it, when one caused the change."
         },
         {
-          "name": "direction?",
-          "type": "\"horizontal\" | \"vertical\"",
-          "text": "Which drag axis steps the value. Up and right step up."
+          "name": "source",
+          "type": "ChangeSource",
+          "text": "How the user caused it, for analytics and focus choices."
         },
         {
-          "name": "pixelsPerStep?",
-          "type": "number",
-          "text": "Pixels of travel per step; at least 1."
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Stops the change. A controlled component ignores it."
         },
         {
-          "name": "onScrub?",
-          "type": "(state: NumberScrubState) => void",
-          "text": "Each change of the scrub state: its start, every move and its end."
+          "name": "canceled",
+          "type": "boolean",
+          "text": "Whether `cancel()` was called."
         }
       ]
     },
     {
-      "name": "NumberScrubState",
+      "name": "NumberInputChangeReason",
       "layer": "kernel",
-      "signature": "type NumberScrubState",
-      "text": "Where a scrub is, as the area's cursor needs it.",
+      "signature": "type NumberInputChangeReason",
+      "text": "Why a number input's value changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "NumberInputCommitDetails",
+      "layer": "kernel",
+      "signature": "type NumberInputCommitDetails",
+      "text": "What `onCommit` receives after the value: what changed it and the event that ended it.",
       "type": true,
       "experimental": false,
       "members": [
         {
-          "name": "scrubbing",
+          "name": "reason",
+          "type": "NumberInputChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "NumberInputFormat",
+      "layer": "kernel",
+      "signature": "type NumberInputFormat",
+      "text": "How a value is written: `Intl.NumberFormat` options, or a function of the value.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "NumberInputKey",
+      "layer": "kernel",
+      "signature": "type NumberInputKey",
+      "text": "A key press as the field reads it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "key",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "shiftKey?",
           "type": "boolean",
           "text": ""
         },
         {
-          "name": "x",
-          "type": "number",
-          "text": "The pointer's last client position."
+          "name": "altKey?",
+          "type": "boolean",
+          "text": ""
         },
         {
-          "name": "y",
-          "type": "number",
+          "name": "ctrlKey?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "metaKey?",
+          "type": "boolean",
           "text": ""
         }
       ]
+    },
+    {
+      "name": "NumberInputNotice",
+      "layer": "kernel",
+      "signature": "type NumberInputNotice",
+      "text": "What the DOM layer hears: a change to send `input` for, a commit to send `change` for.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "NumberInputSetOptions",
+      "layer": "kernel",
+      "signature": "type NumberInputSetOptions",
+      "text": "Options for the api's write methods.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason?",
+          "type": "NumberInputChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "NumberInputStepSize",
+      "layer": "kernel",
+      "signature": "type NumberInputStepSize",
+      "text": "Which step a gesture moves by: Shift picks the large one, Alt the small one.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "NumberSettlement",
@@ -20991,6 +21181,175 @@
           "name": "transform",
           "type": "OrientationTransform",
           "text": "How the host draws the source into it: translate to the centre, rotate, scale by the flips, draw the source centred."
+        }
+      ]
+    },
+    {
+      "name": "OtpChangeDetails",
+      "layer": "kernel",
+      "signature": "type OtpChangeDetails",
+      "text": "What `onChange` receives after the code. `cancel()` keeps the code as it was.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "OtpChangeReason",
+          "text": "Why it changed, like `\"escape-key\"`."
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": "The DOM event behind it, when one caused the change."
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": "How the user caused it, for analytics and focus choices."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Stops the change. A controlled component ignores it."
+        },
+        {
+          "name": "canceled",
+          "type": "boolean",
+          "text": "Whether `cancel()` was called."
+        }
+      ]
+    },
+    {
+      "name": "OtpChangeReason",
+      "layer": "kernel",
+      "signature": "type OtpChangeReason",
+      "text": "Why the code changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "OtpCompleteDetails",
+      "layer": "kernel",
+      "signature": "type OtpCompleteDetails",
+      "text": "What `onComplete` receives after the whole code.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "OtpChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "OtpFieldPartState",
+      "layer": "kernel",
+      "signature": "type OtpFieldPartState",
+      "text": "What render functions and state-based class names receive.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "slots",
+          "type": "readonly OtpSlotData[]",
+          "text": ""
+        },
+        {
+          "name": "focused",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "complete",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "OtpRange",
+      "layer": "kernel",
+      "signature": "type OtpRange",
+      "text": "A selection in the field: the characters from `start` up to `end`.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "start",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "end",
+          "type": "number",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "OtpSetOptions",
+      "layer": "kernel",
+      "signature": "type OtpSetOptions",
+      "text": "Options for a write from outside the field.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason?",
+          "type": "OtpChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "OtpSlotData",
+      "layer": "kernel",
+      "signature": "type OtpSlotData",
+      "text": "What one slot draws.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "char",
+          "type": "string | null",
+          "text": "The slot's character, or null while it's empty."
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "text": "Whether typing goes here: the selected character, or the empty slot after the code."
+        },
+        {
+          "name": "hasFakeCaret",
+          "type": "boolean",
+          "text": "Whether the slot draws a caret: active and empty. The field's own caret is hidden."
         }
       ]
     },
@@ -30951,54 +31310,114 @@
       "experimental": false,
       "members": [
         {
-          "name": "value",
-          "type": "() => number | undefined",
-          "text": ""
+          "name": "getValue",
+          "type": "() => number | null",
+          "text": "The value, or null when empty."
         },
         {
           "name": "setValue",
-          "type": "(next: number | undefined) => void",
-          "text": "Writes a number through the component's own path (clamped, reported)."
+          "type": "(value: number | null, options?: NumberInputSetOptions | undefined) => boolean",
+          "text": "Sets the value, clamped and snapped to the step. Returns whether it changed."
+        },
+        {
+          "name": "increment",
+          "type": "(options?: (NumberInputSetOptions & { readonly large?: boolean | undefined; }) | undefined) => boolean",
+          "text": "Steps up, by `largeStep` with `{ large: true }`."
+        },
+        {
+          "name": "decrement",
+          "type": "(options?: (NumberInputSetOptions & { readonly large?: boolean | undefined; }) | undefined) => boolean",
+          "text": "Steps down, by `largeStep` with `{ large: true }`."
         },
         {
           "name": "step",
-          "type": "(steps: number) => void",
-          "text": "Moves by `steps` steps of `step`; the repeat button calls this."
+          "type": "(steps: number) => boolean",
+          "text": "Moves by `steps` steps, signed."
         },
         {
           "name": "text",
           "type": "() => string",
-          "text": "The text the field shows — the agent contract's `state`."
+          "text": "The text the field shows: the agent contract's state."
         },
         {
           "name": "restore",
           "type": "(text: string) => boolean",
-          "text": "Writes a previous text back — the agent contract's `restore`."
+          "text": "Sets the value from text: the agent contract's restore."
         },
         {
-          "name": "beginDraft",
-          "type": "() => void",
-          "text": "Records what the field currently shows as the draft (the focus listener)."
+          "name": "canStep",
+          "type": "(direction: number, size?: NumberInputStepSize | undefined) => boolean",
+          "text": "Whether a step in `direction` can move the value now."
         },
         {
-          "name": "setDraft",
-          "type": "(text: string) => void",
-          "text": "Records typed text."
+          "name": "accepts",
+          "type": "(text: string) => boolean",
+          "text": "Whether typed text could still become a number."
+        },
+        {
+          "name": "type",
+          "type": "(text: string, event?: unknown) => void",
+          "text": "Takes typed text: the value follows it while it reads as a number inside the bounds."
+        },
+        {
+          "name": "commitText",
+          "type": "(event?: unknown) => void",
+          "text": "Settles the typed text, as leaving the field or Enter does."
+        },
+        {
+          "name": "keyDown",
+          "type": "(key: NumberInputKey, event?: unknown) => boolean",
+          "text": "A key press on the field. Returns whether it was the field's, to cancel its default."
+        },
+        {
+          "name": "keyUp",
+          "type": "(event?: unknown) => void",
+          "text": "A key release on the field: a held key commits once it comes up."
+        },
+        {
+          "name": "stepBy",
+          "type": "(steps: number, size: NumberInputStepSize, reason: NumberInputChangeReason, event?: unknown) => boolean",
+          "text": "Steps by a gesture's step size, for a reason. Returns whether the value changed."
         },
         {
           "name": "commit",
+          "type": "(event?: unknown) => boolean",
+          "text": "Ends the interaction in progress and reports its value when it changed."
+        },
+        {
+          "name": "scrubStart",
           "type": "() => void",
-          "text": "Settles the typed text: blur and Enter take this path."
+          "text": "A scrub begins."
         },
         {
-          "name": "nudge",
-          "type": "(steps: number) => void",
-          "text": "The keyboard listener's movement: Arrow/Page keys, which is `step`."
+          "name": "scrubCursor",
+          "type": "(point: { readonly x: number; readonly y: number; } | null) => void",
+          "text": "Moves the drawn scrub cursor, or hides it with null."
         },
         {
-          "name": "edge",
-          "type": "(which: \"min\" | \"max\") => boolean",
-          "text": "Moves to an edge; returns whether the edge exists (Home/End)."
+          "name": "scrubEnd",
+          "type": "(event?: unknown) => void",
+          "text": "A scrub ends, and commits."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to the default value, as a form reset does."
+        },
+        {
+          "name": "submitted",
+          "type": "() => string | null",
+          "text": "What the form receives, or null when nothing is submitted."
+        },
+        {
+          "name": "setPageLocale",
+          "type": "(locale: string | null) => void",
+          "text": "The page's language, read by the root's binding."
+        },
+        {
+          "name": "watch",
+          "type": "(listener: (notice: NumberInputNotice) => void) => () => void",
+          "text": "Hears changes and commits; the DOM layer sends the form's events from it."
         }
       ]
     },
@@ -31012,33 +31431,63 @@
       "members": [
         {
           "name": "value?",
-          "type": "number",
-          "text": "Controlled value. When left out, the input keeps its own copy."
+          "type": "number | null",
+          "text": "The value, or null for an empty field. Pass it to control the field."
         },
         {
           "name": "defaultValue?",
-          "type": "number",
-          "text": "Starting value when uncontrolled."
+          "type": "number | null",
+          "text": "The value at first, when uncontrolled. A form reset returns to it."
         },
         {
           "name": "min?",
           "type": "number",
-          "text": "Lower bound; absent means unbounded."
+          "text": "The lowest value; absent means unbounded."
         },
         {
           "name": "max?",
           "type": "number",
-          "text": "Upper bound; absent means unbounded."
+          "text": "The highest value; absent means unbounded."
         },
         {
           "name": "step?",
           "type": "number",
-          "text": ""
+          "text": "How far one step moves. Committed values snap to steps from `min`, or from 0 without one."
+        },
+        {
+          "name": "largeStep?",
+          "type": "number",
+          "text": "How far Page Up, Page Down and Shift with an arrow, a button, the wheel or a scrub move. Ten steps by default."
+        },
+        {
+          "name": "smallStep?",
+          "type": "number",
+          "text": "How far Alt with an arrow key, the wheel or a scrub moves. A tenth of a step by default."
         },
         {
           "name": "precision?",
           "type": "number",
-          "text": "Decimal places used to format; derived from step when absent."
+          "text": "Decimal places the default format shows; derived from `step` when absent."
+        },
+        {
+          "name": "format?",
+          "type": "NumberInputFormat",
+          "text": "How the value shows: `Intl.NumberFormat` options, or a function paired with `parse`."
+        },
+        {
+          "name": "parse?",
+          "type": "(text: string) => number | undefined",
+          "text": "Reads typed text when `format` is a function. Undefined is no number."
+        },
+        {
+          "name": "locale?",
+          "type": "string",
+          "text": "The locale for formatting and reading typed numbers; the page's language by default."
+        },
+        {
+          "name": "wheel?",
+          "type": "boolean",
+          "text": "Lets the mouse wheel step the value while the field has focus."
         },
         {
           "name": "disabled?",
@@ -31051,29 +31500,44 @@
           "text": ""
         },
         {
+          "name": "required?",
+          "type": "boolean",
+          "text": "Blocks form submission while the field is empty."
+        },
+        {
           "name": "label?",
           "type": "string",
           "text": "Accessible name when the host has no separate label element."
         },
         {
-          "name": "onChange?",
-          "type": "(value: number | undefined) => void",
+          "name": "name?",
+          "type": "string",
+          "text": "The name the number is submitted under, as is, like `1234.5`."
+        },
+        {
+          "name": "form?",
+          "type": "string",
+          "text": "The id of a form elsewhere in the page that the hidden input joins."
+        },
+        {
+          "name": "controlId?",
+          "type": "string",
+          "text": "The field's id; a field around the input passes its control id."
+        },
+        {
+          "name": "idSeed?",
+          "type": "string",
           "text": ""
         },
         {
-          "name": "format?",
-          "type": "(value: number) => string",
-          "text": "Formats the committed value; pair it with parse."
+          "name": "onChange?",
+          "type": "(value: number | null, details: NumberInputChangeDetails) => void",
+          "text": "Runs on every change: as typed text becomes a valid number, and on every step. `details.cancel()` stops it."
         },
         {
-          "name": "parse?",
-          "type": "(text: string) => number | undefined",
-          "text": "Parses typed text; returning undefined reports \"no value\"."
-        },
-        {
-          "name": "name?",
-          "type": "string",
-          "text": "Form field name; when present a hidden input submits the value."
+          "name": "onCommit?",
+          "type": "(value: number | null, details: NumberInputCommitDetails) => void",
+          "text": "Runs once an interaction that changed the value ends."
         }
       ]
     },
@@ -31087,13 +31551,18 @@
       "members": [
         {
           "name": "value",
-          "type": "number | undefined",
-          "text": "The number in effect: the host's when controlled, the instance's otherwise."
+          "type": "number | null",
+          "text": "The number in effect, or null when empty."
+        },
+        {
+          "name": "initial",
+          "type": "number | null",
+          "text": "What a form reset returns to."
         },
         {
           "name": "draft",
           "type": "string | null",
-          "text": "The text the user is editing, or null when the field shows the formatted value. A draft is what keeps typing from being reformatted."
+          "text": "What was typed since the field last showed the value, or null while it shows the value."
         },
         {
           "name": "disabled",
@@ -31103,6 +31572,31 @@
         {
           "name": "readOnly",
           "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "scrubbing",
+          "type": "boolean",
+          "text": "Whether a scrub is moving the value."
+        },
+        {
+          "name": "cursor",
+          "type": "{ readonly x: number; readonly y: number; } | null",
+          "text": "Where the scrub cursor is drawn while the pointer is locked."
+        },
+        {
+          "name": "pageLocale",
+          "type": "string | null",
+          "text": "The page's language, read once the root binds."
+        },
+        {
+          "name": "baseId",
+          "type": "string",
           "text": ""
         }
       ]
@@ -31115,6 +31609,211 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "PrimitiveOtpFieldApi",
+      "layer": "kernel",
+      "signature": "type PrimitiveOtpFieldApi",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "getValue",
+          "type": "() => string",
+          "text": "The code."
+        },
+        {
+          "name": "setValue",
+          "type": "(value: string, options?: OtpSetOptions | undefined) => boolean",
+          "text": "Sets the code; characters the code doesn't take are dropped. False when canceled or unchanged."
+        },
+        {
+          "name": "clear",
+          "type": "(options?: OtpSetOptions | undefined) => boolean",
+          "text": "Empties the code. False when canceled or already empty."
+        },
+        {
+          "name": "focus",
+          "type": "() => void",
+          "text": "Moves focus to the field."
+        },
+        {
+          "name": "accept",
+          "type": "(value: string, reason: OtpChangeReason, event?: unknown) => boolean",
+          "text": "Reports a code the field now holds. False when the host canceled it."
+        },
+        {
+          "name": "reset",
+          "type": "(event?: unknown) => boolean",
+          "text": "Puts the initial code back, as a form reset does."
+        },
+        {
+          "name": "select",
+          "type": "(range: OtpRange) => void",
+          "text": "Records the field's selection."
+        },
+        {
+          "name": "setFocused",
+          "type": "(focused: boolean) => void",
+          "text": "Records whether the field has focus."
+        },
+        {
+          "name": "setTooShort",
+          "type": "(tooShort: boolean) => void",
+          "text": "Records whether the browser reports the code too short."
+        },
+        {
+          "name": "setPushBadge",
+          "type": "(push: boolean) => void",
+          "text": "Records whether a password manager's badge is on the page."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveOtpFieldOptions",
+      "layer": "kernel",
+      "signature": "type PrimitiveOtpFieldOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value?",
+          "type": "string",
+          "text": "The code, for a controlled field."
+        },
+        {
+          "name": "defaultValue?",
+          "type": "string",
+          "text": "The code an uncontrolled field starts with. A form reset returns to it."
+        },
+        {
+          "name": "length?",
+          "type": "number",
+          "text": "How many characters the code has, one slot each."
+        },
+        {
+          "name": "type?",
+          "type": "\"numeric\" | \"alphanumeric\"",
+          "text": "Which characters it takes. Anything else typed, pasted or dropped is ignored."
+        },
+        {
+          "name": "autoComplete?",
+          "type": "string",
+          "text": "The field's `autocomplete`. `one-time-code` lets phones offer a code from a message."
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "readOnly?",
+          "type": "boolean",
+          "text": "Focusable and submitted, but the code can't change."
+        },
+        {
+          "name": "required?",
+          "type": "boolean",
+          "text": "Requires a code before the form submits. A partial code is too short either way."
+        },
+        {
+          "name": "name?",
+          "type": "string",
+          "text": "The name the field submits the code under."
+        },
+        {
+          "name": "form?",
+          "type": "string",
+          "text": "The id of a form elsewhere in the page that the field belongs to."
+        },
+        {
+          "name": "label?",
+          "type": "string",
+          "text": "The field's accessible name, when nothing else names it."
+        },
+        {
+          "name": "id?",
+          "type": "string",
+          "text": "The field's id."
+        },
+        {
+          "name": "onChange?",
+          "type": "(value: string, details: OtpChangeDetails) => void",
+          "text": "Every change: typing or deleting, a paste, undo and redo, a form reset, or a write from code."
+        },
+        {
+          "name": "onComplete?",
+          "type": "(value: string, details: OtpCompleteDetails) => void",
+          "text": "A change that fills every slot, with the whole code."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveOtpFieldState",
+      "layer": "kernel",
+      "signature": "type PrimitiveOtpFieldState",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "initial",
+          "type": "string",
+          "text": "What a form reset returns to."
+        },
+        {
+          "name": "length",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "type",
+          "type": "\"numeric\" | \"alphanumeric\"",
+          "text": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "focused",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "selection",
+          "type": "OtpRange",
+          "text": "The field's selection, which the slots draw from."
+        },
+        {
+          "name": "tooShort",
+          "type": "boolean",
+          "text": "Whether the browser reports the typed code too short, which changes the pattern."
+        },
+        {
+          "name": "pushBadge",
+          "type": "boolean",
+          "text": "Whether a password manager's badge is on the page, so the field reaches past the slots."
+        }
+      ]
     },
     {
       "name": "PrimitiveOtpInputApi",
@@ -33470,68 +34169,83 @@
       "members": [
         {
           "name": "value",
-          "type": "number",
-          "text": "The value in effect, controlled prop included, settled and clamped."
+          "type": "SliderValue",
+          "text": "The value in effect, controlled prop included."
         },
         {
           "name": "dragging",
           "type": "boolean",
-          "text": "Whether a pointer drag is in progress."
+          "text": "Whether a thumb is being dragged."
+        },
+        {
+          "name": "getValue",
+          "type": "() => SliderValue",
+          "text": ""
         },
         {
           "name": "setValue",
-          "type": "(value: number) => void",
-          "text": "Settles, clamps and either writes the value or reports it, as a gesture."
+          "type": "(value: SliderValue, options?: SliderSetOptions | undefined) => boolean",
+          "text": "Sets the value as a user would: clamped, snapped and sorted. Returns whether it changed."
         },
         {
-          "name": "beginDrag",
-          "type": "() => void",
-          "text": "Enters the dragging state; a `readOnly` slider still does this."
+          "name": "locked",
+          "type": "() => boolean",
+          "text": "Whether the slider refuses every change: disabled or read-only."
         },
         {
-          "name": "endDrag",
-          "type": "() => void",
-          "text": "Leaves the dragging state."
+          "name": "begin",
+          "type": "(press: SliderPress) => { readonly focus: number; readonly changed: boolean; }",
+          "text": "A press: on a thumb, which keeps its offset from the press, or on the track, which moves the nearest thumb there. Returns the thumb that takes focus and whether the value changed."
         },
         {
-          "name": "pointerDown",
-          "type": "(input: PrimitiveSliderPointerInput) => PrimitiveSliderPointerEffects",
-          "text": "One pointer press, measured by the adapter."
+          "name": "move",
+          "type": "(value: number, event?: unknown) => { readonly focus: number | null; readonly changed: boolean; }",
+          "text": "The pointer moved during a press. Returns the thumb to focus, when a stack just picked one, and whether the value changed."
         },
         {
-          "name": "pointerMove",
-          "type": "(input: PrimitiveSliderPointerInput) => void",
-          "text": "One pointer move, measured by the adapter."
-        },
-        {
-          "name": "pointerUp",
-          "type": "(input: PrimitiveSliderPointerInput) => PrimitiveSliderPointerEffects",
-          "text": "One pointer release, measured by the adapter."
+          "name": "end",
+          "type": "(event?: unknown) => boolean",
+          "text": "The press ended. Returns whether it committed a change."
         },
         {
           "name": "keyDown",
-          "type": "(input: PrimitiveSliderKeyInput) => boolean",
-          "text": "One key press plus the root's writing direction; true means the key was used."
-        }
-      ]
-    },
-    {
-      "name": "PrimitiveSliderKeyInput",
-      "layer": "kernel",
-      "signature": "type PrimitiveSliderKeyInput",
-      "text": "Plain keyboard facts read from the adapter-owned root element.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "key",
-          "type": "string",
-          "text": ""
+          "type": "(index: number, key: SliderKey) => { readonly handled: boolean; readonly changed: boolean; }",
+          "text": "A key on the thumb at `index`. Returns whether the key belongs to the slider and whether the value changed."
         },
         {
-          "name": "rtl",
-          "type": "boolean",
-          "text": ""
+          "name": "commitKeys",
+          "type": "(event?: unknown) => boolean",
+          "text": "The key came up, or focus left with it down. Returns whether it committed a change."
+        },
+        {
+          "name": "adjust",
+          "type": "(index: number, value: number, event?: unknown) => void",
+          "text": "A screen reader set the thumb's native input. It commits at once."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to the default value, as a form reset does."
+        },
+        {
+          "name": "submitted",
+          "type": "() => string",
+          "text": "What the form submits: the number, or `\"start/end\"` for a range."
+        },
+        {
+          "name": "limits",
+          "type": "(index: number) => { readonly lower: number; readonly upper: number; }",
+          "text": "Where the thumb at `index` may go."
+        },
+        {
+          "name": "thumbValue",
+          "type": "(index: number) => number",
+          "text": "The value of the thumb at `index`."
+        },
+        {
+          "name": "setPageLocale",
+          "type": "(locale: string | null) => void",
+          "text": "The page's language, for formatting without a `locale`."
         }
       ]
     },
@@ -33551,37 +34265,52 @@
         {
           "name": "max?",
           "type": "number",
-          "text": ""
+          "text": "The highest value. When the steps from `min` miss it, the highest step below it is the end."
         },
         {
           "name": "step?",
           "type": "number",
-          "text": ""
+          "text": "How far one step moves, from `min`."
+        },
+        {
+          "name": "largeStep?",
+          "type": "number",
+          "text": "How far Page Up, Page Down and Shift with an arrow move. Ten steps when absent."
+        },
+        {
+          "name": "minStepsBetweenThumbs?",
+          "type": "number",
+          "text": "How many steps apart neighbouring thumbs stay."
         },
         {
           "name": "value?",
-          "type": "number",
+          "type": "SliderValue",
           "text": "The host's value. A present value makes the slider controlled."
         },
         {
           "name": "defaultValue?",
-          "type": "number",
-          "text": "Starting value when the host does not control it."
+          "type": "SliderValue",
+          "text": "Starting value when the host does not control it. A form reset returns to it."
         },
         {
           "name": "disabled?",
           "type": "boolean",
-          "text": ""
+          "text": "Thumbs can't be focused or moved, and nothing is submitted."
         },
         {
           "name": "readOnly?",
           "type": "boolean",
-          "text": "Keeps the thumb focusable and announced but refuses every value change."
+          "text": "Keeps the thumbs focusable and submitted but refuses every value change."
         },
         {
           "name": "invalid?",
           "type": "boolean",
           "text": "Marks the slider invalid for stylesheets and assistive technology."
+        },
+        {
+          "name": "required?",
+          "type": "boolean",
+          "text": "Marks it required. A slider always has a value, so it never blocks a form."
         },
         {
           "name": "orientation?",
@@ -33591,117 +34320,52 @@
         {
           "name": "label?",
           "type": "string",
-          "text": "Accessible name for the thumb; becomes aria-label."
+          "text": "Accessible name: a single thumb's, or a range's group. Becomes aria-label."
         },
         {
           "name": "labelledBy?",
           "type": "string",
-          "text": "Id of the host element that names the thumb; becomes aria-labelledby."
+          "text": "Id of the element that names a single thumb, or a range's group."
         },
         {
           "name": "name?",
           "type": "string",
-          "text": "Form field name; when present a hidden input submits the value."
+          "text": "Form field name: the number, or a range as `\"start/end\"`."
+        },
+        {
+          "name": "form?",
+          "type": "string",
+          "text": "The id of a form elsewhere in the page that the hidden input joins."
+        },
+        {
+          "name": "format?",
+          "type": "SliderFormat",
+          "text": "How values read for screen readers and the value part."
+        },
+        {
+          "name": "locale?",
+          "type": "string",
+          "text": "The locale values are formatted in. The page's language when absent, English on the server."
+        },
+        {
+          "name": "inputId?",
+          "type": "string",
+          "text": "The id the first thumb's input takes, like the id a field's label points at."
+        },
+        {
+          "name": "idSeed?",
+          "type": "string",
+          "text": "The adapter's stable seed for the thumbs' input ids."
         },
         {
           "name": "onChange?",
-          "type": "(value: number) => void",
-          "text": "Reports every settled value; the host owns what follows while controlled."
-        }
-      ]
-    },
-    {
-      "name": "PrimitiveSliderPointerEffects",
-      "layer": "kernel",
-      "signature": "type PrimitiveSliderPointerEffects",
-      "text": "DOM effects the adapter performs after the primitive consumes an input.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "preventDefault",
-          "type": "boolean",
-          "text": ""
+          "type": "(value: SliderValue, details: SliderChangeDetails) => void",
+          "text": "Every step of a drag or a key. `details.cancel()` keeps the current value."
         },
         {
-          "name": "focus",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "capturePointer",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "releasePointer",
-          "type": "boolean",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "PrimitiveSliderPointerInput",
-      "layer": "kernel",
-      "signature": "type PrimitiveSliderPointerInput",
-      "text": "Plain pointer facts measured from the adapter-owned root element.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "clientX",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "clientY",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "pointerId",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "rect",
-          "type": "PrimitiveSliderRect",
-          "text": ""
-        },
-        {
-          "name": "rtl",
-          "type": "boolean",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "PrimitiveSliderRect",
-      "layer": "kernel",
-      "signature": "type PrimitiveSliderRect",
-      "text": "The rectangle geometry a pointer input needs, without the DOM type.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "left",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "top",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "width",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "height",
-          "type": "number",
-          "text": ""
+          "name": "onCommit?",
+          "type": "(value: SliderValue, details: SliderCommitDetails) => void",
+          "text": "Once an interaction that changed the value ends. For saving."
         }
       ]
     },
@@ -33715,13 +34379,23 @@
       "members": [
         {
           "name": "value",
-          "type": "number",
-          "text": "The value the primitive holds. A controlled host's raw value may live here unsnapped; every read settles it against the current range."
+          "type": "SliderValue",
+          "text": "The value the primitive holds; a controlled host's raw value lives here."
         },
         {
-          "name": "dragging",
-          "type": "boolean",
-          "text": ""
+          "name": "initial",
+          "type": "SliderValue",
+          "text": "What a form reset returns to."
+        },
+        {
+          "name": "active",
+          "type": "number | null",
+          "text": "The thumb being dragged."
+        },
+        {
+          "name": "last",
+          "type": "number | null",
+          "text": "The thumb that moved last, drawn above the others."
         },
         {
           "name": "disabled",
@@ -33739,9 +34413,24 @@
           "text": ""
         },
         {
+          "name": "required",
+          "type": "boolean",
+          "text": ""
+        },
+        {
           "name": "orientation",
           "type": "\"horizontal\" | \"vertical\"",
           "text": ""
+        },
+        {
+          "name": "pageLocale",
+          "type": "string | null",
+          "text": "The page's language, read once the root binds."
+        },
+        {
+          "name": "baseId",
+          "type": "string",
+          "text": "The prefix of the thumbs' input ids."
         }
       ]
     },
@@ -39974,10 +40663,97 @@
       "members": []
     },
     {
-      "name": "SliderContext",
+      "name": "SliderChangeDetails",
       "layer": "kernel",
-      "signature": "type SliderContext",
-      "text": "",
+      "signature": "type SliderChangeDetails",
+      "text": "What `onChange` receives after the value.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "SliderChangeReason",
+      "layer": "kernel",
+      "signature": "type SliderChangeReason",
+      "text": "Why a slider's value wants to change.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "SliderCommitDetails",
+      "layer": "kernel",
+      "signature": "type SliderCommitDetails",
+      "text": "What `onCommit` receives after the value.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "SliderChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": ""
+        },
+        {
+          "name": "thumb",
+          "type": "number | null",
+          "text": "The thumb that moved."
+        }
+      ]
+    },
+    {
+      "name": "SliderFormat",
+      "layer": "kernel",
+      "signature": "type SliderFormat",
+      "text": "How values read: `Intl.NumberFormat` options, or a function of the value.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "SliderKey",
+      "layer": "kernel",
+      "signature": "type SliderKey",
+      "text": "A key on a thumb's input, with the facts the binding read.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "key",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "shiftKey?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "rtl?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "SliderPress",
+      "layer": "kernel",
+      "signature": "type SliderPress",
+      "text": "Where a press landed: the value under it and the thumb it was on, if any.",
       "type": true,
       "experimental": false,
       "members": [
@@ -39985,39 +40761,79 @@
           "name": "value",
           "type": "number",
           "text": ""
+        },
+        {
+          "name": "thumb",
+          "type": "number | null",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
         }
       ]
     },
     {
-      "name": "SliderEvents",
+      "name": "SliderRange",
       "layer": "kernel",
-      "signature": "type SliderEvents",
-      "text": "",
+      "signature": "type SliderRange",
+      "text": "The numbers every thumb is settled against.",
       "type": true,
       "experimental": false,
       "members": [
         {
-          "name": "set",
-          "type": "{ value: number; }",
-          "text": "An absolute value from a pointer, a key or the api."
-        },
-        {
-          "name": "dragStart",
-          "type": "undefined",
+          "name": "min",
+          "type": "number",
           "text": ""
         },
         {
-          "name": "dragEnd",
-          "type": "undefined",
+          "name": "max",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "text": "How far one step moves, from `min`. Always positive."
+        },
+        {
+          "name": "largeStep",
+          "type": "number",
+          "text": "How far Page Up, Page Down and Shift with an arrow move."
+        },
+        {
+          "name": "minStepsBetweenThumbs",
+          "type": "number",
+          "text": "How many steps apart neighbouring thumbs stay."
+        }
+      ]
+    },
+    {
+      "name": "SliderSetOptions",
+      "layer": "kernel",
+      "signature": "type SliderSetOptions",
+      "text": "Options for a write through the api.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason?",
+          "type": "SliderChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
           "text": ""
         }
       ]
     },
     {
-      "name": "SliderStates",
+      "name": "SliderValue",
       "layer": "kernel",
-      "signature": "type SliderStates",
-      "text": "",
+      "signature": "type SliderValue",
+      "text": "A slider's value: a number for one thumb, one number per thumb for a range.",
       "type": true,
       "experimental": false,
       "members": []

@@ -1442,27 +1442,35 @@
       "aria-orientation"
     ],
     "number-input": [
+      "data-at-bound",
       "data-disabled",
+      "data-orientation",
+      "data-part",
+      "data-pixels-per-step",
       "data-readonly",
+      "data-required",
+      "data-scrubbing",
       "data-state",
       "data-step",
-      "data-value",
+      "aria-controls",
       "aria-disabled",
-      "aria-label",
-      "aria-readonly",
-      "aria-valuemax",
-      "aria-valuemin",
-      "aria-valuenow"
+      "aria-label"
     ],
     "otp-input": [
+      "data-active",
+      "data-complete",
       "data-disabled",
+      "data-fake-caret",
       "data-filled",
       "data-filled-count",
+      "data-focused",
       "data-index",
       "data-length",
+      "data-part",
       "data-readonly",
       "data-state",
       "aria-disabled",
+      "aria-hidden",
       "aria-label",
       "aria-readonly"
     ],
@@ -1617,18 +1625,19 @@
     ],
     "slider": [
       "data-disabled",
+      "data-dragging",
+      "data-index",
+      "data-invalid",
       "data-orientation",
       "data-part",
-      "data-percent",
-      "data-state",
-      "data-value",
-      "aria-disabled",
+      "data-readonly",
+      "data-required",
+      "aria-invalid",
       "aria-label",
       "aria-labelledby",
       "aria-orientation",
-      "aria-valuemax",
-      "aria-valuemin",
-      "aria-valuenow"
+      "aria-readonly",
+      "aria-valuetext"
     ],
     "sortable": [
       "data-part",
@@ -2254,8 +2263,20 @@
     {
       "component": "number-input",
       "parts": [
+        "control",
         "group",
-        "input"
+        "input",
+        "scrub-area",
+        "scrub-area-cursor"
+      ]
+    },
+    {
+      "component": "otp-field",
+      "parts": [
+        "control",
+        "group",
+        "separator",
+        "slot"
       ]
     },
     {
@@ -2367,10 +2388,13 @@
     {
       "component": "slider",
       "parts": [
+        "control",
         "fill",
         "input",
         "thumb",
-        "track"
+        "thumb-input",
+        "track",
+        "value"
       ]
     },
     {

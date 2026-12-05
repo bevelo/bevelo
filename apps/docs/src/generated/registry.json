@@ -2186,16 +2186,16 @@
     {
       "name": "number-input",
       "title": "Number input",
-      "description": "A text field with spinbutton semantics and two step buttons. The browser's own number input is avoided because it hides its parsing, so the text the host sees and the number the host gets stay separate: typing is never reformatted, parsing happens at blur or Enter, and clamping and formatting happen there and on a step.",
-      "spec": "APG: Spinbutton",
+      "description": "A plain text field in a group with two step buttons. The browser's own number input is avoided because it hides its parsing, so the text the host sees and the number the host gets stay separate: typing is never reformatted, a valid number is reported as it is typed, and clamping, snapping and formatting happen at blur or Enter and on a step.",
+      "spec": "Text field with step buttons",
       "keyboard": [
         {
           "keys": "ArrowUp / ArrowDown",
-          "does": "Step by one step; with Shift, by ten steps."
+          "does": "Step by one step; with Shift, by largeStep; with Alt, by smallStep."
         },
         {
           "keys": "PageUp / PageDown",
-          "does": "Step by ten steps in either direction."
+          "does": "Step by largeStep in either direction."
         },
         {
           "keys": "Home / End",
@@ -2207,11 +2207,11 @@
         }
       ],
       "notes": [
-        "Value is controlled when value is present and internal when it is not; defaultValue seeds the internal one. onChange reports undefined for \"no value\", which is what an emptied or unparseable field commits on blur.",
-        "step buttons sit inside the component but are removed from the tab order (tabindex -1); the field is the only tab stop, and the buttons are disabled at a bound or while disabled or readOnly.",
+        "Value is controlled when value is present and internal when it is not; defaultValue seeds the internal one. onChange reports null for \"no value\", which is what an emptied field commits on blur, with details naming the reason; details.cancel() keeps the current value. onCommit reports once an interaction that changed the value ends.",
+        "step buttons sit inside the group but are removed from the tab order (tabindex -1); the field is the only tab stop. A button is disabled at a bound or while the input is disabled, and holding it repeats the step.",
         "precision is derived from the number of decimals in step unless the host passes it, so step 0.1 formats one decimal and repeated steps never render 0.30000000000000004.",
         "format and parse are a pair: format writes the committed value, parse reads typed text and returns undefined for \"no value\". parse runs on blur and Enter, never on every keystroke; a step settles from the numeric value instead.",
-        "There is no id prop, so an external Label cannot point at the field; use label, which becomes aria-label. Use Input, or Field, when the visible label must be associated.",
+        "Inside a Field the field takes its id, name and disabled state, so the Field's label names it. Outside one, label becomes aria-label. A scrub area turns a horizontal drag into steps, under pointer lock while it lasts.",
         "disabled and readOnly both refuse steps and api writes; disabled also removes the field from the form, readOnly leaves the value submittable."
       ],
       "examples": [
@@ -2238,66 +2238,57 @@
         {
           "id": "number-input-empty",
           "title": "Empty",
-          "description": "With no value the field starts empty, and clearing it reports undefined rather than zero, so the host can tell \"none entered\" from \"zero\"."
+          "description": "With no value the field starts empty, and clearing it reports null rather than zero, so the host can tell \"none entered\" from \"zero\"."
         }
       ]
     },
     {
       "name": "otp-input",
       "title": "One-time code input",
-      "description": "A one-time code entered in a row of single-character cells that behave as one control. Typing advances, Backspace walks back through empty cells, a pasted code is spread across the cells, and the whole group is a single tab stop. Completion is reported once per code through onComplete.",
+      "description": "A one-time code held in one real text field that sits invisible over a row of slots. The browser's own typing, deleting, undo, paste and autofill work on that field, a phone can offer a code from a text message, and a screen reader reads one field. The slots are drawn from the field's value and selection. Completion is reported through onComplete.",
       "keyboard": [
         {
           "keys": "0–9",
-          "does": "Writes the digit into the focused cell and moves focus to the next cell; a character the type refuses is blocked before the browser paints it."
+          "does": "Types into the slot that's active: after the code, or over the selected character. A character the type refuses is ignored."
         },
         {
           "keys": "A–Z",
-          "does": "Writes a letter into the focused cell when type is alphanumeric; refused in a numeric code."
+          "does": "Types a letter when type is alphanumeric; ignored in a numeric code."
         },
         {
           "keys": "Backspace",
-          "does": "Clears the focused cell, or the cell before it when the focused cell is already empty, and moves focus back one cell."
+          "does": "Deletes the character before the caret, or the selected one."
         },
         {
-          "keys": "Delete",
-          "does": "Clears the focused cell and stays on it."
+          "keys": "ArrowLeft / ArrowRight",
+          "does": "Selects the slot before or after, so typing replaces it. Right to left they swap."
         },
         {
-          "keys": "ArrowLeft",
-          "does": "Moves focus one cell to the left."
-        },
-        {
-          "keys": "ArrowRight",
-          "does": "Moves focus one cell to the right."
-        },
-        {
-          "keys": "Home",
-          "does": "Moves focus to the first cell."
-        },
-        {
-          "keys": "End",
-          "does": "Moves focus to the last cell."
+          "keys": "Home / End",
+          "does": "Selects the first slot, or goes to the end of the code."
         },
         {
           "keys": "mod+v",
-          "does": "Distributes the pasted characters across the cells from the focused one, dropping separators and anything the type refuses."
+          "does": "Pastes a code, dropping spaces and dashes; text that isn't a code is refused whole."
+        },
+        {
+          "keys": "mod+z",
+          "does": "Undoes the last edit, a paste included."
         }
       ],
       "notes": [
-        "Uncontrolled unless value is given: without it the component keeps its own copy of the code. value is positional — a string or one character per cell — so a short string leaves the trailing cells empty instead of shifting characters left.",
-        "onComplete fires once for each complete code. It does not repeat while the same complete code stays on screen, and it fires again after the code becomes incomplete and is completed a second time.",
-        "The component owns the naming: label names the group (default \"Verification code\") and every cell is named \"Digit 1 of 6\" and so on. Nothing else inside the group is focusable.",
-        "length is clamped to 0–32, and a non-finite length falls back to six cells.",
-        "State reaches CSS through attributes: data-filled on each cell, and data-length, data-filled-count and data-state=complete|incomplete on the group.",
-        "autocomplete=one-time-code is written to the first cell only, so a platform's SMS autofill targets the group rather than every cell.",
-        "readOnly keeps the cells focusable and readable but refuses typing, Backspace and paste; disabled removes the cells from the tab order and marks the group aria-disabled."
+        "Uncontrolled unless value is given; defaultValue sets where an uncontrolled code starts, and a form reset returns there. onChange receives the code and details with the reason (input-change, paste, undo, redo, reset, imperative); details.cancel() keeps the code as it was.",
+        "onComplete runs when a change fills every slot, a controller's included.",
+        "The field is named by aria-label, a Field's label, or label (default \"Verification code\"). The slots, groups and separators are aria-hidden.",
+        "The field carries maxlength, minlength and a pattern, so a partial code fails form validation and required blocks an empty one.",
+        "autocomplete=one-time-code is on the field, so a platform's SMS autofill and password managers fill the whole code.",
+        "readOnly keeps the field focusable and submitted but refuses edits; disabled takes it out of the tab order and the form."
       ],
       "examples": [
         {
           "id": "otp-input-basic",
           "title": "Basic",
-          "description": "Six numeric cells. The log shows the partial code as it is typed and the code that was reported as complete."
+          "description": "Six numeric slots. The log shows the partial code as it is typed and the code that was reported as complete."
         },
         {
           "id": "otp-input-alphanumeric",
@@ -2307,17 +2298,17 @@
         {
           "id": "otp-input-controlled",
           "title": "Controlled",
-          "description": "With value the host is the source of truth: the cells render whatever the host passes, and a host that ignores onChange keeps the old code. The buttons write the value from outside the component."
+          "description": "With value the host is the source of truth: the slots draw whatever the host passes, and a host that ignores onChange keeps the old code. The buttons write the value from outside the component."
         },
         {
           "id": "otp-input-readonly",
           "title": "Read only",
-          "description": "readOnly shows a code the user cannot edit — a code already sent, for example — while keeping the cells focusable so the value can still be read out with the keyboard."
+          "description": "readOnly shows a code the user cannot edit — a code already sent, for example — while keeping the field focusable so the value can still be read out with the keyboard."
         },
         {
           "id": "otp-input-disabled",
           "title": "Disabled with a partial code",
-          "description": "A disabled group keeps the cells it was given but leaves the tab order entirely. A partly filled code is a normal state for a value that arrives from a host."
+          "description": "A disabled code keeps the characters it was given but leaves the tab order entirely. A partly filled code is a normal state for a value that arrives from a host."
         }
       ]
     },
