@@ -3,9 +3,6 @@ import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "../fixtures"
 import { amount, quantity, save } from "./number-input.helpers"
 
-const needsTextbox =
-  "Bevelo's NumberInput control is role=spinbutton with aria-valuenow, not a plain textbox, and it has no onCommit, wheel, required, smallStep or Field name, and no scrub area controller or pointer lock."
-
 async function axeViolations(page: import("playwright/test").Page) {
   // Page structure rules are about the fixture page, not the components.
   const results = await new AxeBuilder({ page })
@@ -17,14 +14,12 @@ async function axeViolations(page: import("playwright/test").Page) {
 }
 
 test("no axe violations at first", async ({ page, open }) => {
-  test.fixme(true, needsTextbox)
   await open("number-input")
   await expect(quantity(page)).toBeVisible()
   expect(await axeViolations(page)).toEqual([])
 })
 
 test("no axe violations when disabled or read-only", async ({ page, open }) => {
-  test.fixme(true, needsTextbox)
   await open("number-input", { disabled: "" })
   await expect(quantity(page)).toBeDisabled()
   expect(await axeViolations(page)).toEqual([])
@@ -37,7 +32,6 @@ test("no axe violations when a required field is empty", async ({
   page,
   open,
 }) => {
-  test.fixme(true, needsTextbox)
   await open("number-input", { quantity: "", required: "" })
   await save(page)
   expect(await axeViolations(page)).toEqual([])
@@ -47,7 +41,6 @@ test("the input is named and described by its field", async ({
   page,
   open,
 }) => {
-  test.fixme(true, needsTextbox)
   await open("number-input")
   await expect(quantity(page)).toHaveAccessibleName("Quantity")
   await expect(quantity(page)).toHaveAccessibleDescription("Up to 99.")
@@ -55,7 +48,6 @@ test("the input is named and described by its field", async ({
 })
 
 test("the buttons point at the input they step", async ({ page, open }) => {
-  test.fixme(true, needsTextbox)
   await open("number-input")
   const id = await quantity(page).getAttribute("id")
   await expect(
@@ -64,7 +56,6 @@ test("the buttons point at the input they step", async ({ page, open }) => {
 })
 
 test("the accessibility tree", async ({ page, open }) => {
-  test.fixme(true, needsTextbox)
   await open("number-input")
   await expect(page.getByRole("group").filter({ has: quantity(page) }))
     .toMatchAriaSnapshot(`

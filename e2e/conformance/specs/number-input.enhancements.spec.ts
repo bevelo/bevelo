@@ -10,16 +10,12 @@ import {
   status,
 } from "./number-input.helpers"
 
-const needsTextbox =
-  "Bevelo's NumberInput control is role=spinbutton with aria-valuenow, not a plain textbox, and it has no onCommit, wheel, required, smallStep or Field name, and no scrub area controller or pointer lock."
-
 // Behavior past the WAI-ARIA pattern, tagged `@enhancement`.
 
 test(
   "Page Up and Page Down step by the large step",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsTextbox)
     await open("number-input")
     await quantity(page).focus()
     await page.keyboard.press("PageUp")
@@ -33,7 +29,6 @@ test(
   "a form reset returns every field to its default",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsTextbox)
     await open("number-input")
     await button(page, "Increase quantity").click()
     await amount(page).fill("5")
@@ -53,7 +48,6 @@ test(
   "a typed value snaps to the step when focus leaves",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsTextbox)
     await open("number-input")
     await quantity(page).fill("2.6")
     await amount(page).focus()
@@ -66,7 +60,6 @@ test(
   "Enter commits and formats what's typed",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsTextbox)
     await open("number-input")
     await amount(page).fill("12.345")
     await page.keyboard.press("Enter")
@@ -79,7 +72,6 @@ test(
   "holding an arrow key commits once, when the key comes up",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsTextbox)
     await open("number-input")
     await quantity(page).focus()
     await page.keyboard.down("ArrowUp")
@@ -96,7 +88,6 @@ test(
   "a field with cents asks for a decimal keypad",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsTextbox)
     await open("number-input")
     await expect(amount(page)).toHaveAttribute("inputmode", "decimal")
     await expect(quantity(page)).toHaveAttribute("inputmode", "numeric")
@@ -107,7 +98,6 @@ test(
   "a scrub steps by distance, whatever the speed",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-  test.fixme(true, needsTextbox)
     await open("number-input")
     await standInPointerLock(page)
     const box = (await scrubArea(page).boundingBox())!

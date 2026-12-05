@@ -1,9 +1,6 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
 import { expect, lastAction, test } from "../fixtures"
 
-const stringClassName =
-  "Bevelo's NumberInput control is role=spinbutton, not a textbox, and Bevelo's slider parts take a string className and style, not functions of the part's state."
-
 // Parts render as any element, through `render` in React, the `render`
 // slot in Vue. Custom elements are the parts themselves. One fixture
 // covers Slider and Number Input.
@@ -48,7 +45,6 @@ test.describe("custom rendering", () => {
     page,
     framework,
   }) => {
-    test.fixme(true, stringClassName)
     test.skip(
       framework.startsWith("web"),
       "Web components style state through attributes."

@@ -2,9 +2,6 @@
 import { countFormEvents, expect, formEventCounts, test } from "../fixtures"
 import { amount, button, quantity, save, status } from "./number-input.helpers"
 
-const needsTextbox =
-  "Bevelo's NumberInput control is role=spinbutton with aria-valuenow, not a plain textbox, and it has no onCommit, wheel, required, smallStep or Field name, and no scrub area controller or pointer lock."
-
 // Keys follow the WAI-ARIA spinbutton pattern:
 // https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/
 
@@ -14,13 +11,11 @@ test.describe("keyboard", () => {
   })
 
   test("starts with its default value, formatted", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await expect(quantity(page)).toHaveValue("1")
     await expect(amount(page)).toHaveValue("$1,234.50")
   })
 
   test("ArrowUp and ArrowDown step the value", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await quantity(page).focus()
     await page.keyboard.press("ArrowUp")
     await expect(quantity(page)).toHaveValue("2")
@@ -33,7 +28,6 @@ test.describe("keyboard", () => {
   test("full-width digits from an input method commit as a number", async ({
     page,
   }) => {
-    test.fixme(true, needsTextbox)
     await quantity(page).fill("")
     await page.keyboard.insertText("１２")
     await page.keyboard.press("Enter")
@@ -42,14 +36,12 @@ test.describe("keyboard", () => {
   })
 
   test("Shift with an arrow key steps by the large step", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await quantity(page).focus()
     await page.keyboard.press("Shift+ArrowUp")
     await expect(quantity(page)).toHaveValue("11")
   })
 
   test("Home and End go to the minimum and the maximum", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await quantity(page).focus()
     await page.keyboard.press("End")
     await expect(quantity(page)).toHaveValue("99")
@@ -58,14 +50,12 @@ test.describe("keyboard", () => {
   })
 
   test("stepping stops at the bounds", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await quantity(page).focus()
     await page.keyboard.press("ArrowDown")
     await expect(quantity(page)).toHaveValue("1")
   })
 
   test("steps keep cents exact", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await amount(page).focus()
     await page.keyboard.press("ArrowUp")
     await page.keyboard.press("ArrowUp")
@@ -74,7 +64,6 @@ test.describe("keyboard", () => {
   })
 
   test("the buttons aren't in the tab order", async ({ page, tab }) => {
-    test.fixme(true, needsTextbox)
     await page.getByRole("button", { name: "Before" }).focus()
     await tab()
     await expect(quantity(page)).toBeFocused()
@@ -89,7 +78,6 @@ test.describe("typing", () => {
   })
 
   test("typing a number changes the value", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await quantity(page).fill("42")
     await expect.poll(() => status(page, "Last action")).toBe("quantity:42")
   })
@@ -97,7 +85,6 @@ test.describe("typing", () => {
   test("a typed value above the maximum is lowered when focus leaves", async ({
     page,
   }) => {
-    test.fixme(true, needsTextbox)
     await quantity(page).fill("150")
     await amount(page).focus()
     await expect(quantity(page)).toHaveValue("99")
@@ -106,7 +93,6 @@ test.describe("typing", () => {
   test("typed text in the format is read and formatted when focus leaves", async ({
     page,
   }) => {
-    test.fixme(true, needsTextbox)
     await amount(page).fill("$2,000")
     await quantity(page).focus()
     await expect(amount(page)).toHaveValue("$2,000.00")
@@ -119,7 +105,6 @@ test.describe("typing", () => {
   test("typing sends change only once the text is committed", async ({
     page,
   }) => {
-    test.fixme(true, needsTextbox)
     await countFormEvents(page)
     await quantity(page).fill("42")
     await expect.poll(() => status(page, "Last action")).toBe("quantity:42")
@@ -131,14 +116,12 @@ test.describe("typing", () => {
   })
 
   test("letters can't be typed", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await quantity(page).click()
     await page.keyboard.type("a")
     await expect(quantity(page)).toHaveValue("1")
   })
 
   test("arrow keys step from what's typed", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await quantity(page).fill("7")
     await page.keyboard.press("ArrowUp")
     await expect(quantity(page)).toHaveValue("8")
@@ -148,7 +131,6 @@ test.describe("typing", () => {
     page,
     open,
   }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input", { negative: "" })
     await amount(page).fill("-")
     await quantity(page).focus()
@@ -156,7 +138,6 @@ test.describe("typing", () => {
   })
 
   test("the value commits when focus leaves", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await quantity(page).fill("5")
     expect(await status(page, "Committed")).toBe("")
     await amount(page).focus()
@@ -174,7 +155,6 @@ test.describe("buttons", () => {
   test("the increment and decrement buttons step the value", async ({
     page,
   }) => {
-    test.fixme(true, needsTextbox)
     await button(page, "Increase quantity").click()
     await expect(quantity(page)).toHaveValue("2")
     await button(page, "Increase quantity").click()
@@ -186,7 +166,6 @@ test.describe("buttons", () => {
   test("a button at its bound is disabled and marked data-at-bound", async ({
     page,
   }) => {
-    test.fixme(true, needsTextbox)
     await expect(button(page, "Decrease quantity")).toBeDisabled()
     await expect(button(page, "Decrease quantity")).toHaveAttribute(
       "data-at-bound",
@@ -199,7 +178,6 @@ test.describe("buttons", () => {
   })
 
   test("holding a button repeats the step", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     const box = (await button(page, "Increase quantity").boundingBox())!
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.down()
@@ -213,13 +191,11 @@ test.describe("buttons", () => {
   })
 
   test("a press commits when the button is released", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await button(page, "Increase quantity").click()
     await expect.poll(() => status(page, "Committed")).toBe("quantity:2")
   })
 
   test("a disabled button is marked disabled", async ({ page, open }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input", { quantity: "5", "disabled-increment": "" })
     const increment = button(page, "Increase quantity")
     await expect(increment).toBeDisabled()
@@ -232,7 +208,6 @@ test.describe("buttons", () => {
     page,
     open,
   }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input", { quantity: "5", "disabled-increment": "" })
     const increment = button(page, "Increase quantity")
     await increment.click({ force: true })
@@ -295,7 +270,6 @@ test.describe("buttons", () => {
     open,
     framework,
   }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input", { quantity: "5" })
     const increment = button(page, "Increase quantity")
     const box = (await increment.boundingBox())!
@@ -318,7 +292,6 @@ test.describe("buttons", () => {
 
 test.describe("state and forms", () => {
   test("submits the number as is, not formatted", async ({ page, open }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input")
     await save(page)
     await expect
@@ -330,7 +303,6 @@ test.describe("state and forms", () => {
     page,
     open,
   }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input", { disabled: "" })
     await expect(quantity(page)).toBeDisabled()
     await expect(button(page, "Increase quantity")).toBeDisabled()
@@ -340,7 +312,6 @@ test.describe("state and forms", () => {
     page,
     open,
   }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input", { readonly: "" })
     await quantity(page).focus()
     await page.keyboard.press("ArrowUp")
@@ -349,7 +320,6 @@ test.describe("state and forms", () => {
   })
 
   test("a required empty field blocks the form", async ({ page, open }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input", { quantity: "", required: "" })
     await save(page)
     expect(await status(page, "Submitted")).toBe("")
@@ -364,7 +334,6 @@ test.describe("state and forms", () => {
     page,
     open,
   }) => {
-    test.fixme(true, needsTextbox)
     await page.clock.install()
     await open("number-input")
     await quantity(page).focus()
@@ -378,7 +347,6 @@ test.describe("state and forms", () => {
     page,
     open,
   }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input", { wheel: "" })
     await quantity(page).focus()
     await quantity(page).hover()
@@ -389,7 +357,6 @@ test.describe("state and forms", () => {
   })
 
   test("a canceled change keeps the value", async ({ page, open }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input", { cancel: "quantity" })
     await quantity(page).focus()
     await page.keyboard.press("ArrowUp")
@@ -397,14 +364,12 @@ test.describe("state and forms", () => {
   })
 
   test("a controlled field follows its value", async ({ page, open }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input", { controlled: "" })
     await button(page, "Increase quantity").click()
     await expect(quantity(page)).toHaveValue("2")
   })
 
   test("reads and writes the locale's format", async ({ page, open }) => {
-    test.fixme(true, needsTextbox)
     await open("number-input", { locale: "de-DE" })
     await expect(amount(page)).toHaveValue(/^1\.234,50\s\$$/)
     await amount(page).fill("2.000,25")

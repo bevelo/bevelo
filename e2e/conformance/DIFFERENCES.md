@@ -173,11 +173,10 @@ a Bevelo bug to fix. See [README.md](README.md).
 
 ## Slider, number input and one-time code
 
-- `onValueChange` is `onChange` on Slider, NumberInput and OTPInput. On Slider it takes the same `(value, details)` arguments, and `onValueCommit` is `onCommit`. Bevelo's NumberInput and OTPInput handlers take the value only, with no details.
-- Slider's fill part is `SliderIndicator`, with `SliderFill` as an alias, and its parts carry `data-part` names (`control`, `track`, `fill`, `thumb`, `thumb-input`, `value`) beside the same `data-slot` names. The slider-render fixture's increment button renders from `state.atBound` where UI SDK reads `state.disabled`.
-- The number input fixture puts `name` on NumberInput where UI SDK puts it on Field, and leaves out `wheel`, `required` and `onValueCommit`. The scrub fixture renders the toolbar and header scrub areas as plain elements, since Bevelo's NumberInputScrubArea takes no `controller`, and puts `id` on NumberInputControl.
+- `onValueChange` is `onChange` on Slider, NumberInput and OTPInput. On Slider and NumberInput it takes the same `(value, details)` arguments, and `onValueCommit` is `onCommit`. Bevelo's OTPInput handler takes the value only, with no details.
+- Slider's fill part is `SliderIndicator`, with `SliderFill` as an alias, and its parts carry `data-part` names (`control`, `track`, `fill`, `thumb`, `thumb-input`, `value`) beside the same `data-slot` names.
+- NumberInput reports an empty field as `null`. Its control's `inputmode` is `decimal` or `numeric` from the step and bounds, with no per-platform choice.
 - `pattern="alphanumeric"` is `type="alphanumeric"` on OTPInput, and `onValueCommit` is `onComplete`. The OTP fixture leaves out `defaultValue`, `required` and the controller, so "Fill code" and "Clear code" do nothing, and it reports every change with the reason `input`.
 - Not yet supported, marked `test.fixme`:
-  - NumberInput (`number-input.*.spec.ts`): Bevelo's control is role=spinbutton where UI SDK's is a plain textbox, which every spec finds it by, and it has no commit callback, wheel, required, small step or scrub area controller.
   - OTPInput (`otp-input.*.spec.ts`): Bevelo renders one input per slot where UI SDK renders one textbox under the slots, so the single-field, validity, autofill and announcement checks are marked, along with `defaultValue`, `required`, the controller and change details.
   - `slider.a11y.spec.ts` "checkPattern finds no problems with the slider pattern": the fixtures have no page-level `patternProblems` helper.

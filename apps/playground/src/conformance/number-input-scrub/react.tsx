@@ -15,31 +15,37 @@ const controller = createNumberInputController();
 
 function Fixture() {
   const [action, setAction] = React.useState("");
-  const [commits] = React.useState<string[]>([]);
+  const [commits, setCommits] = React.useState<string[]>([]);
   return (
     <div className="fixture">
       <button>Before</button>
       <div role="toolbar" aria-label={f.toolbarLabel} className="row">
-        <span className="number-input-scrub">{f.toolbarScrub}</span>
+        <NumberInputScrubArea controller={controller} className="number-input-scrub">
+          {f.toolbarScrub}
+        </NumberInputScrubArea>
       </div>
       <table>
         <thead>
           <tr>
-            <th className="number-input-scrub">{f.headerScrub}</th>
+            <NumberInputScrubArea controller={controller} render={<th />} className="number-input-scrub">
+              {f.headerScrub}
+            </NumberInputScrubArea>
           </tr>
         </thead>
       </table>
       <NumberInput
+        id={f.id}
         controller={controller}
         defaultValue={f.defaultValue}
         min={f.min}
         max={f.max}
         locale="en-US"
         onChange={(value) => setAction(String(value))}
+        onCommit={(value) => setCommits((list) => [...list, String(value)])}
       >
         <NumberInputGroup className="number-input-group">
           <NumberInputScrubArea className="number-input-scrub">{f.letterScrub}</NumberInputScrubArea>
-          <NumberInputControl id={f.id} aria-label={f.label} className="number-input-control" />
+          <NumberInputControl aria-label={f.label} className="number-input-control" />
         </NumberInputGroup>
         <div>
           <div>

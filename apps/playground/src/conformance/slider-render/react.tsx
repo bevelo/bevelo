@@ -34,7 +34,7 @@ function Fixture() {
       <NumberInput defaultValue={8} max={9} aria-label="Count">
         <NumberInputControl aria-label="Count" />
         <NumberInputIncrement aria-label="Increase count">
-          {(state) => (state.atBound ? "At most" : "More")}
+          {(state) => (state.disabled ? "At most" : "More")}
         </NumberInputIncrement>
       </NumberInput>
       <button>After</button>

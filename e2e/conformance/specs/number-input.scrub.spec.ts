@@ -4,9 +4,6 @@ import { expect, test } from "../fixtures"
 import { numberInputScrubFixture as f } from "../fixtures/number-input-scrub"
 import { standInPointerLock } from "./number-input.helpers"
 
-const needsTextbox =
-  "Bevelo's NumberInput control is role=spinbutton with aria-valuenow, not a plain textbox, and it has no onCommit, wheel, required, smallStep or Field name, and no scrub area controller or pointer lock."
-
 // Scrub areas anywhere: nested inside the number input, beside each other,
 // outside it through a controller or `for`, and rendered as other elements.
 // Drags lock the pointer through a stand-in, since automation can't move a
@@ -49,7 +46,6 @@ test.describe("scrub areas", () => {
   test("a scrub area nested deep inside the number input drives it", async ({
     page,
   }) => {
-    test.fixme(true, needsTextbox)
     await drag(page, f.nestedScrub, 20)
     await expect(width(page)).toHaveValue("110")
   })
@@ -57,7 +53,6 @@ test.describe("scrub areas", () => {
   test("a scrub area outside the number input drives it through its controller", async ({
     page,
   }) => {
-    test.fixme(true, needsTextbox)
     await drag(page, f.toolbarScrub, 20)
     await expect(width(page)).toHaveValue("110")
     await expect(page.getByRole("status", { name: "Committed" })).toHaveText(
@@ -69,7 +64,6 @@ test.describe("scrub areas", () => {
     page,
     framework,
   }) => {
-    test.fixme(true, needsTextbox)
     test.skip(
       framework.startsWith("web"),
       "Web components have no render functions."
@@ -82,7 +76,6 @@ test.describe("scrub areas", () => {
   })
 
   test("two scrub areas drive one number input", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await drag(page, f.letterScrub, 20)
     await expect(width(page)).toHaveValue("110")
     await drag(page, f.nestedScrub, -10)
@@ -93,13 +86,11 @@ test.describe("scrub areas", () => {
   })
 
   test("Shift with a scrub steps by the large step", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await drag(page, f.letterScrub, 4, "Shift")
     await expect(width(page)).toHaveValue("120")
   })
 
   test("Alt with a scrub steps by the small step", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await drag(page, f.letterScrub, 10, "Alt")
     await expect(width(page)).toHaveValue("100.5")
   })
@@ -107,7 +98,6 @@ test.describe("scrub areas", () => {
   test("a click without moving focuses the input with its text selected", async ({
     page,
   }) => {
-    test.fixme(true, needsTextbox)
     await scrubArea(page, f.letterScrub).click()
     await expect(width(page)).toBeFocused()
     expect(
@@ -120,7 +110,6 @@ test.describe("scrub areas", () => {
   })
 
   test("a drag inside a link doesn't follow it", async ({ page }) => {
-    test.fixme(true, needsTextbox)
     await scrubArea(page, f.letterScrub).evaluate((el) => {
       const link = Object.assign(document.createElement("a"), {
         href: "#followed",
@@ -137,7 +126,6 @@ test.describe("scrub areas", () => {
   test("a drag selects no text and leaves focus where it was", async ({
     page,
   }) => {
-    test.fixme(true, needsTextbox)
     await page.getByRole("button", { name: "Before" }).focus()
     await drag(page, f.nestedScrub, 20)
     await expect(width(page)).toHaveValue("110")
@@ -150,7 +138,6 @@ test("Alt with an arrow key steps by the small step", async ({
   page,
   open,
 }) => {
-  test.fixme(true, needsTextbox)
   await open("number-input-scrub")
   await width(page).focus()
   await page.keyboard.press("Alt+ArrowUp")
@@ -163,7 +150,6 @@ test("a scrub steps by distance where the browser refuses pointer lock", async (
   page,
   open,
 }) => {
-  test.fixme(true, needsTextbox)
   await open("number-input-scrub")
   await standInPointerLock(page, { refuse: true })
   await drag(page, f.nestedScrub, 20)

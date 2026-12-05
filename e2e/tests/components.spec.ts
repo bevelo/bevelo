@@ -362,7 +362,7 @@ test("radio (svelte): the checked radio draws its dot", async ({ page }) => {
 
 const FIELD_CONTROLS = [
   ["listbox", "listbox", "Email me about"],
-  ["number-input", "spinbutton", "Quantity"],
+  ["number-input", "textbox", "Quantity"],
   ["otp-input", "group", "Verification code"],
   ["radio", "radiogroup", "Shipping speed"],
   ["segmented-control", "group", "View"],
@@ -386,7 +386,7 @@ test("number input (vue): the step buttons show a sign and step the value", asyn
   const box = await boxOf(increase);
   expect(box.width).toBeGreaterThan(0);
   await increase.click();
-  await expect(page.getByRole("spinbutton", { name: "Quantity" })).toHaveValue("2");
+  await expect(page.getByRole("textbox", { name: "Quantity" })).toHaveValue("2");
 });
 
 test("rating (react): the stars up to the value are painted", async ({ page }) => {

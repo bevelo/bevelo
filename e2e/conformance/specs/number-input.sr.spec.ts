@@ -3,9 +3,6 @@ import type { Page } from "playwright/test"
 import { expect, test } from "../fixtures"
 import { quantity } from "./number-input.helpers"
 
-const needsTextbox =
-  "Bevelo's NumberInput control is role=spinbutton with aria-valuenow, not a plain textbox, and it has no onCommit, wheel, required, smallStep or Field name, and no scrub area controller or pointer lock."
-
 // What a screen reader announces, recorded by a virtual screen reader that
 // follows focus and the accessibility tree. Every implementation must say the same.
 
@@ -41,7 +38,6 @@ test("announcements while moving to a number input with a keyboard", async ({
   open,
   tab,
 }) => {
-  test.fixme(true, needsTextbox)
   await open("number-input", { sr: "" })
   const log = await record(page, async () => {
     await page.getByRole("button", { name: "Before" }).focus()
