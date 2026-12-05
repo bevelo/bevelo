@@ -38,7 +38,7 @@ export type MeterProps = {
     | undefined;
   /** Locale for default value formatting. */
   locale?: string | undefined;
-  /** Custom accessible/displayed value formatter. */
+  /** The text assistive technology announces instead of the formatted value. */
   getValueLabel?:
     | ((
         value: number,
@@ -53,11 +53,12 @@ export type MeterProps = {
   /** Whether the accessible name is also rendered as visible text. */
   showLabel?: boolean | undefined;
   children?: ReactNode;
-  className?: string | undefined;
+  /** A class name, or one computed from the meter's state. */
+  className?: string | ((state: MeterPartState) => string | undefined) | undefined;
   style?: CSSProperties | undefined;
   id?: string | undefined;
   /** Replaces the root element with the host's own. */
-  render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  render?: RenderProp<PartElementProps<MeterPartState>, MeterPartState> | undefined;
   ref?: Ref<unknown> | undefined;
 } & Record<string, unknown>;
 
@@ -101,6 +102,59 @@ function hostProps(props: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
+/** Where a value sits between the bounds, from 0 to 100, clamped. */
+function gaugeShare(value: number, min: number, max: number): number {
+  if (max <= min) {
+    return value >= max ? 100 : 0;
+  }
+  return ((Math.min(Math.max(value, min), max) - min) / (max - min)) * 100;
+}
+
+/** The share as a CSS length, without the float noise. */
+function sharePercent(share: number): string {
+  return `${Math.round(share * 1e4) / 1e4}%`;
+}
+
+/**
+ * The value as text. A function decides for itself, a format of any style but
+ * percent reads the value itself, and the default percent style reads the
+ * share of the range, so 3 of 1 to 5 is 50%.
+ *
+ * With neither a format nor a locale the share is written out directly, so a
+ * server and the browser it hydrates in cannot disagree over a runtime locale.
+ */
+function formatGauge(
+  value: number,
+  share: number,
+  format: MeterProps["format"],
+  locale: string | undefined,
+): string {
+  if (typeof format === "function") {
+    return format(value);
+  }
+  if (format === undefined && locale === undefined) {
+    return `${Math.round(share)}%`;
+  }
+  if (format !== undefined && (format as { style?: string }).style !== "percent") {
+    return new Intl.NumberFormat(locale, format as Intl.NumberFormatOptions).format(value);
+  }
+  return new Intl.NumberFormat(
+    locale,
+    (format as Intl.NumberFormatOptions | undefined) ?? { style: "percent" },
+  ).format(share / 100);
+}
+
+/** A render function of the part's own state, for a part that renders it. */
+function withState<State>(
+  render: RenderProp<PartElementProps<State>, State> | ReactElement | undefined,
+  state: State,
+): RenderProp<PartElementProps<State>, State> | undefined {
+  if (typeof render !== "function") {
+    return render as RenderProp<PartElementProps<State>, State> | undefined;
+  }
+  return (props) => render(props, state);
+}
+
 export function Meter(props: MeterProps): ReactNode {
   const {
     value,
@@ -116,32 +170,29 @@ export function Meter(props: MeterProps): ReactNode {
     getValueLabel,
     showLabel,
     children,
+    className,
+    style,
     render,
     ...rest
   } = props;
   const resolvedMin = min ?? 0;
-  const resolvedMax = max ?? 100;
+  const resolvedMax = Math.max(resolvedMin, max ?? 100);
   const resolvedValue = value ?? resolvedMin;
-  const span = Math.max(1, resolvedMax - resolvedMin);
-  const percent = Math.max(0, Math.min(100, ((resolvedValue - resolvedMin) / span) * 100));
-  const formattedNumber =
-    typeof format === "function"
-      ? format(resolvedValue)
-      : format
-        ? new Intl.NumberFormat(locale, format as Intl.NumberFormatOptions).format(resolvedValue)
-        : new Intl.NumberFormat(locale).format(resolvedValue);
-  const computedText =
+  const percent = gaugeShare(resolvedValue, resolvedMin, resolvedMax);
+  const formatted = formatGauge(resolvedValue, percent, format, locale);
+  // Assistive technology hears the value label where there is one; the readout
+  // keeps showing the formatted value.
+  const ariaText =
     valueText ??
-    (getValueLabel
+    (getValueLabel !== undefined
       ? getValueLabel(resolvedValue, {
           min: resolvedMin,
           max: resolvedMax,
-          formatted: formattedNumber,
+          formatted,
           percent,
         })
-      : format
-        ? formattedNumber
-        : undefined);
+      : formatted);
+  const shownText = valueText ?? formatted;
   const handle = usePrimitive(meterPrimitive, {
     ...(value === undefined ? {} : { value }),
     ...(min === undefined ? {} : { min }),
@@ -150,12 +201,11 @@ export function Meter(props: MeterProps): ReactNode {
     ...(high === undefined ? {} : { high }),
     ...(optimum === undefined ? {} : { optimum }),
     ...(label === undefined ? {} : { label }),
-    ...(computedText === undefined ? {} : { valueText: computedText }),
+    valueText: ariaText,
     // A host that composes the parts asked for a MeterLabel by writing one.
     ...(showLabel === undefined ? (children === undefined ? {} : { showLabel: true }) : { showLabel }),
   });
-  const state = handle.state as { label?: string; showLabel?: boolean; valueText?: string };
-  const text = computedText ?? (state.valueText || `${Math.round(percent)}%`);
+  const state = handle.state as { label?: string };
   const partState: MeterPartState = {
     state: "closed",
     disabled: false,
@@ -170,7 +220,15 @@ export function Meter(props: MeterProps): ReactNode {
     min: resolvedMin,
     max: resolvedMax,
     percent,
-    text,
+    text: shownText,
+  };
+  const resolvedClassName = typeof className === "function" ? className(partState) : className;
+  // Anything else that follows the value, like a ring's sweep, reads it here.
+  const rootStyle = { "--meter-value": sharePercent(percent), ...style } as CSSProperties;
+  const rootProps = {
+    ...hostProps(rest as Record<string, unknown>),
+    ...(resolvedClassName === undefined ? {} : { className: resolvedClassName }),
+    style: rootStyle,
   };
 
   // In compound mode the visible MeterLabel names the meter: while one is mounted
@@ -181,15 +239,15 @@ export function Meter(props: MeterProps): ReactNode {
     return createElement(
       MeterCompoundContext.Provider,
       { value: { handle, state: partState, labelId, setLabelled } },
-      usePart<PrimitiveState>(
+      usePart<MeterPartState>(
         handle as never,
         "root",
         {
-          ...hostProps(rest as Record<string, unknown>),
+          ...rootProps,
           ...(labelled ? { "aria-labelledby": labelId } : {}),
           children,
         },
-        render,
+        withState(render, partState),
       ),
     );
   }
@@ -202,14 +260,14 @@ export function Meter(props: MeterProps): ReactNode {
   const bar = usePart(handle as never, "bar");
   const track = usePart(handle as never, "track", { children: bar });
 
-  return usePart<PrimitiveState>(
+  return usePart<MeterPartState>(
     handle as never,
     "root",
     {
-      ...hostProps(rest as Record<string, unknown>),
+      ...rootProps,
       children: createElement(Fragment, null, labelPart, track),
     },
-    render,
+    withState(render, partState),
   );
 }
 
@@ -241,7 +299,7 @@ export function MeterTrack(
   const { render, ...rest } = props;
   const ctx = useContext(MeterCompoundContext);
   if (ctx !== null) {
-    return usePart(ctx.handle as never, "track", rest, render as never);
+    return usePart(ctx.handle as never, "track", rest, withState(render, ctx.state) as never);
   }
   return renderElement("div", { "data-part": "track", ...rest } as never, render as never);
 }
@@ -262,9 +320,9 @@ export function MeterIndicator(
       "bar",
       {
         ...rest,
-        style: { width: `${ctx.state.percent}%`, ...style },
+        style: { width: sharePercent(ctx.state.percent), ...style },
       },
-      render as never,
+      withState(render, ctx.state) as never,
     );
   }
   return renderElement("div", { "data-part": "bar", style, ...rest } as never, render as never);
@@ -283,6 +341,16 @@ export function MeterValue(
         ? children(ctx.state)
         : null
       : (children ?? ctx?.state.text ?? "");
-  return createElement("span", { "data-part": "value", ...rest }, content);
+  // The meter reads its value through aria-valuetext, so the visible readout is
+  // kept out of the accessibility tree rather than announced twice.
+  return createElement(
+    "span",
+    {
+      "data-part": "value",
+      "data-slot": "meter-value",
+      "aria-hidden": "true",
+      ...rest,
+    },
+    content,
+  );
 }
-

@@ -1,58 +1,46 @@
 import { useState } from "react";
-import { Rating } from "@bevelo/react";
+import { Rating, RatingItem } from "@bevelo/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {
   name: "rating",
   title: "Rating",
   description:
-    'A rating of one number on a scale, rendered as a row of stars. It is a slider rather than five buttons, so assistive technology reads "3 of 5" and the whole row is one tab stop; the stars are the pointer surface.',
+    'A rating of one score on a scale, rendered as a row of stars. It is a radio group: one radio per score, so assistive technology reads "3 stars, 3 of 5" and the arrows move between the scores the way native radios do.',
   keyboard: [
+    { keys: "ArrowRight", does: "Checks the next score, one step up." },
+    { keys: "ArrowDown", does: "Same as ArrowRight." },
+    { keys: "ArrowLeft", does: "Checks the previous score, one step down." },
+    { keys: "ArrowUp", does: "Same as ArrowLeft." },
+    { keys: "Home", does: "Checks the lowest score." },
+    { keys: "End", does: "Checks the highest score." },
     {
-      keys: "ArrowRight",
-      does: "Raises the value by one star, or by half a star when allowHalf is on.",
+      keys: "Space",
+      does: "Checks the score that has focus, or clears the score when the rating is deselectable and that score is already checked.",
     },
-    { keys: "ArrowUp", does: "Same as ArrowRight." },
-    {
-      keys: "ArrowLeft",
-      does: "Lowers the value by one star, or by half a star when allowHalf is on.",
-    },
-    { keys: "ArrowDown", does: "Same as ArrowLeft." },
-    {
-      keys: "Home",
-      does: "Jumps to 0, which clears the rating: the minimum is unrated, not one star.",
-    },
-    { keys: "End", does: "Jumps to the maximum, so with max 10 it reaches the tenth star." },
-    {
-      keys: "1–9",
-      does: "Sets the value to that star count, clamped to max; the tenth star has no digit key.",
-    },
-    {
-      keys: "Enter",
-      does: "Activates the star that has focus — the one a pointer clicked — or the star of the current value when the slider itself is focused.",
-    },
-    { keys: "Space", does: "Same as Enter." },
+    { keys: "Enter", does: "Submits the form, as a native radio does; it never checks a score." },
   ],
   notes: [
-    "value works as both a starting value and a control channel: the component keeps its own value and adopts a new prop value only when the host changes it. One prop therefore serves both a one-off initial rating and a fully controlled one.",
-    'The whole widget is one role=slider with aria-valuetext such as "3 of 5"; it is not five buttons, and the stars carry tabindex -1 so the row stays a single tab stop.',
-    "allowHalf moves the step, the rounding and the click target together: a click on the left half of a star gives the half value, and values snap to the half-star grid.",
-    "readOnly refuses every change but still claims the arrow keys so the page does not scroll under the widget, and it keeps the tab stop. disabled refuses changes and leaves the tab order entirely.",
-    "In the readOnly rendering the stars become aria-hidden spans: the slider already announces the value, so the stars are only its picture.",
-    "0 means unrated, and Home reaches it; the component clamps to 0..max and ignores non-finite values.",
+    "The group holds one radio per score: with step 0.5 each star carries two, laid over its halves, so a click on the left half of a star is the half score.",
+    "value works as both a starting score and a control channel: the component keeps its own score and adopts a new prop value only when the host changes it. null means unrated.",
+    "onChange reports the next score and why — item-press, list-navigation, reset or imperative — and details.cancel() refuses it.",
+    "deselectable lets a press on the checked score clear it; without it a score, once given, can only move.",
+    'readOnly turns the group into one role="img" named by getValueLabel, with nothing focusable inside, which is what a picture of an average needs. disabled keeps the radios but refuses every change and leaves the tab order.',
+    "name renders a hidden native radio per score, so a form submits the score and a form reset returns to defaultValue.",
+    "A star's content is the host's: <RatingItem> receives how full it is, 0 to 1, and the kit draws its own glyph when the host gives none.",
   ],
   examples: [
     {
       id: "rating-basic",
       title: "Basic",
       description:
-        "A five-star rating held in the host. Arrows, the number keys and a click on a star all report the settled value, which the log prints.",
+        "A five-star rating held in the host. A click on a star, or an arrow key, reports the score the log prints.",
       render() {
-        const [value, setValue] = useState(3);
+        const [value, setValue] = useState<number | null>(3);
         return (
           <div className="stack">
             <Rating value={value} onChange={setValue} label="How was the delivery?" />
-            <p data-log>{value + " of 5"}</p>
+            <p data-log>{(value ?? 0) + " of 5"}</p>
           </div>
         );
       },
@@ -61,13 +49,28 @@ export const doc: ComponentDoc = {
       id: "rating-half",
       title: "Half stars",
       description:
-        "With allowHalf the arrows step by half a star and a click on the left half of a star gives the half value. The value is what decides the picture, so 2.5 renders two full stars and one half.",
+        "With step 0.5 every star carries two radios, one over each half, so a click on the left half of a star is the half score and the arrows step by half a star.",
       render() {
-        const [value, setValue] = useState(2.5);
+        const [value, setValue] = useState<number | null>(2.5);
         return (
           <div className="stack">
-            <Rating value={value} allowHalf onChange={setValue} label="Quality" />
-            <p data-log>{value + " of 5"}</p>
+            <Rating value={value} step={0.5} onChange={setValue} label="Quality" />
+            <p data-log>{(value ?? 0) + " of 5"}</p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "rating-deselectable",
+      title: "Clearing the score",
+      description:
+        "A deselectable rating drops its score when the checked star is pressed again, so a rating given by mistake can be taken back.",
+      render() {
+        const [value, setValue] = useState<number | null>(4);
+        return (
+          <div className="stack">
+            <Rating value={value} deselectable onChange={setValue} label="Value for money" />
+            <p data-log>{value === null ? "unrated" : value + " of 5"}</p>
           </div>
         );
       },
@@ -76,14 +79,17 @@ export const doc: ComponentDoc = {
       id: "rating-readonly",
       title: "Read only",
       description:
-        "A rating shown but not editable — an average, say. It stays in the tab order and announces its value, and the stars drop out of the accessibility tree because the slider already says the number.",
+        "An average, shown and not editable. The group becomes one image named by getValueLabel and holds nothing focusable, because a picture has no controls.",
       render() {
         return (
           <div className="stack">
-            <Rating value={4} readOnly label="Average rating" />
+            <Rating
+              value={4.2}
+              readOnly
+              getValueLabel={(value, max) => "Average rating: " + value + " out of " + max}
+            />
             <p className="muted">
-              The arrow keys are still claimed, so the page does not scroll, but the value does not
-              change.
+              The stars are the picture; the name on the image carries the number.
             </p>
           </div>
         );
@@ -105,11 +111,11 @@ export const doc: ComponentDoc = {
     },
     {
       id: "rating-max",
-      title: "Ten stars",
+      title: "Ten stars, drawn by the host",
       description:
-        "max sets the scale, not only the number of stars: End jumps to 10 and the value is snapped into 0..10. The 1 to 9 shortcuts can only reach the first nine, so the last star is reached with End or the arrows.",
+        "One RatingItem inside a Rating is the star, repeated for every star on the scale. Its content is a function of how full it is, so a host can draw anything.",
       render() {
-        const [value, setValue] = useState(7);
+        const [value, setValue] = useState<number | null>(7);
         return (
           <div className="stack">
             <Rating
@@ -117,8 +123,10 @@ export const doc: ComponentDoc = {
               max={10}
               onChange={setValue}
               label="Willingness to recommend"
-            />
-            <p data-log>{value + " of 10"}</p>
+            >
+              <RatingItem>{({ fill }) => <span>{fill > 0 ? "◆" : "◇"}</span>}</RatingItem>
+            </Rating>
+            <p data-log>{(value ?? 0) + " of 10"}</p>
           </div>
         );
       },

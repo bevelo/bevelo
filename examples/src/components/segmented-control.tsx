@@ -14,16 +14,20 @@ export const doc: ComponentDoc = {
       keys: "ArrowRight / ArrowLeft",
       does: "Moves to the next or previous enabled segment and selects it. Arrowing past the end wraps to the other end. In dir=rtl the pair swaps.",
     },
-    { keys: "ArrowDown / ArrowUp", does: "The same movement in a vertical group." },
+    {
+      keys: "ArrowDown / ArrowUp",
+      does: "The same movement, whichever axis the group is drawn on: both pairs move, as on native radios.",
+    },
     { keys: "Home / End", does: "Moves to the first or last enabled segment and selects it." },
     { keys: "Space / Enter", does: "Selects the segment that has focus." },
   ],
   notes: [
-    "value makes the selection controlled; with only defaultValue the control keeps its own. Both paths report through onChange, and the controlled path never writes back.",
+    "value makes the selection controlled; with only defaultValue the control keeps its own. Both paths report through onChange, which receives the value and why it changed - item-press, list-navigation, reset or imperative - and details.cancel() refuses the change.",
     "The arrows select, not just focus: that is the radio-group contract and the reason this component is not a toggle group.",
     "A disabled item is skipped by pointer and keyboard, and a disabled control has no tab stop at all.",
-    "The component writes the roving tabindex on the segment buttons; it owns no ids and renders no hidden inputs, so a form must read the value from onChange.",
-    "orientation swaps the arrow pair and sets data-orientation. The layout along that orientation is the stylesheet's job.",
+    "The component writes the roving tabindex on the segment buttons and owns no ids. With a name it renders one hidden input carrying the checked value, so the choice submits with the form and a form reset returns to defaultValue.",
+    "orientation sets aria-orientation and data-orientation. The layout along that orientation is the stylesheet's job.",
+    "SegmentedControlIndicator is a decoration the kit measures: it publishes the covered segment's box as --segmented-control-indicator-top, -left, -width and -height, with data-activation-direction saying which way the choice moved, and followHover sends it to the segment under the pointer.",
   ],
   examples: [
     {

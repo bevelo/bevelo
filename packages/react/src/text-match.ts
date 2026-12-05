@@ -5,6 +5,7 @@ export {
   defaultCommandFilter,
   defaultOptionFilter,
   filterCommandGroups,
+  fuzzyCommandFilter,
   filterOptions,
   filterSuggestions,
 } from "@bevelo/core";

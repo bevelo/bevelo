@@ -38,6 +38,12 @@ const press = (element: Element, key: string): void => {
   flushSync();
 };
 
+/** The key coming up, which completes the change it made. */
+const release = (element: Element, key: string): void => {
+  element.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
+  flushSync();
+};
+
 describe("svelte resizable capabilities", () => {
   it("capability(resizable.controller) resizes by id, collapses and expands through api()", () => {
     const { target, exports } = place<{ api(): ResizableController }>(Resizable, { panels, label: "Layout" });
@@ -64,12 +70,14 @@ describe("svelte resizable capabilities", () => {
       onLayoutCommit: (...args: unknown[]) => commits.push(args),
       onResize: (sizes: number[]) => resizes.push(sizes),
     });
-    press(target.querySelector('[role="separator"]')!, "ArrowRight");
+    const separator = target.querySelector('[role="separator"]')!;
+    press(separator, "ArrowRight");
+    release(separator, "ArrowRight");
     expect(resizes).toHaveLength(1);
     const layout = resizes[0]!;
     expect(layout[0]).toBeGreaterThan(30);
-    expect(changes).toEqual([[layout, { reason: "drag" }]]);
-    expect(commits).toEqual([[layout, { reason: "drag" }]]);
+    expect(changes).toEqual([[layout, expect.objectContaining({ reason: "step-key" })]]);
+    expect(commits).toEqual([[layout, expect.objectContaining({ reason: "step-key" })]]);
   });
 
   it("capability(resizable.parts) composes host-placed panels and a handle that keep the separator contract", () => {

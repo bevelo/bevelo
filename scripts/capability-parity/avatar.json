@@ -10,5 +10,8 @@
       "solid": true,
       "web": true
     }
+  },
+  "reactOnly": {
+    "delay": "how long AvatarFallback waits before it shows, so a fast image never flashes the initials; the other adapters' fallbacks show at once"
   }
 }

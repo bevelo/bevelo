@@ -89,7 +89,12 @@ export {
 } from "./autocomplete";
 export type { AutocompleteFilterProp, AutocompleteProps } from "./autocomplete";
 export { Avatar, AvatarFallback, AvatarImage } from "./avatar";
-export type { AvatarPartProps, AvatarProps, ComposedAvatarProps } from "./avatar";
+export type {
+  AvatarFallbackProps,
+  AvatarPartProps,
+  AvatarProps,
+  ComposedAvatarProps,
+} from "./avatar";
 export { Button, InlineButton } from "./button";
 export type { ButtonProps } from "./button";
 export { ButtonGroup } from "./button-group";
@@ -515,7 +520,7 @@ export type {
   PopoverTriggerProps,
 } from "./popover";
 export { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "./progress";
-export type { ProgressPartState, ProgressProps } from "./progress";
+export type { ProgressFormatOptions, ProgressPartState, ProgressProps } from "./progress";
 export {
   createRadioGroupController,
   Radio,
@@ -528,7 +533,7 @@ export type {
   RadioGroupProps,
 } from "./radio";
 export { createRatingController, Rating, RatingItem } from "./rating";
-export type { RatingApi, RatingProps } from "./rating";
+export type { RatingApi, RatingItemProps, RatingItemState, RatingProps } from "./rating";
 export {
   createResizableController,
   Resizable,
@@ -536,7 +541,12 @@ export {
   ResizablePanel,
   resizableStorageKey,
 } from "./resizable";
-export type { ResizableController, ResizableProps } from "./resizable";
+export type {
+  ResizableController,
+  ResizableHandleState,
+  ResizablePanelState,
+  ResizableProps,
+} from "./resizable";
 export {
   ScrollArea,
   ScrollAreaContent,
@@ -560,7 +570,11 @@ export {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "./segmented-control";
-export type { SegmentedControlApi, SegmentedControlProps } from "./segmented-control";
+export type {
+  SegmentedControlApi,
+  SegmentedControlIndicatorProps,
+  SegmentedControlProps,
+} from "./segmented-control";
 export {
   Select,
   SelectArrow,
@@ -825,6 +839,8 @@ export type {
   WaterfallApi,
   WaterfallData,
   WaterfallDataItem,
+  WaterfallExpandedChangeDetails,
+  WaterfallExpandedChangeReason,
   WaterfallProps,
   WaterfallTickData,
 } from "./waterfall";
@@ -1019,6 +1035,7 @@ export {
   filterCommandGroups,
   filterOptions,
   filterSuggestions,
+  fuzzyCommandFilter,
 } from "./text-match";
 export type { AutocompleteFilter, CommandFilter, CommandMatch } from "./text-match";
 
@@ -1101,7 +1118,7 @@ export { CheckboxIndicator } from "./checkbox";
 // entry points and the root entry name the same types.
 export type { AutocompleteApi, AutocompletePartState } from "./autocomplete";
 export type { ComboboxApi, ComboboxPartState } from "./combobox";
-export type { CommandPartState } from "./command";
+export type { CommandHighlightDetails, CommandHighlightReason, CommandPartState } from "./command";
 export type { ContextMenuPartState } from "./context-menu";
 export type { FileInputPartState, FileInputApi } from "./file-input";
 export type { InputApi } from "./input";

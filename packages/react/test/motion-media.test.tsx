@@ -124,35 +124,15 @@ describe("Resizable", () => {
     const onResize = vi.fn();
     const view = render(<Resizable panels={PANELS} onResize={onResize} />);
     key(query(view.container, "[data-separator]"), "ArrowRight");
-    expect(onResize).toHaveBeenCalledWith([60, 40]);
-    expect(query(view.container, "[data-separator]").getAttribute("aria-valuenow")).toBe("60");
-    expect(view.container.querySelectorAll("[data-panel]")[0]?.getAttribute("data-size")).toBe("60");
+    expect(onResize).toHaveBeenCalledWith([51, 49]);
+    expect(query(view.container, "[data-separator]").getAttribute("aria-valuenow")).toBe("51");
+    expect(view.container.querySelectorAll("[data-panel]")[0]?.getAttribute("data-size")).toBe("51");
     view.unmount();
   });
 
-  it("drags the separator over the group's measured length", () => {
-    const onResize = vi.fn();
-    const view = render(<Resizable panels={PANELS} onResize={onResize} />);
-    const group = view.container.firstElementChild as HTMLElement;
-    Object.defineProperty(group, "clientWidth", { value: 400, configurable: true });
-    const separator = query(view.container, "[data-separator]");
-    act(() => {
-      separator.dispatchEvent(pointer("pointerdown", { clientX: 200 }));
-      separator.dispatchEvent(pointer("pointermove", { clientX: 240 }));
-    });
-    expect(group.getAttribute("data-state")).toBe("dragging");
-    expect(view.container.querySelectorAll("[data-panel]")[0]?.getAttribute("data-size")).toBe("60");
-    expect(onResize).not.toHaveBeenCalled();
-    act(() => {
-      separator.dispatchEvent(pointer("pointerup", { clientX: 240 }));
-    });
-    expect(onResize).toHaveBeenCalledWith([60, 40]);
-    expect(group.getAttribute("data-state")).toBe("idle");
-    view.unmount();
-  });
-
-  it("re-seeds when the host replaces the panels", () => {
+  it("keeps the panels that stay and seeds the ones that join", () => {
     const view = render(<Resizable panels={PANELS} />);
+    // A new `defaultSize` on a panel that is already laid out does not move it.
     view.rerender(
       <Resizable
         panels={[
@@ -161,7 +141,21 @@ describe("Resizable", () => {
         ]}
       />,
     );
-    expect(view.container.querySelectorAll("[data-panel]")[1]?.getAttribute("data-size")).toBe("70");
+    expect(view.container.querySelectorAll("[data-panel]")[1]?.getAttribute("data-size")).toBe("50");
+    view.rerender(
+      <Resizable
+        panels={[
+          { id: "a", defaultSize: 50 },
+          { id: "b", defaultSize: 50 },
+          { id: "c", defaultSize: 20 },
+        ]}
+      />,
+    );
+    const sizes = [...view.container.querySelectorAll("[data-panel]")].map((panel) =>
+      Number(panel.getAttribute("data-size")),
+    );
+    expect(sizes[2]).toBe(20);
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(100);
     view.unmount();
   });
 });

@@ -544,16 +544,7 @@
       "name": "bindNavigationIndicator",
       "layer": "kernel",
       "signature": "bindNavigationIndicator(el, ctx)",
-      "text": "The indicator registers and drives the sync; the item it belongs under is its anchor.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "bindNavigationItem",
-      "layer": "kernel",
-      "signature": "bindNavigationItem(el, ctx)",
-      "text": "A row registers under its item id so the arrows and the indicator can reach what it holds, whether that is a trigger or a plain link.",
+      "text": "The indicator registers and drives the sync; the open trigger is its anchor.",
       "type": false,
       "experimental": false,
       "members": []
@@ -580,7 +571,7 @@
       "name": "bindNavigationTrigger",
       "layer": "kernel",
       "signature": "bindNavigationTrigger(el, ctx)",
-      "text": "A trigger registers under its item id so the surface can position and focus it. Registration is a commit-time act rather than a bind-time one: some adapters run refs before the kernel writes the part's attributes, and the id lives in `data-value`, so the bind retries until the attribute lands. It also owns the hover, where the pointer's own destination says whether it left the bar.",
+      "text": "A trigger registers under its item id so the surface can position and focus it. Registration is a commit-time act rather than a bind-time one: some adapters run refs before the kernel writes the part's attributes, and the id lives in `data-value`, so the bind retries until the attribute lands.",
       "type": false,
       "experimental": false,
       "members": []
@@ -687,8 +678,8 @@
     {
       "name": "bindSegmentedIndicator",
       "layer": "kernel",
-      "signature": "bindSegmentedIndicator(indicator)",
-      "text": "Binds an indicator element inside a segmented control: it measures the checked segment now, again whenever a segment's `aria-checked` changes or the group or the segment resizes, and returns the teardown.",
+      "signature": "bindSegmentedIndicator(indicator, options?)",
+      "text": "Binds an indicator element inside a segmented control: it measures the segment it covers now, again whenever a segment's `aria-checked` changes, a pointer moves over the group with `followHover`, or the group or the segment resizes, and returns the teardown.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3358,6 +3349,15 @@
       "members": []
     },
     {
+      "name": "fuzzyCommandFilter",
+      "layer": "kernel",
+      "signature": "fuzzyCommandFilter(item, query)",
+      "text": "Matches the label and every keyword with the kit's fuzzy scorer: the query's letters in order, so \"sem\" finds \"Search Emoji\" and \"gp\" finds \"Git push\". An empty query matches all.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "fuzzyMatch",
       "layer": "foundation",
       "signature": "fuzzyMatch(text, query)",
@@ -4726,6 +4726,15 @@
       "members": []
     },
     {
+      "name": "loadResizableLayout",
+      "layer": "kernel",
+      "signature": "loadResizableLayout(autoSaveId, ids, storage?)",
+      "text": "The layout saved for these panels, when one fits them.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "lockPageScroll",
       "layer": "kernel",
       "signature": "lockPageScroll(doc)",
@@ -6085,6 +6094,24 @@
       "members": []
     },
     {
+      "name": "ratingRadiosPrimitive",
+      "layer": "kernel",
+      "signature": "ratingRadiosPrimitive(options?)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ratingScores",
+      "layer": "kernel",
+      "signature": "ratingScores(max?, step?)",
+      "text": "Every score a rating offers, lowest first.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ratingStarCount",
       "layer": "kernel",
       "signature": "ratingStarCount(max)",
@@ -6094,10 +6121,28 @@
       "members": []
     },
     {
+      "name": "ratingStarFill",
+      "layer": "kernel",
+      "signature": "ratingStarFill(score, index)",
+      "text": "How much of a star a score covers, 0 to 1. `index` counts stars from 0.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ratingStarIndex",
       "layer": "kernel",
       "signature": "ratingStarIndex(value, max)",
       "text": "The star an \"activate\" key belongs to when focus is on the slider itself.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ratingStarScores",
+      "layer": "kernel",
+      "signature": "ratingStarScores(index, step?)",
+      "text": "The scores inside one star, lowest first. `index` counts stars from 0.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6413,6 +6458,15 @@
       "layer": "kernel",
       "signature": "resizablePrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "resizableStorageKey",
+      "layer": "kernel",
+      "signature": "resizableStorageKey(autoSaveId)",
+      "text": "The key a group saves under, from its `autoSaveId`.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6773,6 +6827,15 @@
       "layer": "date",
       "signature": "SATURDAY_WEEK",
       "text": "Saturday first, locale numbering, for the regions whose week starts there.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "saveResizableLayout",
+      "layer": "kernel",
+      "signature": "saveResizableLayout(autoSaveId, ids, layout, storage?)",
+      "text": "Saves a layout for these panels, leaving the group's other sets of panels alone.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8587,10 +8650,28 @@
       "members": []
     },
     {
+      "name": "waterfallTraceAxisTicks",
+      "layer": "kernel",
+      "signature": "waterfallTraceAxisTicks(range, maxTicks?)",
+      "text": "The ticks of a time axis: round times inside the range, at most `maxTicks` of them, six when left out, each labelled in the one unit the whole axis reads in. A label sits after its tick, in the step before the next one, so the last tick keeps a step of room before the end of the axis. {@link * waterfallTraceTicks} divides the range evenly instead, which gives a tick on each end and times that are not round.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "waterfallTraceBarLabel",
+      "layer": "kernel",
+      "signature": "waterfallTraceBarLabel(item)",
+      "text": "What a span's bar tells a screen reader: when it starts and how long it lasts.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "waterfallTraceBarStyle",
       "layer": "kernel",
       "signature": "waterfallTraceBarStyle(item, range)",
-      "text": "The custom properties a span's bar carries: its start and its size, as percentages.",
+      "text": "The custom properties a span's bar carries: its start and its size, as percentages of the range. A span that falls outside the range covers none of it, so a zoomed axis draws nothing for it.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8626,7 +8707,7 @@
       "name": "waterfallTraceOffset",
       "layer": "kernel",
       "signature": "waterfallTraceOffset(time, range)",
-      "text": "Where a time sits on the range, as a percentage of its width.",
+      "text": "Where a time sits on the range, as a percentage of its width, clamped to its ends.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8654,6 +8735,15 @@
       "layer": "kernel",
       "signature": "waterfallTraceTicks(range, maxTicks?)",
       "text": "Evenly spaced ticks across the range: `maxTicks` of them, five when left out or below two.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "waterfallTraceTimeLabel",
+      "layer": "kernel",
+      "signature": "waterfallTraceTimeLabel(time, scale?, step?)",
+      "text": "A time in milliseconds, seconds or minutes, whichever `scale` reads best in, so every tick of one axis carries the same unit. `scale` is the number that picks the unit — a tick's axis, or the time itself for a label that stands alone — and `step` the distance between two ticks, which decides how many decimals they need.",
       "type": false,
       "experimental": false,
       "members": []
@@ -10981,6 +11071,15 @@
       "layer": "kernel",
       "signature": "type AvatarStatus",
       "text": "What the image is doing right now.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "AvatarStatusChangeReason",
+      "layer": "kernel",
+      "signature": "type AvatarStatusChangeReason",
+      "text": "Why the image's lifecycle moved.",
       "type": true,
       "experimental": false,
       "members": []
@@ -21152,11 +21251,6 @@
           "name": "content?",
           "type": "readonly Child[]",
           "text": "Content of the panel; rendered only while the panel is open."
-        },
-        {
-          "name": "kind?",
-          "type": "\"trigger\" | \"link\"",
-          "text": "Whether the item discloses a panel or is a destination of its own. A `link` item has no panel, so the keys that open one pass through it. Defaults to `trigger`."
         }
       ]
     },
@@ -21174,19 +21268,9 @@
           "text": "A ref for one trigger: the element, or null when it unmounts."
         },
         {
-          "name": "item",
-          "type": "(id: string, node: Element | null) => void",
-          "text": "A ref for one item's row, which holds its trigger or its link."
-        },
-        {
           "name": "panel",
           "type": "(id: string, node: Element | null) => void",
           "text": "A ref for one panel."
-        },
-        {
-          "name": "panelOf",
-          "type": "(id: string) => HTMLElement | undefined",
-          "text": "The panel element registered for an item, for a caller that walks its stops."
         },
         {
           "name": "syncFocus",
@@ -21197,11 +21281,6 @@
           "name": "sync",
           "type": "(elements: NavigationSurfaceElements, position: PositionElementOptions) => void",
           "text": "Applies one commit of the viewport, its position and the indicator."
-        },
-        {
-          "name": "hoverItem",
-          "type": "(id: string | undefined) => void",
-          "text": "Follows the item under the pointer, for an indicator with `indicatorFollowHover`."
         },
         {
           "name": "dispose",
@@ -25070,12 +25149,12 @@
         },
         {
           "name": "markLoaded",
-          "type": "() => void",
+          "type": "(event?: unknown) => void",
           "text": "The image reported that it loaded; ignored once the state is error."
         },
         {
           "name": "markError",
-          "type": "() => void",
+          "type": "(event?: unknown) => void",
           "text": "The image reported that it failed; error is terminal."
         }
       ]
@@ -25125,7 +25204,7 @@
         },
         {
           "name": "onStatusChange?",
-          "type": "(status: AvatarStatus) => void",
+          "type": "(status: AvatarStatus, details: ChangeDetails<AvatarStatusChangeReason>) => void",
           "text": "Called when the image lifecycle changes, never for the initial state."
         }
       ]
@@ -31481,16 +31560,6 @@
           "text": "Records that an item received focus without asking for focus. The item's own focus listener calls this, so pointer and Tab focus move the tab stop the way they do in the engine."
         },
         {
-          "name": "focus",
-          "type": "() => void",
-          "text": "Moves DOM focus to the item that carries the tab stop."
-        },
-        {
-          "name": "close",
-          "type": "() => void",
-          "text": "Reports a close request for whatever menu the host has open, as Escape does."
-        },
-        {
           "name": "activeValue",
           "type": "string",
           "text": "The value that carries the tab stop right now."
@@ -31639,7 +31708,7 @@
       "name": "PrimitiveMenuFocusTarget",
       "layer": "kernel",
       "signature": "type PrimitiveMenuFocusTarget",
-      "text": "Which element an adapter should focus next. An edge of `none` names the panel element itself, which leaves every row unfocused.",
+      "text": "Which element an adapter should focus next.",
       "type": true,
       "experimental": false,
       "members": []
@@ -31881,8 +31950,8 @@
         },
         {
           "name": "focusOnOpen?",
-          "type": "\"first\" | \"last\" | \"panel\"",
-          "text": "Which row the next open focuses: the first, the last as ArrowUp on a trigger asks, or `panel` for the panel itself with no row highlighted, as a pointer-driven open asks. Defaults to the first."
+          "type": "\"first\" | \"last\"",
+          "text": "Which row the next open focuses: the first, or the last as ArrowUp on a trigger asks. Defaults to the first."
         },
         {
           "name": "hoverDelay?",
@@ -32407,44 +32476,14 @@
           "text": "Opens a closed section or closes the open one, without focus."
         },
         {
-          "name": "pressTrigger",
-          "type": "(id: string, event?: unknown) => void",
-          "text": "A press on a trigger. It toggles the section, except on the trigger of a panel the pointer itself opened: a press there confirms what the pointer already did instead of undoing it."
-        },
-        {
           "name": "hover",
           "type": "(id: string) => void",
-          "text": "Schedules a pointer open after `hoverDelay`, or after the switch delay while another panel is open."
+          "text": "Schedules a pointer open after `hoverDelay`."
         },
         {
           "name": "leave",
           "type": "(id: string) => void",
-          "text": "Cancels a pending pointer open for this section, and schedules the close."
-        },
-        {
-          "name": "enterSurface",
-          "type": "() => void",
-          "text": "The pointer reached the open panel: nothing pending applies any more."
-        },
-        {
-          "name": "leaveSurface",
-          "type": "() => void",
-          "text": "The pointer left the open panel: the close is scheduled."
-        },
-        {
-          "name": "selectLink",
-          "type": "(event?: unknown) => void",
-          "text": "A press on a link inside a panel; closes the bar when `closeOnSelect`."
-        },
-        {
-          "name": "found",
-          "type": "(id: string) => void",
-          "text": "Find in page matched a closed panel's content."
-        },
-        {
-          "name": "suppressPointer",
-          "type": "() => void",
-          "text": "Keeps the pointer from reopening the panel it is still resting on."
+          "text": "Cancels a pending pointer open for this section."
         },
         {
           "name": "pressKey",
@@ -32550,24 +32589,14 @@
           "text": "Which axis the bar lies on; also which arrow pair moves."
         },
         {
-          "name": "pattern?",
-          "type": "PrimitiveNavigationMenuPattern",
-          "text": "Which pattern the bar follows: the menu roles, or a plain list of disclosures."
-        },
-        {
           "name": "label?",
           "type": "string",
           "text": "Accessible name of the navigation landmark."
         },
         {
-          "name": "defaultOpenId?",
-          "type": "string",
-          "text": "The section open before the bar owns the value."
-        },
-        {
           "name": "openId?",
-          "type": "string | null",
-          "text": "The host's value. A present value makes the panel controlled, and `null` is a controlled bar with nothing open."
+          "type": "string",
+          "text": "The host's value. A present value makes the panel controlled."
         },
         {
           "name": "onOpenChange?",
@@ -32578,31 +32607,6 @@
           "name": "hoverDelay?",
           "type": "number",
           "text": "How long a hover waits before a panel opens, in milliseconds."
-        },
-        {
-          "name": "closeDelay?",
-          "type": "number",
-          "text": "How long the pointer has to be away before the open panel closes, in milliseconds."
-        },
-        {
-          "name": "openOnHover?",
-          "type": "boolean",
-          "text": "Whether resting the pointer on a trigger opens its panel."
-        },
-        {
-          "name": "closeOnSelect?",
-          "type": "boolean",
-          "text": "Whether pressing a link inside a panel closes the bar."
-        },
-        {
-          "name": "indicatorFollowHover?",
-          "type": "boolean",
-          "text": "Whether the indicator follows the item under the pointer."
-        },
-        {
-          "name": "nested?",
-          "type": "boolean",
-          "text": "Whether this bar sits inside another one's panel. A nested bar is no landmark of its own, so its root drops the navigation role and its name."
         },
         {
           "name": "schedule?",
@@ -32636,15 +32640,6 @@
       "members": []
     },
     {
-      "name": "PrimitiveNavigationMenuPattern",
-      "layer": "kernel",
-      "signature": "type PrimitiveNavigationMenuPattern",
-      "text": "Which pattern the bar follows. `menubar` gives the list and its triggers the menu roles and keeps one roving tab stop. `disclosure` leaves the list a plain list of buttons and links that Tab reaches one by one, and the arrows stop at the ends.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "PrimitiveNavigationMenuState",
       "layer": "kernel",
       "signature": "type PrimitiveNavigationMenuState",
@@ -32654,7 +32649,7 @@
       "members": [
         {
           "name": "openId",
-          "type": "string | null | undefined",
+          "type": "string | undefined",
           "text": "The uncontrolled open section; the host's `openId` wins when supplied."
         },
         {
@@ -34523,6 +34518,176 @@
       ]
     },
     {
+      "name": "PrimitiveRatingRadiosApi",
+      "layer": "kernel",
+      "signature": "type PrimitiveRatingRadiosApi",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "() => number | null",
+          "text": "The score in effect, or null."
+        },
+        {
+          "name": "focused",
+          "type": "() => number | undefined",
+          "text": "The score whose radio carries the tab stop."
+        },
+        {
+          "name": "highlighted",
+          "type": "() => number | null",
+          "text": "The previewed score, or null."
+        },
+        {
+          "name": "check",
+          "type": "(score: number, event?: unknown) => void",
+          "text": "Checks a score the way a press does: the checked one clears a deselectable rating."
+        },
+        {
+          "name": "setValue",
+          "type": "(score: number | null, event?: unknown, reason?: RatingRadiosChangeReason | undefined) => boolean",
+          "text": "Sets the score, refusing one no radio has. Returns whether it was taken."
+        },
+        {
+          "name": "step",
+          "type": "(direction: 1 | -1, event?: unknown) => void",
+          "text": "Moves the tab stop one score forward or back, and checks it."
+        },
+        {
+          "name": "jump",
+          "type": "(to: \"first\" | \"last\") => void",
+          "text": "Moves the tab stop to the first or last score, without checking it."
+        },
+        {
+          "name": "highlight",
+          "type": "(score: number | null) => void",
+          "text": "Previews a score, or clears the preview with null."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to `defaultValue`, as a form reset does."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveRatingRadiosOptions",
+      "layer": "kernel",
+      "signature": "type PrimitiveRatingRadiosOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value?",
+          "type": "number | null",
+          "text": "The score when the host controls it; `null` means no score yet."
+        },
+        {
+          "name": "defaultValue?",
+          "type": "number | null",
+          "text": "The score an uncontrolled rating starts with, and a form reset returns to."
+        },
+        {
+          "name": "max?",
+          "type": "number",
+          "text": "How many stars there are."
+        },
+        {
+          "name": "step?",
+          "type": "number",
+          "text": "The smallest change, as a fraction of a star: `0.5` makes half stars."
+        },
+        {
+          "name": "deselectable?",
+          "type": "boolean",
+          "text": "Lets a press on the checked star clear the score."
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": "Refuses every change, and its stars leave the tab order."
+        },
+        {
+          "name": "readOnly?",
+          "type": "boolean",
+          "text": "Shows the score as an image that cannot be changed."
+        },
+        {
+          "name": "label?",
+          "type": "string",
+          "text": "Accessible name of the group."
+        },
+        {
+          "name": "name?",
+          "type": "string",
+          "text": "Form field name; with one, each score renders a hidden radio input."
+        },
+        {
+          "name": "loop?",
+          "type": "boolean",
+          "text": "Whether the arrows wrap at the ends or stop there."
+        },
+        {
+          "name": "getValueLabel?",
+          "type": "RatingValueLabel",
+          "text": "Names a score; by default \"1 star\" and \"N stars\"."
+        },
+        {
+          "name": "directionForKey?",
+          "type": "ReadingDirectionProbe",
+          "text": "Adapter-owned probe for the reading direction of one keyboard input."
+        },
+        {
+          "name": "onChange?",
+          "type": "(value: number | null, details: ChangeDetails<RatingRadiosChangeReason>) => void",
+          "text": "Reports the next score and why. `details.cancel()` keeps the current one when the rating owns it."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveRatingRadiosState",
+      "layer": "kernel",
+      "signature": "type PrimitiveRatingRadiosState",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "number | null",
+          "text": "The score in effect: the host's when controlled, ours otherwise."
+        },
+        {
+          "name": "focus",
+          "type": "number | undefined",
+          "text": "The score the user moved the tab stop to, when it is still a score."
+        },
+        {
+          "name": "focusRequest",
+          "type": "number",
+          "text": "Monotonic counter bumped when a key or a press moves the tab stop."
+        },
+        {
+          "name": "highlighted",
+          "type": "number | null",
+          "text": "The score a pointer previews over the stars, or null while none does."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "PrimitiveRatingState",
       "layer": "kernel",
       "signature": "type PrimitiveRatingState",
@@ -34561,29 +34726,89 @@
           "text": "The sizes as rendered, in percent, summing to 100."
         },
         {
+          "name": "getLayout",
+          "type": "() => number[]",
+          "text": "The same list as `sizes()`, under the name layout-minded hosts look for."
+        },
+        {
+          "name": "setLayout",
+          "type": "(layout: readonly number[], write?: ResizableWriteOptions | undefined) => boolean",
+          "text": "Sets every size at once; the result fits the panels' bounds and sums to 100."
+        },
+        {
           "name": "adjust",
           "type": "(index: number, move: number | \"min\" | \"max\") => void",
-          "text": "Moves the pair around a separator by a delta, or to one of its edges."
+          "text": "Moves the panels around a separator by a delta, or to one of its edges."
         },
         {
-          "name": "beginDrag",
-          "type": "(index: number, pointer: number, extent: number) => boolean",
-          "text": "Starts a drag; false when there is no layout to measure or it is refused."
+          "name": "resize",
+          "type": "(panel: string | number, size: ResizableSize, write?: ResizableWriteOptions | undefined) => boolean",
+          "text": "Resizes one panel by its id or index; its neighbours give or take the difference."
         },
         {
-          "name": "moveDrag",
-          "type": "(pointer: number) => boolean",
-          "text": "Feeds a pointer position to the drag; true while the drag is live."
+          "name": "collapse",
+          "type": "(panel: string | number, write?: ResizableWriteOptions | undefined) => boolean",
+          "text": "Collapses a collapsible panel. Returns whether it collapsed."
         },
         {
-          "name": "endDrag",
-          "type": "() => void",
-          "text": "Ends the drag and reports the committed sizes when they changed."
+          "name": "expand",
+          "type": "(panel: string | number, write?: ResizableWriteOptions | undefined) => boolean",
+          "text": "Expands a collapsed panel to the size it had, or its minimum."
+        },
+        {
+          "name": "isCollapsed",
+          "type": "(panel: string | number) => boolean",
+          "text": "Whether a panel is down at its collapsed size."
         },
         {
           "name": "range",
           "type": "(index: number) => { readonly now: number; readonly min: number; readonly max: number; }",
           "text": "The interval a separator can reach, in percent."
+        },
+        {
+          "name": "setSpace",
+          "type": "(space: number) => void",
+          "text": "The pixels the panels share, measured by the root's binding."
+        },
+        {
+          "name": "beginDrag",
+          "type": "(index: number) => boolean",
+          "text": "Starts a drag on a separator; false when it refuses the press."
+        },
+        {
+          "name": "dragBy",
+          "type": "(delta: number, event?: unknown) => void",
+          "text": "Feeds the drag a distance from where it started, in percent of the space."
+        },
+        {
+          "name": "endDrag",
+          "type": "(restore?: boolean | undefined, event?: unknown) => void",
+          "text": "Ends the drag; `restore` puts the layout back where the drag started."
+        },
+        {
+          "name": "toggleAt",
+          "type": "(index: number, event?: unknown) => void",
+          "text": "Collapses or expands the panel a separator's Enter acts on."
+        },
+        {
+          "name": "setHover",
+          "type": "(index: number | undefined) => void",
+          "text": "Reports which separator the pointer is on or beside."
+        },
+        {
+          "name": "isLocked",
+          "type": "(index: number) => boolean",
+          "text": "Whether a separator refuses input, through the group or its own flag."
+        },
+        {
+          "name": "keyDown",
+          "type": "(index: number, key: string, shift: boolean, rtl: boolean, event?: unknown) => boolean",
+          "text": "Acts on a key pressed on a separator; true when the group used it."
+        },
+        {
+          "name": "commitKeys",
+          "type": "(event?: unknown) => void",
+          "text": "Completes what the held keys changed, once they come up."
         }
       ]
     },
@@ -34606,6 +34831,21 @@
           "text": "The panels, in render order. At least two makes separators meaningful."
         },
         {
+          "name": "layout?",
+          "type": "readonly number[]",
+          "text": "Each panel's size in percent, in panel order. Pass it to control the group."
+        },
+        {
+          "name": "defaultLayout?",
+          "type": "readonly number[]",
+          "text": "The layout at first, when the group is not controlled."
+        },
+        {
+          "name": "locked?",
+          "type": "readonly boolean[]",
+          "text": "Which handles are disabled on their own, by handle index. A move stops at one."
+        },
+        {
           "name": "disabled?",
           "type": "boolean",
           "text": "Refuses drags and key moves; the separators leave the tab path."
@@ -34616,24 +34856,39 @@
           "text": "Accessible name of the group."
         },
         {
+          "name": "step?",
+          "type": "number",
+          "text": "How far an arrow key moves a handle, in percent."
+        },
+        {
+          "name": "largeStep?",
+          "type": "number",
+          "text": "How far Shift with an arrow key moves a handle, in percent."
+        },
+        {
+          "name": "autoSaveId?",
+          "type": "string",
+          "text": "Saves the layout under this key when a gesture completes, and restores it."
+        },
+        {
+          "name": "storage?",
+          "type": "ResizableStorage",
+          "text": "Where `autoSaveId` saves. The adapter passes the browser's local storage."
+        },
+        {
           "name": "onResize?",
           "type": "(sizes: number[]) => void",
-          "text": "Reports the sizes, in percent, after a gesture commits."
+          "text": "Reports the sizes, in percent, whenever the layout changes."
         },
         {
-          "name": "measureGroup?",
-          "type": "(input: unknown, direction: ResizableDirection) => number",
-          "text": "Adapter-owned measurement of the group an input belongs to."
+          "name": "onLayoutChange?",
+          "type": "(layout: number[], details: ResizableLayoutChangeDetails) => void",
+          "text": "Reports every change, including each frame of a drag. `details.cancel()` keeps the layout."
         },
         {
-          "name": "prepareDrag?",
-          "type": "(input: unknown) => boolean",
-          "text": "Adapter-owned drag preparation: focus and capture the pressed separator."
-        },
-        {
-          "name": "releaseDrag?",
-          "type": "(input: unknown) => void",
-          "text": "Adapter-owned release of the capture a drag took."
+          "name": "onLayoutCommit?",
+          "type": "(layout: number[], details: ResizableLayoutCommitDetails) => void",
+          "text": "Reports once a gesture that changed the layout ends."
         }
       ]
     },
@@ -34646,9 +34901,24 @@
       "experimental": false,
       "members": [
         {
-          "name": "sizes",
+          "name": "layout",
           "type": "readonly number[]",
           "text": "The sizes as rendered, in percent, summing to 100."
+        },
+        {
+          "name": "bounds",
+          "type": "readonly ResizableBounds[]",
+          "text": "What each panel allows, with its sizes resolved against `space`."
+        },
+        {
+          "name": "ids",
+          "type": "readonly string[]",
+          "text": "The panels' ids, in order."
+        },
+        {
+          "name": "space",
+          "type": "number",
+          "text": "The pixels the panels share, as last measured."
         },
         {
           "name": "dragging",
@@ -34661,6 +34931,11 @@
           "text": "Which separator owns the gesture; undefined while idle."
         },
         {
+          "name": "hoverIndex",
+          "type": "number | undefined",
+          "text": "Which separator the pointer is on or beside; undefined while none is."
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "text": ""
@@ -34671,9 +34946,24 @@
           "text": ""
         },
         {
+          "name": "step",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "largeStep",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "locked",
+          "type": "readonly boolean[]",
+          "text": ""
+        },
+        {
           "name": "signature",
           "type": "string",
-          "text": "The panel-list signature the sizes were seeded from (sync uses it)."
+          "text": "The panel-list signature the layout was seeded from (sync uses it)."
         }
       ]
     },
@@ -35012,8 +35302,13 @@
         },
         {
           "name": "select",
-          "type": "(value: string) => void",
+          "type": "(value: string, event?: unknown) => void",
           "text": "Selects a value through the same path a click takes."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to `defaultValue`, as a form reset does."
         },
         {
           "name": "setActive",
@@ -35101,14 +35396,19 @@
           "text": "The segments, in render order."
         },
         {
+          "name": "name?",
+          "type": "string",
+          "text": "Form field name; with one, the checked value renders a hidden input."
+        },
+        {
           "name": "directionForKey?",
           "type": "ReadingDirectionProbe",
           "text": "Adapter-owned probe for the reading direction of one keyboard input."
         },
         {
           "name": "onChange?",
-          "type": "(value: string) => void",
-          "text": "Reports a new selection."
+          "type": "(value: string, details: ChangeDetails<SegmentedControlChangeReason>) => void",
+          "text": "The new selection and why; `details.cancel()` refuses it."
         }
       ]
     },
@@ -38272,11 +38572,6 @@
           "text": "Whether the arrows wrap from one end to the other. Defaults to true."
         },
         {
-          "name": "tabStop?",
-          "type": "\"own\" | \"inherited\"",
-          "text": "Who owns the group's single tab stop. `own` is the default: the group writes each button's tabindex and answers the arrows. `inherited` hands both to the roving container the group sits in, such as a toolbar, so the group is no tab stop of its own and arrows carry on past its ends."
-        },
-        {
           "name": "items?",
           "type": "readonly PrimitiveToggleGroupItem[]",
           "text": "The buttons, in render order."
@@ -38383,11 +38678,6 @@
           "name": "disabled?",
           "type": "boolean",
           "text": "Refuses every press."
-        },
-        {
-          "name": "focusableWhenDisabled?",
-          "type": "boolean",
-          "text": "Whether a disabled toggle stays focusable, with `aria-disabled` and no native `disabled`. A toggle inside a roving container such as a toolbar turns it on, so the arrows still reach it and a tooltip can say why it is off. Defaults to false."
         },
         {
           "name": "label?",
@@ -40223,10 +40513,28 @@
       ]
     },
     {
+      "name": "RatingRadiosChangeReason",
+      "layer": "kernel",
+      "signature": "type RatingRadiosChangeReason",
+      "text": "Why a rating's score changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "RatingStarState",
       "layer": "kernel",
       "signature": "type RatingStarState",
       "text": "",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "RatingValueLabel",
+      "layer": "kernel",
+      "signature": "type RatingValueLabel",
+      "text": "Names a score, for a radio and for a read-only rating.",
       "type": true,
       "experimental": false,
       "members": []
@@ -40566,6 +40874,75 @@
       "members": []
     },
     {
+      "name": "ResizableLayoutChangeDetails",
+      "layer": "kernel",
+      "signature": "type ResizableLayoutChangeDetails",
+      "text": "What `onLayoutChange` receives after the layout.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "ResizableLayoutChangeReason",
+          "text": "Why it changed, like `\"escape-key\"`."
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": "The DOM event behind it, when one caused the change."
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": "How the user caused it, for analytics and focus choices."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Stops the change. A controlled component ignores it."
+        },
+        {
+          "name": "canceled",
+          "type": "boolean",
+          "text": "Whether `cancel()` was called."
+        }
+      ]
+    },
+    {
+      "name": "ResizableLayoutChangeReason",
+      "layer": "kernel",
+      "signature": "type ResizableLayoutChangeReason",
+      "text": "Why a group's layout wants to change.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ResizableLayoutCommitDetails",
+      "layer": "kernel",
+      "signature": "type ResizableLayoutCommitDetails",
+      "text": "What `onLayoutCommit` receives after the layout.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "ResizableLayoutChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "ResizablePanel",
       "layer": "kernel",
       "signature": "type ResizablePanel",
@@ -40580,18 +40957,77 @@
         },
         {
           "name": "min?",
-          "type": "number",
-          "text": "Smallest size, in percent. Defaults to 0."
+          "type": "ResizableSize",
+          "text": "Smallest size while open. Defaults to 0."
         },
         {
           "name": "max?",
-          "type": "number",
-          "text": "Largest size, in percent. Defaults to 100."
+          "type": "ResizableSize",
+          "text": "Largest size. Defaults to 100."
         },
         {
-          "name": "defaultSize",
-          "type": "number",
-          "text": "Starting size, in percent. Relative values are normalised to a 100 total."
+          "name": "defaultSize?",
+          "type": "ResizableSize",
+          "text": "Starting size. Without one, the panel shares what the sized panels leave."
+        },
+        {
+          "name": "collapsible?",
+          "type": "boolean",
+          "text": "Lets the panel shrink below its minimum to `collapsedSize`: by dragging past half the way there, with Enter or a double-click on its handle, or through the controller."
+        },
+        {
+          "name": "collapsedSize?",
+          "type": "ResizableSize",
+          "text": "The size a collapsible panel collapses to. Defaults to 0."
+        }
+      ]
+    },
+    {
+      "name": "ResizableSize",
+      "layer": "kernel",
+      "signature": "type ResizableSize",
+      "text": "A panel size: a percentage as a number, like `30`, or a string with a unit, like `\"30%\"`, `\"240px\"` or `\"16rem\"`. A size in pixels follows the group's length as it changes.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ResizableStorage",
+      "layer": "kernel",
+      "signature": "type ResizableStorage",
+      "text": "Where a group with an `autoSaveId` keeps its layout: anything with the two methods, like the browser's local storage, a session store, or a cookie a server can read. The adapter passes one; this module never reaches for a global of its own.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "getItem",
+          "type": "(key: string) => string | null",
+          "text": ""
+        },
+        {
+          "name": "setItem",
+          "type": "(key: string, value: string) => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ResizableWriteOptions",
+      "layer": "kernel",
+      "signature": "type ResizableWriteOptions",
+      "text": "Options for a write through the api.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason?",
+          "type": "ResizableLayoutChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
         }
       ]
     },
@@ -41001,14 +41437,14 @@
           "text": "Whether movement stops on disabled items, as a menu's does so a person can hear that a command exists but is unavailable. Defaults to false."
         },
         {
-          "name": "chooses?",
+          "name": "itemTargetOnly?",
           "type": "boolean",
-          "text": "Whether a chosen item — pressed, checked, selected or the current page — claims the tab stop ahead of the first enabled one. Defaults to true. A toolbar turns it off: a pressed toggle is still just an item there, so Tab lands where the group's own rules put it."
+          "text": "Whether an arrow, Home or End only moves when the key was pressed on an item itself, so a control inside an item keeps the keys it needs. A held Shift is left alone too, since it is a selection gesture. Defaults to false, which moves from anywhere inside the group."
         },
         {
-          "name": "keeps?",
-          "type": "(item: HTMLElement, event: KeyboardEvent) => boolean",
-          "text": "Asked before a key is handled, with the item focus is on. True leaves the key to that item, so a text field keeps the arrows that move its caret."
+          "name": "pageKeys?",
+          "type": "boolean",
+          "text": "Whether Page Down and Page Up move to the next and previous item, from anywhere inside one, as the feed pattern asks. They never wrap. Defaults to false, which leaves the keys to the page."
         },
         {
           "name": "onFocus?",
@@ -41994,6 +42430,15 @@
       ]
     },
     {
+      "name": "SegmentedControlChangeReason",
+      "layer": "kernel",
+      "signature": "type SegmentedControlChangeReason",
+      "text": "Why a segmented control's choice changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "SegmentedIndicatorBox",
       "layer": "kernel",
       "signature": "type SegmentedIndicatorBox",
@@ -42031,6 +42476,21 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "SegmentedIndicatorOptions",
+      "layer": "kernel",
+      "signature": "type SegmentedIndicatorOptions",
+      "text": "How an indicator follows its group.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "followHover?",
+          "type": "boolean",
+          "text": "Whether the indicator leaves the checked segment for the hovered one."
+        }
+      ]
     },
     {
       "name": "SegmentedItem",
@@ -48704,7 +49164,7 @@
       "name": "WaterfallTickData",
       "layer": "kernel",
       "signature": "type WaterfallTickData",
-      "text": "One axis tick: a time and its label.",
+      "text": "One axis tick: a time, its label, and where it sits on the axis from 0 to 100.",
       "type": true,
       "experimental": false,
       "members": [
@@ -48717,6 +49177,11 @@
           "name": "label",
           "type": "string",
           "text": ""
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "text": "Also written as `--waterfall-tick`."
         }
       ]
     },

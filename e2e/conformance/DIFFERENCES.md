@@ -302,3 +302,87 @@ a Bevelo bug to fix. See [README.md](README.md).
 - A trigger's `spaces` is how many spaces its query may contain, not how many words: Bevelo's name for the option, and the fixture's triggers set none.
 - The fixtures keep their styles in `trigger-menu/styles.css`, which imports `combobox/styles.css` for the list popup.
 - No spec needed `test.fixme`. The two skipped tests are the ones UI SDK itself skips outside React and outside Chromium.
+
+## Command
+
+- `onAction` is `onRun` on Command, and it receives the command's value only, without a details argument: Bevelo's name for the run event. A returned Promise still marks that command pending.
+- `onValueChange` is `onHighlight` on Command, with the same `(value, details)` arguments: `details.index` and `details.reason`.
+- `onQueryChange` is `onInput`, which receives the typed text only.
+- `createCommandController` comes from `@bevelo/react/command`, not from core.
+- A composed Command's root is the element the fixture puts the `command` class on; its `label` prop names the primitive palette's dialog, not the composed root, so the field is named by `aria-label` on `CommandInput` as in UI SDK.
+- `CommandItemText` renders the label and hands a function child the `segments` the query matched, rather than wrapping the match in `<mark>` itself. The `?highlight` option therefore changes the markup but not the text.
+- `commandOptions()` leaves out `?long`: only `command.virtual.spec.ts` reads it, and that spec is not ported.
+- `command.ssr.spec.ts`, `command.kitchen-sink.spec.ts` and `command.virtual.spec.ts` are not ported, and neither are the `command-virtual` and `command-kitchen-sink` fixtures: the harness has no project for them.
+- The fixtures keep their styles in `apps/playground/src/conformance/command/styles.css`, which the `command-render` fixture imports too, rather than in the shared conformance stylesheet.
+- No spec needed `test.fixme` or a skip.
+
+## Resizable
+
+- `orientation` is `direction` on Resizable: Bevelo's name for the axis, with the same `"horizontal"` and `"vertical"` values. The fixture passes `direction={options.orientation}` and keeps the contract's option name.
+- A locked separator is `disabled` on ResizableHandle, as in UI SDK; Bevelo also reads the whole group's locked separators from that prop.
+- The fixture types its change handler locally as `{ reason: string; cancel: () => void }` instead of importing a reason type: Bevelo exports `ResizableLayoutChangeReason` from `@bevelo/core`, not from `@bevelo/react/resizable`.
+- `resizable.a11y.spec.ts` expects one more `group` around the panels, and one inside "Main": a Bevelo group is a `role=group` named by its `label`, so it is in the accessibility tree, while UI SDK's root carries no role.
+- The fixtures keep their styles in `apps/playground/src/conformance/resizable/styles.css`, which the `resizable` and `resizable-render` fixtures import, rather than in the shared conformance stylesheet.
+- `resizable.ssr`, `resizable.kitchen-sink` and `resizable.counts` are not ported, and neither is the `resizable-perf` fixture.
+- No spec needed `test.fixme`, and none is skipped for React.
+
+## Progress
+
+- The fixtures import from `@bevelo/react/progress`. Bevelo's Progress also takes a `label` prop, which is its `aria-label`; the fixture's `Bar` keeps its own `label` for the `ProgressLabel` part alone, as UI SDK's does.
+- `valueText` is Bevelo's own prop, which no ported spec passes: it sets both the announced text and the readout, where `getValueLabel` sets the announced text alone.
+- `status` is `"progressing"`, as UI SDK's is, so `` `is-${state.status}` `` in the render fixture reads the same.
+- The fixture styles live in `apps/playground/src/conformance/progress/styles.css`, which the progress, progress-render, meter and meter-render fixtures import.
+- `progress.ssr.spec.ts` and `progress.kitchen-sink.spec.ts` are not ported: the harness has no project for either.
+- The `progress-render` fixture renders the progress bar alone, where UI SDK's one fixture covers Progress, Avatar and OTP Input, so two tests in `progress.render.spec.ts` are marked `test.fixme`:
+  - "an avatar's fallback reads its loading status": Bevelo's Avatar reports a `status`, and an avatar with no source reports `error`, not an idle state.
+  - "slots render their character and state through functions": a Bevelo `OTPInputSlot` is the input for its own character rather than a box drawn over one hidden field, so it has no `char` or `active` to render from.
+
+## Meter
+
+- The fixtures import from `@bevelo/react/meter` and the gauge styles from `apps/playground/src/conformance/progress/styles.css`. Bevelo's Meter also takes a `label` prop, which is its `aria-label`; the fixture's `Gauge` keeps its own `label` for the `MeterLabel` part alone, as UI SDK's does.
+- `valueText` is Bevelo's own prop, which no ported spec passes: it sets both the announced text and the readout, where `getValueLabel` sets the announced text alone.
+- Bevelo's Meter also takes `low`, `high` and `optimum`, and reports the region it lands in as `data-state`. No ported spec sets them.
+- `meter.ssr.spec.ts` is not ported: the harness has no server-render project.
+- No spec needed `test.fixme`. The one skipped test is the development-warning test, which UI SDK itself runs only for web components.
+
+## Avatar
+
+- `onLoadingStatusChange` is `onStatusChange` on Avatar: Bevelo's name for the lifecycle event. Its arguments are the same, `(status, details)` with `details.reason` of `"image-load"`, `"image-error"` or `"src-change"`.
+- Bevelo's statuses are `loading`, `loaded` and `error`, where UI SDK also has `idle`: an avatar with no source reports `error`, and removing an image reports `error` with reason `src-change`. The fallback is on screen in both, and no ported spec reads the name.
+- `AvatarFallback`'s `delay` is a React part prop: Bevelo's other adapters have no delay on their fallback, so it is `reactOnly` in `scripts/capability-parity/avatar.json`.
+- The fixture keeps its styles in `avatar/styles.css`, which gives each avatar a round 32px box; UI SDK's avatar fixture has no styles of its own.
+- The contract's `src` is `string | undefined`, not `string`: this repo builds with `exactOptionalPropertyTypes`, and the fixture passes the removed image as an explicit `undefined`.
+- `avatar.ssr.spec.ts`, `avatar.kitchen-sink.spec.ts` and the `avatar-kitchen-sink` fixture are not ported, as in every batch.
+
+## Rating
+
+- React's `Rating` is built on a new core primitive, `rating-radios`: a radio group with one radio per score, which is the shape every ported spec reads. Vue, Svelte, Solid and the web components keep the `rating` primitive, a `role="slider"` over five stars, so their ratings answer a different contract. The split is the `carousel-scroll` arrangement: `rating-radios` is `INTERNAL` with a `WRAPPER_ALIASES` entry in `scripts/check-parity.mjs`, and `rating:<framework>` is divergent in `scripts/check-agent-parity.mjs`.
+- `@bevelo/react/rating/parts` still projects the slider primitive, as `carousel/parts` does: the generated surface follows the component's name, and only the wrapper moved.
+- `deselectable`, `loop` and `getValueLabel` exist on React only, and `step` takes any step where the other adapters take `allowHalf`; all four are `reactOnly` in `scripts/capability-parity/rating.json`.
+- `Home` and `End` move the tab stop to the first or last score without checking it, which no ported spec reads. UI SDK's rating leaves both keys to the browser.
+- The fixture keeps its styles in `rating/styles.css`, which gives each star a 24px box filled to `--rating-fill`, the same job UI SDK's own fixture stylesheet does for its rating.
+- `rating.ssr.spec.ts` is not ported, as in every batch.
+
+## Segmented control
+
+- `onValueChange` is `onChange`, Bevelo's name on every component. It now takes `(value, details)` with `details.reason` of `"item-press"`, `"list-navigation"`, `"reset"` or `"imperative"`, and `details.cancel()`; every adapter's report gained the second argument, and the web element's `bevelo-change` detail is `[value, reason]`.
+- The whole fix is in the shared primitive and the shared indicator binding, so Vue, Svelte, Solid and the web components get the same radio group: `role="radiogroup"` with `aria-orientation`, both arrow pairs moving whichever axis the control is drawn on, the hidden input a named control submits, and an indicator measured from the layout rather than from rounded offsets.
+- `followHover` is a prop on React's `SegmentedControlIndicator`, which passes it to the binding; the other adapters' indicators call the binding without options, so theirs stay on the checked segment.
+- The stylesheet's segmented-control and radio blocks are now scoped by `[data-slot="segmented-control"]` and `[data-slot="radio-group"]`: both were keyed on roles that the new radio group and the radio-group rating would have matched.
+- `segmented-control.ssr.spec.ts` is not ported, as in every batch.
+
+## Timeline
+
+- A list is an `<ol>` of `<li>`, where UI SDK renders `div`s with `role="list"` and `role="listitem"`: Bevelo's composed Timeline keeps the list element. A feed is a `<div role="feed">` of `<div role="article">`, because `feed` and `article` are roles those elements do not allow and axe says so.
+- `createTimelineController` comes from `@bevelo/react/timeline`, not from core, and its `focus()` also takes an event's position.
+- The fixture reads its events through `TimelineFixtureEvent`, because the contract is `as const` and `Timeline`'s items are mutable.
+- The fixture keeps its styles in `timeline/styles.css` rather than in the shared conformance stylesheet.
+- No spec needed `test.fixme`.
+
+## Waterfall
+
+- The specs describe `@bevelo/react/waterfall` in its trace mode, not the `waterfall-chart` component: a chart is a `role="list"` of spans with its own data props, while these specs are the treegrid of rows, cells and a time axis that `Waterfall` composes.
+- `onValueChange` is `onChange` on Waterfall: Bevelo's name for the change event. It reports the selected value only, with no details argument.
+- The fixture passes the trace as `items` and gives the root a `waterfall` class, because the fixture styles are its own rather than a shared stylesheet.
+- The styles live in `apps/playground/src/conformance/waterfall/styles.css`. They add `[role="row"][hidden] { display: none }`, because the rows are a grid and an author `display` rule beats the `hidden` attribute.
+- No spec needed `test.fixme`.

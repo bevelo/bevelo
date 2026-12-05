@@ -1,0 +1,72 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* The rows in a grid of three columns, each bar placed on the shared axis. */
+@layer conformance {
+  :root[data-view="conformance"] .waterfall {
+    display: grid;
+    width: 600px;
+    grid-template-columns: 200px 60px 1fr;
+  }
+
+  :root[data-view="conformance"] .waterfall [role="row"] {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+
+  /* A row under a closed span is hidden, and an author display rule would
+     otherwise beat the attribute. */
+  :root[data-view="conformance"] .waterfall [role="row"][hidden] {
+    display: none;
+  }
+
+  :root[data-view="conformance"] .waterfall [role="columnheader"] {
+    position: relative;
+    height: 24px;
+    font-weight: 600;
+  }
+
+  :root[data-view="conformance"] .waterfall [data-slot="waterfall-row-header"] {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-inline-start: calc((var(--waterfall-level, 1) - 1) * 12px);
+  }
+
+  :root[data-view="conformance"] .waterfall [data-slot="waterfall-indicator"] {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+  }
+
+  :root[data-view="conformance"] .waterfall [data-slot="waterfall-bar"] {
+    position: relative;
+    height: 16px;
+  }
+
+  :root[data-view="conformance"] .waterfall [data-slot="waterfall-bar"]::before {
+    position: absolute;
+    inset-inline-start: var(--waterfall-start, 0%);
+    width: max(2px, var(--waterfall-size, 0%));
+    height: 100%;
+    background: currentcolor;
+    content: "";
+  }
+
+  :root[data-view="conformance"] .waterfall [data-slot="waterfall-axis"] {
+    position: absolute;
+    inset: 0;
+  }
+
+  :root[data-view="conformance"] .waterfall [data-slot="waterfall-tick"] {
+    position: absolute;
+    top: 0;
+    font-size: 10px;
+  }
+
+  :root[data-view="conformance"] .waterfall [data-slot="waterfall-mark"] {
+    position: absolute;
+    top: 0;
+    font-size: 10px;
+  }
+}

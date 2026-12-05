@@ -82,7 +82,12 @@ export const SegmentedControl = defineComponent({
         if (key === "ref") continue;
         host[key] = value;
       }
-      return renderPart(handle, "root", host, props.indicator ? [...rows, h(SegmentedControlIndicator, { key: "indicator" })] : rows);
+      // The hidden input a named control submits; nothing without a name.
+      const carrier = renderPart(handle, "input", { key: "input" });
+      const children = props.indicator
+        ? [...rows, h(SegmentedControlIndicator, { key: "indicator" }), carrier]
+        : [...rows, carrier];
+      return renderPart(handle, "root", host, children);
     };
   },
 });

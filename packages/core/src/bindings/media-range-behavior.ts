@@ -13,13 +13,18 @@ import {
   imageCropperCaptureViewport,
   imageCropperReleaseViewport,
   imageCropperViewportSize,
+  directionOfElement,
+  directionOfKeyEvent,
   ratingStarFractionForPress,
   ratingStarIndexForInput,
-  resizableGroupExtent,
-  resizablePrepareDrag,
-  resizableReleaseDrag,
+  refreshResizableCursor,
+  registerResizableHandle,
+  resizableCursor,
+  resizableSpace,
   startPadSession,
+  trackResizableDrag,
 } from "@bevelo/dom";
+import type { ResizableHandleTarget } from "@bevelo/dom";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import type {
   PrimitiveColorPickerApi,
@@ -37,12 +42,7 @@ import type {
   PrimitiveRatingOptions,
   PrimitiveRatingState,
 } from "../primitives/rating";
-import type {
-  PrimitiveResizableApi,
-  PrimitiveResizableOptions,
-  PrimitiveResizableState,
-} from "../primitives/resizable";
-import type { ResizableDirection } from "../primitives/resizable-logic";
+import type { PrimitiveResizableApi, PrimitiveResizableState } from "../primitives/resizable";
 import type {
   PrimitiveScrollAreaApi,
   PrimitiveScrollAreaState,
@@ -314,39 +314,128 @@ export function bindRatingRoot<Options extends PrimitiveOptions>(
 ): void {}
 
 // ---------------------------------------------------------------------------
-// Resizable (`@bevelo/dom` measurement + capture fallbacks)
+// Resizable (`@bevelo/dom` measurement, hit areas, cursor and drags)
 // ---------------------------------------------------------------------------
 
-/** Measures group extent via explicit option override or `@bevelo/dom` default. */
-export function resizableMeasureGroupProbe(
-  options: PrimitiveResizableOptions,
-  input: unknown,
-  direction: ResizableDirection,
+type ResizableBound<Options extends PrimitiveOptions> = PrimitiveBoundContext<
+  Options,
+  PrimitiveResizableState,
+  PrimitiveResizableApi
+>;
+
+/** The reading direction a separator's keys follow. */
+export function resizableKeyDirection(input: unknown): "ltr" | "rtl" {
+  return directionOfKeyEvent(input);
+}
+
+/** The group an element belongs to. */
+function resizableGroupOf(el: Element): HTMLElement | undefined {
+  const root = el.closest('[data-part="resizable"]');
+  return root instanceof HTMLElement ? root : undefined;
+}
+
+/** Measures the space a group's panels share and hands it to the group. */
+function measureResizable<Options extends PrimitiveOptions>(
+  root: HTMLElement,
+  ctx: ResizableBound<Options>,
 ): number {
-  return (options.measureGroup ?? resizableGroupExtent)(input, direction);
+  const space = resizableSpace(root, ctx.get().direction);
+  ctx.api.setSpace(space);
+  return space;
 }
 
-/** Prepares separator drag via explicit option override or `@bevelo/dom` default. */
-export function resizablePrepareDragProbe(
-  options: PrimitiveResizableOptions,
-  input: unknown,
-): boolean {
-  return (options.prepareDrag ?? resizablePrepareDrag)(input);
-}
-
-/** Releases separator drag capture via explicit option override or `@bevelo/dom` default. */
-export function resizableReleaseDragProbe(
-  options: PrimitiveResizableOptions,
-  input: unknown,
-): void {
-  (options.releaseDrag ?? resizableReleaseDrag)(input);
-}
-
-/** No-op mount hook marking DOM ownership on resizable `root`. */
+/**
+ * The group's own element: it measures the space the panels share, now and
+ * whenever the group's box changes.
+ */
 export function bindResizableRoot<Options extends PrimitiveOptions>(
-  _el: Element,
-  _ctx: PrimitiveBoundContext<Options, PrimitiveResizableState, PrimitiveResizableApi>,
-): void {}
+  el: Element,
+  ctx: ResizableBound<Options>,
+): (() => void) | void {
+  if (!(el instanceof HTMLElement)) return;
+  measureResizable(el, ctx);
+  if (typeof ResizeObserver === "undefined") return;
+  // Resizing panels inside the observer's callback would resize a nested group
+  // in the same frame, which browsers report as a loop error.
+  const view = el.ownerDocument.defaultView ?? window;
+  let frame = 0;
+  const observer = new ResizeObserver(() => {
+    frame ||= view.requestAnimationFrame(() => {
+      frame = 0;
+      measureResizable(el, ctx);
+    });
+  });
+  observer.observe(el);
+  return () => {
+    observer.disconnect();
+    view.cancelAnimationFrame(frame);
+  };
+}
+
+/** A panel: the group measures again whenever one joins or leaves. */
+export function bindResizablePanel<Options extends PrimitiveOptions>(
+  el: Element,
+  ctx: ResizableBound<Options>,
+): (() => void) | void {
+  const root = resizableGroupOf(el);
+  if (root === undefined) return;
+  measureResizable(root, ctx);
+  return () => {
+    if (root.isConnected) measureResizable(root, ctx);
+  };
+}
+
+/**
+ * A separator: the page finds it by its hit area, which is wider than the line
+ * it draws, and a press there starts a drag measured in percent of the space.
+ */
+export function bindResizableHandle<Options extends PrimitiveOptions>(
+  el: Element,
+  ctx: ResizableBound<Options>,
+): (() => void) | void {
+  if (!(el instanceof HTMLElement)) return;
+  const index = (): number => ctx.address().index ?? 0;
+  let stopDrag: (() => void) | undefined;
+  const target: ResizableHandleTarget = {
+    el,
+    root: () => resizableGroupOf(el),
+    axis: () =>
+      ctx.api.isLocked(index()) ? undefined : ctx.get().direction === "vertical" ? "y" : "x",
+    cursor: () =>
+      resizableCursor(ctx.api.range(index()), ctx.get().direction, directionOfElement(el) === "rtl"),
+    start: (event, release) => {
+      const root = resizableGroupOf(el);
+      const vertical = ctx.get().direction === "vertical";
+      const space = root === undefined ? 0 : measureResizable(root, ctx);
+      if (space <= 0 || !ctx.api.beginDrag(index())) {
+        release();
+        return;
+      }
+      const rtl = !vertical && directionOfElement(el) === "rtl";
+      const origin = vertical ? event.clientY : event.clientX;
+      stopDrag = trackResizableDrag(el, event, {
+        onMove: (sample) => {
+          const moved = (vertical ? sample.y : sample.x) - origin;
+          ctx.api.dragBy(((rtl ? -moved : moved) / space) * 100, sample.event);
+          refreshResizableCursor(el.ownerDocument);
+        },
+        onEnd: (end, canceled) => {
+          stopDrag = undefined;
+          ctx.api.endDrag(canceled, end);
+          release();
+        },
+      });
+    },
+    hover: (hovered) => {
+      ctx.api.setHover(hovered ? index() : undefined);
+    },
+  };
+  const unregister = registerResizableHandle(target);
+  return () => {
+    stopDrag?.();
+    unregister();
+  };
+}
 
 // ---------------------------------------------------------------------------
 // ColorPicker (`@bevelo/dom` pad session fallback)

@@ -1162,6 +1162,7 @@ export type {
 export type {
   AvatarSize,
   AvatarStatus,
+  AvatarStatusChangeReason,
 } from "./primitives/avatar-logic";
 
 
@@ -1524,8 +1525,17 @@ export type {
   ResizableController,
   ResizableDirection,
   ResizablePanel,
+  ResizableSize,
+  ResizableStorage,
 } from "./primitives/resizable-logic";
-export { RESIZABLE_COLLAPSED_AT, resizableController, resizePanelIn } from "./primitives/resizable-logic";
+export {
+  RESIZABLE_COLLAPSED_AT,
+  loadResizableLayout,
+  resizableController,
+  resizableStorageKey,
+  resizePanelIn,
+  saveResizableLayout,
+} from "./primitives/resizable-logic";
 
 export {
   flattenTree,
@@ -1612,6 +1622,7 @@ export type {
 
 export {
   defaultCommandFilter,
+  fuzzyCommandFilter,
   filterCommandGroups,
   commandEntryMatches,
   commandHighlighted,
@@ -1664,6 +1675,8 @@ export {
   waterfallContentHeight,
   isWaterfallTrace,
   toggleWaterfallTraceExpanded,
+  waterfallTraceAxisTicks,
+  waterfallTraceBarLabel,
   waterfallTraceBarStyle,
   waterfallTraceBranches,
   waterfallTraceIndex,
@@ -1672,6 +1685,7 @@ export {
   waterfallTraceRange,
   waterfallTraceRows,
   waterfallTraceTicks,
+  waterfallTraceTimeLabel,
 } from "./primitives/waterfall-logic";
 export type {
   WaterfallData,
@@ -2465,6 +2479,17 @@ export {
   carouselScrollPrimitive,
 } from "./primitives/carousel-scroll";
 export {
+  type PrimitiveRatingRadiosApi,
+  type PrimitiveRatingRadiosOptions,
+  type PrimitiveRatingRadiosState,
+  type RatingRadiosChangeReason,
+  type RatingValueLabel,
+  ratingRadiosPrimitive,
+  ratingScores,
+  ratingStarFill,
+  ratingStarScores,
+} from "./primitives/rating-radios";
+export {
   type FileDragStatus,
   type FileFieldChange,
   type FileFieldChangeDetails,
@@ -2542,6 +2567,10 @@ export {
   type PrimitiveResizableOptions,
   type PrimitiveResizableState,
   type PrimitiveResizableApi,
+  type ResizableLayoutChangeDetails,
+  type ResizableLayoutChangeReason,
+  type ResizableLayoutCommitDetails,
+  type ResizableWriteOptions,
   resizablePrimitive,
 } from "./primitives/resizable";
 export {
@@ -2561,6 +2590,7 @@ export {
   type PrimitiveSegmentedControlOptions,
   type PrimitiveSegmentedControlState,
   type PrimitiveSegmentedControlApi,
+  type SegmentedControlChangeReason,
   segmentedControlPrimitive,
 } from "./primitives/segmented-control";
 export {
@@ -2805,7 +2835,11 @@ export type { InlineEditBinding, InlineEditCommitDetails, InlineEditOptions, Inl
 export { bindStickToBottom } from "./bindings/stick-to-bottom";
 export type { StickToBottomBinding, StickToBottomOptions } from "./bindings/stick-to-bottom";
 export { bindSegmentedIndicator, segmentedIndicatorDirection } from "./bindings/segmented-indicator";
-export type { SegmentedIndicatorBox, SegmentedIndicatorDirection } from "./bindings/segmented-indicator";
+export type {
+  SegmentedIndicatorBox,
+  SegmentedIndicatorDirection,
+  SegmentedIndicatorOptions,
+} from "./bindings/segmented-indicator";
 export type { ControlBinding, ControlBindingOptions, FormCarrierBinding } from "./bindings/control";
 export { bindGridFocus } from "./bindings/grid-focus";
 export type { GridFocusBinding, GridFocusBindingOptions } from "./bindings/grid-focus";

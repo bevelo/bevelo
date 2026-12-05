@@ -111,7 +111,7 @@ describe("Avatar (Solid)", () => {
     expect(part(host, "image")).toBeNull();
   });
 
-  it("renders the image while loading and swaps to the fallback on error", () => {
+  it("shows the initials while the image loads and after it fails", () => {
     const host = mount(() => (
       <Avatar src="/a-file-that-is-not-there.png" name="Mira Patel" />
     ));
@@ -119,9 +119,9 @@ describe("Avatar (Solid)", () => {
     const image = part(host, "image") as HTMLImageElement;
     expect(image.getAttribute("loading")).toBe("lazy");
     expect(avatar.getAttribute("data-state")).toBe("loading");
+    expect(part(host, "initials")?.textContent).toBe("MP");
     image.dispatchEvent(new Event("error"));
     expect(avatar.getAttribute("data-state")).toBe("error");
-    expect(part(host, "image")).toBeNull();
     expect(part(host, "initials")?.textContent).toBe("MP");
   });
 
@@ -136,13 +136,16 @@ describe("Avatar (Solid)", () => {
     const image = part(host, "image") as HTMLImageElement;
     expect(image.getAttribute("src")).toBe("https://example.test/ada.png");
     expect(image.getAttribute("alt")).toBe("Ada Lovelace");
-    expect(image.hasAttribute("hidden")).toBe(false);
     expect(part(host, "initials")?.textContent).toBe("AL");
+    expect(part(host, "initials")?.hasAttribute("hidden")).toBe(false);
+
+    image.dispatchEvent(new Event("load"));
+    expect(avatar.getAttribute("data-state")).toBe("loaded");
+    expect(part(host, "image")?.hasAttribute("hidden")).toBe(false);
     expect(part(host, "initials")?.hasAttribute("hidden")).toBe(true);
 
     image.dispatchEvent(new Event("error"));
     expect(avatar.getAttribute("data-state")).toBe("error");
-    expect(part(host, "image")?.hasAttribute("hidden")).toBe(true);
     expect(part(host, "initials")?.hasAttribute("hidden")).toBe(false);
   });
 

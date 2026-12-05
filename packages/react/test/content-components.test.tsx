@@ -124,31 +124,60 @@ describe("Avatar", () => {
     expect(part(host, "image")).toBeNull();
   });
 
-  it("renders the image while loading and swaps to the fallback on error", () => {
+  it("shows the fallback until the image loads, and keeps it when the image fails", () => {
     const statuses: string[] = [];
+    const reasons: string[] = [];
     const host = mount(
       createElement(Avatar, {
         src: "/ada.png",
         alt: "Ada",
         name: "Ada Lovelace",
-        onStatusChange: (status) => statuses.push(status),
+        onStatusChange: (status, details) => {
+          statuses.push(status);
+          reasons.push(details.reason);
+        },
       }),
     );
     const avatar = one(host, "[data-slot=avatar]");
     const image = part(host, "image") as HTMLImageElement;
     expect(image.getAttribute("src")).toBe("/ada.png");
     expect(image.getAttribute("loading")).toBe("lazy");
-    // The alt is the image's label, so the root stays silent.
-    expect(avatar.hasAttribute("role")).toBe(false);
-    expect(part(host, "initials")).toBeNull();
+    // Downloading, so the picture is out of sight and names nothing yet; the
+    // initials are what is on screen.
+    expect(image.getAttribute("aria-hidden")).toBe("true");
+    expect(image.getAttribute("style")).toContain("opacity: 0");
+    expect(part(host, "initials")?.textContent).toBe("AL");
+    // While nothing inside names the person, the root does.
+    expect(avatar.getAttribute("aria-label")).toBe("Ada");
 
     act(() => {
       image.dispatchEvent(new Event("error"));
     });
     expect(statuses).toEqual(["error"]);
+    expect(reasons).toEqual(["image-error"]);
     expect(avatar.getAttribute("data-state")).toBe("error");
-    expect(part(host, "image")).toBeNull();
     expect(part(host, "initials")?.textContent).toBe("AL");
+
+    act(() => {
+      image.dispatchEvent(new Event("load"));
+    });
+    // error is terminal: a late load from the source that failed is a race.
+    expect(avatar.getAttribute("data-state")).toBe("error");
+  });
+
+  it("shows the picture alone once it has loaded", () => {
+    const host = mount(
+      createElement(Avatar, { src: "/ada.png", alt: "Ada", name: "Ada Lovelace" }),
+    );
+    const image = part(host, "image") as HTMLImageElement;
+    act(() => {
+      image.dispatchEvent(new Event("load"));
+    });
+    expect(image.hasAttribute("aria-hidden")).toBe(false);
+    expect(image.getAttribute("style") ?? "").not.toContain("opacity: 0");
+    expect(part(host, "initials")).toBeNull();
+    // The alt is the image's label, so the root stays silent.
+    expect(one(host, "[data-slot=avatar]").hasAttribute("role")).toBe(false);
   });
 
   it("marks the image decorative when the name labels the avatar", () => {
@@ -173,15 +202,19 @@ describe("Avatar", () => {
     const image = part(host, "image") as HTMLImageElement;
     expect(image.getAttribute("alt")).toBe("Ada Lovelace");
     expect(image.getAttribute("src")).toBe("https://example.test/ada.png");
-    expect(image.hasAttribute("hidden")).toBe(false);
     const fallback = part(host, "initials");
     expect(fallback?.textContent).toBe("AL");
-    expect(fallback?.hasAttribute("hidden")).toBe(true);
+    expect(fallback?.hasAttribute("hidden")).toBe(false);
+
+    act(() => {
+      image.dispatchEvent(new Event("load"));
+    });
+    expect(part(host, "image")?.hasAttribute("hidden")).toBe(false);
+    expect(part(host, "initials")?.hasAttribute("hidden")).toBe(true);
 
     act(() => {
       image.dispatchEvent(new Event("error"));
     });
-    expect(part(host, "image")?.hasAttribute("hidden")).toBe(true);
     expect(part(host, "initials")?.hasAttribute("hidden")).toBe(false);
   });
 

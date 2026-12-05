@@ -17,6 +17,11 @@ const press = (element: Element, key: string): void => {
   element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 };
 
+/** The key coming up, which completes the change it made. */
+const release = (element: Element, key: string): void => {
+  element.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
+};
+
 afterEach(() => {
   document.body.innerHTML = "";
 });
@@ -52,13 +57,15 @@ describe("vue resizable capabilities", () => {
       },
       attachTo: document.body,
     });
-    press((wrapper.element as HTMLElement).querySelector('[role="separator"]')!, "ArrowRight");
+    const separator = (wrapper.element as HTMLElement).querySelector('[role="separator"]')!;
+    press(separator, "ArrowRight");
+    release(separator, "ArrowRight");
     await nextTick();
     expect(resizes).toHaveLength(1);
     const layout = resizes[0]!;
     expect(layout[0]).toBeGreaterThan(30);
-    expect(changes).toEqual([[layout, { reason: "drag" }]]);
-    expect(commits).toEqual([[layout, { reason: "drag" }]]);
+    expect(changes).toEqual([[layout, expect.objectContaining({ reason: "step-key" })]]);
+    expect(commits).toEqual([[layout, expect.objectContaining({ reason: "step-key" })]]);
     wrapper.unmount();
   });
 

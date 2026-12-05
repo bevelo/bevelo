@@ -2639,7 +2639,7 @@ function Ryokan() {
   const [stars, setStars] = useState(4);
   return (
     <div className="tile-form tile-centre">
-      <Rating label="Ryokan rating" value={stars} onChange={setStars} />
+      <Rating label="Ryokan rating" value={stars} onChange={(next) => setStars(next ?? 0)} />
       <p className="tile-note" data-log>
         {stars + " of 5"}
       </p>
@@ -4511,7 +4511,7 @@ function ReadingGoal() {
         <Button label="Finish one" onClick={() => setRead((count) => count + 1)} />
       </div>
       <TileField label="Last book">
-        <Rating label="Last book rating" value={stars} onChange={setStars} />
+        <Rating label="Last book rating" value={stars} onChange={(next) => setStars(next ?? 0)} />
       </TileField>
       <p className="tile-note" data-log>
         {done + " of " + goal + " read · " + stars + " of 5 stars"}

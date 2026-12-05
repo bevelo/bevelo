@@ -40,6 +40,19 @@ export interface RovingFocusOptions {
    * key to that item, so a text field keeps the arrows that move its caret.
    */
   readonly keeps?: (item: HTMLElement, event: KeyboardEvent) => boolean;
+  /**
+   * Whether an arrow, Home or End only moves when the key was pressed on an
+   * item itself, so a control inside an item keeps the keys it needs. A held
+   * Shift is left alone too, since it is a selection gesture. Defaults to
+   * false, which moves from anywhere inside the group.
+   */
+  readonly itemTargetOnly?: boolean;
+  /**
+   * Whether Page Down and Page Up move to the next and previous item, from
+   * anywhere inside one, as the feed pattern asks. They never wrap. Defaults
+   * to false, which leaves the keys to the page.
+   */
+  readonly pageKeys?: boolean;
   /** Called after a keyboard move lands on an item, never for a pointer focus. */
   readonly onFocus?: (item: HTMLElement, event: KeyboardEvent) => void;
 }
@@ -157,10 +170,10 @@ const DEFAULT_LOOP = false;
  * aria-current is included because a pagination's current page is the tab stop
  * even though its role carries no checked/selected state; without it the first
  * page would win and a user tabbing in would land away from the page they are
- * on.
+ * on. A timeline's current step is the same case.
  */
 const CHOSEN_SELECTOR =
-  '[aria-checked="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current="page"]';
+  '[aria-checked="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-current="step"]';
 
 // Writes only a change, so moving the tab stop touches the two items it moves between.
 function writeTabIndex(item: HTMLElement, value: string): void {
@@ -329,6 +342,25 @@ export function createRovingFocus(
     return list.find((item) => item === active || item.contains(active));
   };
 
+  const itemOf = (list: readonly HTMLElement[], target: EventTarget | null): HTMLElement | undefined => {
+    if (!(target instanceof Element)) {
+      return undefined;
+    }
+    return list.find((item) => item === target || item.contains(target));
+  };
+
+  const page = (delta: 1 | -1, event: KeyboardEvent): void => {
+    const list = items();
+    const enabled = enabledItems(list);
+    const from = itemOf(enabled, event.target);
+    const target = from === undefined ? undefined : enabled[enabled.indexOf(from) + delta];
+    if (!target) {
+      return;
+    }
+    event.preventDefault();
+    focusItem(list, target, event);
+  };
+
   const onKeyDown = (event: KeyboardEvent): void => {
     if (stopped || destroyed || event.defaultPrevented) {
       return;
@@ -338,6 +370,14 @@ export function createRovingFocus(
       if (current !== undefined && options.keeps(current, event)) {
         return;
       }
+    }
+    const plain = !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+    if ((options.pageKeys ?? false) && plain && (event.key === "PageDown" || event.key === "PageUp")) {
+      page(event.key === "PageDown" ? 1 : -1, event);
+      return;
+    }
+    if ((options.itemTargetOnly ?? false) && (event.shiftKey || !items().includes(event.target as HTMLElement))) {
+      return;
     }
     const rtl = isRtl();
     const forward = orientation === "vertical" ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";

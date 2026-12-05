@@ -170,10 +170,8 @@ function SliderAndRatingDemo() {
       </Slider>
       <div className="sink-row" style={{ justifyContent: "space-between" }}>
         <span className="sink-label">Quality</span>
-        <Rating value={stars} onChange={setStars}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <RatingItem key={n} value={n} />
-          ))}
+        <Rating value={stars} onChange={(next) => setStars(next ?? 0)}>
+          <RatingItem />
         </Rating>
       </div>
     </div>

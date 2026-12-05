@@ -61,9 +61,9 @@
       value,
       defaultValue: split.options.defaultValue ?? "",
       items: split.options.items ?? NO_ITEMS,
-      onChange: (next: string) => {
-        value = next;
-        report?.(next);
+      onChange: (...args: Parameters<NonNullable<typeof report>>) => {
+        value = args[0];
+        report?.(...args);
       },
     };
   }, _uid);
@@ -76,9 +76,11 @@
   }
 
   const root = $derived(handle.part("root"));
+  // The hidden input a named control submits; nothing without a name.
+  const carrier = $derived(handle.part("input"));
   const rows = $derived(split.options.items ?? NO_ITEMS);
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#each rows as item, index (item.value)}{@const part = handle.part("control-item", { index })}{#if part}{@const state = part.state as unknown as { checked: boolean; disabled: boolean }}<svelte:element this={part.tag} {...partProps(part)}>{#if itemSnippet}{@render itemSnippet({ item, index, checked: state.checked, disabled: state.disabled })}{:else}{item.label}{/if}</svelte:element>{/if}{/each}{#if indicator}<span use:measured data-slot="segmented-control-indicator" data-part="indicator" aria-hidden="true"></span>{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#each rows as item, index (item.value)}{@const part = handle.part("control-item", { index })}{#if part}{@const state = part.state as unknown as { checked: boolean; disabled: boolean }}<svelte:element this={part.tag} {...partProps(part)}>{#if itemSnippet}{@render itemSnippet({ item, index, checked: state.checked, disabled: state.disabled })}{:else}{item.label}{/if}</svelte:element>{/if}{/each}{#if indicator}<span use:measured data-slot="segmented-control-indicator" data-part="indicator" aria-hidden="true"></span>{/if}{#if carrier}<svelte:element this={carrier.tag} {...partProps(carrier)}></svelte:element>{/if}</svelte:element>
 {/if}

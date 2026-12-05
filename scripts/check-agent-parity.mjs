@@ -48,6 +48,7 @@ const DIVERGENT = new Map([
     [`label:${framework}`, "React's example labels a radio group; this one labels a text input"],
     [`preferences:${framework}`, "React's example switches the view with buttons; this one with a SegmentedControl"],
     [`carousel:${framework}`, "React's Carousel is built on the scroll-snap carousel-scroll primitive; this one keeps the translated-track carousel"],
+    [`rating:${framework}`, "React's Rating is built on the radio-group rating-radios primitive; this one keeps the slider rating"],
   ]),
   ...["vue", "solid", "svelte"].map((framework) => [
     `scroll-area:${framework}`,

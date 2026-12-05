@@ -1,12 +1,14 @@
 /**
  * @stable
  */
-import { createContext, createElement, Fragment, useContext, useState } from "react";
+import { createContext, createElement, Fragment, useContext, useEffect, useState } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { avatarPrimitive } from "@bevelo/core";
 import type {
   AvatarSize,
   AvatarStatus,
+  AvatarStatusChangeReason,
+  ChangeDetails,
   PrimitiveAvatarApi,
   PrimitiveOptions,
 } from "@bevelo/core";
@@ -30,7 +32,9 @@ export interface AvatarProps {
   /** Whether the image is fetched lazily (the default) or eagerly. */
   loading?: boolean | undefined;
   /** Called when the image lifecycle changes, never for the initial state. */
-  onStatusChange?: ((status: AvatarStatus) => void) | undefined;
+  onStatusChange?:
+    | ((status: AvatarStatus, details: ChangeDetails<AvatarStatusChangeReason>) => void)
+    | undefined;
   /** Composed mode; the composition root sets it and a host never needs to. */
   parts?: boolean | undefined;
   className?: string | undefined;
@@ -56,6 +60,16 @@ export interface ComposedAvatarProps extends AvatarProps {
 
 /** The props one avatar part accepts: the host's channels and element props. */
 export type AvatarPartProps = PartHostProps<PrimitiveState>;
+
+/** The props the fallback accepts: a part's, plus how long it waits. */
+export interface AvatarFallbackProps extends AvatarPartProps {
+  /**
+   * How long to wait, in milliseconds, before the fallback shows, so a fast
+   * image appears without the initials flashing first. Without one the
+   * fallback shows at once.
+   */
+  delay?: number | undefined;
+}
 
 type AvatarHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
 
@@ -234,17 +248,40 @@ export function AvatarImage(props: AvatarPartProps): ReactNode {
 }
 
 /**
+ * Whether the fallback's wait is over. A delay starts when the avatar mounts,
+ * so an image the browser answers quickly is the first thing drawn.
+ */
+function useFallbackDelay(delay: number | undefined): boolean {
+  const waits = delay !== undefined && delay > 0;
+  const [elapsed, setElapsed] = useState(!waits);
+  useEffect(() => {
+    if (!waits) {
+      setElapsed(true);
+      return;
+    }
+    const timer = setTimeout(() => setElapsed(true), delay);
+    return () => clearTimeout(timer);
+  }, [waits, delay]);
+  return elapsed || !waits;
+}
+
+/**
  * What is shown while there is no picture: the person's initials by default,
  * or the host's children, such as a two-line fallback.
  */
-export function AvatarFallback(props: AvatarPartProps): ReactNode {
-  const { render, ...rest } = props;
+export function AvatarFallback(props: AvatarFallbackProps): ReactNode {
+  const { render, delay, ...rest } = props;
   const handle = useAvatarHandle("AvatarFallback");
   const initials = (handle.api as PrimitiveAvatarApi).initials;
+  const waited = useFallbackDelay(delay);
   return usePart(
     handle,
     "initials",
-    { ...rest, children: props.children === undefined ? initials : props.children } as never,
+    {
+      ...rest,
+      ...(waited ? {} : { hidden: true }),
+      children: props.children === undefined ? initials : props.children,
+    } as never,
     render as never,
   );
 }

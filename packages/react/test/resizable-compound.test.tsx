@@ -33,6 +33,13 @@ function press(target: Element, key: string): KeyboardEvent {
   return event;
 }
 
+/** The key coming up, which completes the change it made. */
+function release(target: Element, key: string): void {
+  act(() => {
+    target.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
+  });
+}
+
 const sizes = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[data-slot="resizable-panel"]')].map((el) => Number(el.dataset.size));
 const separator = (root: ParentNode, index = 0) => root.querySelectorAll<HTMLElement>('[role="separator"]')[index] as HTMLElement;
 
@@ -86,8 +93,17 @@ describe("compound Resizable", () => {
     const [first] = sizes(view.container);
     expect(first).toBeGreaterThan(30);
     expect(onResize).toHaveBeenCalled();
-    expect(onLayoutChange).toHaveBeenLastCalledWith(sizes(view.container), { reason: "drag" });
-    expect(onLayoutCommit).toHaveBeenLastCalledWith(sizes(view.container));
+    expect(onLayoutChange).toHaveBeenLastCalledWith(
+      sizes(view.container),
+      expect.objectContaining({ reason: "step-key" }),
+    );
+    expect(onLayoutCommit).not.toHaveBeenCalled();
+    release(separator(view.container), "ArrowRight");
+    expect(onLayoutCommit).toHaveBeenLastCalledWith(
+      sizes(view.container),
+      expect.objectContaining({ reason: "step-key" }),
+    );
+    // Home takes a panel that cannot collapse to its minimum; End to its largest.
     press(separator(view.container), "Home");
     expect(sizes(view.container)[0]).toBe(10);
     press(separator(view.container), "End");
@@ -114,19 +130,20 @@ describe("compound Resizable", () => {
     expect(controller.sizes()).toEqual([30, 70]);
     act(() => controller.resize("missing", 10));
     expect(controller.sizes()).toEqual([30, 70]);
+    // "nav" cannot collapse, so it keeps its size.
     act(() => controller.collapse("nav"));
-    expect(controller.sizes()).toEqual([10, 90]);
+    expect(controller.sizes()).toEqual([30, 70]);
     expect(controller.isCollapsed("nav")).toBe(false);
     act(() => controller.collapse("missing"));
     act(() => controller.expand("missing"));
     expect(view.container.querySelectorAll('[data-slot="resizable-panel"]').length).toBe(2);
   });
 
-  it("collapses a panel with no minimum and expands it back to its default size", () => {
+  it("collapses a collapsible panel and expands it back to its default size", () => {
     const controller = createResizableController();
     const view = render(
       <Resizable controller={controller}>
-        <ResizablePanel id="a" defaultSize={25}>
+        <ResizablePanel id="a" defaultSize={25} minSize={10} collapsible>
           {({ collapsed }) => (collapsed ? "closed" : "open")}
         </ResizablePanel>
         <ResizableHandle />
@@ -142,8 +159,9 @@ describe("compound Resizable", () => {
     act(() => controller.expand("a"));
     expect(controller.isCollapsed("a")).toBe(false);
     expect(controller.sizes()[0]).toBe(25);
+    // A panel that cannot collapse keeps its size.
     act(() => controller.collapse("c"));
-    expect(controller.isCollapsed("c")).toBe(true);
+    expect(controller.isCollapsed("c")).toBe(false);
   });
 
   it("names the storage key for a group id", () => {

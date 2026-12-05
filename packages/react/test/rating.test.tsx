@@ -1,5 +1,5 @@
-// The rating on the headless path: the primitive's star states, half grid and
-// keyboard model on React-rendered elements.
+// The rating on the headless path: the primitive's radio group, star fills,
+// half-star scores and keyboard model on React-rendered elements.
 
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -25,8 +25,6 @@ if (typeof globalThis.PointerEvent === "undefined") {
   }
   globalThis.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
 }
-
-const BOX = { left: 0, top: 0, width: 20, height: 20, right: 20, bottom: 20, x: 0, y: 0 };
 
 let container: HTMLDivElement | undefined;
 
@@ -54,7 +52,7 @@ afterEach(() => {
 });
 
 const rootOf = (host: HTMLElement): HTMLElement => {
-  const element = host.querySelector<HTMLElement>('[role="slider"]');
+  const element = host.querySelector<HTMLElement>("[data-part=rating]");
   if (element === null) {
     throw new Error("no rating");
   }
@@ -62,12 +60,29 @@ const rootOf = (host: HTMLElement): HTMLElement => {
 };
 
 const starsOf = (host: HTMLElement): HTMLElement[] => [
-  ...host.querySelectorAll<HTMLElement>("[data-part=star]"),
+  ...host.querySelectorAll<HTMLElement>("[data-part=item]"),
 ];
 
-function click(target: Element, clientX = 0): void {
+const radiosOf = (host: HTMLElement): HTMLElement[] => [
+  ...host.querySelectorAll<HTMLElement>("[data-part=radio]"),
+];
+
+const radioOf = (host: HTMLElement, score: number): HTMLElement => {
+  const element = host.querySelector<HTMLElement>(`[data-part=radio][data-value="${score}"]`);
+  if (element === null) {
+    throw new Error(`no radio for ${score}`);
+  }
+  return element;
+};
+
+const fillsOf = (host: HTMLElement): string[] =>
+  starsOf(host).map((star) =>
+    (star.getAttribute("style") ?? "").replace(/.*--rating-fill:\s*/, "").replace(/;.*/, ""),
+  );
+
+function click(target: Element): void {
   act(() => {
-    target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX }));
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   });
 }
 
@@ -80,113 +95,138 @@ function key(target: Element, name: string): void {
 }
 
 describe("Rating", () => {
-  it("renders a slider over five stars", () => {
+  it("renders a radio group with one radio per score", () => {
     const view = render(<Rating label="Quality" value={2} />);
     const root = rootOf(view.container);
-    expect(root.getAttribute("aria-valuemin")).toBe("0");
-    expect(root.getAttribute("aria-valuemax")).toBe("5");
-    expect(root.getAttribute("aria-valuenow")).toBe("2");
-    expect(root.getAttribute("aria-valuetext")).toBe("2 of 5");
+    expect(root.getAttribute("role")).toBe("radiogroup");
     expect(root.getAttribute("aria-label")).toBe("Quality");
-    expect(root.getAttribute("tabindex")).toBe("0");
-    const stars = starsOf(view.container);
-    expect(stars.length).toBe(5);
-    expect(stars.map((star) => star.getAttribute("data-state"))).toEqual([
-      "filled",
-      "filled",
-      "empty",
-      "empty",
-      "empty",
+    expect(root.getAttribute("data-value")).toBe("2");
+    const radios = radiosOf(view.container);
+    expect(radios.length).toBe(5);
+    expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual([
+      "false",
+      "true",
+      "false",
+      "false",
+      "false",
     ]);
-    expect(stars[0]?.tagName).toBe("BUTTON");
-    expect(stars[0]?.textContent).toBe("\u2605");
+    expect(fillsOf(view.container)).toEqual(["1", "1", "0", "0", "0"]);
+    expect(starsOf(view.container)[0]?.textContent).toBe("★");
     view.unmount();
   });
 
-  it("clicks a star and reports the value", () => {
+  it("checks a score on a press and says why", () => {
     const onChange = vi.fn();
     const view = render(<Rating label="Quality" onChange={onChange} />);
-    click(starsOf(view.container)[2] as Element);
-    expect(onChange).toHaveBeenLastCalledWith(3);
-    expect(rootOf(view.container).getAttribute("aria-valuenow")).toBe("3");
-    expect(starsOf(view.container)[2]?.getAttribute("data-state")).toBe("filled");
+    click(radioOf(view.container, 3));
+    expect(onChange).toHaveBeenLastCalledWith(
+      3,
+      expect.objectContaining({ reason: "item-press" }),
+    );
+    expect(rootOf(view.container).getAttribute("data-value")).toBe("3");
+    expect(radioOf(view.container, 3).getAttribute("aria-checked")).toBe("true");
     view.unmount();
   });
 
-  it("reads the left half of a star when allowHalf is on", () => {
+  it("gives every star two radios when the step is half a star", () => {
     const onChange = vi.fn();
-    const view = render(<Rating label="Quality" allowHalf onChange={onChange} />);
-    const star = starsOf(view.container)[2]!;
-    star.getBoundingClientRect = () => ({ ...BOX, toJSON: () => ({}) }) as DOMRect;
-    click(star, 5);
-    expect(onChange).toHaveBeenLastCalledWith(2.5);
-    expect(rootOf(view.container).getAttribute("aria-valuenow")).toBe("2.5");
-    expect(starsOf(view.container)[2]?.getAttribute("data-state")).toBe("half");
+    const view = render(<Rating label="Quality" step={0.5} onChange={onChange} />);
+    expect(radiosOf(view.container).length).toBe(10);
+    click(radioOf(view.container, 2.5));
+    expect(onChange).toHaveBeenLastCalledWith(
+      2.5,
+      expect.objectContaining({ reason: "item-press" }),
+    );
+    expect(fillsOf(view.container)).toEqual(["1", "1", "0.5", "0", "0"]);
+    view.unmount();
+  });
+
+  it("clears the score when a deselectable rating's checked score is pressed", () => {
+    const onChange = vi.fn();
+    const view = render(
+      <Rating label="Quality" defaultValue={3} deselectable onChange={onChange} />,
+    );
+    click(radioOf(view.container, 3));
+    expect(onChange).toHaveBeenLastCalledWith(
+      null,
+      expect.objectContaining({ reason: "item-press" }),
+    );
+    expect(rootOf(view.container).hasAttribute("data-value")).toBe(false);
     view.unmount();
   });
 
   it("takes over on a host write", () => {
     const view = render(<Rating label="Quality" value={1} />);
-    expect(rootOf(view.container).getAttribute("aria-valuenow")).toBe("1");
+    expect(rootOf(view.container).getAttribute("data-value")).toBe("1");
     view.rerender(<Rating label="Quality" value={4} />);
-    expect(rootOf(view.container).getAttribute("aria-valuenow")).toBe("4");
+    expect(rootOf(view.container).getAttribute("data-value")).toBe("4");
     view.unmount();
   });
 
-  it("steps, clears and fills with the keyboard", () => {
+  it("steps with the arrows, and moves the tab stop with Home and End", () => {
     const onChange = vi.fn();
-    const view = render(<Rating label="Quality" value={2} onChange={onChange} />);
+    const view = render(<Rating label="Quality" defaultValue={2} onChange={onChange} />);
     const root = rootOf(view.container);
-    key(root, "ArrowRight");
-    expect(onChange).toHaveBeenLastCalledWith(3);
-    key(root, "End");
-    expect(root.getAttribute("aria-valuenow")).toBe("5");
-    key(root, "Home");
-    expect(root.getAttribute("aria-valuenow")).toBe("0");
-    key(root, "4");
-    expect(root.getAttribute("aria-valuenow")).toBe("4");
+    key(radioOf(view.container, 2), "ArrowRight");
+    expect(onChange).toHaveBeenLastCalledWith(
+      3,
+      expect.objectContaining({ reason: "list-navigation" }),
+    );
+    expect(root.getAttribute("data-value")).toBe("3");
+    // Home and End move the tab stop only, as on native radios, where the ends
+    // of the group are reachable without a change of score.
+    key(radioOf(view.container, 3), "End");
+    expect(radioOf(view.container, 5).getAttribute("tabindex")).toBe("0");
+    expect(root.getAttribute("data-value")).toBe("3");
+    key(radioOf(view.container, 5), "Home");
+    expect(radioOf(view.container, 1).getAttribute("tabindex")).toBe("0");
+    expect(root.getAttribute("data-value")).toBe("3");
     view.unmount();
   });
 
-  it("renders read-only stars as pictures", () => {
+  it("renders a read-only rating as one image with nothing focusable", () => {
     const onChange = vi.fn();
-    const view = render(<Rating label="Quality" value={3} readOnly onChange={onChange} />);
+    const view = render(
+      <Rating
+        value={3}
+        readOnly
+        getValueLabel={(value, max) => `${value} out of ${max}`}
+        onChange={onChange}
+      />,
+    );
     const root = rootOf(view.container);
-    expect(root.getAttribute("aria-readonly")).toBe("true");
-    const stars = starsOf(view.container);
-    expect(stars[0]?.tagName).toBe("SPAN");
-    expect(stars[0]?.getAttribute("aria-hidden")).toBe("true");
-    expect(stars[0]?.hasAttribute("tabindex")).toBe(false);
-    click(stars[4] as Element);
+    expect(root.getAttribute("role")).toBe("img");
+    expect(root.getAttribute("aria-label")).toBe("3 out of 5");
+    expect(radiosOf(view.container).length).toBe(0);
     expect(onChange).not.toHaveBeenCalled();
-    expect(root.getAttribute("aria-valuenow")).toBe("3");
     view.unmount();
   });
 
-  it("disables every star and leaves the tab order", () => {
+  it("disables every radio and leaves the tab order", () => {
     const view = render(<Rating label="Quality" value={3} disabled />);
     const root = rootOf(view.container);
     expect(root.getAttribute("aria-disabled")).toBe("true");
-    expect(root.hasAttribute("tabindex")).toBe(false);
-    expect(starsOf(view.container).every((star) => star.hasAttribute("disabled"))).toBe(true);
+    const radios = radiosOf(view.container);
+    expect(radios.every((radio) => radio.hasAttribute("disabled"))).toBe(true);
+    expect(radios.every((radio) => !radio.hasAttribute("tabindex"))).toBe(true);
     view.unmount();
   });
 
   it("previews with the pointer and clears on leave", () => {
     const view = render(<Rating label="Quality" />);
-    const stars = starsOf(view.container);
     act(() => {
-      stars[3]?.dispatchEvent(
+      radioOf(view.container, 4).dispatchEvent(
         new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse" }),
       );
     });
+    const stars = starsOf(view.container);
     expect(stars[2]?.getAttribute("data-highlighted")).toBe("");
     expect(stars[3]?.getAttribute("data-highlighted")).toBe("");
     expect(stars[4]?.getAttribute("data-highlighted")).toBeNull();
     // React synthesizes pointerleave from pointerout when the related target is
     // outside the element, which is how a real pointer leaving the row arrives.
     act(() => {
-      stars[3]?.dispatchEvent(
+      radioOf(view.container, 4).dispatchEvent(
         new PointerEvent("pointerout", {
           bubbles: true,
           pointerType: "mouse",
@@ -194,22 +234,25 @@ describe("Rating", () => {
         }),
       );
     });
-    expect(stars[3]?.getAttribute("data-highlighted")).toBeNull();
+    expect(starsOf(view.container)[3]?.getAttribute("data-highlighted")).toBeNull();
     view.unmount();
   });
 
-  it("keeps the hidden form carrier in step with the value", () => {
-    const view = render(<Rating label="Quality" name="score" value={3} />);
-    const input = view.container.querySelector<HTMLInputElement>("input");
-    expect(input?.type).toBe("hidden");
-    expect(input?.name).toBe("score");
-    expect(input?.value).toBe("3");
-    click(starsOf(view.container)[4] as Element);
-    expect(view.container.querySelector<HTMLInputElement>("input")?.value).toBe("5");
+  it("checks the hidden native radio that carries the score", () => {
+    const view = render(<Rating label="Quality" name="score" defaultValue={3} />);
+    const inputs = [...view.container.querySelectorAll<HTMLInputElement>("input")];
+    expect(inputs.length).toBe(5);
+    expect(inputs.every((input) => input.type === "radio" && input.name === "score")).toBe(true);
+    expect(inputs.filter((input) => input.checked).map((input) => input.value)).toEqual(["3"]);
+    click(radioOf(view.container, 5));
+    const checked = [...view.container.querySelectorAll<HTMLInputElement>("input")].filter(
+      (input) => input.checked,
+    );
+    expect(checked.map((input) => input.value)).toEqual(["5"]);
     view.unmount();
   });
 
-  it("reads value and previewed through the controller as values", () => {
+  it("reads value and previewed through the controller as scores", () => {
     const controller = createRatingController();
     const view = render(<Rating label="Quality" defaultValue={3} controller={controller} />);
     expect(controller.value).toBe(3);
@@ -222,11 +265,11 @@ describe("Rating", () => {
     view.unmount();
   });
 
-  it("moves focus to the slider through the controller", () => {
+  it("moves focus to the radio holding the tab stop through the controller", () => {
     const controller = createRatingController();
-    const view = render(<Rating label="Quality" controller={controller} />);
+    const view = render(<Rating label="Quality" defaultValue={2} controller={controller} />);
     act(() => controller.focus());
-    expect(document.activeElement).toBe(rootOf(view.container));
+    expect(document.activeElement).toBe(radioOf(view.container, 2));
     view.unmount();
   });
 });

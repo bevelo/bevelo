@@ -63,8 +63,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 211,
-      "modules": 395,
-      "lines": 107459,
+      "modules": 397,
+      "lines": 108706,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -145,8 +145,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 172,
-      "modules": 206,
-      "lines": 51771,
+      "modules": 202,
+      "lines": 49597,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -167,7 +167,7 @@
       "description": null,
       "entryPoints": 93,
       "modules": 181,
-      "lines": 28613,
+      "lines": 28625,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -185,7 +185,7 @@
       "description": null,
       "entryPoints": 95,
       "modules": 202,
-      "lines": 14842,
+      "lines": 14830,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
@@ -205,7 +205,7 @@
       "description": null,
       "entryPoints": 92,
       "modules": 184,
-      "lines": 17973,
+      "lines": 17968,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
@@ -225,7 +225,7 @@
       "description": null,
       "entryPoints": 94,
       "modules": 108,
-      "lines": 12049,
+      "lines": 12057,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -265,7 +265,7 @@
       "description": "Design tokens for the kit's attribute contract, plus an optional base layer.",
       "entryPoints": 3,
       "modules": 3,
-      "lines": 5726,
+      "lines": 5758,
       "dependsOn": []
     },
     {
@@ -290,7 +290,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 124,
-      "lines": 19740,
+      "lines": 19732,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/examples",
@@ -307,7 +307,7 @@
       "description": null,
       "entryPoints": 4,
       "modules": 88,
-      "lines": 12062,
+      "lines": 12075,
       "dependsOn": [
         "@bevelo/canvas",
         "@bevelo/core",
@@ -332,8 +332,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 626,
-      "lines": 41782,
+      "modules": 636,
+      "lines": 42109,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

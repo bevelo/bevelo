@@ -1,0 +1,18 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* The rail a progress bar or a meter fills, and the fill itself. */
+@layer conformance {
+  :root[data-view="conformance"] :is(.gauge-track, [data-slot="progress-track"], [data-slot="meter-track"]) {
+    display: block;
+    width: 200px;
+    height: 8px;
+    overflow: hidden;
+    background: #eee;
+  }
+
+  :root[data-view="conformance"]
+    :is(.gauge-indicator, [data-slot="progress-indicator"], [data-slot="meter-indicator"]) {
+    display: block;
+    height: 100%;
+    background: #333;
+  }
+}

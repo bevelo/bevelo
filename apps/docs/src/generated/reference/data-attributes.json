@@ -2341,6 +2341,15 @@
       ]
     },
     {
+      "component": "rating-radios",
+      "parts": [
+        "input",
+        "item",
+        "radio",
+        "rating"
+      ]
+    },
+    {
       "component": "resizable",
       "parts": [
         "handle",
@@ -2359,7 +2368,8 @@
       "component": "segmented-control",
       "parts": [
         "control",
-        "control-item"
+        "control-item",
+        "input"
       ]
     },
     {

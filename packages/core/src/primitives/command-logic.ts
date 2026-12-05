@@ -38,6 +38,7 @@
 // Internal module: not a public subpath.
 
 import { matchesQuery, rankItems } from "../foundation/lists";
+import { fuzzyScore } from "../foundation/text-fuzzy";
 import type { Child } from "../description";
 
 /** Why the palette opened or closed; reported to the host. */
@@ -90,6 +91,14 @@ function itemSearchText(item: CommandItem): readonly string[] {
  * an empty query matches all. */
 export const defaultCommandFilter: CommandFilter = (item, query) =>
   itemSearchText(item).some((piece) => matchesQuery(piece, query));
+
+/**
+ * Matches the label and every keyword with the kit's fuzzy scorer: the query's
+ * letters in order, so "sem" finds "Search Emoji" and "gp" finds "Git push".
+ * An empty query matches all.
+ */
+export const fuzzyCommandFilter: CommandFilter = (item, query) =>
+  query.trim() === "" || itemSearchText(item).some((piece) => fuzzyScore(piece, query) > 0);
 
 /** A group with only the items that survived the filter. */
 export interface CommandMatch {

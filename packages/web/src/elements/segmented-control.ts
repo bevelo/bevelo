@@ -41,6 +41,14 @@ const SegmentedControlElement = defineStrictElement(segmentedControlPrimitive, {
   events: {
     onChange: "bevelo-change",
   },
+  // The element's event carries the value and the reason it changed, not the
+  // details object, whose cancel the DOM event already expresses.
+  mapReport: (_callback, args) =>
+    args.map((arg) =>
+      arg !== null && typeof arg === "object" && "reason" in arg
+        ? (arg as { reason: unknown }).reason
+        : arg,
+    ),
   compose: ({ part, slotted, host, options }) => {
     const items = (options.items ?? []) as readonly PrimitiveSegmentedControlItem[];
     const segments = items.map((item, index) => {

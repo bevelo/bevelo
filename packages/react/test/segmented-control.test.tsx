@@ -31,7 +31,7 @@ function render(node: ReactElement): HTMLElement {
 }
 
 describe("SegmentedControl", () => {
-  it("exposes indicator slot, activation direction, and box CSS variables on selection change", () => {
+  it("exposes indicator slot, activation direction, and box CSS variables on selection change", async () => {
     const host = render(
       <SegmentedControl defaultValue="list" label="View">
         <SegmentedControlIndicator />
@@ -60,6 +60,9 @@ describe("SegmentedControl", () => {
     act(() => {
       items[2]?.click();
     });
+    // The shared binding follows `aria-checked` through a MutationObserver,
+    // which runs at the end of the microtask checkpoint.
+    await Promise.resolve();
 
     expect(indicator?.getAttribute("data-activation-direction")).toBe("right");
     expect(indicator?.style.getPropertyValue("--segmented-control-indicator-left")).toBe("112px");

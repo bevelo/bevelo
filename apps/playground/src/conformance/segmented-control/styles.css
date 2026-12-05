@@ -1,0 +1,41 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* Segments in a row, with the indicator placed from the measured box. */
+@layer conformance {
+  :root[data-view="conformance"] [data-slot="segmented-control"] {
+    position: relative;
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: #f5f5f5;
+    isolation: isolate;
+  }
+
+  :root[data-view="conformance"] [data-slot="segmented-control"][data-orientation="vertical"] {
+    flex-direction: column;
+  }
+
+  :root[data-view="conformance"] [data-slot="segmented-control-item"] {
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+  }
+
+  :root[data-view="conformance"] [data-slot="segmented-control-item"][data-disabled] {
+    opacity: 0.5;
+  }
+
+  :root[data-view="conformance"] [data-slot="segmented-control-indicator"] {
+    position: absolute;
+    z-index: -1;
+    left: var(--segmented-control-indicator-left);
+    top: var(--segmented-control-indicator-top);
+    width: var(--segmented-control-indicator-width);
+    height: var(--segmented-control-indicator-height);
+    border-radius: 6px;
+    background: #fff;
+    pointer-events: none;
+  }
+}
