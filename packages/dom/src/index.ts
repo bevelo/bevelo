@@ -23,6 +23,8 @@ export type { PadPoint } from "./pad";
 export { resizableGroupExtent, resizablePrepareDrag, resizableReleaseDrag } from "./resizable";
 export type { ResizableDomDirection } from "./resizable";
 export { createRovingFocus } from "./roving";
+export { createTimelinePositions } from "./timeline";
+export type { TimelinePositions, TimelinePositionsOptions } from "./timeline";
 export { createWaterfallChartRoving } from "./waterfall-chart-roving";
 export type { WaterfallChartRoving } from "./waterfall-chart-roving";
 export type { RovingFocus, RovingFocusOptions, RovingOrientation } from "./roving";

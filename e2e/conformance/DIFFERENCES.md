@@ -241,6 +241,14 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `createAccordionController` comes from `@bevelo/react/accordion`, not from core.
 - The fixtures keep their styles in `accordion/styles.css` rather than in the shared conformance stylesheet.
 
+## Timeline
+
+- A list is an `<ol>` of `<li>`, where UI SDK renders `div`s with `role="list"` and `role="listitem"`: Bevelo's composed Timeline keeps the list element. A feed is a `<div role="feed">` of `<div role="article">`, because `feed` and `article` are roles those elements do not allow and axe says so.
+- `createTimelineController` comes from `@bevelo/react/timeline`, not from core, and its `focus()` also takes an event's position.
+- The fixture reads its events through `TimelineFixtureEvent`, because the contract is `as const` and `Timeline`'s items are mutable.
+- The fixture keeps its styles in `timeline/styles.css` rather than in the shared conformance stylesheet.
+- No spec needed `test.fixme`.
+
 ## Tabs
 
 - `onValueChange` is `onChange` on Tabs, with the same `(value, details)` arguments.
