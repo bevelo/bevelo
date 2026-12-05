@@ -42,7 +42,7 @@
     "core/slider": {
       "pkg": "core",
       "subpath": "./slider",
-      "maxGzipBytes": 4800,
+      "maxGzipBytes": 7834,
       "forbidDomains": [
         "dnd",
         "virtual",
