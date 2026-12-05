@@ -89,6 +89,13 @@ export type PrimitiveToggleGroupOptions = {
   deselectable?: boolean;
   /** Whether the arrows wrap from one end to the other. Defaults to true. */
   loop?: boolean;
+  /**
+   * Who owns the group's single tab stop. `own` is the default: the group
+   * writes each button's tabindex and answers the arrows. `inherited` hands
+   * both to the roving container the group sits in, such as a toolbar, so the
+   * group is no tab stop of its own and arrows carry on past its ends.
+   */
+  tabStop?: "own" | "inherited";
   /** The buttons, in render order. */
   items?: readonly PrimitiveToggleGroupItem[];
   /** Accessible name of the group. */
@@ -199,6 +206,7 @@ export const toggleGroupPrimitive = definePrimitive<
     disabled: false,
     deselectable: true,
     loop: true,
+    tabStop: "own",
     items: [],
     label: "",
     id: "",
@@ -212,6 +220,7 @@ export const toggleGroupPrimitive = definePrimitive<
     disabled: "boolean",
     deselectable: "boolean",
     loop: "boolean",
+    tabStop: "string",
     items: "value",
     label: "string",
     id: "id",
@@ -322,6 +331,9 @@ export const toggleGroupPrimitive = definePrimitive<
     const orientation = options.orientation ?? "horizontal";
     const forward = orientation === "horizontal" ? "ArrowRight" : "ArrowDown";
     const backward = orientation === "horizontal" ? "ArrowLeft" : "ArrowUp";
+    // An inherited tab stop belongs to the container: the group writes no
+    // tabindex the container would have to fight, and claims no movement key.
+    const inheritedTabStop = options.tabStop === "inherited";
 
     const pressedSet = (current: PrimitiveToggleGroupState): Set<string> =>
       new Set(normalizeValues(current.value ?? current.pressed, type));
@@ -414,7 +426,7 @@ export const toggleGroupPrimitive = definePrimitive<
             "data-pressed": isPressed ? "" : undefined,
             "data-disabled": disabled ? "" : undefined,
             "data-value": item.value,
-            tabindex: stop === item.value ? 0 : -1,
+            tabindex: inheritedTabStop ? undefined : stop === item.value ? 0 : -1,
           }, current.elements[item.value] ?? "button", { disabled, focusable: true });
         },
         on: (_current, _options, ctx, at) => {
@@ -434,6 +446,9 @@ export const toggleGroupPrimitive = definePrimitive<
                 // click for this press, which would toggle twice.
                 preventInputDefault(event);
                 ctx.api.toggle(item.value, event);
+                return;
+              }
+              if (inheritedTabStop) {
                 return;
               }
               // A modified arrow is the browser's or the platform's shortcut.

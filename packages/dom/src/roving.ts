@@ -28,8 +28,109 @@ export interface RovingFocusOptions {
    * hear that a command exists but is unavailable. Defaults to false.
    */
   readonly focusableWhenDisabled?: boolean;
+  /**
+   * Whether a chosen item — pressed, checked, selected or the current page —
+   * claims the tab stop ahead of the first enabled one. Defaults to true. A
+   * toolbar turns it off: a pressed toggle is still just an item there, so Tab
+   * lands where the group's own rules put it.
+   */
+  readonly chooses?: boolean;
+  /**
+   * Asked before a key is handled, with the item focus is on. True leaves the
+   * key to that item, so a text field keeps the arrows that move its caret.
+   */
+  readonly keeps?: (item: HTMLElement, event: KeyboardEvent) => boolean;
   /** Called after a keyboard move lands on an item, never for a pointer focus. */
   readonly onFocus?: (item: HTMLElement, event: KeyboardEvent) => void;
+}
+
+/** A text field's caret, as the keep rule reads it. */
+interface CaretState {
+  readonly start: number | null;
+  readonly end: number | null;
+  readonly length: number;
+  readonly rtl: boolean;
+  /** Whether Up and Down move the caret rather than leaving the field. */
+  readonly usesUpDown: boolean;
+}
+
+function caretOf(el: Element): CaretState | undefined {
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) {
+    return undefined;
+  }
+  return {
+    start: el.selectionStart,
+    end: el.selectionEnd,
+    length: el.value.length,
+    rtl: isRtlElement(el),
+    usesUpDown: el instanceof HTMLTextAreaElement || el.type === "number",
+  };
+}
+
+/**
+ * Whether a key belongs to the caret of the text field it was pressed in.
+ *
+ * Home and End always move the caret. A horizontal arrow does while the caret
+ * can still travel the way it points, or while text is selected; at the end it
+ * points at, the key is free for whatever moves between the fields' neighbours.
+ * A field with no caret at all, like a checkbox, keeps no arrow.
+ */
+export function fieldKeepsCaretKey(event: KeyboardEvent, el: Element): boolean {
+  const caret = caretOf(el);
+  if (caret === undefined) {
+    return false;
+  }
+  if (event.key === "Home" || event.key === "End") {
+    return true;
+  }
+  if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+    return caret.usesUpDown;
+  }
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+    return false;
+  }
+  if (caret.start === null || caret.end === null) {
+    return false;
+  }
+  if (caret.start !== caret.end) {
+    return true;
+  }
+  const backward = event.key === (caret.rtl ? "ArrowRight" : "ArrowLeft");
+  return backward ? caret.start > 0 : caret.end < caret.length;
+}
+
+/**
+ * Puts a text field's caret at the end a move pointed at, so pressing the same
+ * key again travels on instead of walking back through the text.
+ */
+export function placeFieldCaret(el: Element, atEnd: boolean): void {
+  if (
+    !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) ||
+    el.selectionStart === null
+  ) {
+    return;
+  }
+  const at = atEnd ? el.value.length : 0;
+  el.setSelectionRange(at, at);
+}
+
+/**
+ * The writing direction an element sits in: computed CSS first, then the
+ * nearest `dir`, because a stylesheet can set the direction without the
+ * attribute and jsdom answers neither reliably.
+ */
+function isRtlElement(el: Element): boolean {
+  if (typeof getComputedStyle === "function") {
+    try {
+      const direction = getComputedStyle(el).direction;
+      if (direction === "rtl" || direction === "ltr") {
+        return direction === "rtl";
+      }
+    } catch {
+      // A detached node has no computed style; the attribute answers instead.
+    }
+  }
+  return el.closest("[dir]")?.getAttribute("dir")?.toLowerCase() === "rtl";
 }
 
 export interface RovingFocus {
@@ -211,9 +312,25 @@ export function createRovingFocus(
     focusItem(list, target, event);
   };
 
+  // The item focus is on right now, as opposed to the one that holds the tab
+  // stop: only a key that arrived in an item can be left to that item.
+  const activeItem = (list: readonly HTMLElement[]): HTMLElement | undefined => {
+    const active = document.activeElement;
+    if (!(active instanceof Element)) {
+      return undefined;
+    }
+    return list.find((item) => item === active || item.contains(active));
+  };
+
   const onKeyDown = (event: KeyboardEvent): void => {
     if (stopped || destroyed || event.defaultPrevented) {
       return;
+    }
+    if (options.keeps !== undefined) {
+      const current = activeItem(items());
+      if (current !== undefined && options.keeps(current, event)) {
+        return;
+      }
     }
     const rtl = isRtl();
     const forward = orientation === "vertical" ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
@@ -279,7 +396,7 @@ export function createRovingFocus(
     if (lastFocused && enabled.includes(lastFocused)) {
       target = lastFocused;
     }
-    if (!target) {
+    if (!target && options.chooses !== false) {
       target = chosenItem(enabled);
     }
     if (!target) {

@@ -23,8 +23,9 @@ import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
 import { toggleGroupEntry, ToggleGroupScopeContext } from "./compound-helpers";
 import { useCollectionItem } from "./compound-registry";
-import { mergeRefs } from "./primitive";
+import { mergeRefs, useIsomorphicLayoutEffect } from "./primitive";
 import type { ToggleGroupScope } from "./compound-helpers";
+import { TOOLBAR_ITEM_ATTRIBUTE, useToolbarMembership } from "./toolbar-context";
 import { ToggleIconPart as TogglePartsIcon } from "./toggle-parts";
 
 /** The props a toggle takes. */
@@ -126,6 +127,15 @@ function ToggleInGroup(props: {
   const { scope, toggleProps } = props;
   const { value = "", ariaLabel, render, children, ref, ...element } = toggleProps;
   const itemRef = useCollectionItem(scope.register, toggleGroupEntry(toggleProps, value));
+  // A toggle group inside a toolbar is no tab stop of its own: each of its
+  // buttons is one of the toolbar's controls, which the toolbar's roving engine
+  // finds in document order.
+  const toolbar = useToolbarMembership();
+  const toolbarRefresh = toolbar?.refresh;
+  useIsomorphicLayoutEffect(() => {
+    toolbarRefresh?.();
+    return toolbarRefresh;
+  }, [toolbarRefresh]);
   const found = scope.indexByValue.get(value);
   // A toggle inside a host component has no index until its registration
   // lands; a hidden marker holds its place in document order meanwhile.
@@ -146,6 +156,7 @@ function ToggleInGroup(props: {
   const partProps = {
     ...attributes,
     ...(resolvedAriaLabel === undefined ? {} : { "aria-label": resolvedAriaLabel }),
+    ...(toolbar === null ? {} : { [TOOLBAR_ITEM_ATTRIBUTE]: "" }),
     ref: ref === undefined ? itemRef : mergeRefs(itemRef, ref),
     ...(children === undefined ? {} : { children }),
   };
@@ -197,16 +208,26 @@ export function Toggle(props: ToggleProps): ReactNode {
   } = props;
   const resolvedAriaLabel =
     ariaLabel ?? (typeof element["aria-label"] === "string" ? element["aria-label"] : "");
+  // A toggle in a toolbar is one of the toolbar's controls: the toolbar owns
+  // its tab stop, a disabled group around it switches it off, and it stays
+  // focusable while off so the arrows can still reach it.
+  const toolbar = useToolbarMembership();
   const options: PrimitiveToggleOptions = {
     ...(pressed === undefined ? {} : { pressed }),
     ...(defaultPressed === undefined ? {} : { defaultPressed }),
-    disabled: disabled === true,
+    disabled: disabled === true || (toolbar?.disabled ?? false),
+    focusableWhenDisabled: toolbar !== null,
     label: label ?? "",
     ariaLabel: resolvedAriaLabel,
     labelledBy: labelledBy ?? "",
     ...(onChange === undefined ? {} : { onChange }),
   };
   const handle = usePrimitive(togglePrimitive, options);
+  const toolbarRefresh = toolbar?.refresh;
+  useIsomorphicLayoutEffect(() => {
+    toolbarRefresh?.();
+    return toolbarRefresh;
+  }, [toolbarRefresh]);
   const iconPart = usePart(handle as never, "icon", { children: iconContent(icon) });
   const content: ReactNode = (
     <>
@@ -217,7 +238,12 @@ export function Toggle(props: ToggleProps): ReactNode {
   const root = usePart(
     handle as never,
     "root",
-    { ...element, ref, children: content },
+    {
+      ...element,
+      ...(toolbar === null ? {} : { [TOOLBAR_ITEM_ATTRIBUTE]: "" }),
+      ref,
+      children: content,
+    },
     render as never,
   );
   return createElement(

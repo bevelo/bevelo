@@ -15,6 +15,7 @@ import { useCollection } from "./compound-registry";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { useToolbarMembership } from "./toolbar-context";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 // The headless path for a toggle group.
@@ -160,12 +161,18 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
     return map;
   }, [resolvedItems]);
 
+  // A toggle group inside a toolbar hands its single tab stop to the toolbar,
+  // which roves across every control in the row: the group is no second stop
+  // inside it, and a disabled group around it switches its buttons off.
+  const toolbar = useToolbarMembership();
+
   const handle = usePrimitive(toggleGroupPrimitive, {
     ...(value === undefined ? {} : { value }),
     defaultValue: defaultValue ?? NO_VALUES,
     type,
-    orientation,
-    disabled,
+    orientation: toolbar?.orientation ?? orientation,
+    disabled: disabled || (toolbar?.disabled ?? false),
+    tabStop: toolbar === null ? "own" : "inherited",
     ...(deselectable === undefined ? {} : { deselectable }),
     ...(loop === undefined ? {} : { loop }),
     items: resolvedItems,

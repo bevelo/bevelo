@@ -32,6 +32,13 @@ export type PrimitiveToggleOptions = {
   defaultPressed?: boolean;
   /** Refuses every press. */
   disabled?: boolean;
+  /**
+   * Whether a disabled toggle stays focusable, with `aria-disabled` and no
+   * native `disabled`. A toggle inside a roving container such as a toolbar
+   * turns it on, so the arrows still reach it and a tooltip can say why it is
+   * off. Defaults to false.
+   */
+  focusableWhenDisabled?: boolean;
   /** The button's visible text, and its accessible name. */
   label?: string;
   /** An accessible name for an icon-only toggle. */
@@ -64,6 +71,7 @@ function rootAttrs(
   state: PrimitiveToggleState,
   options: PrimitiveToggleOptions,
 ): Record<string, AttrValue> {
+  const focusable = options.focusableWhenDisabled === true;
   return buttonElementAttrs({
     type: "button",
     "data-slot": "toggle",
@@ -72,13 +80,15 @@ function rootAttrs(
     "aria-label": options.ariaLabel || undefined,
     "aria-labelledby": options.labelledBy || undefined,
     // Both attributes are written: the native one takes the button out of the
-    // tab order and stops the click, aria-disabled says why.
-    disabled: state.disabled ? true : undefined,
+    // tab order and stops the click, aria-disabled says why. A toggle that
+    // stays focusable while disabled keeps only aria-disabled, and its own
+    // listeners refuse the press.
+    disabled: state.disabled && !focusable ? true : undefined,
     "aria-disabled": state.disabled ? "true" : undefined,
     "data-state": state.pressed ? "on" : "off",
     "data-pressed": state.pressed ? "" : undefined,
     "data-disabled": state.disabled ? "" : undefined,
-  }, state.element, { disabled: state.disabled });
+  }, state.element, { disabled: state.disabled, focusable });
 }
 
 function rootListeners(
@@ -111,6 +121,7 @@ export const togglePrimitive = definePrimitive<
   defaults: {
     defaultPressed: false,
     disabled: false,
+    focusableWhenDisabled: false,
     label: "",
     ariaLabel: "",
     labelledBy: "",
@@ -119,6 +130,7 @@ export const togglePrimitive = definePrimitive<
     pressed: "boolean",
     defaultPressed: "boolean",
     disabled: "boolean",
+    focusableWhenDisabled: "boolean",
     label: "string",
     ariaLabel: "string",
     labelledBy: "string",

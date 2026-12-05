@@ -716,8 +716,26 @@ export type {
   TokenInputSegment,
   TokenInputValue,
 } from "./token-input";
-export { Toolbar } from "./toolbar";
-export type { ToolbarApi, ToolbarProps } from "./toolbar";
+export {
+  Toolbar,
+  ToolbarButton,
+  ToolbarGroup,
+  ToolbarInput,
+  ToolbarLink,
+  ToolbarSeparator,
+} from "./toolbar";
+export type {
+  ToolbarApi,
+  ToolbarButtonProps,
+  ToolbarGroupProps,
+  ToolbarInputProps,
+  ToolbarLinkProps,
+  ToolbarOrientation,
+  ToolbarPartState,
+  ToolbarProps,
+  ToolbarSeparatorProps,
+  ToolbarSeparatorState,
+} from "./toolbar";
 export {
   createTooltipController,
   Tooltip,
