@@ -524,7 +524,20 @@ export {
   SliderTrack,
   SliderValue,
 } from "./slider";
-export type { ComposedSliderProps, SliderApi, SliderPartProps, SliderProps, SliderValueHandler } from "./slider";
+export type {
+  SliderApi,
+  SliderChangeDetails,
+  SliderChangeReason,
+  SliderCommitDetails,
+  SliderFormat,
+  SliderPartProps,
+  SliderProps,
+  SliderSetOptions,
+  SliderState,
+  SliderThumbProps,
+  SliderThumbState,
+  SliderValueState,
+} from "./slider";
 export {
   Sortable,
   SortableAnnouncer,

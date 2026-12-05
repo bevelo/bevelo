@@ -59,7 +59,7 @@ describe("a Field names the control inside it", () => {
         </Slider>
       </Field>
     ));
-    expect(nameOf(only(host, '[role="slider"]'))).toBe("Volume");
+    expect(nameOf(only(host, 'input[type="range"]'))).toBe("Volume");
   });
 
   it("names a number input", () => {
@@ -143,6 +143,6 @@ describe("a Field names the control inside it", () => {
         <Slider defaultValue={75} label="Master volume" />
       </Field>
     ));
-    expect(only(host, '[role="slider"]').hasAttribute("aria-labelledby")).toBe(false);
+    expect(only(host, 'input[type="range"]').hasAttribute("aria-labelledby")).toBe(false);
   });
 });

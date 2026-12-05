@@ -3978,57 +3978,47 @@ button[role="combobox"]::after {
 }
 
 /* ==========================================================================
-   slider — role=slider with data-percent as the one number CSS reads,
-   data-orientation, data-value and data-state=dragging. The track, its fill and
-   the thumb are real children (data-part=track|fill|thumb), so a host can take
-   any of them over. Each painted part repeats data-percent because attr() reads
-   the element it is written on, not an ancestor. Vertical sliders fill from the
-   bottom, so the fill and the thumb swap their inset axis.
+   slider — a role=group root around the control, where presses land; the
+   control holds the track, the fill and one thumb per value. Each thumb holds
+   the native range input that takes focus. The fill and the thumbs place
+   themselves with inline styles from the value, so the sheet only paints them.
+   data-orientation, data-disabled and data-dragging say the rest.
    ========================================================================== */
-[role="slider"][data-percent] {
-  position: relative;
+[data-slot="slider"] {
   display: block;
   inline-size: calc(var(--ui-space-1) * 55);
+}
+
+[data-slot="slider-control"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
   block-size: calc(var(--ui-space-1) * 5);
-  padding: 0;
-  border: 0;
-  border-radius: var(--ui-radius-full);
-  /* Pills and circles keep round corners even where corner-shape is supported. */
-  corner-shape: round;
   cursor: pointer;
   touch-action: none;
 }
 
-/* The track carries the paint, so the paint belongs to the part a host
-   replaces. display and will-change undo the carousel's generic
-   [data-part="track"] rule, which is about a different kind of track. */
-[role="slider"] [data-part="track"] {
-  position: absolute;
-  inset: 0;
+[data-slot="slider-track"] {
+  position: relative;
   display: block;
-  border-radius: inherit;
+  inline-size: 100%;
+  block-size: calc(var(--ui-space-1) * 1.5);
+  border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: color-mix(in oklab, var(--ui-color-ink) 12%, transparent);
   will-change: auto;
 }
 
-[role="slider"] [data-part="fill"] {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  inline-size: calc(attr(data-percent type(<number>), 0) * 1%);
+[data-slot="slider-indicator"] {
   border-radius: inherit;
   background: var(--ui-color-accent);
 }
 
-/* content-box keeps the drawn circle the size it was as a pseudo-element: the
-   box-sizing reset covers [data-part], and a border-box thumb would lose the 2px
-   border from each side of the 20px circle. */
-[role="slider"] [data-part="thumb"] {
+/* content-box keeps the drawn circle 20px with its 2px border inside the box-sizing reset. */
+[data-slot="slider-thumb"] {
   box-sizing: content-box;
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: calc(attr(data-percent type(<number>), 0) * 1%);
-  transform: translate(-50%, -50%);
   inline-size: calc(var(--ui-space-1) * 4);
   block-size: calc(var(--ui-space-1) * 4);
   border: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
@@ -4039,28 +4029,32 @@ button[role="combobox"]::after {
   box-shadow: var(--ui-shadow-drop);
 }
 
-[role="slider"][data-orientation="vertical"][data-percent] {
-  inline-size: calc(var(--ui-space-1) * 5);
+[data-slot="slider-thumb"]:has(> input:focus-visible) {
+  box-shadow: var(--ui-shadow-drop), 0 0 0 3px var(--ui-color-halo);
+}
+
+[data-slot="slider"][data-orientation="vertical"] {
+  inline-size: auto;
   block-size: calc(var(--ui-space-1) * 55);
 }
 
-[role="slider"][data-orientation="vertical"] [data-part="fill"] {
-  inset-inline: 0;
-  inset-block-start: auto;
-  inset-block-end: 0;
-  inline-size: auto;
-  block-size: calc(attr(data-percent type(<number>), 0) * 1%);
+[data-slot="slider-control"][data-orientation="vertical"] {
+  flex-direction: column;
+  justify-content: center;
+  inline-size: calc(var(--ui-space-1) * 5);
+  block-size: 100%;
 }
 
-[role="slider"][data-orientation="vertical"] [data-part="thumb"] {
-  inset-inline-start: 50%;
-  inset-block-start: auto;
-  inset-block-end: calc(attr(data-percent type(<number>), 0) * 1%);
-  transform: translate(-50%, 50%);
+[data-slot="slider-track"][data-orientation="vertical"] {
+  inline-size: calc(var(--ui-space-1) * 1.5);
+  block-size: 100%;
 }
 
-[role="slider"][data-disabled] {
+[data-slot="slider"][data-disabled] {
   opacity: 0.5;
+}
+
+[data-slot="slider"][data-disabled] [data-slot="slider-control"] {
   cursor: not-allowed;
 }
 
@@ -5340,7 +5334,7 @@ button[data-toggle][aria-disabled="true"] {
     transition: none;
   }
 
-  [role="slider"] [data-part="thumb"],
+  [data-slot="slider-thumb"],
   [data-thumb] {
     transition: none;
   }

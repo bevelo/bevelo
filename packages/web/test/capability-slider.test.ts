@@ -28,11 +28,11 @@ describe("capability parity: <bevelo-slider>", () => {
 
     api().setValue(40);
     flush();
-    expect(onChange).toHaveBeenLastCalledWith(40);
+    expect(onChange).toHaveBeenLastCalledWith([40, expect.objectContaining({ reason: "imperative" })]);
     expect(api().getValue()).toBe(40);
-    expect(view.querySelector("[role='slider']")?.getAttribute("aria-valuenow")).toBe("40");
+    expect(view.querySelector<HTMLInputElement>("input[type='range']")?.value).toBe("40");
     api().focus();
-    expect(document.activeElement).toBe(view.querySelector("[role='slider']"));
+    expect(document.activeElement).toBe(view.querySelector("input[type='range']"));
 
   });
 
@@ -40,7 +40,7 @@ describe("capability parity: <bevelo-slider>", () => {
     const element = mount(`<form id="settings"></form><bevelo-slider form="settings" name="volume" label="Volume"></bevelo-slider>`);
     // A form-associated element: the browser resolves its `form` attribute to the form owner.
     expect((customElements.get("bevelo-slider") as unknown as { formAssociated: boolean }).formAssociated).toBe(true);
-    expect(element.querySelector("input")).toBeNull();
+    expect(element.querySelector("input[type='hidden']")).toBeNull();
   });
 
   it("capability(slider.thumbContent) places the thumb slot inside the thumb", () => {

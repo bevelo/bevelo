@@ -286,14 +286,14 @@ describe("slider: a number attribute and a number report", () => {
     const element = mount("bevelo-slider", { min: "10", max: "90", step: "5" }) as InstanceType<
       typeof UiSliderElement
     >;
-    const root = query(element, '[role="slider"]', HTMLElement);
+    const root = query(element, 'input[type="range"]', HTMLInputElement);
     expect(element.max).toBe(90);
-    expect(root.getAttribute("aria-valuemax")).toBe("90");
+    expect(root.getAttribute("max")).toBe("90");
 
     element.setAttribute("max", "not a number");
     flush();
     expect(element.max).toBe(100);
-    expect(root.getAttribute("aria-valuemax")).toBe("100");
+    expect(root.getAttribute("max")).toBe("100");
 
     element.max = 50;
     expect(element.getAttribute("max")).toBe("50");
@@ -301,8 +301,7 @@ describe("slider: a number attribute and a number report", () => {
     const details = detailsOf(element, "bevelo-change");
     root.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     flush();
-    expect(details).toHaveLength(1);
-    expect(typeof details[0]).toBe("number");
+    expect(details).toEqual([[15, expect.objectContaining({ reason: "step-key", thumb: 0 })]]);
   });
 });
 

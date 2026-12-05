@@ -128,13 +128,11 @@ describe("Vue form and input controls", () => {
       props: { label: "Volume", defaultValue: 20, min: 0, max: 100, step: 5, onChange: onSlide },
     });
     await nextTick();
-    const thumb = (slider.element.matches('[role="slider"]')
-      ? slider.element
-      : slider.element.querySelector('[role="slider"]')) as HTMLElement;
+    const thumb = slider.element.querySelector('input[type="range"]') as HTMLInputElement;
     expect(thumb).not.toBeNull();
     thumb.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     await nextTick();
-    expect(thumb.getAttribute("aria-valuenow")).toBe("25");
+    expect(thumb.value).toBe("25");
     expect(onSlide).toHaveBeenCalled();
     slider.unmount();
 

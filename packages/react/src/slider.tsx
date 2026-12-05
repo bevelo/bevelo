@@ -8,396 +8,321 @@ import type {
   PrimitiveSliderApi,
   PrimitiveSliderOptions,
   PrimitiveSliderState,
+  SliderChangeDetails,
+  SliderCommitDetails,
+  SliderFormat,
+  SliderSetOptions,
 } from "@bevelo/core/primitives/slider";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
+import { FieldContext } from "./field-context";
 import { usePart, usePrimitive } from "./headless";
-import { renderElement } from "./primitive";
 import type { HeadlessHandle } from "./headless";
-import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
+import type { PartElementProps, RenderProp } from "./primitive";
 
-/** Imperative handle attached to a mounted `Slider`. */
-export type SliderApi = PrimitiveSliderApi & {
-  focus(): void;
-  getValue(): number;
+export type {
+  SliderChangeDetails,
+  SliderChangeReason,
+  SliderCommitDetails,
+  SliderFormat,
+  SliderSetOptions,
+} from "@bevelo/core/primitives/slider";
+
+/** Moves and inspects a slider from outside it. */
+export type SliderApi<Value extends number | number[] = number | number[]> = Omit<
+  PrimitiveSliderApi,
+  "value" | "getValue" | "setValue"
+> & {
+  readonly value: Value;
+  getValue(): Value;
+  /** Sets the value as a user would: clamped, snapped and sorted. */
+  setValue(value: Value, options?: SliderSetOptions): boolean;
+  /** Moves focus to a thumb, the first by default. */
+  focus(thumb?: number): void;
 };
 
 /** Creates an imperative controller for a `Slider`. */
-export function createSliderController<_Value = number>(): Controller<SliderApi> {
-  return createController<SliderApi>();
+export function createSliderController<Value extends number | number[] = number | number[]>(): Controller<
+  SliderApi<Value>
+> {
+  return createController<SliderApi<Value>>();
 }
 
-/** Bivariant slider value handler supporting single and range sliders cleanly. */
-export type SliderValueHandler = {
-  bivarianceHack(value: number | number[]): void;
-}["bivarianceHack"];
-
-/**
- * The events come from the schema, so the wrapper needs no event map.
- *
- * `SliderProps` has no `children`: the whole component renders its own track,
- * fill and thumb. A host that wants to place the parts passes them as children
- * (`ComposedSliderProps`), which makes `Slider` their composition root.
- */
-export type SliderProps = {
-  min?: number | undefined;
-  max?: number | undefined;
-  step?: number | undefined;
-  /** The host's value. A present value makes the slider controlled. */
-  value?: number | undefined;
-  /** Starting value when the host does not control it. */
-  defaultValue?: number | undefined;
-  disabled?: boolean | undefined;
-  /** Keeps the thumb focusable and announced but refuses every value change. */
-  readOnly?: boolean | undefined;
-  /** Marks the slider invalid for stylesheets and assistive technology. */
-  invalid?: boolean | undefined;
-  orientation?: "horizontal" | "vertical" | undefined;
-  /** Accessible name for the thumb; becomes aria-label. */
-  label?: string | undefined;
-  /** Id of the host element that names the thumb; becomes aria-labelledby. */
-  labelledBy?: string | undefined;
-  /** Form field name; when present a hidden input submits the value. */
-  name?: string | undefined;
-  /** The id of a form elsewhere in the page that the hidden input joins. */
-  form?: string | undefined;
-  controller?: Controller<SliderApi> | undefined;
-  /** Reports every settled value; the host owns what follows while controlled. */
-  onChange?: ((value: number) => void) | undefined;
-  /** Replace the root's element. It receives the part's props and state. */
-  render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
-  /** The root element (role="slider"). */
-  ref?: Ref<HTMLElement> | { current: HTMLElement | null } | null | undefined;
-  id?: string | undefined;
-  className?: string | undefined;
-  style?: CSSProperties | undefined;
-  readonly [key: `data-${string}`]: string | number | boolean | undefined;
-  readonly [key: `aria-${string}`]: string | number | boolean | undefined;
+/** What a part's render function, function child, class name and style receive. */
+export type SliderState = {
+  readonly value: number | number[];
+  readonly disabled: boolean;
+  readonly readOnly: boolean;
+  readonly required: boolean;
+  readonly invalid: boolean;
+  readonly dragging: boolean;
+  readonly orientation: "horizontal" | "vertical";
 };
 
-/**
- * The props a composed slider takes: the whole component's props, plus the parts
- * it places itself, and multi-thumb range arrays.
- */
-export interface ComposedSliderProps
-  extends Omit<SliderProps, "value" | "defaultValue" | "onChange"> {
-  children?: ReactNode;
-  value?: number | readonly number[] | undefined;
-  defaultValue?: number | readonly number[] | undefined;
-  onChange?: SliderValueHandler | undefined;
+/** The state of one thumb: its own value and where it sits. */
+export type SliderThumbState = Omit<SliderState, "value"> & {
+  readonly index: number;
+  readonly thumbValue: number;
+  readonly percent: number;
+};
+
+/** The state of the value part: the formatted text, a range joined with an en dash. */
+export type SliderValueState = SliderState & { readonly text: string };
+
+/** The props one slider part takes. Class names and styles may be functions of its state. */
+export type SliderPartProps<State = SliderState> = Omit<
+  PartElementProps<State>,
+  "children" | "className" | "style"
+> & {
+  children?: ReactNode | ((state: State) => ReactNode);
+  render?: RenderProp<PartElementProps<State>, State> | undefined;
+  className?: string | ((state: State) => string | undefined) | undefined;
+  style?: CSSProperties | ((state: State) => CSSProperties | undefined) | undefined;
+  ref?: Ref<HTMLElement> | undefined;
+};
+
+/** The props `Slider` takes: the options, the controller and the root element's props. */
+export type SliderProps<Value extends number | number[] = number | number[]> = {
+  [Key in Exclude<
+    keyof PrimitiveSliderOptions,
+    "value" | "defaultValue" | "onChange" | "onCommit" | "idSeed" | "inputId"
+  >]?: PrimitiveSliderOptions[Key] | undefined;
+} & {
+  /** The value: a number for one thumb, or one number per thumb for a range. Pass it to control the slider. */
+  value?: Value | undefined;
+  /** The value at first, when uncontrolled. A form reset returns to it. */
+  defaultValue?: Value | undefined;
+  /** Every step of a drag or a key. `details.cancel()` keeps the current value. */
+  onChange?: ((value: Value, details: SliderChangeDetails) => void) | undefined;
+  /** Once an interaction that changed the value ends: the pointer lifts, the key comes up, or a screen reader adjusts it. */
+  onCommit?: ((value: Value, details: SliderCommitDetails) => void) | undefined;
+  format?: SliderFormat | undefined;
+  controller?: Controller<SliderApi<Value>> | undefined;
+} & SliderPartProps<SliderState>;
+
+type SliderHandle = HeadlessHandle<PrimitiveSliderOptions, PrimitiveSliderState, PrimitiveSliderApi>;
+
+const OPTION_KEYS = [
+  "min",
+  "max",
+  "step",
+  "largeStep",
+  "minStepsBetweenThumbs",
+  "value",
+  "defaultValue",
+  "disabled",
+  "readOnly",
+  "invalid",
+  "required",
+  "orientation",
+  "label",
+  "labelledBy",
+  "name",
+  "form",
+  "format",
+  "locale",
+  "onChange",
+  "onCommit",
+] as const;
+
+/** The id of a thumb's input, as the primitive writes it. */
+function thumbInputId(handle: SliderHandle, thumb: number): string {
+  const inputId = handle.instance.options().inputId;
+  return thumb === 0 && inputId !== undefined && inputId !== ""
+    ? inputId
+    : `${handle.instance.get().baseId}-thumb-${String(thumb)}`;
 }
-
-/** The props one slider part accepts. */
-export type SliderPartProps = PartHostProps<PrimitiveState>;
-
-type SliderHandle = HeadlessHandle<
-  PrimitiveSliderOptions,
-  PrimitiveSliderState,
-  PrimitiveSliderApi
->;
-
-/** The primitive options for a props object, controlled names only when given. */
-function sliderOptions(props: ComposedSliderProps): Partial<PrimitiveSliderOptions> {
-  const numericDefault =
-    typeof props.defaultValue === "number" ? props.defaultValue : props.defaultValue?.[0] ?? 0;
-  const numericValue =
-    props.value === undefined
-      ? undefined
-      : typeof props.value === "number"
-        ? props.value
-        : props.value[0];
-  return {
-    min: props.min ?? 0,
-    max: props.max ?? 100,
-    step: props.step ?? 1,
-    defaultValue: numericDefault,
-    disabled: props.disabled === true,
-    readOnly: props.readOnly === true,
-    invalid: props.invalid === true,
-    orientation: props.orientation ?? "horizontal",
-    label: props.label ?? "",
-    labelledBy: props.labelledBy ?? "",
-    name: props.name ?? "",
-    ...(numericValue === undefined ? {} : { value: numericValue }),
-    ...(props.onChange === undefined ? {} : { onChange: props.onChange as unknown as (value: number) => void }),
-  };
-}
-
-/** The name of the context a slider's parts read their handle from. */
 
 const SliderContext = createContext<SliderHandle | null>(null);
 
-/**
- * A slider, composed out of the parts the host places.
- *
- * Without children this is the whole component: one element with the track,
- * fill and thumb inside it. With children it is only the composition root — it
- * creates the instance and publishes it through context to the parts below, at
- * any depth, and renders nothing of its own — so `<SliderControl>` decides where
- * the role=slider element goes and `<SliderTrack>`/`<SliderThumb>` decide what
- * is inside it. The two paths never overlap in one tree, so the switch is a
- * branch on the props, not conditional hooks.
- */
-export function Slider(props: SliderProps): ReactElement;
-export function Slider(props: SliderProps & { readonly children?: ReactNode }): ReactElement;
-export function Slider(
-  props: Omit<SliderProps, "value" | "defaultValue" | "onChange"> & {
-    readonly children?: ReactNode;
-    readonly value?: readonly number[] | undefined;
-    readonly defaultValue?: readonly number[] | undefined;
-    readonly onChange?: ((value: number[]) => void) | undefined;
-  },
-): ReactElement;
-export function Slider(props: ComposedSliderProps): ReactElement;
-export function Slider(props: ComposedSliderProps): ReactElement {
-  const { children } = props;
-  if (children === undefined || children === null || children === false) {
-    return createElement(SliderWhole, props as SliderProps);
-  }
-  return createElement(SliderComposition, props);
-}
-
-Slider.displayName = "Slider";
-
-/** The whole component: the primitive's root with its own track, thumb and form. */
-function SliderWhole(props: ComposedSliderProps): ReactElement {
-  const {
-    min: _min,
-    max: _max,
-    step: _step,
-    value: _value,
-    defaultValue: _defaultValue,
-    disabled: _disabled,
-    readOnly: _readOnly,
-    invalid: _invalid,
-    orientation: _orientation,
-    label: _label,
-    labelledBy: _labelledBy,
-    name: _name,
-    form,
-    controller: _ctrl,
-    onChange: _onChange,
-    render,
-    ref: hostRef,
-    ...element
-  } = props as SliderProps & { children?: ReactNode };
-  const handle = usePrimitive(sliderPrimitive, sliderOptions(props));
-  const controlElRef = useRef<HTMLElement | null>(null);
-  const controllerApi = useMemo<SliderApi>(
-    () => ({
-      ...handle.api,
-      focus: () => controlElRef.current?.focus(),
-      getValue: () => (handle.state as { value: number }).value,
-    }),
-    [handle],
-  );
-  useControllerAttach(props.controller, controllerApi);
-
-  const fill = usePart(handle, "fill");
-  const track = usePart(handle, "track", { children: fill });
-  const thumb = usePart(handle, "thumb");
-  const input = usePart(handle, "input", form === undefined ? {} : { form });
-
-  return usePart(
-    handle,
-    "root",
-    {
-      ...element,
-      ref: (node: HTMLElement | null) => {
-        controlElRef.current = node;
-        if (typeof hostRef === "function") hostRef(node);
-        else if (hostRef && typeof hostRef === "object") (hostRef as { current: HTMLElement | null }).current = node;
-      },
-      children: createElement(Fragment, null, track, thumb, input),
-    },
-    render as never,
-  ) as ReactElement;
-}
-
-/**
- * The parts' root: an instance with no element of its own.
- *
- * `render` is accepted for prop compatibility with the whole component but has
- * nothing to replace here — the host owns every element through the parts — so it
- * is dropped rather than silently changing what the parts render.
- */
-function SliderComposition(props: ComposedSliderProps): ReactElement {
-  const {
-    children,
-    render: _render,
-    controller,
-    min: _min,
-    max: _max,
-    step: _step,
-    value: _value,
-    defaultValue: _defaultValue,
-    disabled: _disabled,
-    readOnly: _readOnly,
-    invalid: _invalid,
-    orientation: _orientation,
-    label: _label,
-    labelledBy: _labelledBy,
-    name: _name,
-    form: _form,
-    onChange: _onChange,
-    ...domProps
-  } = props;
-  const handle = usePrimitive(sliderPrimitive, sliderOptions(props));
-  const controllerApi = useMemo<SliderApi>(
-    () => ({
-      ...handle.api,
-      focus: () => {
-        if (typeof document !== "undefined") {
-          document.querySelector<HTMLElement>('[role="slider"]')?.focus();
-        }
-      },
-      getValue: () => (handle.state as { value: number }).value,
-    }),
-    [handle],
-  );
-  useControllerAttach(controller, controllerApi);
-  const body = createElement(SliderContext.Provider, { value: handle as SliderHandle }, children);
-  if (Object.keys(domProps).length === 0) {
-    return body;
-  }
-  return createElement("div", { "data-slot": "slider-root", ...domProps }, body);
-}
-
-/**
- * The handle a part reads, or a message that says how to give it one.
- *
- * A part outside its slider is a wiring mistake, not a state to render around;
- * the error names the part and the two ways to fix it.
- */
 function useSliderHandle(part: string): SliderHandle {
   const handle = useContext(SliderContext);
   if (handle === null) {
-    throw new Error(
-      "<" +
-        part +
-        "> must be rendered inside <Slider> (the composition root that creates the instance), or be given the part's handle by a component that read it there.",
-    );
+    throw new Error(`<${part}> must be rendered inside <Slider>.`);
   }
   return handle;
 }
 
-/**
- * The slider itself: the element the pointer and the keyboard act on.
- *
- * It is the root part, so it carries role=slider, the aria-value* attributes, the
- * tab stop and the binding's input listeners. The binding measures this element
- * and turns the measurement into plain facts before the primitive sees input.
- */
-export function SliderControl(props: SliderPartProps): ReactNode {
-  const { render, ref: hostRef, ...element } = props;
-  const handle = useSliderHandle("SliderControl");
-  return usePart(
-    handle,
-    "root",
-    { ...element, ref: hostRef as Ref<unknown> } as Record<string, unknown>,
-    render,
+/** The thumbs a slider of this value shows. */
+function thumbCount(value: unknown): number {
+  return Array.isArray(value) ? Math.max(1, value.length) : 1;
+}
+
+/** The parts a slider without children renders: the control, its track, the fill and one thumb per value. */
+function DefaultParts(props: { readonly thumbs: number }): ReactElement {
+  const thumbs: ReactNode[] = [];
+  for (let index = 0; index < props.thumbs; index += 1) {
+    thumbs.push(createElement(SliderThumb, { key: index, index }));
+  }
+  return createElement(
+    SliderControl,
+    null,
+    createElement(SliderTrack, null, createElement(SliderIndicator, null), ...thumbs),
   );
 }
 
-/** The rail the thumb moves along. */
-export function SliderTrack(props: SliderPartProps): ReactNode {
-  const { render, ...element } = props;
-  return usePart(useSliderHandle("SliderTrack"), "track", element as Record<string, unknown>, render);
+/**
+ * A slider: a group around one thumb, or several for a range.
+ *
+ * Without children it renders the control, the track, the fill and one thumb
+ * per value. With children the host places `SliderControl`, `SliderTrack`,
+ * `SliderIndicator`, `SliderThumb` and `SliderValue` itself. Either way the
+ * root renders the hidden input the form submits.
+ */
+export function Slider<Value extends number | number[] = number | number[]>(
+  props: SliderProps<Value>,
+): ReactElement {
+  const options: Record<string, unknown> = {};
+  const element: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(props)) {
+    if ((OPTION_KEYS as readonly string[]).includes(key)) {
+      options[key] = value;
+    } else if (key !== "controller" && key !== "children") {
+      element[key] = value;
+    }
+  }
+  // A range written as a fresh literal each render, like `value={[low, high]}`,
+  // keeps the array it had while its numbers stay the same.
+  const heldValue = useRef<unknown>(undefined);
+  const given = options["value"];
+  const held = heldValue.current;
+  if (
+    Array.isArray(given) &&
+    Array.isArray(held) &&
+    given.length === held.length &&
+    given.every((item, index) => Object.is(item, held[index]))
+  ) {
+    options["value"] = held;
+  } else {
+    heldValue.current = given;
+  }
+  const field = useContext(FieldContext);
+  const fieldState = field?.state as { readonly disabled?: boolean } | undefined;
+  if (fieldState?.disabled === true && options["disabled"] === undefined) {
+    options["disabled"] = true;
+  }
+  options["inputId"] = field === null ? undefined : field.api.controlId();
+  const handle = usePrimitive(sliderPrimitive, options as Partial<PrimitiveSliderOptions>) as SliderHandle;
+  const controllerApi = useMemo(
+    () =>
+      Object.assign(Object.create(handle.api) as object, {
+        focus: (thumb = 0) => {
+          if (typeof document !== "undefined") {
+            document.getElementById(thumbInputId(handle, thumb))?.focus();
+          }
+        },
+      }) as SliderApi<Value>,
+    [handle],
+  );
+  useControllerAttach(props.controller, controllerApi);
+
+  const children = props.children ?? createElement(DefaultParts, { thumbs: thumbCount(props.value ?? props.defaultValue) });
+  const hidden = usePart(handle, "input");
+  return createElement(
+    SliderContext.Provider,
+    { value: handle },
+    usePart(
+      handle,
+      "root",
+      {
+        ...element,
+        children: (state: SliderState) =>
+          createElement(Fragment, null, typeof children === "function" ? (children as (s: SliderState) => ReactNode)(state) : children, hidden),
+      },
+      props.render as never,
+    ),
+  );
 }
 
-/**
- * The filled part of the track.
- *
- * "Indicator" is the common name for it and "fill" is the name the kit's own
- * `data-part` markers use; both resolve to the same element, so a host can use
- * either.
- */
+Slider.displayName = "Slider";
+
+/** Where presses land. A press on the track moves the nearest thumb there. */
+export function SliderControl(props: SliderPartProps): ReactNode {
+  const { render, ...element } = props;
+  return usePart(useSliderHandle("SliderControl"), "control", element as Record<string, unknown>, render as never);
+}
+
+/** The rail the thumbs move along. Positions are percentages of it. */
+export function SliderTrack(props: SliderPartProps): ReactNode {
+  const { render, ...element } = props;
+  return usePart(useSliderHandle("SliderTrack"), "track", element as Record<string, unknown>, render as never);
+}
+
+/** The filled part of the track: up to a single thumb, or between a range's thumbs. */
 export function SliderIndicator(props: SliderPartProps): ReactNode {
   const { render, ...element } = props;
-  return usePart(useSliderHandle("SliderIndicator"), "fill", element as Record<string, unknown>, render);
+  return usePart(useSliderHandle("SliderIndicator"), "fill", element as Record<string, unknown>, render as never);
 }
 
 /** The kit's own name for the filled part; see {@link SliderIndicator}. */
-export function SliderFill(props: SliderPartProps): ReactNode {
-  const { render, ...element } = props;
-  return usePart(useSliderHandle("SliderFill"), "fill", element as Record<string, unknown>, render);
-}
+export const SliderFill = SliderIndicator;
+
+/** The props `SliderThumb` takes. */
+export type SliderThumbProps = SliderPartProps<SliderThumbState> & {
+  /** Which value the thumb shows, from 0. Give each thumb of a range its own. */
+  readonly index?: number | undefined;
+};
 
 /**
- * The thumb.
- *
- * It carries no role: role=slider and the aria-value* attributes stay on the
- * control, and `aria-hidden` keeps a screen reader off the decorative box. The
- * position is `data-percent`, which the stylesheet turns into an offset, so a
- * host that replaces the element keeps the geometry without recomputing it.
+ * A thumb, with the native range input that takes focus inside it. Its
+ * `aria-label`, `aria-labelledby` and `aria-describedby` go to that input.
  */
-export function SliderThumb(
-  props: Omit<SliderPartProps, "children"> & {
-    readonly index?: number | undefined;
-    readonly children?:
-      | ReactNode
-      | ((state: PrimitiveState & { readonly thumbValue: number; readonly percent: number }) => ReactNode);
-  },
-): ReactNode {
-  const { render, index: _index, children, ...element } = props;
+export function SliderThumb(props: SliderThumbProps): ReactNode {
+  const {
+    index = 0,
+    children,
+    render,
+    "aria-label": label,
+    "aria-labelledby": labelledBy,
+    "aria-describedby": describedBy,
+    ...element
+  } = props as SliderThumbProps & Record<string, unknown>;
   const handle = useSliderHandle("SliderThumb");
-  const thumbState = handle.state as unknown as PrimitiveState & {
-    readonly value: number;
-    readonly percent?: number;
-  };
-  const resolvedChildren =
-    typeof children === "function"
-      ? children({
-          ...thumbState,
-          thumbValue: thumbState.value ?? 0,
-          percent: thumbState.percent ?? 0,
-        })
-      : children;
-  const hasAccessibleName =
-    typeof element["aria-label"] === "string" ||
-    typeof element["aria-labelledby"] === "string";
+  const input = createElement(ThumbInput, {
+    handle,
+    index,
+    label: label as string | undefined,
+    labelledBy: labelledBy as string | undefined,
+    describedBy: describedBy as string | undefined,
+  });
   return usePart(
     handle,
     "thumb",
-    { ...element, ...(resolvedChildren === undefined ? {} : { children: resolvedChildren }) } as Record<string, unknown>,
-    (hasAccessibleName
-      ? (partProps: Record<string, unknown>, state: PrimitiveState) => {
-          const { ["aria-hidden"]: _hidden, ...rest } = partProps;
-          return renderElement("span", rest as PartElementProps<PrimitiveState>, render as never, state);
-        }
-      : render) as never,
+    {
+      ...element,
+      children: (state: SliderThumbState) =>
+        createElement(Fragment, null, typeof children === "function" ? children(state) : children, input),
+    },
+    render as never,
+    { index },
   );
 }
 
-/**
- * The value, as text.
- *
- * The primitive's `value` part carries the number the control reports and
- * subscribes to it, so this stays in step with a drag and a key alike.
- */
-export function SliderValue(
-  props: Omit<SliderPartProps, "children"> & {
-    readonly children?:
-      | ReactNode
-      | ((state: { readonly value: number; readonly text: string }) => ReactNode);
-  },
-): ReactNode {
-  const handle = useSliderHandle("SliderValue");
-  const { className, style, children } = props;
-  return usePart<{ value: number }>(
-    handle,
+/** The native range input inside a thumb. */
+function ThumbInput(props: {
+  readonly handle: SliderHandle;
+  readonly index: number;
+  readonly label: string | undefined;
+  readonly labelledBy: string | undefined;
+  readonly describedBy: string | undefined;
+}): ReactNode {
+  const named: Record<string, unknown> = {};
+  if (props.label !== undefined) named["aria-label"] = props.label;
+  if (props.labelledBy !== undefined) named["aria-labelledby"] = props.labelledBy;
+  if (props.describedBy !== undefined) named["aria-describedby"] = props.describedBy;
+  return usePart(props.handle, "thumb-input", named, undefined, { index: props.index });
+}
+
+/** The formatted value, a range joined with an en dash. Children replace it. */
+export function SliderValue(props: SliderPartProps<SliderValueState>): ReactNode {
+  const { render, children, ...element } = props;
+  return usePart(
+    useSliderHandle("SliderValue"),
     "value",
-    {},
-    (_partProps, state) => {
-      const display =
-        typeof children === "function"
-          ? children({ value: state.value, text: String(state.value) })
-          : children ?? state.value;
-      return createElement(
-        "span",
-        { className, style, "data-slot": "slider-value", "data-value": state.value },
-        display,
-      );
+    {
+      ...element,
+      children: (state: SliderValueState) => (children === undefined ? state.text : typeof children === "function" ? children(state) : children),
     },
+    render as never,
   );
 }

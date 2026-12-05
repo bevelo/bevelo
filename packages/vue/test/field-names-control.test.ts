@@ -43,7 +43,7 @@ function only(host: ParentNode, selector: string): Element {
 describe("a Field names the control inside it", () => {
   it("names a slider", () => {
     const host = render({ label: "Volume" }, () => h(Slider, { defaultValue: 75 }));
-    expect(nameOf(only(host, '[role="slider"]'))).toBe("Volume");
+    expect(nameOf(only(host, 'input[type="range"]'))).toBe("Volume");
   });
 
   it("names a number input", () => {
@@ -102,6 +102,6 @@ describe("a Field names the control inside it", () => {
 
   it("leaves a control with its own name alone", () => {
     const host = render({ label: "Volume" }, () => h(Slider, { defaultValue: 75, label: "Master volume" }));
-    expect(only(host, '[role="slider"]').hasAttribute("aria-labelledby")).toBe(false);
+    expect(only(host, 'input[type="range"]').hasAttribute("aria-labelledby")).toBe(false);
   });
 });

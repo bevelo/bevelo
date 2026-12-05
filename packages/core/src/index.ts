@@ -1323,13 +1323,9 @@ export type {
 export {
   clamp,
   snap,
-  valueFromPointer,
+  sliderRange,
 } from "./primitives/slider-logic";
-export type {
-  SliderContext,
-  SliderEvents,
-  SliderStates,
-} from "./primitives/slider-logic";
+export type { SliderRange } from "./primitives/slider-logic";
 
 
 // Sortable list: one drag space, one controller, one stage per row.
@@ -2526,10 +2522,15 @@ export {
   type PrimitiveSliderOptions,
   type PrimitiveSliderState,
   type PrimitiveSliderApi,
-  type PrimitiveSliderRect,
-  type PrimitiveSliderPointerInput,
-  type PrimitiveSliderKeyInput,
-  type PrimitiveSliderPointerEffects,
+  type SliderValue,
+  type SliderChangeReason,
+  type SliderChangeDetails,
+  type SliderCommitDetails,
+  type SliderFormat,
+  type SliderSetOptions,
+  type SliderPress,
+  type SliderKey,
+  formatSliderValue,
   sliderPrimitive,
 } from "./primitives/slider";
 export {
@@ -2562,7 +2563,7 @@ export type {
 export { CARET_OFFSET, caretBoxAt, createCaretAnchor, mirrorCaret, placeCaretAnchor } from "./bindings/caret-mirror";
 export type { CaretBox, CaretPanel, CaretPanelApi, MentionFieldElement } from "./bindings/caret-mirror";
 export { createCaretPanel } from "./bindings/caret-mirror";
-export { bindSlider } from "./bindings/slider";
+export { bindSliderControl, bindSliderRoot, bindSliderThumbInput, sliderThumbInputListeners } from "./bindings/slider";
 export { bindSortableList } from "./bindings/sortable-list";
 export { createModalPanel } from "./bindings/modal-panel";
 export type { ModalPanel, ModalPanelApi, ModalPanelOptions } from "./bindings/modal-panel";

@@ -29,31 +29,33 @@ describe("capability parity: Solid Slider", () => {
 
     api().setValue(40);
     
-    expect(onChange).toHaveBeenLastCalledWith(40);
+    expect(onChange).toHaveBeenLastCalledWith(40, expect.objectContaining({ reason: "imperative" }));
     expect(api().getValue()).toBe(40);
-    expect(view.querySelector("[role='slider']")?.getAttribute("aria-valuenow")).toBe("40");
+    expect(view.querySelector<HTMLInputElement>("input[type='range']")?.value).toBe("40");
     api().focus();
-    expect(document.activeElement).toBe(view.querySelector("[role='slider']"));
+    expect(document.activeElement).toBe(view.querySelector("input[type='range']"));
 
   });
 
-  it("capability(slider.controller) focuses the composed control", () => {
+  it("capability(slider.controller) focuses a composed thumb", () => {
     const controller = createSliderController();
     const view = renderView(() => (
-      <Slider label="Volume" controller={controller}>
+      <Slider defaultValue={[20, 80]} controller={controller}>
         <SliderControl>
-          <SliderTrack />
-          <SliderThumb />
+          <SliderTrack>
+            <SliderThumb index={0} aria-label="Minimum" />
+            <SliderThumb index={1} aria-label="Maximum" />
+          </SliderTrack>
         </SliderControl>
       </Slider>
     ));
-    controller.focus();
-    expect(document.activeElement).toBe(view.querySelector("[role='slider']"));
+    controller.focus(1);
+    expect(document.activeElement).toBe(view.querySelectorAll("input[type='range']")[1]);
   });
 
   it("capability(slider.form) joins the hidden carrier to a form elsewhere", () => {
     const view = renderView(() => <Slider label="Volume" name="volume" form="settings" defaultValue={30} />);
-    const carrier = view.querySelector("input") as HTMLInputElement;
+    const carrier = view.querySelector("input[type='hidden']") as HTMLInputElement;
     expect(carrier.getAttribute("form")).toBe("settings");
     expect(carrier.name).toBe("volume");
   });
@@ -62,8 +64,9 @@ describe("capability parity: Solid Slider", () => {
     const view = renderView(() => (
       <Slider label="Volume" defaultValue={30}>
         <SliderControl>
-          <SliderTrack />
-          <SliderThumb>{(state: Record<string, unknown>) => `${String(state["value"])}%`}</SliderThumb>
+          <SliderTrack>
+            <SliderThumb>{(state: Record<string, unknown>) => `${String(state["thumbValue"])}%`}</SliderThumb>
+          </SliderTrack>
         </SliderControl>
       </Slider>
     ));

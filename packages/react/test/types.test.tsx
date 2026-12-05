@@ -74,14 +74,18 @@ it("declares no onChange where the schema name is already the React idiom", () =
   void wrongName;
 });
 
-it("keeps a data-only component free of a children prop", () => {
-  const slider: SliderProps = { defaultValue: 10, onChange: (value) => {
+it("types a slider's value by its shape", () => {
+  const slider: SliderProps<number> = { defaultValue: 10, onChange: (value) => {
     expectTypeOf(value).toEqualTypeOf<number>();
   } };
-  // @ts-expect-error the schema renders its own content, so there is no children prop
-  const withChildren: SliderProps = { children: "no" };
+  const range: SliderProps<number[]> = { defaultValue: [20, 80], onCommit: (value) => {
+    expectTypeOf(value).toEqualTypeOf<number[]>();
+  } };
+  // @ts-expect-error a range takes one number per thumb
+  const wrongShape: SliderProps<number[]> = { defaultValue: 10 };
   void slider;
-  void withChildren;
+  void range;
+  void wrongShape;
 });
 
 it("widens a content-returning callback to React content", () => {

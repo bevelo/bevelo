@@ -1,183 +1,338 @@
-// A slider on the headless kernel: one thumb over a range.
+// A slider on the headless kernel: one or more thumbs over a range.
 //
-// The geometry and the range maths are pure functions in ./slider-logic
-// (`snap`, `clamp`, `valueFromPointer`). A slider is a value, not only a gesture, so it offers both forms: `value`
-// (controlled) and `defaultValue` (uncontrolled), with every settled change
-// reported through `onChange`.
+// The value is a number for one thumb, or an array with one number per thumb
+// for a range, sorted. Thumbs never pass each other and stay
+// `minStepsBetweenThumbs` steps apart. The pure decisions (snapping, limits,
+// keys, which thumb a press picks) are in ./slider-logic.
 //
-// "Am I dragging" is state, not a flag: a pointermove means something different
-// while dragging, the element's attributes say so, and a pointerup ends it. The
-// kernel keeps that as `dragging` and the three pointer listeners move it.
+// Each thumb wraps a native `<input type="range">`. That input takes focus,
+// carries the slider role and the value, and is what a phone's screen reader
+// adjusts with its own gestures. Its range ends at its neighbours, as the APG
+// multi-thumb slider says, and `aria-valuetext` reads the formatted value.
 //
-// The kernel has no element. Pointer input reaches it as plain numbers already
-// measured by the adapter: client position, the root's box, the pointer id and
-// the writing direction. Keyboard input is a key plus that same direction. The
-// primitive answers with the effect the input implies — prevent the default,
-// focus the root, capture or release this pointer — and the adapter performs
-// those effects on the element it owns.
+// The api holds no element. The bindings in ../bindings/slider measure the
+// track, read the writing direction and turn pointer and key input into calls
+// here; each call answers with what changed, and the binding performs the DOM
+// effects: focusing a thumb's input and sending the form its `input` and
+// `change` events.
 //
-// Parts: root (role=slider), track, fill, thumb and input (the hidden form
-// carrier, present only when the host names the field). Track, fill and thumb
-// are decorative paint: `aria-hidden` keeps a screen reader off them, since the
-// root's role and aria-value* already say everything there is to say.
+// `onChange` reports every step of a drag or a key with cancellable details.
+// `onCommit` reports once an interaction that changed the value ends: the
+// pointer lifts, the key comes up, or a screen reader adjusts it.
+//
+// Parts: root (role=group), control (where presses land), track, fill, thumb
+// and thumb-input (one per thumb, addressed by index), value (an <output>)
+// and input (the hidden form carrier, present when the slider has a name).
 //
 // @stable
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import { formValueCarrier } from "../foundation/forms";
-import { clamp, snap, valueFromPointer } from "./slider-logic";
-import { bindSlider } from "../bindings/slider";
+import { generateId } from "../id";
+import { createDetails, resolveSource } from "../kernel/details";
+import type { ChangeDetails, ChangeSource } from "../kernel/details";
+import { decimalsOf, formatNumber } from "../foundation/number";
+import {
+  bindSliderControl,
+  bindSliderRoot,
+  bindSliderThumbInput,
+  sliderThumbInputListeners,
+} from "../bindings/slider";
+import {
+  clamp,
+  joinRange,
+  keyTarget,
+  limitsBetween,
+  parseRange,
+  percentAlong,
+  placeThumb,
+  settleValues,
+  sliderRange,
+  stackOf,
+  thumbForDirection,
+  thumbForPress,
+  thumbLimits,
+} from "./slider-logic";
+import type { SliderRange } from "./slider-logic";
+
+/** A slider's value: a number for one thumb, one number per thumb for a range. */
+export type SliderValue = number | number[];
+
+/** Why a slider's value wants to change. */
+export type SliderChangeReason =
+  | "track-press"
+  | "drag"
+  | "step-key"
+  | "accessibility-adjust"
+  | "reset"
+  | "imperative";
+
+/** What `onChange` receives after the value. */
+export type SliderChangeDetails = ChangeDetails<SliderChangeReason> & {
+  /** The thumb that moved, or null when the whole value changed, as on a form reset. */
+  readonly thumb: number | null;
+};
+
+/** What `onCommit` receives after the value. */
+export type SliderCommitDetails = {
+  readonly reason: SliderChangeReason;
+  readonly event?: unknown;
+  readonly source: ChangeSource;
+  /** The thumb that moved. */
+  readonly thumb: number | null;
+};
+
+/** How values read: `Intl.NumberFormat` options, or a function of the value. */
+export type SliderFormat = Intl.NumberFormatOptions | ((value: number) => string);
 
 export type PrimitiveSliderOptions = {
   min?: number;
+  /** The highest value. When the steps from `min` miss it, the highest step below it is the end. */
   max?: number;
+  /** How far one step moves, from `min`. */
   step?: number;
+  /** How far Page Up, Page Down and Shift with an arrow move. Ten steps when absent. */
+  largeStep?: number;
+  /** How many steps apart neighbouring thumbs stay. */
+  minStepsBetweenThumbs?: number;
   /** The host's value. A present value makes the slider controlled. */
-  value?: number;
-  /** Starting value when the host does not control it. */
-  defaultValue?: number;
+  value?: SliderValue;
+  /** Starting value when the host does not control it. A form reset returns to it. */
+  defaultValue?: SliderValue;
+  /** Thumbs can't be focused or moved, and nothing is submitted. */
   disabled?: boolean;
-  /** Keeps the thumb focusable and announced but refuses every value change. */
+  /** Keeps the thumbs focusable and submitted but refuses every value change. */
   readOnly?: boolean;
   /** Marks the slider invalid for stylesheets and assistive technology. */
   invalid?: boolean;
+  /** Marks it required. A slider always has a value, so it never blocks a form. */
+  required?: boolean;
   orientation?: "horizontal" | "vertical";
-  /** Accessible name for the thumb; becomes aria-label. */
+  /** Accessible name: a single thumb's, or a range's group. Becomes aria-label. */
   label?: string;
-  /** Id of the host element that names the thumb; becomes aria-labelledby. */
+  /** Id of the element that names a single thumb, or a range's group. */
   labelledBy?: string;
-  /** Form field name; when present a hidden input submits the value. */
+  /** Form field name: the number, or a range as `"start/end"`. */
   name?: string;
-  /** Reports every settled value; the host owns what follows while controlled. */
-  onChange?: (value: number) => void;
+  /** The id of a form elsewhere in the page that the hidden input joins. */
+  form?: string;
+  /** How values read for screen readers and the value part. */
+  format?: SliderFormat;
+  /** The locale values are formatted in. The page's language when absent, English on the server. */
+  locale?: string;
+  /** The id the first thumb's input takes, like the id a field's label points at. */
+  inputId?: string;
+  /** The adapter's stable seed for the thumbs' input ids. */
+  idSeed?: string;
+  /** Every step of a drag or a key. `details.cancel()` keeps the current value. */
+  // Methods, so a handler typed for one shape, like `(value: number) => void`, fits.
+  onChange?(value: SliderValue, details: SliderChangeDetails): void;
+  /** Once an interaction that changed the value ends. For saving. */
+  onCommit?(value: SliderValue, details: SliderCommitDetails): void;
 };
 
 export type PrimitiveSliderState = {
-  /** The value the primitive holds. A controlled host's raw value may live
-   * here unsnapped; every read settles it against the current range. */
-  value: number;
-  dragging: boolean;
+  /** The value the primitive holds; a controlled host's raw value lives here. */
+  value: SliderValue;
+  /** What a form reset returns to. */
+  initial: SliderValue;
+  /** The thumb being dragged. */
+  active: number | null;
+  /** The thumb that moved last, drawn above the others. */
+  last: number | null;
   disabled: boolean;
   readOnly: boolean;
   invalid: boolean;
+  required: boolean;
   orientation: "horizontal" | "vertical";
+  /** The page's language, read once the root binds. */
+  pageLocale: string | null;
+  /** The prefix of the thumbs' input ids. */
+  baseId: string;
+};
+
+/** Options for a write through the api. */
+export type SliderSetOptions = {
+  readonly reason?: SliderChangeReason;
+  readonly event?: unknown;
+};
+
+/** Where a press landed: the value under it and the thumb it was on, if any. */
+export type SliderPress = {
+  readonly value: number;
+  readonly thumb: number | null;
+  readonly event?: unknown;
+};
+
+/** A key on a thumb's input, with the facts the binding read. */
+export type SliderKey = {
+  readonly key: string;
+  readonly shiftKey?: boolean;
+  readonly rtl?: boolean;
+  readonly event?: unknown;
 };
 
 export type PrimitiveSliderApi = {
-  /** The value in effect, controlled prop included, settled and clamped. */
-  readonly value: number;
-  /** Whether a pointer drag is in progress. */
+  /** The value in effect, controlled prop included. */
+  readonly value: SliderValue;
+  /** Whether a thumb is being dragged. */
   readonly dragging: boolean;
-  /** Settles, clamps and either writes the value or reports it, as a gesture. */
-  setValue(value: number): void;
-  /** Enters the dragging state; a `readOnly` slider still does this. */
-  beginDrag(): void;
-  /** Leaves the dragging state. */
-  endDrag(): void;
-  /** One pointer press, measured by the adapter. */
-  pointerDown(input: PrimitiveSliderPointerInput): PrimitiveSliderPointerEffects;
-  /** One pointer move, measured by the adapter. */
-  pointerMove(input: PrimitiveSliderPointerInput): void;
-  /** One pointer release, measured by the adapter. */
-  pointerUp(input: PrimitiveSliderPointerInput): PrimitiveSliderPointerEffects;
-  /** One key press plus the root's writing direction; true means the key was used. */
-  keyDown(input: PrimitiveSliderKeyInput): boolean;
+  getValue(): SliderValue;
+  /** Sets the value as a user would: clamped, snapped and sorted. Returns whether it changed. */
+  setValue(value: SliderValue, options?: SliderSetOptions): boolean;
+  /** Whether the slider refuses every change: disabled or read-only. */
+  locked(): boolean;
+  /** A press: on a thumb, which keeps its offset from the press, or on the
+   * track, which moves the nearest thumb there. Returns the thumb that takes
+   * focus and whether the value changed. */
+  begin(press: SliderPress): { readonly focus: number; readonly changed: boolean };
+  /** The pointer moved during a press. Returns the thumb to focus, when a
+   * stack just picked one, and whether the value changed. */
+  move(value: number, event?: unknown): { readonly focus: number | null; readonly changed: boolean };
+  /** The press ended. Returns whether it committed a change. */
+  end(event?: unknown): boolean;
+  /** A key on the thumb at `index`. Returns whether the key belongs to the slider and whether the value changed. */
+  keyDown(index: number, key: SliderKey): { readonly handled: boolean; readonly changed: boolean };
+  /** The key came up, or focus left with it down. Returns whether it committed a change. */
+  commitKeys(event?: unknown): boolean;
+  /** A screen reader set the thumb's native input. It commits at once. */
+  adjust(index: number, value: number, event?: unknown): void;
+  /** Returns to the default value, as a form reset does. */
+  reset(): void;
+  /** What the form submits: the number, or `"start/end"` for a range. */
+  submitted(): string;
+  /** Where the thumb at `index` may go. */
+  limits(index: number): { readonly lower: number; readonly upper: number };
+  /** The value of the thumb at `index`. */
+  thumbValue(index: number): number;
+  /** The page's language, for formatting without a `locale`. */
+  setPageLocale(locale: string | null): void;
 };
 
-/** The rectangle geometry a pointer input needs, without the DOM type. */
-export interface PrimitiveSliderRect {
-  readonly left: number;
-  readonly top: number;
-  readonly width: number;
-  readonly height: number;
+const listOf = (value: SliderValue): readonly number[] => (Array.isArray(value) ? value : [value]);
+
+/** A list back in the shape the host gave, so a single slider reports a number. */
+const shapedLike = (values: readonly number[], like: SliderValue): SliderValue =>
+  Array.isArray(like) ? values.slice() : (values[0] ?? 0);
+
+/** Values from outside, clamped and sorted for drawing. A controlled value is not rewritten. */
+function normalized(value: SliderValue, options: PrimitiveSliderOptions): SliderValue {
+  const { min, max } = sliderRange(options);
+  if (Array.isArray(value)) {
+    return value.map((item) => clamp(Number.isFinite(item) ? item : min, min, max)).sort((a, b) => a - b);
+  }
+  return clamp(Number.isFinite(value) ? value : min, min, max);
 }
 
-/** Plain pointer facts measured from the adapter-owned root element. */
-export interface PrimitiveSliderPointerInput {
-  readonly clientX: number;
-  readonly clientY: number;
-  readonly pointerId: number;
-  readonly rect: PrimitiveSliderRect;
-  readonly rtl: boolean;
+/** The values the slider shows. */
+function valuesIn(state: PrimitiveSliderState, options: PrimitiveSliderOptions): readonly number[] {
+  return listOf(normalized(state.value, options));
 }
 
-/** Plain keyboard facts read from the adapter-owned root element. */
-export interface PrimitiveSliderKeyInput {
-  readonly key: string;
-  readonly rtl: boolean;
+function sameValues(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
 }
 
-/** DOM effects the adapter performs after the primitive consumes an input. */
-export interface PrimitiveSliderPointerEffects {
-  readonly preventDefault: boolean;
-  readonly focus: boolean;
-  readonly capturePointer: boolean;
-  readonly releasePointer: boolean;
+function isRange(state: PrimitiveSliderState): boolean {
+  return Array.isArray(state.value) && state.value.length > 1;
 }
 
-const PAGE = 10;
+/** Formats one value: Intl options show at least the step's decimals, so a
+ * step of 0.001 never reads as 0. */
+export function formatSliderValue(
+  value: number,
+  state: Pick<PrimitiveSliderState, "pageLocale">,
+  options: PrimitiveSliderOptions,
+): string {
+  const format = options.format;
+  if (typeof format === "function") {
+    return format(value);
+  }
+  const locale = options.locale ?? state.pageLocale ?? "en-US";
+  const places = decimalsOf(sliderRange(options).step);
+  const intl: Intl.NumberFormatOptions = { ...format };
+  if (intl.minimumFractionDigits === undefined && intl.maximumFractionDigits === undefined && places > 0) {
+    intl.minimumFractionDigits = places;
+    intl.maximumFractionDigits = places;
+  }
+  return formatNumber(value, { ...intl, locale });
+}
 
-function rangeOf(options: PrimitiveSliderOptions): {
-  min: number;
-  max: number;
-  step: number;
-  orientation: "horizontal" | "vertical";
-} {
+/** What the form submits. */
+function submittedOf(state: PrimitiveSliderState, options: PrimitiveSliderOptions): string {
+  return Array.isArray(state.value)
+    ? joinRange(valuesIn(state, options))
+    : String(valuesIn(state, options)[0] ?? 0);
+}
+
+/** The id of a thumb's input. The first may take the field's, even in a range,
+ * since a label's `for` can only point at a labelable element. */
+function inputId(state: PrimitiveSliderState, options: PrimitiveSliderOptions, index: number): string {
+  return index === 0 && !blank(options.inputId) ? (options.inputId ?? "") : `${state.baseId}-thumb-${String(index)}`;
+}
+
+function blank(value: string | undefined): boolean {
+  return value === undefined || value === "";
+}
+
+function flags(state: PrimitiveSliderState): Record<string, AttrValue> {
   return {
-    min: options.min ?? 0,
-    max: options.max ?? 100,
-    step: options.step ?? 1,
-    orientation: options.orientation === "vertical" ? "vertical" : "horizontal",
+    "data-orientation": state.orientation,
+    "data-disabled": state.disabled ? "" : undefined,
+    "data-readonly": state.readOnly ? "" : undefined,
+    "data-required": state.required ? "" : undefined,
+    "data-invalid": state.invalid ? "" : undefined,
+    "data-dragging": state.active !== null ? "" : undefined,
   };
 }
 
-/** Rounds to the step and clamps into the range. */
-function settleValue(value: number, options: PrimitiveSliderOptions): number {
-  const { min, max, step } = rangeOf(options);
-  return clamp(snap(value, min, step), min, max);
+function sharedState(state: PrimitiveSliderState) {
+  return {
+    disabled: state.disabled,
+    readOnly: state.readOnly,
+    required: state.required,
+    invalid: state.invalid,
+    dragging: state.active !== null,
+    orientation: state.orientation,
+  };
 }
 
-/** The share of the range the value covers, in hundredths. */
-function percentOf(value: number, options: PrimitiveSliderOptions): number {
-  const { min, max } = rangeOf(options);
-  const span = max - min;
-  return span === 0 ? 0 : Math.round(((value - min) / span) * 10000) / 100;
+/** Centered on its value in either writing direction: the insets make a box
+ * as wide as the track, centered on the value, and the thumb centers in it. */
+function thumbStyle(state: PrimitiveSliderState, index: number, percent: number): string {
+  const position = state.orientation === "vertical"
+    ? `bottom: ${String(percent)}%; left: 50%; translate: -50% 50%;`
+    : `inset-inline: calc(${String(percent)}% - 50%) calc(50% - ${String(percent)}%); margin-inline: auto; justify-self: center; top: 50%; translate: 0 -50%;`;
+  const layer = state.active === index ? " z-index: 2;" : state.last === index ? " z-index: 1;" : "";
+  return `position: absolute; ${position}${layer} --slider-thumb-position: ${String(percent)}%;`;
 }
 
-const NO_POINTER_EFFECTS: PrimitiveSliderPointerEffects = {
-  preventDefault: false,
-  focus: false,
-  capturePointer: false,
-  releasePointer: false,
-};
-
-const PRESS_EFFECTS: PrimitiveSliderPointerEffects = {
-  preventDefault: true,
-  focus: true,
-  capturePointer: true,
-  releasePointer: false,
-};
-
-const RELEASE_EFFECTS: PrimitiveSliderPointerEffects = {
-  preventDefault: false,
-  focus: false,
-  capturePointer: false,
-  releasePointer: true,
-};
-
-/** The value one measured pointer input points at. */
-function valueAtPointer(
-  input: PrimitiveSliderPointerInput,
-  options: PrimitiveSliderOptions,
-): number {
-  const { min, max, orientation } = rangeOf(options);
-  return valueFromPointer(
-    { clientX: input.clientX, clientY: input.clientY },
-    input.rect,
-    { min, max, orientation, rtl: input.rtl },
-  );
+/** From the start to a single thumb, or between a range's first and last thumbs. */
+function fillStyle(state: PrimitiveSliderState, options: PrimitiveSliderOptions): string {
+  const range = sliderRange(options);
+  const values = valuesIn(state, options);
+  const start = values.length > 1 ? percentAlong(values[0] ?? range.min, range) : 0;
+  const end = percentAlong(values[values.length - 1] ?? range.min, range);
+  const size = Math.round((end - start) * 1e4) / 1e4;
+  return state.orientation === "vertical"
+    ? `position: absolute; left: 0; right: 0; bottom: ${String(start)}%; height: ${String(size)}%; --slider-indicator-start: ${String(start)}%; --slider-indicator-size: ${String(size)}%;`
+    : `position: absolute; top: 0; bottom: 0; inset-inline-start: ${String(start)}%; width: ${String(size)}%; --slider-indicator-start: ${String(start)}%; --slider-indicator-size: ${String(size)}%;`;
 }
+
+// Invisible, but the thumb's size, so a screen reader's focus ring matches it.
+const THUMB_INPUT_STYLE =
+  "position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;";
+
+type Gesture = {
+  /** Null while a press on stacked thumbs waits for the first move to pick one. */
+  index: number | null;
+  stack: readonly number[];
+  /** How far from its thumb's value the press was, so the thumb stays under the pointer. */
+  offset: number;
+  start: readonly number[];
+  reason: SliderChangeReason;
+  event: unknown;
+};
 
 export const sliderPrimitive = definePrimitive<
   PrimitiveSliderOptions,
@@ -189,322 +344,525 @@ export const sliderPrimitive = definePrimitive<
     min: 0,
     max: 100,
     step: 1,
-    defaultValue: 0,
+    minStepsBetweenThumbs: 0,
     disabled: false,
     readOnly: false,
     invalid: false,
+    required: false,
     orientation: "horizontal",
     label: "",
     labelledBy: "",
     name: "",
+    form: "",
+    inputId: "",
+    idSeed: "",
   },
   options: {
     min: "number",
     max: "number",
     step: "number",
-    value: "number",
-    defaultValue: "number",
+    largeStep: "number",
+    minStepsBetweenThumbs: "number",
+    value: "value",
+    defaultValue: "value",
     disabled: "boolean",
     readOnly: "boolean",
     invalid: "boolean",
+    required: "boolean",
     orientation: "string",
     label: "string",
     labelledBy: "string",
     name: "string",
+    form: "string",
+    format: "value",
+    locale: "string",
+    inputId: "string",
+    idSeed: "id",
     onChange: "callback",
+    onCommit: "callback",
   },
   controlled: ["value"],
-  state: (options) => ({
-    value: settleValue(options.value ?? options.defaultValue ?? 0, options),
-    dragging: false,
-    disabled: options.disabled === true,
-    readOnly: options.readOnly === true,
-    invalid: options.invalid === true,
-    orientation: options.orientation === "vertical" ? "vertical" : "horizontal",
-  }),
-  sync: (options) => ({
-    disabled: options.disabled === true,
-    readOnly: options.readOnly === true,
-    invalid: options.invalid === true,
-    orientation: options.orientation === "vertical" ? "vertical" : "horizontal",
-  }),
-  api: ({ get, set, options, emit }) => {
-    const effective = (): number => settleValue(options().value ?? get().value, options());
+  state: (options) => {
+    const start = normalized(options.value ?? options.defaultValue ?? options.min ?? 0, options);
+    return {
+      value: start,
+      initial: normalized(options.defaultValue ?? start, options),
+      active: null,
+      last: null,
+      disabled: options.disabled === true,
+      readOnly: options.readOnly === true,
+      invalid: options.invalid === true,
+      required: options.required === true,
+      orientation: options.orientation === "vertical" ? "vertical" : "horizontal",
+      pageLocale: null,
+      baseId: generateId("slider", options.idSeed),
+    };
+  },
+  sync: (options, state) => {
+    const initial = options.defaultValue === undefined ? state.initial : normalized(options.defaultValue, options);
+    return {
+      disabled: options.disabled === true,
+      readOnly: options.readOnly === true,
+      invalid: options.invalid === true,
+      required: options.required === true,
+      orientation: options.orientation === "vertical" ? "vertical" : "horizontal",
+      // Like `defaultChecked`, a new default changes what a reset returns to. The
+      // same numbers keep the same array, so a host's fresh literal is no change.
+      initial:
+        Array.isArray(initial) === Array.isArray(state.initial) && sameValues(listOf(initial), listOf(state.initial))
+          ? state.initial
+          : initial,
+    };
+  },
+  api: ({ get, set, options, emit, subscribe }) => {
+    let gesture: Gesture | undefined;
+    // Keys commit when they come up, so holding one commits once.
+    let keys: { start: readonly number[]; thumb: number; event: unknown } | undefined;
 
-    const beginDrag = (): void => {
-      if (!get().dragging) {
-        set({ dragging: true });
+    const range = (): SliderRange => sliderRange(options());
+    const values = (): readonly number[] => valuesIn(get(), options());
+    const locked = (): boolean => get().disabled || get().readOnly;
+
+    /** Proposes the next values. The host may cancel; a controlled slider waits for its prop. */
+    const change = (
+      next: readonly number[],
+      reason: SliderChangeReason,
+      event: unknown,
+      thumb: number | null,
+    ): boolean => {
+      if (sameValues(next, values())) {
+        return false;
       }
-    };
-    const endDrag = (): void => {
-      if (get().dragging) {
-        set({ dragging: false });
+      const shaped = shapedLike(next, get().value);
+      const details = Object.assign(
+        createDetails<SliderChangeReason>({ reason, ...(event === undefined ? {} : { event }) }),
+        { thumb },
+      );
+      // The details object keeps its `canceled` getter, so it is extended in place.
+      emit("onChange", shaped, details as SliderChangeDetails);
+      if (details.canceled) {
+        return false;
       }
+      set({ value: shaped, ...(thumb === null ? {} : { last: thumb }) });
+      return true;
     };
 
-    const settleTo = (next: number): void => {
-      const current = options();
-      if (current.disabled === true || current.readOnly === true) {
-        return;
+    const commit = (start: readonly number[], reason: SliderChangeReason, event: unknown, thumb: number | null): boolean => {
+      const now = values();
+      if (sameValues(start, now)) {
+        return false;
       }
-      const settled = settleValue(next, current);
-      // A controlled slider never renders a value the host did not send: the
-      // kernel refuses the write (the field is latched) and the report is still
-      // emitted, so the host decides whether the thumb moves at all.
-      if (current.value === undefined) {
-        set({ value: settled });
-      }
-      emit("onChange", settled);
+      emit("onCommit", shapedLike(now, get().value), {
+        reason,
+        ...(event === undefined ? {} : { event }),
+        source: resolveSource(event),
+        thumb,
+      });
+      return true;
     };
+
+    const writeAll = (value: SliderValue, reason: SliderChangeReason, event: unknown): boolean => {
+      const settled = settleValues(listOf(normalized(value, options())), range());
+      return change(settled, reason, event, null);
+    };
+
+    const endGesture = (event?: unknown): boolean => {
+      const ended = gesture;
+      gesture = undefined;
+      if (get().active !== null) {
+        set({ active: null });
+      }
+      return ended === undefined ? false : commit(ended.start, ended.reason, event, ended.index);
+    };
+
+    // Disabling it or making it read-only mid-drag ends the drag.
+    subscribe(() => {
+      if (gesture !== undefined && locked()) {
+        endGesture();
+      }
+    });
 
     return {
       get value() {
-        return effective();
+        return shapedLike(values(), get().value);
       },
       get dragging() {
-        return get().dragging;
+        return get().active !== null;
       },
-      setValue(next) {
-        settleTo(next);
+      getValue() {
+        return shapedLike(values(), get().value);
       },
-      beginDrag,
-      endDrag,
-      pointerDown(input) {
-        if (options().disabled === true) {
-          return NO_POINTER_EFFECTS;
+      setValue(value, setOptions = {}) {
+        if (locked()) {
+          return false;
         }
-        beginDrag();
-        settleTo(valueAtPointer(input, options()));
-        return PRESS_EFFECTS;
+        return writeAll(value, setOptions.reason ?? "imperative", setOptions.event);
       },
-      pointerMove(input) {
-        if (!get().dragging) {
+      locked,
+      begin(press) {
+        const start = values();
+        let index: number | null;
+        let stack: readonly number[];
+        let offset = 0;
+        let changed = false;
+        if (press.thumb !== null && press.thumb < start.length) {
+          stack = stackOf(start, press.thumb);
+          index = stack.length > 1 ? null : press.thumb;
+          offset = press.value - (start[press.thumb] ?? 0);
+        } else {
+          ({ index, stack } = thumbForPress(start, press.value));
+          if (index !== null) {
+            changed = change(placeThumb(start, index, press.value, range()), "track-press", press.event, index);
+          }
+        }
+        const focus = index ?? stack[0] ?? 0;
+        gesture = { index, stack, offset, start, reason: "track-press", event: press.event };
+        set({ active: focus });
+        return { focus, changed };
+      },
+      move(value, event) {
+        if (gesture === undefined) {
+          return { focus: null, changed: false };
+        }
+        const target = value - gesture.offset;
+        let focus: number | null = null;
+        if (gesture.index === null) {
+          // Stacked thumbs: the first move's direction picks one.
+          const direction = Math.sign(target - (values()[gesture.stack[0] ?? 0] ?? 0));
+          if (direction === 0) {
+            return { focus: null, changed: false };
+          }
+          gesture.index = thumbForDirection(gesture.stack, direction);
+          focus = gesture.index;
+          set({ active: gesture.index });
+        }
+        const changed = change(placeThumb(values(), gesture.index, target, range()), "drag", event, gesture.index);
+        if (changed) {
+          gesture.reason = "drag";
+          gesture.event = event;
+        }
+        return { focus, changed };
+      },
+      end(event) {
+        return endGesture(event);
+      },
+      keyDown(index, key) {
+        if (get().disabled) {
+          return { handled: false, changed: false };
+        }
+        const current = values();
+        const target = keyTarget(
+          { key: key.key, shiftKey: key.shiftKey === true, rtl: key.rtl === true, orientation: get().orientation },
+          current[index] ?? range().min,
+          thumbLimits(current, index, range()),
+          range(),
+        );
+        if (target === null) {
+          return { handled: false, changed: false };
+        }
+        if (get().readOnly) {
+          return { handled: true, changed: false };
+        }
+        keys ??= { start: current, thumb: index, event: key.event };
+        keys.event = key.event;
+        const changed = change(placeThumb(current, index, target, range()), "step-key", key.event, index);
+        return { handled: true, changed };
+      },
+      commitKeys(event) {
+        if (keys === undefined) {
+          return false;
+        }
+        const { start, thumb, event: last } = keys;
+        keys = undefined;
+        return commit(start, "step-key", event ?? last, thumb);
+      },
+      adjust(index, value, event) {
+        if (locked() || !Number.isFinite(value)) {
           return;
         }
-        settleTo(valueAtPointer(input, options()));
+        const start = values();
+        change(placeThumb(start, index, value, range()), "accessibility-adjust", event, index);
+        commit(start, "accessibility-adjust", event, index);
       },
-      pointerUp(input) {
-        if (!get().dragging) {
-          return NO_POINTER_EFFECTS;
+      reset() {
+        if (options().value !== undefined) {
+          return;
         }
-        settleTo(valueAtPointer(input, options()));
-        endDrag();
-        return RELEASE_EFFECTS;
+        writeAll(get().initial, "reset", undefined);
       },
-      keyDown(input) {
-        const { step, orientation } = rangeOf(options());
-        const vertical = orientation === "vertical";
-        // Horizontal arrows follow the reading direction; vertical ones never do.
-        const increase = vertical ? "ArrowUp" : input.rtl ? "ArrowLeft" : "ArrowRight";
-        const decrease = vertical ? "ArrowDown" : input.rtl ? "ArrowRight" : "ArrowLeft";
-        const value = effective();
-        if (input.key === increase) {
-          settleTo(value + step);
-          return true;
+      submitted() {
+        return submittedOf(get(), options());
+      },
+      limits(index) {
+        return thumbLimits(values(), index, range());
+      },
+      thumbValue(index) {
+        return values()[index] ?? range().min;
+      },
+      setPageLocale(locale) {
+        if (get().pageLocale !== locale) {
+          set({ pageLocale: locale });
         }
-        if (input.key === decrease) {
-          settleTo(value - step);
-          return true;
-        }
-        if (input.key === "PageUp") {
-          settleTo(value + PAGE * step);
-          return true;
-        }
-        if (input.key === "PageDown") {
-          settleTo(value - PAGE * step);
-          return true;
-        }
-        if (input.key === "Home") {
-          settleTo(rangeOf(options()).min);
-          return true;
-        }
-        if (input.key === "End") {
-          settleTo(rangeOf(options()).max);
-          return true;
-        }
-        return false;
       },
     };
   },
-  slots: (_state, options) => {
-    const effective = (current: PrimitiveSliderState): number =>
-      settleValue(options.value ?? current.value, options);
-    const share = (current: PrimitiveSliderState): number =>
-      percentOf(effective(current), options);
+  slots: () => {
+    const thumbIndex = (address: { index?: number }): number => address.index ?? 0;
+    const thumbValueOf = (state: PrimitiveSliderState, options: PrimitiveSliderOptions, index: number): number =>
+      valuesIn(state, options)[index] ?? sliderRange(options).min;
 
     return {
       root: {
         tag: "div",
-        role: "slider",
-        bind: (el, ctx) => bindSlider(el, ctx.api),
-        selects: (current, opts) => [
-          settleValue(opts.value ?? current.value, opts),
-          current.dragging,
-          current.orientation,
-          current.disabled,
-          current.readOnly,
-          current.invalid,
-          opts.min,
-          opts.max,
-          opts.step,
-          opts.label,
-          opts.labelledBy,
+        role: "group",
+        bind: (el, ctx) => bindSliderRoot(el, ctx),
+        selects: (state, options) => [
+          ...valuesIn(state, options),
+          state.active,
+          state.orientation,
+          state.disabled,
+          state.readOnly,
+          state.required,
+          state.invalid,
+          options.label,
+          options.labelledBy,
         ],
-        state: (current) => ({
-          value: effective(current),
-          percent: share(current),
-          dragging: current.dragging,
-          state: current.dragging ? "dragging" : "idle",
-          min: rangeOf(options).min,
-          max: rangeOf(options).max,
-          step: rangeOf(options).step,
-          orientation: current.orientation,
-          disabled: current.disabled,
-          readOnly: current.readOnly,
-          invalid: current.invalid,
+        state: (state, options) => ({
+          value: shapedLike(valuesIn(state, options), state.value),
+          ...sharedState(state),
         }),
-        attrs: (current): Record<string, AttrValue> => {
-          const value = effective(current);
-          const percent = share(current);
+        attrs: (state, options): Record<string, AttrValue> => {
+          // A single thumb is the control and carries the name; a range's group does.
+          const range = isRange(state);
           return {
-            role: "slider",
+            role: "group",
             "data-slot": "slider",
-            "aria-valuemin": rangeOf(options).min,
-            "aria-valuemax": rangeOf(options).max,
-            "aria-valuenow": value,
-            "aria-orientation": current.orientation,
-            "aria-label": options.label === undefined || options.label === "" ? undefined : options.label,
-            "aria-labelledby":
-              options.labelledBy === undefined || options.labelledBy === ""
-                ? undefined
-                : options.labelledBy,
-            "aria-disabled": current.disabled ? "true" : undefined,
-            "aria-readonly": current.readOnly ? "true" : undefined,
-            "aria-invalid": current.invalid ? "true" : undefined,
-            tabindex: current.disabled ? undefined : 0,
-            "data-state": current.dragging ? "dragging" : "idle",
-            "data-orientation": current.orientation,
-            "data-disabled": current.disabled ? "" : undefined,
-            "data-readonly": current.readOnly ? "" : undefined,
-            "data-invalid": current.invalid ? "" : undefined,
-            "data-value": value,
-            "data-percent": percent,
-            // The adapters that render the thumb beside the track rather than
-            // inside it place it against the root.
-            style: "touch-action: none; position: relative;",
+            "aria-label": range && !blank(options.label) ? options.label : undefined,
+            "aria-labelledby": range && !blank(options.labelledBy) ? options.labelledBy : undefined,
+            ...flags(state),
           };
         },
       },
+      control: {
+        tag: "div",
+        bind: (el, ctx) => bindSliderControl(el, ctx),
+        selects: (state) => [state.active, state.orientation, state.disabled, state.readOnly, state.required, state.invalid],
+        state: (state, options) => ({
+          value: shapedLike(valuesIn(state, options), state.value),
+          ...sharedState(state),
+        }),
+        attrs: (state): Record<string, AttrValue> => ({
+          "data-slot": "slider-control",
+          "data-part": "control",
+          ...flags(state),
+          style: "touch-action: none;",
+        }),
+      },
       track: {
-        tag: "span",
-        selects: (current, opts) => [effective(current), rangeOf(opts).min, rangeOf(opts).max],
-        state: (current) => ({ value: effective(current), percent: share(current) }),
-        attrs: (): Record<string, AttrValue> => ({
-          "data-part": "track",
+        tag: "div",
+        selects: (state) => [state.active, state.orientation, state.disabled, state.readOnly, state.required, state.invalid],
+        state: (state, options) => ({
+          value: shapedLike(valuesIn(state, options), state.value),
+          ...sharedState(state),
+        }),
+        attrs: (state): Record<string, AttrValue> => ({
           "data-slot": "slider-track",
-          "aria-hidden": "true",
-          // The thumb's inline offsets are percentages of the track.
+          "data-part": "track",
+          ...flags(state),
           style: "position: relative;",
         }),
       },
       fill: {
-        tag: "span",
-        selects: (current, opts) => [
-          percentOf(settleValue(opts.value ?? current.value, opts), opts),
-          current.orientation,
+        tag: "div",
+        selects: (state, options) => [
+          ...valuesIn(state, options),
+          state.active,
+          state.orientation,
+          state.disabled,
+          state.readOnly,
+          options.min,
+          options.max,
         ],
-        state: (current) => ({ value: effective(current), percent: share(current) }),
-        attrs: (current): Record<string, AttrValue> => {
-          const percent = share(current);
+        state: (state, options) => ({
+          value: shapedLike(valuesIn(state, options), state.value),
+          ...sharedState(state),
+        }),
+        attrs: (state, options): Record<string, AttrValue> => ({
+          "data-slot": "slider-indicator",
+          "data-part": "fill",
+          ...flags(state),
+          style: fillStyle(state, options),
+        }),
+      },
+      thumb: {
+        tag: "div",
+        selects: (state, options, address) => {
+          const index = thumbIndex(address);
+          return [
+            thumbValueOf(state, options, index),
+            state.active === index,
+            state.last === index,
+            state.active !== null,
+            state.orientation,
+            state.disabled,
+            state.readOnly,
+            options.min,
+            options.max,
+          ];
+        },
+        state: (state, options, address) => {
+          const index = thumbIndex(address);
+          const value = thumbValueOf(state, options, index);
           return {
-            "data-part": "fill",
-            "data-slot": "slider-indicator",
-            "aria-hidden": "true",
-            "data-percent": percent,
-            // The bar's length is the value. Written here rather than derived
-            // in CSS with `attr()`, which only became a typed-length feature
-            // recently and would leave the fill at zero width on older engines.
-            style:
-              current.orientation === "vertical"
-                ? `height: ${String(percent)}%;`
-                : `width: ${String(percent)}%;`,
+            ...sharedState(state),
+            index,
+            thumbValue: value,
+            percent: percentAlong(value, sliderRange(options)),
+          };
+        },
+        attrs: (state, options, address): Record<string, AttrValue> => {
+          const index = thumbIndex(address);
+          const percent = percentAlong(thumbValueOf(state, options, index), sliderRange(options));
+          return {
+            "data-slot": "slider-thumb",
+            "data-part": "thumb",
+            "data-index": index,
+            ...flags(state),
+            "data-dragging": state.active === index ? "" : undefined,
+            style: thumbStyle(state, index, percent),
           };
         },
       },
-      thumb: {
-        tag: "span",
-        selects: (current, opts) => [
-          percentOf(settleValue(opts.value ?? current.value, opts), opts),
-          current.orientation,
-          current.dragging,
-        ],
-        state: (current) => ({ value: effective(current), percent: share(current), dragging: current.dragging }),
-        attrs: (current): Record<string, AttrValue> => {
-          const percent = share(current);
+      "thumb-input": {
+        tag: "input",
+        bind: (el, ctx) => bindSliderThumbInput(el as HTMLInputElement, ctx),
+        on: (_state, _options, ctx, address) => sliderThumbInputListeners(ctx.api, thumbIndex(address)),
+        selects: (state, options, address) => {
+          const index = thumbIndex(address);
+          const values = valuesIn(state, options);
+          return [
+            values[index - 1],
+            values[index],
+            values[index + 1],
+            values.length,
+            state.orientation,
+            state.disabled,
+            state.readOnly,
+            state.invalid,
+            state.required,
+            state.pageLocale,
+            options.label,
+            options.labelledBy,
+            options.locale,
+            options.format,
+            options.min,
+            options.max,
+            options.step,
+            options.minStepsBetweenThumbs,
+            options.inputId,
+          ];
+        },
+        state: (state, options, address) => {
+          const index = thumbIndex(address);
+          return { ...sharedState(state), index, thumbValue: thumbValueOf(state, options, index) };
+        },
+        attrs: (state, options, address): Record<string, AttrValue> => {
+          const index = thumbIndex(address);
+          const values = valuesIn(state, options);
+          const value = values[index] ?? sliderRange(options).min;
+          const { lower, upper } = limitsBetween(
+            index > 0 ? values[index - 1] : undefined,
+            values[index + 1],
+            sliderRange(options),
+          );
+          const single = !isRange(state);
           return {
-            "data-part": "thumb",
-            "data-slot": "slider-thumb",
-            "aria-hidden": "true",
-            "data-percent": percent,
-            "data-dragging": current.dragging ? "" : undefined,
-            // The thumb is absolutely positioned from the value.
-            // `--slider-thumb-position` is the same number for the tooltip above
-            // it, which translates against it.
-            style: `position: absolute; --slider-thumb-position: ${String(percent)}%; ${
-              current.orientation === "vertical"
-                ? `bottom: ${String(percent)}%; left: 50%; translate: -50% 50%;`
-                : `inset-inline: calc(${String(percent)}% - 50%) calc(50% - ${String(percent)}%); margin-inline: auto; justify-self: center; top: 50%; translate: 0 -50%;`
-            }`,
+            type: "range",
+            id: inputId(state, options, index),
+            min: lower,
+            max: upper,
+            step: sliderRange(options).step,
+            value: String(value),
+            "aria-valuetext": formatSliderValue(value, state, options),
+            "aria-orientation": state.orientation,
+            "aria-label": single && !blank(options.label) ? options.label : undefined,
+            "aria-labelledby": single && !blank(options.labelledBy) ? options.labelledBy : undefined,
+            // A native range ignores `readonly`, so only its role says it.
+            "aria-readonly": state.readOnly ? "true" : undefined,
+            "aria-invalid": state.invalid ? "true" : undefined,
+            disabled: state.disabled,
+            "data-slot": "slider-thumb-input",
+            "data-part": "thumb-input",
+            "data-index": index,
+            "data-disabled": state.disabled ? "" : undefined,
+            "data-readonly": state.readOnly ? "" : undefined,
+            style: THUMB_INPUT_STYLE,
           };
         },
+      },
+      // The formatted value. Each thumb already says its value, so the output
+      // is never announced on its own.
+      value: {
+        tag: "output",
+        selects: (state, options) => [
+          ...valuesIn(state, options),
+          state.pageLocale,
+          state.active,
+          state.orientation,
+          state.disabled,
+          options.locale,
+          options.format,
+          options.inputId,
+        ],
+        state: (state, options) => {
+          const values = valuesIn(state, options);
+          return {
+            value: shapedLike(values, state.value),
+            ...sharedState(state),
+            text: values.map((value) => formatSliderValue(value, state, options)).join(" – "),
+          };
+        },
+        attrs: (state, options): Record<string, AttrValue> => ({
+          "data-slot": "slider-value",
+          "data-part": "value",
+          for: valuesIn(state, options).map((_, index) => inputId(state, options, index)).join(" "),
+          "aria-live": "off",
+          ...flags(state),
+        }),
       },
       input: {
         tag: "input",
-        when: () => (options.name ?? "") !== "",
-        selects: (current, opts) => [
-          (opts.name ?? "") !== "",
-          opts.name,
-          settleValue(opts.value ?? current.value, opts),
-          current.disabled,
-        ],
-        state: (current) => ({
-          value: String(effective(current)),
-          disabled: current.disabled,
+        when: (_state, options) => !blank(options.name),
+        selects: (state, options) => [options.name, options.form, submittedOf(state, options), state.disabled],
+        state: (state, options) => ({ value: submittedOf(state, options), disabled: state.disabled }),
+        attrs: (state, options): Record<string, AttrValue> => ({
+          type: "hidden",
+          name: options.name,
+          value: submittedOf(state, options),
+          form: blank(options.form) ? undefined : options.form,
+          disabled: state.disabled,
+          "data-slot": "slider-input",
+          "data-part": "input",
         }),
-        attrs: (current): Record<string, AttrValue> => {
-          const carrier = formValueCarrier({
-            name: options.name ?? "",
-            type: "hidden",
-            value: String(effective(current)),
-            disabled: current.disabled,
-            slot: "slider-input",
-          });
-          return { ...(carrier ?? {}), "data-part": "input" };
-        },
-      },
-      // The value as text. The component never renders it by default; the slot
-      // exists for a host that places it beside the track. It carries no role
-      // and no listener.
-      value: {
-        tag: "span",
-        selects: (current, opts) => [settleValue(opts.value ?? current.value, opts), rangeOf(opts).min, rangeOf(opts).max],
-        state: (current) => ({ value: effective(current), percent: share(current) }),
-        attrs: (): Record<string, AttrValue> => ({ "data-slot": "slider-value" }),
       },
     };
   },
   agent: {
     actions: {
-      setValue: { args: { value: "number" } },
+      setValue: { args: { value: "json" } },
     },
     contract: ({ api }) => ({
-      state: () => String(api.value),
-      restore: (value) => {
-        const next = Number(value);
-        if (!Number.isFinite(next)) return false;
-        api.setValue(next);
+      state: () => {
+        const value = api.value;
+        return Array.isArray(value) ? joinRange(value) : String(value);
+      },
+      restore: (text) => {
+        const parsed = parseRange(text);
+        if (parsed === null) return false;
+        api.setValue(Array.isArray(api.value) ? parsed : (parsed[0] ?? 0));
         return true;
       },
     }),
   },
 });
+

@@ -1,278 +1,181 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { sliderPrimitive } from "../src/primitives/slider";
+import { keyTarget, placeThumb, settleValues, sliderRange, thumbForPress } from "../src/primitives/slider-logic";
 
-afterEach(() => {
-  document.body.innerHTML = "";
-});
-
-const BOX = { left: 0, top: 0, width: 100, height: 20, right: 100, bottom: 20, x: 0, y: 0 };
-
-/** A real element tree with the test adapter's input translation attached. */
-function mount(instance: ReturnType<typeof sliderPrimitive>): {
-  root: HTMLElement;
-  track: HTMLElement;
-} {
-  const root = document.createElement("div");
-  root.setAttribute("role", "slider");
-  const track = document.createElement("span");
-  track.setAttribute("data-part", "track");
-  root.append(track);
-  document.body.append(root);
-  root.getBoundingClientRect = () => ({ ...BOX, toJSON: () => ({}) }) as DOMRect;
-
-  const rtl = (): boolean => root.matches(":dir(rtl)");
-  const input = (event: PointerEvent) => {
-    const rect = root.getBoundingClientRect();
-    return {
-      clientX: event.clientX,
-      clientY: event.clientY,
-      pointerId: event.pointerId,
-      rect: {
-        left: rect.left,
-        top: rect.top,
-        width: rect.width,
-        height: rect.height,
-      },
-      rtl: rtl(),
-    };
-  };
-  root.addEventListener("keydown", (event) => {
-    if (instance.api.keyDown({ key: event.key, rtl: rtl() })) {
-      event.preventDefault();
-    }
-  });
-  root.addEventListener("pointerdown", (event) => {
-    const effects = instance.api.pointerDown(input(event));
-    if (effects.preventDefault) event.preventDefault();
-    if (effects.focus) root.focus();
-    if (effects.capturePointer) root.setPointerCapture?.(event.pointerId);
-  });
-  root.addEventListener("pointermove", (event) => {
-    instance.api.pointerMove(input(event));
-  });
-  root.addEventListener("pointerup", (event) => {
-    const effects = instance.api.pointerUp(input(event));
-    if (effects.releasePointer) root.releasePointerCapture?.(event.pointerId);
-  });
-  return { root, track };
-}
-
-function key(target: Element, name: string): KeyboardEvent {
-  const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
-  target.dispatchEvent(event);
-  return event;
-}
-
-function pointer(
-  target: Element,
-  type: string,
-  at: { clientX: number; clientY?: number },
-): PointerEvent {
-  const event = new PointerEvent(type, {
-    bubbles: true,
-    cancelable: true,
-    clientY: 5,
-    pointerId: 1,
-    ...at,
-  });
-  target.dispatchEvent(event);
-  return event;
-}
+const attrs = (instance: ReturnType<typeof sliderPrimitive>, name: string, index?: number) =>
+  instance.part(name, index)?.attrs ?? {};
 
 describe("slider primitive: structure", () => {
-  it("renders the root's role, range and state hooks", () => {
-    const instance = sliderPrimitive({ defaultValue: 30, label: "Volume", step: 10 });
-    const root = instance.part("root");
-    expect(root?.tag).toBe("div");
-    expect(root?.attrs["role"]).toBe("slider");
-    expect(root?.attrs["data-slot"]).toBe("slider");
-    expect(root?.attrs["aria-valuemin"]).toBe(0);
-    expect(root?.attrs["aria-valuemax"]).toBe(100);
-    expect(root?.attrs["aria-valuenow"]).toBe(30);
-    expect(root?.attrs["aria-label"]).toBe("Volume");
-    expect(root?.attrs["aria-orientation"]).toBe("horizontal");
-    expect(root?.attrs["tabindex"]).toBe(0);
-    expect(root?.attrs["data-state"]).toBe("idle");
-    expect(root?.attrs["data-value"]).toBe(30);
-    expect(root?.attrs["data-percent"]).toBe(30);
-  });
-
-  it("clamps and snaps the value at read time", () => {
-    const snapped = sliderPrimitive({ defaultValue: 27, step: 10 });
-    expect(snapped.part("root")?.attrs["aria-valuenow"]).toBe(30);
-    const over = sliderPrimitive({ value: 150, max: 100 });
-    expect(over.part("root")?.attrs["aria-valuenow"]).toBe(100);
-    expect(over.part("root")?.attrs["data-value"]).toBe(100);
-  });
-
-  it("removes the tab stop and says why when disabled", () => {
-    const instance = sliderPrimitive({ disabled: true, invalid: true });
-    const root = instance.part("root");
-    expect(root?.attrs["tabindex"]).toBeUndefined();
-    expect(root?.attrs["aria-disabled"]).toBe("true");
-  });
-
-  it("paints the track, fill and thumb as decorative parts", () => {
-    const instance = sliderPrimitive({ defaultValue: 25 });
-    expect(instance.part("track")?.attrs).toMatchObject({
-      "data-part": "track",
-      "data-slot": "slider-track",
-      "aria-hidden": "true",
+  it("renders a group whose thumbs hold native range inputs", () => {
+    const slider = sliderPrimitive({ defaultValue: 50, label: "Volume" });
+    expect(attrs(slider, "root")).toMatchObject({ role: "group", "data-slot": "slider" });
+    expect(attrs(slider, "thumb-input", 0)).toMatchObject({
+      type: "range",
+      min: 0,
+      max: 100,
+      step: 1,
+      value: "50",
+      "aria-label": "Volume",
+      "aria-valuetext": "50",
     });
-    const fill = instance.part("fill");
-    expect(fill?.attrs["data-part"]).toBe("fill");
-    expect(fill?.attrs["data-slot"]).toBe("slider-indicator");
-    expect(fill?.attrs["data-percent"]).toBe(25);
-    expect(fill?.attrs["style"]).toBe("width: 25%;");
-    const thumb = instance.part("thumb");
-    expect(thumb?.attrs["data-part"]).toBe("thumb");
-    expect(thumb?.attrs["data-percent"]).toBe(25);
-    expect(thumb?.attrs["style"]).toContain("--slider-thumb-position: 25%;");
+    expect(attrs(slider, "thumb", 0)["data-index"]).toBe(0);
   });
 
-  it("paints the vertical fill and thumb on the bottom edge", () => {
-    const instance = sliderPrimitive({ defaultValue: 40, orientation: "vertical" });
-    expect(instance.part("root")?.attrs["aria-orientation"]).toBe("vertical");
-    expect(instance.part("fill")?.attrs["style"]).toBe("height: 40%;");
-    expect(instance.part("thumb")?.attrs["style"]).toContain("bottom: 40%;");
+  it("names a range's group and leaves each thumb to its own label", () => {
+    const slider = sliderPrimitive({ defaultValue: [20, 80], label: "Price" });
+    expect(attrs(slider, "root")["aria-label"]).toBe("Price");
+    expect(attrs(slider, "thumb-input", 0)["aria-label"]).toBeUndefined();
   });
 
-  it("exposes the value as a text part", () => {
-    const instance = sliderPrimitive({ defaultValue: 64 });
-    expect(instance.part("value")?.attrs["data-slot"]).toBe("slider-value");
-    expect(instance.part("value")?.state).toMatchObject({ value: 64, percent: 64 });
+  it("ends each range thumb's own range at its neighbour", () => {
+    const slider = sliderPrimitive({ defaultValue: [20, 80], minStepsBetweenThumbs: 5 });
+    expect(attrs(slider, "thumb-input", 0)).toMatchObject({ min: 0, max: 75 });
+    expect(attrs(slider, "thumb-input", 1)).toMatchObject({ min: 25, max: 100 });
+  });
+
+  it("fills between a range's thumbs", () => {
+    const slider = sliderPrimitive({ defaultValue: [20, 80] });
+    expect(String(attrs(slider, "fill")["style"])).toContain("inset-inline-start: 20%; width: 60%;");
+  });
+
+  it("formats the value in the format and the locale", () => {
+    const slider = sliderPrimitive({
+      defaultValue: [20, 80],
+      format: { style: "currency", currency: "EUR" },
+      locale: "de-DE",
+    });
+    expect(String(attrs(slider, "thumb-input", 0)["aria-valuetext"])).toMatch(/^20,00\s€$/);
+    expect(String(slider.part("value")?.state["text"])).toMatch(/^20,00\s€ – 80,00\s€$/);
+  });
+
+  it("submits a single value as a number and a range as start/end", () => {
+    expect(sliderPrimitive({ name: "volume", defaultValue: 50 }).part("input")?.attrs["value"]).toBe("50");
+    expect(sliderPrimitive({ name: "price", defaultValue: [20, 80] }).part("input")?.attrs["value"]).toBe("20/80");
+    expect(sliderPrimitive({ defaultValue: 50 }).part("input")).toBeUndefined();
+  });
+
+  it("gives the first thumb's input the id it is asked for", () => {
+    const slider = sliderPrimitive({ defaultValue: [20, 80], inputId: "field-1" });
+    expect(attrs(slider, "thumb-input", 0)["id"]).toBe("field-1");
+    expect(String(attrs(slider, "thumb-input", 1)["id"])).toMatch(/-thumb-1$/);
   });
 });
 
-describe("slider primitive: keyboard", () => {
-  it("steps by the step and reports each settled value", () => {
+describe("slider primitive: keys", () => {
+  it("steps, pages and jumps, committing once when the key comes up", () => {
     const onChange = vi.fn();
-    const instance = sliderPrimitive({ defaultValue: 10, step: 5, onChange });
-    const { root } = mount(instance);
-    const event = key(root, "ArrowRight");
-    expect(event.defaultPrevented).toBe(true);
-    expect(instance.api.value).toBe(15);
-    expect(onChange).toHaveBeenLastCalledWith(15);
-    key(root, "ArrowLeft");
-    expect(instance.api.value).toBe(10);
+    const onCommit = vi.fn();
+    const slider = sliderPrimitive({ defaultValue: 50, onChange, onCommit });
+    slider.api.keyDown(0, { key: "ArrowRight" });
+    slider.api.keyDown(0, { key: "ArrowRight" });
+    expect(slider.api.value).toBe(52);
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(slider.api.commitKeys()).toBe(true);
+    expect(onCommit).toHaveBeenCalledWith(52, expect.objectContaining({ reason: "step-key", thumb: 0 }));
+    slider.api.keyDown(0, { key: "PageDown" });
+    expect(slider.api.value).toBe(42);
+    slider.api.keyDown(0, { key: "End" });
+    expect(slider.api.value).toBe(100);
+    expect(onChange).toHaveBeenLastCalledWith(100, expect.objectContaining({ reason: "step-key", thumb: 0 }));
   });
 
-  it("pages by ten steps and jumps to the ends", () => {
-    const instance = sliderPrimitive({ defaultValue: 50, step: 2 });
-    const { root } = mount(instance);
-    key(root, "PageUp");
-    expect(instance.api.value).toBe(70);
-    key(root, "PageDown");
-    expect(instance.api.value).toBe(50);
-    key(root, "Home");
-    expect(instance.api.value).toBe(0);
-    key(root, "End");
-    expect(instance.api.value).toBe(100);
+  it("keeps the value when the host cancels the change", () => {
+    const slider = sliderPrimitive({
+      defaultValue: 50,
+      onChange: (_value, details) => details.cancel(),
+    });
+    slider.api.keyDown(0, { key: "ArrowRight" });
+    expect(slider.api.value).toBe(50);
+    expect(slider.api.commitKeys()).toBe(false);
   });
 
-  it("ignores keys it does not own", () => {
-    const instance = sliderPrimitive({ defaultValue: 50 });
-    const { root } = mount(instance);
-    const event = key(root, "a");
-    expect(event.defaultPrevented).toBe(false);
-    expect(instance.api.value).toBe(50);
-  });
-
-  it("reports a controlled step without writing the host's value", () => {
+  it("reports a controlled step without writing it", () => {
     const onChange = vi.fn();
-    const instance = sliderPrimitive({ value: 50, onChange });
-    const { root } = mount(instance);
-    key(root, "ArrowRight");
-    expect(onChange).toHaveBeenLastCalledWith(51);
-    expect(instance.api.value).toBe(50);
-    expect(instance.part("root")?.attrs["aria-valuenow"]).toBe(50);
+    const slider = sliderPrimitive({ value: 50, onChange });
+    slider.api.keyDown(0, { key: "ArrowUp" });
+    expect(onChange).toHaveBeenCalledWith(51, expect.anything());
+    expect(slider.api.value).toBe(50);
   });
 
-  it("refuses every change while readOnly", () => {
-    const onChange = vi.fn();
-    const instance = sliderPrimitive({ defaultValue: 50, readOnly: true, onChange });
-    const { root } = mount(instance);
-    key(root, "ArrowRight");
-    expect(instance.api.value).toBe(50);
-    expect(onChange).not.toHaveBeenCalled();
+  it("claims its keys but changes nothing while read-only", () => {
+    const slider = sliderPrimitive({ defaultValue: 50, readOnly: true });
+    expect(slider.api.keyDown(0, { key: "ArrowRight" })).toEqual({ handled: true, changed: false });
+    expect(slider.api.value).toBe(50);
   });
 
-  it("swaps horizontal arrows when the element reads right-to-left", () => {
-    const instance = sliderPrimitive({ defaultValue: 50 });
-    const { root } = mount(instance);
-    root.matches = (selector: string) => selector === ":dir(rtl)";
-    key(root, "ArrowRight");
-    expect(instance.api.value).toBe(49);
+  it("swaps Left and Right right to left, but not on a vertical slider", () => {
+    const range = sliderRange({});
+    const limits = { lower: 0, upper: 100 };
+    expect(keyTarget({ key: "ArrowLeft", rtl: true }, 50, limits, range)).toBe(51);
+    expect(keyTarget({ key: "ArrowRight", rtl: true, orientation: "vertical" }, 50, limits, range)).toBe(51);
+    expect(keyTarget({ key: "ArrowUp", shiftKey: true }, 50, limits, range)).toBe(60);
+    expect(keyTarget({ key: "a" }, 50, limits, range)).toBeNull();
   });
 });
 
 describe("slider primitive: pointer", () => {
-  it("drags from the pressed point and settles on release", () => {
-    const onChange = vi.fn();
-    const instance = sliderPrimitive({ defaultValue: 50, onChange });
-    const { root, track } = mount(instance);
-    pointer(track, "pointerdown", { clientX: 25 });
-    expect(instance.api.dragging).toBe(true);
-    expect(instance.part("root")?.attrs["data-state"]).toBe("dragging");
-    expect(instance.api.value).toBe(25);
-    pointer(root, "pointermove", { clientX: 70 });
-    expect(instance.api.value).toBe(70);
-    pointer(root, "pointerup", { clientX: 70 });
-    expect(instance.api.dragging).toBe(false);
-    expect(instance.part("root")?.attrs["data-state"]).toBe("idle");
-    expect(onChange).toHaveBeenLastCalledWith(70);
+  it("moves the nearest thumb on a track press and commits when the press ends", () => {
+    const onCommit = vi.fn();
+    const slider = sliderPrimitive({ defaultValue: [20, 80], onCommit });
+    expect(slider.api.begin({ value: 70, thumb: null })).toEqual({ focus: 1, changed: true });
+    expect(slider.api.dragging).toBe(true);
+    slider.api.move(60);
+    expect(slider.api.value).toEqual([20, 60]);
+    expect(slider.api.end()).toBe(true);
+    expect(onCommit).toHaveBeenCalledWith([20, 60], expect.objectContaining({ reason: "drag", thumb: 1 }));
   });
 
-  it("ignores a move that is not part of a drag", () => {
-    const instance = sliderPrimitive({ defaultValue: 50 });
-    const { root } = mount(instance);
-    pointer(root, "pointermove", { clientX: 90 });
-    expect(instance.api.value).toBe(50);
+  it("keeps a grabbed thumb's offset, so a press on it moves nothing", () => {
+    const slider = sliderPrimitive({ defaultValue: 50 });
+    expect(slider.api.begin({ value: 52, thumb: 0 })).toEqual({ focus: 0, changed: false });
+    slider.api.move(62);
+    expect(slider.api.value).toBe(60);
+    slider.api.end();
   });
 
-  it("enters the dragging state but moves nothing while readOnly", () => {
-    const instance = sliderPrimitive({ defaultValue: 50, readOnly: true });
-    const { track } = mount(instance);
-    pointer(track, "pointerdown", { clientX: 25 });
-    expect(instance.api.dragging).toBe(true);
-    expect(instance.api.value).toBe(50);
+  it("lets the first move pick a thumb from a stack", () => {
+    const slider = sliderPrimitive({ defaultValue: [50, 50] });
+    slider.api.begin({ value: 50, thumb: 1 });
+    expect(slider.api.move(40)).toEqual({ focus: 0, changed: true });
+    expect(slider.api.value).toEqual([40, 50]);
   });
 
-  it("refuses the drag while disabled", () => {
-    const instance = sliderPrimitive({ defaultValue: 50, disabled: true });
-    const { track } = mount(instance);
-    pointer(track, "pointerdown", { clientX: 25 });
-    expect(instance.api.dragging).toBe(false);
-    expect(instance.api.value).toBe(50);
-  });
-
-  it("leaves a vertical slider's value to the vertical axis", () => {
-    const instance = sliderPrimitive({ defaultValue: 0, orientation: "vertical" });
-    const { root } = mount(instance);
-    root.getBoundingClientRect = () =>
-      ({ left: 0, top: 0, width: 20, height: 100, right: 20, bottom: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
-    pointer(root, "pointerdown", { clientX: 0, clientY: 75 });
-    expect(instance.api.value).toBe(25);
+  it("commits nothing for a press that did not move", () => {
+    const onCommit = vi.fn();
+    const slider = sliderPrimitive({ defaultValue: 50, onCommit });
+    slider.api.begin({ value: 50, thumb: 0 });
+    expect(slider.api.end()).toBe(false);
+    expect(onCommit).not.toHaveBeenCalled();
   });
 });
 
-describe("slider primitive: form carrier", () => {
-  it("renders a hidden input with the settled value when named", () => {
-    const instance = sliderPrimitive({ name: "volume", defaultValue: 30 });
-    const input = instance.part("input");
-    expect(input?.tag).toBe("input");
-    expect(input?.attrs).toMatchObject({
-      type: "hidden",
-      name: "volume",
-      value: "30",
-      "data-part": "input",
-      "data-slot": "slider-input",
-    });
-    instance.api.setValue(60);
-    expect(instance.part("input")?.attrs["value"]).toBe("60");
+describe("slider primitive: other writes", () => {
+  it("commits a screen reader's adjustment at once", () => {
+    const onCommit = vi.fn();
+    const slider = sliderPrimitive({ defaultValue: 50, onCommit });
+    slider.api.adjust(0, 70);
+    expect(onCommit).toHaveBeenCalledWith(70, expect.objectContaining({ reason: "accessibility-adjust" }));
   });
 
-  it("renders no carrier when unnamed", () => {
-    expect(sliderPrimitive({ defaultValue: 30 }).part("input")).toBeUndefined();
+  it("returns to the default on reset", () => {
+    const slider = sliderPrimitive({ defaultValue: [20, 80] });
+    slider.api.setValue([10, 90]);
+    slider.api.reset();
+    expect(slider.api.value).toEqual([20, 80]);
+  });
+
+  it("sorts, snaps and spaces values from outside", () => {
+    expect(settleValues([80, 20.4], sliderRange({}))).toEqual([20, 80]);
+    expect(settleValues([50, 50], sliderRange({ minStepsBetweenThumbs: 2 }))).toEqual([48, 50]);
+    expect(placeThumb([20, 80], 0, 95, sliderRange({}))).toEqual([80, 80]);
+    expect(thumbForPress([50, 50], 30)).toEqual({ index: 0, stack: [0, 1] });
+  });
+
+  it("restores an agent's earlier value", () => {
+    const slider = sliderPrimitive({ defaultValue: [20, 80] });
+    const contract = slider.agentConfig?.contract?.({ api: slider.api, get: () => slider.get() });
+    expect(contract?.state()).toBe("20/80");
+    expect(contract?.restore("30/70")).toBe(true);
+    expect(slider.api.value).toEqual([30, 70]);
   });
 });

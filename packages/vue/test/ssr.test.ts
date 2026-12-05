@@ -38,8 +38,9 @@ describe("vue SSR", () => {
     expect(switchHtml).toContain('aria-checked="true"');
 
     const sliderHtml = await ssr(Slider, { label: "Volume", defaultValue: 40, min: 0, max: 100 });
-    expect(sliderHtml).toContain('role="slider"');
-    expect(sliderHtml).toContain('aria-valuenow="40"');
+    expect(sliderHtml).toContain('role="group"');
+    expect(sliderHtml).toContain('type="range"');
+    expect(sliderHtml).toContain('value="40"');
 
     const inputHtml = await ssr(Input, { label: "Email", defaultValue: "a@b.com", placeholder: "you@example.com" });
     expect(inputHtml).toContain("<input");

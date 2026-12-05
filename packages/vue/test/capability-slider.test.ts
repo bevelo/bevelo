@@ -9,7 +9,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-type Api = { readonly value: number; setValue(next: number): void; getValue(): number; focus(): void };
+type Api = { readonly value: number; setValue(next: number): void; getValue(): number; focus(thumb?: number): void };
 
 describe("capability parity: Vue Slider", () => {
   it("capability(slider.controller) sets, reads and focuses through the exposed api", async () => {
@@ -24,17 +24,17 @@ describe("capability parity: Vue Slider", () => {
 
     api().setValue(40);
     await nextTick();
-    expect(onChange).toHaveBeenLastCalledWith(40);
+    expect(onChange).toHaveBeenLastCalledWith(40, expect.objectContaining({ reason: "imperative" }));
     expect(api().getValue()).toBe(40);
-    expect(view.querySelector("[role='slider']")?.getAttribute("aria-valuenow")).toBe("40");
+    expect(view.querySelector<HTMLInputElement>("input[type='range']")?.value).toBe("40");
     api().focus();
-    expect(document.activeElement).toBe(view.querySelector("[role='slider']"));
+    expect(document.activeElement).toBe(view.querySelector("input[type='range']"));
 
   });
 
   it("capability(slider.form) joins the hidden carrier to a form elsewhere", () => {
     const wrapper = mount(Slider, { props: { label: "Volume", name: "volume", form: "settings", defaultValue: 30 }, attachTo: document.body });
-    const carrier = wrapper.find("input").element as HTMLInputElement;
+    const carrier = wrapper.find("input[type='hidden']").element as HTMLInputElement;
     expect(carrier.getAttribute("form")).toBe("settings");
     expect(carrier.name).toBe("volume");
   });
@@ -42,7 +42,7 @@ describe("capability parity: Vue Slider", () => {
   it("capability(slider.thumbContent) renders the thumb slot from the thumb's state", () => {
     const wrapper = mount(Slider, {
       props: { label: "Volume", defaultValue: 30 },
-      slots: { thumb: (state: { value: number }) => `${state.value}%` },
+      slots: { thumb: (state: { thumbValue: number }) => `${state.thumbValue}%` },
       attachTo: document.body,
     });
     expect(wrapper.find("[data-part='thumb']").text()).toBe("30%");

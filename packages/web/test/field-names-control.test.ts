@@ -64,7 +64,7 @@ const two = [
 describe("a bevelo-field names the control inside it", () => {
   it("names a slider", () => {
     const host = render('<bevelo-field label="Volume"><bevelo-slider default-value="75"></bevelo-slider></bevelo-field>');
-    expect(nameOf(only(host, '[role="slider"]'))).toBe("Volume");
+    expect(nameOf(only(host, 'input[type="range"]'))).toBe("Volume");
   });
 
   it("names a number input", () => {
@@ -104,6 +104,6 @@ describe("a bevelo-field names the control inside it", () => {
     const host = render(
       '<bevelo-field label="Volume"><bevelo-slider default-value="75" label="Master volume"></bevelo-slider></bevelo-field>',
     );
-    expect(only(host, '[role="slider"]').hasAttribute("aria-labelledby")).toBe(false);
+    expect(only(host, 'input[type="range"]').hasAttribute("aria-labelledby")).toBe(false);
   });
 });

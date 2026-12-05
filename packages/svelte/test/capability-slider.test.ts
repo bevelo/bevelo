@@ -28,24 +28,24 @@ describe("capability parity: Svelte Slider", () => {
 
     api().setValue(40);
     flushSync();
-    expect(onChange).toHaveBeenLastCalledWith(40);
+    expect(onChange).toHaveBeenLastCalledWith(40, expect.objectContaining({ reason: "imperative" }));
     expect(api().getValue()).toBe(40);
-    expect(view.querySelector("[role='slider']")?.getAttribute("aria-valuenow")).toBe("40");
+    expect(view.querySelector<HTMLInputElement>("input[type='range']")?.value).toBe("40");
     api().focus();
-    expect(document.activeElement).toBe(view.querySelector("[role='slider']"));
+    expect(document.activeElement).toBe(view.querySelector("input[type='range']"));
 
   });
 
   it("capability(slider.form) joins the hidden carrier to a form elsewhere", () => {
     const { view } = mountSlider({ label: "Volume", name: "volume", form: "settings", defaultValue: 30 });
-    const carrier = view.querySelector("input") as HTMLInputElement;
+    const carrier = view.querySelector("input[type='hidden']") as HTMLInputElement;
     expect(carrier.getAttribute("form")).toBe("settings");
     expect(carrier.name).toBe("volume");
   });
 
   it("capability(slider.thumbContent) renders the thumb snippet from the thumb's state", () => {
     const thumb = createRawSnippet((state: () => Record<string, unknown>) => ({
-      render: () => `<span>${String(state().value)}%</span>`,
+      render: () => `<span>${String(state().thumbValue)}%</span>`,
     }));
     const { view } = mountSlider({ label: "Volume", defaultValue: 30, thumb });
     expect(view.querySelector("[data-part='thumb']")?.textContent).toBe("30%");

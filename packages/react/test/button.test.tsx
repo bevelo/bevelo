@@ -113,9 +113,9 @@ describe("Button", () => {
 describe("Slider", () => {
   it("renders a slider and reports its value", () => {
     const view = render(<Slider defaultValue={40} />);
-    const element = view.container.querySelector("[role=slider]");
-    expect(element?.getAttribute("aria-valuenow")).toBe("40");
-    expect(element?.getAttribute("data-percent")).toBe("40");
+    const element = view.container.querySelector<HTMLInputElement>("input[type=range]");
+    expect(element?.value).toBe("40");
+    expect(element?.getAttribute("aria-valuetext")).toBe("40");
     view.unmount();
   });
 
@@ -123,7 +123,7 @@ describe("Slider", () => {
     const view = render(<Slider min={0} max={100} step={1} defaultValue={10} />);
     view.rerender(<Slider min={0} max={200} step={1} defaultValue={10} />);
     expect(
-      view.container.querySelector("[role=slider]")?.getAttribute("aria-valuemax"),
+      view.container.querySelector("input[type=range]")?.getAttribute("max"),
     ).toBe("200");
     view.unmount();
   });

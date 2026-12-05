@@ -204,8 +204,8 @@ describe("form controls: onChange feeds the value callback", () => {
   it("Slider onChange reports the value after a keyboard step", () => {
     const onChange = vi.fn();
     const view = render(<Slider defaultValue={10} step={5} onChange={onChange} />);
-    key(bySelector(view, "[role=slider]"), { key: "ArrowRight" });
-    expect(onChange).toHaveBeenLastCalledWith(15);
+    key(bySelector(view, "input[type=range]"), { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith(15, expect.objectContaining({ reason: "step-key" }));
     view.unmount();
   });
 

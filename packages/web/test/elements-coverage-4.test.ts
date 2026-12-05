@@ -149,7 +149,7 @@ describe("small composition branches", () => {
 
   it("slider binds pointer interaction to the rendered thumb", () => {
     const element = mount(new UiSliderElement());
-    const slider = element.querySelector('[role="slider"]');
+    const slider = element.querySelector('input[type="range"]');
     expect(slider).not.toBeNull();
     (slider as HTMLElement).dispatchEvent(
       new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),

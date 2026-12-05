@@ -68,8 +68,9 @@ describe("svelte SSR", () => {
       min: 0,
       max: 100,
     });
-    expect(sliderHtml).toContain('role="slider"');
-    expect(sliderHtml).toContain('aria-valuenow="40"');
+    expect(sliderHtml).toContain('role="group"');
+    expect(sliderHtml).toContain('type="range"');
+    expect(sliderHtml).toContain('value="40"');
   }, 90000);
 
   it("renders tabs, accordion, select, and dialog safely under svelte/server", async () => {

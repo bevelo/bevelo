@@ -534,6 +534,13 @@ export function usePart<State = Record<string, unknown>>(
   native.current = nativeOut;
   // Chain host listeners BEFORE kit listeners so host `preventDefault()` vetoes kit behavior.
   const hostForMerge: Record<string, unknown> = { ...props };
+  // A class name or style given as a function of the part's state follows it.
+  for (const key of ["className", "style"]) {
+    const given = hostForMerge[key];
+    if (typeof given === "function") {
+      hostForMerge[key] = (given as (state: unknown) => unknown)(part.state);
+    }
+  }
   for (const [key, baseVal] of Object.entries(base)) {
     const hostVal = hostForMerge[key];
     if (
