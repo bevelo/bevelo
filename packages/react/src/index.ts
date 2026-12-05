@@ -514,7 +514,7 @@ export type {
   PopoverTriggerProps,
 } from "./popover";
 export { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "./progress";
-export type { ProgressPartState, ProgressProps } from "./progress";
+export type { ProgressFormatOptions, ProgressPartState, ProgressProps } from "./progress";
 export {
   createRadioGroupController,
   Radio,

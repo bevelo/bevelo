@@ -250,3 +250,14 @@ a Bevelo bug to fix. See [README.md](README.md).
 - A composed Tabs renders no element of its own, so the fixtures wrap it in a `div` with the `tabs` class that the root would carry.
 - The fixtures keep their styles in `tabs/styles.css` rather than in the shared conformance stylesheet.
 - The first-render spec's mutation observer starts before the page parses, so it also sees the document get its `<html>`; it skips that record, which has no attributes, instead of throwing, because this harness fails a test on any page error.
+
+## Progress
+
+- The fixtures import from `@bevelo/react/progress`. Bevelo's Progress also takes a `label` prop, which is its `aria-label`; the fixture's `Bar` keeps its own `label` for the `ProgressLabel` part alone, as UI SDK's does.
+- `valueText` is Bevelo's own prop, which no ported spec passes: it sets both the announced text and the readout, where `getValueLabel` sets the announced text alone.
+- `status` is `"progressing"`, as UI SDK's is, so `` `is-${state.status}` `` in the render fixture reads the same.
+- The fixture styles live in `apps/playground/src/conformance/progress/styles.css`, which the progress, progress-render, meter and meter-render fixtures import.
+- `progress.ssr.spec.ts` and `progress.kitchen-sink.spec.ts` are not ported: the harness has no project for either.
+- The `progress-render` fixture renders the progress bar alone, where UI SDK's one fixture covers Progress, Avatar and OTP Input, so two tests in `progress.render.spec.ts` are marked `test.fixme`:
+  - "an avatar's fallback reads its loading status": Bevelo's Avatar reports a `status`, and an avatar with no source reports `error`, not an idle state.
+  - "slots render their character and state through functions": a Bevelo `OTPInputSlot` is the input for its own character rather than a box drawn over one hidden field, so it has no `char` or `active` to render from.
