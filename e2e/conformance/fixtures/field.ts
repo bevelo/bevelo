@@ -20,4 +20,38 @@ function fieldRadiosOptions() {
   return { disabledField: params.has("disabled-field") }
 }
 
-export { fieldRadiosFixture, fieldRadiosOptions }
+// What every field-choice-card fixture renders: choice cards, each a
+// FieldLabel wrapping a whole Field with a checkbox in it. Titles,
+// descriptions and order are the contract the specs rely on, so change them
+// here and nowhere else.
+const fieldChoiceCardFixture = {
+  cards: [
+    {
+      name: "backups",
+      title: "Daily backups",
+      description: "Keep a copy of every database each night.",
+    },
+    {
+      name: "alerts",
+      title: "Usage alerts",
+      description: "Email the team when usage passes its limit.",
+    },
+  ],
+  // With `?later`, a card whose checkbox renders `delay` milliseconds after its label.
+  later: {
+    name: "reports",
+    title: "Weekly reports",
+    description: "Send a summary every Monday.",
+    delay: 100,
+  },
+  // With `?alone`, a FieldLabel outside any Field that labels nothing.
+  alone: "Orphan label",
+}
+
+// With `?later` and `?alone`, the fixture renders the extra cards described above.
+function fieldChoiceCardOptions() {
+  const params = new URLSearchParams(location.search)
+  return { later: params.has("later"), alone: params.has("alone") }
+}
+
+export { fieldRadiosFixture, fieldRadiosOptions, fieldChoiceCardFixture, fieldChoiceCardOptions }

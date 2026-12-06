@@ -500,3 +500,13 @@ The spec groups that belong to no single component: `position`, `react-transitio
 - A value written straight to a textarea's DOM (`el.value = ...`) fires no event and renders nothing, so the box does not refit until the next input. Marked `test.fixme`: "follows text written from code".
 - The textarea's auto-resize growth threshold in the spec is 15px, not 30px. The fixture's 14px/20px font adds 20px for three lines over the two-row empty box. The growth still has to be real: a single line must not grow the box.
 - The textarea's `className` lands on its wrapper, as for the other Bevelo parts. The fixture styles the control with a `.textarea textarea` rule so the rules reach the element the spec measures.
+
+## Field
+
+- The web-component tests in UI SDK's `field.spec.ts` are not ported: the ones about `ui-field-error`, `ui-field-description` and `ui-radio-group`, and the ones that read `match` or `as-child` from an element's attributes. Bevelo has no web-component adapter for them, so each would always be skipped.
+- A `FieldLabel` outside any `Field` wraps the whole field and names the control inside it through a native `<label>`, as in UI SDK. Bevelo's Field does not warn in development when a label outside a field names nothing, so "warns in development only when a label outside a field labels nothing" is marked `test.fixme`.
+- A form-associated element other than the field's own control (a third-party element with `ElementInternals`) is not counted by the field's validity. Marked `test.fixme`: "count another library's form-associated element inside the field".
+- After a failed submit, focus stays off the first invalid control when that control is the button-shaped checkbox and the email field is also invalid. Marked `test.fixme`: "errors in the page replace the browser's message, and the first invalid control takes focus".
+- A `FieldSet` marks itself `data-disabled` when disabled, describes itself with its own `FieldDescription`, and disables the fields inside it. Bevelo's fieldset is a plain `fieldset`, not the core `set` part, so these are wired in the React layer.
+- A checkbox in a field takes the field's description ids on its control, and its field's invalid state, as an Input does. A button-shaped checkbox is validated through its hidden input, and a failed submit focuses the button.
+
