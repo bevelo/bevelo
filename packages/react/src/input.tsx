@@ -23,7 +23,7 @@
 // @stable — follows semver.
 
 import { createElement, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { InputGroupScopeContext } from "./input-group";
+import { InputGroupScopeContext } from "./input-group-scope";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { inputPrimitive } from "@bevelo/core";
 import type { InputPartState, InputType, PrimitiveInputApi } from "@bevelo/core";

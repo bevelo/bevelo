@@ -14,7 +14,9 @@
 //
 // @stable — follows semver.
 
-import { createContext, createElement, Fragment, useMemo } from "react";
+import { createElement, Fragment, useMemo } from "react";
+import { InputGroupScopeContext } from "./input-group-scope";
+import type { InputGroupScope } from "./input-group-scope";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { buttonPrimitive, isDescriptionList } from "@bevelo/core";
 import { inputGroupPrimitive } from "@bevelo/core/primitives/button";
@@ -25,13 +27,6 @@ import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 /** What a group's clear button does: the input inside the group clears its value. */
-export type InputGroupScope = { clear: () => void } | null;
-
-/**
- * The slot an input in the group publishes its clear action into, so a clear
- * button placed beside the input in the same group clears it.
- */
-export const InputGroupScopeContext = createContext<{ current: InputGroupScope } | null>(null);
 
 export type InputGroupProps = {
   /** Text before the control (a currency sign, a scheme). */
