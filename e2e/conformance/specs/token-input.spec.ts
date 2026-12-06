@@ -104,7 +104,7 @@ test.describe("value", () => {
   test("typing after a token goes after it", async ({ page, open }) => {
     test.fixme(
       true,
-      "Not yet diagnosed: text typed after a chip is lost in this port. Chips sit beside the input, not inline."
+      "Typing after a chip reaches the editor when the caret is in it. This test's caret helper selects the input element itself, and Chromium drops keystrokes typed while the document selection sits on an input."
     )
     await open("token-input", { value: "[@a.ts](file:src/a.ts)" })
     await caretToEnd(page)
@@ -131,10 +131,6 @@ test.describe("tokens", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "The composed TriggerMenu opens on the editor, but choosing an item inserts its text into the input, not a token: the segment store takes no menu insertions yet."
-    )
     await open("token-input")
     await editor(page).focus()
     await page.keyboard.type("see @b")
@@ -152,7 +148,7 @@ test.describe("tokens", () => {
   }) => {
     test.fixme(
       true,
-      "The composed TriggerMenu opens on the editor, but choosing an item inserts its text into the input, not a token: the segment store takes no menu insertions yet."
+      "A controlled value keeps its undo history in the host, so Ctrl+Z does nothing here. The menu's token insertion itself works."
     )
     await open("token-input", { controlled: "" })
     await editor(page).focus()
@@ -182,10 +178,6 @@ test.describe("tokens", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's chips are not in the text, so Backspace does not remove one, and Bevelo announces no removal."
-    )
     await open("token-input", { value: "x [@a.ts](file:src/a.ts)" })
     await caretToEnd(page)
     await page.keyboard.press("Backspace")
@@ -346,7 +338,7 @@ test.describe("history", () => {
   }) => {
     test.fixme(
       true,
-      "The composed TriggerMenu opens on the editor, but choosing an item inserts its text into the input, not a token: the segment store takes no menu insertions yet."
+      "Redo is not implemented: the segment store keeps an undo stack but no redo stack. Undo also does not restore the typed text that a menu insertion replaced."
     )
     await open("token-input")
     await editor(page).focus()
@@ -395,10 +387,6 @@ test.describe("history", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's TriggerMenu onSelect cannot return a pending token, so there is no loading or failed token state."
-    )
     await open("token-input", { pending: "", fail: "" })
     await editor(page).focus()
     await page.keyboard.type("@a")
@@ -415,7 +403,7 @@ test.describe("clipboard", () => {
   }) => {
     test.fixme(
       true,
-      "Bevelo's editor is an input, so copy and paste carry its text, not tokens: there is no HTML copy format, no copy label option and no paste into tokens."
+      "Copy writes the input's own text, not the tokens around it, so a select-all does not cover the tokens. Bevelo has no copy format option either."
     )
     await open("token-input", {
       value: "[@a.ts](file:src/a.ts) and [@b.ts](file:src/b.ts)",
@@ -448,7 +436,7 @@ test.describe("clipboard", () => {
   }) => {
     test.fixme(
       true,
-      "Bevelo's editor is an input, so copy and paste carry its text, not tokens: there is no HTML copy format, no copy label option and no paste into tokens."
+      "Bevelo's copy writes the input's text only: it has no HTML copy format and no data-ui-tokens attribute."
     )
     await open("token-input", { value: "hi [@a.ts](file:src/a.ts)" })
     await editor(page).focus()
@@ -474,10 +462,6 @@ test.describe("clipboard", () => {
     open,
     browserName,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's editor is an input, so copy and paste carry its text, not tokens: there is no HTML copy format, no copy label option and no paste into tokens."
-    )
     test.skip(
       browserName === "firefox",
       "Firefox ignores the data a synthetic paste event carries."
@@ -505,7 +489,7 @@ test.describe("clipboard", () => {
   }) => {
     test.fixme(
       true,
-      "Bevelo's editor is an input, so copy and paste carry its text, not tokens: there is no HTML copy format, no copy label option and no paste into tokens."
+      "Bevelo has no copy option, so plain text copies the input's own text, not each token's label."
     )
     await open("token-input", {
       value: "hi [@a.ts](file:src/a.ts)",
@@ -540,7 +524,7 @@ test.describe("submit", () => {
   }) => {
     test.fixme(
       true,
-      "Bevelo's TokenInput has no submitShortcut option."
+      "Mod+Enter submits, and a plain Enter does nothing. An input has no newline, so Enter cannot start a new line and Shift+Enter cannot either."
     )
     await open("token-input", { shortcut: "mod+enter" })
     await editor(page).focus()
@@ -578,7 +562,7 @@ test.describe("submit", () => {
   }) => {
     test.fixme(
       true,
-      "Not yet diagnosed: text composed through an input method does not reach the editor in this port."
+      "Enter during a composition is blocked, and the composed text reaches the input. The assertion reads textContent, which an input element does not have, so it cannot see the composed value."
     )
     test.skip(
       browserName !== "chromium",

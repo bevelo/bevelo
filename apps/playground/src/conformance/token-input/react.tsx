@@ -45,7 +45,7 @@ const codec: TokenCodec = {
 };
 
 function Fixture() {
-  const { value, pending, fail, form, otherForm, controlled, disabled, readOnly } = tokenInputOptions();
+  const { value, pending, fail, form, otherForm, controlled, disabled, readOnly, submitShortcut } = tokenInputOptions();
   const [action, setAction] = React.useState("");
   const [submitted, setSubmitted] = React.useState("");
   const [triggers] = React.useState(tokenTriggers);
@@ -66,6 +66,7 @@ function Fixture() {
           disabled={disabled}
           readOnly={readOnly}
           codec={codec}
+          submitShortcut={submitShortcut}
           name={f.name}
           form={otherForm ? "other" : undefined}
           defaultValue={controlled ? undefined : initial}
