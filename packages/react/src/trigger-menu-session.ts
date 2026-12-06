@@ -639,11 +639,15 @@ export function createTriggerSession(options: TriggerSessionOptions): TriggerSes
       write(range, insertionFor(item, current, trigger));
     } else {
       const label = [item.label ?? item.value, ...Object.values(current.values)].join(" ");
-      write(range, "");
-      sink(
-        { type: trigger?.type, value: item.value, label },
-        { resolve: isThenable(returned) ? Promise.resolve(returned) : undefined },
-      );
+      writing = true;
+      try {
+        sink(
+          { type: trigger?.type, value: item.value, label, trigger: current.char },
+          { range, resolve: isThenable(returned) ? Promise.resolve(returned) : undefined },
+        );
+      } finally {
+        writing = false;
+      }
     }
     end("item-press", event);
     if (item.after === "submit" && !tab) editor()?.submit();
@@ -968,7 +972,9 @@ export interface TriggerPanelApi {
   isOpen(): boolean;
   /** The text offset the panel anchors to, or null while there is no session. */
   anchorOffset(): number | null;
-  field(): TriggerFieldElement | null;
+  field(): HTMLElement | null;
+  /** The box at a text offset in the field, in viewport coordinates. */
+  rectAt(offset: number): { readonly x: number; readonly y: number; readonly height: number } | null;
   dismiss(reason: DismissReason, event: Event): void;
 }
 
@@ -998,7 +1004,7 @@ export function createTriggerPanel(api: TriggerPanelApi): TriggerPanel {
     const field = api.field();
     const offset = api.anchorOffset();
     if (panel === undefined || field === null || offset === null || marker === undefined) return;
-    const box = caretBoxAt(field, offset);
+    const box = api.rectAt(offset);
     const rect = field.getBoundingClientRect();
     const x = box === null ? rect.left : box.x;
     const y = box === null ? rect.top + rect.height : box.y;

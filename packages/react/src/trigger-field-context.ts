@@ -1,22 +1,26 @@
 import { createContext } from "react";
-import type { TriggerFieldElement } from "./trigger-menu-session";
+import type { TextOffsetRange } from "./trigger-menu-match";
+import type { TriggerSessionEditor } from "./trigger-menu-session";
 
-// The text field a composed host provides to the trigger menu inside it, such as
-// the editor of a `TokenInput`. A `TriggerMenuInput` or the `editor` prop takes
-// precedence over it. Internal: the composed hosts publish it, the trigger menu reads it.
-export const TriggerFieldContext = createContext<TriggerFieldElement | null>(null);
+// The editor a composed host provides to the trigger menu inside it, such as
+// the editable text of a `TokenInput`. A `TriggerMenuInput` or the `editor` prop
+// takes precedence over it. Internal: the composed hosts publish it, the
+// trigger menu reads it.
+export const TriggerEditorContext = createContext<TriggerSessionEditor | null>(null);
 
 /** A token a trigger menu's choice becomes, when its host takes tokens. */
 export interface TriggerChosenToken {
   readonly type: string | undefined;
   readonly value: string;
   readonly label: string;
+  /** The trigger character the choice was made under. */
+  readonly trigger: string;
 }
 
-/** Inserts a chosen token at the caret. `resolve` settles a pending choice. */
+/** Writes a chosen token over the match's range. `resolve` settles a pending choice. */
 export type TriggerTokenSink = (
   token: TriggerChosenToken,
-  options: { readonly resolve?: Promise<unknown> | undefined },
+  options: { readonly range: TextOffsetRange; readonly resolve?: Promise<unknown> | undefined },
 ) => void;
 
 // The token sink a composed host such as `TokenInput` publishes. A trigger menu

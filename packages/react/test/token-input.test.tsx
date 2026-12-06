@@ -200,7 +200,8 @@ describe("TokenInput compound shape", () => {
     act(() => controller.insert({ id: "first", type: "file", value: "x.ts", label: "x.ts" }, { at: "start" }));
     expect(tokenTexts(view.container)).toEqual(["x.ts", "lint"]);
     expect(controller.tokens().map((t) => t.label)).toEqual(["x.ts", "lint"]);
-    expect(controller.getLabel()).toBe("x.tslint");
+    // An inserted token brings a space unless one follows it.
+    expect(controller.getLabel()).toBe("x.ts lint ");
     act(() => controller.updateToken("first", { data: { state: "done" } }));
     expect(tokenTexts(view.container)).toEqual(["x.ts:done", "lint"]);
     act(() => controller.removeToken("first"));
@@ -208,8 +209,9 @@ describe("TokenInput compound shape", () => {
     act(() => controller.undo());
     expect(onChange).toHaveBeenLastCalledWith(expect.any(Array), { reason: "undo", removed: [] });
     expect(tokenTexts(view.container)).toEqual(["x.ts:done", "lint"]);
+    // Undo puts the caret back after the first token, and an add goes to the caret.
     act(() => controller.add("tag"));
-    expect(tokenTexts(view.container)).toEqual(["x.ts:done", "lint", "tag"]);
+    expect(tokenTexts(view.container)).toEqual(["x.ts:done", "tag", "lint"]);
     act(() => controller.clear());
     expect(tokenTexts(view.container)).toEqual([]);
     expect(onChange).toHaveBeenLastCalledWith([], expect.objectContaining({ reason: "clear" }));
@@ -224,7 +226,7 @@ describe("TokenInput compound shape", () => {
     const view = render(<Prompt controller={controller} onChange={onChange} disabled defaultValue={[{ id: "t", type: "x", value: "t", label: "t" }]} />);
     const root = view.container.querySelector('[data-slot="token-input"]') as HTMLElement;
     expect(root.getAttribute("aria-disabled")).toBe("true");
-    expect((view.container.querySelector('[data-part="input-editor"]') as HTMLInputElement).disabled).toBe(true);
+    expect(view.container.querySelector('[data-part="input-editor"]')?.getAttribute("contenteditable")).toBe("false");
     click(view.container.querySelector('[aria-label="Remove t"]') as HTMLElement);
     view.rerender(<Prompt controller={controller} onChange={onChange} readOnly defaultValue={[]} />);
     expect(root.getAttribute("aria-readonly")).toBe("true");
@@ -233,7 +235,7 @@ describe("TokenInput compound shape", () => {
     expect(tokenTexts(view.container)).toEqual(["t"]);
   });
 
-  it("follows a controlled value and does not undo it", () => {
+  it("shows a controlled value until the owner takes a change, and undo reports to the owner", () => {
     const controller = createTokenInputController();
     const onChange = vi.fn();
     const view = render(<Prompt controller={controller} value={[{ id: "c", type: "x", value: "c", label: "c" }]} onChange={onChange} />);
@@ -241,7 +243,7 @@ describe("TokenInput compound shape", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(tokenTexts(view.container)).toEqual(["c"]);
     act(() => controller.undo());
-    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith([{ id: "c", type: "x", value: "c", label: "c" }], { reason: "undo", removed: [expect.objectContaining({ label: "d" })] });
   });
 });
 

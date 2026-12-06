@@ -7,21 +7,14 @@ import {
   Fragment,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-import type {
-  ClipboardEvent,
-  ComponentPropsWithoutRef,
-  CSSProperties,
-  KeyboardEvent,
-  ReactElement,
-  ReactNode,
-  Ref,
-} from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { createPortal } from "react-dom";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { nodeText } from "./compound-helpers";
@@ -32,21 +25,30 @@ import type {
   PrimitiveTokenInputOptions,
   PrimitiveTokenInputState,
 } from "@bevelo/core/primitives/token-input";
-import { announce } from "@bevelo/dom";
-import { createTokenSegments, segmentsFromText, segmentsLabel, segmentsToText, segmentTokens } from "@bevelo/core";
+import {
+  createTokenEditor,
+  renderTokenViewHtml,
+  segmentsFromText,
+  segmentsLabel,
+  segmentsToText,
+  segmentTokens,
+} from "@bevelo/core";
 import type {
   SegmentToken,
+  TokenDeletion,
+  TokenEditor,
   TokenSegment,
   TokenSegmentCodec,
   TokenSegments,
-  TokenSegmentsChangeDetails,
-  TokenSegmentsStore,
+  TokenValueChangeDetails,
 } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
-import { TriggerFieldContext, TriggerTokenContext } from "./trigger-field-context";
+import { TriggerEditorContext, TriggerTokenContext } from "./trigger-field-context";
 import type { TriggerTokenSink } from "./trigger-field-context";
+import { diffText } from "./trigger-menu-match";
+import type { TriggerSessionEditor } from "./trigger-menu-session";
 
 // The headless path for a token input.
 //
@@ -59,11 +61,11 @@ import type { TriggerTokenSink } from "./trigger-field-context";
 // `onChange` reports the next token list; the host owns what
 // follows, so a refused token never appears on its own.
 //
-// With composed children the field holds mixed text and token segments instead.
-// Core's segment store owns that value, its undo stack and the editor keys
-// (Enter submits, Backspace at the editor's start removes the token before it,
-// Command/Control+Z in an empty editor undoes); this wrapper renders the
-// segments and routes the editor's keys and the remove buttons into it.
+// With composed children the field is one contenteditable editor holding text
+// and tokens inline. Core's token editor owns its children, the value, the
+// history and every edit; this wrapper renders the editor element, portals each
+// token's content into the host core made for it, and hands the editor to a
+// trigger menu inside.
 
 /** Structured token segment stored inside `TokenInputValue`. */
 export type Token = SegmentToken;
@@ -79,6 +81,7 @@ export type TokenCodec<Value = Token> = TokenSegmentCodec<Value>;
 export type TokenInputApi = PrimitiveTokenInputApi & {
   getValue(): TokenInputValue;
   getLabel(): string;
+  /** Inserts text or a token. A number is an offset, where a token counts as one. */
   insert(
     segment: Token | string,
     options?: {
@@ -89,12 +92,13 @@ export type TokenInputApi = PrimitiveTokenInputApi & {
   updateToken(id: string, patch: Partial<Token>): void;
   removeToken(id: string): void;
   undo(): void;
+  redo(): void;
   clear(): void;
   focus(): void;
 };
 
-/** What `TokenInput`'s compound mode reports with each segment change. */
-export type TokenInputChangeDetails = TokenSegmentsChangeDetails;
+/** What `TokenInput`'s compound mode reports with each change. */
+export type TokenInputChangeDetails = TokenValueChangeDetails;
 
 type TokenInputSharedProps = {
   /** Controlled input text. Left out, the field keeps its own copy. */
@@ -114,7 +118,7 @@ type TokenInputSharedProps = {
   controller?: Controller<TokenInputApi> | undefined;
   /** Submit handler when triggered by Enter or shortcut. */
   onSubmit?: ((value: TokenInputValue) => void) | undefined;
-  /** The key that submits: a plain Enter, or Mod+Enter, where a plain Enter does nothing. */
+  /** The key that submits: a plain Enter, or Mod+Enter, where a plain Enter starts a new line. */
   submitShortcut?: "enter" | "mod+enter" | undefined;
   /** Custom token renderer. */
   renderToken?: ((token: Token) => ReactNode) | undefined;
@@ -149,12 +153,16 @@ type TokenInputSegmentsProps = TokenInputSharedProps & {
   children: ReactNode;
   /** Reports the next segments and why they changed. */
   onChange?: ((value: TokenInputValue, details: TokenInputChangeDetails) => void) | undefined;
-  /** Text format for tokens in the form value and `TokenInputEditor`'s form. Without it, tokens post their labels. */
+  /** Text format for tokens in the form value, the clipboard and a paste. Without it, tokens post their labels. */
   codec?: TokenCodec | undefined;
   /** The form field the value posts under, as codec text. */
   name?: string | undefined;
-  /** The id of the form the value and the editor belong to. */
+  /** The id of the form the value belongs to and the submit shortcut submits. */
   form?: string | undefined;
+  /** What one Backspace or Delete next to a token does: remove it, select it first, or turn it back into its text. */
+  tokenDeletion?: TokenDeletion | undefined;
+  /** What plain text a copy writes: the codec text, or the labels people read. */
+  copy?: "codec" | "label" | undefined;
 };
 
 /** Props for `TokenInput`. Composed children switch it to mixed text/token segments. */
@@ -230,32 +238,43 @@ export function createTokenInputController(): Controller<TokenInputApi> {
   return createController<TokenInputApi>();
 }
 
-type SegmentsContextValue = {
-  readonly store: TokenSegmentsStore;
+type TokenCompoundContextValue = {
+  readonly store: TokenEditor;
   readonly disabled: boolean;
   readonly readOnly: boolean;
-  readonly form: string | undefined;
-  readonly editorRef: { current: HTMLInputElement | null };
-  readonly setEditor: (node: HTMLInputElement | null) => void;
-  readonly onEditorKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
-  readonly onEditorPaste: (event: ClipboardEvent<HTMLInputElement>) => void;
-  readonly syncForm: () => void;
+  readonly setEditor: (node: HTMLElement | null) => void;
 };
-const TokenCompoundContext = createContext<SegmentsContextValue | null>(null);
+const TokenCompoundContext = createContext<TokenCompoundContextValue | null>(null);
 const TokenItemContext = createContext<Token | null>(null);
-
-/** Announces a removed token by its kind and label, from the segments it was removed from. */
-function announceRemoved(segments: TokenSegments, id: string): void {
-  const token = segments.find(
-    (segment): segment is Token => typeof segment !== "string" && segment.id === id,
-  );
-  if (token !== undefined) announce(`Removed ${token.type ?? "token"} ${token.label}`);
-}
 
 /** The default content of one token: its label and a remove button. */
 function DefaultToken(): ReactNode {
   const token = useContext(TokenItemContext);
   return createElement(TokenInputToken, null, token?.label, createElement(TokenInputTokenRemove));
+}
+
+/** The editor as a trigger menu reads and writes it: offsets count a token as one. */
+function triggerEditorOf(store: TokenEditor, element: HTMLElement | null): TriggerSessionEditor {
+  return {
+    element: element ?? undefined,
+    textBefore: (length) => store.textBefore(length),
+    caret: () => {
+      const selection = store.selection();
+      return store.focused() && selection !== null && selection.start === selection.end ? selection.end : null;
+    },
+    rectAt: (offset) => store.rectAt(offset),
+    replace: (range, text) => {
+      store.replace(range, text);
+    },
+    subscribe: (listener) =>
+      store.onChange((change) => {
+        if (change.type === "selection") listener(change);
+        else listener({ type: "input", ...diffText(change.before, change.after), user: change.user });
+      }),
+    composing: () => store.composing(),
+    submit: () => store.submit(),
+    focus: () => element?.focus(),
+  };
 }
 
 function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
@@ -273,48 +292,49 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
     onInput: _oi,
     onQueryChange: _oqc,
     controller,
-    onSubmit,
+    onSubmit: _onSubmit,
     renderToken,
     children,
     className,
     style,
     render: _rd,
     ref,
-    codec,
+    codec: _codec,
     name,
     form,
     submitShortcut: _submitShortcut,
+    tokenDeletion: _tokenDeletion,
+    copy: _copy,
     ...element
   } = props;
 
   const latest = useRef(props);
   latest.current = props;
-  const editorRef = useRef<HTMLInputElement | null>(null);
-  const [editorNode, setEditorNode] = useState<HTMLInputElement | null>(null);
-  const setEditor = useCallback((node: HTMLInputElement | null) => {
-    editorRef.current = node;
-    setEditorNode(node);
-  }, []);
-  const formRef = useRef<HTMLInputElement | null>(null);
   const [store] = useState(() =>
-    createTokenSegments({ defaultValue, read: () => latest.current, editor: () => editorRef.current }),
+    createTokenEditor({ defaultValue, read: () => latest.current, customContent: () => true }),
   );
   useSyncExternalStore(store.subscribe, store.version, store.version);
-  const segments = store.value();
+  const [editorNode, setEditor] = useState<HTMLElement | null>(null);
 
-  // The form value is the submit value as codec text. The editor's text is not
-  // in the store until a change or a key, so the editor syncs it too.
-  const syncForm = useCallback(() => {
-    const field = formRef.current;
-    if (field !== null) field.value = segmentsToText(store.submitValue(), latest.current.codec ?? "");
-  }, [store]);
-  useEffect(() => syncForm());
+  // A controlled value the owner set shows once React has committed it.
+  useLayoutEffect(() => store.sync());
+  useLayoutEffect(() => (editorNode === null ? undefined : store.bind(editorNode)), [store, editorNode]);
+
+  // The form value follows every change at once, so a submit right after an edit posts it.
+  const formRef = useRef<HTMLInputElement | null>(null);
+  useLayoutEffect(() => {
+    const write = (): void => {
+      const field = formRef.current;
+      if (field !== null && field.value !== store.text()) field.value = store.text();
+    };
+    write();
+    return store.subscribe(write);
+  });
 
   const controllerApi = useMemo<TokenInputApi>(
     () => ({
-      tokens: () =>
-        segmentTokens(store.value()).map((token) => ({ id: token.id ?? token.value, label: token.label })),
-      inputValue: () => editorRef.current?.value ?? "",
+      tokens: () => segmentTokens(store.value()).map((token) => ({ id: token.id ?? token.value, label: token.label })),
+      inputValue: () => store.label(),
       visibleOptions: () => [],
       activeIndex: () => -1,
       isOpen: () => false,
@@ -322,113 +342,72 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
       close: () => {},
       next: () => {},
       prev: () => {},
-      add: (text: string) => store.insert({ type: "token", value: text, label: text }),
-      remove: store.removeToken,
+      add: (text: string) => {
+        store.insert({ type: "token", value: text, label: text });
+      },
+      remove: (id: string) => {
+        store.removeToken(id);
+      },
       setInput: () => {},
       setFocus: () => {},
       stepFocus: () => {},
       edgeFocus: () => {},
       focusId: () => "",
       listboxId: () => "",
-      getValue: store.value,
-      getLabel: store.label,
-      insert: store.insert,
-      updateToken: store.updateToken,
-      removeToken: store.removeToken,
-      undo: store.undo,
-      clear: store.clear,
-      focus: () => editorRef.current?.focus(),
+      getValue: () => store.value(),
+      getLabel: () => store.label(),
+      insert: (segment, options) => {
+        store.insert(segment, options);
+      },
+      updateToken: (id, patch) => {
+        store.updateToken(id, patch);
+      },
+      removeToken: (id) => {
+        store.removeToken(id);
+      },
+      undo: () => {
+        store.undo();
+      },
+      redo: () => {
+        store.redo();
+      },
+      clear: () => {
+        store.clear();
+      },
+      focus: () => store.focus(),
     }),
     [store],
   );
   useControllerAttach(controller, controllerApi);
 
-  const context = useMemo<SegmentsContextValue>(
-    () => ({
-      store,
-      disabled,
-      readOnly,
-      form,
-      editorRef,
-      setEditor,
-      syncForm,
-      onEditorKeyDown: (event) => {
-        // An input has no newline, so under Mod+Enter a plain Enter leaves the text as it is.
-        if (
-          latest.current.submitShortcut === "mod+enter" &&
-          event.key === "Enter" &&
-          !(event.metaKey || event.ctrlKey)
-        ) {
-          event.preventDefault();
-          return;
-        }
-        const before = store.value();
-        const action = store.key(event.nativeEvent);
-        if (action === undefined) return;
-        if (action.type === "remove") announceRemoved(before, action.id);
-        if (action.type !== "submit") {
-          event.preventDefault();
-          return;
-        }
-        const submit = latest.current.onSubmit;
-        if (submit === undefined) return;
-        event.preventDefault();
-        submit(store.submitValue());
-      },
-      onEditorPaste: (event) => {
-        // Text that holds codec tokens pastes as tokens; plain text is left to the input.
-        const codec = latest.current.codec;
-        if (codec === undefined) return;
-        const text = event.clipboardData.getData("text/plain");
-        if (text === "") return;
-        const parsed = segmentsFromText(text, codec);
-        if (!parsed.some((segment) => typeof segment !== "string")) return;
-        event.preventDefault();
-        for (const segment of parsed) {
-          if (typeof segment === "string") store.insert(segment);
-          else store.insert({ type: segment.type, value: segment.value, label: segment.label });
-        }
-      },
-    }),
-    [store, disabled, readOnly, form, setEditor, syncForm],
+  const context = useMemo<TokenCompoundContextValue>(
+    () => ({ store, disabled, readOnly, setEditor }),
+    [store, disabled, readOnly],
   );
+  const triggerEditor = useMemo(() => triggerEditorOf(store, editorNode), [store, editorNode]);
 
-  // A trigger menu's choice becomes a token at the caret, then a space. A pending
-  // choice is inserted with its own id, so its load can rename it or remove it.
-  const chosenSeq = useRef(0);
+  // A trigger menu's choice becomes a token over its match, then a space. A
+  // pending choice settles into the token or, rejected, removes it.
   const insertChosen = useCallback<TriggerTokenSink>(
-    (token, options) => {
-      if (!store.editable()) return;
-      chosenSeq.current += 1;
-      const id = `chosen-${chosenSeq.current}`;
-      const settled = options.resolve?.then(
-        (result) => {
-          const label =
-            typeof result === "object" && result !== null && "label" in result
-              ? String((result as { label: unknown }).label)
-              : undefined;
-          store.updateToken(id, label === undefined ? { status: undefined } : { label, status: undefined });
-        },
-        () => store.removeToken(id),
+    (token, { range, resolve }) => {
+      store.replace(
+        range,
+        { type: token.type ?? "token", value: token.value, label: token.label, data: { trigger: token.trigger } },
+        resolve === undefined ? {} : { resolve },
       );
-      store.insert(
-        { id, type: token.type ?? "token", value: token.value, label: token.label },
-        settled === undefined ? undefined : { resolve: settled },
-      );
-      store.insert(" ");
     },
     [store],
   );
 
-  const rendered = segments.map((segment, index) =>
-    typeof segment === "string"
-      ? createElement("span", { key: `text-${index}`, "data-part": "input-text" }, segment)
-      : createElement(
-          TokenItemContext.Provider,
-          { key: segment.id ?? String(index), value: segment },
-          renderToken ? renderToken(segment) : createElement(DefaultToken),
-        ),
-  );
+  const portals = store
+    .hosts()
+    .map(({ id, token, content }) =>
+      createPortal(
+        createElement(TokenItemContext.Provider, { value: token }, renderToken ? renderToken(token) : createElement(DefaultToken)),
+        content,
+        id,
+      ),
+    );
 
   return createElement(
     TokenCompoundContext.Provider,
@@ -437,36 +416,36 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
       TriggerTokenContext.Provider,
       { value: insertChosen },
       createElement(
-      TriggerFieldContext.Provider,
-      { value: editorNode },
-      createElement(
-        "div",
-        {
-          role: "group",
-          "data-slot": "token-input",
-          "aria-label": label || undefined,
-          "aria-disabled": disabled ? "true" : undefined,
-          "aria-readonly": readOnly ? "true" : undefined,
-          "data-disabled": disabled ? "" : undefined,
-          "data-readonly": readOnly ? "" : undefined,
-          className,
-          style,
-          ref: ref as Ref<HTMLDivElement>,
-          ...element,
-        },
-        rendered,
-        children,
-        name === undefined
-        ? null
-        : createElement("input", {
-            ref: formRef,
-            type: "hidden",
-            name,
-            form,
-            disabled: disabled || undefined,
-            defaultValue: segmentsToText(segments, codec ?? ""),
-          }),
-      ),
+        TriggerEditorContext.Provider,
+        { value: triggerEditor },
+        createElement(
+          "div",
+          {
+            role: "group",
+            "data-slot": "token-input",
+            "aria-label": label || undefined,
+            "aria-disabled": disabled ? "true" : undefined,
+            "aria-readonly": readOnly ? "true" : undefined,
+            "data-disabled": disabled ? "" : undefined,
+            "data-readonly": readOnly ? "" : undefined,
+            className,
+            style,
+            ref: ref as Ref<HTMLDivElement>,
+            ...element,
+          },
+          children,
+          portals,
+          name === undefined
+            ? null
+            : createElement("input", {
+                ref: formRef,
+                type: "hidden",
+                name,
+                form,
+                disabled: disabled || undefined,
+                defaultValue: store.text(),
+              }),
+        ),
       ),
     ),
   );
@@ -502,12 +481,15 @@ export function TokenInput(props: TokenInputProps): ReactElement {
   } = props as TokenInputListProps;
 
   // The host owns the list, so every edit (typed, removed or from the controller)
-  // is a report; the lists reported over stack up for `undo` to report back.
+  // is a report; the lists reported over stack up for `undo` to report back, and
+  // the lists undone stack up for `redo`.
   const latest = useRef({ tokens, onChange, disabled });
   latest.current = { tokens, onChange, disabled };
   const history = useRef<(readonly PrimitiveToken[])[]>([]);
+  const future = useRef<(readonly PrimitiveToken[])[]>([]);
   const reportTokens = useCallback((next: readonly PrimitiveToken[]) => {
     history.current = [...history.current.slice(-49), latest.current.tokens];
+    future.current = [];
     latest.current.onChange?.(next);
   }, []);
   const handle = usePrimitive(tokenInputPrimitive, {
@@ -559,7 +541,15 @@ export function TokenInput(props: TokenInputProps): ReactElement {
         const previous = history.current.at(-1);
         if (previous === undefined || latest.current.disabled) return;
         history.current = history.current.slice(0, -1);
+        future.current = [...future.current, latest.current.tokens];
         latest.current.onChange?.(previous);
+      },
+      redo: () => {
+        const next = future.current.at(-1);
+        if (next === undefined || latest.current.disabled) return;
+        future.current = future.current.slice(0, -1);
+        history.current = [...history.current, latest.current.tokens];
+        latest.current.onChange?.(next);
       },
       clear: () => edit(() => []),
       focus: () => editorRef.current?.focus(),
@@ -602,51 +592,61 @@ export function TokenInput(props: TokenInputProps): ReactElement {
 
 TokenInput.displayName = "token-input";
 
-export function TokenInputEditor(props: ComponentPropsWithoutRef<"input">): ReactNode {
+
+const EDITOR_STYLE: CSSProperties = { whiteSpace: "pre-wrap", overflowWrap: "anywhere" };
+
+/** Props for `TokenInputEditor`: a div's props, without children, which the token editor owns. */
+export type TokenInputEditorProps = Omit<ComponentPropsWithoutRef<"div">, "children" | "dangerouslySetInnerHTML"> & {
+  /** Shown while the editor is empty, through `aria-placeholder` and `data-empty`. */
+  placeholder?: string | undefined;
+};
+
+/**
+ * The editable text: a contenteditable element whose children the token editor
+ * owns. Style the placeholder through `[data-empty]` and `aria-placeholder`.
+ */
+export function TokenInputEditor(props: TokenInputEditorProps): ReactNode {
+  const { placeholder, style, ...rest } = props;
   const ctx = useContext(TokenCompoundContext);
-  const composing = useRef(false);
-  const { onKeyDown, onInput, onPaste, onCompositionStart, onCompositionEnd, ...rest } = props;
-  return createElement("input", {
+  const store = ctx?.store;
+  useSyncExternalStore(store?.subscribe ?? noSubscribe, store?.version ?? noVersion, store?.version ?? noVersion);
+  // The first value as markup, so a server render shows it. React never
+  // touches it again; the token editor takes the children over on mount.
+  const [html] = useState(() => ({ __html: store === undefined ? "" : renderTokenViewHtml(store.value()) }));
+  const disabled = ctx?.disabled === true;
+  const readOnly = ctx?.readOnly === true;
+  const empty = store === undefined || store.value().length === 0;
+  return createElement("div", {
+    role: "textbox",
+    "aria-multiline": "true",
+    contentEditable: disabled ? "false" : "true",
+    suppressContentEditableWarning: true,
+    suppressHydrationWarning: true,
+    "aria-placeholder": placeholder,
+    "aria-disabled": disabled ? "true" : undefined,
+    "aria-readonly": readOnly ? "true" : undefined,
+    "data-empty": empty ? "" : undefined,
+    "data-disabled": disabled ? "" : undefined,
+    "data-readonly": readOnly ? "" : undefined,
+    "data-slot": "token-input-editor",
     "data-part": "input-editor",
-    form: ctx?.form,
-    disabled: ctx?.disabled === true ? true : undefined,
-    readOnly: ctx?.readOnly === true ? true : undefined,
+    style: style === undefined ? EDITOR_STYLE : { ...EDITOR_STYLE, ...style },
     ...rest,
-    ref: ctx ? ctx.setEditor : undefined,
-    onInput: (event: React.InputEvent<HTMLInputElement>) => {
-      onInput?.(event);
-      ctx?.syncForm();
-    },
-    onCompositionStart: (event: React.CompositionEvent<HTMLInputElement>) => {
-      composing.current = true;
-      onCompositionStart?.(event);
-    },
-    onCompositionEnd: (event: React.CompositionEvent<HTMLInputElement>) => {
-      composing.current = false;
-      onCompositionEnd?.(event);
-    },
-    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
-      onKeyDown?.(event);
-      if (event.defaultPrevented) return;
-      // Keys during an input method's composition belong to the IME. Enter confirms the
-      // composition, so it must not reach the form's implicit submit either.
-      if (composing.current || event.nativeEvent.isComposing) {
-        if (event.key === "Enter") event.preventDefault();
-        return;
-      }
-      ctx?.onEditorKeyDown(event);
-    },
-    onPaste: (event: React.ClipboardEvent<HTMLInputElement>) => {
-      onPaste?.(event);
-      if (!event.defaultPrevented) ctx?.onEditorPaste(event);
-    },
+    ref: ctx?.setEditor,
+    dangerouslySetInnerHTML: html,
   });
 }
 
-/** One token's element; inside `renderToken` it carries the token's type, id and status. */
+const noSubscribe = (): (() => void) => () => {};
+const noVersion = (): number => 0;
+
+/** One token's element; inside `renderToken` it carries the token's type, id and state. */
 export function TokenInputToken({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
   const token = useContext(TokenItemContext);
   const ctx = useContext(TokenCompoundContext);
+  const store = ctx?.store;
+  useSyncExternalStore(store?.subscribe ?? noSubscribe, store?.version ?? noVersion, store?.version ?? noVersion);
+  const selected = token?.id !== undefined && store?.isSelected(token.id) === true;
   return createElement(
     "span",
     {
@@ -654,6 +654,7 @@ export function TokenInputToken({ children, ...rest }: ComponentPropsWithoutRef<
       "data-slot": "token-input-token",
       "data-token-type": token?.type,
       "data-token-id": token?.id,
+      "data-selected": selected ? "" : undefined,
       "data-pending": token?.status === "pending" ? "" : undefined,
       "data-error": token?.status === "error" ? "" : undefined,
       "data-disabled": ctx?.disabled ? "" : undefined,
@@ -664,9 +665,14 @@ export function TokenInputToken({ children, ...rest }: ComponentPropsWithoutRef<
   );
 }
 
-/** Removes the token it sits in. */
+/**
+ * Removes the token it sits in. For pointers only, so it is hidden from
+ * assistive technology and out of the tab order: the keyboard's way is Backspace.
+ */
 export function TokenInputTokenRemove({
   onClick,
+  onPointerDown,
+  onMouseDown,
   children,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
@@ -676,22 +682,30 @@ export function TokenInputTokenRemove({
     "button",
     {
       type: "button",
+      tabIndex: -1,
+      "aria-hidden": "true",
       "data-part": "input-token-remove",
       "data-slot": "token-input-token-remove",
-      "aria-label": token ? `Remove ${token.label}` : undefined,
       disabled: ctx !== null && (ctx.disabled || ctx.readOnly) ? true : undefined,
       "data-disabled": ctx?.disabled ? "" : undefined,
       "data-readonly": ctx?.readOnly ? "" : undefined,
       ...rest,
+      // A press keeps focus and the caret in the editor.
+      onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
+        onPointerDown?.(event);
+        event.preventDefault();
+      },
+      onMouseDown: (event: React.MouseEvent<HTMLButtonElement>) => {
+        onMouseDown?.(event);
+        event.preventDefault();
+      },
       onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
         if (event.defaultPrevented || ctx === null || token?.id === undefined) return;
-        const before = ctx.store.value();
         ctx.store.removeToken(token.id);
-        announceRemoved(before, token.id);
-        ctx.editorRef.current?.focus();
+        if (!ctx.store.focused()) ctx.store.focus();
       },
     },
-    children ?? "\u00d7",
+    children ?? "×",
   );
 }

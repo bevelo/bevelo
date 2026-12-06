@@ -736,6 +736,7 @@ export type {
   TokenCodec,
   TokenInputApi,
   TokenInputChangeDetails,
+  TokenInputEditorProps,
   TokenInputProps,
   TokenInputSegment,
   TokenInputValue,

@@ -58,7 +58,7 @@ import {
   createTriggerPanel,
   createTriggerSession,
 } from "./trigger-menu-session";
-import { TriggerFieldContext, TriggerTokenContext } from "./trigger-field-context";
+import { TriggerEditorContext, TriggerTokenContext } from "./trigger-field-context";
 import type { TriggerTokenSink } from "./trigger-field-context";
 import type {
   TriggerFieldElement,
@@ -375,10 +375,10 @@ function resolveField(node: Element | null): TriggerFieldElement | null {
  * How the list is named: like the field, by its labels or its own `aria-label`.
  * Never by the field itself, whose name as a reference would be its text.
  */
-function listNaming(field: TriggerFieldElement, id: string): Record<string, string> {
+function listNaming(field: HTMLElement, id: string): Record<string, string> {
   const labelledBy = field.getAttribute("aria-labelledby");
   if (labelledBy !== null) return { "aria-labelledby": labelledBy };
-  const labels = Array.from(field.labels ?? []);
+  const labels = Array.from((field as { labels?: NodeListOf<HTMLLabelElement> | null }).labels ?? []);
   if (labels.length > 0) {
     return {
       "aria-labelledby": labels.map((label, index) => (label.id ||= `${id}-label-${index}`)).join(" "),
@@ -437,7 +437,7 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
   const [state, setState] = useState<TriggerSessionState>(closedTriggerSession);
   const [statusText, setStatusText] = useState("");
   const [naming, setNaming] = useState<Record<string, string>>({});
-  const fieldRef = useRef<TriggerFieldElement | null>(null);
+  const fieldRef = useRef<HTMLElement | null>(null);
   const editorRef = useRef<TriggerSessionEditor | undefined>(undefined);
   const openRef = useRef(false);
   // A composed host's token sink takes the choices only for its own field.
@@ -464,8 +464,10 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
     }),
   );
 
-  const hostField = useContext(TriggerFieldContext);
-  const target = editor?.element ?? resolveField(field) ?? hostField;
+  // An own field (the `editor` prop or a field among the children) wins over the host's editor.
+  const hostEditor = useContext(TriggerEditorContext);
+  const ownField = editor?.element ?? resolveField(field);
+  const target: HTMLElement | null = ownField ?? hostEditor?.element ?? null;
   fieldRef.current = target;
   const openNow = open ?? state.open;
   openRef.current = openNow;
@@ -478,7 +480,7 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
       editorRef.current = undefined;
       return;
     }
-    editorRef.current = createTriggerFieldEditor(target);
+    editorRef.current = ownField === null && hostEditor !== null ? hostEditor : createTriggerFieldEditor(target as TriggerFieldElement);
     const stop = session.attach();
     const document = target.ownerDocument;
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -491,7 +493,7 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
       stop();
       editorRef.current = undefined;
     };
-  }, [target, session]);
+  }, [target, session, ownField, hostEditor]);
 
   // The field's fixed ARIA. An <input> is a combobox; a <textarea> stays a
   // textbox, which ARIA forbids `aria-expanded` on.
@@ -528,6 +530,7 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
       isOpen: () => openRef.current,
       anchorOffset: () => session.anchorOffset(),
       field: () => fieldRef.current,
+      rectAt: (offset) => editorRef.current?.rectAt(offset) ?? null,
       dismiss: (reason, event) => session.close(reason as TriggerOpenReason, event),
     });
     panelApi.current.sync(openNow ? panel : null);
