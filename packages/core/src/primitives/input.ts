@@ -49,6 +49,10 @@ export const INPUT_TYPE_NAMES = [
 export type PrimitiveInputType = (typeof INPUT_TYPE_NAMES)[number];
 
 export type PrimitiveInputOptions = {
+  /** Fewest characters the browser's validation accepts. 0 leaves it out. */
+  minLength?: number;
+  /** Most characters the control takes. 0 leaves it out. */
+  maxLength?: number;
   /** Controlled value. Left out, the input keeps its own. */
   value?: string;
   /** Starting value when uncontrolled. */
@@ -142,6 +146,8 @@ function controlAttributes(
     id: options.id || undefined,
     autocomplete: options.autocomplete || undefined,
     inputmode: options.inputMode || undefined,
+    minlength: options.minLength && options.minLength > 0 ? options.minLength : undefined,
+    maxlength: options.maxLength && options.maxLength > 0 ? options.maxLength : undefined,
     "aria-label": options.label || undefined,
     "aria-invalid": options.invalid === true ? "true" : undefined,
     "aria-describedby": options.describedBy || undefined,
@@ -187,6 +193,8 @@ export const inputPrimitive = definePrimitive<
     id: "",
     describedBy: "",
     clearable: false,
+    minLength: 0,
+    maxLength: 0,
   },
   options: {
     value: "string",
@@ -205,6 +213,8 @@ export const inputPrimitive = definePrimitive<
     id: "id",
     describedBy: "string",
     clearable: "boolean",
+    minLength: "number",
+    maxLength: "number",
     onChange: "callback",
     onEnter: "callback",
     onClear: "callback",
@@ -285,6 +295,8 @@ export const inputPrimitive = definePrimitive<
         opts.label,
         opts.describedBy,
         opts.clearable,
+        opts.minLength,
+        opts.maxLength,
       ],
       state: (current) => partState(current, options),
       attrs: (current) => controlAttributes(current, options),

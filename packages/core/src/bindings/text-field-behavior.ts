@@ -76,6 +76,20 @@ export function bindTextControl<
   syncTextareaLayout();
   const stopCommit = ctx.onCommit?.(syncTextareaLayout);
 
+  // Typing changes the height before the state catches up, so an auto-resizing
+  // textarea fits its height on each input. The value itself is left alone.
+  const onInput = (): void => {
+    if (!isTextarea) {
+      return;
+    }
+    const current = ctx.get() as { readonly autoResize?: boolean };
+    if (current.autoResize ?? el.hasAttribute("data-autoresize")) {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    }
+  };
+  el.addEventListener("input", onInput);
+
   const onKeyDown = (event: Event): void => {
     const keyEvent = event as KeyboardEvent;
     if (keyEvent.key !== "Escape") {
@@ -97,6 +111,7 @@ export function bindTextControl<
 
   return () => {
     stopCommit?.();
+    el.removeEventListener("input", onInput);
     el.removeEventListener("keydown", onKeyDown);
     if (controller.control === el) {
       controller.control = null;

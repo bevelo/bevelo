@@ -151,3 +151,13 @@ export function inputCaretEnd(input: unknown): number | undefined {
   const target = inputTarget(input) as { selectionEnd?: unknown } | null | undefined;
   return typeof target?.selectionEnd === "number" ? target.selectionEnd : undefined;
 }
+
+/** Whether the platform's command key is Meta, as on Apple devices. A server
+ * renders the other platforms' spelling. */
+export function isApplePlatform(): boolean {
+  if (typeof navigator === "undefined") {
+    return false;
+  }
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  return /mac|iphone|ipad|ipod/iu.test(nav.userAgentData?.platform ?? nav.platform ?? nav.userAgent ?? "");
+}

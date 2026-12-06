@@ -56,6 +56,7 @@
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
+import { isApplePlatform } from "../kernel/input";
 import type { Placement } from "../engines/positioning";
 import { createDetails } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
@@ -1450,16 +1451,6 @@ function confirmOfKey(api: PrimitiveMenuApi, key: unknown): string | undefined {
     return undefined;
   };
   return visit(api.nodes());
-}
-
-/** Whether the platform's command key is Meta, as on Apple devices. A server
- * renders the other platforms' spelling. */
-function isApplePlatform(): boolean {
-  if (typeof navigator === "undefined") {
-    return false;
-  }
-  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
-  return /mac|iphone|ipad|ipod/iu.test(nav.userAgentData?.platform ?? nav.platform ?? nav.userAgent ?? "");
 }
 
 /** A shortcut hint as `aria-keyshortcuts` spells it: "Ctrl+D" is "Control+D",

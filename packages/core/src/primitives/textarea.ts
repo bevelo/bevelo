@@ -29,6 +29,23 @@ import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { AttrValue } from "../description";
+import { inputKeyStroke, inputTarget, isApplePlatform } from "../kernel/input";
+import type { InputKeyStroke } from "../kernel/input";
+
+/** Whether a keystroke is the submit shortcut: plain Enter for "enter", Mod+Enter for "mod+enter". */
+function submitsOnKey(shortcut: string | undefined, stroke: InputKeyStroke | undefined): boolean {
+  if (stroke === undefined || stroke.key !== "Enter") {
+    return false;
+  }
+  const mod = isApplePlatform() ? stroke.metaKey : stroke.ctrlKey;
+  if (shortcut === "enter") {
+    return !stroke.shiftKey && !mod && !stroke.altKey;
+  }
+  if (shortcut === "mod+enter") {
+    return mod && !stroke.shiftKey;
+  }
+  return false;
+}
 
 /** The resize handles the component accepts, in its documented order. */
 export const TEXTAREA_RESIZE_NAMES = ["none", "vertical", "horizontal", "both"] as const;
@@ -65,6 +82,8 @@ export type PrimitiveTextareaOptions = {
   clearable?: boolean;
   /** Accessible name of the clear button. */
   clearLabel?: string;
+  /** Which keys submit: "enter" (Shift+Enter starts a new line) or "mod+enter" (Enter starts a new line). Left out, Enter only reports. */
+  submitShortcut?: "enter" | "mod+enter";
   /** Reports every value the field takes. */
   onChange?: (value: string) => void;
   /** Enter, with the value the host would submit. The newline is the user's. */
@@ -230,6 +249,7 @@ export const textareaPrimitive = definePrimitive<
     describedBy: "string",
     clearable: "boolean",
     clearLabel: "string",
+    submitShortcut: "string",
     onChange: "callback",
     onEnter: "callback",
     onClear: "callback",
@@ -345,8 +365,16 @@ export const textareaPrimitive = definePrimitive<
         keydown: (event) => {
           const key = inputKey(event);
           if (key === "Enter") {
-            // No preventDefault: a textarea's newline is the user's.
+            // An Enter that confirms an input method's composition is the IME's, not the user's.
+            if ((event as { isComposing?: unknown }).isComposing === true) {
+              return;
+            }
             ctx.api.enter();
+            // A textarea's newline is the user's, unless this Enter is the submit shortcut.
+            if (submitsOnKey(options.submitShortcut, inputKeyStroke(event))) {
+              preventInputDefault(event);
+              (inputTarget(event) as { form?: { requestSubmit?: () => void } | null } | null)?.form?.requestSubmit?.();
+            }
             return;
           }
           if (key === "Escape" && options.clearable === true) {
