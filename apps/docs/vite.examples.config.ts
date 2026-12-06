@@ -104,6 +104,7 @@ const COMPONENT_EXTRA_STYLESHEETS: Record<string, string[]> = {
   "mention-menu": ["trigger-menu", "menu"],
   "time-input": ["date-input"],
   "toggle-group": ["toggle"],
+  "token-input": ["field"],
   "trigger-menu": ["menu"],
   "waterfall-chart": ["waterfall"],
 };
