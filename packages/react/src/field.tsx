@@ -433,6 +433,12 @@ function useFieldHandle(part: string): FieldHandleOf {
  * The host's children are the words; with none, the field's label prop is.
  */
 export function FieldLabel(props: FieldPartProps): ReactNode {
+  const ctx = useContext(FieldContext);
+  // Outside a field the label wraps the whole field, and names the control inside it the way a native label does.
+  if (ctx === null) {
+    const { children, render: _r, ...rest } = props;
+    return createElement("label", { "data-slot": "field-label", "data-part": "label", ...rest }, children);
+  }
   const handle = useFieldHandle("FieldLabel");
   const { children, ...rest } = props;
   return usePart(handle as never, "label", {

@@ -128,6 +128,9 @@ export function Checkbox(props: CheckboxProps): ReactNode {
   // field's label names it and a click on the label toggles it.
   const field = useContext(FieldContext);
   const fieldId = groupScope === null && field !== null && element.id === undefined ? field.api.controlId() : undefined;
+  const fieldInvalid = groupScope === null && (field?.state as { readonly invalid?: boolean } | undefined)?.invalid === true;
+  // A checkbox that is a field's control is described by the field's description and errors.
+  const fieldDescribedBy = groupScope === null && field !== null ? field.api.describedBy() || undefined : undefined;
   const inGroup = groupScope !== null && (parent || value !== "");
   const effectiveChecked = inGroup
     ? parent
@@ -153,7 +156,7 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     indeterminate: effectiveIndeterminate,
     disabled: effectiveDisabled,
     readOnly,
-    invalid,
+    invalid: invalid || fieldInvalid,
     required,
     // The parent box stands for the others and submits nothing itself.
     name: name ?? (inGroup && !parent ? groupScope.name : undefined) ?? "",
@@ -187,6 +190,15 @@ export function Checkbox(props: CheckboxProps): ReactNode {
       // translation, which React would treat as initial state only.
       checked: state.checked === true,
       ...(fieldId === undefined || asButton ? {} : { id: fieldId }),
+      ...(!asButton && fieldDescribedBy !== undefined ? { "aria-describedby": fieldDescribedBy } : {}),
+      ...(asButton && fieldId !== undefined
+        ? {
+            onInvalid: (event: { preventDefault(): void }) => {
+              event.preventDefault();
+              document.getElementById(fieldId)?.focus();
+            },
+          }
+        : {}),
       // React's controlled-field contract: a `checked` prop with no change
       // handler is a read-only field and warns. The primitive's own change
       // listener is attached natively (the adapter's event table has no
@@ -207,6 +219,7 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     asButton ? "control" : "root",
     {
       ...(fieldId === undefined || !asButton ? {} : { id: fieldId }),
+      ...(fieldDescribedBy === undefined || !asButton ? {} : { "aria-describedby": fieldDescribedBy }),
       ...element,
       className,
       style,

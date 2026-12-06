@@ -45,7 +45,16 @@ function controlOf(id: string | undefined): HTMLElement | null {
     return null;
   }
   const element = document.getElementById(id);
-  return element !== null && "validity" in element ? (element as HTMLElement) : null;
+  if (element === null) {
+    return null;
+  }
+  // A button has a `validity` too, but it never validates, so it is not the field's control.
+  if ("validity" in element && (element as { willValidate?: boolean }).willValidate !== false) {
+    return element as HTMLElement;
+  }
+  // A button-shaped checkbox holds its form control beside the button, inside the same field.
+  const inField = element.closest<HTMLElement>('[data-slot="field"]')?.querySelector<HTMLElement>("input, select, textarea");
+  return inField ?? null;
 }
 
 /** The validity the control reports now, keeping whether it was revealed. */
@@ -131,7 +140,7 @@ export function useControlValidity(idRef: MutableRefObject<string | undefined>):
   useEffect(() => {
     const onEvent = (event: Event) => {
       const id = idRef.current;
-      if (id === undefined || (event.target as Element | null)?.id !== id) {
+      if (id === undefined || controlOf(id) !== event.target) {
         return;
       }
       update(event.type === "invalid");
