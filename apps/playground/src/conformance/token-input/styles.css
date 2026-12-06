@@ -25,6 +25,12 @@
   font: inherit;
 }
 
+.fixture .editor[data-empty]::before {
+  content: attr(aria-placeholder);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 .fixture .token {
   display: inline-flex;
   align-items: center;

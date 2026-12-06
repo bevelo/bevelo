@@ -6,7 +6,7 @@ import { expect, lastAction, test } from "../fixtures"
 // tokens delete in one keystroke, the caret never lands inside one, and copy
 // and paste keep them through plain text. A trigger menu inside it inserts tokens.
 
-const editor = (page: Page) => page.getByRole("combobox", { name: "Prompt" })
+const editor = (page: Page) => page.getByRole("textbox", { name: "Prompt" })
 const listbox = (page: Page) => page.getByRole("listbox", { name: "Prompt" })
 const chips = (page: Page) => page.locator("[data-slot='token-input-token']")
 const hosts = (page: Page) => page.locator("[data-slot='token-input-host']")
@@ -37,10 +37,6 @@ test.describe("value", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's editor is an input: it has no aria-multiline, aria-placeholder or data-empty state. Bevelo's tokens are chips beside the input, not inline in its text, so the caret never moves across or into a token."
-    )
     await open("token-input", { value: startValue })
     await expect(editor(page)).toHaveAttribute("aria-multiline", "true")
     await expect(chips(page)).toHaveText(["a.ts ×"])
@@ -52,10 +48,6 @@ test.describe("value", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo renders tokens as chips beside the input and has no host element around each token's content."
-    )
     await open("token-input", {
       value: "[@a.ts](file:src/a.ts) and [@b.ts](file:src/b.ts)",
     })
@@ -85,10 +77,6 @@ test.describe("value", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's editor is an input: it has no aria-multiline, aria-placeholder or data-empty state."
-    )
     await open("token-input")
     await expect(editor(page)).toHaveAttribute(
       "aria-placeholder",
@@ -102,10 +90,6 @@ test.describe("value", () => {
   })
 
   test("typing after a token goes after it", async ({ page, open }) => {
-    test.fixme(
-      true,
-      "Typing after a chip reaches the editor when the caret is in it. This test's caret helper selects the input element itself, and Chromium drops keystrokes typed while the document selection sits on an input."
-    )
     await open("token-input", { value: "[@a.ts](file:src/a.ts)" })
     await caretToEnd(page)
     await page.keyboard.type("x")
@@ -113,10 +97,6 @@ test.describe("value", () => {
   })
 
   test("Shift+Enter starts a new line", async ({ page, open }) => {
-    test.fixme(
-      true,
-      "Bevelo's editor is a single-line input, so Shift+Enter cannot start a new line."
-    )
     await open("token-input")
     await editor(page).focus()
     await page.keyboard.type("one")
@@ -146,10 +126,6 @@ test.describe("tokens", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "A controlled value keeps its undo history in the host, so Ctrl+Z does nothing here. The menu's token insertion itself works."
-    )
     await open("token-input", { controlled: "" })
     await editor(page).focus()
     await page.keyboard.type("see @b")
@@ -201,10 +177,6 @@ test.describe("tokens", () => {
   })
 
   test("Delete removes the token after the caret", async ({ page, open }) => {
-    test.fixme(
-      true,
-      "Bevelo's tokens are chips beside the input, not inline in its text, so the caret never moves across or into a token."
-    )
     await open("token-input", { value: "[@a.ts](file:src/a.ts)x" })
     await editor(page).focus()
     await editor(page).evaluate((el) => getSelection()!.collapse(el, 0))
@@ -216,10 +188,6 @@ test.describe("tokens", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's tokens are chips beside the input, not inline in its text, so the caret never moves across or into a token."
-    )
     await open("token-input", { value: "ab[@a.ts](file:src/a.ts)cd" })
     await caretToEnd(page)
     for (let index = 0; index < 3; index++) {
@@ -236,10 +204,6 @@ test.describe("tokens", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's tokens are chips beside the input, not inline in its text, so the caret never moves across or into a token."
-    )
     await open("token-input", {
       value: "[@a.ts](file:src/a.ts)[@b.ts](file:src/b.ts)",
     })
@@ -263,10 +227,6 @@ test.describe("tokens", () => {
   })
 
   test("word deletion stops at a token", async ({ page, open }) => {
-    test.fixme(
-      true,
-      "Bevelo's tokens are chips beside the input, not inline in its text, so the caret never moves across or into a token."
-    )
     await open("token-input", { value: "one [@a.ts](file:src/a.ts)two three" })
     await caretToEnd(page)
     // The platform's shortcut, whatever the engine: WebKit on Linux deletes a word with Control.
@@ -296,10 +256,6 @@ test.describe("tokens", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's TokenInput has no tokenDeletion option, so the select and revert modes are not implemented."
-    )
     await open("token-input", {
       value: "x [@a.ts](file:src/a.ts)",
       deletion: "select",
@@ -316,10 +272,6 @@ test.describe("tokens", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's TokenInput has no tokenDeletion option, so the select and revert modes are not implemented."
-    )
     await open("token-input", { deletion: "revert" })
     await editor(page).focus()
     await page.keyboard.type("@b")
@@ -336,10 +288,6 @@ test.describe("history", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Redo is not implemented: the segment store keeps an undo stack but no redo stack. Undo also does not restore the typed text that a menu insertion replaced."
-    )
     await open("token-input")
     await editor(page).focus()
     await page.keyboard.type("see ")
@@ -365,10 +313,6 @@ test.describe("history", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's TriggerMenu onSelect cannot return a pending token, so there is no loading or failed token state."
-    )
     await open("token-input", { pending: "" })
     await editor(page).focus()
     await page.keyboard.type("x @a")
@@ -401,10 +345,6 @@ test.describe("clipboard", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Copy writes the input's own text, not the tokens around it, so a select-all does not cover the tokens. Bevelo has no copy format option either."
-    )
     await open("token-input", {
       value: "[@a.ts](file:src/a.ts) and [@b.ts](file:src/b.ts)",
     })
@@ -434,10 +374,6 @@ test.describe("clipboard", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's copy writes the input's text only: it has no HTML copy format and no data-ui-tokens attribute."
-    )
     await open("token-input", { value: "hi [@a.ts](file:src/a.ts)" })
     await editor(page).focus()
     await page.keyboard.press("ControlOrMeta+a")
@@ -487,10 +423,6 @@ test.describe("clipboard", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo has no copy option, so plain text copies the input's own text, not each token's label."
-    )
     await open("token-input", {
       value: "hi [@a.ts](file:src/a.ts)",
       copy: "label",
@@ -522,10 +454,6 @@ test.describe("submit", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Mod+Enter submits, and a plain Enter does nothing. An input has no newline, so Enter cannot start a new line and Shift+Enter cannot either."
-    )
     await open("token-input", { shortcut: "mod+enter" })
     await editor(page).focus()
     await page.keyboard.type("a")
@@ -560,10 +488,6 @@ test.describe("submit", () => {
     open,
     browserName,
   }) => {
-    test.fixme(
-      true,
-      "Enter during a composition is blocked, and the composed text reaches the input. The assertion reads textContent, which an input element does not have, so it cannot see the composed value."
-    )
     test.skip(
       browserName !== "chromium",
       "Only Chromium can drive an input method."
