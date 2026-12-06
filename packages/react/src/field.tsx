@@ -8,7 +8,10 @@ import {
   isValidElement,
   useContext,
   useId,
+  useLayoutEffect,
+  useMemo,
   useRef,
+  useState,
 } from "react";
 import type { CSSProperties, HTMLAttributes, ReactElement, ReactNode, Ref } from "react";
 import { fieldPrimitive, isDescriptionChild } from "@bevelo/core";
@@ -93,6 +96,13 @@ export type ComposedFieldProps = FieldProps;
 
 const FieldSetScopeContext = createContext<boolean>(false);
 
+/** What a field set passes to the fields and the description inside it. */
+const FieldSetContext = createContext<{
+  readonly disabled: boolean;
+  readonly descriptionId: string;
+  readonly setDescribed: (described: boolean) => void;
+} | null>(null);
+
 /** The id a field set's legend takes, which the set is named by. */
 const LegendIdContext = createContext<string | undefined>(undefined);
 
@@ -132,10 +142,13 @@ function hasFieldParts(node: unknown): boolean {
  * parts, and the root element is React's, with the host's children inside it.
  */
 export function Field(props: FieldProps): ReactElement {
-  if (!hasFieldParts(props.children)) {
-    return createElement(WholeField, props);
+  const set = useContext(FieldSetContext);
+  // A disabled field set disables the fields inside it, as a native fieldset does.
+  const inherited = set?.disabled === true && props.disabled === undefined ? { ...props, disabled: true } : props;
+  if (!hasFieldParts(inherited.children)) {
+    return createElement(WholeField, inherited);
   }
-  return createElement(FieldComposition, props);
+  return createElement(FieldComposition, inherited);
 }
 
 Field.displayName = "Field";
@@ -438,9 +451,22 @@ export function FieldLabel(props: FieldPartProps): ReactNode {
 export function FieldDescription(props: FieldPartProps): ReactNode {
   const inSet = useContext(FieldSetScopeContext);
   const ctx = useContext(FieldContext);
+  const set = useContext(FieldSetContext);
+  // A description of the set itself makes the set described by it.
+  useLayoutEffect(() => {
+    if (ctx !== null || set === null) {
+      return;
+    }
+    set.setDescribed(true);
+    return () => set.setDescribed(false);
+  }, [ctx, set]);
   if (ctx === null && inSet) {
     const { children, render: _r, ...rest } = props;
-    return createElement("p", { "data-slot": "field-description", "data-part": "description", ...rest }, children);
+    return createElement(
+      "p",
+      { id: set?.descriptionId, "data-slot": "field-description", "data-part": "description", ...rest },
+      children,
+    );
   }
   const handle = useFieldHandle("FieldDescription");
   const { children, render, ...rest } = props;
@@ -505,16 +531,31 @@ export function FieldSet(
   const { children, ...rest } = props;
   // The legend names the set, also when it renders as something other than a <legend>.
   const legendId = useId();
+  const descriptionId = useId();
+  const [described, setDescribed] = useState(false);
+  const disabled = rest.disabled === true;
+  const scope = useMemo(() => ({ disabled, descriptionId, setDescribed }), [disabled, descriptionId]);
   return createElement(
     FieldSetScopeContext.Provider,
     { value: true },
     createElement(
-      LegendIdContext.Provider,
-      { value: legendId },
+      FieldSetContext.Provider,
+      { value: scope },
       createElement(
-        "fieldset",
-        { "data-slot": "field-set", "data-part": "set", "aria-labelledby": legendId, ...rest },
-        children,
+        LegendIdContext.Provider,
+        { value: legendId },
+        createElement(
+          "fieldset",
+          {
+            "data-slot": "field-set",
+            "data-part": "set",
+            "data-disabled": disabled ? "" : undefined,
+            "aria-labelledby": legendId,
+            "aria-describedby": described ? descriptionId : undefined,
+            ...rest,
+          },
+          children,
+        ),
       ),
     ),
   );
