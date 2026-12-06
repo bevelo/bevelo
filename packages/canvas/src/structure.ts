@@ -17,22 +17,14 @@
 //
 // @experimental — may change in any minor release.
 
-import { intersectRects } from "./surface";
 import type { Rect } from "./surface";
 import { isGeometryField } from "./fields";
+import { WHOLE, rectsIntersect, unionBoxes } from "./geometry";
 import { compareOrder } from "./order";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 
 /** What kind of container an element is, if any. */
 export type ContainerKind = "group" | "frame";
-
-/** A box covering every element a document can hold. */
-const WHOLE: Rect = {
-  x: -Number.MAX_VALUE,
-  y: -Number.MAX_VALUE,
-  width: Number.POSITIVE_INFINITY,
-  height: Number.POSITIVE_INFINITY,
-};
 
 /** Read-only containment queries, by id. */
 export interface CanvasStructure {
@@ -66,22 +58,6 @@ export interface StructureView<T extends CanvasElement> {
   readonly structure: CanvasStructure;
   readonly document: CanvasEditableDocument<T>;
   destroy(): void;
-}
-
-function union(boxes: readonly Rect[]): Rect | undefined {
-  let left = Number.POSITIVE_INFINITY;
-  let top = Number.POSITIVE_INFINITY;
-  let right = Number.NEGATIVE_INFINITY;
-  let bottom = Number.NEGATIVE_INFINITY;
-  for (const box of boxes) {
-    if (!(box.width > 0 && box.height > 0)) continue;
-    left = Math.min(left, box.x);
-    top = Math.min(top, box.y);
-    right = Math.max(right, box.x + box.width);
-    bottom = Math.max(bottom, box.y + box.height);
-  }
-  if (!Number.isFinite(left) || !Number.isFinite(right)) return undefined;
-  return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 /** Creates the containment index over a document, and the group-deriving view of it. */
@@ -192,7 +168,7 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
       const element = inner.get(child);
       if (element !== undefined) boxes.push(element.bounds);
     }
-    const resolved = union(boxes);
+    const resolved = unionBoxes(boxes, true);
     boundsCache.set(id, resolved);
     return resolved;
   };
@@ -282,7 +258,7 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
         const element = inner.get(id);
         if (element === undefined) continue;
         const next = view(element);
-        if (intersectRects(next.bounds, rect) !== undefined) {
+        if (rectsIntersect(next.bounds, rect)) {
           found.push(next);
           added = true;
         }

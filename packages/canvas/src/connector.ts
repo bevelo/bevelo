@@ -33,8 +33,9 @@
 //
 // @experimental — may change in any minor release.
 
-import { intersectRects } from "./surface";
+import { unionRect } from "./surface";
 import type { Point, Rect } from "./surface";
+import { outset, rectsIntersect } from "./geometry";
 import { orthogonalRoute, polylineCrosses, stubFor } from "./connector-avoid";
 import type { Heading, RoutePort } from "./connector-avoid";
 import type { CanvasElement } from "./types";
@@ -234,7 +235,7 @@ export function anchorPoint(box: Rect, anchor: ConnectorAnchor): Point {
 
 /** Whether two boxes share a region of positive area. */
 export function overlaps(a: Rect, b: Rect): boolean {
-  return intersectRects(a, b) !== undefined;
+  return rectsIntersect(a, b);
 }
 
 /**
@@ -728,11 +729,6 @@ export interface ElbowAvoidBudget {
   readonly maxExpansions?: number;
 }
 
-/** A box grown by the same amount on every side. */
-function grown(box: Rect, amount: number): Rect {
-  return { x: box.x - amount, y: box.y - amount, width: box.width + amount * 2, height: box.height + amount * 2 };
-}
-
 /**
  * The region an avoiding elbow between two boxes searches: their union grown by {@link ELBOW_AVOID_MARGIN}.
  *
@@ -744,7 +740,7 @@ export function avoidRegion(from: Rect, to: Rect): Rect {
   const top = Math.min(from.y, to.y);
   const right = Math.max(from.x + from.width, to.x + to.width);
   const bottom = Math.max(from.y + from.height, to.y + to.height);
-  return grown({ x: left, y: top, width: right - left, height: bottom - top }, ELBOW_AVOID_MARGIN);
+  return outset({ x: left, y: top, width: right - left, height: bottom - top }, ELBOW_AVOID_MARGIN);
 }
 
 /**
@@ -757,7 +753,7 @@ export function avoidRegion(from: Rect, to: Rect): Rect {
 export function avoidObstacles(from: Rect, to: Rect, boxes: readonly Rect[]): Rect[] {
   const region = avoidRegion(from, to);
   return boxes.filter(
-    (box) => isUsableBox(box) && intersectRects(box, region) !== undefined && !overlaps(box, from) && !overlaps(box, to),
+    (box) => isUsableBox(box) && rectsIntersect(box, region) && !overlaps(box, from) && !overlaps(box, to),
   );
 }
 
@@ -822,7 +818,7 @@ export function elbowAvoidRoute(
   const relevant = avoidObstacles(from, to, obstacles);
   if (!relevant.some((box) => polylineCrosses(plain, box))) return plain;
   if (relevant.length > (budget?.maxObstacles ?? ELBOW_AVOID_MAX_OBSTACLES)) return plain;
-  const blocked = [from, to, ...relevant].map((box) => grown(box, ELBOW_AVOID_CLEARANCE));
+  const blocked = [from, to, ...relevant].map((box) => outset(box, ELBOW_AVOID_CLEARANCE));
   const found = orthogonalRoute({
     area: avoidRegion(from, to),
     blocked,
@@ -948,17 +944,8 @@ export function connectorGeometry(
   if (extent === undefined) return undefined;
   const lineBox = connectorBounds(extent, connector.strokeWidth);
   const labelBox = connectorLabelBox(route, connector.label);
-  const bounds = labelBox === undefined ? lineBox : unionOf(lineBox, labelBox);
+  const bounds = labelBox === undefined ? lineBox : unionRect(lineBox, labelBox);
   return { route, labelBox, bounds };
-}
-
-/** The smallest box that holds both. */
-function unionOf(a: Rect, b: Rect): Rect {
-  const left = Math.min(a.x, b.x);
-  const top = Math.min(a.y, b.y);
-  const right = Math.max(a.x + a.width, b.x + b.width);
-  const bottom = Math.max(a.y + a.height, b.y + b.height);
-  return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 /** The anchors a connector end snaps to while it is drawn: the four corners and four edge midpoints. */

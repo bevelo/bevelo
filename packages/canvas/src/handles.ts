@@ -13,6 +13,7 @@
 // @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./surface";
+import { unionBoxes } from "./geometry";
 import { handlePoint, RESIZE_HANDLES, turnedHandlePoint } from "./resize";
 import type { ResizeHandle, TurnedFrame } from "./resize";
 import type { ToolView } from "./tool";
@@ -26,15 +27,6 @@ export type HandleTarget<T extends CanvasElement> =
   | { readonly kind: "box"; readonly element: T; readonly box: Rect }
   | { readonly kind: "turned"; readonly element: T; readonly frame: TurnedFrame; readonly angle: number }
   | { readonly kind: "selection"; readonly roots: readonly T[]; readonly box: Rect };
-
-function union(boxes: readonly Rect[]): Rect | undefined {
-  if (boxes.length === 0) return undefined;
-  const left = Math.min(...boxes.map((box) => box.x));
-  const top = Math.min(...boxes.map((box) => box.y));
-  const right = Math.max(...boxes.map((box) => box.x + box.width));
-  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
-  return { x: left, y: top, width: right - left, height: bottom - top };
-}
 
 /** The handle target of the view's selection, or `undefined` when it has no handles. */
 export function handleTarget<T extends CanvasElement>(view: ToolView<T>): HandleTarget<T> | undefined {
@@ -58,7 +50,7 @@ export function handleTarget<T extends CanvasElement>(view: ToolView<T>): Handle
     const traits = view.traits(element);
     return !traits.locked && traits.resizable !== false;
   });
-  const box = union(roots.map((element) => element.bounds));
+  const box = unionBoxes(roots.map((element) => element.bounds));
   return box === undefined ? undefined : { kind: "selection", roots, box };
 }
 

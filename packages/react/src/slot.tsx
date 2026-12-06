@@ -30,30 +30,15 @@
 //
 // Internal: not exported from any public subpath.
 
-import { isValidElement, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { isValidElement } from "react";
 import type { ReactNode } from "react";
 import { isDescription } from "@bevelo/core";
-import type { Child } from "@bevelo/core";
-
-/** The instance's slot elements by name. */
-type Slots = Readonly<Record<string, HTMLElement | undefined>>;
-import { useIsomorphicLayoutEffect } from "./primitive";
 
 /** The React content one slot prop contributes, and the prop it came from. */
 export interface SlotContent {
   readonly name: string;
   readonly content: ReactNode;
 }
-
-/**
- * What the adapter writes into a slot prop so the component renders its part.
- *
- * A part exists only when the description list it is built from is non-empty, and
- * an empty string is the least content there is: it keeps the part (and so its
- * element, the portal target) alive across every patch, and it paints nothing.
- */
-export const SLOT_MARKER: Child = "";
 
 /**
  * Which channel a slot prop's value belongs to.
@@ -81,52 +66,6 @@ export function slotChannel(prop: string, value: unknown): "description" | "reac
     return "react";
   }
   return isValidElement(value) ? "react" : "description";
-}
-
-/**
- * Renders one portal per slot whose element the component has rendered.
- *
- * The instance creates its DOM during the render that makes it (see
- * ./use-component), so a slot the host fills on mount has its node before the
- * first commit and gets its portal in that render. A slot that starts being
- * filled later than the mount is the one slow case: the props that make the
- * component render the part only reach it in the layout effect after this render,
- * so the node appears one commit late and this hook asks for the render that can
- * see it. Bounded to one extra render per appearance: a slot the component does
- * not render at all (an image's fallback while the picture is loaded) must not
- * spin.
- */
-export function useSlotPortals(
-  instance: { readonly slots: Slots | undefined } | undefined,
-  contents: readonly SlotContent[],
-  enabled: boolean,
-): ReactNode[] {
-  const [, bump] = useState(0);
-  const bumped = useRef(false);
-  const nodes: ReactNode[] = [];
-  let waiting = false;
-  if (enabled) {
-    for (const entry of contents) {
-      const target = instance?.slots?.[entry.name];
-      if (target === undefined) {
-        waiting = true;
-        continue;
-      }
-      nodes.push(createPortal(entry.content, target, entry.name));
-    }
-  }
-  useIsomorphicLayoutEffect(() => {
-    if (!waiting) {
-      bumped.current = false;
-      return;
-    }
-    if (bumped.current) {
-      return;
-    }
-    bumped.current = true;
-    bump((version) => version + 1);
-  });
-  return nodes;
 }
 
 /** Whether React itself can render the value inside a portal. */

@@ -15,7 +15,7 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment, inject, provide } from "vue";
+import { defineComponent, h, Fragment, provide } from "vue";
 import type { InjectionKey, PropType, VNodeChild } from "vue";
 import { colorPickerPrimitive, hexToRgb, parseColor, rgbToHsv } from "@bevelo/core";
 import type {
@@ -26,6 +26,7 @@ import type {
 import { usePrimitive, renderPart } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { vueOptions } from "./options";
+import { requireScope } from "./vue-helpers";
 
 const schema = vueOptions(colorPickerPrimitive, {
   modelValue: ["value", "onChange"],
@@ -145,15 +146,12 @@ export const ColorPicker = defineComponent({
 export type ColorPickerProps = InstanceType<typeof ColorPicker>["$props"];
 
 function useScope(component: string): ColorPickerScope {
-  const scope = inject(SCOPE, undefined);
-  if (scope === undefined) {
-    throw new Error(
-      "<" +
-        component +
-        "> must be rendered inside <ColorPicker parts> (the composition root that creates the instance).",
-    );
-  }
-  return scope;
+  return requireScope(
+    SCOPE,
+    component,
+    "ColorPicker parts",
+    " (the composition root that creates the instance).",
+  );
 }
 
 /** A part with no address: the element is the primitive's, attrs and slot are the host's. */

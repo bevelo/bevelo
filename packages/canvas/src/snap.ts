@@ -31,39 +31,21 @@ export interface SnapResult {
   readonly guides: readonly SnapGuide[];
 }
 
-function lines(box: Rect, axis: "x" | "y"): [number, number, number] {
-  return axis === "x"
-    ? [box.x, box.x + box.width / 2, box.x + box.width]
-    : [box.y, box.y + box.height / 2, box.y + box.height];
-}
-
-/** The correction on one axis, or 0 with no line, when nothing is within `threshold`. */
-function nearest(moving: Rect, targets: readonly Rect[], axis: "x" | "y", threshold: number): { shift: number; line: number | undefined } {
-  let best: { shift: number; line: number } | undefined;
-  const own = lines(moving, axis);
-  for (const target of targets) {
-    for (const line of lines(target, axis)) {
-      for (const mine of own) {
-        const shift = line - mine;
-        if (Math.abs(shift) > threshold) continue;
-        if (best === undefined || Math.abs(shift) < Math.abs(best.shift)) best = { shift, line };
-      }
-    }
-  }
-  return best === undefined ? { shift: 0, line: undefined } : best;
-}
-
-/** The guide along `line`, spanning the moved box and every target that has an edge or centre on it. */
 function guide(axis: "x" | "y", line: number, moved: Rect, targets: readonly Rect[]): SnapGuide {
-  const across = axis === "x" ? "y" : "x";
-  const span = (box: Rect): [number, number] =>
-    across === "y" ? [box.y, box.y + box.height] : [box.x, box.x + box.width];
-  let [from, to] = span(moved);
-  for (const target of targets) {
-    if (!lines(target, axis).some((value) => Math.abs(value - line) < 1e-9)) continue;
-    const [start, end] = span(target);
-    from = Math.min(from, start);
-    to = Math.max(to, end);
+  const acrossX = axis === "y";
+  let from = acrossX ? moved.x : moved.y;
+  let to = from + (acrossX ? moved.width : moved.height);
+  for (let i = 0; i < targets.length; i += 1) {
+    const target = targets[i]!;
+    const t0 = axis === "x" ? target.x : target.y;
+    const tSize = axis === "x" ? target.width : target.height;
+    const t1 = t0 + tSize / 2;
+    const t2 = t0 + tSize;
+    if (Math.abs(t0 - line) >= 1e-9 && Math.abs(t1 - line) >= 1e-9 && Math.abs(t2 - line) >= 1e-9) continue;
+    const start = acrossX ? target.x : target.y;
+    const end = start + (acrossX ? target.width : target.height);
+    if (start < from) from = start;
+    if (end > to) to = end;
   }
   return { axis, at: line, from, to };
 }
@@ -76,74 +58,165 @@ export interface SnapOptions {
   readonly spacing?: boolean | undefined;
 }
 
-interface Candidate {
-  readonly shift: number;
-  readonly guides: (moved: Rect) => SnapGuide[];
+interface AxisWin {
+  shift: number;
+  kind: 0 | 1 | 2 | 3; // 0: none, 1: aligned, 2: spacing, 3: grid
+  line: number;
+  spaceLeft: number;
+  spaceRight: number;
 }
 
-function across(axis: "x" | "y"): "x" | "y" {
-  return axis === "x" ? "y" : "x";
-}
+function pickAxis(
+  moving: Rect,
+  targets: readonly Rect[],
+  axis: "x" | "y",
+  threshold: number,
+  options: SnapOptions,
+): AxisWin {
+  const isX = axis === "x";
+  const m0 = isX ? moving.x : moving.y;
+  const mSize = isX ? moving.width : moving.height;
+  const m1 = m0 + mSize / 2;
+  const m2 = m0 + mSize;
 
-function start(box: Rect, axis: "x" | "y"): number {
-  return axis === "x" ? box.x : box.y;
-}
+  let bestShift = 0;
+  let bestAbs = Number.POSITIVE_INFINITY;
+  let bestLine = 0;
+  let kind: 0 | 1 | 2 | 3 = 0;
 
-function size(box: Rect, axis: "x" | "y"): number {
-  return axis === "x" ? box.width : box.height;
-}
+  for (let i = 0; i < targets.length; i += 1) {
+    const target = targets[i]!;
+    const t0 = isX ? target.x : target.y;
+    const tSize = isX ? target.width : target.height;
+    const t1 = t0 + tSize / 2;
+    const t2 = t0 + tSize;
 
-/** The shift that centres `moving` between its nearest neighbours on `axis`, if they leave room. */
-function spacingCandidate(moving: Rect, targets: readonly Rect[], axis: "x" | "y", threshold: number): Candidate | undefined {
-  const other = across(axis);
-  const lo = start(moving, other);
-  const hi = lo + size(moving, other);
-  const overlapping = targets.filter((box) => start(box, other) < hi && start(box, other) + size(box, other) > lo);
-  const centre = start(moving, axis) + size(moving, axis) / 2;
-  let before: Rect | undefined;
-  let after: Rect | undefined;
-  for (const box of overlapping) {
-    const end = start(box, axis) + size(box, axis);
-    if (end <= centre && (before === undefined || end > start(before, axis) + size(before, axis))) before = box;
-    if (start(box, axis) >= centre && (after === undefined || start(box, axis) < start(after, axis))) after = box;
+    // Preserve exact iteration order: t0 -> (m0, m1, m2), t1 -> (m0, m1, m2), t2 -> (m0, m1, m2).
+    let shift = t0 - m0;
+    let abs = Math.abs(shift);
+    if (abs <= threshold && (kind === 0 || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; bestLine = t0; kind = 1;
+    }
+    shift = t0 - m1;
+    abs = Math.abs(shift);
+    if (abs <= threshold && (kind === 0 || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; bestLine = t0; kind = 1;
+    }
+    shift = t0 - m2;
+    abs = Math.abs(shift);
+    if (abs <= threshold && (kind === 0 || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; bestLine = t0; kind = 1;
+    }
+
+    shift = t1 - m0;
+    abs = Math.abs(shift);
+    if (abs <= threshold && (kind === 0 || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; bestLine = t1; kind = 1;
+    }
+    shift = t1 - m1;
+    abs = Math.abs(shift);
+    if (abs <= threshold && (kind === 0 || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; bestLine = t1; kind = 1;
+    }
+    shift = t1 - m2;
+    abs = Math.abs(shift);
+    if (abs <= threshold && (kind === 0 || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; bestLine = t1; kind = 1;
+    }
+
+    shift = t2 - m0;
+    abs = Math.abs(shift);
+    if (abs <= threshold && (kind === 0 || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; bestLine = t2; kind = 1;
+    }
+    shift = t2 - m1;
+    abs = Math.abs(shift);
+    if (abs <= threshold && (kind === 0 || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; bestLine = t2; kind = 1;
+    }
+    shift = t2 - m2;
+    abs = Math.abs(shift);
+    if (abs <= threshold && (kind === 0 || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; bestLine = t2; kind = 1;
+    }
   }
-  if (before === undefined || after === undefined) return undefined;
-  const left = start(before, axis) + size(before, axis);
-  const right = start(after, axis);
-  const room = right - left - size(moving, axis);
-  if (room < 0) return undefined;
-  const shift = left + room / 2 - start(moving, axis);
-  if (Math.abs(shift) > threshold) return undefined;
-  return {
-    shift,
-    guides: (moved) => {
-      const at = start(moved, other) + size(moved, other) / 2;
-      const near = start(moved, axis);
-      const far = near + size(moved, axis);
-      // Two marks across the equal gaps, perpendicular to the axis they measure.
-      return [
-        { axis: other, at, from: left, to: near },
-        { axis: other, at, from: far, to: right },
-      ];
-    },
-  };
-}
 
-/** The shift that puts the box's leading edge on the nearest grid line, if within the threshold. */
-function gridCandidate(moving: Rect, axis: "x" | "y", grid: number, threshold: number): Candidate | undefined {
-  if (!(grid > 0)) return undefined;
-  const edge = start(moving, axis);
-  const shift = Math.round(edge / grid) * grid - edge;
-  return Math.abs(shift) <= threshold ? { shift, guides: () => [] } : undefined;
-}
-
-function best(candidates: readonly (Candidate | undefined)[]): Candidate | undefined {
-  let winner: Candidate | undefined;
-  for (const candidate of candidates) {
-    if (candidate === undefined) continue;
-    if (winner === undefined || Math.abs(candidate.shift) < Math.abs(winner.shift)) winner = candidate;
+  let spaceLeft = 0;
+  let spaceRight = 0;
+  if (options.spacing === true) {
+    const lo = isX ? moving.y : moving.x;
+    const hi = lo + (isX ? moving.height : moving.width);
+    const centre = m1;
+    let hasBefore = false;
+    let beforeEnd = 0;
+    let hasAfter = false;
+    let afterStart = 0;
+    for (let i = 0; i < targets.length; i += 1) {
+      const box = targets[i]!;
+      const oStart = isX ? box.y : box.x;
+      const oEnd = oStart + (isX ? box.height : box.width);
+      if (oStart < hi && oEnd > lo) {
+        const bStart = isX ? box.x : box.y;
+        const bEnd = bStart + (isX ? box.width : box.height);
+        if (bEnd <= centre && (!hasBefore || bEnd > beforeEnd)) {
+          hasBefore = true;
+          beforeEnd = bEnd;
+        }
+        if (bStart >= centre && (!hasAfter || bStart < afterStart)) {
+          hasAfter = true;
+          afterStart = bStart;
+        }
+      }
+    }
+    if (hasBefore && hasAfter) {
+      const room = afterStart - beforeEnd - mSize;
+      if (room >= 0) {
+        const shift = beforeEnd + room / 2 - m0;
+        const abs = Math.abs(shift);
+        if (abs <= threshold && (kind === 0 || abs < bestAbs)) {
+          bestShift = shift;
+          bestAbs = abs;
+          kind = 2;
+          spaceLeft = beforeEnd;
+          spaceRight = afterStart;
+        }
+      }
+    }
   }
-  return winner;
+
+  const grid = options.grid;
+  if (grid !== undefined && grid > 0) {
+    const shift = Math.round(m0 / grid) * grid - m0;
+    const abs = Math.abs(shift);
+    if (abs <= threshold && (kind === 0 || abs < bestAbs)) {
+      bestShift = shift;
+      kind = 3;
+    }
+  }
+
+  return { shift: bestShift, kind, line: bestLine, spaceLeft, spaceRight };
+}
+
+function appendGuides(
+  out: SnapGuide[],
+  win: AxisWin,
+  axis: "x" | "y",
+  moved: Rect,
+  targets: readonly Rect[],
+): void {
+  if (win.kind === 1) {
+    out.push(guide(axis, win.line, moved, targets));
+  } else if (win.kind === 2) {
+    const isX = axis === "x";
+    const other: "x" | "y" = isX ? "y" : "x";
+    const at = (isX ? moved.y : moved.x) + (isX ? moved.height : moved.width) / 2;
+    const near = isX ? moved.x : moved.y;
+    const far = near + (isX ? moved.width : moved.height);
+    out.push(
+      { axis: other, at, from: win.spaceLeft, to: near },
+      { axis: other, at, from: far, to: win.spaceRight },
+    );
+  }
 }
 
 /**
@@ -162,21 +235,18 @@ export function snapOffset(
   options: SnapOptions = {},
 ): SnapResult {
   const moving = { ...origin, x: origin.x + dx, y: origin.y + dy };
-  const pick = (axis: "x" | "y"): Candidate | undefined => {
-    const aligned = nearest(moving, targets, axis, threshold);
-    return best([
-      aligned.line === undefined ? undefined : { shift: aligned.shift, guides: (moved) => [guide(axis, aligned.line!, moved, targets)] },
-      options.spacing === true ? spacingCandidate(moving, targets, axis, threshold) : undefined,
-      options.grid === undefined ? undefined : gridCandidate(moving, axis, options.grid, threshold),
-    ]);
-  };
-  const x = pick("x");
-  const y = pick("y");
-  const moved = { ...moving, x: moving.x + (x?.shift ?? 0), y: moving.y + (y?.shift ?? 0) };
+  const x = pickAxis(moving, targets, "x", threshold, options);
+  const y = pickAxis(moving, targets, "y", threshold, options);
+  const guides: SnapGuide[] = [];
+  if (x.kind === 1 || x.kind === 2 || y.kind === 1 || y.kind === 2) {
+    const moved = { ...moving, x: moving.x + x.shift, y: moving.y + y.shift };
+    appendGuides(guides, x, "x", moved, targets);
+    appendGuides(guides, y, "y", moved, targets);
+  }
   return {
-    dx: dx + (x?.shift ?? 0),
-    dy: dy + (y?.shift ?? 0),
-    guides: [...(x?.guides(moved) ?? []), ...(y?.guides(moved) ?? [])],
+    dx: dx + x.shift,
+    dy: dy + y.shift,
+    guides,
   };
 }
 
@@ -191,25 +261,43 @@ export function snapEdge(
   threshold: number,
   options: SnapOptions = {},
 ): { readonly value: number; readonly line: number | undefined } {
-  let bestShift: number | undefined;
+  let bestShift = 0;
+  let bestAbs = Number.POSITIVE_INFINITY;
+  let hasBest = false;
   let line: number | undefined;
-  for (const target of targets) {
-    for (const candidate of lines(target, axis)) {
-      const shift = candidate - value;
-      if (Math.abs(shift) <= threshold && (bestShift === undefined || Math.abs(shift) < Math.abs(bestShift))) {
-        bestShift = shift;
-        line = candidate;
-      }
+  const isX = axis === "x";
+  for (let i = 0; i < targets.length; i += 1) {
+    const target = targets[i]!;
+    const t0 = isX ? target.x : target.y;
+    const tSize = isX ? target.width : target.height;
+    const t1 = t0 + tSize / 2;
+    const t2 = t0 + tSize;
+
+    let shift = t0 - value;
+    let abs = Math.abs(shift);
+    if (abs <= threshold && (!hasBest || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; hasBest = true; line = t0;
+    }
+    shift = t1 - value;
+    abs = Math.abs(shift);
+    if (abs <= threshold && (!hasBest || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; hasBest = true; line = t1;
+    }
+    shift = t2 - value;
+    abs = Math.abs(shift);
+    if (abs <= threshold && (!hasBest || abs < bestAbs)) {
+      bestShift = shift; bestAbs = abs; hasBest = true; line = t2;
     }
   }
   if (options.grid !== undefined && options.grid > 0) {
     const shift = Math.round(value / options.grid) * options.grid - value;
-    if (Math.abs(shift) <= threshold && (bestShift === undefined || Math.abs(shift) < Math.abs(bestShift))) {
+    const abs = Math.abs(shift);
+    if (abs <= threshold && (!hasBest || abs < bestAbs)) {
       bestShift = shift;
       line = undefined;
     }
   }
-  return { value: value + (bestShift ?? 0), line };
+  return { value: value + bestShift, line };
 }
 
 /** The guide for an edge snapped to `line`, spanning the resized box and the targets on that line. */

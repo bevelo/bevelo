@@ -11,25 +11,13 @@
 
 import type { Point, Rect } from "../surface";
 import { SELECTION_COLOUR } from "../compose";
-import { NO_AREA, boxBetween } from "../geometry";
+import { NO_AREA, WHOLE, boxBetween, containsRect, outset } from "../geometry";
 import { orderBetween } from "../order";
 import type { CanvasPointerEvent, CanvasTool, ToolContext } from "../tool";
 import type { CanvasElement } from "../types";
 
 /** The smallest drag, in CSS pixels on each axis, that makes a frame. */
 export const FRAME_THRESHOLD_PX = 8;
-
-/** A box covering every element a document can hold. */
-const WHOLE: Rect = { x: -Number.MAX_VALUE, y: -Number.MAX_VALUE, width: Number.POSITIVE_INFINITY, height: Number.POSITIVE_INFINITY };
-
-function contains(outer: Rect, inner: Rect): boolean {
-  return (
-    inner.x >= outer.x &&
-    inner.y >= outer.y &&
-    inner.x + inner.width <= outer.x + outer.width &&
-    inner.y + inner.height <= outer.y + outer.height
-  );
-}
 
 function adopt<T extends CanvasElement>(ctx: ToolContext<T>, frameId: string, box: Rect): void {
   const field = ctx.structure.parentField;
@@ -40,7 +28,7 @@ function adopt<T extends CanvasElement>(ctx: ToolContext<T>, frameId: string, bo
       element.id !== frameId &&
       ctx.structure.parentOf(element.id) === undefined &&
       ctx.structure.containerOf(element.id) !== "group" &&
-      contains(box, element.bounds),
+      containsRect(box, element.bounds),
   );
   if (members.length === 0) return;
   for (const member of members) ctx.document.set(member.id, field, frameId);
@@ -97,8 +85,7 @@ export function frameTool<T extends CanvasElement>(): CanvasTool<T> {
       if (gesture === undefined) return NO_AREA;
       const box = boxBetween(gesture.down.world, gesture.current.world);
       // The outline is one screen pixel wide, so it reaches half a pixel out: one pixel of margin.
-      const margin = 1 / view.camera.scale;
-      return { x: box.x - margin, y: box.y - margin, width: box.width + 2 * margin, height: box.height + 2 * margin };
+      return outset(box, 1 / view.camera.scale);
     },
   };
 }

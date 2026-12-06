@@ -39,7 +39,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
-import { hostProps } from "./headless-props";
+import { hostProps, requireScope } from "./headless-props";
 
 /** The root part's state, as the whole component reads it. */
 interface ColorPickerRootState {
@@ -331,15 +331,12 @@ function ColorPickerComposition(props: ComposedColorPickerProps): JSX.Element {
 
 /** The handle a part reads, or a message that says how to give it one. */
 function useColorPickerHandle(part: string): ColorPickerHandle_ {
-  const handle = useContext(HandleContext);
-  if (handle === undefined) {
-    throw new Error(
-      "<" +
-        part +
-        "> must be rendered inside <ColorPicker> (the composition root that creates the instance), or be given the part's handle by a component that read it there.",
-    );
-  }
-  return handle;
+  return requireScope(
+    HandleContext,
+    part,
+    "ColorPicker",
+    " (the composition root that creates the instance), or be given the part's handle by a component that read it there.",
+  );
 }
 
 /** The props one picker part accepts. */

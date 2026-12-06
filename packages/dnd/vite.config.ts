@@ -1,6 +1,30 @@
-import { defineConfig } from "vite-plus";
+import { defaultClientConditions, defaultServerConditions, defineConfig } from "vite-plus";
 
 export default defineConfig({
+  pack: {
+    entry: [
+      "src/index.ts",
+      "src/pure/state.ts",
+      "src/pure/tree.ts",
+      "src/pure/apply.ts",
+      "src/pure/a11y.ts",
+      "src/live/index.ts",
+      "src/live/flip.ts",
+      "src/live/animate-settle.ts",
+      "src/pure/reorder.ts",
+      "src/pure/spatial.ts",
+      "src/pure/sensors.ts",
+    ],
+    format: ["esm", "cjs"],
+    dts: true,
+    clean: true,
+    target: "es2023",
+    platform: "neutral",
+  },
+  // Workspace imports resolve to TypeScript source through the "dev" export
+  // condition, so tests never run against a stale dist build.
+  resolve: { conditions: ["dev", ...defaultClientConditions] },
+  ssr: { resolve: { conditions: ["dev", ...defaultServerConditions], externalConditions: ["dev"] } },
   test: {
     environment: "node",
     include: ["test/**/*.test.ts"],

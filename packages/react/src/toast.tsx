@@ -25,6 +25,7 @@ import type {
   ToastRegionItem,
   ToastSchedule,
 } from "@bevelo/core/primitives/toast";
+import { definedProps } from "./compound-helpers";
 import { descriptionNode } from "./describe";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
@@ -162,16 +163,16 @@ function MessagesToast(props: ToastProps): ReactNode {
     ...element
   } = props;
 
-  const handle = usePrimitive(toastPrimitive, {
+  const handle = usePrimitive(toastPrimitive, definedProps({
     messages: messages ?? NO_MESSAGES,
     label,
     dismissLabel,
     position,
-    ...(onDismiss === undefined ? {} : { onDismiss }),
-    ...(onAction === undefined ? {} : { onAction }),
-    ...(schedule === undefined ? {} : { schedule }),
-    ...(now === undefined ? {} : { now }),
-  });
+    onDismiss,
+    onAction,
+    schedule,
+    now,
+  }));
 
   const api = handle.api;
   useControllerAttach(controller, api);

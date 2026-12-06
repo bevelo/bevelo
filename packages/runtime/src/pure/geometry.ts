@@ -203,12 +203,19 @@ export function trackFromRects(
   const slotKeys: string[] = [];
   const starts: number[] = [];
   const sizes: number[] = [];
-  for (const key of keys) {
+  const indexes = new Map<string, number>();
+  for (let i = 0; i < keys.length; i += 1) {
+    const key = keys[i]!;
+    if (indexes.has(key)) continue;
     const rect = rectOf(key);
     if (rect === undefined) continue;
+    const start = axisStart(rect, axis);
+    const size = axisSize(rect, axis);
+    if (!Number.isFinite(start) || !Number.isFinite(size)) continue;
+    indexes.set(key, slotKeys.length);
     slotKeys.push(key);
-    starts.push(axisStart(rect, axis));
-    sizes.push(axisSize(rect, axis));
+    starts.push(start);
+    sizes.push(size);
   }
   const count = slotKeys.length;
   if (count === 0) return { ...emptyTrack, version };
@@ -218,7 +225,7 @@ export function trackFromRects(
   while (lanes < count && Math.abs((starts[lanes] ?? Number.NaN) - firstStart) < SAME_ROW_PX) lanes += 1;
 
   const rows = Math.ceil(count / lanes);
-  const rowStarts = new Array<number>(rows);
+  const rowStarts = new Float64Array(rows);
   let total = 0;
   let previous = Number.NEGATIVE_INFINITY;
   for (let row = 0; row < rows; row += 1) {
@@ -231,9 +238,6 @@ export function trackFromRects(
     previous = Math.max(previous, start);
     rowStarts[row] = previous;
   }
-
-  const indexes = new Map<string, number>();
-  slotKeys.forEach((key, index) => indexes.set(key, index));
 
   return {
     count,

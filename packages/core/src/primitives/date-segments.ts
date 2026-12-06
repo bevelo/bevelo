@@ -126,12 +126,27 @@ export function dateSegmentsHour12(hourCycle: 12 | 24 | undefined, locale: strin
   return locale === "en-US";
 }
 
-/** The segments of a locale's format, filled from the values. */
-export function dateSegmentList(
-  values: DateSegmentValues,
-  options: { readonly locale: string; readonly granularity: DateGranularity; readonly hour12: boolean },
-): readonly DateSegment[] {
-  const { locale, granularity, hour12 } = options;
+interface DateSegmentTemplatePart {
+  readonly key: string;
+  readonly type: DateSegmentType;
+  readonly editable: boolean;
+  readonly literalText: string;
+  readonly placeholder: string;
+}
+
+const PROBE_DATE = new Date(Date.UTC(2026, 10, 2, 14, 30, 45));
+const segmentTemplates = new Map<string, readonly DateSegmentTemplatePart[]>();
+
+function segmentTemplateFor(
+  locale: string,
+  granularity: DateGranularity,
+  hour12: boolean,
+): readonly DateSegmentTemplatePart[] {
+  const cacheKey = `${locale}|${granularity}|${hour12 ? 1 : 0}`;
+  const cached = segmentTemplates.get(cacheKey);
+  if (cached !== undefined) {
+    return cached;
+  }
   const format = new Intl.DateTimeFormat(locale, {
     timeZone: "UTC",
     year: "numeric",
@@ -147,30 +162,70 @@ export function dateSegmentList(
         }),
   });
   const seen = new Map<string, number>();
-  const out: DateSegment[] = [];
-  for (const part of format.formatToParts(new Date(Date.UTC(2026, 10, 2, 14, 30, 45)))) {
+  const template: DateSegmentTemplatePart[] = [];
+  for (const part of format.formatToParts(PROBE_DATE)) {
     const count = seen.get(part.type) ?? 0;
     seen.set(part.type, count + 1);
     const key = `${part.type}-${count}`;
     if (part.type === "literal") {
-      out.push({ key, type: "literal", editable: false, text: part.value, placeholder: "", value: part.value });
+      template.push({ key, type: "literal", editable: false, literalText: part.value, placeholder: "" });
       continue;
     }
     const type = part.type as DateSegmentType;
     if (!(type in SEGMENT_PLACEHOLDERS)) continue;
+    template.push({
+      key,
+      type,
+      editable: true,
+      literalText: "",
+      placeholder: SEGMENT_PLACEHOLDERS[type] ?? "",
+    });
+  }
+  segmentTemplates.set(cacheKey, template);
+  return template;
+}
+
+/** The segments of a locale's format, filled from the values. */
+export function dateSegmentList(
+  values: DateSegmentValues,
+  options: { readonly locale: string; readonly granularity: DateGranularity; readonly hour12: boolean },
+): readonly DateSegment[] {
+  const { locale, granularity, hour12 } = options;
+  const template = segmentTemplateFor(locale, granularity, hour12);
+  const out: DateSegment[] = new Array(template.length);
+  for (let i = 0; i < template.length; i += 1) {
+    const part = template[i]!;
+    if (!part.editable) {
+      out[i] = {
+        key: part.key,
+        type: "literal",
+        editable: false,
+        text: part.literalText,
+        placeholder: "",
+        value: part.literalText,
+      };
+      continue;
+    }
     let value: number | string | null = null;
     let text = "";
-    if (type === "dayPeriod") {
+    if (part.type === "dayPeriod") {
       if (values.hour !== null) value = text = values.hour >= 12 ? "PM" : "AM";
     } else {
-      const raw = values[type as Exclude<DateSegmentType, "dayPeriod" | "literal">];
+      const raw = values[part.type as Exclude<DateSegmentType, "dayPeriod" | "literal">];
       if (raw !== null) {
         value = raw;
-        const shown = type === "hour" && hour12 ? raw % 12 || 12 : raw;
-        text = pad(shown, type === "year" ? 4 : 2);
+        const shown = part.type === "hour" && hour12 ? raw % 12 || 12 : raw;
+        text = pad(shown, part.type === "year" ? 4 : 2);
       }
     }
-    out.push({ key, type, editable: true, text, placeholder: SEGMENT_PLACEHOLDERS[type] ?? "", value });
+    out[i] = {
+      key: part.key,
+      type: part.type,
+      editable: true,
+      text,
+      placeholder: part.placeholder,
+      value,
+    };
   }
   return out;
 }

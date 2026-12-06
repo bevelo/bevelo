@@ -58,7 +58,9 @@ import {
 } from "./calendar-context";
 import * as DatePickerParts from "./date-picker-parts";
 import { FieldContext, FieldNameContext } from "./field-context";
+import { definedProps } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
+import { elementRef } from "./host-channels";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -139,15 +141,6 @@ export type DatePickerProps = PopupPlacementProps & {
 
 type LooseHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 const NO_PRESETS: readonly DatePickerPresetItem[] = [];
-
-function elementRef<T extends Element>(
-  holder: { current: T | null },
-  matches: (node: Element) => node is T,
-): (node: Element | null) => void {
-  return (node) => {
-    holder.current = node !== null && matches(node) ? node : null;
-  };
-}
 
 function DatePickerPresetRow(props: {
   readonly handle: LooseHandle;
@@ -439,14 +432,14 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     [],
   );
 
-  const handle = usePrimitive(datePickerPrimitive, {
-    ...(primitiveValue === undefined ? {} : { value: primitiveValue }),
-    ...(primitiveDefaultValue === undefined ? {} : { defaultValue: primitiveDefaultValue }),
-    ...(min === undefined ? {} : { min }),
-    ...(max === undefined ? {} : { max }),
-    ...(today === undefined ? {} : { today }),
-    ...(isDateDisabled !== undefined ? { isDateDisabled: combinedDisabled } : {}),
-    ...(open === undefined ? {} : { open }),
+  const handle = usePrimitive(datePickerPrimitive, definedProps({
+    value: primitiveValue,
+    defaultValue: primitiveDefaultValue,
+    min,
+    max,
+    today,
+    isDateDisabled: isDateDisabled !== undefined ? combinedDisabled : undefined,
+    open,
     disabled,
     readOnly,
     name: mode === "range" ? "" : name,
@@ -458,9 +451,9 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     clearable,
     presets,
     defaultOpen,
-    ...(onChange === undefined ? {} : { onChange: handleKernelChange }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-  });
+    onChange: onChange === undefined ? undefined : handleKernelChange,
+    onOpenChange,
+  }));
 
   const kernel = handle.api;
   const state = handle.state as unknown as DatePickerPartState;
@@ -1197,21 +1190,21 @@ function DatePickerCalendarProvider({
     () => primary,
     [primary?.year, primary?.month, primary?.day],
   );
-  const calHandle = usePrimitive(calendarPrimitive, {
+  const calHandle = usePrimitive(calendarPrimitive, definedProps({
     month: stableMonth,
-    ...(scope.today === undefined ? {} : { today: scope.today }),
+    today: scope.today,
     weekStartsOn: scope.weekStartsOn,
     locale: scope.locale,
-    ...(scope.min === undefined ? {} : { min: scope.min }),
-    ...(scope.max === undefined ? {} : { max: scope.max }),
-    ...(stablePrimary === undefined ? {} : { selected: stablePrimary }),
+    min: scope.min,
+    max: scope.max,
+    selected: stablePrimary,
     isDateDisabled: scope.isDayDisabled,
     onMonthChange: scope.onVisibleMonthChange,
     onSelect: scope.onSelectDay,
     disabled: scope.disabled,
     readOnly: scope.readOnly,
     header: true,
-  });
+  }));
 
   const shown = startOfMonth(scope.visibleMonth);
   const canStepBackward =

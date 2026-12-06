@@ -121,11 +121,18 @@ function isEventOption(name: string, spec: PropSpec): boolean {
   return propKindOf(spec) === "callback" && /^on[A-Z]/u.test(name);
 }
 
+const listenerKeysCache = new Map<string, readonly string[]>();
+
 /** The vnode prop names Vue's `emit` reads for one event. */
-function listenerKeys(event: string): string[] {
-  const keys = new Set([`on${capitalize(event)}`, `on${capitalize(hyphenate(event))}`]);
-  for (const key of [...keys]) keys.add(`${key}Once`);
-  return [...keys];
+function listenerKeys(event: string): readonly string[] {
+  let cached = listenerKeysCache.get(event);
+  if (cached === undefined) {
+    const keys = new Set([`on${capitalize(event)}`, `on${capitalize(hyphenate(event))}`]);
+    for (const key of [...keys]) keys.add(`${key}Once`);
+    cached = [...keys];
+    listenerKeysCache.set(event, cached);
+  }
+  return cached;
 }
 
 /**

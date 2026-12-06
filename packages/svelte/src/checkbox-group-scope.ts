@@ -3,6 +3,7 @@
 // Internal: not exported from any public subpath.
 
 import type { CheckboxGroupParentState } from "@bevelo/core";
+import { createContextScope } from "./headless.svelte.js";
 
 /** What a `Checkbox` inside a compound `CheckboxGroup` reads and writes. */
 export interface CheckboxGroupScope {
@@ -14,4 +15,5 @@ export interface CheckboxGroupScope {
   name(): string | undefined;
 }
 
-export const CHECKBOX_GROUP_SCOPE = Symbol("checkbox-group-scope");
+export const [setCheckboxGroupScope, getCheckboxGroupScope] =
+  createContextScope<CheckboxGroupScope>("checkbox-group-scope");

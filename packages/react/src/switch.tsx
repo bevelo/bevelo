@@ -13,11 +13,11 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { isDescriptionList, switchPrimitive } from "@bevelo/core";
-import type { ChangeDetails, Child, Description, SwitchChangeReason } from "@bevelo/core";
+import { switchPrimitive } from "@bevelo/core";
+import type { ChangeDetails, Child, SwitchChangeReason } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
-import { descriptionNode } from "./describe";
+import { renderMarkContent as markContent } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { createPartPresenceContext, useAnnouncePart, usePartPresence } from "./part-presence";
@@ -149,18 +149,6 @@ export function SwitchThumb(props: SwitchThumbProps): ReactNode {
     "thumb",
     children === undefined ? rest : { ...rest, children },
     render as never,
-  );
-}
-
-/** The mark's content: React nodes as they are, descriptions converted. */
-function markContent(indicator: ReactNode | readonly Child[]): ReactNode {
-  if (!isDescriptionList(indicator)) {
-    return indicator as ReactNode;
-  }
-  return indicator.map((child, index) =>
-    typeof child === "string" || typeof child === "number"
-      ? child
-      : descriptionNode(child as Description, index),
   );
 }
 

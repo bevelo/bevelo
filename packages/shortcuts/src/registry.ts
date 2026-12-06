@@ -34,8 +34,9 @@
 import { layers } from "@bevelo/core/platform";
 import {
   ariaShortcut,
+  canonicalKey,
   detectPlatform,
-  matchesChord,
+  matchesChordKey,
   parseChord,
 } from "./keys";
 import type { ParsedChord, ShortcutPlatform } from "./keys";
@@ -123,6 +124,9 @@ interface Registration {
 
 /** Walks from the event's real target up through ancestors. */
 function targetElement(event: KeyboardEvent): Element | undefined {
+  if (typeof Element === "undefined") {
+    return undefined;
+  }
   if (typeof event.composedPath === "function") {
     for (const node of event.composedPath()) {
       if (node instanceof Element) {
@@ -177,30 +181,26 @@ export function createShortcuts(options: ShortcutsOptions = {}): Shortcuts {
   const activeScopes = new Set<string>();
   let disposed = false;
 
-  /**
-   * An element shortcut is live while the top layer contains the element (or is
-   * the element). No layers at all means the page is topmost, so a shortcut on a
-   * toolbar button works normally and is paused the moment any overlay opens.
-   */
-  const isElementActive = (given: ShortcutOptions["element"]): boolean => {
-    const stacked = layers();
+  const isElementActive = (
+    given: ShortcutOptions["element"],
+    getLayers: () => readonly HTMLElement[],
+  ): boolean => {
     if (given === undefined) {
-      // A page shortcut belongs to the page, which a modal layer takes out of use.
-      return !stacked.some((layer) => layer.getAttribute("aria-modal") === "true");
+      return !getLayers().some((layer) => layer.getAttribute("aria-modal") === "true");
     }
     const element = typeof given === "function" ? given() : given;
-    // An element that is gone, hidden or inert is out of use, and so is its shortcut.
-    if (element === null || element === undefined || element.closest("[hidden], [inert]") !== null) {
+    if (element == null || element.closest("[hidden], [inert]") !== null) {
       return false;
     }
+    const stacked = getLayers();
     const top = stacked[stacked.length - 1];
-    if (top === undefined) {
-      return true;
-    }
-    return top === element || top.contains(element);
+    return top === undefined || top === element || top.contains(element);
   };
 
-  const isEnabled = (registration: Registration): boolean => {
+  const isEnabled = (
+    registration: Registration,
+    getLayers: () => readonly HTMLElement[],
+  ): boolean => {
     const settings = registration.options;
     if (settings.scope !== undefined && !activeScopes.has(settings.scope)) {
       return false;
@@ -208,31 +208,37 @@ export function createShortcuts(options: ShortcutsOptions = {}): Shortcuts {
     if (settings.when !== undefined && settings.when() !== true) {
       return false;
     }
-    return isElementActive(settings.element);
+    return isElementActive(settings.element, getLayers);
+  };
+
+  const layerReader = (): (() => readonly HTMLElement[]) => {
+    let cached: readonly HTMLElement[] | undefined;
+    return () => (cached ??= layers());
   };
 
   const handle = (event: KeyboardEvent): boolean => {
-    if (disposed) {
+    if (disposed || event.defaultPrevented || event.isComposing || event.repeat) {
       return false;
     }
-    // Someone already handled this keydown (a focused control, the platform's
-    // Escape dismissal); a shortcut must not run behind its back.
-    if (event.defaultPrevented || event.isComposing || event.repeat) {
-      return false;
-    }
-    const typing = isTypingTarget(event);
-    for (const registration of registrations) {
-      if (registration.removed || !isEnabled(registration)) {
+    const getLayers = layerReader();
+    let typing: boolean | undefined;
+    const eventKey = canonicalKey(event.key);
+
+    for (let i = 0; i < registrations.length; i += 1) {
+      const registration = registrations[i]!;
+      if (registration.removed || !matchesChordKey(event, eventKey, registration.chord, platform)) {
         continue;
       }
-      if (!matchesChord(event, registration.chord, platform)) {
-        continue;
+      if (!hasCommandModifier(registration.chord)) {
+        typing ??= isTypingTarget(event);
+        if (typing) {
+          continue;
+        }
       }
-      if (typing && !hasCommandModifier(registration.chord)) {
+      if (!isEnabled(registration, getLayers)) {
         continue;
       }
       if (registration.handler(event) === false) {
-        // Declined: the keystroke belongs to whatever comes next.
         continue;
       }
       event.preventDefault();
@@ -242,7 +248,7 @@ export function createShortcuts(options: ShortcutsOptions = {}): Shortcuts {
   };
 
   const onKeyDown = (event: Event): void => {
-    if (event instanceof KeyboardEvent) {
+    if (typeof KeyboardEvent !== "undefined" && event instanceof KeyboardEvent) {
       handle(event);
     }
   };
@@ -292,6 +298,7 @@ export function createShortcuts(options: ShortcutsOptions = {}): Shortcuts {
   };
 
   const list = (): readonly ShortcutInfo[] => {
+    const getLayers = layerReader();
     const infos: ShortcutInfo[] = [];
     for (const registration of registrations) {
       if (registration.removed) {
@@ -300,7 +307,7 @@ export function createShortcuts(options: ShortcutsOptions = {}): Shortcuts {
       const settings = registration.options;
       infos.push({
         keys: registration.keys,
-        enabled: isEnabled(registration),
+        enabled: isEnabled(registration, getLayers),
         ...(settings.id !== undefined ? { id: settings.id } : {}),
         ...(settings.description !== undefined ? { description: settings.description } : {}),
         ...(settings.scope !== undefined ? { scope: settings.scope } : {}),

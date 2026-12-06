@@ -56,6 +56,12 @@ import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
+import {
+  DefaultOptionRow,
+  EMPTY_LISTBOX_OPTIONS as EMPTY_OPTIONS,
+  PANEL_STYLE,
+  optionMapOf,
+} from "./list-data";
 
 /** The root's part state, as a render function sees it. */
 export interface SelectPartState {
@@ -201,9 +207,6 @@ type Handle = HeadlessHandle<
   PrimitiveSelectApi
 >;
 
-/** The options a host that passed none gets: one identity, not a new array. */
-const EMPTY_OPTIONS: readonly ListboxOption[] = [];
-
 const OWNED = [
   "value",
   "defaultValue",
@@ -248,9 +251,6 @@ const OWNED = [
   "ref",
 ] as const;
 
-/** Where the panel sits before the engine writes a transform. */
-const PANEL_STYLE = { position: "fixed", left: "0", top: "0" } as const;
-
 interface RowProps {
   readonly handle: Handle;
   readonly entry: IndexedOption;
@@ -285,34 +285,7 @@ function SelectOptionRow(props: RowProps): JSX.Element {
       index: props.entry.index,
     });
   }
-  const icon = usePart(
-    props.handle,
-    "icon",
-    () => (option().icon === undefined ? {} : { children: descriptionNodes([option().icon]) }),
-    undefined,
-    { index: props.entry.index, scope: "item" },
-  );
-  const label = usePart(
-    props.handle,
-    "label",
-    () => ({ children: option().label }),
-    undefined,
-    { index: props.entry.index, scope: "item" },
-  );
-  const indicator = usePart(
-    props.handle,
-    "indicator",
-    () => ({ children: "\u2713" }),
-    undefined,
-    { index: props.entry.index, scope: "item" },
-  );
-  return usePart(
-    props.handle,
-    "option",
-    () => ({ children: <>{icon}{label}{indicator}</> }),
-    undefined,
-    { index: props.entry.index },
-  );
+  return <DefaultOptionRow handle={props.handle as never} entry={props.entry} />;
 }
 
 interface SectionProps {
@@ -407,7 +380,8 @@ export function Select(props: SelectProps): JSX.Element {
     if (current.values.length !== 1) {
       return undefined;
     }
-    return (local.options ?? EMPTY_OPTIONS).find((option) => option.value === current.values[0]);
+    const first = current.values[0];
+    return first === undefined ? undefined : optionMapOf(local.options ?? EMPTY_OPTIONS).get(first);
   };
 
   let triggerEl: HTMLButtonElement | undefined;
@@ -463,8 +437,8 @@ export function Select(props: SelectProps): JSX.Element {
 
   const selection = local.selection;
   const labelsOf = (values: readonly string[]): string[] => {
-    const options = local.options ?? EMPTY_OPTIONS;
-    return values.map((value) => options.find((option) => option.value === value)?.label ?? value);
+    const byValue = optionMapOf(local.options ?? EMPTY_OPTIONS);
+    return values.map((value) => byValue.get(value)?.label ?? value);
   };
   const selectionState: SelectValueState = {
     get label() {

@@ -30,6 +30,7 @@ import type { CivilDate } from "@bevelo/date";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { FieldContext } from "./field-context";
+import { elementRef } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { SegmentContext, useSegmentedInput } from "./segmented-input";
@@ -106,16 +107,6 @@ export type DateInputProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
-
-/** A ref callback that only keeps an element of the expected kind. */
-function elementRef<T extends Element>(
-  holder: { current: T | null },
-  matches: (node: Element) => node is T,
-): (node: Element | null) => void {
-  return (node) => {
-    holder.current = node !== null && matches(node) ? node : null;
-  };
-}
 
 const isoBound = (input: CivilDate | string | undefined): string | undefined =>
   input === undefined || typeof input === "string" ? input : formatISODate(input);

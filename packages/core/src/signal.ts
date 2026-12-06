@@ -57,6 +57,8 @@ interface AtomNode<T = unknown> {
   version: number;
   subs: Link | null;
   subsTail: Link | null;
+  lastSub: ObserverNode | null;
+  lastGen: number;
 }
 
 interface ComputedNode<T = unknown> {
@@ -71,6 +73,8 @@ interface ComputedNode<T = unknown> {
   depGen: number;
   subs: Link | null;
   subsTail: Link | null;
+  lastSub: ObserverNode | null;
+  lastGen: number;
 }
 
 interface EffectNode {
@@ -150,10 +154,16 @@ function link(dep: SourceNode, sub: ObserverNode): void {
     return;
   }
 
+  if (dep.lastSub === sub && dep.lastGen === sub.depGen) {
+    return;
+  }
+
   const nextDep = prevDep !== null ? prevDep.nextDep : sub.deps;
   if (nextDep !== null && nextDep.dep === dep) {
     nextDep.gen = sub.depGen;
     nextDep.depVersion = dep.version;
+    dep.lastSub = sub;
+    dep.lastGen = sub.depGen;
     sub.depsTail = nextDep;
     attachSubEdge(dep, nextDep);
     return;
@@ -162,12 +172,16 @@ function link(dep: SourceNode, sub: ObserverNode): void {
   const prevSub = dep.subsTail;
   if (prevSub !== null && prevSub.sub === sub && prevSub.gen === sub.depGen) {
     prevSub.depVersion = dep.version;
+    dep.lastSub = sub;
+    dep.lastGen = sub.depGen;
     return;
   }
 
-  // Prevent duplicate edges on non-consecutive re-reads when dep has other subscribers.
+  // Prevent duplicate edges on non-consecutive re-reads when nested observers overwrote lastSub.
   for (let edge = sub.deps; edge !== nextDep; edge = edge!.nextDep) {
     if (edge!.dep === dep) {
+      dep.lastSub = sub;
+      dep.lastGen = sub.depGen;
       return;
     }
   }
@@ -183,6 +197,8 @@ function link(dep: SourceNode, sub: ObserverNode): void {
     subLinked: false,
   };
 
+  dep.lastSub = sub;
+  dep.lastGen = sub.depGen;
   sub.depsTail = edge;
   if (prevDep !== null) {
     prevDep.nextDep = edge;
@@ -373,6 +389,20 @@ export function flush(): void {
       pending.clear();
       throw new Error("Effect flush exceeded maximum iterations");
     }
+    if (pending.size === 1) {
+      let only: EffectNode | undefined;
+      for (const eff of pending) only = eff;
+      pending.clear();
+      try {
+        if (only !== undefined) runEffect(only);
+      } catch (error) {
+        if (!hasError) {
+          hasError = true;
+          firstError = error;
+        }
+      }
+      continue;
+    }
     const batchList = [...pending];
     pending.clear();
     for (let i = 0; i < batchList.length; i += 1) {
@@ -423,6 +453,8 @@ export function atom<T>(initial: T): Atom<T> {
     version: 0,
     subs: null,
     subsTail: null,
+    lastSub: null,
+    lastGen: 0,
   };
   const read = (() => {
     if (active !== null) {
@@ -459,6 +491,8 @@ function createComputedNode<T>(fn: () => T): {
     depGen: 0,
     subs: null,
     subsTail: null,
+    lastSub: null,
+    lastGen: 0,
   };
   const read = (() => {
     updateComputed(node);

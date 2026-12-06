@@ -440,6 +440,24 @@ export type {
   PresenceRunner,
   PresenceState,
 } from "./presence";
+export {
+  VUE_QUERY_CLIENT,
+  VueQueryPlugin,
+  provideQueryClient,
+  useInfiniteQuery,
+  useIsFetching,
+  useIsMutating,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "./query";
+export type {
+  VueInfiniteQueryReturn,
+  VueMutationReturn,
+  VueQueryPluginOptions,
+  VueQueryReturn,
+} from "./query";
 
 export {
   act,

@@ -27,6 +27,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
+import { assignRef } from "./headless-props";
 import { TokenInputSegments } from "./token-input-segments";
 import type { TokenInputSegmentsProps } from "./token-input-segments";
 
@@ -100,17 +101,6 @@ const OPTION_KEYS = [
 const NO_TOKENS: readonly PrimitiveToken[] = [];
 const NO_SUGGESTIONS: readonly string[] = [];
 const NO_OPTIONS: readonly string[] = [];
-
-/** Sets a ref from either form a host may pass: a callback or a `{ current }` box. */
-function assignRef(ref: unknown, node: HTMLElement | null): void {
-  if (typeof ref === "function") {
-    (ref as (value: HTMLElement | null) => void)(node);
-    return;
-  }
-  if (ref !== null && typeof ref === "object") {
-    (ref as { current?: unknown }).current = node;
-  }
-}
 
 /**
  * The suggestions the listbox shows right now. Read through the root state, so the

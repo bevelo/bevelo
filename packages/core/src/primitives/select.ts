@@ -76,6 +76,7 @@ import {
   resolveActive,
 } from "./listbox-logic";
 import type { IndexedOption, ListboxOption, OptionSection } from "./listbox-logic";
+import { ariaFlag, ariaTrue, attrFlag } from "./internal-attrs";
 
 /** What made a select's value change. */
 export type SelectChangeReason =
@@ -1056,11 +1057,11 @@ export const selectPrimitive = definePrimitive<
         attrs: (): Record<string, AttrValue> => ({
           "data-slot": "select",
           "data-state": open ? "open" : "closed",
-          "data-open": open ? "" : undefined,
-          "data-disabled": disabledOf(state, options) ? "" : undefined,
-          "data-readonly": options.readOnly === true ? "" : undefined,
-          "data-invalid": options.invalid === true ? "" : undefined,
-          "data-multiple": options.multiple === true ? "" : undefined,
+          "data-open": attrFlag(open),
+          "data-disabled": attrFlag(disabledOf(state, options)),
+          "data-readonly": attrFlag(options.readOnly === true),
+          "data-invalid": attrFlag(options.invalid === true),
+          "data-multiple": attrFlag(options.multiple === true),
           "data-value": values.length === 0 ? undefined : values.join(" "),
         }),
         bind: (el, ctx) => bindSelectRoot(el, ctx),
@@ -1096,23 +1097,23 @@ export const selectPrimitive = definePrimitive<
             "data-part": "button",
             "data-slot": "select-trigger",
             "aria-haspopup": "listbox",
-            "aria-expanded": open ? "true" : "false",
+            "aria-expanded": ariaFlag(open),
             // Only while the listbox exists: a combobox must not reference an
             // id that is not in the document.
             "aria-controls": open ? listboxId() : undefined,
             "aria-label":
               options.label === "" || options.label === undefined ? undefined : options.label,
-            "aria-required": options.required === true ? "true" : undefined,
+            "aria-required": ariaTrue(options.required === true),
             disabled: options.disabled === true ? true : undefined,
             "data-value": selected.length === 0 ? undefined : selected.join(" "),
             "data-state": open ? "open" : "closed",
-            "data-open": open ? "" : undefined,
-            "data-disabled": disabledOf(state, options) ? "" : undefined,
-            "data-readonly": options.readOnly === true ? "" : undefined,
-            "data-invalid": options.invalid === true ? "" : undefined,
-            "aria-readonly": options.readOnly === true ? "true" : undefined,
-            "aria-invalid": options.invalid === true ? "true" : undefined,
-            "data-placeholder": selected.length === 0 ? "" : undefined,
+            "data-open": attrFlag(open),
+            "data-disabled": attrFlag(disabledOf(state, options)),
+            "data-readonly": attrFlag(options.readOnly === true),
+            "data-invalid": attrFlag(options.invalid === true),
+            "aria-readonly": ariaTrue(options.readOnly === true),
+            "aria-invalid": ariaTrue(options.invalid === true),
+            "data-placeholder": attrFlag(selected.length === 0),
           };
         },
         // With virtual focus, the trigger names the active option.
@@ -1143,7 +1144,7 @@ export const selectPrimitive = definePrimitive<
         attrs: (): Record<string, AttrValue> => ({
           "data-select-value": "",
           "data-slot": "select-value",
-          "data-placeholder": selectedValueOf(state).length === 0 ? "" : undefined,
+          "data-placeholder": attrFlag(selectedValueOf(state).length === 0),
         }),
       },
       icon: {
@@ -1282,14 +1283,14 @@ export const selectPrimitive = definePrimitive<
             // rule reaches it the same way it reaches a listbox row.
             "data-part": "option",
             id: optionDomId(instanceId(), address.index ?? 0),
-            "aria-selected": optionSelected ? "true" : "false",
-            "aria-disabled": optionDisabled ? "true" : undefined,
+            "aria-selected": ariaFlag(optionSelected),
+            "aria-disabled": ariaTrue(optionDisabled),
             "data-value": option.value,
             "data-state": optionDisabled ? "disabled" : optionSelected ? "selected" : "idle",
-            "data-selected": optionSelected ? "" : undefined,
-            "data-disabled": optionDisabled ? "" : undefined,
+            "data-selected": attrFlag(optionSelected),
+            "data-disabled": attrFlag(optionDisabled),
             "data-slot": "select-item",
-            "data-has-icon": option.icon === undefined ? undefined : "",
+            "data-has-icon": attrFlag(option.icon !== undefined),
             // Focus moves to the options unless it stays on the trigger or in the search field.
             tabindex: options.virtualFocus === true || options.searchable === true ? undefined : -1,
           };
@@ -1298,8 +1299,8 @@ export const selectPrimitive = definePrimitive<
           const option = optionAt(opts, address.index);
           const active = option !== undefined && highlightedOf(current, opts)?.option.value === option.value;
           return {
-            "data-active": active ? "" : undefined,
-            "data-highlighted": active ? "" : undefined,
+            "data-active": attrFlag(active),
+            "data-highlighted": attrFlag(active),
           };
         },
         on: (_current, _options, ctx, address) => {
@@ -1337,9 +1338,9 @@ export const selectPrimitive = definePrimitive<
           return {
             role: "option",
             id: optionDomId(instanceId(), -1),
-            "aria-selected": all.checked ? "true" : "false",
+            "aria-selected": ariaFlag(all.checked),
             "aria-checked": all.checked ? "true" : all.indeterminate ? "mixed" : "false",
-            "aria-disabled": all.values.length === 0 ? "true" : undefined,
+            "aria-disabled": ariaTrue(all.values.length === 0),
             "data-part": "all",
             "data-slot": "select-select-all",
             "data-state": all.checked
@@ -1347,17 +1348,17 @@ export const selectPrimitive = definePrimitive<
               : all.indeterminate
                 ? "indeterminate"
                 : "unchecked",
-            "data-checked": all.checked ? "" : undefined,
-            "data-indeterminate": all.indeterminate ? "" : undefined,
-            "data-disabled": all.values.length === 0 ? "" : undefined,
+            "data-checked": attrFlag(all.checked),
+            "data-indeterminate": attrFlag(all.indeterminate),
+            "data-disabled": attrFlag(all.values.length === 0),
             tabindex: options.virtualFocus === true || options.searchable === true ? undefined : -1,
           };
         },
         live: (current) => {
           const active = current.active === SELECT_ALL;
           return {
-            "data-active": active ? "" : undefined,
-            "data-highlighted": active ? "" : undefined,
+            "data-active": attrFlag(active),
+            "data-highlighted": attrFlag(active),
           };
         },
         on: (_current, _options, ctx) => ({

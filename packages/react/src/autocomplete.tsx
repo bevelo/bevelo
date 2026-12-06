@@ -41,7 +41,7 @@ import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, PartOptions } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { nodeText } from "./compound-helpers";
+import { definedProps, nodeText, renderMirrorIcon } from "./compound-helpers";
 import {
   FieldClear,
   FieldContent,
@@ -399,25 +399,27 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
 
   const normalizedFilter = typeof filter === "function" ? filter : undefined;
 
-  const handle = usePrimitive(autocompletePrimitive, {
-    ...(value === undefined ? {} : { value }),
-    ...(defaultValue === undefined ? {} : { defaultValue }),
-    ...(query === undefined ? {} : { query }),
+  const handle = usePrimitive(autocompletePrimitive, definedProps({
+    value,
+    defaultValue,
+    query,
     options,
     label,
     showLabel,
     trigger,
-    ...(optionIcons === undefined ? {} : { optionIcons }),
+    optionIcons,
     disabled,
     loading,
-    ...(onChange === undefined
-      ? {}
-      : { onChange: (next: string) => onChange(next, createDetails({ reason: next === "" ? "clear-press" : "item-press" })) }),
-    ...(onInput === undefined ? {} : { onInput }),
-    ...(normalizedFilter === undefined ? {} : { filter: normalizedFilter }),
+    onChange:
+      onChange === undefined
+        ? undefined
+        : (next: string) =>
+            onChange(next, createDetails({ reason: next === "" ? "clear-press" : "item-press" })),
+    onInput,
+    filter: normalizedFilter,
     id,
-    ...(idSeed === undefined ? {} : { idSeed }),
-  });
+    idSeed,
+  }));
 
   const api = handle.api;
   const controllerApi = useMemo<AutocompleteApi>(
@@ -630,12 +632,7 @@ export function AutocompleteItemIcon({
   /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
   readonly mirror?: boolean | undefined;
 }): ReactNode {
-  return createElement("span", {
-    "data-part": "icon",
-    "aria-hidden": "true",
-    ...(mirror ? { "data-mirror": "" } : {}),
-    ...props,
-  });
+  return renderMirrorIcon(mirror, props as Record<string, unknown>, { "data-part": "icon" });
 }
 
 /** An item's render state; `active` and `highlighted` both say the item is highlighted. */

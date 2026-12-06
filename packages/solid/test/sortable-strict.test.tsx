@@ -423,7 +423,10 @@ describe("Solid SortableStrict composition", () => {
     pointer("pointermove", element, { clientX: 20, clientY: 95, timeStamp: 1032 });
     expect(root.getAttribute("data-state")).toBe("dragging");
 
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    // A few frames: the engine reads the pointer in one and the scroll ramps in the next.
+    for (let frame = 0; frame < 8; frame += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
     expect(root.scrollTop).toBeGreaterThan(0);
     const stoppedAt = root.scrollTop;
 

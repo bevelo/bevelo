@@ -11,6 +11,7 @@ import type {
   PrimitivePaginationOptions,
   PrimitivePaginationState,
 } from "@bevelo/core/primitives/pagination";
+import { definedProps } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
@@ -218,16 +219,16 @@ export function Pagination(props: PaginationProps): ReactElement | null {
   const derivedCount =
     pageCount ??
     (total !== undefined && pageSize > 0 ? Math.max(1, Math.ceil(total / pageSize)) : undefined);
-  const handle = usePrimitive(paginationPrimitive, {
-    ...(page === undefined ? {} : { page }),
-    ...(defaultPage === undefined ? {} : { defaultPage }),
-    ...(derivedCount === undefined ? {} : { pageCount: derivedCount }),
+  const handle = usePrimitive(paginationPrimitive, definedProps({
+    page,
+    defaultPage,
+    pageCount: derivedCount,
     siblingCount,
     boundaryCount,
     disabled,
     label,
-    ...(onChange === undefined ? {} : { onChange }),
-  });
+    onChange,
+  }));
 
   const state = handle.state as unknown as PaginationRootState;
   const api = handle.api;

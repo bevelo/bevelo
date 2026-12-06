@@ -7,7 +7,7 @@
 
 import { fieldPrimitive } from "@bevelo/core/primitives/field";
 import type { Child, PrimitiveFieldApi } from "@bevelo/core";
-import { defineStrictElement, provideField } from "../strict/element";
+import { defineStrictElement, provideField, writeControlledAttrs } from "../strict/element";
 
 interface FieldState {
   label: string;
@@ -40,27 +40,17 @@ function wireControl(
     host.querySelector('[data-part="control"]') ??
     host.querySelector("input, select, textarea");
   if (control === null) return;
-  const mine = written.get(control) ?? new Map<string, string>();
-  written.set(control, mine);
-  const wanted: Record<string, string | undefined> = {
-    id: ids.controlId(),
-    "aria-describedby": ids.describedBy() || undefined,
-    "aria-invalid": state.invalid === true ? "true" : undefined,
-    disabled: state.disabled === true ? "" : undefined,
-    required: state.required === true ? "" : undefined,
-  };
-  for (const [name, value] of Object.entries(wanted)) {
-    const current = control.getAttribute(name);
-    const ours = mine.get(name);
-    if (current !== null && current !== ours) continue;
-    if (value === undefined) {
-      if (ours !== undefined) control.removeAttribute(name);
-      mine.delete(name);
-    } else {
-      control.setAttribute(name, value);
-      mine.set(name, value);
-    }
-  }
+  writeControlledAttrs(
+    control,
+    {
+      id: ids.controlId(),
+      "aria-describedby": ids.describedBy() || undefined,
+      "aria-invalid": state.invalid === true ? "true" : undefined,
+      disabled: state.disabled === true ? "" : undefined,
+      required: state.required === true ? "" : undefined,
+    },
+    written,
+  );
 }
 
 export const UiFieldElement = defineStrictElement(fieldPrimitive, {

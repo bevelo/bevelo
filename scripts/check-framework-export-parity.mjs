@@ -7,6 +7,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { extractExportPath } from "./lib/package-exports.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const allowlist = JSON.parse(
@@ -171,8 +172,9 @@ for (const [adapter, convention] of Object.entries(ENGINE_ADAPTERS)) {
     engineChecks += 1;
     const file = convention.file(subpath);
     const path = join(root, "packages", adapter, "src", file);
-    if (manifest.exports?.["./" + subpath] === undefined) problems.push(`${adapter}: no ./${subpath} package export`);
-    if (manifest.publishConfig?.exports?.["./" + subpath] === undefined) problems.push(`${adapter}: no ./${subpath} in publishConfig.exports`);
+    const exportEntry = manifest.exports?.["./" + subpath];
+    if (exportEntry === undefined) problems.push(`${adapter}: no ./${subpath} package export`);
+    else if (extractExportPath(exportEntry) === undefined) problems.push(`${adapter}: invalid ./${subpath} package export`);
     if (!existsSync(path)) {
       problems.push(`${adapter}: ./${subpath} has no src/${file}`);
       continue;

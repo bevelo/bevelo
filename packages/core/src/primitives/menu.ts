@@ -62,6 +62,7 @@ import type { ChangeDetails } from "../kernel/details";
 import { delayOf, resolveSchedule } from "./tooltip";
 import { bindMenuContextSurface, bindMenuItem, bindMenuRootPanel, bindMenuSubmenuPanel } from "../bindings/menu-runtime";
 import type { Schedule, ScheduleHandle } from "./tooltip";
+import { ariaFlag, ariaTrue, attrFlag } from "./internal-attrs";
 
 // ---------------------------------------------------------------------------
 // Items and the tree the adapters render
@@ -1163,16 +1164,16 @@ export const menuPrimitive = definePrimitive<
         // data-menu-panel hook the stylesheet and the positioner already read.
         "data-part": "item",
         "data-value": node.item.id,
-        "aria-disabled": node.disabled ? "true" : undefined,
-        "aria-checked": node.checked === undefined ? undefined : node.checked ? "true" : "false",
+        "aria-disabled": ariaTrue(node.disabled),
+        "aria-checked": node.checked === undefined ? undefined : ariaFlag(node.checked),
         // The presence form of the same checked state, for attribute selectors.
-        "data-checked": node.checked === true ? "" : undefined,
+        "data-checked": attrFlag(node.checked === true),
         "data-state": node.disabled ? "disabled" : submenu && node.expanded ? "open" : "closed",
-        "data-disabled": node.disabled ? "" : undefined,
+        "data-disabled": attrFlag(node.disabled),
         // The stylesheet's hook for "the keyboard is on this row".
-        "data-highlighted": state.highlighted === node.key ? "" : undefined,
+        "data-highlighted": attrFlag(state.highlighted === node.key),
         "aria-haspopup": submenu ? "menu" : undefined,
-        "aria-expanded": submenu ? (node.expanded ? "true" : "false") : undefined,
+        "aria-expanded": submenu ? ariaFlag(node.expanded) : undefined,
         "aria-keyshortcuts": keyShortcutsOf(node.item.shortcut),
         "data-agent-confirm": node.item.confirm,
       };
@@ -1199,8 +1200,8 @@ export const menuPrimitive = definePrimitive<
       role: "menu",
       "aria-label": panel.label === "" ? undefined : panel.label,
       "data-state": panel.exiting ? "closed" : "open",
-      "data-ending-style": panel.exiting ? "" : undefined,
-      inert: panel.exiting ? "" : undefined,
+      "data-ending-style": attrFlag(panel.exiting),
+      inert: attrFlag(panel.exiting),
       "data-slot": "menu-content",
       "data-menu-panel": panel.key,
       "data-depth": String(panel.depth),
@@ -1235,9 +1236,9 @@ export const menuPrimitive = definePrimitive<
             "data-slot": "menu-content",
             "aria-label": (options.label ?? "") === "" ? undefined : options.label,
             "data-state": open ? "open" : "closed",
-            "data-starting-style": current === "entering" ? "" : undefined,
-            "data-ending-style": current === "exiting" ? "" : undefined,
-            inert: current === "exiting" ? "" : undefined,
+            "data-starting-style": attrFlag(current === "entering"),
+            "data-ending-style": attrFlag(current === "exiting"),
+            inert: attrFlag(current === "exiting"),
             tabindex: -1,
             hidden: painted ? undefined : true,
           };
@@ -1285,8 +1286,8 @@ export const menuPrimitive = definePrimitive<
             "aria-hidden": "true",
             "data-part": "indicator",
             "data-slot": "menu-item-indicator",
-            "data-checked": checked ? "" : undefined,
-            "data-unchecked": checked ? undefined : "",
+            "data-checked": attrFlag(checked),
+            "data-unchecked": attrFlag(!checked),
           };
         },
       },

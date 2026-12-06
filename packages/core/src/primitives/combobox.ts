@@ -62,6 +62,7 @@ import {
   resolveActive,
 } from "./listbox-logic";
 import type { IndexedOption, ListboxOption, OptionSection } from "./listbox-logic";
+import { ariaFlag, ariaTrue, attrFlag } from "./internal-attrs";
 
 /** A value report from the create row or a press. */
 export type PrimitiveComboboxValueChange = (value: string) => void;
@@ -836,7 +837,7 @@ export const comboboxPrimitive = definePrimitive<
         attrs: (): Record<string, AttrValue> => ({
           "data-slot": "combobox",
           "data-state": open ? "open" : "closed",
-          "data-disabled": options.disabled === true ? "" : undefined,
+          "data-disabled": attrFlag(options.disabled === true),
           "data-value": current ?? "",
         }),
         bind: (el, ctx) => bindComboboxRoot(el, ctx),
@@ -903,7 +904,7 @@ export const comboboxPrimitive = definePrimitive<
             for: instanceId() + "-input",
             "data-part": "label",
             "data-slot": "combobox-label",
-            "data-disabled": options.disabled === true ? "" : undefined,
+            "data-disabled": attrFlag(options.disabled === true),
           };
         },
       },
@@ -919,15 +920,15 @@ export const comboboxPrimitive = definePrimitive<
           value: text,
           disabled: options.disabled === true ? true : undefined,
           required: options.required === true ? true : undefined,
-          "aria-required": options.required === true ? "true" : undefined,
+          "aria-required": ariaTrue(options.required === true),
           "aria-label":
             options.label === "" || options.label === undefined ? undefined : options.label,
-          "aria-expanded": open ? "true" : "false",
+          "aria-expanded": ariaFlag(open),
           // The listbox only exists while the popup is open, so the id
           // reference to it does too.
           "aria-controls": open ? listboxId() : undefined,
           "aria-autocomplete": "list",
-          "data-disabled": options.disabled === true ? "" : undefined,
+          "data-disabled": attrFlag(options.disabled === true),
           "data-state": open ? "open" : "closed",
           "data-slot": "combobox-input",
         }),
@@ -975,13 +976,13 @@ export const comboboxPrimitive = definePrimitive<
             options.label === "" || options.label === undefined
               ? "Show options"
               : `Show ${options.label} options`,
-          "aria-expanded": open ? "true" : "false",
+          "aria-expanded": ariaFlag(open),
           "aria-controls": open ? listboxId() : undefined,
           disabled: options.disabled === true ? true : undefined,
           "data-part": "trigger",
           "data-slot": "combobox-trigger",
           "data-state": open ? "open" : "closed",
-          "data-disabled": options.disabled === true ? "" : undefined,
+          "data-disabled": attrFlag(options.disabled === true),
         }),
         on: (_current, _options, ctx) => ({
           click: (event) => ctx.api.toggle(event),
@@ -1105,14 +1106,14 @@ export const comboboxPrimitive = definePrimitive<
           return {
             role: "option",
             id: optionDomId(instanceId(), address.index ?? 0),
-            "aria-selected": optionSelected ? "true" : "false",
-            "aria-disabled": optionDisabled ? "true" : undefined,
+            "aria-selected": ariaFlag(optionSelected),
+            "aria-disabled": ariaTrue(optionDisabled),
             "data-value": option.value,
             "data-state": optionDisabled ? "disabled" : optionSelected ? "selected" : "idle",
-            "data-selected": optionSelected ? "" : undefined,
-            "data-disabled": optionDisabled ? "" : undefined,
+            "data-selected": attrFlag(optionSelected),
+            "data-disabled": attrFlag(optionDisabled),
             "data-slot": "combobox-item",
-            "data-has-icon": option.icon === undefined ? undefined : "",
+            "data-has-icon": attrFlag(option.icon !== undefined),
           };
         },
         live: (currentState, opts, address) => {
@@ -1123,8 +1124,8 @@ export const comboboxPrimitive = definePrimitive<
             option !== undefined &&
             activeEntryOf(currentState, opts)?.option.value === option.value;
           return {
-            "data-active": isActive ? "" : undefined,
-            "data-highlighted": isActive ? "" : undefined,
+            "data-active": attrFlag(isActive),
+            "data-highlighted": attrFlag(isActive),
           };
         },
         on: (_current, _options, ctx, address) => {
@@ -1178,8 +1179,8 @@ export const comboboxPrimitive = definePrimitive<
         live: (currentState, opts) => {
           const isActive = openOf(currentState, opts) && currentState.active === CREATE;
           return {
-            "data-active": isActive ? "" : undefined,
-            "data-highlighted": isActive ? "" : undefined,
+            "data-active": attrFlag(isActive),
+            "data-highlighted": attrFlag(isActive),
           };
         },
         on: (_current, _options, ctx) => ({

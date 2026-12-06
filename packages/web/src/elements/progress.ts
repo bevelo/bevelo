@@ -7,10 +7,9 @@
 //
 // @stable — follows semver.
 
-import { gaugeValueText } from "@bevelo/core/foundation/gauge";
-import type { GaugeValueTextOptions } from "@bevelo/core/foundation/gauge";
 import { progressPrimitive } from "@bevelo/core/primitives/progress";
 import { defineStrictElement } from "../strict/element";
+import { resolveElementGaugeText } from "../strict/gauge";
 
 export const UiProgressElement = defineStrictElement(progressPrimitive, {
   tag: "bevelo-progress",
@@ -28,15 +27,7 @@ export const UiProgressElement = defineStrictElement(progressPrimitive, {
   compose: ({ part, instance, host }) => {
     const state = instance.get() as { label?: string; shown?: string; min: number; max: number };
     const options = instance.options() as { value?: number; valueText?: string };
-    const custom = host as (HTMLElement & GaugeValueTextOptions) | undefined;
-    const text = gaugeValueText(options.value, {
-      min: state.min,
-      max: state.max,
-      valueText: options.valueText === "" ? undefined : options.valueText,
-      format: custom?.format,
-      locale: custom?.locale,
-      getValueLabel: custom?.getValueLabel,
-    });
+    const text = resolveElementGaugeText(options.value, { min: state.min, max: state.max, valueText: options.valueText }, host);
     return [
       part(
         "root",

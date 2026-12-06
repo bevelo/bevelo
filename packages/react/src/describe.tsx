@@ -16,7 +16,8 @@
 
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
-import type { AttrValue, Child } from "@bevelo/core";
+import { isDescriptionList } from "@bevelo/core";
+import type { AttrValue, Child, Description } from "@bevelo/core";
 
 /** HTML attribute -> the prop name React wants. */
 const REACT_ATTRIBUTES: Record<string, string> = {
@@ -292,4 +293,16 @@ export function descriptionNodes(children: readonly Child[] | undefined): ReactN
     return nodes[0];
   }
   return createElement(Fragment, null, nodes);
+}
+
+/** Renders indicator content directly when React nodes, or converts a description list. */
+export function renderMarkContent(indicator: ReactNode | readonly Child[]): ReactNode {
+  if (!isDescriptionList(indicator)) {
+    return indicator as ReactNode;
+  }
+  return indicator.map((child, index) =>
+    typeof child === "string" || typeof child === "number"
+      ? child
+      : descriptionNode(child as Description, index),
+  );
 }

@@ -1,0 +1,60 @@
+{
+  "name": "@bevelo/query",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Async server-state caching, deduplication, retry, hydration and observer engine.",
+  "main": "./dist/live/index.cjs",
+  "module": "./dist/live/index.js",
+  "types": "./dist/live/index.d.ts",
+  "exports": {
+    ".": {
+      "dev": "./src/live/index.ts",
+      "types": "./dist/live/index.d.ts",
+      "import": "./dist/live/index.js",
+      "require": "./dist/live/index.cjs"
+    },
+    "./core": {
+      "dev": "./src/pure/index.ts",
+      "types": "./dist/pure/index.d.ts",
+      "import": "./dist/pure/index.js",
+      "require": "./dist/pure/index.cjs"
+    },
+    "./persist": {
+      "dev": "./src/live/persist.ts",
+      "types": "./dist/live/persist.d.ts",
+      "import": "./dist/live/persist.js",
+      "require": "./dist/live/persist.cjs"
+    },
+    "./broadcast": {
+      "dev": "./src/live/broadcast.ts",
+      "types": "./dist/live/broadcast.d.ts",
+      "import": "./dist/live/broadcast.js",
+      "require": "./dist/live/broadcast.cjs"
+    }
+  },
+  "dependencies": {
+    "@bevelo/runtime": "workspace:*"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/query"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

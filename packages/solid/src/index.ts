@@ -554,3 +554,21 @@ export type {
   PresenceSignal,
   PresenceState,
 } from "./presence";
+export {
+  QueryClientContext,
+  QueryClientProvider,
+  createInfiniteQuery,
+  createIsFetching,
+  createIsMutating,
+  createMutation,
+  createQueries,
+  createQuery,
+  useInfiniteQuery,
+  useIsFetching,
+  useIsMutating,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "./query";
+export type { SolidInfiniteQueryResult, SolidMutationResult, SolidQueryResult } from "./query";

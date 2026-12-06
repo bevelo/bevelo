@@ -32,22 +32,10 @@ import type {
   ComboboxMatchSegment,
   ComboboxReport,
 } from "@bevelo/core";
+import { EMPTY_LIST_ITEMS } from "./option-row";
+import type { ComboboxListData, ComboboxListItem } from "./option-row";
 
-/** One entry of `items`: a value, an option, a separator or a labelled group. */
-export type ComboboxListItem =
-  | string
-  | {
-      readonly value: string;
-      readonly label?: string | undefined;
-      readonly disabled?: boolean | undefined;
-      readonly group?: string | undefined;
-      readonly [key: string]: unknown;
-    }
-  | { readonly type: "separator" }
-  | { readonly type: "group"; readonly label?: string | undefined; readonly items: readonly ComboboxListItem[] };
-
-/** The data `items` and `emptyItems` carry. */
-export type ComboboxListData = readonly ComboboxListItem[];
+export type { ComboboxListData, ComboboxListItem };
 
 /** The imperative surface `Combobox` exposes as `api` in its composed form. */
 export type ComboboxCompoundHandle = ComboboxCompoundApi;
@@ -61,7 +49,7 @@ interface Scope {
 }
 
 /** The list a part outside a root receives: one identity, not a new array. */
-const NO_ITEMS: ComboboxListData = [];
+const NO_ITEMS: ComboboxListData = EMPTY_LIST_ITEMS;
 
 const SCOPE: InjectionKey<Scope> = Symbol("bevelo.combobox");
 const ITEM: InjectionKey<{ readonly value: string; readonly label: () => string; readonly selected: () => boolean }> =
@@ -516,7 +504,6 @@ export const ComboboxChipsOverflow = defineComponent({
 });
 
 /** A row's state as its slot receives it. */
-export type ComboboxItemSlotState = ComboboxItemState;
 
 /**
  * One choosable row. It registers its value and label with the root, hides

@@ -2,7 +2,6 @@
   // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type {
-    ChangeDetails,
     ListboxOption,
     PopupPlacementProps,
     PrimitiveComboboxOptions,
@@ -50,7 +49,7 @@
   // input is the anchor: a press inside it is not an outside press.
   import { comboboxPrimitive, resolvePlacement } from "@bevelo/core";
   import { usePrimitive, partProps, portal, splitOptions } from "./headless.svelte.js";
-  import { bound } from "./bound.svelte.js";
+  import { bound, forwardCancelable } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
   const EMPTY_OPTIONS: readonly ListboxOption[] = [];
@@ -84,9 +83,7 @@
 
   const _uid = $props.id();
   const handle = usePrimitive(comboboxPrimitive, () => {
-    const report = split.options.onChange;
     const reportInput = split.options.onInput;
-    const reportOpen = split.options.onOpenChange;
     return {
       ...split.options,
       placement: resolved.placement,
@@ -96,23 +93,19 @@
       open: openBound.option(open),
       defaultOpen: open ?? split.options.defaultOpen,
       inputValue: textBound.option(inputValue),
-      onChange: (next: string | undefined, details: ChangeDetails<string>) => {
-        report?.(next, details);
-        if (details.canceled) return;
+      onChange: forwardCancelable(split.options.onChange, (next) => {
         valueBound.reported(next);
         value = next;
-      },
+      }),
       onInput: (text: string) => {
         textBound.reported(text);
         inputValue = text;
         reportInput?.(text);
       },
-      onOpenChange: (next: boolean, details: ChangeDetails<string>) => {
-        reportOpen?.(next, details);
-        if (details.canceled) return;
+      onOpenChange: forwardCancelable(split.options.onOpenChange, (next) => {
         openBound.reported(next);
         open = next;
-      },
+      }),
     };
   }, _uid);
 

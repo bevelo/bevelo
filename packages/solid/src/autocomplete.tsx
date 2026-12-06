@@ -55,6 +55,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
+import { withState } from "./headless-props";
 
 /** The filter contract, re-exported so a host names its predicate the same way. */
 export type { AutocompleteFilter, AutocompleteItem, MatchSegment };
@@ -470,10 +471,7 @@ export function Autocomplete(props: AutocompleteProps): JSX.Element {
   const loading = usePart(handle, "loading", () => ({ children: local.loadingText ?? "Loading" }));
   const emptyText = local.emptyText;
   const empty = usePart(handle, "empty", () => ({
-    children:
-      typeof emptyText === "function"
-        ? (emptyText as (state: AutocompleteStatusState) => JSX.Element)(statusState)
-        : (emptyText ?? "No suggestions"),
+    children: withState(emptyText, statusState) ?? "No suggestions",
   }));
 
   const row = (option: () => string, index: number): JSX.Element => (

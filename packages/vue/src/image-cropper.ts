@@ -9,7 +9,7 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import type { VNodeChild } from "vue";
+import type { DefineComponent, VNodeChild } from "vue";
 import { imageCropperPrimitive, IMAGE_CROPPER_HANDLE_COUNT } from "@bevelo/core/primitives/image-cropper";
 import type { PrimitiveImageCropperOptions } from "@bevelo/core/primitives/image-cropper";
 import type { CropChange } from "@bevelo/core";
@@ -18,7 +18,12 @@ import { vueOptions } from "./options";
 
 const schema = vueOptions(imageCropperPrimitive);
 
-export const ImageCropper = defineComponent({
+/** Props for `ImageCropper`. */
+export type ImageCropperProps = Partial<Omit<PrimitiveImageCropperOptions, "children" | "idSeed">> & {
+  readonly id?: string | undefined;
+};
+
+export const ImageCropper: DefineComponent<ImageCropperProps> = defineComponent({
   name: "ImageCropper",
   inheritAttrs: false,
   props: {
@@ -76,7 +81,4 @@ export const ImageCropper = defineComponent({
       return renderPart(handle, "root", host, [viewport, controls, previewPart]);
     };
   },
-});
-
-/** Props for `ImageCropper`. */
-export type ImageCropperProps = InstanceType<typeof ImageCropper>["$props"];
+}) as unknown as DefineComponent<ImageCropperProps>;

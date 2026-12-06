@@ -590,6 +590,40 @@ function ancestorsOf(list: readonly TreeItemCore[], target: string, trail: strin
   return null;
 }
 
+type LoadChildrenFn = ((id: string, options: { readonly signal: AbortSignal }) => Promise<void> | void) | undefined;
+
+function useTreeLoader(loadChildren: LoadChildrenFn) {
+  const [loadingIds, setLoadingIds] = useState<readonly string[]>(EMPTY_IDS);
+  const [failedIds, setFailedIds] = useState<readonly string[]>(EMPTY_IDS);
+  const loads = useRef(new Set<AbortController>());
+  useEffect(() => {
+    const running = loads.current;
+    return () => {
+      for (const ac of running) ac.abort();
+    };
+  }, []);
+  const loadBranch = useCallback(
+    (id: string, fn: LoadChildrenFn = loadChildren): void => {
+      if (!fn) return;
+      setLoadingIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      setFailedIds((prev) => prev.filter((x) => x !== id));
+      const ac = new AbortController();
+      loads.current.add(ac);
+      const settle = (ok: boolean): void => {
+        loads.current.delete(ac);
+        setLoadingIds((prev) => prev.filter((x) => x !== id));
+        if (!ok) setFailedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      };
+      new Promise<void>((resolve) => resolve(fn(id, { signal: ac.signal }))).then(
+        () => settle(true),
+        () => settle(false),
+      );
+    },
+    [loadChildren],
+  );
+  return { loadingIds, failedIds, loadBranch };
+}
+
 export function Tree(props: TreeProps): ReactElement {
   return props.children !== undefined ? createElement(CompoundTree, props) : createElement(DataTree, props);
 }
@@ -639,8 +673,7 @@ function DataTree(props: TreeProps): ReactElement {
     defaultValue ?? undefined,
   );
   const [uncontrolledChecked, setUncontrolledChecked] = useState<readonly string[]>(defaultChecked);
-  const [loadingIds, setLoadingIds] = useState<readonly string[]>(EMPTY_IDS);
-  const [failedIds, setFailedIds] = useState<readonly string[]>(EMPTY_IDS);
+  const { loadingIds, failedIds, loadBranch } = useTreeLoader(loadChildren);
 
   const currentExpanded = expanded ?? uncontrolledExpanded;
   const currentSelected = selected ?? uncontrolledSelected;
@@ -667,34 +700,6 @@ function DataTree(props: TreeProps): ReactElement {
     if (details.canceled) return;
     if (checkedProp === undefined) setUncontrolledChecked(next);
   };
-
-  // A branch's children load each time it opens; unmounting aborts what runs.
-  const loads = useRef(new Set<AbortController>());
-  useEffect(() => {
-    const running = loads.current;
-    return () => {
-      for (const ac of running) ac.abort();
-    };
-  }, []);
-  const loadBranch = useCallback(
-    (id: string): void => {
-      if (!loadChildren) return;
-      setLoadingIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-      setFailedIds((prev) => prev.filter((x) => x !== id));
-      const ac = new AbortController();
-      loads.current.add(ac);
-      const settle = (ok: boolean): void => {
-        loads.current.delete(ac);
-        setLoadingIds((prev) => prev.filter((x) => x !== id));
-        if (!ok) setFailedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-      };
-      new Promise<void>((resolve) => resolve(loadChildren(id, { signal: ac.signal }))).then(
-        () => settle(true),
-        () => settle(false),
-      );
-    },
-    [loadChildren],
-  );
 
   const selectItem = (id: string): void => {
     if (disabled) return;
@@ -929,8 +934,7 @@ function CompoundTree(props: TreeProps): ReactElement {
     return mode === "multiple" ? keys : (keys[0] ?? null);
   });
   const [ownChecked, setOwnChecked] = useState<readonly string[]>(defaultChecked);
-  const [loadingIds, setLoadingIds] = useState<readonly string[]>(EMPTY_IDS);
-  const [failedIds, setFailedIds] = useState<readonly string[]>(EMPTY_IDS);
+  const { loadingIds, failedIds, loadBranch: loadBranchWith } = useTreeLoader(props.loadChildren);
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
   // Branches a running probe opens on top of the expansion; never reported.
   const [probeOpen, setProbeOpen] = useState<readonly string[] | null>(null);
@@ -990,15 +994,6 @@ function CompoundTree(props: TreeProps): ReactElement {
   const treeRef = useRef<HTMLUListElement | null>(null);
   const mergedTreeRef = useMemo(() => (hostRef ? mergeRefs(treeRef, hostRef) : treeRef), [hostRef]);
 
-  // A branch's children load each time it opens; unmounting aborts what runs.
-  const loads = useRef(new Set<AbortController>());
-  useEffect(() => {
-    const running = loads.current;
-    return () => {
-      for (const ac of running) ac.abort();
-    };
-  }, []);
-
   // Branches expanded with Alt: branches that render inside them later expand too.
   const deep = useRef(new Set<string>());
   const anchor = useRef<string | null>(null);
@@ -1036,23 +1031,7 @@ function CompoundTree(props: TreeProps): ReactElement {
     const details = (reason: TreeChangeReason, event?: Event): TreeChangeDetails =>
       createDetails<TreeChangeReason>({ reason, event });
 
-    const loadBranch = (key: string): void => {
-      const load = s().props.loadChildren;
-      if (!load) return;
-      setLoadingIds((prev) => (prev.includes(key) ? prev : [...prev, key]));
-      setFailedIds((prev) => prev.filter((x) => x !== key));
-      const ac = new AbortController();
-      loads.current.add(ac);
-      const settle = (ok: boolean): void => {
-        loads.current.delete(ac);
-        setLoadingIds((prev) => prev.filter((x) => x !== key));
-        if (!ok) setFailedIds((prev) => (prev.includes(key) ? prev : [...prev, key]));
-      };
-      new Promise<void>((resolve) => resolve(load(key, { signal: ac.signal }))).then(
-        () => settle(true),
-        () => settle(false),
-      );
-    };
+    const loadBranch = (key: string): void => loadBranchWith(key, s().props.loadChildren);
 
     const setExpanded = (next: readonly string[], why: TreeChangeDetails): boolean => {
       const before = s().expanded;

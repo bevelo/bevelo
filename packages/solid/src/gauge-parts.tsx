@@ -4,10 +4,11 @@
 //
 // @stable — follows semver.
 
-import { createContext, splitProps, useContext } from "solid-js";
+import { createContext, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { usePart } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { requireScope, withState } from "./headless-props";
 
 /** What a progress bar's or meter's readout knows when the host renders it. */
 export interface GaugePartState {
@@ -33,11 +34,7 @@ interface GaugeScope {
 const GaugeContext = createContext<GaugeScope | undefined>();
 
 function useGauge(part: string): GaugeScope {
-  const scope = useContext(GaugeContext);
-  if (scope === undefined) {
-    throw new Error(`<${part}> must be rendered inside a <Progress> or <Meter> with children.`);
-  }
-  return scope;
+  return requireScope(GaugeContext, part, "Progress> or <Meter", " with children.");
 }
 
 interface RootProps {
@@ -108,11 +105,7 @@ export function createGaugeParts(component: "Progress" | "Meter") {
   function Value(props: GaugeValueProps): JSX.Element {
     const scope = useGauge(`${component}Value`);
     const [local, rest] = splitProps(props, ["children"]);
-    const content = (): JSX.Element => {
-      const children = local.children;
-      if (typeof children === "function") return (children as (state: GaugePartState) => JSX.Element)(scope.state());
-      return children ?? scope.state().text;
-    };
+    const content = (): JSX.Element => withState(local.children, scope.state()) ?? scope.state().text;
     return (
       <span data-part="value" {...rest}>
         {content()}

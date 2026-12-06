@@ -1,26 +1,12 @@
-// @bevelo/date-fns — the breadth date-fns does better, behind the dates the kit
-// already uses.
+// @bevelo/date-fns — token formatting/parsing via date-fns behind the @bevelo/date contract.
 //
-// The adapter is thin and keeps the `@bevelo/date` contract. The whole surface
-// is one narrow port (format, parse, isValid), so the dependency is a single import and a test can inject a
-// stand-in. The parts `@bevelo/date` owns (civil arithmetic, grids, ranges) are
-// not reimplemented; a host picks the package that fits the job.
-//
-// date-fns is an optional peer on purpose. Importing this module must work where
-// date-fns is not installed, so the import happens inside the function that
-// needs it, and `dateFnsAdapter()` does no work until one of its four functions
-// runs.
-//
-// Rejected alternative: a static `import { format, parse } from "date-fns"`.
-// That makes the optional dependency mandatory, breaks tree-shaking, and turns
-// a missing peer into a package that cannot even be imported. The price of the
-// lazy form is that the adapter's four functions are asynchronous: a dynamic
-// import cannot be awaited from a synchronous function.
+// date-fns is an optional peer dependency loaded lazily on first adapter call so
+// importing this module works even when date-fns is not installed.
 //
 // @experimental — may change in any minor release.
 
 import type { CivilDate, DateRange } from "@bevelo/date";
-import { differenceInDays, isValidDate, normalizeRange } from "@bevelo/date";
+import { differenceInDays, isValidDate } from "@bevelo/date";
 
 /**
  * The three date-fns operations this adapter needs.
@@ -128,14 +114,16 @@ export function createDateFormat(port: DateFnsPort): DateFormat {
     },
 
     formatRange(range, pattern) {
-      const normalized = normalizeRange(range);
-      const start = port.format(utcMidnight(normalized.start), pattern);
-      const end = port.format(utcMidnight(normalized.end), pattern);
-      return `${start} – ${end}`;
+      const a = range.start;
+      const b = range.end;
+      assertCivilDate(a);
+      assertCivilDate(b);
+      const rev =
+        a.year > b.year || (a.year === b.year && (a.month > b.month || (a.month === b.month && a.day > b.day)));
+      return `${port.format(utcMidnight(rev ? b : a, false), pattern)} – ${port.format(utcMidnight(rev ? a : b, false), pattern)}`;
     },
 
     formatRelative(date, now, pattern) {
-      assertCivilDate(date);
       assertCivilDate(now);
       return port.format(utcMidnight(date), pattern ?? relativePattern(date, now));
     },
@@ -145,16 +133,17 @@ export function createDateFormat(port: DateFnsPort): DateFormat {
 /**
  * A Date at UTC midnight for the civil day.
  *
- * `setUTCFullYear` rather than `Date.UTC` because the latter maps years 0..99
- * to 1900..1999: a calendar that can show 0024-03-05 must not silently format
- * 1924. And UTC rather than the host zone because a civil date is a day, not an
- * instant; the host zone would show the previous or next day for a third of the
- * planet.
+ * `setUTCFullYear` rather than `Date.UTC` for years 0..99 because `Date.UTC`
+ * maps 0..99 to 1900..1999: a calendar that can show 0024-03-05 must not
+ * silently format 1924. And UTC rather than the host zone because a civil date
+ * is a day, not an instant; the host zone would show the previous or next day
+ * for a third of the planet.
  */
-function utcMidnight(date: CivilDate): Date {
-  assertCivilDate(date);
-  const instant = new Date(0);
-  instant.setUTCFullYear(date.year, date.month - 1, date.day);
+function utcMidnight(date: CivilDate, validate = true): Date {
+  if (validate) assertCivilDate(date);
+  const { year, month, day } = date;
+  const instant = year < 0 || year > 99 ? new Date(Date.UTC(year, month - 1, day)) : new Date(0);
+  if (year >= 0 && year <= 99) instant.setUTCFullYear(year, month - 1, day);
   if (Number.isNaN(instant.getTime())) {
     throw new RangeError(`Civil date cannot be represented as a Date: ${JSON.stringify(date)}`);
   }
@@ -176,8 +165,10 @@ function civilDateOf(port: DateFnsPort, value: Date): CivilDate | undefined {
 }
 
 function relativePattern(date: CivilDate, now: CivilDate): string {
-  const distance = Math.abs(differenceInDays(now, date));
-  if (distance < RELATIVE_WEEK_DAYS) {
+  if (date.year === now.year && date.month === now.month) {
+    return Math.abs(now.day - date.day) < RELATIVE_WEEK_DAYS ? RELATIVE_PATTERNS.week : RELATIVE_PATTERNS.year;
+  }
+  if (Math.abs(differenceInDays(now, date)) < RELATIVE_WEEK_DAYS) {
     return RELATIVE_PATTERNS.week;
   }
   return date.year === now.year ? RELATIVE_PATTERNS.year : RELATIVE_PATTERNS.other;
@@ -210,12 +201,12 @@ export type DateFnsFunctions = {
 export function createDateFnsPort(functions: DateFnsFunctions): DateFnsPort {
   return {
     format(date, pattern) {
-      return functions.format(localFields(date), pattern);
+      return functions.format(mirrorDate(date, false), pattern);
     },
     parse(text, pattern, reference) {
-      const parsed = functions.parse(text, pattern, localFields(reference));
+      const parsed = functions.parse(text, pattern, mirrorDate(reference, false));
       return parsed instanceof Date && !Number.isNaN(parsed.getTime())
-        ? utcFields(parsed)
+        ? mirrorDate(parsed, true)
         : parsed;
     },
     isValid(date) {
@@ -224,30 +215,27 @@ export function createDateFnsPort(functions: DateFnsFunctions): DateFnsPort {
   };
 }
 
-/** A Date whose local fields are the UTC fields of `date`. */
-function localFields(date: Date): Date {
-  const mirrored = new Date(0);
-  mirrored.setFullYear(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-  mirrored.setHours(
-    date.getUTCHours(),
-    date.getUTCMinutes(),
-    date.getUTCSeconds(),
-    date.getUTCMilliseconds(),
-  );
-  return mirrored;
-}
-
-/** A Date whose UTC fields are the local fields of `date`. */
-function utcFields(date: Date): Date {
-  const mirrored = new Date(0);
-  mirrored.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
-  mirrored.setUTCHours(
-    date.getHours(),
-    date.getMinutes(),
-    date.getSeconds(),
-    date.getMilliseconds(),
-  );
-  return mirrored;
+/** Copies UTC fields to local fields (`toUtc=false`) or local fields to UTC (`toUtc=true`). */
+function mirrorDate(date: Date, toUtc: boolean): Date {
+  const y = toUtc ? date.getFullYear() : date.getUTCFullYear();
+  const m = toUtc ? date.getMonth() : date.getUTCMonth();
+  const d = toUtc ? date.getDate() : date.getUTCDate();
+  const h = toUtc ? date.getHours() : date.getUTCHours();
+  const min = toUtc ? date.getMinutes() : date.getUTCMinutes();
+  const s = toUtc ? date.getSeconds() : date.getUTCSeconds();
+  const ms = toUtc ? date.getMilliseconds() : date.getUTCMilliseconds();
+  if (y < 0 || y > 99) {
+    return toUtc ? new Date(Date.UTC(y, m, d, h, min, s, ms)) : new Date(y, m, d, h, min, s, ms);
+  }
+  const out = new Date(0);
+  if (toUtc) {
+    out.setUTCFullYear(y, m, d);
+    out.setUTCHours(h, min, s, ms);
+  } else {
+    out.setFullYear(y, m, d);
+    out.setHours(h, min, s, ms);
+  }
+  return out;
 }
 
 /**

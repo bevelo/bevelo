@@ -67,7 +67,7 @@ const KEY_ALIASES = new Map<string, string>([
 ]);
 
 /** Lower-cases `event.key` without trimming, because Space is " ". */
-function canonicalKey(raw: string): string {
+export function canonicalKey(raw: string): string {
   const lower = raw.toLowerCase();
   return KEY_ALIASES.get(lower) ?? lower;
 }
@@ -151,20 +151,20 @@ export function detectPlatform(): ShortcutPlatform {
   return /mac|iphone|ipad|ipod/i.test(hint) ? "mac" : "other";
 }
 
-interface ExpectedModifiers {
-  readonly ctrl: boolean;
-  readonly alt: boolean;
-  readonly shift: boolean;
-  readonly meta: boolean;
-}
-
-function expectedModifiers(chord: ParsedChord, platform: ShortcutPlatform): ExpectedModifiers {
-  return {
-    ctrl: chord.ctrl || (chord.mod && platform === "other"),
-    alt: chord.alt,
-    shift: chord.shift,
-    meta: chord.meta || (chord.mod && platform === "mac"),
-  };
+/** Matches a parsed chord with a pre-normalized event key. */
+export function matchesChordKey(
+  event: KeyboardEvent,
+  eventKey: string,
+  chord: ParsedChord,
+  platform: ShortcutPlatform,
+): boolean {
+  return (
+    chord.key === eventKey &&
+    event.ctrlKey === (chord.ctrl || (chord.mod && platform === "other")) &&
+    event.altKey === chord.alt &&
+    event.shiftKey === chord.shift &&
+    event.metaKey === (chord.meta || (chord.mod && platform === "mac"))
+  );
 }
 
 /** Matches a parsed chord, the form dispatch uses after the first parse. */
@@ -173,22 +173,9 @@ export function matchesChord(
   chord: ParsedChord,
   platform: ShortcutPlatform = detectPlatform(),
 ): boolean {
-  const expected = expectedModifiers(chord, platform);
   // Exact equality, not "at least": a chord that says mod+k must not fire on
   // mod+shift+k, which is how every editor keeps its two bindings apart.
-  if (event.ctrlKey !== expected.ctrl) {
-    return false;
-  }
-  if (event.altKey !== expected.alt) {
-    return false;
-  }
-  if (event.shiftKey !== expected.shift) {
-    return false;
-  }
-  if (event.metaKey !== expected.meta) {
-    return false;
-  }
-  return canonicalKey(event.key) === chord.key;
+  return matchesChordKey(event, canonicalKey(event.key), chord, platform);
 }
 
 /**
@@ -232,44 +219,23 @@ const MAC_KEY_LABELS: Readonly<Record<string, string>> = {
   backspace: "⌫",
   delete: "⌦",
   tab: "⇥",
-  " ": "Space",
   arrowup: "↑",
   arrowdown: "↓",
   arrowleft: "←",
   arrowright: "→",
-  pageup: "PageUp",
-  pagedown: "PageDown",
-  home: "Home",
-  end: "End",
-  insert: "Insert",
-};
-
-const OTHER_KEY_LABELS: Readonly<Record<string, string>> = {
-  escape: "Esc",
-  enter: "Enter",
-  backspace: "Backspace",
-  delete: "Delete",
-  tab: "Tab",
-  " ": "Space",
-  arrowup: "ArrowUp",
-  arrowdown: "ArrowDown",
-  arrowleft: "ArrowLeft",
-  arrowright: "ArrowRight",
-  pageup: "PageUp",
-  pagedown: "PageDown",
-  home: "Home",
-  end: "End",
-  insert: "Insert",
 };
 
 function titleKey(key: string): string {
-  const first = key.charAt(0).toUpperCase();
-  return first + key.slice(1);
+  return key.charAt(0).toUpperCase() + key.slice(1);
 }
 
 function displayKey(key: string, platform: ShortcutPlatform): string {
-  const labels = platform === "mac" ? MAC_KEY_LABELS : OTHER_KEY_LABELS;
-  const named = labels[key];
+  const named =
+    platform === "mac"
+      ? (MAC_KEY_LABELS[key] ?? ARIA_KEY_NAMES[key])
+      : key === "escape"
+        ? "Esc"
+        : ARIA_KEY_NAMES[key];
   if (named !== undefined) {
     return named;
   }

@@ -28,7 +28,7 @@ import { inputPrimitive } from "@bevelo/core";
 import type { InputPartState, InputType, PrimitiveInputApi } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
-import { hostChannelProps } from "./host-channels";
+import { elementRef, hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
 
@@ -75,16 +75,6 @@ export type InputProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
-
-/** A ref callback that only keeps an element of the expected kind. */
-function elementRef<T extends Element>(
-  holder: { current: T | null },
-  matches: (node: Element) => node is T,
-): (node: Element | null) => void {
-  return (node) => {
-    holder.current = node !== null && matches(node) ? node : null;
-  };
-}
 
 export function Input(props: InputProps): ReactNode {
   const {

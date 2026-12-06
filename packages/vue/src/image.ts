@@ -5,24 +5,12 @@
 // @stable — follows semver.
 
 import { defineComponent } from "vue";
-import type { VNodeChild } from "vue";
 import { imagePrimitive } from "@bevelo/core";
-import type { Child } from "@bevelo/core";
-import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
+import { contentOf, present, slotOrProp } from "./vue-helpers";
 
 const schema = vueOptions(imagePrimitive);
-
-function present(value: unknown): boolean {
-  if (Array.isArray(value)) return value.length > 0;
-  return value !== undefined && value !== null && value !== false && value !== "";
-}
-
-function contentOf(value: unknown): VNodeChild {
-  if (value === undefined) return undefined;
-  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : (value as VNodeChild);
-}
 
 export const Image = defineComponent({
   name: "Image",
@@ -60,9 +48,7 @@ export const Image = defineComponent({
 
     return () => {
       void handle.revision.value;
-      const slottedFallback = slots.fallback?.();
-      const rawFallback =
-        slottedFallback !== undefined && slottedFallback.length > 0 ? slottedFallback : props.fallback;
+      const rawFallback = slotOrProp(slots.fallback, props.fallback);
       const altText = props.alt ?? defaults.alt ?? "";
       const fallbackContent = present(rawFallback)
         ? contentOf(rawFallback)

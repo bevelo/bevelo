@@ -16,11 +16,10 @@
   // One segment of a segmented `DateInput`: an input for an editable part, a
   // hidden span for a literal. The keyboard and focus come from the enclosing
   // field through context, so a host's own markup keeps the field's contract.
-  import { getContext } from "svelte";
-  import { DATE_SEGMENTS, type DateSegmentsContext } from "./date-segments-context.js";
+  import { getDateSegmentsContext } from "./date-segments-context.js";
 
   let { segment, children, ...rest }: DateInputSegmentProps = $props();
-  const scope = getContext<DateSegmentsContext | undefined>(DATE_SEGMENTS);
+  const scope = getDateSegmentsContext();
 
   function register(node: HTMLInputElement) {
     const type = segment.type;

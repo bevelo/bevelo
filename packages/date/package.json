@@ -3,12 +3,31 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Dates: civil date arithmetic, calendars, ranges, formatting.",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./pattern": "./src/pattern.ts",
-    "./timezone": "./src/timezone.ts"
+    ".": {
+      "dev": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./pattern": {
+      "dev": "./src/pattern.ts",
+      "types": "./dist/pattern.d.ts",
+      "import": "./dist/pattern.js",
+      "require": "./dist/pattern.cjs"
+    },
+    "./timezone": {
+      "dev": "./src/timezone.ts",
+      "types": "./dist/timezone.d.ts",
+      "import": "./dist/timezone.js",
+      "require": "./dist/timezone.cjs"
+    }
   },
   "scripts": {
+    "build": "vp pack",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run"
   },
@@ -27,20 +46,6 @@
     "directory": "packages/date"
   },
   "publishConfig": {
-    "access": "public",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js"
-      },
-      "./pattern": {
-        "types": "./dist/pattern.d.ts",
-        "import": "./dist/pattern.js"
-      },
-      "./timezone": {
-        "types": "./dist/timezone.d.ts",
-        "import": "./dist/timezone.js"
-      }
-    }
+    "access": "public"
   }
 }

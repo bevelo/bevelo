@@ -28,10 +28,11 @@ import type {
   PrimitivePasswordFieldState,
   PrimitivePasswordInputApi,
 } from "@bevelo/core";
+import { definedProps } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
-import { FieldContext, FieldNameContext } from "./field-context";
-import { hostChannelProps } from "./host-channels";
+import { useFieldBinding } from "./field-context";
+import { elementRef, hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PrimitiveOptions } from "@bevelo/core";
@@ -128,15 +129,6 @@ function nativeFieldProps(field: {
   };
 }
 
-function elementRef<T extends Element>(
-  holder: { current: T | null },
-  matches: (node: Element) => node is T,
-): (node: Element | null) => void {
-  return (node) => {
-    holder.current = node !== null && matches(node) ? node : null;
-  };
-}
-
 /**
  * One strength bar. A part addressed by index, so each bar is a component of its
  * own: the number of bars is fixed, but keeping them in child components is what
@@ -189,32 +181,25 @@ function ComposedPasswordInput(props: PasswordInputProps): ReactNode {
     controller,
     ...element
   } = props;
-  const field = useContext(FieldContext);
-  const fieldName = useContext(FieldNameContext);
-  const fieldState = field?.state as { readonly disabled?: boolean } | undefined;
+  const binding = useFieldBinding(name, disabled);
   const generated = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
-  const options: Record<string, unknown> = {
+  const options = definedProps({
     value,
     defaultValue,
     visible,
     defaultVisible,
     autoComplete,
-    name: name ?? fieldName,
+    name: binding.name,
     form,
     required,
-    disabled: disabled ?? (fieldState?.disabled === true ? true : undefined),
+    disabled: binding.disabled,
     readOnly,
     invalid,
     // The toggle's `aria-controls` names the field by this id.
-    id: id || field?.api.controlId() || `password-input-${idSeed ?? generated}`,
+    id: id || binding.controlId || `password-input-${idSeed ?? generated}`,
     onChange,
     onVisibleChange,
-  };
-  for (const key of Object.keys(options)) {
-    if (options[key] === undefined) {
-      delete options[key];
-    }
-  }
+  });
   const handle = usePrimitive(passwordFieldPrimitive, options as Partial<PrimitivePasswordFieldOptions>) as FieldHandle;
   const controllerApi = useMemo<PasswordInputApi>(() => {
     const api = handle.api;

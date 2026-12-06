@@ -13,6 +13,7 @@ import type {
   SliderFormat,
   SliderSetOptions,
 } from "@bevelo/core/primitives/slider";
+import { requireScope } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { FieldContext } from "./field-context";
@@ -136,11 +137,7 @@ function thumbInputId(handle: SliderHandle, thumb: number): string {
 const SliderContext = createContext<SliderHandle | null>(null);
 
 function useSliderHandle(part: string): SliderHandle {
-  const handle = useContext(SliderContext);
-  if (handle === null) {
-    throw new Error(`<${part}> must be rendered inside <Slider>.`);
-  }
-  return handle;
+  return requireScope(useContext(SliderContext), part, "Slider");
 }
 
 /** The thumbs a slider of this value shows. */

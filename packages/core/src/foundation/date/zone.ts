@@ -31,12 +31,7 @@ import {
   instantFor,
   toDate,
 } from "@bevelo/date";
-import type { DayKey } from "./day";
-
-/** Whole days a count means; fractions truncate, non-finite counts count as zero. */
-function stepsOf(count: number): number {
-  return Number.isFinite(count) ? Math.trunc(count) : 0;
-}
+import { stepsOf, type DayKey } from "./day";
 
 /**
  * The day it is in a zone at an instant.

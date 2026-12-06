@@ -233,6 +233,19 @@ function rangeFromIndex(input: RangeInput, count: number, index: RangeIndex): Ra
   let firstVisible = index.indexAt(scroll);
   if (firstVisible < 0) firstVisible = 0;
   if (firstVisible >= count) firstVisible = count - 1;
+  // Zero-height leading items (when scroll === 0) or custom indices can report a
+  // zero-height row whose end does not reach past `scroll`. Binary-search forward
+  // to the first item ending after `scroll`, matching `firstIndexEndingAfter`.
+  if (firstVisible < count - 1 && index.offsetOf(firstVisible + 1) <= scroll) {
+    let low = firstVisible + 1;
+    let high = count - 1;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (index.offsetOf(middle + 1) <= scroll) low = middle + 1;
+      else high = middle;
+    }
+    firstVisible = low;
+  }
   // `indexAt` answers the row occupying the offset; a scroll exactly on a boundary belongs to
   // the row that starts there, which is the same rule the scan's binary search applies.
   let end =

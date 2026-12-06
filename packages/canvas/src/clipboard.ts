@@ -20,6 +20,7 @@
 
 import type { Rect } from "./surface";
 import { withField } from "./fields";
+import { NO_AREA, unionBoxes } from "./geometry";
 import type { CanvasElement } from "./types";
 
 /** The clipboard format's identifier, for a host's `DataTransfer` type. */
@@ -69,7 +70,7 @@ export function collectClipboard<T extends CanvasElement>(
   }
   const elements = all.filter((element) => taken.has(element.id));
   const rootBoxes = roots.map((id) => byId.get(id)?.bounds).filter((box): box is Rect => box !== undefined);
-  return { version: 1, elements, roots: roots.filter((id) => byId.has(id)), bounds: union(rootBoxes) };
+  return { version: 1, elements, roots: roots.filter((id) => byId.has(id)), bounds: unionBoxes(rootBoxes) ?? NO_AREA };
 }
 
 /** The pasted elements, with fresh ids, rewritten references, new order keys and an offset. */
@@ -103,15 +104,6 @@ export function preparePaste<T extends CanvasElement>(
   });
   const roots = payload.roots.map((id) => ids.get(id)).filter((id): id is string => id !== undefined);
   return { elements, roots };
-}
-
-function union(boxes: readonly Rect[]): Rect {
-  if (boxes.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
-  const left = Math.min(...boxes.map((box) => box.x));
-  const top = Math.min(...boxes.map((box) => box.y));
-  const right = Math.max(...boxes.map((box) => box.x + box.width));
-  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
-  return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 const BYTES = "__uiKitCanvasBytes";

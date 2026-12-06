@@ -1,0 +1,475 @@
+import { act, createElement, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { forall, gen } from "../../../scripts/lib/verify-kit";
+import { Accordion, createAccordionController } from "../src/accordion";
+import { Autocomplete } from "../src/autocomplete";
+import { useAsyncOptions } from "../src/async-options";
+import { Field, FieldLabel } from "../src/field";
+import { Input } from "../src/input";
+import { PasswordInput } from "../src/password-input";
+import { Radio, createRadioGroupController } from "../src/radio";
+import {
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from "../src/tabs";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselViewport,
+} from "../src/carousel";
+import { TokenInput, createTokenInputController } from "../src/token-input";
+import { SegmentedControl, SegmentedControlItem } from "../src/segmented-control";
+import { Tree, TreeItem, TreeItemLabel } from "../src/tree";
+import { Resizable, ResizablePanel } from "../src/resizable";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+if (typeof globalThis.PointerEvent === "undefined") {
+  class PointerEventPolyfill extends MouseEvent {
+    readonly pointerType: string;
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init);
+      this.pointerType = init.pointerType ?? "mouse";
+    }
+  }
+  globalThis.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
+}
+
+let activeRoot: Root | undefined;
+
+afterEach(() => {
+  act(() => {
+    activeRoot?.unmount();
+  });
+  activeRoot = undefined;
+  document.body.innerHTML = "";
+});
+
+function mount(node: ReactElement): HTMLElement {
+  act(() => {
+    activeRoot?.unmount();
+  });
+  document.body.innerHTML = "";
+  const host = document.createElement("div");
+  document.body.append(host);
+  activeRoot = createRoot(host);
+  act(() => {
+    activeRoot?.render(node);
+  });
+  return host;
+}
+
+/** Wraps its children in plain elements, one per level of depth. */
+function Wrap(props: { readonly children?: ReactNode }): ReactElement {
+  return createElement("div", null, props.children);
+}
+
+/** Nests a tab inside `depth` host components that do not pass it their children. */
+function HostTab(props: { readonly value: string; readonly depth: number }): ReactElement {
+  if (props.depth === 0) {
+    return createElement(TabsTab, { value: props.value }, props.value);
+  }
+  return createElement(Wrap, null, createElement(HostTab, { value: props.value, depth: props.depth - 1 }));
+}
+
+/** Nests a slide inside `depth` host components that do not pass it their children. */
+function HostSlide(props: { readonly label: string; readonly depth: number }): ReactElement {
+  if (props.depth === 0) {
+    return createElement(CarouselItem, null, props.label);
+  }
+  return createElement(Wrap, null, createElement(HostSlide, { label: props.label, depth: props.depth - 1 }));
+}
+
+/** Nests a tree row inside `depth` host components that do not pass it their children. */
+function HostRow(props: { readonly value: string; readonly depth: number }): ReactElement {
+  if (props.depth === 0) {
+    return createElement(
+      TreeItem,
+      { value: props.value },
+      createElement(TreeItemLabel, null, props.value),
+    );
+  }
+  return createElement(Wrap, null, createElement(HostRow, { value: props.value, depth: props.depth - 1 }));
+}
+
+/** Nests a segment inside `depth` host components that do not pass it their children. */
+function HostSegment(props: { readonly value: string; readonly depth: number }): ReactElement {
+  if (props.depth === 0) {
+    return createElement(SegmentedControlItem, { value: props.value }, props.value);
+  }
+  return createElement(Wrap, null, createElement(HostSegment, { value: props.value, depth: props.depth - 1 }));
+}
+
+/** Nests a resizable panel inside `depth` host components that do not pass it their children. */
+function HostPanel(props: { readonly id: string; readonly depth: number }): ReactElement {
+  if (props.depth === 0) {
+    return createElement(ResizablePanel, { id: props.id, defaultSize: "20%" }, props.id);
+  }
+  return createElement(Wrap, null, createElement(HostPanel, { id: props.id, depth: props.depth - 1 }));
+}
+
+const ALPHABET_LABELS = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta"] as const;
+
+describe("historical fix regressions (property-based)", { timeout: 60_000 }, () => {
+  it("a3b1733b: after any sequence of open, close, openAll and closeAll, exactly the requested accordion items are expanded", () => {
+    const items = [
+      { value: "one", label: "One", content: ["Body one"] },
+      { value: "two", label: "Two", content: ["Body two"] },
+      { value: "three", label: "Three", content: ["Body three"] },
+    ];
+    const values = items.map((item) => item.value);
+    forall(
+      gen.array(
+        gen.record({
+          op: gen.pick(["open", "close", "openAll", "closeAll"] as const),
+          value: gen.pick(values),
+        }),
+        1,
+        12,
+      ),
+      (ops) => {
+        const controller = createAccordionController();
+        const host = mount(
+          createElement(Accordion, { type: "multiple", items, controller }),
+        );
+        const expected = new Set<string>();
+        for (const { op, value } of ops) {
+          act(() => {
+            if (op === "open") controller.open(value);
+            else if (op === "close") controller.close(value);
+            else if (op === "openAll") controller.openAll();
+            else controller.closeAll();
+          });
+          if (op === "open") expected.add(value);
+          else if (op === "close") expected.delete(value);
+          else if (op === "openAll") for (const v of values) expected.add(v);
+          else expected.clear();
+        }
+        const expanded = [...host.querySelectorAll<HTMLElement>("button[aria-expanded]")]
+          .filter((element) => element.getAttribute("aria-expanded") === "true")
+          .map((element) => element.dataset["value"]);
+        expect(expanded).toEqual(values.filter((v) => expected.has(v)));
+      },
+      { runs: 40, seed: 0xa3b173 },
+    );
+  });
+
+  it("2d14e6f0: each loadMore after a query requests the page after the last one that landed", async () => {
+    type Loaded = {
+      readonly items: readonly string[];
+      loadMore: () => void;
+      setQuery: (query: string) => void;
+    };
+    function Probe(props: {
+      readonly load: (query: string, context: { page: number }) => Promise<{ items: string[] }>;
+      readonly out: { current?: Loaded };
+    }): ReactNode {
+      const result = useAsyncOptions(props.load, { debounce: 0 });
+      props.out.current = result as unknown as Loaded;
+      return null;
+    }
+    const flush = () => act(async () => {});
+    // The promise-based loader cannot run inside the synchronous runner, so the
+    // page counts that matter (1 to 5 further loads) are walked explicitly.
+    for (const extra of [1, 2, 3, 4, 5]) {
+      const requested: number[] = [];
+      const load = vi.fn(async (query: string, context: { page: number }) => {
+        requested.push(context.page);
+        return { items: [`${query}${context.page}`] };
+      });
+      const out: { current?: Loaded } = {};
+      mount(createElement(Probe, { load, out }));
+      act(() => out.current?.setQuery("q"));
+      await flush();
+      for (let i = 0; i < extra; i += 1) {
+        act(() => out.current?.loadMore());
+        await flush();
+      }
+      expect(out.current?.items).toEqual(
+        Array.from({ length: extra + 1 }, (_unused, page) => `q${page}`),
+      );
+      expect(requested).toEqual(Array.from({ length: extra + 1 }, (_unused, page) => page));
+    }
+  });
+
+  it("5183fae1: a radio controller's setValue with null or an empty string clears the choice, and any other value selects it", () => {
+    const items = [
+      { value: "sm", label: "Small" },
+      { value: "md", label: "Medium" },
+      { value: "lg", label: "Large" },
+    ];
+    forall(
+      gen.array(gen.pick<string | null>([null, "", "sm", "md", "lg"]), 1, 10),
+      (steps) => {
+        const controller = createRadioGroupController();
+        mount(createElement(Radio, { label: "Size", items, controller }));
+        let model = "";
+        for (const step of steps) {
+          act(() => controller.setValue(step));
+          model = step === null || step === "" ? "" : step;
+          expect(controller.value()).toBe(model);
+        }
+      },
+      { runs: 40, seed: 0x518 },
+    );
+  });
+
+  it("9e06f0bc: any sequence of token-list controller edits leaves the host's list equal to a model of those edits, and undo restores the list before the last edit", () => {
+    type Token = { readonly id: string; readonly type: string; readonly value: string; readonly label: string };
+    type Listed = { readonly id: string; readonly label: string };
+    const op = gen.record({
+      kind: gen.pick(["insert", "insertStart", "remove", "update", "undo", "clear"] as const),
+      slot: gen.int(0, 9),
+    });
+    forall(
+      gen.array(op, 1, 14),
+      (ops) => {
+        const controller = createTokenInputController();
+        let model: Listed[] = [];
+        const history: Listed[][] = [];
+        let counter = 0;
+        function Host(): ReactNode {
+          const [tokens, setTokens] = useState<readonly Listed[]>([]);
+          return createElement(TokenInput, {
+            label: "Tags",
+            controller,
+            tokens,
+            onChange: (next: readonly Listed[]) => {
+              setTokens(next);
+            },
+          });
+        }
+        mount(createElement(Host));
+        for (const { kind, slot } of ops) {
+          counter += 1;
+          const id = `t${counter}`;
+          const label = `${ALPHABET_LABELS[counter % ALPHABET_LABELS.length]}${counter}`;
+          if (kind === "insert" || kind === "insertStart") {
+            const token: Token = { id, type: "token", value: id, label };
+            act(() => {
+              if (kind === "insert") controller.insert(token);
+              else controller.insert(token, { at: "start" });
+            });
+            history.push(model);
+            const index = kind === "insert" ? model.length : 0;
+            model = [...model.slice(0, index), { id, label }, ...model.slice(index)];
+          } else if (kind === "remove") {
+            if (model.length === 0) continue;
+            const target = model[slot % model.length]!.id;
+            act(() => controller.removeToken(target));
+            history.push(model);
+            model = model.filter((token) => token.id !== target);
+          } else if (kind === "update") {
+            if (model.length === 0) continue;
+            const target = model[slot % model.length]!.id;
+            act(() => controller.updateToken(target, { label: `U${counter}` }));
+            history.push(model);
+            model = model.map((token) => (token.id === target ? { id: target, label: `U${counter}` } : token));
+          } else if (kind === "undo") {
+            act(() => controller.undo());
+            const previous = history.pop();
+            if (previous !== undefined) model = previous;
+          } else {
+            act(() => controller.clear());
+            history.push(model);
+            model = [];
+          }
+          expect(controller.tokens().map((token) => ({ id: token.id, label: token.label }))).toEqual(model);
+        }
+      },
+      { runs: 30, seed: 0x9e06f },
+    );
+  });
+
+  it("946f4ada: every reveal change reaches onVisibleChange on the primitive path, once per press, in order", () => {
+    forall(
+      gen.int(1, 6),
+      (presses) => {
+        const onVisibleChange = vi.fn();
+        const host = mount(createElement(PasswordInput, { onVisibleChange }));
+        const toggle = host.querySelector<HTMLButtonElement>("[data-action=toggle-reveal]")!;
+        for (let i = 0; i < presses; i += 1) {
+          act(() => toggle.click());
+        }
+        const reported = onVisibleChange.mock.calls.map((call) => call[0]);
+        expect(reported).toEqual(Array.from({ length: presses }, (_unused, index) => index % 2 === 0));
+      },
+      { runs: 30, seed: 0x946 },
+    );
+  });
+
+  it("e509cc09: a focus or click opens the autocomplete list exactly when openOnFocus is set", () => {
+    const suggestions = ["Apple", "Apricot", "Banana"];
+    forall(
+      gen.record({
+        openOnFocus: gen.bool(),
+        gesture: gen.pick(["focus", "click"] as const),
+      }),
+      ({ openOnFocus, gesture }) => {
+        const host = mount(
+          createElement(Autocomplete, { label: "Fruit", options: suggestions, openOnFocus }),
+        );
+        const input = host.querySelector<HTMLInputElement>("input")!;
+        act(() => {
+          if (gesture === "focus") input.focus();
+          else input.click();
+        });
+        expect(input.getAttribute("aria-expanded")).toBe(openOnFocus ? "true" : "false");
+      },
+      { runs: 30, seed: 0xe509 },
+    );
+  });
+
+  it("9d74f126: every tab and its panel render in order, whatever the depth of host components that render the tab", () => {
+    forall(
+      gen.record({
+        count: gen.int(1, 5),
+        depth: gen.int(0, 3),
+      }),
+      ({ count, depth }) => {
+        const values = ALPHABET_LABELS.slice(0, count).map((label) => label.toLowerCase());
+        const host = mount(
+          createElement(
+            Tabs,
+            { label: "Sections", defaultValue: values[0]! },
+            createElement(
+              TabsList,
+              null,
+              ...values.map((value) => createElement(HostTab, { key: value, value, depth })),
+            ),
+            ...values.map((value) => createElement(TabsPanel, { key: value, value }, value)),
+          ),
+        );
+        const tabs = [...host.querySelectorAll<HTMLElement>('[role="tab"]')];
+        expect(tabs.map((tab) => tab.textContent)).toEqual(values);
+        expect(host.querySelectorAll('[role="tabpanel"]')).toHaveLength(count);
+      },
+      { runs: 30, seed: 0x9d74 },
+    );
+  });
+
+  it("ba41bfba: every slide renders in order, whatever the depth of host components that render it", () => {
+    forall(
+      gen.record({
+        count: gen.int(1, 5),
+        depth: gen.int(0, 3),
+      }),
+      ({ count, depth }) => {
+        const labels = ALPHABET_LABELS.slice(0, count).map((label) => `slide ${label}`);
+        const host = mount(
+          createElement(
+            Carousel,
+            { label: "Gallery" },
+            createElement(
+              CarouselViewport,
+              null,
+              createElement(
+                CarouselContent,
+                null,
+                ...labels.map((label) => createElement(HostSlide, { key: label, label, depth })),
+              ),
+            ),
+          ),
+        );
+        const slides = [...host.querySelectorAll<HTMLElement>('[data-part="slide"]')];
+        expect(slides.map((slide) => slide.textContent)).toEqual(labels);
+      },
+      { runs: 30, seed: 0xba41 },
+    );
+  });
+
+  it("40ef8445: a control inside a Field is named by the field's label unless it has a name of its own or is an unnamed input type", () => {
+    forall(
+      gen.pick(["text", "email", "search", "checkbox", "hidden"] as const),
+      (type) => {
+        const host = mount(
+          createElement(
+            Field,
+            { id: "fld" },
+            createElement(FieldLabel, null, "Name"),
+            createElement(Input, { type } as never),
+          ),
+        );
+        const control = host.querySelector<HTMLInputElement>("input")!;
+        const named = type !== "checkbox" && type !== "hidden";
+        if (named) {
+          expect(control.getAttribute("aria-labelledby")).toBe("fld-label");
+        } else {
+          expect(control.hasAttribute("aria-labelledby")).toBe(false);
+        }
+      },
+      { runs: 10, seed: 0x40ef },
+    );
+  });
+  it("3ba68816: every tree row renders in order, whatever the depth of host components that render it", () => {
+    forall(
+      gen.record({
+        count: gen.int(1, 5),
+        depth: gen.int(0, 3),
+      }),
+      ({ count, depth }) => {
+        const values = ALPHABET_LABELS.slice(0, count).map((label) => label.toLowerCase());
+        const host = mount(
+          createElement(
+            Tree,
+            { label: "Files" },
+            ...values.map((value) => createElement(HostRow, { key: value, value, depth })),
+          ),
+        );
+        const rows = [...host.querySelectorAll<HTMLElement>('[role="treeitem"]')];
+        expect(rows).toHaveLength(count);
+        rows.forEach((row, index) => {
+          expect(row.textContent).toContain(values[index]!);
+        });
+      },
+      { runs: 30, seed: 0x3ba68 },
+    );
+  });
+
+  it("1d379844: every segmented control item renders in order, whatever the depth of host components that render it", () => {
+    forall(
+      gen.record({
+        count: gen.int(1, 5),
+        depth: gen.int(0, 3),
+      }),
+      ({ count, depth }) => {
+        const values = ALPHABET_LABELS.slice(0, count).map((label) => label.toLowerCase());
+        const host = mount(
+          createElement(
+            SegmentedControl,
+            { label: "View", defaultValue: values[0]! },
+            ...values.map((value) => createElement(HostSegment, { key: value, value, depth })),
+          ),
+        );
+        const items = [...host.querySelectorAll<HTMLElement>('[data-part="control-item"]')];
+        expect(items.map((item) => item.textContent)).toEqual(values);
+      },
+      { runs: 30, seed: 0x1d379 },
+    );
+  });
+  it("f046a222: every resizable panel renders, whatever the depth of host components that render it", () => {
+    forall(
+      gen.record({
+        count: gen.int(1, 4),
+        depth: gen.int(0, 3),
+      }),
+      ({ count, depth }) => {
+        const ids = ALPHABET_LABELS.slice(0, count).map((label) => label.toLowerCase());
+        const host = mount(
+          createElement(
+            Resizable,
+            { label: "Layout" },
+            ...ids.map((id) => createElement(HostPanel, { key: id, id, depth })),
+          ),
+        );
+        expect(host.querySelectorAll('[data-slot="resizable-panel"]')).toHaveLength(count);
+      },
+      { runs: 30, seed: 0xf046a },
+    );
+  });
+});

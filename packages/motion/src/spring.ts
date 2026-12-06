@@ -83,37 +83,6 @@ function requirePositive(name: keyof SpringConfig, value: number): void {
   }
 }
 
-interface ResolvedSpring {
-  readonly stiffness: number;
-  readonly damping: number;
-  readonly mass: number;
-  readonly from: number;
-  readonly to: number;
-  readonly velocity: number;
-}
-
-function resolve(config: SpringConfig): ResolvedSpring {
-  const resolved: ResolvedSpring = {
-    stiffness: config.stiffness ?? DEFAULT_SPRING.stiffness,
-    damping: config.damping ?? DEFAULT_SPRING.damping,
-    mass: config.mass ?? DEFAULT_SPRING.mass,
-    from: config.from ?? DEFAULT_SPRING.from,
-    to: config.to ?? DEFAULT_SPRING.to,
-    velocity: config.velocity ?? DEFAULT_SPRING.velocity,
-  };
-  requirePositive("stiffness", resolved.stiffness);
-  requirePositive("mass", resolved.mass);
-  // A spring with no damping oscillates forever and never settles, so duration()
-  // would be infinite and every caller would have to handle that. Rejected:
-  // returning Infinity from duration(): the type says number and an animation
-  // loop would run until the tab closed.
-  requirePositive("damping", resolved.damping);
-  requireFinite("from", resolved.from);
-  requireFinite("to", resolved.to);
-  requireFinite("velocity", resolved.velocity);
-  return resolved;
-}
-
 /**
  * Solves a spring once, in closed form, for the underdamped, critically damped
  * and overdamped cases, and returns a sampler for the result.
@@ -123,7 +92,24 @@ function resolve(config: SpringConfig): ResolvedSpring {
  * surface as an element frozen somewhere between two values.
  */
 export function solveSpring(config: SpringConfig = {}): SpringSolution {
-  const { stiffness, damping, mass, from, to, velocity } = resolve(config);
+  const {
+    stiffness = DEFAULT_SPRING.stiffness,
+    damping = DEFAULT_SPRING.damping,
+    mass = DEFAULT_SPRING.mass,
+    from = DEFAULT_SPRING.from,
+    to = DEFAULT_SPRING.to,
+    velocity = DEFAULT_SPRING.velocity,
+  } = config;
+  requirePositive("stiffness", stiffness);
+  requirePositive("mass", mass);
+  // A spring with no damping oscillates forever and never settles, so duration()
+  // would be infinite and every caller would have to handle that. Rejected:
+  // returning Infinity from duration(): the type says number and an animation
+  // loop would run until the tab closed.
+  requirePositive("damping", damping);
+  requireFinite("from", from);
+  requireFinite("to", to);
+  requireFinite("velocity", velocity);
 
   const displacement = from - to;
   const omega = Math.sqrt(stiffness / mass);
@@ -136,81 +122,75 @@ export function solveSpring(config: SpringConfig = {}): SpringSolution {
 
   let at: (seconds: number) => number;
   let velocityAt: (seconds: number) => number;
-  // Rate of the slowest decaying term, used to bound the settling horizon.
   let decay: number;
-  // Angular frequency for underdamped springs, used to guard against single-sample phase-space false settles.
   let omegaD = 0;
 
   if (isCritical) {
     const rate = omega;
     const linear = velocity + rate * displacement;
-    at = (seconds) => to + (displacement + linear * seconds) * Math.exp(-rate * seconds);
-    velocityAt = (seconds) =>
-      Math.exp(-rate * seconds) * (-rate * displacement + linear - rate * linear * seconds);
+    const vBase = -rate * displacement + linear;
+    const vSlope = rate * linear;
+    at = (seconds) => (seconds <= 0 ? from : to + (displacement + linear * seconds) * Math.exp(-rate * seconds));
+    velocityAt = (seconds) => (seconds <= 0 ? velocity : Math.exp(-rate * seconds) * (vBase - vSlope * seconds));
     decay = rate;
   } else if (discriminant < 0) {
     const alpha = damping / (2 * mass);
     const damped = omega * Math.sqrt(1 - (damping / (2 * Math.sqrt(stiffness * mass))) ** 2);
-    omegaD = damped;
     const sine = (velocity + alpha * displacement) / damped;
+    const vCos = -alpha * displacement + damped * sine;
+    const vSin = -alpha * sine - damped * displacement;
+    omegaD = damped;
     at = (seconds) =>
-      to +
-      Math.exp(-alpha * seconds) *
-        (displacement * Math.cos(damped * seconds) + sine * Math.sin(damped * seconds));
+      seconds <= 0
+        ? from
+        : to + Math.exp(-alpha * seconds) * (displacement * Math.cos(damped * seconds) + sine * Math.sin(damped * seconds));
     velocityAt = (seconds) => {
-      const envelope = Math.exp(-alpha * seconds);
-      return (
-        envelope *
-        ((-alpha * displacement + damped * sine) * Math.cos(damped * seconds) +
-          (-alpha * sine - damped * displacement) * Math.sin(damped * seconds))
-      );
+      if (seconds <= 0) return velocity;
+      const angle = damped * seconds;
+      return Math.exp(-alpha * seconds) * (vCos * Math.cos(angle) + vSin * Math.sin(angle));
     };
     decay = alpha;
   } else {
     const root = Math.sqrt(discriminant);
     const slow = (-damping + root) / (2 * mass);
     const fast = (-damping - root) / (2 * mass);
-    const slowCoefficient = (velocity - fast * displacement) / (slow - fast);
-    const fastCoefficient = displacement - slowCoefficient;
+    const slowCoeff = (velocity - fast * displacement) / (slow - fast);
+    const fastCoeff = displacement - slowCoeff;
+    const slowVel = slowCoeff * slow;
+    const fastVel = fastCoeff * fast;
     at = (seconds) =>
-      to +
-      slowCoefficient * Math.exp(slow * seconds) +
-      fastCoefficient * Math.exp(fast * seconds);
+      seconds <= 0 ? from : to + slowCoeff * Math.exp(slow * seconds) + fastCoeff * Math.exp(fast * seconds);
     velocityAt = (seconds) =>
-      slowCoefficient * slow * Math.exp(slow * seconds) +
-      fastCoefficient * fast * Math.exp(fast * seconds);
+      seconds <= 0 ? velocity : slowVel * Math.exp(slow * seconds) + fastVel * Math.exp(fast * seconds);
     decay = -slow;
   }
 
-  const value = (seconds: number): number => at(Math.max(0, seconds));
+  const pointSettled = (s: number, epsilon: number): boolean =>
+    Math.abs(at(s) - to) <= epsilon && Math.abs(velocityAt(s)) <= epsilon;
 
-  const durationCache = new Map<number, number>();
+  const lookahead = omegaD > 0 ? Math.PI / (2 * omegaD) : 0;
+  const settled = (s: number, epsilon: number): boolean =>
+    pointSettled(s, epsilon) && (lookahead <= 0 || pointSettled(s + lookahead, epsilon));
+  let defaultDuration = -1;
+  let durationCache: Map<number, number> | undefined;
+
   const duration = (epsilon: number = DEFAULT_EPSILON): number => {
     if (!Number.isFinite(epsilon) || !(epsilon > 0)) {
       throw new RangeError(`spring duration epsilon must be a finite number > 0, received ${epsilon}`);
     }
-    const cached = durationCache.get(epsilon);
-    if (cached !== undefined) return cached;
+    if (epsilon === DEFAULT_EPSILON) {
+      if (defaultDuration >= 0) return defaultDuration;
+    } else if (durationCache !== undefined) {
+      const cached = durationCache.get(epsilon);
+      if (cached !== undefined) return cached;
+    }
 
-    const pointSettled = (seconds: number): boolean =>
-      Math.abs(value(seconds) - to) <= epsilon && Math.abs(velocityAt(seconds)) <= epsilon;
-    const lookahead = omegaD > 0 ? Math.PI / (2 * omegaD) : 0;
-    const settled = (seconds: number): boolean =>
-      pointSettled(seconds) && (lookahead <= 0 || pointSettled(seconds + lookahead));
-
-    let result: number;
-    if (settled(0)) {
-      result = 0;
-    } else {
-      // Bound the search with the slowest exponential: |amplitude| * e^(-decay t)
-      // eventually drops below epsilon, for the displacement and (scaled) for the
-      // velocity. Overdamped springs have a second exponent whose coefficient can
-      // be larger than the initial displacement, so the bound is doubled until it
-      // actually holds instead of trusting the estimate.
+    let result = 0;
+    if (!settled(0, epsilon)) {
       const amplitude = Math.max(1, Math.abs(displacement), Math.abs(velocity) / decay);
       let horizon = Math.log(amplitude / epsilon) / decay + 1;
       let guard = 0;
-      while (!settled(horizon) && guard < 64) {
+      while (!settled(horizon, epsilon) && guard < 64) {
         horizon *= 2;
         guard += 1;
       }
@@ -218,37 +198,33 @@ export function solveSpring(config: SpringConfig = {}): SpringSolution {
       const samples = 1024;
       const step = horizon / samples;
       let previous = 0;
-      let found = false;
       result = horizon;
       for (let index = 1; index <= samples; index += 1) {
         const time = index * step;
-        if (settled(time)) {
-          // Bisect inside one step. The settled predicate is not monotone over
-          // the whole flight (an underdamped spring is briefly at rest at every
-          // turning point, with velocity near zero), but between neighbouring
-          // samples it has a single transition, and any point that satisfies it
-          // is a valid settling time.
+        if (settled(time, epsilon)) {
           let low = previous;
           let high = time;
           for (let iteration = 0; iteration < BISECTION_ITERATIONS; iteration += 1) {
             const mid = (low + high) / 2;
-            if (settled(mid)) high = mid;
+            if (settled(mid, epsilon)) high = mid;
             else low = mid;
           }
           result = high;
-          found = true;
           break;
         }
         previous = time;
       }
-      if (!found) result = horizon;
     }
 
-    durationCache.set(epsilon, result);
+    if (epsilon === DEFAULT_EPSILON) {
+      defaultDuration = result;
+    } else {
+      (durationCache ??= new Map()).set(epsilon, result);
+    }
     return result;
   };
 
-  return { at: value, velocityAt: (seconds) => velocityAt(Math.max(0, seconds)), duration };
+  return { at, velocityAt, duration };
 }
 
 /**

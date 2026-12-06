@@ -13,6 +13,7 @@ import { isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
 import { vueOptions } from "./options";
 import { controllerProp, createOverlayController, useOverlayController } from "./overlay-controller";
+import { hostAttrs } from "./vue-helpers";
 
 const schema = vueOptions(drawerPrimitive, {
   modelValue: ["open", "onOpenChange"],
@@ -82,11 +83,7 @@ export const Drawer = defineComponent({
       const grabber = renderPart(handle, "handle", { key: "handle" });
       const close = renderPart(handle, "close", { key: "close" }, "×");
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "ref") continue;
-        host[key] = value;
-      }
+      const host = hostAttrs(attrs);
       const panel = renderPart(handle, "root", host, [
         h(Fragment, null, [grabber, title, descriptionPart, content, panelContent, close]),
       ], { portal: true });

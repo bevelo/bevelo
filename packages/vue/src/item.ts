@@ -4,7 +4,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment, onBeforeUnmount, shallowRef, watchEffect } from "vue";
-import type { PropType, VNodeChild } from "vue";
+import type { PropType } from "vue";
 import { isDescriptionList } from "@bevelo/core";
 import type { Child, SwipeSide } from "@bevelo/core";
 import { itemPrimitive } from "@bevelo/core/primitives/item";
@@ -13,13 +13,9 @@ import { createSwipeActions } from "@bevelo/core/interactions";
 import { descriptionNodes } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
+import { assignVueRef, contentOf, slotOrProp } from "./vue-helpers";
 
 const schema = vueOptions(itemPrimitive);
-
-function contentOf(value: unknown): VNodeChild {
-  if (value === undefined) return undefined;
-  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : (value as VNodeChild);
-}
 
 export const Item = defineComponent({
   name: "Item",
@@ -43,22 +39,10 @@ export const Item = defineComponent({
   },
   emits: schema.emits,
   setup(props, { attrs, slots, expose }) {
-    const leadingValue = () => {
-      const slotted = slots.leading?.();
-      return slotted !== undefined && slotted.length > 0 ? slotted : props.leading;
-    };
-    const trailingValue = () => {
-      const slotted = slots.trailing?.();
-      return slotted !== undefined && slotted.length > 0 ? slotted : props.trailing;
-    };
-    const actionsStartValue = () => {
-      const slotted = slots.actionsStart?.();
-      return slotted !== undefined && slotted.length > 0 ? slotted : props.actionsStart;
-    };
-    const actionsEndValue = () => {
-      const slotted = slots.actionsEnd?.();
-      return slotted !== undefined && slotted.length > 0 ? slotted : props.actionsEnd;
-    };
+    const leadingValue = () => slotOrProp(slots.leading, props.leading);
+    const trailingValue = () => slotOrProp(slots.trailing, props.trailing);
+    const actionsStartValue = () => slotOrProp(slots.actionsStart, props.actionsStart);
+    const actionsEndValue = () => slotOrProp(slots.actionsEnd, props.actionsEnd);
 
     const handle = usePrimitive(itemPrimitive, schema.bind(props, () => {
       const leading = leadingValue();
@@ -176,11 +160,7 @@ export const Item = defineComponent({
         ...{ ...attrs },
         ref: (el: unknown) => {
           rowEl.value = el instanceof HTMLElement ? el : null;
-          if (typeof hostRef === "function") {
-            (hostRef as (target: unknown) => void)(el);
-          } else if (hostRef !== null && typeof hostRef === "object" && "value" in hostRef) {
-            (hostRef as { value: unknown }).value = el;
-          }
+          assignVueRef(hostRef, el);
         },
       };
 

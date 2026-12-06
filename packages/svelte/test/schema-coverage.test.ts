@@ -50,10 +50,10 @@ const modules = import.meta.glob<{ default: Component<Record<string, unknown>> }
 });
 
 const components = Object.entries(manifest.exports)
-  .filter(([, target]) => target.svelte.endsWith(".svelte"))
+  .filter(([, target]) => target.dev.endsWith(".svelte"))
   .map(([subpath, target]) => ({
     name: subpath.slice(2),
-    component: modules[target.svelte.replace("./src/", "../src/")]!.default,
+    component: modules[target.dev.replace("./src/", "../src/")]!.default,
   }))
   .filter(({ name }) => !NOT_PRIMITIVE_BACKED.has(name));
 

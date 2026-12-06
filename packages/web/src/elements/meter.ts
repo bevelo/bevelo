@@ -6,10 +6,9 @@
 //
 // @stable — follows semver.
 
-import { gaugeValueText } from "@bevelo/core/foundation/gauge";
-import type { GaugeValueTextOptions } from "@bevelo/core/foundation/gauge";
 import { meterPrimitive } from "@bevelo/core/primitives/meter";
 import { defineStrictElement } from "../strict/element";
+import { resolveElementGaugeText } from "../strict/gauge";
 
 export const UiMeterElement = defineStrictElement(meterPrimitive, {
   tag: "bevelo-meter",
@@ -29,15 +28,7 @@ export const UiMeterElement = defineStrictElement(meterPrimitive, {
   compose: ({ part, instance, host }) => {
     const state = instance.get() as { label?: string; min: number; max: number };
     const options = instance.options() as { value?: number; valueText?: string };
-    const custom = host as (HTMLElement & GaugeValueTextOptions) | undefined;
-    const text = gaugeValueText(options.value ?? state.min, {
-      min: state.min,
-      max: state.max,
-      valueText: options.valueText === "" ? undefined : options.valueText,
-      format: custom?.format,
-      locale: custom?.locale,
-      getValueLabel: custom?.getValueLabel,
-    });
+    const text = resolveElementGaugeText(options.value ?? state.min, { min: state.min, max: state.max, valueText: options.valueText }, host);
     return [
       part(
         "root",

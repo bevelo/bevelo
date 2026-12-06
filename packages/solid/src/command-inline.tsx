@@ -40,6 +40,8 @@ import type {
 } from "@bevelo/core";
 import { useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
+import { liveState, renderUntrackedChildren, withState } from "./headless-props";
+import type { StateChildren } from "./headless-props";
 import {
   CommandEmptyPart,
   CommandGroupLabelPart,
@@ -301,39 +303,7 @@ function visibleText(node: Node): string {
 }
 
 type DivProps = JSX.HTMLAttributes<HTMLDivElement>;
-type StateChildren<State> = JSX.Element | ((state: State) => JSX.Element);
-
-/**
- * Calls a function child once, untracked, with a state whose fields are
- * getters: what the child reads stays live where it reads it, and a change
- * never re-creates the rows (which would register them again).
- */
-function renderChildren<State>(children: StateChildren<State> | undefined, state: State): JSX.Element {
-  return typeof children === "function" ? untrack(() => (children as (state: State) => JSX.Element)(state)) : children;
-}
-
-/**
- * Calls a function child tracked: it runs again when the state it reads
- * changes, so a child that returns plain text ("Searching…") stays current.
- * For content with no rows in it, where re-creating is cheap.
- */
-function withState<State>(children: StateChildren<State> | undefined, state: State): JSX.Element {
-  return typeof children === "function" ? (children as (state: State) => JSX.Element)(state) : children;
-}
-
-/** An object whose fields read the accessor's current value, for a function child to read live. */
-function liveState<State extends object>(read: Accessor<State>): State {
-  return new Proxy({} as State, {
-    get: (_target, key) => read()[key as keyof State],
-    has: (_target, key) => key in read(),
-    ownKeys: () => Reflect.ownKeys(read()),
-    getOwnPropertyDescriptor: (_target, key) => ({
-      enumerable: true,
-      configurable: true,
-      value: read()[key as keyof State],
-    }),
-  });
-}
+const renderChildren = renderUntrackedChildren;
 
 /** The search field. Outside an inline list it is the palette's `input` part. */
 export function CommandInput(props: JSX.InputHTMLAttributes<HTMLInputElement>): JSX.Element {

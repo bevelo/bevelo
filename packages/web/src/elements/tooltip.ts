@@ -6,16 +6,9 @@
 import { tooltipPrimitive } from "@bevelo/core/primitives/tooltip";
 import { hoverCapability } from "@bevelo/dom";
 import type { Child } from "@bevelo/core";
-import { defineStrictElement } from "../strict/element";
+import { defineStrictElement, portalled } from "../strict/element";
 import { overlayController } from "../strict/overlay-controller";
 import type { OverlayControllerProperties } from "../strict/overlay-controller";
-
-function portalled(child: Child): Child {
-  if (child !== null && typeof child === "object") {
-    (child as { portal?: boolean }).portal = true;
-  }
-  return child;
-}
 
 export const UiTooltipElement = defineStrictElement(tooltipPrimitive, {
   tag: "bevelo-tooltip",

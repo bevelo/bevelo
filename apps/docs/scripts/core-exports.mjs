@@ -194,6 +194,11 @@ function valueExports(file) {
     .map((symbol) => symbol.name);
 }
 
+// An export is either a source path or a condition map whose "dev" entry is the source.
+function sourceOf(target) {
+  return typeof target === "string" ? target : target.dev;
+}
+
 const pkg = JSON.parse(readFileSync(join(core, "package.json"), "utf8"));
 const entries = Object.keys(pkg.exports)
   .filter((key) => !key.includes("internal") && !key.includes("renderer"))
@@ -204,7 +209,7 @@ const entries = Object.keys(pkg.exports)
       entry: `@bevelo/core${name ? `/${name}` : ""}`,
       page: href ? href.replace(/^\/docs\//, "").split("/").pop() : undefined,
       href,
-      names: href ? [] : valueExports(pkg.exports[key]),
+      names: href ? [] : valueExports(sourceOf(pkg.exports[key])),
     };
   });
 

@@ -43,6 +43,7 @@ import type {
   Size,
 } from "./surface";
 import type { CanvasChange, CanvasDocument, CanvasElement, CanvasRenderer } from "./types";
+import { containsRect } from "./geometry";
 
 /** What {@link createCanvasEngine} takes. */
 export interface CanvasEngineOptions<T extends CanvasElement> {
@@ -265,12 +266,6 @@ export function createCanvasEngine<T extends CanvasElement>(
     point.x < box.x + box.width &&
     point.y >= box.y &&
     point.y < box.y + box.height;
-
-  const containsRect = (outer: Rect, inner: Rect): boolean =>
-    outer.x <= inner.x &&
-    outer.y <= inner.y &&
-    outer.x + outer.width >= inner.x + inner.width &&
-    outer.y + outer.height >= inner.y + inner.height;
 
   const alignDirtyRect = (
     rect: Rect,

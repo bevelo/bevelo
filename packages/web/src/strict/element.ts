@@ -257,6 +257,66 @@ export function hasContent(value: unknown): boolean {
   return asChildren(value).length > 0;
 }
 
+/** Parts matching `[data-part="${part}"]` (or custom selector) owned directly by `root` (excluding nested `ownerTag`). */
+export function ownParts(root: HTMLElement, part: string, ownerTag?: string): HTMLElement[] {
+  const nodes = [...root.querySelectorAll<HTMLElement>(`[data-part="${part}"]`)];
+  return ownerTag === undefined ? nodes : nodes.filter((el) => el.closest(ownerTag) === root);
+}
+
+/** Creates a per-host WeakMap-backed state accessor. */
+export function createHostState<Host extends HTMLElement, State>(
+  init: (host: Host) => State,
+): (host: Host) => State {
+  const states = new WeakMap<HTMLElement, State>();
+  return (host: Host) => {
+    let state = states.get(host);
+    if (state === undefined) {
+      state = init(host);
+      states.set(host, state);
+    }
+    return state;
+  };
+}
+
+/** Syncs element attributes while leaving host-authored attributes intact. */
+export function writeControlledAttrs(
+  target: Element,
+  wanted: Record<string, string | undefined>,
+  written: WeakMap<Element, Map<string, string>>,
+): void {
+  let mine = written.get(target);
+  if (mine === undefined) {
+    mine = new Map<string, string>();
+    written.set(target, mine);
+  }
+  for (const [name, value] of Object.entries(wanted)) {
+    const current = target.getAttribute(name);
+    const ours = mine.get(name);
+    if (current !== null && current !== ours) continue;
+    if (value === undefined) {
+      if (ours !== undefined) target.removeAttribute(name);
+      mine.delete(name);
+    } else {
+      target.setAttribute(name, value);
+      mine.set(name, value);
+    }
+  }
+}
+
+/** Dispatches a bubbling, composed CustomEvent from a host element. */
+export function emitHostEvent(host: HTMLElement, name: string, detail: unknown): void {
+  host.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+}
+
+/** Visible text of a node, skipping `aria-hidden="true"` subtrees. */
+export function visibleElementText(node: Node): string {
+  if (node.nodeType === 3) return node.textContent ?? "";
+  if (node instanceof Element && node.getAttribute("aria-hidden") === "true") return "";
+  let text = "";
+  for (const child of node.childNodes) text += visibleElementText(child);
+  return text;
+}
+
 function isNamedSlot(node: Node): node is Element {
   return node.nodeType === 1 && (node as Element).hasAttribute("slot");
 }

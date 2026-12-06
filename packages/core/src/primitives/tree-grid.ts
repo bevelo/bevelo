@@ -44,6 +44,7 @@ import { flattenTree } from "./tree-logic";
 import type { TreeItem, TreeRow } from "./tree-logic";
 import type { TreeGridColumn } from "./tree-grid-logic";
 import { initialTreeExpanded } from "./tree";
+import { ariaFlag, ariaTrue, attrFlag } from "./internal-attrs";
 
 export type PrimitiveTreeGridSelection = "none" | "single" | "multiple";
 
@@ -257,17 +258,17 @@ function rowAttributes(
     "aria-level": row.level,
     // Only a row that owns a subtree claims an expansion state; aria-expanded on
     // a leaf would promise children it has not.
-    "aria-expanded": row.hasChildren ? (row.expanded ? "true" : "false") : undefined,
+    "aria-expanded": row.hasChildren ? ariaFlag(row.expanded) : undefined,
     // With selection="none" no row is selectable, so "not selected" is not
     // information a screen reader can act on.
-    "aria-selected": selectable ? (chosen ? "true" : "false") : undefined,
-    "aria-disabled": row.disabled ? "true" : undefined,
+    "aria-selected": selectable ? ariaFlag(chosen) : undefined,
+    "aria-disabled": ariaTrue(row.disabled),
     tabindex: row.item.id === rovingId ? 0 : -1,
     "data-id": row.item.id,
     "data-level": row.level,
-    "data-expanded": row.hasChildren ? (row.expanded ? "true" : "false") : undefined,
-    "data-selected": chosen ? "" : undefined,
-    "data-disabled": row.disabled ? "" : undefined,
+    "data-expanded": row.hasChildren ? ariaFlag(row.expanded) : undefined,
+    "data-selected": attrFlag(chosen),
+    "data-disabled": attrFlag(row.disabled),
   };
 }
 
@@ -632,7 +633,7 @@ export const treeGridPrimitive = definePrimitive<
           return {
             type: "button",
             "aria-label": row.expanded ? "Collapse" : "Expand",
-            "aria-expanded": row.expanded ? "true" : "false",
+            "aria-expanded": ariaFlag(row.expanded),
             // The row is the tab stop; a tabbable button per row would multiply
             // the tab stops the roving pattern exists to avoid.
             tabindex: -1,

@@ -20,7 +20,7 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { renderElement } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { nodeText } from "./compound-helpers";
+import { definedProps, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import { useCollection, useCollectionItem } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
@@ -270,9 +270,9 @@ export function Listbox(props: ListboxProps): ReactNode {
   const resolvedLabel =
     label || (typeof element["aria-label"] === "string" ? element["aria-label"] : "");
 
-  const handle = usePrimitive(listboxPrimitive, {
-    ...(value === undefined ? {} : { value }),
-    ...(defaultValue === undefined ? {} : { defaultValue }),
+  const handle = usePrimitive(listboxPrimitive, definedProps({
+    value,
+    defaultValue,
     multiple,
     disabled,
     readOnly,
@@ -283,13 +283,13 @@ export function Listbox(props: ListboxProps): ReactNode {
     label: resolvedLabel,
     options: resolvedOptions,
     indicator,
-    ...(activation === undefined ? {} : { activation }),
-    ...(orientation === undefined ? {} : { orientation }),
-    ...(name === undefined ? {} : { name }),
-    ...(form === undefined ? {} : { form }),
-    ...(onChange === undefined ? {} : { onChange }),
-    ...(id === undefined ? {} : { id }),
-  });
+    activation,
+    orientation,
+    name,
+    form,
+    onChange,
+    id,
+  }));
 
   const api = handle.api;
   const state = handle.state as unknown as ListboxPartState;

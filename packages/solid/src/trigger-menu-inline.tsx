@@ -14,6 +14,8 @@ import { bindTriggerField, initialTriggerFieldState, insertTriggerItem, textFiel
 import type { TextEditorAdapter, TriggerDefinition, TriggerFieldState, TriggerMenuDataItem } from "@bevelo/core";
 import { useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
+import { renderUntrackedChildren, withState } from "./headless-props";
+import type { StateChildren } from "./headless-props";
 
 /** The imperative surface a `TriggerMenu` controller carries, in either mode. */
 export interface TriggerMenuApi {
@@ -148,7 +150,6 @@ export function TriggerMenuEditor(props: EditorTriggerMenuProps): JSX.Element {
 }
 
 type DivProps = JSX.HTMLAttributes<HTMLDivElement>;
-type StateChildren<State> = JSX.Element | ((state: State) => JSX.Element);
 
 /** The panel's content, in the page only while the menu is open unless `keepMounted`. */
 export function TriggerMenuContent(props: DivProps & { readonly keepMounted?: boolean | undefined }): JSX.Element {
@@ -174,10 +175,9 @@ export function TriggerMenuList(
       return scope?.state().items ?? [];
     },
   };
-  const children = own.children;
   return (
     <div role="listbox" data-part="list" {...rest}>
-      {typeof children === "function" ? untrack(() => children(state)) : children}
+      {renderUntrackedChildren(own.children, state)}
     </div>
   );
 }
@@ -257,9 +257,8 @@ export function TriggerMenuStatus(
   return (
     <div role="status" data-part="status" {...rest}>
       {(() => {
-        const children = own.children;
         const state = scope?.listState() ?? { empty: true, loading: false, query: "", count: 0, status: "idle" };
-        return typeof children === "function" ? children(state) : children;
+        return withState(own.children, state);
       })()}
     </div>
   );

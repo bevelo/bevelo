@@ -612,6 +612,12 @@ importers:
         specifier: workspace:*
         version: link:../runtime
 
+  packages/query:
+    dependencies:
+      '@bevelo/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+
   packages/react:
     dependencies:
       '@bevelo/core':
@@ -632,6 +638,9 @@ importers:
       '@bevelo/motion':
         specifier: workspace:*
         version: link:../motion
+      '@bevelo/query':
+        specifier: workspace:*
+        version: link:../query
       '@bevelo/runtime':
         specifier: workspace:*
         version: link:../runtime
@@ -686,6 +695,9 @@ importers:
       '@bevelo/motion':
         specifier: workspace:*
         version: link:../motion
+      '@bevelo/query':
+        specifier: workspace:*
+        version: link:../query
       '@bevelo/virtual':
         specifier: workspace:*
         version: link:../virtual
@@ -722,6 +734,9 @@ importers:
       '@bevelo/motion':
         specifier: workspace:*
         version: link:../motion
+      '@bevelo/query':
+        specifier: workspace:*
+        version: link:../query
       '@bevelo/runtime':
         specifier: workspace:*
         version: link:../runtime
@@ -777,6 +792,9 @@ importers:
       '@bevelo/motion':
         specifier: workspace:*
         version: link:../motion
+      '@bevelo/query':
+        specifier: workspace:*
+        version: link:../query
       '@bevelo/runtime':
         specifier: workspace:*
         version: link:../runtime
@@ -808,6 +826,9 @@ importers:
       '@bevelo/motion':
         specifier: workspace:*
         version: link:../motion
+      '@bevelo/query':
+        specifier: workspace:*
+        version: link:../query
     devDependencies:
       '@bevelo/testing':
         specifier: workspace:*

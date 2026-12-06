@@ -14,6 +14,7 @@
 // @experimental — may change in any minor release.
 
 import type { Rect } from "./surface";
+import { WHOLE } from "./geometry";
 import type { CanvasStructure } from "./structure";
 import type { CanvasDocument, CanvasElement } from "./types";
 
@@ -57,9 +58,6 @@ export function readingOrder<T extends CanvasElement>(elements: readonly T[]): T
     row.items.sort((left, right) => left.bounds.x - right.bounds.x || (left.id < right.id ? -1 : 1)),
   );
 }
-
-/** A box covering every element a document can hold. */
-const WHOLE: Rect = { x: -Number.MAX_VALUE, y: -Number.MAX_VALUE, width: Number.POSITIVE_INFINITY, height: Number.POSITIVE_INFINITY };
 
 /**
  * The document as a labelled tree in reading order. Top-level elements are the roots; a frame or

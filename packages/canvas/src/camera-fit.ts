@@ -19,6 +19,7 @@
 import { clampScale } from "./surface";
 import type { Camera, Rect, Size } from "./surface";
 import { unionPainted } from "./compose";
+import { WORLD } from "./geometry";
 import type { CanvasDocument, CanvasElement } from "./types";
 
 /** How a fit is framed. */
@@ -33,9 +34,6 @@ export interface FitCameraOptions {
 
 /** The defaults {@link fitCamera} uses. */
 export const FIT_CAMERA_DEFAULTS = { padding: 0, minScale: 0.1, maxScale: 1 } as const;
-
-/** The world window a document is read over when no window is given. */
-const WORLD: Rect = { x: -1e9, y: -1e9, width: 2e9, height: 2e9 };
 
 /** A positive finite number, or the fallback. */
 function positive(value: number | undefined, fallback: number): number {

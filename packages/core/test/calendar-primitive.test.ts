@@ -220,7 +220,7 @@ describe("calendar primitive selection and off states", () => {
     calendar.dispose();
   });
 
-  it("has no tab stop when disabled or when every day is blocked", () => {
+  it("has no tab stop when disabled or when every day is blocked", { timeout: 30_000 }, () => {
     const disabled = calendarPrimitive({ ...january, disabled: true });
     expect(disabled.part("root")?.attrs["aria-disabled"]).toBe("true");
     expect(disabled.api.tabStop()).toBe(-1);

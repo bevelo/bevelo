@@ -9,13 +9,9 @@ import type { VNodeChild } from "vue";
 import { alertPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
+import { present, slotOrProp } from "./vue-helpers";
 
 const schema = vueOptions(alertPrimitive);
-
-function present(value: unknown): boolean {
-  if (Array.isArray(value)) return value.length > 0;
-  return value !== undefined && value !== null && value !== false && value !== "";
-}
 
 const CLOSE_GLYPH = "\u00d7";
 
@@ -33,11 +29,7 @@ export const Alert = defineComponent({
   },
   emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const leadingNode = () => {
-      const slotted = slots.leading?.();
-      if (slotted !== undefined && slotted.length > 0) return slotted;
-      return props.leading;
-    };
+    const leadingNode = () => slotOrProp(slots.leading, props.leading);
 
     const handle = usePrimitive(alertPrimitive, schema.bind(props, () => {
       const lead = leadingNode();

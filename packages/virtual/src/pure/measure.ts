@@ -91,6 +91,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
     }
   }
   let runningTotal = baseTotal;
+  const maxBit = sizeCount > 0 ? 1 << (31 - Math.clz32(sizeCount)) : 0;
 
   function nodeAt(index: number): number {
     return tree[index] ?? 0;
@@ -125,8 +126,9 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       // the estimate stays in place.
       if (!inRange(index) || !isSize(size)) return;
       const previous = measured[index] ?? base[index] ?? 0;
-      if (previous === size) return;
+      // Recorded even when it equals the estimate: the index is measured now.
       measured[index] = size;
+      if (previous === size) return;
       const delta = size - previous;
       add(index, delta);
       runningTotal = Math.max(0, runningTotal + delta);
@@ -191,13 +193,14 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       // the item starting there (or containing it when it starts before).
       let index = 0;
       let remaining = offset;
-      let bit = 1;
-      while (bit * 2 <= sizeCount) bit *= 2;
-      for (; bit > 0; bit >>>= 1) {
+      for (let bit = maxBit; bit > 0; bit >>>= 1) {
         const next = index + bit;
-        if (next <= sizeCount && nodeAt(next) <= remaining) {
-          index = next;
-          remaining -= nodeAt(next);
+        if (next <= sizeCount) {
+          const value = tree[next]!;
+          if (value <= remaining) {
+            index = next;
+            remaining -= value;
+          }
         }
       }
       return Math.min(index, sizeCount - 1);
@@ -216,13 +219,14 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       // so index + 1 is the smallest index with prefix >= offset.
       let index = 0;
       let remaining = offset;
-      let bit = 1;
-      while (bit * 2 <= sizeCount) bit *= 2;
-      for (; bit > 0; bit >>>= 1) {
+      for (let bit = maxBit; bit > 0; bit >>>= 1) {
         const next = index + bit;
-        if (next <= sizeCount && nodeAt(next) < remaining) {
-          index = next;
-          remaining -= nodeAt(next);
+        if (next <= sizeCount) {
+          const value = tree[next]!;
+          if (value < remaining) {
+            index = next;
+            remaining -= value;
+          }
         }
       }
       return Math.min(index + 1, sizeCount);

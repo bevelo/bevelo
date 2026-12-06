@@ -11,12 +11,12 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { checkboxPrimitive, isDescriptionList } from "@bevelo/core";
-import type { ChangeDetails, CheckboxChangeReason, Child, Description } from "@bevelo/core";
+import { checkboxPrimitive } from "@bevelo/core";
+import type { ChangeDetails, CheckboxChangeReason, Child } from "@bevelo/core";
 import { CheckboxGroupScopeContext } from "./checkbox-group-context";
 import { FieldContext } from "./field-context";
 import * as CheckboxParts from "./checkbox-parts";
-import { descriptionNode } from "./describe";
+import { renderMarkContent as markContent } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import { useMarkPresence } from "./mark-presence";
 import type { HeadlessHandle } from "./headless";
@@ -98,18 +98,6 @@ type CheckboxHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 const CheckboxCompoundContext = createContext<CheckboxHandle | null>(null);
 
 const noop = (): void => {};
-
-/** The mark's content: React nodes as they are, descriptions converted. */
-function markContent(indicator: ReactNode | readonly Child[]): ReactNode {
-  if (!isDescriptionList(indicator)) {
-    return indicator as ReactNode;
-  }
-  return indicator.map((child, index) =>
-    typeof child === "string" || typeof child === "number"
-      ? child
-      : descriptionNode(child as Description, index),
-  );
-}
 
 export function Checkbox(props: CheckboxProps): ReactNode {
   const {

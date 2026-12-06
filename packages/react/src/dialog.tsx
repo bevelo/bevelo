@@ -32,10 +32,8 @@
 // @stable — follows semver.
 
 import {
-  Fragment,
   cloneElement,
   createContext,
-  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -60,12 +58,17 @@ import { renderElement } from "./primitive";
 import { useShortcut, useShortcutHint } from "./shortcuts";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 import {
+  asHTMLElement,
+  assignRef,
   commitControllerChange,
   createOverlayController,
+  idlePartState,
   isIconOnlyChild,
   joinClassNames,
   panelLabelAttrs,
   pickDOMAttrs,
+  requireScope,
+  singleElementChild,
   usePanelLabel,
   usePanelLabelling,
   usePanelLabelsSettled,
@@ -183,23 +186,6 @@ export interface DialogCloseProps extends Omit<ComponentPropsWithoutRef<"button"
   readonly ref?: Ref<HTMLButtonElement> | undefined;
 }
 
-/** A ref is either a callback or a mutable box. */
-function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
-  if (ref === null || ref === undefined) {
-    return;
-  }
-  if (typeof ref === "function") {
-    ref(value);
-    return;
-  }
-  (ref as { current: T | null }).current = value;
-}
-
-/** The DOM element behind a ref value: the element the ref receives. */
-function resolveElement(value: unknown): HTMLElement | null {
-  return value instanceof HTMLElement ? value : null;
-}
-
 // ---------------------------------------------------------------------------
 // The root's context: the one open value plus what the panel needs.
 // ---------------------------------------------------------------------------
@@ -247,23 +233,12 @@ const DialogContext = createContext<DialogRoot | null>(null);
 const DialogShortcutContext = createContext<string>("");
 
 function useDialogRoot(part: string): DialogRoot {
-  const root = useContext(DialogContext);
-  if (root === null) {
-    throw new Error(`<${part}> must be rendered inside <Dialog>.`);
-  }
-  return root;
+  return requireScope(useContext(DialogContext), part, "Dialog");
 }
 
 // ---------------------------------------------------------------------------
 // The parts
 // ---------------------------------------------------------------------------
-
-function isSingleElement(node: ReactNode): node is ReactElement<Record<string, unknown>> {
-  if (Array.isArray(node)) {
-    return node.length === 1 && isSingleElement(node[0] as ReactNode);
-  }
-  return isValidElement(node) && node.type !== Fragment;
-}
 
 /**
  * The trigger: the host's element, cloned, with the dialog's trigger state.
@@ -291,7 +266,8 @@ export function DialogTrigger<TPayload = unknown>(
   if (ctx === null && controller === undefined) {
     throw new Error("<DialogTrigger> must be rendered inside <Dialog> or passed a controller.");
   }
-  const singleChild = isSingleElement(children) && !isIconOnlyChild(children) ? children : undefined;
+  const child = singleElementChild(children);
+  const singleChild = child && !isIconOnlyChild(child) ? child : undefined;
   const hostRef = useRef<Ref<unknown> | undefined>(undefined);
   hostRef.current = singleChild ? (singleChild.props as { ref?: Ref<unknown> }).ref : undefined;
   const [element, setElement] = useState<HTMLElement | null>(null);
@@ -300,7 +276,7 @@ export function DialogTrigger<TPayload = unknown>(
   latest.current = { ctx, controller, payload, hasPayload: "payload" in props };
 
   const setRef = useCallback((value: unknown) => {
-    const resolved = resolveElement(value);
+    const resolved = asHTMLElement(value);
     elementRef.current = resolved;
     setElement((previous) => (previous === resolved ? previous : resolved));
     assignRef(hostRef.current, value);
@@ -364,18 +340,11 @@ export function DialogTrigger<TPayload = unknown>(
     );
 
   if (render !== undefined) {
-    const triggerState: PrimitiveState = {
+    const triggerState = idlePartState({
       state: open ? "open" : "closed",
-      disabled: false,
-      pending: false,
-      busy: false,
       open,
-      pressed: false,
-      checked: false,
-      selected: false,
       expanded: open,
-      value: undefined,
-    };
+    });
     const part: PartElementProps<PrimitiveState> = {
       ...rest,
       ...(className ? { className } : {}),
@@ -665,10 +634,12 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
     }
   };
   const close = (returnValue?: unknown, event?: Event): void =>
-    request(false, {
-      ...createDetails({ reason: "close-press", event }),
-      returnValue: returnValue as TReturn | undefined,
-    });
+    request(
+      false,
+      Object.assign(createDetails({ reason: "close-press", event }), {
+        returnValue: returnValue as TReturn | undefined,
+      }),
+    );
 
   const latestRef = useRef({ open, payload, stack, request });
   latestRef.current = { open, payload, stack, request };
@@ -716,10 +687,10 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
       open: (options) => commitControllerChange(() => openWith(true, options, undefined)),
       close: (returnValue, reason = "imperative") =>
         commitControllerChange(() =>
-          latestRef.current.request(false, {
-            ...createDetails({ reason }),
-            returnValue,
-          }),
+          latestRef.current.request(
+            false,
+            Object.assign(createDetails({ reason }), { returnValue }),
+          ),
         ),
       toggle: (options, details) => commitControllerChange(() => openWith(!latestRef.current.open, options, details)),
     });

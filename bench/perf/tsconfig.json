@@ -1,4 +1,33 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@bevelo/canvas": ["../../packages/canvas/src/index.ts"],
+      "@bevelo/canvas/*": ["../../packages/canvas/src/*.ts"],
+      "@bevelo/core": ["../../packages/core/src/index.ts"],
+      "@bevelo/core/platform": ["../../packages/core/src/platform.ts"],
+      "@bevelo/core/primitives/*": ["../../packages/core/src/primitives/*.ts"],
+      "@bevelo/core/*": ["../../packages/core/src/*.ts", "../../packages/core/src/primitives/*.ts"],
+      "@bevelo/date": ["../../packages/date/src/index.ts"],
+      "@bevelo/date/*": ["../../packages/date/src/*.ts"],
+      "@bevelo/date-fns": ["../../packages/date-fns/src/index.ts"],
+      "@bevelo/dom": ["../../packages/dom/src/index.ts"],
+      "@bevelo/shortcuts": ["../../packages/shortcuts/src/index.ts"],
+      "@bevelo/runtime": ["../../packages/runtime/src/index.ts"],
+      "@bevelo/runtime/geometry": ["../../packages/runtime/src/pure/geometry.ts"],
+      "@bevelo/runtime/store": ["../../packages/runtime/src/pure/store.ts"],
+      "@bevelo/runtime/*": ["../../packages/runtime/src/*.ts"],
+      "@bevelo/motion": ["../../packages/motion/src/index.ts"],
+      "@bevelo/motion/flip": ["../../packages/motion/src/live/flip.ts"],
+      "@bevelo/motion/presence": ["../../packages/motion/src/live/presence.ts"],
+      "@bevelo/motion/spring-value": ["../../packages/motion/src/live/spring-value.ts"],
+      "@bevelo/motion/*": ["../../packages/motion/src/*.ts"],
+      "@bevelo/virtual": ["../../packages/virtual/src/live/index.ts"],
+      "@bevelo/virtual/core": ["../../packages/virtual/src/pure/index.ts"],
+      "@bevelo/virtual/*": ["../../packages/virtual/src/pure/*.ts"],
+      "@bevelo/dnd": ["../../packages/dnd/src/index.ts"],
+      "@bevelo/dnd/*": ["../../packages/dnd/src/pure/*.ts"]
+    }
+  },
   "include": ["src"]
 }

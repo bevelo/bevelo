@@ -5,7 +5,8 @@
  */
 import { Show, createEffect, onCleanup } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child, DialogInitialFocus } from "@bevelo/core";
+import { Dynamic } from "solid-js/web";
+import type { Child, DialogInitialFocus, PrimitiveOptions } from "@bevelo/core";
 import { alertDialogPrimitive, dialogPrimitive } from "@bevelo/core/primitives/dialog";
 import type {
   PrimitiveDialogApi,
@@ -15,7 +16,7 @@ import type {
   PrimitiveDialogPartState,
   PrimitiveDialogState,
 } from "@bevelo/core/primitives/dialog";
-import { descriptionNodes } from "./headless-props";
+import { descriptionNodes, hostProps } from "./headless-props";
 import { descriptionChannel, isDescriptionShaped } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
@@ -86,6 +87,46 @@ export function dialogSurfaceOptionsFromRecord(
     onConfirm: source["onConfirm"] as (() => void) | undefined,
     onCancel: source["onCancel"] as (() => void) | undefined,
   };
+}
+
+/** Picks the primitive's option props without evaluating JSX `children`. */
+export function pickOptionProps(
+  props: Record<string, unknown>,
+  optionNames: ReadonlySet<string>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of optionNames) {
+    if (key === "children" || !(key in props)) continue;
+    out[key] = props[key];
+  }
+  return out;
+}
+
+/** Renders a dialog composition part with fallback element when the slot is absent. */
+export function DialogFallbackPart(props: {
+  readonly handle: HeadlessHandle<PrimitiveOptions, unknown, unknown>;
+  readonly partName: string;
+  readonly hostProps: Record<string, unknown>;
+  readonly fallbackTag: string;
+  readonly content: () => JSX.Element | string | undefined;
+  readonly render?: HeadlessPartRender<Record<string, unknown>> | undefined;
+}): JSX.Element {
+  const part = usePart(
+    props.handle,
+    props.partName,
+    () => ({ ...hostProps(props.hostProps, ["render"]), children: props.content() }),
+    props.render,
+  );
+  const fallback = (): JSX.Element => (
+    <Dynamic component={props.fallbackTag} {...hostProps(props.hostProps, ["render"])}>
+      {props.content()}
+    </Dynamic>
+  );
+  return (
+    <Show when={props.handle.instance.part(props.partName)} fallback={fallback()}>
+      {part}
+    </Show>
+  );
 }
 
 export function DialogSurface(props: DialogSurfaceProps): JSX.Element {

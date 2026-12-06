@@ -4,13 +4,37 @@
   "sideEffects": false,
   "type": "module",
   "description": "The live-DOM foundation: one frame loop, one measurement cache, one environment, one pointer pipeline.",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./geometry": "./src/pure/geometry.ts",
-    "./store": "./src/pure/store.ts",
-    "./scroll": "./src/scroll.ts"
+    ".": {
+      "dev": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./geometry": {
+      "dev": "./src/pure/geometry.ts",
+      "types": "./dist/pure/geometry.d.ts",
+      "import": "./dist/pure/geometry.js",
+      "require": "./dist/pure/geometry.cjs"
+    },
+    "./store": {
+      "dev": "./src/pure/store.ts",
+      "types": "./dist/pure/store.d.ts",
+      "import": "./dist/pure/store.js",
+      "require": "./dist/pure/store.cjs"
+    },
+    "./scroll": {
+      "dev": "./src/scroll.ts",
+      "types": "./dist/scroll.d.ts",
+      "import": "./dist/scroll.js",
+      "require": "./dist/scroll.cjs"
+    }
   },
   "scripts": {
+    "build": "vp pack",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run"
   },
@@ -28,24 +52,6 @@
     "directory": "packages/runtime"
   },
   "publishConfig": {
-    "access": "public",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js"
-      },
-      "./geometry": {
-        "types": "./dist/pure/geometry.d.ts",
-        "import": "./dist/pure/geometry.js"
-      },
-      "./store": {
-        "types": "./dist/pure/store.d.ts",
-        "import": "./dist/pure/store.js"
-      },
-      "./scroll": {
-        "types": "./dist/scroll.d.ts",
-        "import": "./dist/scroll.js"
-      }
-    }
+    "access": "public"
   }
 }

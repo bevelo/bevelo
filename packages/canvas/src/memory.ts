@@ -22,8 +22,8 @@
 //
 // @experimental — may change in any minor release.
 
-import { intersectRects } from "./surface";
 import type { Rect } from "./surface";
+import { rectsIntersect } from "./geometry";
 import { isGeometryField, withField } from "./fields";
 import { compareOrder } from "./order";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
@@ -32,42 +32,33 @@ const SPATIAL_CELL_SIZE = 256;
 const MAX_ELEMENT_CELLS = 256;
 const MAX_QUERY_CELLS = 1024;
 const MAX_GRID_COORD = 1e12;
+const SMI_BIAS = 0x4000;
+const PACK_BIAS = 0x2000000;
+const PACK_STRIDE = 0x4000000;
 
-interface CellRange {
-  readonly minX: number;
-  readonly maxX: number;
-  readonly minY: number;
-  readonly maxY: number;
+type CellKey = number | string;
+
+function cellKey(cx: number, cy: number): CellKey {
+  if (cx >= -SMI_BIAS && cx < SMI_BIAS && cy >= -SMI_BIAS && cy < SMI_BIAS) {
+    return ((cx + SMI_BIAS) << 15) | (cy + SMI_BIAS);
+  }
+  if (cx >= -PACK_BIAS && cx < PACK_BIAS && cy >= -PACK_BIAS && cy < PACK_BIAS) {
+    return -((cx + PACK_BIAS) * PACK_STRIDE + (cy + PACK_BIAS) + 1);
+  }
+  return `${cx}:${cy}`;
 }
 
-function cellRangeOf(bounds: Rect): CellRange | undefined {
-  if (
-    !Number.isFinite(bounds.x) ||
-    !Number.isFinite(bounds.y) ||
-    !Number.isFinite(bounds.width) ||
-    !Number.isFinite(bounds.height) ||
-    bounds.width <= 0 ||
-    bounds.height <= 0
-  ) {
-    return undefined;
-  }
-  const minX = Math.floor(bounds.x / SPATIAL_CELL_SIZE);
-  const maxX = Math.floor((bounds.x + bounds.width) / SPATIAL_CELL_SIZE);
-  const minY = Math.floor(bounds.y / SPATIAL_CELL_SIZE);
-  const maxY = Math.floor((bounds.y + bounds.height) / SPATIAL_CELL_SIZE);
-  if (
-    !Number.isFinite(minX) ||
-    !Number.isFinite(maxX) ||
-    !Number.isFinite(minY) ||
-    !Number.isFinite(maxY) ||
-    Math.abs(minX) > MAX_GRID_COORD ||
-    Math.abs(maxX) > MAX_GRID_COORD ||
-    Math.abs(minY) > MAX_GRID_COORD ||
-    Math.abs(maxY) > MAX_GRID_COORD
-  ) {
-    return undefined;
-  }
-  return { minX, maxX, minY, maxY };
+function validGridRange(minX: number, maxX: number, minY: number, maxY: number): boolean {
+  return (
+    Number.isFinite(minX) &&
+    Number.isFinite(maxX) &&
+    Number.isFinite(minY) &&
+    Number.isFinite(maxY) &&
+    Math.abs(minX) <= MAX_GRID_COORD &&
+    Math.abs(maxX) <= MAX_GRID_COORD &&
+    Math.abs(minY) <= MAX_GRID_COORD &&
+    Math.abs(maxY) <= MAX_GRID_COORD
+  );
 }
 
 /**
@@ -124,9 +115,10 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
   const listeners = new Set<(change: CanvasChange) => void>();
   const deferred = options.deferred === true;
   // Spatial hash grid for sublinear rect queries. Huge or non-finite boxes fall into `overflow`.
-  const grid = new Map<string, Set<string>>();
-  const elementCells = new Map<string, string[]>();
+  const grid = new Map<CellKey, Set<string>>();
+  const elementCells = new Map<string, CellKey | CellKey[]>();
   const overflow = new Set<string>();
+  const seen = new Set<string>();
   // Queued while deferred: id → the kind of change, last one wins. A `change` after an
   // `add` is still an `add` (the element was not there before), and a `remove`
   // supersedes everything, because that is what the document looks like by the time
@@ -139,7 +131,15 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
     const cells = elementCells.get(id);
     if (cells === undefined) return;
     elementCells.delete(id);
-    for (const key of cells) {
+    if (typeof cells !== "object") {
+      const bucket = grid.get(cells);
+      if (bucket === undefined) return;
+      bucket.delete(id);
+      if (bucket.size === 0) grid.delete(cells);
+      return;
+    }
+    for (let i = 0; i < cells.length; i += 1) {
+      const key = cells[i]!;
       const bucket = grid.get(key);
       if (bucket === undefined) continue;
       bucket.delete(id);
@@ -148,22 +148,54 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
   };
 
   const indexAdd = (element: T): void => {
-    indexRemove(element.id);
-    const range = cellRangeOf(element.bounds);
-    if (range === undefined) {
+    const b = element.bounds;
+    if (
+      !Number.isFinite(b.x) ||
+      !Number.isFinite(b.y) ||
+      !Number.isFinite(b.width) ||
+      !Number.isFinite(b.height) ||
+      b.width <= 0 ||
+      b.height <= 0
+    ) {
+      indexRemove(element.id);
       overflow.add(element.id);
       return;
     }
-    const cols = range.maxX - range.minX + 1;
-    const rows = range.maxY - range.minY + 1;
+    const minX = Math.floor(b.x / SPATIAL_CELL_SIZE);
+    const maxX = Math.floor((b.x + b.width) / SPATIAL_CELL_SIZE);
+    const minY = Math.floor(b.y / SPATIAL_CELL_SIZE);
+    const maxY = Math.floor((b.y + b.height) / SPATIAL_CELL_SIZE);
+    if (!validGridRange(minX, maxX, minY, maxY)) {
+      indexRemove(element.id);
+      overflow.add(element.id);
+      return;
+    }
+    const cols = maxX - minX + 1;
+    const rows = maxY - minY + 1;
     if (cols * rows > MAX_ELEMENT_CELLS) {
+      indexRemove(element.id);
       overflow.add(element.id);
       return;
     }
-    const keys: string[] = [];
-    for (let cx = range.minX; cx <= range.maxX; cx += 1) {
-      for (let cy = range.minY; cy <= range.maxY; cy += 1) {
-        const key = `${cx}:${cy}`;
+    if (cols === 1 && rows === 1) {
+      const key = cellKey(minX, minY);
+      const existing = elementCells.get(element.id);
+      if (existing === key) return;
+      indexRemove(element.id);
+      let bucket = grid.get(key);
+      if (bucket === undefined) {
+        bucket = new Set();
+        grid.set(key, bucket);
+      }
+      bucket.add(element.id);
+      elementCells.set(element.id, key);
+      return;
+    }
+    indexRemove(element.id);
+    const keys: CellKey[] = [];
+    for (let cx = minX; cx <= maxX; cx += 1) {
+      for (let cy = minY; cy <= maxY; cy += 1) {
+        const key = cellKey(cx, cy);
         keys.push(key);
         let bucket = grid.get(key);
         if (bucket === undefined) {
@@ -185,14 +217,14 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
   }
 
   const emit = (kind: CanvasChange["kind"], ids: readonly string[]): void => {
-    if (ids.length === 0) return;
+    if (ids.length === 0 || listeners.size === 0) return;
     const change: CanvasChange = { kind, ids };
     for (const listener of [...listeners]) listener(change);
   };
 
   const report = (kind: CanvasChange["kind"], id: string): void => {
     if (!deferred) {
-      emit(kind, [id]);
+      if (listeners.size > 0) emit(kind, [id]);
       return;
     }
     // The queue records what the document looks like *now*, not the sequence of writes. A
@@ -215,36 +247,64 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
     list(rect: Rect): readonly T[] {
       listCalls += 1;
       const found: T[] = [];
-      const range = cellRangeOf(rect);
-      if (range !== undefined && (range.maxX - range.minX + 1) * (range.maxY - range.minY + 1) <= MAX_QUERY_CELLS) {
-        const seen = new Set<string>();
-        for (let cx = range.minX; cx <= range.maxX; cx += 1) {
-          for (let cy = range.minY; cy <= range.maxY; cy += 1) {
-            const bucket = grid.get(`${cx}:${cy}`);
-            if (bucket === undefined) continue;
-            for (const id of bucket) {
-              if (seen.has(id)) continue;
-              seen.add(id);
-              const element = elements.get(id);
-              if (element !== undefined && intersectRects(element.bounds, rect) !== undefined) found.push(element);
+      const canUseGrid =
+        Number.isFinite(rect.x) &&
+        Number.isFinite(rect.y) &&
+        Number.isFinite(rect.width) &&
+        Number.isFinite(rect.height) &&
+        rect.width > 0 &&
+        rect.height > 0;
+      if (canUseGrid) {
+        const minX = Math.floor(rect.x / SPATIAL_CELL_SIZE);
+        const maxX = Math.floor((rect.x + rect.width) / SPATIAL_CELL_SIZE);
+        const minY = Math.floor(rect.y / SPATIAL_CELL_SIZE);
+        const maxY = Math.floor((rect.y + rect.height) / SPATIAL_CELL_SIZE);
+        if (validGridRange(minX, maxX, minY, maxY)) {
+          const cols = maxX - minX + 1;
+          const rows = maxY - minY + 1;
+          if (cols === 1 && rows === 1 && overflow.size === 0) {
+            const bucket = grid.get(cellKey(minX, minY));
+            if (bucket !== undefined) {
+              for (const id of bucket) {
+                const element = elements.get(id);
+                if (element !== undefined && rectsIntersect(element.bounds, rect)) found.push(element);
+              }
             }
+            return found.length > 1 ? found.sort(compareOrder) : found;
+          }
+          if (cols * rows <= MAX_QUERY_CELLS) {
+            seen.clear();
+            for (let cx = minX; cx <= maxX; cx += 1) {
+              for (let cy = minY; cy <= maxY; cy += 1) {
+                const bucket = grid.get(cellKey(cx, cy));
+                if (bucket === undefined) continue;
+                for (const id of bucket) {
+                  if (seen.has(id)) continue;
+                  seen.add(id);
+                  const element = elements.get(id);
+                  if (element !== undefined && rectsIntersect(element.bounds, rect)) found.push(element);
+                }
+              }
+            }
+            if (overflow.size > 0) {
+              for (const id of overflow) {
+                if (seen.has(id)) continue;
+                seen.add(id);
+                const element = elements.get(id);
+                if (element !== undefined && rectsIntersect(element.bounds, rect)) found.push(element);
+              }
+            }
+            return found.length > 1 ? found.sort(compareOrder) : found;
           }
         }
-        for (const id of overflow) {
-          if (seen.has(id)) continue;
-          seen.add(id);
-          const element = elements.get(id);
-          if (element !== undefined && intersectRects(element.bounds, rect) !== undefined) found.push(element);
-        }
-        return found.sort(compareOrder);
       }
       for (const element of elements.values()) {
         // Half-open intersection, the rule `intersectRects` already implements: a box
         // that only touches `rect` is not returned. Reusing it rather than comparing
         // edges here is what keeps this adapter and the dirty batch from disagreeing.
-        if (intersectRects(element.bounds, rect) !== undefined) found.push(element);
+        if (rectsIntersect(element.bounds, rect)) found.push(element);
       }
-      return found.sort(compareOrder);
+      return found.length > 1 ? found.sort(compareOrder) : found;
     },
 
     get(id: string): T | undefined {

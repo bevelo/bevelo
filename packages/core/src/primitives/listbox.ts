@@ -64,6 +64,7 @@ import {
 import type { ListboxStep, RangeAnchor, StepRow } from "./listbox-selection";
 import { isTypeaheadKey, typeaheadStep } from "../foundation/lists";
 import type { TypeaheadRow } from "../foundation/lists";
+import { ariaFlag, ariaTrue, attrFlag } from "./internal-attrs";
 
 // ---------------------------------------------------------------------------
 // The option model (re-exported from ./listbox-logic)
@@ -613,7 +614,7 @@ export const listboxPrimitive = definePrimitive<
 
     // A press also moves focus to the option, or to the list with virtual focus.
     const press = (value: string, event?: unknown): void => {
-      if (isDisabled()) {
+      if (isDisabled() || !selectable(value)) {
         return;
       }
       activate(value);
@@ -638,6 +639,9 @@ export const listboxPrimitive = definePrimitive<
         }
       },
       setActive(value) {
+        if (value !== undefined && !selectable(value)) {
+          return;
+        }
         if (get().active !== value) {
           set({ active: value });
         }
@@ -763,23 +767,20 @@ export const listboxPrimitive = definePrimitive<
           return {
             role: "listbox",
             "data-slot": "listbox",
-            "aria-multiselectable": options.multiple === true ? "true" : "false",
+            "aria-multiselectable": ariaFlag(options.multiple === true),
             "aria-orientation": orientation,
             "aria-label":
               options.label === "" || options.label === undefined ? undefined : options.label,
-            "aria-disabled": listDisabled ? "true" : undefined,
-            "aria-readonly": options.readOnly === true ? "true" : undefined,
-            "aria-required": options.required === true ? "true" : undefined,
+            "aria-disabled": ariaTrue(listDisabled),
+            "aria-readonly": ariaTrue(options.readOnly === true),
+            "aria-required": ariaTrue(options.required === true),
             tabindex,
             "data-orientation": orientation,
-            "data-multiple": options.multiple === true ? "" : undefined,
-            "data-disabled": listDisabled ? "" : undefined,
-            "data-readonly": options.readOnly === true ? "" : undefined,
+            "data-multiple": attrFlag(options.multiple === true),
+            "data-disabled": attrFlag(listDisabled),
+            "data-readonly": attrFlag(options.readOnly === true),
             "data-value": values.length === 0 ? undefined : values.join(" "),
-            "data-has-icons":
-              (options.options ?? []).some((option) => option.icon !== undefined)
-                ? ""
-                : undefined,
+            "data-has-icons": attrFlag((options.options ?? []).some((option) => option.icon !== undefined)),
           };
         },
         live: (current, opts) => {
@@ -841,22 +842,22 @@ export const listboxPrimitive = definePrimitive<
             role: "option",
             id: optionDomId(instanceId(), address.index ?? 0),
             tabindex: optionTabIndex(option),
-            "aria-selected": optionSelected ? "true" : "false",
-            "aria-disabled": optionDisabled ? "true" : undefined,
+            "aria-selected": ariaFlag(optionSelected),
+            "aria-disabled": ariaTrue(optionDisabled),
             "data-value": option.value,
             "data-state": optionDisabled ? "disabled" : optionSelected ? "selected" : "idle",
-            "data-selected": optionSelected ? "" : undefined,
-            "data-disabled": optionDisabled ? "" : undefined,
+            "data-selected": attrFlag(optionSelected),
+            "data-disabled": attrFlag(optionDisabled),
             "data-slot": "listbox-item",
-            "data-has-icon": option.icon === undefined ? undefined : "",
+            "data-has-icon": attrFlag(option.icon !== undefined),
           };
         },
         live: (current, opts, address) => {
           const option = optionAt(opts, address.index);
           const isActive = option !== undefined && current.inside && current.active === option.value;
           return {
-            "data-active": isActive ? "" : undefined,
-            "data-highlighted": isActive ? "" : undefined,
+            "data-active": attrFlag(isActive),
+            "data-highlighted": attrFlag(isActive),
           };
         },
         on: (_current, _options, ctx, address) => {

@@ -30,7 +30,7 @@ import { HANDLE_HIT_PX, MIN_SIZE_PX, SELECTION_COLOUR } from "../compose";
 import { handleTarget, handleUnder } from "../handles";
 import { moveCentreInto, resizeBox, resizeTurned, scaleInto } from "../resize";
 import type { ResizeHandle, ResizeOptions, TurnedFrame } from "../resize";
-import { NO_AREA, boxBetween, outset } from "../geometry";
+import { NO_AREA, WHOLE, boxBetween, outset, unionBoxes } from "../geometry";
 import type { GeometryField } from "../fields";
 import { orderBetween } from "../order";
 import { normalizeAngle, rotateHandlePoint } from "../rotation";
@@ -104,29 +104,6 @@ function writeFields<T extends CanvasElement>(ctx: ToolContext<T>, id: string, b
 
 /** The colour alignment guides are drawn in. */
 const GUIDE_COLOUR = "#ff4fa3";
-
-/** The union of boxes, or `undefined` for none. */
-function unionOf(boxes: Iterable<Rect>): Rect | undefined {
-  let out: Rect | undefined;
-  for (const box of boxes) {
-    if (out === undefined) {
-      out = box;
-      continue;
-    }
-    const left = Math.min(out.x, box.x);
-    const top = Math.min(out.y, box.y);
-    out = {
-      x: left,
-      y: top,
-      width: Math.max(out.x + out.width, box.x + box.width) - left,
-      height: Math.max(out.y + out.height, box.y + box.height) - top,
-    };
-  }
-  return out;
-}
-
-/** A box covering every element a document can hold. */
-const WHOLE: Rect = { x: -Number.MAX_VALUE, y: -Number.MAX_VALUE, width: Number.POSITIVE_INFINITY, height: Number.POSITIVE_INFINITY };
 
 /**
  * After a drag, each moved element that is not inside a group joins the topmost frame under its
@@ -325,7 +302,7 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
           start: event.world,
           origins,
           roots,
-          box: unionOf(origins.values()),
+          box: unionBoxes(origins.values()),
           targets: ctx.snap === undefined ? [] : ctx.snap.targets(new Set(origins.keys())),
         };
         return;
@@ -562,7 +539,7 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
             ? { x: line.at - reach, y: line.from - reach, width: reach * 2, height: line.to - line.from + reach * 2 }
             : { x: line.from - reach, y: line.at - reach, width: line.to - line.from + reach * 2, height: reach * 2 },
         );
-        return unionOf(boxes) ?? NO_AREA;
+        return unionBoxes(boxes) ?? NO_AREA;
       }
       if (marquee === undefined) return NO_AREA;
       // Where it painted last frame is the composer's job: its overlayBounds unions the painted

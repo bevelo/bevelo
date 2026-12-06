@@ -6,6 +6,7 @@ import type {
   PopupPlacementProps,
 } from "@bevelo/core";
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
+import { definedProps } from "./compound-helpers";
 import { descriptionNodes } from "./describe";
 import { descriptionChannel } from "./slot-content";
 import { usePart, usePrimitive } from "./headless";
@@ -134,26 +135,24 @@ export function Popover(props: PopoverProps): ReactNode {
 
   const description = descriptionChannel(children);
 
-  const handle = usePrimitive(popoverPrimitive, {
-    ...(open === undefined ? {} : { open }),
-    ...(defaultOpen === undefined ? {} : { defaultOpen }),
+  const handle = usePrimitive(popoverPrimitive, definedProps({
+    open,
+    defaultOpen,
     disabled,
     modal,
-    ...(placementProp === undefined ? {} : { placement: placementProp }),
-    ...(side === undefined ? {} : { side }),
-    ...(align === undefined ? {} : { align }),
-    ...(offsetProp === undefined ? {} : { offset: offsetProp }),
-    ...(alignOffset === undefined ? {} : { alignOffset }),
-    ...(padding === undefined ? {} : { padding }),
-    ...(boundary === undefined ? {} : { boundary }),
-    ...(arrow === undefined ? {} : { arrow }),
-    ...(arrowPadding === undefined ? {} : { arrowPadding }),
+    placement: placementProp,
+    side,
+    align,
+    offset: offsetProp,
+    alignOffset,
+    padding,
+    boundary,
+    arrow,
+    arrowPadding,
     label,
-    // The kernel has no children, and a wrapped array would be a new identity
-    // every render: the content is the adapter's.
-    ...(anchor === undefined ? {} : { anchor }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-  });
+    anchor,
+    onOpenChange,
+  }));
 
   const state = handle.state as unknown as PopoverPartState;
 

@@ -5,18 +5,12 @@
 //
 // Internal module: not a public subpath.
 
-import { hoverCapability } from "@bevelo/dom";
 import { resolvePlacement } from "../engines/placement-props";
 import type { Placement } from "../engines/positioning";
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
 import type { AnchoredPanel } from "./anchored-panel";
-
-/** Returns whether hover is available, defaulting to `true` in non-browser runtimes. */
-export function readHoverCapability(): boolean {
-  return typeof window === "undefined" ? true : hoverCapability(window);
-}
 
 interface PopupBindApi {
   isOpen(): boolean;

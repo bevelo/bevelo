@@ -27,7 +27,7 @@ import type { Point, Rect } from "./surface";
 import { unionPainted } from "./compose";
 import type { DraftFields } from "./draft";
 import { withField } from "./fields";
-import { NO_AREA, outset } from "./geometry";
+import { NO_AREA, outset, sameRect } from "./geometry";
 import type { Camera, CanvasDocument, CanvasElement, CanvasRenderer } from "./types";
 
 /**
@@ -244,13 +244,7 @@ export function createPresenceLayer<T extends CanvasElement>(options: PresenceOp
         if (element === undefined) continue;
         const preview = previewElement(element, fields).bounds;
         // A preview that lands where the element already is shows nothing a ghost could add.
-        if (!(preview.width > 0 && preview.height > 0)) continue;
-        if (
-          preview.x === element.bounds.x &&
-          preview.y === element.bounds.y &&
-          preview.width === element.bounds.width &&
-          preview.height === element.bounds.height
-        ) {
+        if (!(preview.width > 0 && preview.height > 0) || sameRect(preview, element.bounds)) {
           continue;
         }
         ghosts.push(preview);

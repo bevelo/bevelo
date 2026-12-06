@@ -30,11 +30,6 @@
 // Internal module: not a public subpath.
 
 import {
-  enabledIds,
-  firstEnabledId,
-  lastEnabledId,
-  moveTarget,
-  rowIndex,
   sectionItems,
   selectionHas,
   selectionOf,
@@ -103,21 +98,6 @@ export function indexOptions(options: readonly ListboxOption[]): IndexedOption[]
   return options.map((option, index) => ({ option, index }));
 }
 
-/**
- * The rows the foundation navigates. The option's value is the id a highlight
- * moves by, its label is what type-ahead is typed at, and only `disabled` can
- * take it out of reach; a row built here carries nothing the foundation does not
- * ask for. Built per call because the host's array is the only truth about
- * which rows exist: a cache would go stale exactly when a filter changes it.
- */
-function navigableRows(entries: readonly IndexedOption[]): TypeaheadRow[] {
-  return entries.map((entry) => ({
-    id: entry.option.value,
-    label: entry.option.label,
-    disabled: entry.option.disabled === true,
-  }));
-}
-
 /** The position of an id in the rendered options, or undefined when it is not
  * one of them. Positions are this module's own model: they are what the DOM id
  * in aria-activedescendant is derived from, and nothing else uses them. */
@@ -128,8 +108,12 @@ function positionOf(
   if (id === null) {
     return undefined;
   }
-  const index = rowIndex(navigableRows(entries), id);
-  return index === -1 ? undefined : index;
+  for (let i = 0; i < entries.length; i += 1) {
+    if (entries[i]!.option.value === id) {
+      return i;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -148,12 +132,55 @@ export function groupOptionSections(entries: readonly IndexedOption[]): OptionSe
 
 /** The first enabled position, or undefined when every row is disabled. */
 export function firstEnabled(entries: readonly IndexedOption[]): number | undefined {
-  return positionOf(entries, firstEnabledId(navigableRows(entries)));
+  for (let i = 0; i < entries.length; i += 1) {
+    const opt = entries[i]!.option;
+    if (opt.disabled !== true) {
+      for (let j = 0; j < i; j += 1) {
+        if (entries[j]!.option.value === opt.value) {
+          return j;
+        }
+      }
+      return i;
+    }
+  }
+  return undefined;
+}
+
+function lastEnabledFallback(entries: readonly IndexedOption[]): number | undefined {
+  const seen = new Set<string>();
+  let lastId: string | null = null;
+  for (let i = 0; i < entries.length; i += 1) {
+    const opt = entries[i]!.option;
+    if (opt.disabled !== true && !seen.has(opt.value)) {
+      seen.add(opt.value);
+      lastId = opt.value;
+    }
+  }
+  return positionOf(entries, lastId);
 }
 
 /** The last enabled position, or undefined when every row is disabled. */
 export function lastEnabled(entries: readonly IndexedOption[]): number | undefined {
-  return positionOf(entries, lastEnabledId(navigableRows(entries)));
+  for (let i = entries.length - 1; i >= 0; i -= 1) {
+    const opt = entries[i]!.option;
+    if (opt.disabled !== true) {
+      const id = opt.value;
+      let firstDisabledPos: number | undefined;
+      for (let j = 0; j < i; j += 1) {
+        const earlier = entries[j]!.option;
+        if (earlier.value === id) {
+          if (earlier.disabled !== true) {
+            return lastEnabledFallback(entries);
+          }
+          if (firstDisabledPos === undefined) {
+            firstDisabledPos = j;
+          }
+        }
+      }
+      return firstDisabledPos ?? i;
+    }
+  }
+  return undefined;
 }
 
 /** The first enabled selected position, used when a widget opens on its value. */
@@ -161,9 +188,22 @@ export function firstSelectedEnabled(
   entries: readonly IndexedOption[],
   selected: readonly string[],
 ): number | undefined {
+  if (selected.length === 0 || entries.length === 0) {
+    return undefined;
+  }
   const selection = selectionOf(selected);
-  const chosen = enabledIds(navigableRows(entries)).find((id) => selectionHas(selection, id));
-  return positionOf(entries, chosen ?? null);
+  for (let i = 0; i < entries.length; i += 1) {
+    const opt = entries[i]!.option;
+    if (opt.disabled !== true && selectionHas(selection, opt.value)) {
+      for (let j = 0; j < i; j += 1) {
+        if (entries[j]!.option.value === opt.value) {
+          return j;
+        }
+      }
+      return i;
+    }
+  }
+  return undefined;
 }
 
 /** The position currently described by aria-activedescendant, if it still exists
@@ -198,9 +238,54 @@ export function moveEnabled(
   from: number | undefined,
   step: number | "first" | "last",
 ): number | undefined {
-  const rows = navigableRows(entries);
+  if (entries.length === 0) {
+    return undefined;
+  }
+  if (step === "first") {
+    return firstEnabled(entries);
+  }
+  if (step === "last") {
+    return lastEnabled(entries);
+  }
   const fromId = from === undefined ? null : (entries[from]?.option.value ?? null);
-  return positionOf(entries, moveTarget(rows, fromId, step, { wrap: false }));
+  const seen = new Set<string>();
+  const enabledIdx: number[] = [];
+  let at = -1;
+  for (let i = 0; i < entries.length; i += 1) {
+    const opt = entries[i]!.option;
+    if (opt.disabled !== true && !seen.has(opt.value)) {
+      seen.add(opt.value);
+      if (fromId !== null && opt.value === fromId) {
+        at = enabledIdx.length;
+      }
+      enabledIdx.push(i);
+    }
+  }
+  if (enabledIdx.length === 0) {
+    return undefined;
+  }
+  let targetPos: number;
+  if (!Number.isFinite(step)) {
+    targetPos = at >= 0 ? enabledIdx[at]! : enabledIdx[0]!;
+  } else {
+    const count = Math.trunc(Math.abs(step));
+    if (at < 0) {
+      targetPos = step >= 0 ? enabledIdx[0]! : enabledIdx[enabledIdx.length - 1]!;
+    } else if (count === 0) {
+      targetPos = enabledIdx[at]!;
+    } else {
+      const offset = step >= 0 ? count : -count;
+      const clamped = Math.min(enabledIdx.length - 1, Math.max(0, at + offset));
+      targetPos = enabledIdx[clamped]!;
+    }
+  }
+  const targetId = entries[targetPos]!.option.value;
+  for (let j = 0; j < targetPos; j += 1) {
+    if (entries[j]!.option.value === targetId) {
+      return j;
+    }
+  }
+  return targetPos;
 }
 
 /**
@@ -220,13 +305,27 @@ export function typeaheadEnabled(
   buffer: string,
 ): number | undefined {
   const fromId = from === undefined ? null : (entries[from]?.option.value ?? null);
-  const step = typeaheadStep(navigableRows(entries), fromId, "", buffer);
+  const rows: TypeaheadRow[] = new Array(entries.length);
+  for (let i = 0; i < entries.length; i += 1) {
+    const opt = entries[i]!.option;
+    rows[i] = { id: opt.value, label: opt.label, disabled: opt.disabled === true };
+  }
+  const step = typeaheadStep(rows, fromId, "", buffer);
   return step.claimed ? positionOf(entries, step.target) : undefined;
 }
 
 /** Every enabled value in the rows, in order, deduplicated. */
 export function enabledValues(entries: readonly IndexedOption[]): string[] {
-  return enabledIds(navigableRows(entries));
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < entries.length; i += 1) {
+    const opt = entries[i]!.option;
+    if (opt.disabled !== true && !seen.has(opt.value)) {
+      seen.add(opt.value);
+      ids.push(opt.value);
+    }
+  }
+  return ids;
 }
 
 /** A callback signature shared by listbox, select and combobox. Undefined is a

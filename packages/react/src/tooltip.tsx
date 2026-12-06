@@ -82,11 +82,16 @@ import { renderElement } from "./primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 import {
   asHTMLElement,
+  assignRef,
   createOverlayController,
+  idlePartState,
   isIconOnlyChild,
   joinClassNames,
+  nodeText,
   pickDOMAttrs,
   pickPlacement,
+  requireScope,
+  watchPointerBridge,
   type OverlayController,
   type OverlayOpenOptions,
 } from "./compound-helpers";
@@ -175,42 +180,8 @@ export type TooltipArrowProps = ComponentPropsWithoutRef<"div">;
 export type TooltipShortcutProps = ComponentPropsWithoutRef<"span">;
 
 // ---------------------------------------------------------------------------
-// Reading helpers (the same shape as ./menu's)
+// Reading helpers
 // ---------------------------------------------------------------------------
-
-/** Flattens a ReactNode to its text. See ./menu's textOf for the reasoning. */
-function textOf(node: ReactNode): string {
-  if (node === null || node === undefined || typeof node === "boolean") {
-    return "";
-  }
-  if (typeof node === "string" || typeof node === "number" || typeof node === "bigint") {
-    return String(node);
-  }
-  if (Array.isArray(node)) {
-    return node.map((child) => textOf(child as ReactNode)).join("");
-  }
-  if (isValidElement(node)) {
-    return textOf((node.props as { children?: ReactNode }).children);
-  }
-  return "";
-}
-
-/** A ref is either a callback or a mutable box. */
-function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
-  if (ref === null || ref === undefined) {
-    return;
-  }
-  if (typeof ref === "function") {
-    ref(value);
-    return;
-  }
-  (ref as { current: T | null }).current = value;
-}
-
-/** The DOM element behind a ref value: the element the ref receives. */
-function resolveElement(value: unknown): HTMLElement | null {
-  return value instanceof HTMLElement ? value : null;
-}
 
 /** The text a screen reader reads from an element, without its hidden parts. */
 function spokenText(node: Node): string {
@@ -328,19 +299,17 @@ function createTooltipGestures(host: () => GestureHost): TooltipGestures {
       if (opener !== "hover") {
         return;
       }
-      if (bubble !== null && bubble.isConnected && Number.isFinite(event.clientX)) {
-        const inside = pointerBridge(trigger.getBoundingClientRect(), bubble.getBoundingClientRect());
-        if (inside(event.clientX, event.clientY)) {
-          // On its way to the bubble: open until the pointer leaves the area spanning both.
-          stopWatching();
-          const doc = trigger.ownerDocument;
-          const onMove = (move: PointerEvent): void => {
-            if (!inside(move.clientX, move.clientY)) {
-              hoverOut(move);
-            }
-          };
-          doc.addEventListener("pointermove", onMove);
-          stopBridge = () => doc.removeEventListener("pointermove", onMove);
+      if (bubble !== null) {
+        stopWatching();
+        stopBridge = watchPointerBridge(
+          trigger,
+          bubble,
+          event.clientX,
+          event.clientY,
+          pointerBridge,
+          hoverOut,
+        );
+        if (stopBridge !== undefined) {
           return;
         }
       }
@@ -438,11 +407,7 @@ interface TooltipRoot {
 const TooltipContext = createContext<TooltipRoot | null>(null);
 
 function useTooltipRoot(part: string): TooltipRoot {
-  const root = useContext(TooltipContext);
-  if (root === null) {
-    throw new Error(`<${part}> must be rendered inside <Tooltip>.`);
-  }
-  return root;
+  return requireScope(useContext(TooltipContext), part, "Tooltip");
 }
 
 // ---------------------------------------------------------------------------
@@ -451,18 +416,7 @@ function useTooltipRoot(part: string): TooltipRoot {
 
 /** The state a trigger's render function reads; a trigger has no machine. */
 function triggerState(open: boolean): PrimitiveState {
-  return {
-    state: open ? "open" : "closed",
-    disabled: false,
-    pending: false,
-    busy: false,
-    open,
-    pressed: false,
-    checked: false,
-    selected: false,
-    expanded: open,
-    value: undefined,
-  };
+  return idlePartState({ state: open ? "open" : "closed", open, expanded: open });
 }
 
 /**
@@ -525,7 +479,7 @@ export function TooltipTrigger<TPayload = unknown>(
   latest.current = { root, controller, payload };
 
   const setRef = useCallback((value: unknown) => {
-    const resolved = resolveElement(value);
+    const resolved = asHTMLElement(value);
     setElement((prev) => (prev === resolved ? prev : resolved));
     assignRef(hostRef.current, value);
   }, []);
@@ -747,7 +701,7 @@ function TooltipBubble(props: BubbleProps): ReactElement {
       controller={root.surfaceController}
       id={root.panelId}
       open={root.open}
-      label={textual ? textOf(content) : ""}
+      label={textual ? nodeText(content) : ""}
       delayDuration={root.delayDuration}
       closeDelay={root.closeDelay}
       {...placement}

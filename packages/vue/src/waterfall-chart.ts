@@ -11,6 +11,7 @@ import type { PrimitiveWaterfallChartApi, WaterfallSpan } from "@bevelo/core/pri
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
 import { vueOptions } from "./options";
+import { hostAttrs } from "./vue-helpers";
 
 const schema = vueOptions(waterfallChartPrimitive, {
   modelValue: ["selectedId", "onSelect"],
@@ -103,11 +104,7 @@ export const WaterfallChart = defineComponent({
         h("span", { role: "status" }, emptyLabel),
       ]);
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "ref") continue;
-        host[key] = value;
-      }
+      const host = hostAttrs(attrs);
       return renderPart(handle, "root", host, [
         h(Fragment, null, [header, ...(rows), empty]),
       ]);

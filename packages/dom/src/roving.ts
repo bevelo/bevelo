@@ -212,9 +212,15 @@ export function createRovingFocus(
 
   const items = (): HTMLElement[] => {
     if (options.itemSelector === undefined) {
-      return [...container.children].filter(
-        (child): child is HTMLElement => child instanceof HTMLElement,
-      );
+      const children = container.children;
+      const out: HTMLElement[] = [];
+      for (let i = 0; i < children.length; i += 1) {
+        const child = children[i];
+        if (child instanceof HTMLElement) {
+          out.push(child);
+        }
+      }
+      return out;
     }
     return [...container.querySelectorAll<HTMLElement>(options.itemSelector)];
   };
@@ -224,46 +230,51 @@ export function createRovingFocus(
   const isSkipped = (item: HTMLElement): boolean =>
     item.hidden || (!focusableWhenDisabled && isDisabled(item));
 
-  const enabledItems = (list: readonly HTMLElement[]): HTMLElement[] =>
-    list.filter((item) => !isSkipped(item));
+  const enabledItems = (list: readonly HTMLElement[]): HTMLElement[] => {
+    const out: HTMLElement[] = [];
+    for (let i = 0; i < list.length; i += 1) {
+      const item = list[i]!;
+      if (!isSkipped(item)) {
+        out.push(item);
+      }
+    }
+    return out;
+  };
 
   const chosenItem = (list: readonly HTMLElement[]): HTMLElement | undefined =>
     list.find((item) => item.matches(CHOSEN_SELECTOR));
 
-  const tabStop = (list: readonly HTMLElement[]): HTMLElement | undefined =>
-    list.find((item) => item.getAttribute("tabindex") === "0");
-
   const setTabStop = (list: readonly HTMLElement[], target: HTMLElement): void => {
-    for (const item of list) {
+    for (let i = 0; i < list.length; i += 1) {
+      const item = list[i]!;
       writeTabIndex(item, item === target ? "0" : "-1");
     }
   };
 
   const clearTabStop = (list: readonly HTMLElement[]): void => {
-    for (const item of list) {
-      writeTabIndex(item, "-1");
+    for (let i = 0; i < list.length; i += 1) {
+      writeTabIndex(list[i]!, "-1");
     }
   };
 
-  // The direction is read at event time rather than at creation: a group can
-  // move between an LTR and an RTL subtree, and a cached value would then point
-  // the arrows the wrong way for the rest of its life.
-  const isRtl = (): boolean => {
-    const direction = getComputedStyle(container).direction;
-    if (direction === "rtl" || direction === "ltr") {
-      return direction === "rtl";
+  const itemOf = (list: readonly HTMLElement[], target: EventTarget | null): HTMLElement | undefined => {
+    if (!(target instanceof Element)) {
+      return undefined;
     }
-    // jsdom (and any detached subtree) reports no computed direction; the
-    // nearest dir attribute is the source a browser would have cascaded from.
-    const nearest = container.closest("[dir]");
-    return nearest?.getAttribute("dir")?.toLowerCase() === "rtl";
+    for (let i = 0; i < list.length; i += 1) {
+      const item = list[i]!;
+      if (item === target || item.contains(target)) {
+        return item;
+      }
+    }
+    return undefined;
   };
 
   const focusedItem = (list: readonly HTMLElement[]): HTMLElement | undefined => {
     const active = document.activeElement;
     if (active instanceof Element) {
-      const hit = list.find((item) => item === active || item.contains(active));
-      if (hit) {
+      const hit = itemOf(list, active);
+      if (hit !== undefined) {
         return hit;
       }
       // Focus is in the group but on no item, as a menu panel focused on its
@@ -274,10 +285,10 @@ export function createRovingFocus(
         return undefined;
       }
     }
-    if (lastFocused && list.includes(lastFocused)) {
+    if (lastFocused !== undefined && list.includes(lastFocused)) {
       return lastFocused;
     }
-    if (tabStopItem && list.includes(tabStopItem)) {
+    if (tabStopItem !== undefined && list.includes(tabStopItem)) {
       return tabStopItem;
     }
     return undefined;
@@ -291,14 +302,45 @@ export function createRovingFocus(
     options.onFocus?.(item, event);
   };
 
-  const step = (delta: 1 | -1, event: KeyboardEvent): void => {
-    const list = items();
-    const enabled = enabledItems(list);
+  const step = (delta: 1 | -1, event: KeyboardEvent, list: readonly HTMLElement[]): void => {
+    const active = document.activeElement;
+    const activeEl = active instanceof Element ? active : null;
+    const enabled: HTMLElement[] = [];
+    let activeHit: HTMLElement | undefined;
+    let activeEnabledIndex = -1;
+    for (let i = 0; i < list.length; i += 1) {
+      const item = list[i]!;
+      if (activeEl !== null && activeHit === undefined && (item === activeEl || item.contains(activeEl))) {
+        activeHit = item;
+      }
+      if (!isSkipped(item)) {
+        if (item === activeHit) {
+          activeEnabledIndex = enabled.length;
+        }
+        enabled.push(item);
+      }
+    }
     if (enabled.length === 0) {
       return;
     }
-    const current = focusedItem(list);
-    const index = current ? enabled.indexOf(current) : -1;
+    let current = activeHit;
+    let index = activeEnabledIndex;
+    if (current === undefined) {
+      if (
+        activeEl !== null &&
+        lastFocused === undefined &&
+        (activeEl === container || container.contains(activeEl))
+      ) {
+        current = undefined;
+      } else if (lastFocused !== undefined && list.includes(lastFocused)) {
+        current = lastFocused;
+      } else if (tabStopItem !== undefined && list.includes(tabStopItem)) {
+        current = tabStopItem;
+      }
+      if (current !== undefined) {
+        index = enabled.indexOf(current);
+      }
+    }
     let target: HTMLElement | undefined;
     if (index === -1) {
       // Nothing enabled has focus yet: an arrow enters the group from the edge
@@ -322,35 +364,32 @@ export function createRovingFocus(
     }
   };
 
-  const edge = (to: "first" | "last", event: KeyboardEvent): void => {
-    const list = items();
-    const enabled = enabledItems(list);
-    const target = to === "first" ? enabled[0] : enabled[enabled.length - 1];
+  const edge = (to: "first" | "last", event: KeyboardEvent, list: readonly HTMLElement[]): void => {
+    let target: HTMLElement | undefined;
+    if (to === "first") {
+      for (let i = 0; i < list.length; i += 1) {
+        const item = list[i]!;
+        if (!isSkipped(item)) {
+          target = item;
+          break;
+        }
+      }
+    } else {
+      for (let i = list.length - 1; i >= 0; i -= 1) {
+        const item = list[i]!;
+        if (!isSkipped(item)) {
+          target = item;
+          break;
+        }
+      }
+    }
     if (!target || target === focusedItem(list)) {
       return;
     }
     focusItem(list, target, event);
   };
 
-  // The item focus is on right now, as opposed to the one that holds the tab
-  // stop: only a key that arrived in an item can be left to that item.
-  const activeItem = (list: readonly HTMLElement[]): HTMLElement | undefined => {
-    const active = document.activeElement;
-    if (!(active instanceof Element)) {
-      return undefined;
-    }
-    return list.find((item) => item === active || item.contains(active));
-  };
-
-  const itemOf = (list: readonly HTMLElement[], target: EventTarget | null): HTMLElement | undefined => {
-    if (!(target instanceof Element)) {
-      return undefined;
-    }
-    return list.find((item) => item === target || item.contains(target));
-  };
-
-  const page = (delta: 1 | -1, event: KeyboardEvent): void => {
-    const list = items();
+  const page = (delta: 1 | -1, event: KeyboardEvent, list: readonly HTMLElement[]): void => {
     const enabled = enabledItems(list);
     const from = itemOf(enabled, event.target);
     const target = from === undefined ? undefined : enabled[enabled.indexOf(from) + delta];
@@ -365,44 +404,50 @@ export function createRovingFocus(
     if (stopped || destroyed || event.defaultPrevented) {
       return;
     }
+    let list: HTMLElement[] | undefined;
+    const getList = (): HTMLElement[] => (list ??= items());
+
     if (options.keeps !== undefined) {
-      const current = activeItem(items());
+      const current = itemOf(getList(), document.activeElement);
       if (current !== undefined && options.keeps(current, event)) {
         return;
       }
     }
-    const plain = !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
-    if ((options.pageKeys ?? false) && plain && (event.key === "PageDown" || event.key === "PageUp")) {
-      page(event.key === "PageDown" ? 1 : -1, event);
+    const key = event.key;
+    const isPage =
+      (options.pageKeys ?? false) &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      (key === "PageDown" || key === "PageUp");
+    const isArrow =
+      orientation === "vertical"
+        ? key === "ArrowDown" || key === "ArrowUp"
+        : key === "ArrowRight" || key === "ArrowLeft";
+    const isEdge = key === "Home" || key === "End";
+    if (!isPage && !isArrow && !isEdge) {
       return;
     }
-    if ((options.itemTargetOnly ?? false) && (event.shiftKey || !items().includes(event.target as HTMLElement))) {
+    if (isPage) {
+      page(key === "PageDown" ? 1 : -1, event, getList());
       return;
     }
-    const rtl = isRtl();
-    const forward = orientation === "vertical" ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
-    const backward = orientation === "vertical" ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
-    if (event.key === forward) {
+    if ((options.itemTargetOnly ?? false) && (event.shiftKey || !getList().includes(event.target as HTMLElement))) {
+      return;
+    }
+    if (isArrow) {
+      // Read direction at event time so moving between LTR and RTL subtrees stays accurate.
+      const forward =
+        orientation === "vertical" ? "ArrowDown" : isRtlElement(container) ? "ArrowLeft" : "ArrowRight";
       // preventDefault even when the movement clamps: at the end of a toolbar an
       // arrow must not start scrolling the page instead.
       event.preventDefault();
-      step(1, event);
+      step(key === forward ? 1 : -1, event, getList());
       return;
     }
-    if (event.key === backward) {
-      event.preventDefault();
-      step(-1, event);
-      return;
-    }
-    if (event.key === "Home") {
-      event.preventDefault();
-      edge("first", event);
-      return;
-    }
-    if (event.key === "End") {
-      event.preventDefault();
-      edge("last", event);
-    }
+    event.preventDefault();
+    edge(key === "Home" ? "first" : "last", event, getList());
   };
 
   // Pointer focus and Tab both land on an item without a keydown; tracking them
@@ -412,11 +457,7 @@ export function createRovingFocus(
       return;
     }
     const list = items();
-    const target = event.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const item = list.find((candidate) => candidate === target || candidate.contains(target));
+    const item = itemOf(list, event.target);
     if (!item || isSkipped(item)) {
       return;
     }
@@ -467,7 +508,7 @@ export function createRovingFocus(
   refresh();
 
   const stop = (): HTMLElement | undefined => {
-    const current = tabStop(items());
+    const current = items().find((item) => item.getAttribute("tabindex") === "0");
     if (!stopped) {
       stopped = true;
       container.removeEventListener("keydown", onKeyDown);

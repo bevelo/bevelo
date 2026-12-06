@@ -13,6 +13,7 @@ import type { PrimitiveAccordionItem as AccordionItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import { vueOptions } from "./options";
+import { hostAttrs } from "./vue-helpers";
 
 /** The imperative half of an `Accordion`. Each call is a press on the named triggers, so it reports through `onChange`. */
 export interface AccordionApi {
@@ -84,11 +85,7 @@ export const Accordion = defineComponent({
           address,
         );
       });
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "ref") continue;
-        host[key] = value;
-      }
+      const host = hostAttrs(attrs);
       return renderPart(handle, "root", host, rows);
     };
   },

@@ -5,8 +5,6 @@ import { accessibleOutline, readingOrder } from "../src/a11y";
 import { canvasAgentTools } from "../src/agent";
 import { alignBoxes, distributeBoxes } from "../src/align";
 import { collectClipboard, preparePaste } from "../src/clipboard";
-import { cornerPoint } from "../src/compose";
-import { writeGeometry } from "../src/fields";
 import type { MemoryElement } from "../src/memory";
 import { drawMinimap, minimapLayout } from "../src/minimap";
 import { isCorner, moveCentreInto, resizeBox, scaleInto } from "../src/resize";
@@ -285,24 +283,14 @@ describe("canvas: a11y, panTool, and textTool branch coverage", () => {
     expect(pasted.roots).toHaveLength(2);
   });
 
-  it("covers resize edges, scaleInto zero bounds, moveCentreInto, and writeGeometry", () => {
+  it("covers resize edges, scaleInto zero bounds and moveCentreInto", () => {
     expect(isCorner("nw")).toBe(true);
     expect(isCorner("n")).toBe(false);
-    expect(cornerPoint(box(0, 0, 10, 20), "nw")).toEqual({ x: 0, y: 0 });
-    expect(cornerPoint(box(0, 0, 10, 20), "ne")).toEqual({ x: 10, y: 0 });
-    expect(cornerPoint(box(0, 0, 10, 20), "sw")).toEqual({ x: 0, y: 20 });
-    expect(cornerPoint(box(0, 0, 10, 20), "se")).toEqual({ x: 10, y: 20 });
     expect(resizeBox(box(0, 0, 100, 50), "w", { x: 20, y: 25 }, { min: 10, fromCentre: true }).width).toBe(60);
     expect(resizeBox(box(0, 0, 100, 50), "n", { x: 50, y: -10 }, { min: 10, fromCentre: true }).height).toBe(70);
     expect(resizeBox(box(0, 0, 100, 50), "s", { x: 50, y: 80 }, { min: 10, fromCentre: true, keepAspect: true }).width).toBeCloseTo(220);
     expect(scaleInto(box(0, 0, 10, 10), box(0, 0, 0, 0), box(5, 5, 50, 50))).toEqual(box(5, 5, 10, 10));
     expect(moveCentreInto(box(10, 10, 10, 10), box(0, 0, 100, 100), box(0, 0, 200, 200))).toEqual(box(25, 25, 10, 10));
-    const writes: [string, number][] = [];
-    writeGeometry((field, value) => writes.push([field, value]), box(0, 0, 10, 10), box(0, 5, 10, 20));
-    expect(writes).toEqual([
-      ["y", 5],
-      ["height", 20],
-    ]);
   });
 
   it("exposes canvasAgentTools for reading outlines and executing session actions", () => {

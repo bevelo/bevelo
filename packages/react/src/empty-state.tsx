@@ -22,7 +22,7 @@ import { emptyStatePrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
-import { hostChannelProps } from "./host-channels";
+import { hasContent, hostChannelProps } from "./host-channels";
 import type { HostChannels, RenderableProps } from "./host-channels";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -44,11 +44,6 @@ interface EmptyStateOwnProps {
 /** Props for `EmptyState`. */
 export type EmptyStateProps = EmptyStateOwnProps & HostChannels & RenderableProps;
 
-/** Whether a host content prop is something to render (not "nothing given"). */
-function present(value: unknown): boolean {
-  return value !== undefined && value !== null && value !== false && value !== "";
-}
-
 export function EmptyState(props: EmptyStateProps): ReactNode {
   const { title, description, headingLevel, icon, action, children } = props;
   const iconContent = isDescriptionList(icon) ? descriptionNodes(icon) : (icon as ReactNode);
@@ -57,8 +52,8 @@ export function EmptyState(props: EmptyStateProps): ReactNode {
     ...(title === undefined ? {} : { title }),
     ...(description === undefined ? {} : { description }),
     ...(headingLevel === undefined ? {} : { headingLevel }),
-    ...(present(icon) ? { icon: [iconContent] } : {}),
-    ...(present(action) ? { action: [actionContent] } : {}),
+    ...(hasContent(icon) ? { icon: [iconContent] } : {}),
+    ...(hasContent(action) ? { action: [actionContent] } : {}),
   });
 
   // The primitive renders a content part whenever it is asked for one; the
@@ -67,10 +62,10 @@ export function EmptyState(props: EmptyStateProps): ReactNode {
   const defaults = emptyStatePrimitive.defaults;
   const headingText = title ?? defaults.title ?? "";
   const sentenceText = description ?? defaults.description ?? "";
-  const showIcon = present(icon);
+  const showIcon = hasContent(icon);
   const showHeading = headingText !== "";
   const showDescription = sentenceText !== "";
-  const showAction = present(action);
+  const showAction = hasContent(action);
 
   const iconPart = usePart(handle as never, "icon", { children: iconContent });
   const titlePart = usePart(handle as never, "title", { children: headingText });

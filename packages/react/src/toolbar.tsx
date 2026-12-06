@@ -21,6 +21,7 @@ import type {
   PrimitiveToolbarOptions,
   PrimitiveToolbarState,
 } from "@bevelo/core/primitives/toolbar";
+import { definedProps } from "./compound-helpers";
 import { descriptionNodes } from "./describe";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
@@ -332,12 +333,12 @@ function ToolbarComposed(props: ToolbarProps): ReactElement {
   const rootEl = useRef<HTMLElement | null>(null);
   const { rootRef, scopeRefresh } = useToolbarRoving(orientation, loop);
 
-  const handle = usePrimitive(toolbarPrimitive, {
+  const handle = usePrimitive(toolbarPrimitive, definedProps({
     orientation,
     disabled,
-    ...(label === undefined ? {} : { label }),
-    ...(onClick === undefined ? {} : { onClick }),
-  });
+    label,
+    onClick,
+  }));
 
   const api = handle.api;
   const controllerApi = useMemo<ToolbarApi>(
@@ -388,13 +389,13 @@ function ToolbarItems(props: ToolbarProps): ReactElement | null {
   } = props;
 
   const rootElRef = useRef<HTMLElement | null>(null);
-  const handle = usePrimitive(toolbarPrimitive, {
-    ...(orientation === undefined ? {} : { orientation }),
-    ...(disabled === undefined ? {} : { disabled }),
-    ...(label === undefined ? {} : { label }),
-    ...(items === undefined ? {} : { items }),
-    ...(onClick === undefined ? {} : { onClick }),
-  });
+  const handle = usePrimitive(toolbarPrimitive, definedProps({
+    orientation,
+    disabled,
+    label,
+    items,
+    onClick,
+  }));
 
   const api = handle.api;
   const controllerApi = useMemo<ToolbarApi>(

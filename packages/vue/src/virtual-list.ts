@@ -12,6 +12,7 @@ import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
 import type { VirtualListAlign, VirtualListVisibleRange } from "@bevelo/core/primitives/virtual-list";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
+import { hostAttrs } from "./vue-helpers";
 
 const schema = vueOptions(virtualListPrimitive);
 
@@ -65,11 +66,7 @@ export const VirtualList = defineComponent({
         );
       }
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "ref") continue;
-        host[key] = value;
-      }
+      const host = hostAttrs(attrs);
       return renderPart(handle, "root", host, [
         h(Fragment, null, [
           ...(rows),

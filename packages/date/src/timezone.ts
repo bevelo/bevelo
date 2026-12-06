@@ -131,6 +131,7 @@ function assertWallTime(time: ZoneTime): void {
 export function offsetAt(instant: number, zone: string): number {
   assertInstant(instant);
   assertZone(zone);
+  if (zone === "UTC" || zone === "Etc/UTC") return 0;
   // zonedParts re-validates both arguments; the zone check is a Set hit, and the
   // reuse keeps one wall-clock reader in the package.
   const parts = zonedParts(instant, zone);
@@ -270,6 +271,8 @@ export function dayLength(instant: number, zone: string): number {
  * TypeError from Intl for an invalid combination of options (dateStyle plus
  * individual fields, for example) - that is Intl's documented contract.
  */
+const formattersCache = new Map<string, Intl.DateTimeFormat>();
+
 export function formatInZone(
   instant: number,
   zone: string,
@@ -278,8 +281,15 @@ export function formatInZone(
 ): string {
   assertInstant(instant);
   assertZone(zone);
-  const settings: Intl.DateTimeFormatOptions = { ...(options ?? DEFAULT_FORMAT), timeZone: zone };
-  return new Intl.DateTimeFormat(locale, settings).format(new Date(instant));
+  const optKey = options === undefined ? "" : JSON.stringify(options);
+  const key = `${locale ?? ""}\0${zone}\0${optKey}`;
+  let formatter = formattersCache.get(key);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, { ...(options ?? DEFAULT_FORMAT), timeZone: zone });
+    if (formattersCache.size >= 128) formattersCache.delete(formattersCache.keys().next().value!);
+    formattersCache.set(key, formatter);
+  }
+  return formatter.format(new Date(instant));
 }
 
 /**

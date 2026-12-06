@@ -21,6 +21,7 @@
 //
 // @experimental — may change in any minor release.
 
+import { unionRect } from "../surface";
 import type { Point, Rect } from "../surface";
 import { anchorPoint, CONNECTOR_PORTS, connectorBounds, connectorRoute, exitPoint, nearestPort } from "../connector";
 import type { ConnectorPort } from "../connector";
@@ -215,12 +216,7 @@ export function connectorTool<T extends CanvasElement>(): CanvasTool<T> {
       // The same box a connector would get, so the preview and the element cover the same area.
       const lineBox = connectorBounds(line, CONNECTOR_STROKE_WIDTH);
       const markers = markersBox(gesture, view);
-      if (markers === undefined) return lineBox;
-      const left = Math.min(lineBox.x, markers.x);
-      const top = Math.min(lineBox.y, markers.y);
-      const right = Math.max(lineBox.x + lineBox.width, markers.x + markers.width);
-      const bottom = Math.max(lineBox.y + lineBox.height, markers.y + markers.height);
-      return { x: left, y: top, width: right - left, height: bottom - top };
+      return markers === undefined ? lineBox : unionRect(lineBox, markers);
     },
   };
 }

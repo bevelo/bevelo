@@ -73,8 +73,10 @@ import type { PartElementProps, RenderProp } from "./primitive";
 import * as DrawerParts from "./drawer-parts";
 import {
   createOverlayController,
+  definedProps,
   panelLabelAttrs,
   pickDOMAttrs,
+  requireScope,
   useCompoundPart,
   useCompoundShape,
   usePanelLabel,
@@ -194,11 +196,7 @@ type DrawerPanelInstance = HeadlessHandle<PrimitiveDrawerOptions, PrimitiveDrawe
 const DrawerPanelContext = createContext<DrawerPanelInstance | null>(null);
 
 function useDrawerScope(part: string): DrawerCompoundScope {
-  const ctx = useContext(DrawerCompoundContext);
-  if (ctx === null) {
-    throw new Error(`<${part}> must be rendered inside <Drawer>.`);
-  }
-  return ctx;
+  return requireScope(useContext(DrawerCompoundContext), part, "Drawer");
 }
 
 function sideOf(side: DrawerSide): PrimitiveDrawerSide {
@@ -451,23 +449,23 @@ function DrawerWhole(
 
   const descriptionChildren = descriptionChannel(children);
 
-  const handle = usePrimitive(drawerPrimitive, {
+  const handle = usePrimitive(drawerPrimitive, definedProps({
     open,
     modal,
     dismissible,
     initialFocus: focusOf(initialFocus),
     label,
-    ...(id === undefined ? {} : { id }),
+    id,
     description,
     side: sideOf(side),
     size,
     swipeToDismiss,
     handleLabel,
     closeLabel,
-    ...(dismissThreshold === undefined ? {} : { dismissThreshold }),
-    ...(reducedMotion === undefined ? {} : { reducedMotion }),
+    dismissThreshold,
+    reducedMotion,
     onOpenChange,
-  });
+  }) as Partial<PrimitiveDrawerOptions>);
 
   // Every part is read unconditionally: the hooks inside usePart cannot be
   // called conditionally, and a part the options exclude renders null.

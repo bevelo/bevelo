@@ -33,22 +33,10 @@ import type {
 } from "@bevelo/core";
 import { useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
+import { EMPTY_LIST_ITEMS } from "./list-data";
+import type { ComboboxListData, ComboboxListItem } from "./list-data";
 
-/** One entry of `items`: a value, an option, a separator or a labelled group. */
-export type ComboboxListItem =
-  | string
-  | {
-      readonly value: string;
-      readonly label?: string | undefined;
-      readonly disabled?: boolean | undefined;
-      readonly group?: string | undefined;
-      readonly [key: string]: unknown;
-    }
-  | { readonly type: "separator" }
-  | { readonly type: "group"; readonly label?: string | undefined; readonly items: readonly ComboboxListItem[] };
-
-/** The data `items` and `emptyItems` carry. */
-export type ComboboxListData = readonly ComboboxListItem[];
+export type { ComboboxListData, ComboboxListItem };
 
 /** The composed combobox's imperative surface. */
 export type ComboboxCompoundHandle = ComboboxCompoundApi;
@@ -61,7 +49,7 @@ interface Scope {
 }
 
 /** The list a part outside a root receives: one identity, not a new array. */
-const NO_ITEMS: ComboboxListData = [];
+const NO_ITEMS: ComboboxListData = EMPTY_LIST_ITEMS;
 
 const ScopeContext = createContext<Scope>();
 const ItemContext = createContext<{ readonly label: () => string; readonly selected: () => boolean }>();

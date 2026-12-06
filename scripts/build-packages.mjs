@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Builds all library packages to `dist/` (ESM + `.d.ts`): `vp pack` for the
-// TypeScript packages, `svelte-package` for @bevelo/svelte.
+// Builds all library packages to `dist/`: dual ESM (`.js` + `.d.ts`) and CJS
+// (`.cjs` + `.d.cts`) via `vp pack`, or `svelte-package` for @bevelo/svelte.
 //
 // Usage:
 //   node scripts/build-packages.mjs
@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { collectAllExportFiles } from "./lib/package-exports.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const vpBin = join(root, "node_modules", ".bin", process.platform === "win32" ? "vp.cmd" : "vp");
@@ -21,6 +22,7 @@ const BUILD_ORDER = [
   "icons",
   "dom",
   "virtual",
+  "query",
   "dnd",
   "motion",
   "canvas",
@@ -45,19 +47,6 @@ function buildSvelte(pkgDir) {
   return spawnSync(bin, ["--input", "src", "--output", "dist", "--types"], { cwd: pkgDir, stdio: "inherit" });
 }
 
-const PEER_EXTERNALS = [
-  "react",
-  "react-dom",
-  "react/jsx-runtime",
-  "react/jsx-dev-runtime",
-  "vue",
-  "solid-js",
-  "solid-js/web",
-  "solid-js/store",
-  "svelte",
-  "date-fns",
-];
-
 function parseFilter() {
   const idx = process.argv.indexOf("--filter");
   if (idx === -1 || idx + 1 >= process.argv.length) {
@@ -71,28 +60,10 @@ function parseFilter() {
   );
 }
 
-function collectEntries(manifest) {
-  const out = new Set();
-  for (const target of Object.values(manifest.exports ?? {})) {
-    const file = typeof target === "string" ? target : target?.import;
-    if (typeof file === "string" && /\.(ts|tsx)$/.test(file)) {
-      out.add(file);
-    }
-  }
-  return [...out];
-}
-
 function verifyPublishExports(pkgDir, pkgName, manifest) {
-  const pubExports = manifest.publishConfig?.exports;
-  if (pubExports === undefined) return;
-  for (const [subpath, target] of Object.entries(pubExports)) {
-    const files = typeof target === "string" ? [target] : [target?.import, target?.types].filter(Boolean);
-    for (const rel of files) {
-      if (!existsSync(join(pkgDir, rel))) {
-        throw new Error(
-          `@bevelo/${pkgName}: publishConfig.exports["${subpath}"] points to missing ${rel}`,
-        );
-      }
+  for (const rel of collectAllExportFiles(manifest)) {
+    if (!existsSync(join(pkgDir, rel))) {
+      throw new Error(`@bevelo/${pkgName}: exports point to missing ${rel}`);
     }
   }
 }
@@ -120,34 +91,9 @@ function main() {
       console.log(`<== Built @bevelo/${pkgName} in ${((Date.now() - started) / 1000).toFixed(2)}s`);
       continue;
     }
-    const entries = collectEntries(manifest);
-    if (entries.length === 0) {
-      console.log(`build-packages: skipping ${pkgName} (no TS entrypoints)`);
-      continue;
-    }
-
-    const args = [
-      "pack",
-      ...entries,
-      "--dts",
-      "--format",
-      "esm",
-      "--platform",
-      "browser",
-      "--out-dir",
-      "dist",
-      "--clean",
-      ...(pkgName === "solid" ? ["--from-vite"] : ["--no-config"]),
-      "--deps.never-bundle",
-      "@bevelo/*",
-    ];
-    for (const ext of PEER_EXTERNALS) {
-      args.push("--deps.never-bundle", ext);
-    }
-
-    console.log(`\n==> Building @bevelo/${pkgName} (${entries.length} entries)`);
+    console.log(`\n==> Building @bevelo/${pkgName}`);
     const started = Date.now();
-    const res = spawnSync(vpBin, args, {
+    const res = spawnSync(vpBin, ["pack"], {
       cwd: pkgDir,
       stdio: "inherit",
     });

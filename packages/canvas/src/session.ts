@@ -58,6 +58,7 @@ import type { AlignMode, Placement } from "./align";
 import type { CanvasClipboard } from "./clipboard";
 import type { AccessibleNode } from "./a11y";
 import type { SnapView } from "./tool";
+import { WORLD, sameRect } from "./geometry";
 
 /** The DOM pointer fields a session reads. Structural, so a test can pass a plain object. */
 export interface PointerLike {
@@ -254,16 +255,8 @@ export interface CanvasSession<T extends CanvasElement = CanvasElement> {
   destroy(): void;
 }
 
-/** The world window the default order reads its last key over: the window canvas-board used. */
-const WORLD: Rect = { x: -1e9, y: -1e9, width: 2e9, height: 2e9 };
-
 /** The traits an element has when the host gives no policy: linkable, not locked, not editable. */
 const DEFAULT_TRAITS: ElementTraits = { locked: false, editable: false, linkable: true };
-
-/** Whether two boxes are the same numbers, field for field. The shape check uses exact equality. */
-function sameRect(a: Rect, b: Rect): boolean {
-  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
-}
 
 /**
  * Creates a session over a document and a canvas.

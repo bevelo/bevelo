@@ -28,12 +28,15 @@ import {
   createContext,
   createMemo,
   splitProps,
-  useContext,
 } from "solid-js";
 import type { JSX } from "solid-js";
 import { tabsPrimitive } from "@bevelo/core/primitives/tabs";
 import type {
+  ChangeDetails,
+} from "@bevelo/core";
+import type {
   PrimitiveTabsApi,
+  PrimitiveTabsChangeReason,
   PrimitiveTabsItem,
   PrimitiveTabsOptions,
   PrimitiveTabsState,
@@ -41,6 +44,7 @@ import type {
 import { renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, PartOptions } from "./headless";
+import { requireScope } from "./headless-props";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 
@@ -63,8 +67,10 @@ export type TabsProps = {
   mountAllPanels?: boolean;
   /** Disables the whole tablist. */
   disabled?: boolean;
+  /** Passes cancellable change details as the second argument to `onChange`. */
+  changeDetails?: boolean;
   /** Reports the next value; the host owns what follows. */
-  onChange?: (value: string) => void;
+  onChange?: (value: string, details: ChangeDetails<PrimitiveTabsChangeReason>) => void;
   /** The tabs, in render order. */
   items?: readonly PrimitiveTabsItem[];
   /** Id prefix for the tab and panel ids; a generated one is used when absent. */
@@ -126,6 +132,7 @@ const OPTION_KEYS = [
   "activationMode",
   "mountAllPanels",
   "disabled",
+  "changeDetails",
   "onChange",
   "items",
   "id",
@@ -151,6 +158,7 @@ function tabsOptions(
     ...(props.id === undefined ? {} : { id: props.id }),
     label: props.label ?? "",
     indicator: props.indicator === true,
+    ...(props.changeDetails === undefined ? {} : { changeDetails: props.changeDetails }),
     ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
   };
 }
@@ -327,15 +335,12 @@ export function TabsRoot(props: ComposedTabsProps): JSX.Element {
  * around.
  */
 function useTabsScope(part: string): TabsScope {
-  const scope = useContext(TabsContext);
-  if (scope === undefined) {
-    throw new Error(
-      "<" +
-        part +
-        "> must be rendered inside <Tabs> (the composition root that creates the instance).",
-    );
-  }
-  return scope;
+  return requireScope(
+    TabsContext,
+    part,
+    "Tabs",
+    " (the composition root that creates the instance).",
+  );
 }
 
 /**

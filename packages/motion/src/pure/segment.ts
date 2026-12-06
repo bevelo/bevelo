@@ -27,7 +27,7 @@ import {
   linear,
   type Easing,
 } from "../easing";
-import { sampleFrames, type Keyframe } from "../keyframes";
+import { sampleValidatedFrames, type Keyframe } from "../keyframes";
 import { solveSpring, type SpringConfig, type SpringSolution } from "../spring";
 import type {
   Ease,
@@ -148,23 +148,20 @@ function entryAt<T>(table: readonly T[], index: number): T {
   return entry;
 }
 
+function isSpringSettled(
+  solution: SpringSolution,
+  restingValue: number,
+  distance: number | undefined,
+  velocity: number | undefined,
+  seconds: number,
+): boolean {
+  if (distance !== undefined && Math.abs(solution.at(seconds) - restingValue) > distance) return false;
+  if (velocity !== undefined && Math.abs(solution.velocityAt(seconds)) > velocity) return false;
+  return true;
+}
+
 /**
  * The first time a spring is inside *both* rest thresholds.
- *
- * `solveSpring.duration(epsilon)` applies one epsilon to the remaining distance
- * (value units) and to the velocity (units per second), so it cannot express
- * `restDistance: 0.5, restVelocity: 10` — the two numbers are not the same unit.
- * Rather than passing `min()` and silently dropping one threshold, this reuses the
- * solution's own samplers with the real predicate and the solver's own sampling
- * strategy (a coarse scan, then bisection inside the crossing step).
- *
- * A threshold the policy does not name is not a constraint: pairing every supplied
- * threshold with a hidden default for the other dimension would make
- * `restDistance: 0.5` alone change nothing, because the solver's default velocity
- * tolerance would still hold the segment open.
- *
- * Rejected alternative: integrating the rest condition per frame, which would make
- * a segment's duration depend on the frame rate.
  */
 function settleSeconds(
   solution: SpringSolution,
@@ -172,20 +169,13 @@ function settleSeconds(
   distance: number | undefined,
   velocity: number | undefined,
 ): number {
-  const settled = (seconds: number): boolean => {
-    if (distance !== undefined && Math.abs(solution.at(seconds) - restingValue) > distance) return false;
-    if (velocity !== undefined && Math.abs(solution.velocityAt(seconds)) > velocity) return false;
-    return true;
-  };
   const canSettleAtZero =
     distance === undefined || velocity !== undefined || Math.abs(solution.velocityAt(0)) <= 1e-6;
-  if (canSettleAtZero && settled(0)) return 0;
+  if (canSettleAtZero && isSpringSettled(solution, restingValue, distance, velocity, 0)) return 0;
 
-  // Same search shape as solveSpring.duration: bound the horizon by doubling, then
-  // find the first sampled crossing and bisect it.
   let horizon = 0.1;
   let guard = 0;
-  while (!settled(horizon) && guard < 64) {
+  while (!isSpringSettled(solution, restingValue, distance, velocity, horizon) && guard < 64) {
     horizon *= 2;
     guard += 1;
   }
@@ -194,12 +184,12 @@ function settleSeconds(
   let previous = 0;
   for (let index = 1; index <= samples; index += 1) {
     const seconds = index * step;
-    if (settled(seconds)) {
+    if (isSpringSettled(solution, restingValue, distance, velocity, seconds)) {
       let low = previous;
       let high = seconds;
       for (let iteration = 0; iteration < 60; iteration += 1) {
         const mid = (low + high) / 2;
-        if (settled(mid)) high = mid;
+        if (isSpringSettled(solution, restingValue, distance, velocity, mid)) high = mid;
         else low = mid;
       }
       return high;
@@ -249,11 +239,16 @@ export function springSegment(policy: SpringPolicy, input: SegmentInput): Segmen
       ? solution.duration()
       : settleSeconds(solution, input.to, distance, velocity)) * 1000;
 
-  const sampleAt = (elapsedMs: number): Evaluated => {
-    const seconds = clampElapsed(elapsedMs, durationMs) / 1000;
-    return { value: solution.at(seconds), velocity: solution.velocityAt(seconds) };
+  return {
+    durationMs,
+    at(elapsedMs: number): Evaluated {
+      const seconds = clampElapsed(elapsedMs, durationMs) / 1000;
+      return { value: solution.at(seconds), velocity: solution.velocityAt(seconds) };
+    },
+    done(elapsedMs: number): boolean {
+      return elapsedMs >= durationMs;
+    },
   };
-  return { durationMs, at: sampleAt, done: (elapsedMs) => elapsedMs >= durationMs };
 }
 
 /** A tween segment: an ease over a duration, both with defaults. */
@@ -270,28 +265,29 @@ export function tweenSegment(policy: TweenPolicy, input: SegmentInput): Segment 
   const isLinear = ease === linear;
   const stepMs = Math.min(1, durationMs * 0.25);
 
-  const sampleAt = (elapsedMs: number): Evaluated => {
-    const clamped = clampElapsed(elapsedMs, durationMs);
-    const progress = clampProgress(clamped / durationMs);
-    const value = from + (to - from) * ease(progress);
-    if (isLinear) {
-      // Analytic, and exact at every progress: the slope of a straight line is the
-      // same everywhere, including exactly at the end, where a central difference
-      // would read half a slope because one of its samples is clamped.
-      return { value, velocity: (to - from) / durationSeconds };
-    }
-    const left = Math.max(0, clamped - stepMs);
-    const right = Math.min(durationMs, clamped + stepMs);
-    const spanSeconds = (right - left) / 1000;
-    if (spanSeconds <= 0) return { value, velocity: 0 };
-    const before = ease(clampProgress(left / durationMs));
-    const after = ease(clampProgress(right / durationMs));
-    return { value, velocity: ((after - before) * (to - from)) / spanSeconds };
-  };
   return {
     durationMs,
-    at: sampleAt,
-    done: (elapsedMs) => elapsedMs >= durationMs,
+    at(elapsedMs: number): Evaluated {
+      const clamped = clampElapsed(elapsedMs, durationMs);
+      const progress = clampProgress(clamped / durationMs);
+      const value = from + (to - from) * ease(progress);
+      if (isLinear) {
+        // Analytic, and exact at every progress: the slope of a straight line is the
+        // same everywhere, including exactly at the end, where a central difference
+        // would read half a slope because one of its samples is clamped.
+        return { value, velocity: (to - from) / durationSeconds };
+      }
+      const left = Math.max(0, clamped - stepMs);
+      const right = Math.min(durationMs, clamped + stepMs);
+      const spanSeconds = (right - left) / 1000;
+      if (spanSeconds <= 0) return { value, velocity: 0 };
+      const before = ease(clampProgress(left / durationMs));
+      const after = ease(clampProgress(right / durationMs));
+      return { value, velocity: ((after - before) * (to - from)) / spanSeconds };
+    },
+    done(elapsedMs: number): boolean {
+      return elapsedMs >= durationMs;
+    },
   };
 }
 
@@ -407,33 +403,36 @@ export function keyframesSegment(policy: KeyframesPolicy, input: SegmentInput): 
   const durationSeconds = durationMs / 1000;
   const stepMs = Math.min(1, durationMs * 0.25);
 
-  const valueAt = (elapsedMs: number): number => sampleFrames(frames, clampProgress(elapsedMs / durationMs));
-
-  const sampleAt = (elapsedMs: number): Evaluated => {
-    const clamped = clampElapsed(elapsedMs, durationMs);
-    const progress = clampProgress(clamped / durationMs);
-    const value = sampleFrames(frames, progress);
-    const index = activeSegment(times, progress);
-    if (index < 0) return { value, velocity: 0 };
-    const easing = entryAt(easings, index);
-    if (easing === linear) {
-      // Analytic: on a linear segment the slope is the chord slope, whatever the
-      // sample time, so no extra evaluations are needed.
-      const start = entryAt(times, index);
-      const end = entryAt(times, index + 1);
-      const startValue = entryAt(values, index);
-      const endValue = entryAt(values, index + 1);
-      return { value, velocity: (endValue - startValue) / ((end - start) * durationSeconds) };
-    }
-    const left = Math.max(0, clamped - stepMs);
-    const right = Math.min(durationMs, clamped + stepMs);
-    const spanSeconds = (right - left) / 1000;
-    if (spanSeconds <= 0) return { value, velocity: 0 };
-    const before = valueAt(left);
-    const after = valueAt(right);
-    return { value, velocity: (after - before) / spanSeconds };
+  return {
+    durationMs,
+    at(elapsedMs: number): Evaluated {
+      const clamped = clampElapsed(elapsedMs, durationMs);
+      const progress = clampProgress(clamped / durationMs);
+      const value = sampleValidatedFrames(frames, progress);
+      const index = activeSegment(times, progress);
+      if (index < 0) return { value, velocity: 0 };
+      const easing = entryAt(easings, index);
+      if (easing === linear) {
+        // Analytic: on a linear segment the slope is the chord slope, whatever the
+        // sample time, so no extra evaluations are needed.
+        const start = entryAt(times, index);
+        const end = entryAt(times, index + 1);
+        const startValue = entryAt(values, index);
+        const endValue = entryAt(values, index + 1);
+        return { value, velocity: (endValue - startValue) / ((end - start) * durationSeconds) };
+      }
+      const left = Math.max(0, clamped - stepMs);
+      const right = Math.min(durationMs, clamped + stepMs);
+      const spanSeconds = (right - left) / 1000;
+      if (spanSeconds <= 0) return { value, velocity: 0 };
+      const before = sampleValidatedFrames(frames, clampProgress(left / durationMs));
+      const after = sampleValidatedFrames(frames, clampProgress(right / durationMs));
+      return { value, velocity: (after - before) / spanSeconds };
+    },
+    done(elapsedMs: number): boolean {
+      return elapsedMs >= durationMs;
+    },
   };
-  return { durationMs, at: sampleAt, done: (elapsedMs) => elapsedMs >= durationMs };
 }
 
 /** A released fling's time constant, in milliseconds. */
@@ -489,19 +488,6 @@ export function inertiaSegment(policy: InertiaPolicy, input: SegmentInput): Segm
   const travel = launch * tau;
   const from = input.from;
 
-  const rawAt = (seconds: number): number => from + travel * (1 - Math.exp(-seconds / tau));
-  const rawVelocityAt = (seconds: number): number => launch * Math.exp(-seconds / tau);
-
-  // Bounds are a hard clamp, not a region the value may leave. It matters on the
-  // first frame only when the release starts outside them (a drag that ended past
-  // the edge): snapping to the wall is what a constraint does.
-  const bounded = (value: number): number => {
-    let result = value;
-    if (min !== undefined && result < min) result = min;
-    if (max !== undefined && result > max) result = max;
-    return result;
-  };
-
   const restVelocity = INERTIA_REST_DISTANCE / tau;
   const restSeconds =
     Math.abs(launch) <= restVelocity ? 0 : tau * Math.log(Math.abs(launch) / restVelocity);
@@ -533,31 +519,36 @@ export function inertiaSegment(policy: InertiaPolicy, input: SegmentInput): Segm
         mass: 1,
         from: wall,
         to: wall,
-        velocity: -rawVelocityAt(impactSeconds),
+        velocity: -(launch * Math.exp(-impactSeconds / tau)),
       });
     }
   }
 
   const durationMs = (bounce !== undefined ? impactSeconds + bounce.duration() : restSeconds) * 1000;
 
-  const sampleAt = (elapsedMs: number): Evaluated => {
-    const seconds = clampElapsed(elapsedMs, durationMs) / 1000;
-    if (bounce !== undefined && seconds >= impactSeconds) {
-      const rebound = seconds - impactSeconds;
-      // The spring is anchored *on* the wall (from = to = wall), so its value is
-      // already the position relative to the wall; adding the bound again would
-      // double it.
-      const unclamped = bounce.at(rebound);
-      const value = bounded(unclamped);
-      // A clamped value is pressed against the wall: reporting the spring's inward
-      // velocity there would claim motion the screen does not show.
-      return { value, velocity: value === unclamped ? bounce.velocityAt(rebound) : 0 };
-    }
-    const raw = rawAt(seconds);
-    const value = bounded(raw);
-    return { value, velocity: value === raw ? rawVelocityAt(seconds) : 0 };
+  return {
+    durationMs,
+    at(elapsedMs: number): Evaluated {
+      const seconds = clampElapsed(elapsedMs, durationMs) / 1000;
+      if (bounce !== undefined && seconds >= impactSeconds) {
+        const rebound = seconds - impactSeconds;
+        const unclamped = bounce.at(rebound);
+        let value = unclamped;
+        if (min !== undefined && value < min) value = min;
+        if (max !== undefined && value > max) value = max;
+        return { value, velocity: value === unclamped ? bounce.velocityAt(rebound) : 0 };
+      }
+      const exp = Math.exp(-seconds / tau);
+      const raw = from + travel * (1 - exp);
+      let value = raw;
+      if (min !== undefined && value < min) value = min;
+      if (max !== undefined && value > max) value = max;
+      return { value, velocity: value === raw ? launch * exp : 0 };
+    },
+    done(elapsedMs: number): boolean {
+      return elapsedMs >= durationMs;
+    },
   };
-  return { durationMs, at: sampleAt, done: (elapsedMs) => elapsedMs >= durationMs };
 }
 
 /** A segment that is already at its target. */

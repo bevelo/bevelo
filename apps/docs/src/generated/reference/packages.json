@@ -63,8 +63,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 211,
-      "modules": 397,
-      "lines": 109316,
+      "modules": 394,
+      "lines": 109243,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -82,7 +82,7 @@
       "description": "Dates: civil date arithmetic, calendars, ranges, formatting.",
       "entryPoints": 2,
       "modules": 9,
-      "lines": 2222,
+      "lines": 2299,
       "dependsOn": []
     },
     {
@@ -93,7 +93,7 @@
       "description": "date-fns adapter: the token format/parse engine behind the @bevelo/date contract.",
       "entryPoints": 0,
       "modules": 1,
-      "lines": 373,
+      "lines": 361,
       "dependsOn": [
         "@bevelo/date"
       ]
@@ -106,7 +106,7 @@
       "description": "Drag and drop: pure drag reducer, tree projection, drop apply helpers and announcements, the createDnd coordinator, sensors, gestures and reorder maths.",
       "entryPoints": 10,
       "modules": 27,
-      "lines": 4263,
+      "lines": 4301,
       "dependsOn": [
         "@bevelo/motion",
         "@bevelo/runtime"
@@ -119,8 +119,8 @@
       "path": "packages/motion",
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
       "entryPoints": 5,
-      "modules": 38,
-      "lines": 12201,
+      "modules": 37,
+      "lines": 12276,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -133,7 +133,7 @@
       "description": "Virtualisation: range maths with variable sizes, keyed measurement and anchoring, bound to a runtime scroller.",
       "entryPoints": 2,
       "modules": 10,
-      "lines": 2097,
+      "lines": 2120,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -144,9 +144,9 @@
       "role": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
       "path": "packages/react",
       "description": null,
-      "entryPoints": 172,
-      "modules": 206,
-      "lines": 52725,
+      "entryPoints": 173,
+      "modules": 210,
+      "lines": 52755,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -154,6 +154,7 @@
         "@bevelo/dnd",
         "@bevelo/icons",
         "@bevelo/motion",
+        "@bevelo/query",
         "@bevelo/runtime",
         "@bevelo/shortcuts",
         "@bevelo/virtual"
@@ -165,15 +166,16 @@
       "role": "The Solid adapter, generated from the same definitions.",
       "path": "packages/solid",
       "description": null,
-      "entryPoints": 93,
-      "modules": 181,
-      "lines": 28625,
+      "entryPoints": 94,
+      "modules": 182,
+      "lines": 28904,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
         "@bevelo/dnd",
         "@bevelo/icons",
         "@bevelo/motion",
+        "@bevelo/query",
         "@bevelo/virtual"
       ]
     },
@@ -183,9 +185,9 @@
       "role": "The Svelte adapter, generated from the same definitions.",
       "path": "packages/svelte",
       "description": null,
-      "entryPoints": 95,
-      "modules": 202,
-      "lines": 14830,
+      "entryPoints": 96,
+      "modules": 203,
+      "lines": 15108,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
@@ -193,6 +195,7 @@
         "@bevelo/date",
         "@bevelo/motion",
         "@bevelo/dnd",
+        "@bevelo/query",
         "@bevelo/runtime",
         "@bevelo/virtual"
       ]
@@ -203,9 +206,9 @@
       "role": "The Vue adapter, generated from the same definitions.",
       "path": "packages/vue",
       "description": null,
-      "entryPoints": 92,
-      "modules": 184,
-      "lines": 17968,
+      "entryPoints": 93,
+      "modules": 186,
+      "lines": 18231,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
@@ -213,6 +216,7 @@
         "@bevelo/dom",
         "@bevelo/icons",
         "@bevelo/motion",
+        "@bevelo/query",
         "@bevelo/runtime",
         "@bevelo/virtual"
       ]
@@ -223,14 +227,15 @@
       "role": "The custom-element adapter: attributes and properties in, a component instance out.",
       "path": "packages/web",
       "description": null,
-      "entryPoints": 94,
-      "modules": 108,
-      "lines": 12057,
+      "entryPoints": 95,
+      "modules": 110,
+      "lines": 12345,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
         "@bevelo/icons",
-        "@bevelo/motion"
+        "@bevelo/motion",
+        "@bevelo/query"
       ]
     },
     {
@@ -252,7 +257,7 @@
       "description": "Keyboard shortcuts: one listener, named scopes, layer awareness, aria-keyshortcuts.",
       "entryPoints": 0,
       "modules": 3,
-      "lines": 759,
+      "lines": 732,
       "dependsOn": [
         "@bevelo/core"
       ]

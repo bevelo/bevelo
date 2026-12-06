@@ -69,16 +69,6 @@ const HANDLE_FILL = "#ffffff";
 /** The four corners of a bounds, named for the resize gesture and the draw to agree. */
 export type HandleCorner = "nw" | "ne" | "sw" | "se";
 
-/** The corner names in the order they are drawn and hit-tested. */
-export const HANDLE_CORNERS: readonly HandleCorner[] = ["nw", "ne", "sw", "se"];
-
-/** The world point of one bounds corner — the anchor the draw, the hit test and the gesture all share. */
-export function cornerPoint(bounds: Rect, corner: HandleCorner): Point {
-  const x = corner === "nw" || corner === "sw" ? bounds.x : bounds.x + bounds.width;
-  const y = corner === "nw" || corner === "ne" ? bounds.y : bounds.y + bounds.height;
-  return { x, y };
-}
-
 const EMPTY = NO_AREA;
 
 /**

@@ -4,7 +4,7 @@
 import { splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { collapsiblePrimitive } from "@bevelo/core";
-import type { Child } from "@bevelo/core";
+import type { ChangeDetails, Child, CollapsibleOpenChangeReason } from "@bevelo/core";
 import { isDescriptionContent, renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
@@ -48,6 +48,7 @@ const OPTION_KEYS = [
   "variant",
   "label",
   "id",
+  "changeDetails",
   "onOpenChange",
   "render",
   "ref",
@@ -67,8 +68,10 @@ export type CollapsibleProps = {
   children?: JSX.Element | readonly Child[];
   /** Id prefix for the trigger and panel ids. */
   id?: string;
+  /** Passes cancellable change details as the second argument to `onOpenChange`. */
+  changeDetails?: boolean;
   /** Reports the next value; the host owns what follows. */
-  onOpenChange?: (open: boolean) => void;
+  onOpenChange?: (open: boolean, details: ChangeDetails<CollapsibleOpenChangeReason>) => void;
   class?: string;
   className?: string;
   style?: JSX.CSSProperties | string;
@@ -94,6 +97,7 @@ export function Collapsible(props: CollapsibleProps): JSX.Element {
     variant: local.variant ?? "default",
     label: local.label ?? "",
     ...(local.id === undefined ? {} : { id: local.id }),
+    ...(local.changeDetails === undefined ? {} : { changeDetails: local.changeDetails }),
     ...(local.onOpenChange === undefined ? {} : { onOpenChange: local.onOpenChange }),
   });
 

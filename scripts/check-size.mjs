@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { build, minify } from "vite-plus";
 import react from "@vitejs/plugin-react";
+import { extractExportPath, resolveSourceForExport } from "./lib/package-exports.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const budgetPath = join(root, "size-budget.json");
@@ -68,7 +69,10 @@ function exportTarget(pkgDir, subpath) {
   const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
   const exp = manifest.exports?.[subpath];
   if (exp === undefined) return undefined;
-  return join(pkgDir, typeof exp === "string" ? exp : exp.svelte ?? exp.import ?? exp.default);
+  const resolved = resolveSourceForExport(pkgDir, exp);
+  if (resolved !== undefined) return resolved;
+  const raw = extractExportPath(exp);
+  return raw === undefined ? undefined : join(pkgDir, raw);
 }
 
 /** `@bevelo/<pkg>[/sub]` resolves through that package's own exports map, from any importer. */

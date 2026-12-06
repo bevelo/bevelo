@@ -2,10 +2,8 @@
  * @stable
  */
 import {
-  Fragment,
   cloneElement,
   createContext,
-  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -16,11 +14,17 @@ import {
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { hoverCardPrimitive } from "@bevelo/core";
 import {
+  asHTMLElement,
+  assignRef,
+  definedProps,
   joinClassNames,
   pickDOMAttrs,
   pickPlacement,
+  requireScope,
+  singleElementChild,
   useCompoundPart,
   useCompoundShape,
+  watchPointerBridge,
 } from "./compound-helpers";
 import { bindFocusFlow, hoverCapability } from "@bevelo/dom";
 import { isKeyboardFocus, pointerBridge, trackKeyboardFocus } from "@bevelo/core/primitives/tooltip";
@@ -202,19 +206,17 @@ function createHoverCardGestures(
       }
       const from = trigger();
       const to = card();
-      if (from !== null && to !== null && to.isConnected && Number.isFinite(event.clientX)) {
-        const within = pointerBridge(from.getBoundingClientRect(), to.getBoundingClientRect());
-        if (within(event.clientX, event.clientY)) {
-          // On its way to the card: open until the pointer leaves the area spanning both.
-          stopWatching();
-          const doc = to.ownerDocument;
-          const onMove = (move: PointerEvent): void => {
-            if (!within(move.clientX, move.clientY)) {
-              hoverOut(move);
-            }
-          };
-          doc.addEventListener("pointermove", onMove);
-          stopBridge = () => doc.removeEventListener("pointermove", onMove);
+      if (from !== null && to !== null) {
+        stopWatching();
+        stopBridge = watchPointerBridge(
+          from,
+          to,
+          event.clientX,
+          event.clientY,
+          pointerBridge,
+          hoverOut,
+        );
+        if (stopBridge !== undefined) {
           return;
         }
       }
@@ -304,16 +306,13 @@ export function HoverCardTrigger({
       </span>
     );
   }
-  const single =
-    isValidElement(children) && children.type !== Fragment
-      ? (children as ReactElement<Record<string, unknown>>)
-      : undefined;
+  const single = singleElementChild(children);
   if (single) {
     return cloneElement(single, {
       ...rest,
       ...(href !== undefined ? { href } : {}),
       ...(className ? { className: joinClassNames(className, single.props["className"] as string | undefined) } : {}),
-      ref: (el: unknown) => ctx.registerAnchor(el instanceof HTMLElement ? el : null),
+      ref: (el: unknown) => ctx.registerAnchor(asHTMLElement(el)),
     });
   }
   if (href !== undefined) {
@@ -344,10 +343,7 @@ HoverCardTrigger.displayName = "HoverCardTrigger";
 
 /** The card: mounts the panel against the trigger. Placement props set here win over the root's. */
 export function HoverCardContent(props: ComponentPropsWithoutRef<"div"> & PopupPlacementProps): ReactNode {
-  const ctx = useContext(HoverCardCompoundContext);
-  if (ctx === null) {
-    throw new Error("<HoverCardContent> must be rendered inside <HoverCard>.");
-  }
+  const ctx = requireScope(useContext(HoverCardCompoundContext), "HoverCardContent", "HoverCard");
   useCompoundPart(ctx.registerPart);
   const { children, className, style, ...rest } = props;
   const root = ctx.props;
@@ -357,11 +353,7 @@ export function HoverCardContent(props: ComponentPropsWithoutRef<"div"> & PopupP
   const ref = useCallback(
     (el: HTMLElement | null) => {
       registerCard(el);
-      if (typeof hostRef === "function") {
-        hostRef(el);
-      } else if (hostRef !== undefined && hostRef !== null) {
-        (hostRef as { current: HTMLElement | null }).current = el;
-      }
+      assignRef(hostRef, el);
     },
     [registerCard, hostRef],
   );
@@ -519,26 +511,26 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
   const description = descriptionChannel(children);
   const content = description === undefined ? (children as ReactNode) : descriptionNodes(description);
 
-  const handle = usePrimitive(hoverCardPrimitive, {
-    ...(open === undefined ? {} : { open }),
-    ...(defaultOpen === undefined ? {} : { defaultOpen }),
-    ...(openDelay === undefined ? {} : { openDelay }),
-    ...(closeDelay === undefined ? {} : { closeDelay }),
+  const handle = usePrimitive(hoverCardPrimitive, definedProps({
+    open,
+    defaultOpen,
+    openDelay,
+    closeDelay,
     label,
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-    ...(schedule === undefined ? {} : { schedule }),
-    ...(anchor === undefined ? {} : { anchor }),
-    ...(placementProp === undefined ? {} : { placement: placementProp }),
-    ...(side === undefined ? {} : { side }),
-    ...(align === undefined ? {} : { align }),
-    ...(offsetProp === undefined ? {} : { offset: offsetProp }),
-    ...(alignOffset === undefined ? {} : { alignOffset }),
-    ...(padding === undefined ? {} : { padding }),
-    ...(boundary === undefined ? {} : { boundary }),
-    ...(arrow === undefined ? {} : { arrow }),
-    ...(arrowPadding === undefined ? {} : { arrowPadding }),
+    onOpenChange,
+    schedule,
+    anchor,
+    placement: placementProp,
+    side,
+    align,
+    offset: offsetProp,
+    alignOffset,
+    padding,
+    boundary,
+    arrow,
+    arrowPadding,
     canHover: hoverCapability,
-  });
+  }));
 
   const api = handle.api;
   useControllerAttach(controller, api);

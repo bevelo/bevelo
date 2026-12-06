@@ -70,6 +70,14 @@ export function linearEasing(...stops: readonly number[]): Easing {
   }
   const last = stops.length - 1;
   const first = stops[0] as number;
+  if (last === 0) {
+    return (progress) => {
+      if (!Number.isFinite(progress)) {
+        throw new RangeError(`linearEasing easing needs a finite progress, received ${progress}`);
+      }
+      return first;
+    };
+  }
   const final = stops[last] as number;
   return (progress) => {
     if (!Number.isFinite(progress)) {
@@ -77,7 +85,6 @@ export function linearEasing(...stops: readonly number[]): Easing {
     }
     if (progress <= 0) return first;
     if (progress >= 1) return final;
-    if (last === 0) return first;
     const position = progress * last;
     const index = Math.max(0, Math.min(Math.floor(position), last - 1));
     const fraction = position - index;
@@ -126,50 +133,6 @@ const NEWTON_MIN_SLOPE = 0.001;
 const ROOT_EPSILON = 1e-9;
 const BISECTION_ITERATIONS = 60;
 
-/** One coordinate of a cubic Bezier from 0 to 1 with control values p1, p2. */
-function bezier(t: number, p1: number, p2: number): number {
-  const inverse = 1 - t;
-  return 3 * inverse * inverse * t * p1 + 3 * inverse * t * t * p2 + t * t * t;
-}
-
-/** Derivative of {@link bezier} with respect to t. */
-function bezierSlope(t: number, p1: number, p2: number): number {
-  const inverse = 1 - t;
-  return 3 * inverse * inverse * p1 + 6 * (p2 - p1) * inverse * t + 3 * (1 - p2) * t * t;
-}
-
-/** Inverts x(t) for the given x. x1/x2 must be in [0,1] for x(t) to be monotone. */
-function solveBezierX(x: number, x1: number, x2: number): number {
-  // Newton first: quadratic convergence on the smooth middle of the curve, four
-  // or five steps for 1e-9. Where the curve is close to vertical the slope is
-  // near zero, so the step is skipped and bisection (which cannot overshoot)
-  // finishes the job. Rejected: Newton alone, which oscillates or leaves [0,1]
-  // on flat segments.
-  let t = x;
-  for (let iteration = 0; iteration < NEWTON_ITERATIONS; iteration += 1) {
-    const error = bezier(t, x1, x2) - x;
-    if (Math.abs(error) < ROOT_EPSILON) return t;
-    const slope = bezierSlope(t, x1, x2);
-    if (Math.abs(slope) < NEWTON_MIN_SLOPE) break;
-    const next = t - error / slope;
-    if (!(next >= 0 && next <= 1)) break;
-    t = next;
-  }
-
-  let low = 0;
-  let high = 1;
-  let mid = x;
-  for (let iteration = 0; iteration < BISECTION_ITERATIONS; iteration += 1) {
-    mid = (low + high) / 2;
-    const error = bezier(mid, x1, x2) - x;
-    if (Math.abs(error) < ROOT_EPSILON) return mid;
-    if (error > 0) high = mid;
-    else low = mid;
-    if (high - low < ROOT_EPSILON) break;
-  }
-  return mid;
-}
-
 /**
  * The CSS cubic-bezier(x1, y1, x2, y2) curve as an Easing. x controls *when* the
  * motion happens and must stay in 0..1 (the solver needs a monotone x); y controls
@@ -183,24 +146,31 @@ function solveBezierX(x: number, x1: number, x2: number): number {
  * than a loud failure.
  */
 export function cubicBezier(x1: number, y1: number, x2: number, y2: number): Easing {
-  for (const [name, value] of [
-    ["x1", x1],
-    ["y1", y1],
-    ["x2", x2],
-    ["y2", y2],
-  ] as const) {
-    if (!Number.isFinite(value)) {
-      throw new RangeError(`cubicBezier ${name} must be finite, received ${value}`);
-    }
+  if (!Number.isFinite(x1)) throw new RangeError(`cubicBezier x1 must be finite, received ${x1}`);
+  if (!Number.isFinite(y1)) throw new RangeError(`cubicBezier y1 must be finite, received ${y1}`);
+  if (!Number.isFinite(x2)) throw new RangeError(`cubicBezier x2 must be finite, received ${x2}`);
+  if (!Number.isFinite(y2)) throw new RangeError(`cubicBezier y2 must be finite, received ${y2}`);
+  if (x1 < 0 || x1 > 1) throw new RangeError(`cubicBezier x1 must be within 0..1, received ${x1}`);
+  if (x2 < 0 || x2 > 1) throw new RangeError(`cubicBezier x2 must be within 0..1, received ${x2}`);
+
+  if (x1 === y1 && x2 === y2) {
+    return (progress: number): number => {
+      if (!Number.isFinite(progress)) {
+        throw new RangeError(`cubicBezier easing needs a finite progress, received ${progress}`);
+      }
+      if (progress <= 0) return 0;
+      if (progress >= 1) return 1;
+      return progress;
+    };
   }
-  for (const [name, value] of [
-    ["x1", x1],
-    ["x2", x2],
-  ] as const) {
-    if (value < 0 || value > 1) {
-      throw new RangeError(`cubicBezier ${name} must be within 0..1, received ${value}`);
-    }
-  }
+
+  // Horner coefficients for x(t) and y(t), precomputed once per curve.
+  const cx = 3 * x1;
+  const bx = 3 * (x2 - x1) - cx;
+  const ax = 1 - cx - bx;
+  const cy = 3 * y1;
+  const by = 3 * (y2 - y1) - cy;
+  const ay = 1 - cy - by;
 
   return (progress: number): number => {
     if (!Number.isFinite(progress)) {
@@ -208,6 +178,38 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): Eas
     }
     if (progress <= 0) return 0;
     if (progress >= 1) return 1;
-    return bezier(solveBezierX(progress, x1, x2), y1, y2);
+
+    // Newton first: quadratic convergence on the smooth middle of the curve,
+    // falling back to bisection when the slope is near zero or leaves [0, 1].
+    let t = progress;
+    let solved = false;
+    for (let iteration = 0; iteration < NEWTON_ITERATIONS; iteration += 1) {
+      const error = ((ax * t + bx) * t + cx) * t - progress;
+      if (Math.abs(error) < ROOT_EPSILON) {
+        solved = true;
+        break;
+      }
+      const slope = (3 * ax * t + 2 * bx) * t + cx;
+      if (Math.abs(slope) < NEWTON_MIN_SLOPE) break;
+      const next = t - error / slope;
+      if (!(next >= 0 && next <= 1)) break;
+      t = next;
+    }
+
+    if (!solved) {
+      let low = 0;
+      let high = 1;
+      t = progress;
+      for (let iteration = 0; iteration < BISECTION_ITERATIONS; iteration += 1) {
+        t = (low + high) / 2;
+        const error = ((ax * t + bx) * t + cx) * t - progress;
+        if (Math.abs(error) < ROOT_EPSILON) break;
+        if (error > 0) high = t;
+        else low = t;
+        if (high - low < ROOT_EPSILON) break;
+      }
+    }
+
+    return ((ay * t + by) * t + cy) * t;
   };
 }

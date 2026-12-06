@@ -6,6 +6,21 @@
 
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
+/** Ref callback that assigns `holder.current` only when `matches(node)` holds. */
+export function elementRef<T extends Element>(
+  holder: { current: T | null },
+  matches: (node: Element) => node is T,
+): (node: Element | null) => void {
+  return (node) => {
+    holder.current = node !== null && matches(node) ? node : null;
+  };
+}
+
+/** True when a host content prop carries renderable content. */
+export function hasContent(value: unknown): boolean {
+  return value !== undefined && value !== null && value !== false && value !== "";
+}
+
 /**
  * The host's own channels: the three hooks a host reaches for when the kit's
  * attributes are not the whole story.
@@ -22,9 +37,6 @@ export interface HostChannels {
   style?: Readonly<Record<string, string | number>> | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
-
-/** What a wrapper's props gain when it opts into the host's channels. */
-export type ChannelsOf<Channels extends boolean> = Channels extends true ? HostChannels : {};
 
 /**
  * The host's channels as React props, for the direct path.

@@ -35,109 +35,21 @@ import type { Scheduler } from "@bevelo/motion";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import type { PrimitivePartContext } from "../primitive";
+import {
+  layoutWaterfall,
+  visibleWaterfallItems,
+  waterfallColumns,
+  waterfallContentHeight,
+} from "./waterfall-logic";
+import type { WaterfallItem, WaterfallPlacement } from "./waterfall-logic";
 
-/** One item's identity and measured height, in pixels. */
-export interface WaterfallItem {
-  readonly id: string;
-  readonly height: number;
-}
-
-/** Where {@link layoutWaterfall} put an item. */
-export interface WaterfallPlacement {
-  readonly id: string;
-  /** Zero-based column index, left to right. */
-  readonly column: number;
-  /** Distance from the container's top, in pixels. */
-  readonly top: number;
-  /** The item's height after normalisation, in pixels. */
-  readonly height: number;
-}
-
-/** A finite item height, or 0 for anything a layout cannot use. */
-function usableHeight(height: number): number {
-  return Number.isFinite(height) && height > 0 ? height : 0;
-}
-
-/** A finite positive gap, or 0. */
-function usableGap(gap: number): number {
-  return Number.isFinite(gap) && gap > 0 ? gap : 0;
-}
-
-/** The column count a layout actually uses: at least one, and a whole number. */
-export function waterfallColumns(columns: number): number {
-  return Number.isFinite(columns) ? Math.max(1, Math.floor(columns)) : 1;
-}
-
-/**
- * Places items into the shortest column, breaking ties to the leftmost.
- *
- * Ties go left because "shortest" is otherwise ambiguous and an arbitrary
- * tiebreak would make the same input render differently between runs. Items keep
- * their input order in the returned array, so a caller can zip host children
- * into placements without re-sorting.
- */
-export function layoutWaterfall(
-  items: readonly WaterfallItem[],
-  columns: number,
-  gap: number,
-): WaterfallPlacement[] {
-  const count = waterfallColumns(columns);
-  const spacing = usableGap(gap);
-  const bottoms: number[] = [];
-  for (let index = 0; index < count; index += 1) {
-    bottoms.push(0);
-  }
-  const placements: WaterfallPlacement[] = [];
-  for (const item of items) {
-    let shortest = 0;
-    for (let column = 1; column < count; column += 1) {
-      const bottom = bottoms[column] ?? 0;
-      if (bottom < (bottoms[shortest] ?? 0)) {
-        shortest = column;
-      }
-    }
-    const top = bottoms[shortest] ?? 0;
-    const height = usableHeight(item.height);
-    bottoms[shortest] = top + height + spacing;
-    placements.push({ id: item.id, column: shortest, top, height });
-  }
-  return placements;
-}
-
-/** The height a container needs to show every placement, in pixels. */
-export function waterfallContentHeight(placements: readonly WaterfallPlacement[]): number {
-  let total = 0;
-  for (const placement of placements) {
-    total = Math.max(total, placement.top + placement.height);
-  }
-  return total;
-}
-
-/**
- * The ids whose boxes intersect the viewport window [scrollTop, +viewportHeight).
- *
- * An empty or negative viewport sees nothing; a null-height item at the window's
- * top edge still counts as visible because its box starts inside the window.
- */
-export function visibleWaterfallItems(
-  placements: readonly WaterfallPlacement[],
-  scrollTop: number,
-  viewportHeight: number,
-): string[] {
-  const top = Number.isFinite(scrollTop) ? scrollTop : 0;
-  const height = Number.isFinite(viewportHeight) ? viewportHeight : 0;
-  if (height <= 0) {
-    return [];
-  }
-  const bottom = top + height;
-  const visible: string[] = [];
-  for (const placement of placements) {
-    if (placement.top + placement.height > top && placement.top < bottom) {
-      visible.push(placement.id);
-    }
-  }
-  return visible;
-}
+export {
+  layoutWaterfall,
+  visibleWaterfallItems,
+  waterfallColumns,
+  waterfallContentHeight,
+};
+export type { WaterfallItem, WaterfallPlacement };
 
 export type PrimitiveWaterfallOptions = {
   /** The items to place; each carries the height the host wants it rendered at. */

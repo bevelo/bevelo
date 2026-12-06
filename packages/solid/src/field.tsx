@@ -34,6 +34,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { isDescriptionContent, renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
+import { hostDataProps, requireScope } from "./headless-props";
 import { FieldContext } from "./field-context";
 import type { FieldHandle } from "./field-context";
 
@@ -93,31 +94,9 @@ const OPTION_NAMES = [
 type FieldOptions = Pick<FieldProps, (typeof OPTION_NAMES)[number]>;
 type FieldHost = Omit<FieldProps, (typeof OPTION_NAMES)[number]>;
 
-/** The host's own element props: class, style, data-* and aria-*. */
-function hostProps(props: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  if (props["class"] !== undefined) {
-    out["class"] = props["class"];
-  }
-  if (props["style"] !== undefined) {
-    out["style"] = props["style"];
-  }
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-") || key.startsWith("aria-")) {
-      out[key] = props[key];
-    }
-  }
-  return out;
-}
-
 /** The host's ref and channels, in one place for both shapes. */
 function rootProps(host: FieldHost): Record<string, unknown> {
-  const props = host as Record<string, unknown>;
-  return {
-    ...hostProps(props),
-    ...(props["dir"] === undefined ? {} : { dir: props["dir"] }),
-    ...(props["ref"] === undefined ? {} : { ref: props["ref"] }),
-  };
+  return hostDataProps(host as Record<string, unknown>, ["dir", "ref"]);
 }
 
 /** Whether a part's element belongs in the whole component's markup. */
@@ -253,15 +232,12 @@ function WholeField(props: {
 
 /** The handle a part reads, or a message that says how to give it one. */
 function useFieldHandle(part: string): FieldHandle {
-  const handle = useContext(FieldContext);
-  if (handle === undefined) {
-    throw new Error(
-      "<" +
-        part +
-        "> must be rendered inside <Field> (the composition root that creates the instance).",
-    );
-  }
-  return handle;
+  return requireScope(
+    FieldContext,
+    part,
+    "Field",
+    " (the composition root that creates the instance).",
+  );
 }
 
 /** The caption. With no children it shows the field's label text and marker. */
@@ -269,7 +245,7 @@ export function FieldLabel(props: FieldPartProps): JSX.Element {
   const handle = useFieldHandle("FieldLabel");
   const [local, rest] = splitProps(props, ["children"]);
   return usePart(handle as never, "label", () => ({
-    ...hostProps(rest as Record<string, unknown>),
+    ...hostDataProps(rest as Record<string, unknown>),
     children:
       local.children !== undefined
         ? local.children
@@ -282,7 +258,7 @@ export function FieldDescription(props: FieldPartProps): JSX.Element {
   const handle = useFieldHandle("FieldDescription");
   const [local, rest] = splitProps(props, ["children"]);
   return usePart(handle as never, "description", () => ({
-    ...hostProps(rest as Record<string, unknown>),
+    ...hostDataProps(rest as Record<string, unknown>),
     children:
       local.children !== undefined
         ? local.children
@@ -295,7 +271,7 @@ export function FieldError(props: FieldPartProps): JSX.Element {
   const handle = useFieldHandle("FieldError");
   const [local, rest] = splitProps(props, ["children"]);
   return usePart(handle as never, "error", () => ({
-    ...hostProps(rest as Record<string, unknown>),
+    ...hostDataProps(rest as Record<string, unknown>),
     children:
       local.children !== undefined
         ? local.children

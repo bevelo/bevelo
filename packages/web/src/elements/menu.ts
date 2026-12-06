@@ -23,18 +23,11 @@ import type {
   Child,
 } from "@bevelo/core";
 import { reportEvent } from "../runtime/index";
-import { defineStrictElement } from "../strict/element";
+import { defineStrictElement, portalled } from "../strict/element";
 import type { StrictElementEvents } from "../strict/element";
 import { PLACEMENT_BINDINGS, PLACEMENT_PROPERTIES, foldPlacement } from "../strict/placement";
 
 const BASE_STYLE = "position: fixed; left: 0; top: 0;";
-
-function portalled(child: Child): Child {
-  if (child !== null && typeof child === "object") {
-    (child as { portal?: boolean }).portal = true;
-  }
-  return child;
-}
 
 export const UiMenuElement = defineStrictElement(menuPrimitive, {
   tag: "bevelo-menu",

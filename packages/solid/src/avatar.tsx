@@ -15,13 +15,13 @@
 //
 // @stable — follows semver.
 
-import { createContext, createEffect, useContext } from "solid-js";
+import { createContext, createEffect } from "solid-js";
 import type { JSX } from "solid-js";
 import { avatarPrimitive } from "@bevelo/core";
 import type { AvatarSize, AvatarStatus, PrimitiveOptions } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
-import { hostProps } from "./headless-props";
+import { hostProps, requireScope } from "./headless-props";
 
 const AVATAR_OWNED = [
   "src",
@@ -73,15 +73,12 @@ const AvatarContext = createContext<AvatarHandle | undefined>();
 
 /** The handle a part reads, or a message that says how to give it one. */
 function useAvatarHandle(part: string): AvatarHandle {
-  const handle = useContext(AvatarContext);
-  if (handle === undefined) {
-    throw new Error(
-      "<" +
-        part +
-        "> must be rendered inside <Avatar> (the composition root that creates the instance).",
-    );
-  }
-  return handle;
+  return requireScope(
+    AvatarContext,
+    part,
+    "Avatar",
+    " (the composition root that creates the instance).",
+  );
 }
 
 interface RootContentProps {

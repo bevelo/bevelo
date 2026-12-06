@@ -20,6 +20,7 @@ import type {
   TokenSegmentsInsertOptions,
   TokenSegmentsStore,
 } from "@bevelo/core";
+import { requireInject } from "./vue-helpers";
 
 /** One token inside a segment value. */
 export type Token = SegmentToken;
@@ -173,9 +174,7 @@ export function setupTokenInputSegments(
 }
 
 function useScope(part: string): Scope {
-  const scope = inject(SCOPE, null);
-  if (scope === null) throw new Error(`${part} must be inside a TokenInput with a default slot`);
-  return scope;
+  return requireInject(SCOPE, `${part} must be inside a TokenInput with a default slot`);
 }
 
 /** The text field after the segments: Enter submits, Backspace at its start removes the token before it. */

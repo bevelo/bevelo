@@ -32,7 +32,7 @@ import type {
 } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
-import { hostChannelProps } from "./host-channels";
+import { elementRef, hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
 
@@ -84,15 +84,6 @@ export type TextareaProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
-
-function elementRef<T extends Element>(
-  holder: { current: T | null },
-  matches: (node: Element) => node is T,
-): (node: Element | null) => void {
-  return (node) => {
-    holder.current = node !== null && matches(node) ? node : null;
-  };
-}
 
 export function Textarea(props: TextareaProps): ReactNode {
   const {

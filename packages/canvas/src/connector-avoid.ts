@@ -50,12 +50,20 @@ export interface OrthogonalRouteInput {
   readonly maxExpansions: number;
 }
 
-const HEADINGS: readonly Heading[] = ["e", "s", "w", "n"];
 const DX = [1, 0, -1, 0] as const;
 const DY = [0, 1, 0, -1] as const;
 
 function headingIndex(heading: Heading): number {
-  return HEADINGS.indexOf(heading);
+  switch (heading) {
+    case "e":
+      return 0;
+    case "s":
+      return 1;
+    case "w":
+      return 2;
+    case "n":
+      return 3;
+  }
 }
 
 /** Whether a point lies strictly inside a box. */
@@ -95,12 +103,19 @@ export function polylineCrosses(points: readonly Point[], box: Rect): boolean {
 }
 
 /** The sorted distinct values, held to `[low, high]`. */
-function gridLines(values: readonly number[], low: number, high: number): number[] {
-  const kept = values.filter((value) => Number.isFinite(value) && value >= low && value <= high);
-  kept.sort((a, b) => a - b);
-  const lines: number[] = [];
-  for (const value of kept) if (lines[lines.length - 1] !== value) lines.push(value);
-  return lines;
+function sortDistinctLines(values: number[]): number[] {
+  values.sort((a, b) => a - b);
+  let write = 0;
+  let prev = Number.NaN;
+  for (let i = 0; i < values.length; i += 1) {
+    const v = values[i]!;
+    if (v !== prev) {
+      values[write++] = v;
+      prev = v;
+    }
+  }
+  values.length = write;
+  return values;
 }
 
 /** A min-heap of states keyed by `f`, ties broken by insertion order. */
@@ -121,9 +136,18 @@ class Heap {
   }
 
   private swap(i: number, j: number): void {
-    [this.f[i], this.f[j]] = [this.f[j]!, this.f[i]!];
-    [this.seq[i], this.seq[j]] = [this.seq[j]!, this.seq[i]!];
-    [this.state[i], this.state[j]] = [this.state[j]!, this.state[i]!];
+    const fArr = this.f;
+    const seqArr = this.seq;
+    const stateArr = this.state;
+    const tf = fArr[i]!;
+    fArr[i] = fArr[j]!;
+    fArr[j] = tf;
+    const ts = seqArr[i]!;
+    seqArr[i] = seqArr[j]!;
+    seqArr[j] = ts;
+    const tst = stateArr[i]!;
+    stateArr[i] = stateArr[j]!;
+    stateArr[j] = tst;
   }
 
   push(f: number, state: number): void {
@@ -140,19 +164,25 @@ class Heap {
   }
 
   pop(): number {
-    const top = this.state[0]!;
-    const last = this.state.length - 1;
-    this.swap(0, last);
+    const stateArr = this.state;
+    const top = stateArr[0]!;
+    const last = stateArr.length - 1;
+    if (last > 0) {
+      this.f[0] = this.f[last]!;
+      this.seq[0] = this.seq[last]!;
+      stateArr[0] = stateArr[last]!;
+    }
     this.f.pop();
     this.seq.pop();
-    this.state.pop();
+    stateArr.pop();
+    const len = stateArr.length;
     let index = 0;
     for (;;) {
       const left = index * 2 + 1;
+      if (left >= len) break;
       const right = left + 1;
-      let smallest = index;
-      if (left < this.state.length && this.less(left, smallest)) smallest = left;
-      if (right < this.state.length && this.less(right, smallest)) smallest = right;
+      let smallest = this.less(left, index) ? left : index;
+      if (right < len && this.less(right, smallest)) smallest = right;
       if (smallest === index) break;
       this.swap(index, smallest);
       index = smallest;
@@ -163,7 +193,11 @@ class Heap {
 
 /** Whether a port's stub is usable: its own segment and its stub point clear every box but its own. */
 function usablePort(port: RoutePort, blocked: readonly Rect[], area: Rect): boolean {
-  if (!strictlyInside(port.stub, { x: area.x - 1, y: area.y - 1, width: area.width + 2, height: area.height + 2 })) return false;
+  const sx = port.stub.x;
+  const sy = port.stub.y;
+  if (!(sx > area.x - 1 && sx < area.x + area.width + 1 && sy > area.y - 1 && sy < area.y + area.height + 1)) {
+    return false;
+  }
   for (let index = 0; index < blocked.length; index += 1) {
     const box = blocked[index]!;
     if (strictlyInside(port.stub, box)) return false;
@@ -175,21 +209,36 @@ function usablePort(port: RoutePort, blocked: readonly Rect[], area: Rect): bool
 /** Drops interior points that sit on a straight run between their neighbours, and repeats. */
 function simplify(points: readonly Point[]): Point[] {
   const out: Point[] = [];
-  for (const point of points) {
-    const last = out[out.length - 1];
+  for (let i = 0; i < points.length; i += 1) {
+    const point = points[i]!;
+    const len = out.length;
+    const last = len > 0 ? out[len - 1] : undefined;
     if (last !== undefined && last.x === point.x && last.y === point.y) continue;
-    const before = out[out.length - 2];
+    const before = len > 1 ? out[len - 2] : undefined;
     if (
       before !== undefined &&
       last !== undefined &&
       ((before.x === last.x && last.x === point.x) || (before.y === last.y && last.y === point.y))
     ) {
-      out[out.length - 1] = point;
+      out[len - 1] = point;
       continue;
     }
     out.push(point);
   }
   return out;
+}
+
+function indexOfSorted(sorted: readonly number[], value: number): number | undefined {
+  let lo = 0;
+  let hi = sorted.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const v = sorted[mid]!;
+    if (v === value) return mid;
+    if (v < value) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return undefined;
 }
 
 /**
@@ -201,105 +250,204 @@ function simplify(points: readonly Point[]): Point[] {
  */
 export function orthogonalRoute(input: OrthogonalRouteInput): Point[] | undefined {
   const { area, blocked, bendCost, maxExpansions } = input;
-  const starts = input.starts.filter((port) => usablePort(port, blocked, area));
-  const ends = input.ends.filter((port) => usablePort(port, blocked, area));
-  if (starts.length === 0 || ends.length === 0) return undefined;
+  const starts: RoutePort[] = [];
+  for (let i = 0; i < input.starts.length; i += 1) {
+    const port = input.starts[i]!;
+    if (usablePort(port, blocked, area)) starts.push(port);
+  }
+  if (starts.length === 0) return undefined;
+  const ends: RoutePort[] = [];
+  for (let i = 0; i < input.ends.length; i += 1) {
+    const port = input.ends[i]!;
+    if (usablePort(port, blocked, area)) ends.push(port);
+  }
+  if (ends.length === 0) return undefined;
 
-  const right = area.x + area.width;
-  const bottom = area.y + area.height;
-  const xs = gridLines(
-    [area.x, right, ...blocked.flatMap((box) => [box.x, box.x + box.width]), ...starts.map((p) => p.stub.x), ...ends.map((p) => p.stub.x)],
-    area.x,
-    right,
-  );
-  const ys = gridLines(
-    [area.y, bottom, ...blocked.flatMap((box) => [box.y, box.y + box.height]), ...starts.map((p) => p.stub.y), ...ends.map((p) => p.stub.y)],
-    area.y,
-    bottom,
-  );
+  const left = area.x;
+  const top = area.y;
+  const right = left + area.width;
+  const bottom = top + area.height;
+  const rawNb = blocked.length;
+  const bLeft = new Float64Array(rawNb);
+  const bTop = new Float64Array(rawNb);
+  const bRight = new Float64Array(rawNb);
+  const bBottom = new Float64Array(rawNb);
+  let nb = 0;
+
+  const rawX: number[] = [];
+  const rawY: number[] = [];
+  if (Number.isFinite(left)) rawX.push(left);
+  if (Number.isFinite(right) && right >= left) rawX.push(right);
+  if (Number.isFinite(top)) rawY.push(top);
+  if (Number.isFinite(bottom) && bottom >= top) rawY.push(bottom);
+
+  for (let k = 0; k < rawNb; k += 1) {
+    const box = blocked[k]!;
+    const bx0 = box.x;
+    const by0 = box.y;
+    const bx1 = bx0 + box.width;
+    const by1 = by0 + box.height;
+    if (Number.isFinite(bx0) && bx0 >= left && bx0 <= right) rawX.push(bx0);
+    if (Number.isFinite(bx1) && bx1 >= left && bx1 <= right) rawX.push(bx1);
+    if (Number.isFinite(by0) && by0 >= top && by0 <= bottom) rawY.push(by0);
+    if (Number.isFinite(by1) && by1 >= top && by1 <= bottom) rawY.push(by1);
+    if (bx1 > left && bx0 < right && by1 > top && by0 < bottom) {
+      bLeft[nb] = bx0;
+      bTop[nb] = by0;
+      bRight[nb] = bx1;
+      bBottom[nb] = by1;
+      nb += 1;
+    }
+  }
+  for (let k = 0; k < starts.length; k += 1) {
+    const sx = starts[k]!.stub.x;
+    const sy = starts[k]!.stub.y;
+    if (Number.isFinite(sx) && sx >= left && sx <= right) rawX.push(sx);
+    if (Number.isFinite(sy) && sy >= top && sy <= bottom) rawY.push(sy);
+  }
+  for (let k = 0; k < ends.length; k += 1) {
+    const ex = ends[k]!.stub.x;
+    const ey = ends[k]!.stub.y;
+    if (Number.isFinite(ex) && ex >= left && ex <= right) rawX.push(ex);
+    if (Number.isFinite(ey) && ey >= top && ey <= bottom) rawY.push(ey);
+  }
+
+  const xs = sortDistinctLines(rawX);
+  const ys = sortDistinctLines(rawY);
   const nx = xs.length;
   const ny = ys.length;
   const nodes = nx * ny;
-  const xIndex = new Map(xs.map((value, index) => [value, index]));
-  const yIndex = new Map(ys.map((value, index) => [value, index]));
-  const nodeOf = (point: Point): number | undefined => {
-    const i = xIndex.get(point.x);
-    const j = yIndex.get(point.y);
-    return i === undefined || j === undefined ? undefined : j * nx + i;
-  };
-  const pointOf = (node: number): Point => ({ x: xs[node % nx]!, y: ys[Math.floor(node / nx)]! });
 
   // Node and edge blocking, decided lazily and remembered: 0 unknown, 1 open, 2 blocked.
   const nodeState = new Uint8Array(nodes);
-  const nodeOpen = (node: number): boolean => {
-    if (nodeState[node] === 0) {
-      const point = pointOf(node);
-      nodeState[node] = blocked.some((box) => strictlyInside(point, box)) ? 2 : 1;
+  const nodeOpen = (node: number, px: number, py: number): boolean => {
+    let state = nodeState[node]!;
+    if (state === 0) {
+      state = 1;
+      for (let k = 0; k < nb; k += 1) {
+        if (px > bLeft[k]! && px < bRight[k]! && py > bTop[k]! && py < bBottom[k]!) {
+          state = 2;
+          break;
+        }
+      }
+      nodeState[node] = state;
     }
-    return nodeState[node] === 1;
+    return state === 1;
   };
+
   // Edges east of a node and south of a node.
   const eastState = new Uint8Array(nodes);
   const southState = new Uint8Array(nodes);
-  const edgeOpen = (a: number, b: number, heading: number): boolean => {
+  const edgeOpen = (a: number, b: number, heading: number, ax: number, ay: number, bx: number, by: number): boolean => {
     const horizontal = heading === 0 || heading === 2;
     const owner = heading === 0 || heading === 1 ? a : b;
     const table = horizontal ? eastState : southState;
-    if (table[owner] === 0) {
-      const p = pointOf(a);
-      const q = pointOf(b);
-      table[owner] = blocked.some((box) => segmentCrosses(p, q, box)) ? 2 : 1;
+    let state = table[owner]!;
+    if (state === 0) {
+      state = 1;
+      if (horizontal) {
+        const minX = ax < bx ? ax : bx;
+        const maxX = ax < bx ? bx : ax;
+        for (let k = 0; k < nb; k += 1) {
+          if (ay > bTop[k]! && ay < bBottom[k]!) {
+            const lo = minX > bLeft[k]! ? minX : bLeft[k]!;
+            const hi = maxX < bRight[k]! ? maxX : bRight[k]!;
+            if (lo < hi) {
+              state = 2;
+              break;
+            }
+          }
+        }
+      } else {
+        const minY = ay < by ? ay : by;
+        const maxY = ay < by ? by : ay;
+        for (let k = 0; k < nb; k += 1) {
+          if (ax > bLeft[k]! && ax < bRight[k]!) {
+            const lo = minY > bTop[k]! ? minY : bTop[k]!;
+            const hi = maxY < bBottom[k]! ? maxY : bBottom[k]!;
+            if (lo < hi) {
+              state = 2;
+              break;
+            }
+          }
+        }
+      }
+      table[owner] = state;
     }
-    return table[owner] === 1;
+    return state === 1;
   };
 
   // Goals: an end port's stub, entered toward its box along the opposite of its heading.
   const goalNodes: { node: number; port: RoutePort; inward: number; tail: number }[] = [];
-  for (const port of ends) {
-    const node = nodeOf(port.stub);
-    if (node === undefined || !nodeOpen(node)) continue;
+  for (let k = 0; k < ends.length; k += 1) {
+    const port = ends[k]!;
+    const gi = indexOfSorted(xs, port.stub.x);
+    const gj = indexOfSorted(ys, port.stub.y);
+    if (gi === undefined || gj === undefined) continue;
+    const node = gj * nx + gi;
+    if (!nodeOpen(node, xs[gi]!, ys[gj]!)) continue;
     goalNodes.push({
       node,
       port,
-      inward: (headingIndex(port.heading) + 2) % 4,
+      inward: (headingIndex(port.heading) + 2) & 3,
       tail: Math.abs(port.stub.x - port.point.x) + Math.abs(port.stub.y - port.point.y),
     });
   }
-  if (goalNodes.length === 0) return undefined;
-  const heuristic = (node: number): number => {
-    const p = pointOf(node);
+  const goalCount = goalNodes.length;
+  if (goalCount === 0) return undefined;
+
+  const goalX = new Float64Array(goalCount);
+  const goalY = new Float64Array(goalCount);
+  const goalTail = new Float64Array(goalCount);
+  const goalInward = new Uint8Array(goalCount);
+  const goalsAt = new Map<number, number[]>();
+  for (let k = 0; k < goalCount; k += 1) {
+    const goal = goalNodes[k]!;
+    goalX[k] = goal.port.stub.x;
+    goalY[k] = goal.port.stub.y;
+    goalTail[k] = goal.tail;
+    goalInward[k] = goal.inward;
+    let list = goalsAt.get(goal.node);
+    if (list === undefined) {
+      list = [];
+      goalsAt.set(goal.node, list);
+    }
+    list.push(k);
+  }
+
+  const heuristic = (px: number, py: number): number => {
     let best = Number.POSITIVE_INFINITY;
-    for (const goal of goalNodes) {
-      const g = goal.port.stub;
-      best = Math.min(best, Math.abs(g.x - p.x) + Math.abs(g.y - p.y) + goal.tail);
+    for (let k = 0; k < goalCount; k += 1) {
+      const dist = Math.abs(goalX[k]! - px) + Math.abs(goalY[k]! - py) + goalTail[k]!;
+      if (dist < best) best = dist;
     }
     return best;
   };
 
   // States are node * 4 + heading; terminal states follow, one per goal.
   const states = nodes * 4;
-  const cost = new Float64Array(states + goalNodes.length).fill(Number.POSITIVE_INFINITY);
-  const parent = new Int32Array(states + goalNodes.length).fill(-1);
+  const cost = new Float64Array(states + goalCount).fill(Number.POSITIVE_INFINITY);
+  const parent = new Int32Array(states + goalCount).fill(-1);
   const startOf = new Map<number, RoutePort>();
   const heap = new Heap();
-  for (const port of starts) {
-    const node = nodeOf(port.stub);
-    if (node === undefined || !nodeOpen(node)) continue;
+  for (let k = 0; k < starts.length; k += 1) {
+    const port = starts[k]!;
+    const si = indexOfSorted(xs, port.stub.x);
+    const sj = indexOfSorted(ys, port.stub.y);
+    if (si === undefined || sj === undefined) continue;
+    const node = sj * nx + si;
+    const px = xs[si]!;
+    const py = ys[sj]!;
+    if (!nodeOpen(node, px, py)) continue;
     const state = node * 4 + headingIndex(port.heading);
     const g = Math.abs(port.stub.x - port.point.x) + Math.abs(port.stub.y - port.point.y);
     if (g >= cost[state]!) continue;
     cost[state] = g;
     startOf.set(state, port);
-    heap.push(g + heuristic(node), state);
+    heap.push(g + heuristic(px, py), state);
   }
-  const goalsAt = new Map<number, number[]>();
-  goalNodes.forEach((goal, index) => {
-    const list = goalsAt.get(goal.node) ?? [];
-    list.push(index);
-    goalsAt.set(goal.node, list);
-  });
 
-  const done = new Uint8Array(states + goalNodes.length);
+  const done = new Uint8Array(states + goalCount);
   let expansions = 0;
   while (heap.size > 0) {
     const state = heap.pop();
@@ -308,36 +456,44 @@ export function orthogonalRoute(input: OrthogonalRouteInput): Point[] | undefine
     if (state >= states) return trace(state);
     expansions += 1;
     if (expansions > maxExpansions) return undefined;
-    const node = Math.floor(state / 4);
-    const heading = state % 4;
+    const heading = state & 3;
+    const node = (state - heading) / 4;
     const g = cost[state]!;
-    for (const goalIndex of goalsAt.get(node) ?? []) {
-      const goal = goalNodes[goalIndex]!;
-      const terminal = states + goalIndex;
-      const total = g + goal.tail + (heading === goal.inward ? 0 : bendCost);
-      if (total < cost[terminal]!) {
-        cost[terminal] = total;
-        parent[terminal] = state;
-        heap.push(total, terminal);
+    const atNode = goalsAt.get(node);
+    if (atNode !== undefined) {
+      for (let k = 0; k < atNode.length; k += 1) {
+        const goalIndex = atNode[k]!;
+        const terminal = states + goalIndex;
+        const total = g + goalTail[goalIndex]! + (heading === goalInward[goalIndex]! ? 0 : bendCost);
+        if (total < cost[terminal]!) {
+          cost[terminal] = total;
+          parent[terminal] = state;
+          heap.push(total, terminal);
+        }
       }
     }
     const i = node % nx;
-    const j = Math.floor(node / nx);
+    const j = (node - i) / nx;
+    const px = xs[i]!;
+    const py = ys[j]!;
+    const opposite = heading ^ 2;
     for (let next = 0; next < 4; next += 1) {
       // A route never doubles back on itself.
-      if (next === (heading + 2) % 4) continue;
+      if (next === opposite) continue;
       const ni = i + DX[next]!;
       const nj = j + DY[next]!;
       if (ni < 0 || nj < 0 || ni >= nx || nj >= ny) continue;
       const neighbour = nj * nx + ni;
-      if (!nodeOpen(neighbour) || !edgeOpen(node, neighbour, next)) continue;
-      const step = Math.abs(xs[ni]! - xs[i]!) + Math.abs(ys[nj]! - ys[j]!);
+      const nxCoord = xs[ni]!;
+      const nyCoord = ys[nj]!;
+      if (!nodeOpen(neighbour, nxCoord, nyCoord) || !edgeOpen(node, neighbour, next, px, py, nxCoord, nyCoord)) continue;
+      const step = Math.abs(nxCoord - px) + Math.abs(nyCoord - py);
       const nextState = neighbour * 4 + next;
       const nextCost = g + step + (next === heading ? 0 : bendCost);
       if (nextCost < cost[nextState]!) {
         cost[nextState] = nextCost;
         parent[nextState] = state;
-        heap.push(nextCost + heuristic(neighbour), nextState);
+        heap.push(nextCost + heuristic(nxCoord, nyCoord), nextState);
       }
     }
   }
@@ -349,7 +505,9 @@ export function orthogonalRoute(input: OrthogonalRouteInput): Point[] | undefine
     let state = parent[terminal]!;
     let first = state;
     while (state !== -1) {
-      points.push(pointOf(Math.floor(state / 4)));
+      const n = Math.floor(state / 4);
+      const ni = n % nx;
+      points.push({ x: xs[ni]!, y: ys[(n - ni) / nx]! });
       first = state;
       state = parent[state]!;
     }

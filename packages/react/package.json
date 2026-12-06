@@ -2,182 +2,1057 @@
   "name": "@bevelo/react",
   "version": "0.1.0",
   "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./accordion": "./src/accordion.tsx",
-    "./accordion/parts": "./src/accordion-parts.tsx",
-    "./agent": "./src/agent.ts",
-    "./alert": "./src/alert.tsx",
-    "./alert/parts": "./src/alert-parts.tsx",
-    "./alert-dialog": "./src/alert-dialog.tsx",
-    "./alert-dialog/parts": "./src/alert-dialog-parts.tsx",
-    "./aspect-ratio": "./src/aspect-ratio.tsx",
-    "./aspect-ratio/parts": "./src/aspect-ratio-parts.tsx",
-    "./async-options": "./src/async-options.ts",
-    "./autocomplete": "./src/autocomplete.tsx",
-    "./autocomplete/parts": "./src/autocomplete-parts.tsx",
-    "./avatar": "./src/avatar.tsx",
-    "./badge": "./src/badge.tsx",
-    "./breadcrumb": "./src/breadcrumb.tsx",
-    "./breadcrumb/parts": "./src/breadcrumb-parts.tsx",
-    "./button": "./src/button.tsx",
-    "./button-group": "./src/button-group.tsx",
-    "./calendar": "./src/calendar.tsx",
-    "./calendar/parts": "./src/calendar-parts.tsx",
-    "./card": "./src/card.tsx",
-    "./card/parts": "./src/card-parts.tsx",
-    "./carousel": "./src/carousel.tsx",
-    "./carousel/parts": "./src/carousel-parts.tsx",
-    "./checkbox": "./src/checkbox.tsx",
-    "./checkbox/parts": "./src/checkbox-parts.tsx",
-    "./checkbox-group": "./src/checkbox-group.tsx",
-    "./checkbox-group/parts": "./src/checkbox-group-parts.tsx",
-    "./children": "./src/children.tsx",
-    "./collapsible": "./src/collapsible.tsx",
-    "./collapsible/parts": "./src/collapsible-parts.tsx",
-    "./color": "./src/color.ts",
-    "./color-picker": "./src/color-picker.tsx",
-    "./combobox": "./src/combobox.tsx",
-    "./combobox/parts": "./src/combobox-parts.tsx",
-    "./command": "./src/command.tsx",
-    "./command/parts": "./src/command-parts.tsx",
-    "./context-menu": "./src/context-menu.tsx",
-    "./context-menu/parts": "./src/context-menu-parts.tsx",
-    "./date": "./src/date.ts",
-    "./date-input": "./src/date-input.tsx",
-    "./date-input/parts": "./src/date-input-parts.tsx",
-    "./date-picker": "./src/date-picker.tsx",
-    "./date-picker/parts": "./src/date-picker-parts.tsx",
-    "./dialog": "./src/dialog.tsx",
-    "./dialog/parts": "./src/dialog-parts.tsx",
-    "./direction": "./src/direction.tsx",
-    "./direction/parts": "./src/direction-parts.tsx",
-    "./dnd": "./src/dnd.ts",
-    "./drawer": "./src/drawer.tsx",
-    "./drawer/parts": "./src/drawer-parts.tsx",
-    "./empty-state": "./src/empty-state.tsx",
-    "./empty-state/parts": "./src/empty-state-parts.tsx",
-    "./error-state": "./src/error-state.tsx",
-    "./error-state/parts": "./src/error-state-parts.tsx",
-    "./field": "./src/field.tsx",
-    "./file-input": "./src/file-input.tsx",
-    "./file-input/parts": "./src/file-input-parts.tsx",
-    "./gesture": "./src/gesture.ts",
-    "./history": "./src/history.ts",
-    "./hover-card": "./src/hover-card.tsx",
-    "./icon-button": "./src/icon-button.tsx",
-    "./image": "./src/image.tsx",
-    "./image/parts": "./src/image-parts.tsx",
-    "./image-cropper": "./src/image-cropper.tsx",
-    "./image-cropper/parts": "./src/image-cropper-parts.tsx",
-    "./input": "./src/input.tsx",
-    "./input/parts": "./src/input-parts.tsx",
-    "./input-group": "./src/input-group.tsx",
-    "./input-group/parts": "./src/input-group-parts.tsx",
-    "./item": "./src/item.tsx",
-    "./item/parts": "./src/item-parts.tsx",
-    "./kbd": "./src/kbd.tsx",
-    "./kbd/parts": "./src/kbd-parts.tsx",
-    "./label": "./src/label.tsx",
-    "./listbox": "./src/listbox.tsx",
-    "./listbox/parts": "./src/listbox-parts.tsx",
-    "./loader": "./src/loader.tsx",
-    "./loader/parts": "./src/loader-parts.tsx",
-    "./mention-menu": "./src/mention-menu.tsx",
-    "./mention-menu/parts": "./src/mention-menu-parts.tsx",
-    "./menu": "./src/menu.tsx",
-    "./menu/parts": "./src/menu-parts.tsx",
-    "./menubar": "./src/menubar.tsx",
-    "./menubar/parts": "./src/menubar-parts.tsx",
-    "./meter": "./src/meter.tsx",
-    "./meter/parts": "./src/meter-parts.tsx",
-    "./native-select": "./src/native-select.tsx",
-    "./native-select/parts": "./src/native-select-parts.tsx",
-    "./navigation-menu": "./src/navigation-menu.tsx",
-    "./navigation-menu/parts": "./src/navigation-menu-parts.tsx",
-    "./number": "./src/number.ts",
-    "./number-input": "./src/number-input.tsx",
-    "./number-input/parts": "./src/number-input-parts.tsx",
-    "./observe": "./src/observe.ts",
-    "./otp-input": "./src/otp-input.tsx",
-    "./otp-input/parts": "./src/otp-input-parts.tsx",
-    "./overlays": "./src/overlays.ts",
-    "./pagination": "./src/pagination.tsx",
-    "./pagination/parts": "./src/pagination-parts.tsx",
-    "./password-input": "./src/password-input.tsx",
-    "./password-input/parts": "./src/password-input-parts.tsx",
-    "./popover": "./src/popover.tsx",
-    "./preferences": "./src/preferences.tsx",
-    "./presence": "./src/presence.ts",
-    "./primitive": "./src/primitive-entry.ts",
-    "./progress": "./src/progress.tsx",
-    "./progress/parts": "./src/progress-parts.tsx",
-    "./radio": "./src/radio.tsx",
-    "./radio/parts": "./src/radio-parts.tsx",
-    "./rating": "./src/rating.tsx",
-    "./rating/parts": "./src/rating-parts.tsx",
-    "./resizable": "./src/resizable.tsx",
-    "./resizable/parts": "./src/resizable-parts.tsx",
-    "./scroll-area": "./src/scroll-area.tsx",
-    "./scroll-area/parts": "./src/scroll-area-parts.tsx",
-    "./segmented-control": "./src/segmented-control.tsx",
-    "./segmented-control/parts": "./src/segmented-control-parts.tsx",
-    "./select": "./src/select.tsx",
-    "./select/parts": "./src/select-parts.tsx",
-    "./separator": "./src/separator.tsx",
-    "./separator/parts": "./src/separator-parts.tsx",
-    "./sheet": "./src/sheet.tsx",
-    "./sheet/parts": "./src/sheet-parts.tsx",
-    "./shortcuts": "./src/shortcuts.ts",
-    "./sidebar": "./src/sidebar.tsx",
-    "./sidebar/parts": "./src/sidebar-parts.tsx",
-    "./skeleton": "./src/skeleton.tsx",
-    "./skeleton/parts": "./src/skeleton-parts.tsx",
-    "./slider": "./src/slider.tsx",
-    "./sortable": "./src/sortable.tsx",
-    "./sortable/parts": "./src/sortable-parts.tsx",
-    "./spinner": "./src/spinner.tsx",
-    "./spinner/parts": "./src/spinner-parts.tsx",
-    "./steps": "./src/steps.tsx",
-    "./steps/parts": "./src/steps-parts.tsx",
-    "./switch": "./src/switch.tsx",
-    "./switch/parts": "./src/switch-parts.tsx",
-    "./table": "./src/table.tsx",
-    "./table/parts": "./src/table-parts.tsx",
-    "./tabs": "./src/tabs.tsx",
-    "./text-match": "./src/text-match.ts",
-    "./textarea": "./src/textarea.tsx",
-    "./textarea/parts": "./src/textarea-parts.tsx",
-    "./time-input": "./src/time-input.tsx",
-    "./time-input/parts": "./src/time-input-parts.tsx",
-    "./timeline": "./src/timeline.tsx",
-    "./timeline/parts": "./src/timeline-parts.tsx",
-    "./toast": "./src/toast.tsx",
-    "./toast/parts": "./src/toast-parts.tsx",
-    "./toggle": "./src/toggle.tsx",
-    "./toggle/parts": "./src/toggle-parts.tsx",
-    "./toggle-group": "./src/toggle-group.tsx",
-    "./toggle-group/parts": "./src/toggle-group-parts.tsx",
-    "./token-input": "./src/token-input.tsx",
-    "./token-input/parts": "./src/token-input-parts.tsx",
-    "./toolbar": "./src/toolbar.tsx",
-    "./toolbar/parts": "./src/toolbar-parts.tsx",
-    "./tooltip": "./src/tooltip.tsx",
-    "./tree": "./src/tree.tsx",
-    "./tree/parts": "./src/tree-parts.tsx",
-    "./tree-grid": "./src/tree-grid.tsx",
-    "./tree-grid/parts": "./src/tree-grid-parts.tsx",
-    "./trigger-menu": "./src/trigger-menu.tsx",
-    "./virtual": "./src/virtual.ts",
-    "./virtual-list": "./src/virtual-list.tsx",
-    "./virtual-list/parts": "./src/virtual-list-parts.tsx",
-    "./waterfall": "./src/waterfall.tsx",
-    "./waterfall/parts": "./src/waterfall-parts.tsx",
-    "./waterfall-chart": "./src/waterfall-chart.tsx",
-    "./waterfall-chart/parts": "./src/waterfall-chart-parts.tsx",
-    "./headless": "./src/headless.tsx"
+    ".": {
+      "dev": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./accordion": {
+      "dev": "./src/accordion.tsx",
+      "types": "./dist/accordion.d.ts",
+      "import": "./dist/accordion.js",
+      "require": "./dist/accordion.cjs"
+    },
+    "./accordion/parts": {
+      "dev": "./src/accordion-parts.tsx",
+      "types": "./dist/accordion-parts.d.ts",
+      "import": "./dist/accordion-parts.js",
+      "require": "./dist/accordion-parts.cjs"
+    },
+    "./agent": {
+      "dev": "./src/agent.ts",
+      "types": "./dist/agent.d.ts",
+      "import": "./dist/agent.js",
+      "require": "./dist/agent.cjs"
+    },
+    "./alert": {
+      "dev": "./src/alert.tsx",
+      "types": "./dist/alert.d.ts",
+      "import": "./dist/alert.js",
+      "require": "./dist/alert.cjs"
+    },
+    "./alert/parts": {
+      "dev": "./src/alert-parts.tsx",
+      "types": "./dist/alert-parts.d.ts",
+      "import": "./dist/alert-parts.js",
+      "require": "./dist/alert-parts.cjs"
+    },
+    "./alert-dialog": {
+      "dev": "./src/alert-dialog.tsx",
+      "types": "./dist/alert-dialog.d.ts",
+      "import": "./dist/alert-dialog.js",
+      "require": "./dist/alert-dialog.cjs"
+    },
+    "./alert-dialog/parts": {
+      "dev": "./src/alert-dialog-parts.tsx",
+      "types": "./dist/alert-dialog-parts.d.ts",
+      "import": "./dist/alert-dialog-parts.js",
+      "require": "./dist/alert-dialog-parts.cjs"
+    },
+    "./aspect-ratio": {
+      "dev": "./src/aspect-ratio.tsx",
+      "types": "./dist/aspect-ratio.d.ts",
+      "import": "./dist/aspect-ratio.js",
+      "require": "./dist/aspect-ratio.cjs"
+    },
+    "./aspect-ratio/parts": {
+      "dev": "./src/aspect-ratio-parts.tsx",
+      "types": "./dist/aspect-ratio-parts.d.ts",
+      "import": "./dist/aspect-ratio-parts.js",
+      "require": "./dist/aspect-ratio-parts.cjs"
+    },
+    "./async-options": {
+      "dev": "./src/async-options.ts",
+      "types": "./dist/async-options.d.ts",
+      "import": "./dist/async-options.js",
+      "require": "./dist/async-options.cjs"
+    },
+    "./autocomplete": {
+      "dev": "./src/autocomplete.tsx",
+      "types": "./dist/autocomplete.d.ts",
+      "import": "./dist/autocomplete.js",
+      "require": "./dist/autocomplete.cjs"
+    },
+    "./autocomplete/parts": {
+      "dev": "./src/autocomplete-parts.tsx",
+      "types": "./dist/autocomplete-parts.d.ts",
+      "import": "./dist/autocomplete-parts.js",
+      "require": "./dist/autocomplete-parts.cjs"
+    },
+    "./avatar": {
+      "dev": "./src/avatar.tsx",
+      "types": "./dist/avatar.d.ts",
+      "import": "./dist/avatar.js",
+      "require": "./dist/avatar.cjs"
+    },
+    "./badge": {
+      "dev": "./src/badge.tsx",
+      "types": "./dist/badge.d.ts",
+      "import": "./dist/badge.js",
+      "require": "./dist/badge.cjs"
+    },
+    "./breadcrumb": {
+      "dev": "./src/breadcrumb.tsx",
+      "types": "./dist/breadcrumb.d.ts",
+      "import": "./dist/breadcrumb.js",
+      "require": "./dist/breadcrumb.cjs"
+    },
+    "./breadcrumb/parts": {
+      "dev": "./src/breadcrumb-parts.tsx",
+      "types": "./dist/breadcrumb-parts.d.ts",
+      "import": "./dist/breadcrumb-parts.js",
+      "require": "./dist/breadcrumb-parts.cjs"
+    },
+    "./button": {
+      "dev": "./src/button.tsx",
+      "types": "./dist/button.d.ts",
+      "import": "./dist/button.js",
+      "require": "./dist/button.cjs"
+    },
+    "./button-group": {
+      "dev": "./src/button-group.tsx",
+      "types": "./dist/button-group.d.ts",
+      "import": "./dist/button-group.js",
+      "require": "./dist/button-group.cjs"
+    },
+    "./calendar": {
+      "dev": "./src/calendar.tsx",
+      "types": "./dist/calendar.d.ts",
+      "import": "./dist/calendar.js",
+      "require": "./dist/calendar.cjs"
+    },
+    "./calendar/parts": {
+      "dev": "./src/calendar-parts.tsx",
+      "types": "./dist/calendar-parts.d.ts",
+      "import": "./dist/calendar-parts.js",
+      "require": "./dist/calendar-parts.cjs"
+    },
+    "./card": {
+      "dev": "./src/card.tsx",
+      "types": "./dist/card.d.ts",
+      "import": "./dist/card.js",
+      "require": "./dist/card.cjs"
+    },
+    "./card/parts": {
+      "dev": "./src/card-parts.tsx",
+      "types": "./dist/card-parts.d.ts",
+      "import": "./dist/card-parts.js",
+      "require": "./dist/card-parts.cjs"
+    },
+    "./carousel": {
+      "dev": "./src/carousel.tsx",
+      "types": "./dist/carousel.d.ts",
+      "import": "./dist/carousel.js",
+      "require": "./dist/carousel.cjs"
+    },
+    "./carousel/parts": {
+      "dev": "./src/carousel-parts.tsx",
+      "types": "./dist/carousel-parts.d.ts",
+      "import": "./dist/carousel-parts.js",
+      "require": "./dist/carousel-parts.cjs"
+    },
+    "./checkbox": {
+      "dev": "./src/checkbox.tsx",
+      "types": "./dist/checkbox.d.ts",
+      "import": "./dist/checkbox.js",
+      "require": "./dist/checkbox.cjs"
+    },
+    "./checkbox/parts": {
+      "dev": "./src/checkbox-parts.tsx",
+      "types": "./dist/checkbox-parts.d.ts",
+      "import": "./dist/checkbox-parts.js",
+      "require": "./dist/checkbox-parts.cjs"
+    },
+    "./checkbox-group": {
+      "dev": "./src/checkbox-group.tsx",
+      "types": "./dist/checkbox-group.d.ts",
+      "import": "./dist/checkbox-group.js",
+      "require": "./dist/checkbox-group.cjs"
+    },
+    "./checkbox-group/parts": {
+      "dev": "./src/checkbox-group-parts.tsx",
+      "types": "./dist/checkbox-group-parts.d.ts",
+      "import": "./dist/checkbox-group-parts.js",
+      "require": "./dist/checkbox-group-parts.cjs"
+    },
+    "./children": {
+      "dev": "./src/children.tsx",
+      "types": "./dist/children.d.ts",
+      "import": "./dist/children.js",
+      "require": "./dist/children.cjs"
+    },
+    "./collapsible": {
+      "dev": "./src/collapsible.tsx",
+      "types": "./dist/collapsible.d.ts",
+      "import": "./dist/collapsible.js",
+      "require": "./dist/collapsible.cjs"
+    },
+    "./collapsible/parts": {
+      "dev": "./src/collapsible-parts.tsx",
+      "types": "./dist/collapsible-parts.d.ts",
+      "import": "./dist/collapsible-parts.js",
+      "require": "./dist/collapsible-parts.cjs"
+    },
+    "./color": {
+      "dev": "./src/color.ts",
+      "types": "./dist/color.d.ts",
+      "import": "./dist/color.js",
+      "require": "./dist/color.cjs"
+    },
+    "./color-picker": {
+      "dev": "./src/color-picker.tsx",
+      "types": "./dist/color-picker.d.ts",
+      "import": "./dist/color-picker.js",
+      "require": "./dist/color-picker.cjs"
+    },
+    "./combobox": {
+      "dev": "./src/combobox.tsx",
+      "types": "./dist/combobox.d.ts",
+      "import": "./dist/combobox.js",
+      "require": "./dist/combobox.cjs"
+    },
+    "./combobox/parts": {
+      "dev": "./src/combobox-parts.tsx",
+      "types": "./dist/combobox-parts.d.ts",
+      "import": "./dist/combobox-parts.js",
+      "require": "./dist/combobox-parts.cjs"
+    },
+    "./command": {
+      "dev": "./src/command.tsx",
+      "types": "./dist/command.d.ts",
+      "import": "./dist/command.js",
+      "require": "./dist/command.cjs"
+    },
+    "./command/parts": {
+      "dev": "./src/command-parts.tsx",
+      "types": "./dist/command-parts.d.ts",
+      "import": "./dist/command-parts.js",
+      "require": "./dist/command-parts.cjs"
+    },
+    "./context-menu": {
+      "dev": "./src/context-menu.tsx",
+      "types": "./dist/context-menu.d.ts",
+      "import": "./dist/context-menu.js",
+      "require": "./dist/context-menu.cjs"
+    },
+    "./context-menu/parts": {
+      "dev": "./src/context-menu-parts.tsx",
+      "types": "./dist/context-menu-parts.d.ts",
+      "import": "./dist/context-menu-parts.js",
+      "require": "./dist/context-menu-parts.cjs"
+    },
+    "./date": {
+      "dev": "./src/date.ts",
+      "types": "./dist/date.d.ts",
+      "import": "./dist/date.js",
+      "require": "./dist/date.cjs"
+    },
+    "./date-input": {
+      "dev": "./src/date-input.tsx",
+      "types": "./dist/date-input.d.ts",
+      "import": "./dist/date-input.js",
+      "require": "./dist/date-input.cjs"
+    },
+    "./date-input/parts": {
+      "dev": "./src/date-input-parts.tsx",
+      "types": "./dist/date-input-parts.d.ts",
+      "import": "./dist/date-input-parts.js",
+      "require": "./dist/date-input-parts.cjs"
+    },
+    "./date-picker": {
+      "dev": "./src/date-picker.tsx",
+      "types": "./dist/date-picker.d.ts",
+      "import": "./dist/date-picker.js",
+      "require": "./dist/date-picker.cjs"
+    },
+    "./date-picker/parts": {
+      "dev": "./src/date-picker-parts.tsx",
+      "types": "./dist/date-picker-parts.d.ts",
+      "import": "./dist/date-picker-parts.js",
+      "require": "./dist/date-picker-parts.cjs"
+    },
+    "./dialog": {
+      "dev": "./src/dialog.tsx",
+      "types": "./dist/dialog.d.ts",
+      "import": "./dist/dialog.js",
+      "require": "./dist/dialog.cjs"
+    },
+    "./dialog/parts": {
+      "dev": "./src/dialog-parts.tsx",
+      "types": "./dist/dialog-parts.d.ts",
+      "import": "./dist/dialog-parts.js",
+      "require": "./dist/dialog-parts.cjs"
+    },
+    "./direction": {
+      "dev": "./src/direction.tsx",
+      "types": "./dist/direction.d.ts",
+      "import": "./dist/direction.js",
+      "require": "./dist/direction.cjs"
+    },
+    "./direction/parts": {
+      "dev": "./src/direction-parts.tsx",
+      "types": "./dist/direction-parts.d.ts",
+      "import": "./dist/direction-parts.js",
+      "require": "./dist/direction-parts.cjs"
+    },
+    "./dnd": {
+      "dev": "./src/dnd.ts",
+      "types": "./dist/dnd.d.ts",
+      "import": "./dist/dnd.js",
+      "require": "./dist/dnd.cjs"
+    },
+    "./drawer": {
+      "dev": "./src/drawer.tsx",
+      "types": "./dist/drawer.d.ts",
+      "import": "./dist/drawer.js",
+      "require": "./dist/drawer.cjs"
+    },
+    "./drawer/parts": {
+      "dev": "./src/drawer-parts.tsx",
+      "types": "./dist/drawer-parts.d.ts",
+      "import": "./dist/drawer-parts.js",
+      "require": "./dist/drawer-parts.cjs"
+    },
+    "./empty-state": {
+      "dev": "./src/empty-state.tsx",
+      "types": "./dist/empty-state.d.ts",
+      "import": "./dist/empty-state.js",
+      "require": "./dist/empty-state.cjs"
+    },
+    "./empty-state/parts": {
+      "dev": "./src/empty-state-parts.tsx",
+      "types": "./dist/empty-state-parts.d.ts",
+      "import": "./dist/empty-state-parts.js",
+      "require": "./dist/empty-state-parts.cjs"
+    },
+    "./error-state": {
+      "dev": "./src/error-state.tsx",
+      "types": "./dist/error-state.d.ts",
+      "import": "./dist/error-state.js",
+      "require": "./dist/error-state.cjs"
+    },
+    "./error-state/parts": {
+      "dev": "./src/error-state-parts.tsx",
+      "types": "./dist/error-state-parts.d.ts",
+      "import": "./dist/error-state-parts.js",
+      "require": "./dist/error-state-parts.cjs"
+    },
+    "./field": {
+      "dev": "./src/field.tsx",
+      "types": "./dist/field.d.ts",
+      "import": "./dist/field.js",
+      "require": "./dist/field.cjs"
+    },
+    "./file-input": {
+      "dev": "./src/file-input.tsx",
+      "types": "./dist/file-input.d.ts",
+      "import": "./dist/file-input.js",
+      "require": "./dist/file-input.cjs"
+    },
+    "./file-input/parts": {
+      "dev": "./src/file-input-parts.tsx",
+      "types": "./dist/file-input-parts.d.ts",
+      "import": "./dist/file-input-parts.js",
+      "require": "./dist/file-input-parts.cjs"
+    },
+    "./gesture": {
+      "dev": "./src/gesture.ts",
+      "types": "./dist/gesture.d.ts",
+      "import": "./dist/gesture.js",
+      "require": "./dist/gesture.cjs"
+    },
+    "./history": {
+      "dev": "./src/history.ts",
+      "types": "./dist/history.d.ts",
+      "import": "./dist/history.js",
+      "require": "./dist/history.cjs"
+    },
+    "./hover-card": {
+      "dev": "./src/hover-card.tsx",
+      "types": "./dist/hover-card.d.ts",
+      "import": "./dist/hover-card.js",
+      "require": "./dist/hover-card.cjs"
+    },
+    "./icon-button": {
+      "dev": "./src/icon-button.tsx",
+      "types": "./dist/icon-button.d.ts",
+      "import": "./dist/icon-button.js",
+      "require": "./dist/icon-button.cjs"
+    },
+    "./image": {
+      "dev": "./src/image.tsx",
+      "types": "./dist/image.d.ts",
+      "import": "./dist/image.js",
+      "require": "./dist/image.cjs"
+    },
+    "./image/parts": {
+      "dev": "./src/image-parts.tsx",
+      "types": "./dist/image-parts.d.ts",
+      "import": "./dist/image-parts.js",
+      "require": "./dist/image-parts.cjs"
+    },
+    "./image-cropper": {
+      "dev": "./src/image-cropper.tsx",
+      "types": "./dist/image-cropper.d.ts",
+      "import": "./dist/image-cropper.js",
+      "require": "./dist/image-cropper.cjs"
+    },
+    "./image-cropper/parts": {
+      "dev": "./src/image-cropper-parts.tsx",
+      "types": "./dist/image-cropper-parts.d.ts",
+      "import": "./dist/image-cropper-parts.js",
+      "require": "./dist/image-cropper-parts.cjs"
+    },
+    "./input": {
+      "dev": "./src/input.tsx",
+      "types": "./dist/input.d.ts",
+      "import": "./dist/input.js",
+      "require": "./dist/input.cjs"
+    },
+    "./input/parts": {
+      "dev": "./src/input-parts.tsx",
+      "types": "./dist/input-parts.d.ts",
+      "import": "./dist/input-parts.js",
+      "require": "./dist/input-parts.cjs"
+    },
+    "./input-group": {
+      "dev": "./src/input-group.tsx",
+      "types": "./dist/input-group.d.ts",
+      "import": "./dist/input-group.js",
+      "require": "./dist/input-group.cjs"
+    },
+    "./input-group/parts": {
+      "dev": "./src/input-group-parts.tsx",
+      "types": "./dist/input-group-parts.d.ts",
+      "import": "./dist/input-group-parts.js",
+      "require": "./dist/input-group-parts.cjs"
+    },
+    "./item": {
+      "dev": "./src/item.tsx",
+      "types": "./dist/item.d.ts",
+      "import": "./dist/item.js",
+      "require": "./dist/item.cjs"
+    },
+    "./item/parts": {
+      "dev": "./src/item-parts.tsx",
+      "types": "./dist/item-parts.d.ts",
+      "import": "./dist/item-parts.js",
+      "require": "./dist/item-parts.cjs"
+    },
+    "./kbd": {
+      "dev": "./src/kbd.tsx",
+      "types": "./dist/kbd.d.ts",
+      "import": "./dist/kbd.js",
+      "require": "./dist/kbd.cjs"
+    },
+    "./kbd/parts": {
+      "dev": "./src/kbd-parts.tsx",
+      "types": "./dist/kbd-parts.d.ts",
+      "import": "./dist/kbd-parts.js",
+      "require": "./dist/kbd-parts.cjs"
+    },
+    "./label": {
+      "dev": "./src/label.tsx",
+      "types": "./dist/label.d.ts",
+      "import": "./dist/label.js",
+      "require": "./dist/label.cjs"
+    },
+    "./listbox": {
+      "dev": "./src/listbox.tsx",
+      "types": "./dist/listbox.d.ts",
+      "import": "./dist/listbox.js",
+      "require": "./dist/listbox.cjs"
+    },
+    "./listbox/parts": {
+      "dev": "./src/listbox-parts.tsx",
+      "types": "./dist/listbox-parts.d.ts",
+      "import": "./dist/listbox-parts.js",
+      "require": "./dist/listbox-parts.cjs"
+    },
+    "./loader": {
+      "dev": "./src/loader.tsx",
+      "types": "./dist/loader.d.ts",
+      "import": "./dist/loader.js",
+      "require": "./dist/loader.cjs"
+    },
+    "./loader/parts": {
+      "dev": "./src/loader-parts.tsx",
+      "types": "./dist/loader-parts.d.ts",
+      "import": "./dist/loader-parts.js",
+      "require": "./dist/loader-parts.cjs"
+    },
+    "./mention-menu": {
+      "dev": "./src/mention-menu.tsx",
+      "types": "./dist/mention-menu.d.ts",
+      "import": "./dist/mention-menu.js",
+      "require": "./dist/mention-menu.cjs"
+    },
+    "./mention-menu/parts": {
+      "dev": "./src/mention-menu-parts.tsx",
+      "types": "./dist/mention-menu-parts.d.ts",
+      "import": "./dist/mention-menu-parts.js",
+      "require": "./dist/mention-menu-parts.cjs"
+    },
+    "./menu": {
+      "dev": "./src/menu.tsx",
+      "types": "./dist/menu.d.ts",
+      "import": "./dist/menu.js",
+      "require": "./dist/menu.cjs"
+    },
+    "./menu/parts": {
+      "dev": "./src/menu-parts.tsx",
+      "types": "./dist/menu-parts.d.ts",
+      "import": "./dist/menu-parts.js",
+      "require": "./dist/menu-parts.cjs"
+    },
+    "./menubar": {
+      "dev": "./src/menubar.tsx",
+      "types": "./dist/menubar.d.ts",
+      "import": "./dist/menubar.js",
+      "require": "./dist/menubar.cjs"
+    },
+    "./menubar/parts": {
+      "dev": "./src/menubar-parts.tsx",
+      "types": "./dist/menubar-parts.d.ts",
+      "import": "./dist/menubar-parts.js",
+      "require": "./dist/menubar-parts.cjs"
+    },
+    "./meter": {
+      "dev": "./src/meter.tsx",
+      "types": "./dist/meter.d.ts",
+      "import": "./dist/meter.js",
+      "require": "./dist/meter.cjs"
+    },
+    "./meter/parts": {
+      "dev": "./src/meter-parts.tsx",
+      "types": "./dist/meter-parts.d.ts",
+      "import": "./dist/meter-parts.js",
+      "require": "./dist/meter-parts.cjs"
+    },
+    "./native-select": {
+      "dev": "./src/native-select.tsx",
+      "types": "./dist/native-select.d.ts",
+      "import": "./dist/native-select.js",
+      "require": "./dist/native-select.cjs"
+    },
+    "./native-select/parts": {
+      "dev": "./src/native-select-parts.tsx",
+      "types": "./dist/native-select-parts.d.ts",
+      "import": "./dist/native-select-parts.js",
+      "require": "./dist/native-select-parts.cjs"
+    },
+    "./navigation-menu": {
+      "dev": "./src/navigation-menu.tsx",
+      "types": "./dist/navigation-menu.d.ts",
+      "import": "./dist/navigation-menu.js",
+      "require": "./dist/navigation-menu.cjs"
+    },
+    "./navigation-menu/parts": {
+      "dev": "./src/navigation-menu-parts.tsx",
+      "types": "./dist/navigation-menu-parts.d.ts",
+      "import": "./dist/navigation-menu-parts.js",
+      "require": "./dist/navigation-menu-parts.cjs"
+    },
+    "./number": {
+      "dev": "./src/number.ts",
+      "types": "./dist/number.d.ts",
+      "import": "./dist/number.js",
+      "require": "./dist/number.cjs"
+    },
+    "./number-input": {
+      "dev": "./src/number-input.tsx",
+      "types": "./dist/number-input.d.ts",
+      "import": "./dist/number-input.js",
+      "require": "./dist/number-input.cjs"
+    },
+    "./number-input/parts": {
+      "dev": "./src/number-input-parts.tsx",
+      "types": "./dist/number-input-parts.d.ts",
+      "import": "./dist/number-input-parts.js",
+      "require": "./dist/number-input-parts.cjs"
+    },
+    "./observe": {
+      "dev": "./src/observe.ts",
+      "types": "./dist/observe.d.ts",
+      "import": "./dist/observe.js",
+      "require": "./dist/observe.cjs"
+    },
+    "./otp-input": {
+      "dev": "./src/otp-input.tsx",
+      "types": "./dist/otp-input.d.ts",
+      "import": "./dist/otp-input.js",
+      "require": "./dist/otp-input.cjs"
+    },
+    "./otp-input/parts": {
+      "dev": "./src/otp-input-parts.tsx",
+      "types": "./dist/otp-input-parts.d.ts",
+      "import": "./dist/otp-input-parts.js",
+      "require": "./dist/otp-input-parts.cjs"
+    },
+    "./overlays": {
+      "dev": "./src/overlays.ts",
+      "types": "./dist/overlays.d.ts",
+      "import": "./dist/overlays.js",
+      "require": "./dist/overlays.cjs"
+    },
+    "./pagination": {
+      "dev": "./src/pagination.tsx",
+      "types": "./dist/pagination.d.ts",
+      "import": "./dist/pagination.js",
+      "require": "./dist/pagination.cjs"
+    },
+    "./pagination/parts": {
+      "dev": "./src/pagination-parts.tsx",
+      "types": "./dist/pagination-parts.d.ts",
+      "import": "./dist/pagination-parts.js",
+      "require": "./dist/pagination-parts.cjs"
+    },
+    "./password-input": {
+      "dev": "./src/password-input.tsx",
+      "types": "./dist/password-input.d.ts",
+      "import": "./dist/password-input.js",
+      "require": "./dist/password-input.cjs"
+    },
+    "./password-input/parts": {
+      "dev": "./src/password-input-parts.tsx",
+      "types": "./dist/password-input-parts.d.ts",
+      "import": "./dist/password-input-parts.js",
+      "require": "./dist/password-input-parts.cjs"
+    },
+    "./popover": {
+      "dev": "./src/popover.tsx",
+      "types": "./dist/popover.d.ts",
+      "import": "./dist/popover.js",
+      "require": "./dist/popover.cjs"
+    },
+    "./preferences": {
+      "dev": "./src/preferences.tsx",
+      "types": "./dist/preferences.d.ts",
+      "import": "./dist/preferences.js",
+      "require": "./dist/preferences.cjs"
+    },
+    "./presence": {
+      "dev": "./src/presence.ts",
+      "types": "./dist/presence.d.ts",
+      "import": "./dist/presence.js",
+      "require": "./dist/presence.cjs"
+    },
+    "./primitive": {
+      "dev": "./src/primitive-entry.ts",
+      "types": "./dist/primitive-entry.d.ts",
+      "import": "./dist/primitive-entry.js",
+      "require": "./dist/primitive-entry.cjs"
+    },
+    "./progress": {
+      "dev": "./src/progress.tsx",
+      "types": "./dist/progress.d.ts",
+      "import": "./dist/progress.js",
+      "require": "./dist/progress.cjs"
+    },
+    "./progress/parts": {
+      "dev": "./src/progress-parts.tsx",
+      "types": "./dist/progress-parts.d.ts",
+      "import": "./dist/progress-parts.js",
+      "require": "./dist/progress-parts.cjs"
+    },
+    "./query": {
+      "dev": "./src/query.tsx",
+      "types": "./dist/query.d.ts",
+      "import": "./dist/query.js",
+      "require": "./dist/query.cjs"
+    },
+    "./radio": {
+      "dev": "./src/radio.tsx",
+      "types": "./dist/radio.d.ts",
+      "import": "./dist/radio.js",
+      "require": "./dist/radio.cjs"
+    },
+    "./radio/parts": {
+      "dev": "./src/radio-parts.tsx",
+      "types": "./dist/radio-parts.d.ts",
+      "import": "./dist/radio-parts.js",
+      "require": "./dist/radio-parts.cjs"
+    },
+    "./rating": {
+      "dev": "./src/rating.tsx",
+      "types": "./dist/rating.d.ts",
+      "import": "./dist/rating.js",
+      "require": "./dist/rating.cjs"
+    },
+    "./rating/parts": {
+      "dev": "./src/rating-parts.tsx",
+      "types": "./dist/rating-parts.d.ts",
+      "import": "./dist/rating-parts.js",
+      "require": "./dist/rating-parts.cjs"
+    },
+    "./resizable": {
+      "dev": "./src/resizable.tsx",
+      "types": "./dist/resizable.d.ts",
+      "import": "./dist/resizable.js",
+      "require": "./dist/resizable.cjs"
+    },
+    "./resizable/parts": {
+      "dev": "./src/resizable-parts.tsx",
+      "types": "./dist/resizable-parts.d.ts",
+      "import": "./dist/resizable-parts.js",
+      "require": "./dist/resizable-parts.cjs"
+    },
+    "./scroll-area": {
+      "dev": "./src/scroll-area.tsx",
+      "types": "./dist/scroll-area.d.ts",
+      "import": "./dist/scroll-area.js",
+      "require": "./dist/scroll-area.cjs"
+    },
+    "./scroll-area/parts": {
+      "dev": "./src/scroll-area-parts.tsx",
+      "types": "./dist/scroll-area-parts.d.ts",
+      "import": "./dist/scroll-area-parts.js",
+      "require": "./dist/scroll-area-parts.cjs"
+    },
+    "./segmented-control": {
+      "dev": "./src/segmented-control.tsx",
+      "types": "./dist/segmented-control.d.ts",
+      "import": "./dist/segmented-control.js",
+      "require": "./dist/segmented-control.cjs"
+    },
+    "./segmented-control/parts": {
+      "dev": "./src/segmented-control-parts.tsx",
+      "types": "./dist/segmented-control-parts.d.ts",
+      "import": "./dist/segmented-control-parts.js",
+      "require": "./dist/segmented-control-parts.cjs"
+    },
+    "./select": {
+      "dev": "./src/select.tsx",
+      "types": "./dist/select.d.ts",
+      "import": "./dist/select.js",
+      "require": "./dist/select.cjs"
+    },
+    "./select/parts": {
+      "dev": "./src/select-parts.tsx",
+      "types": "./dist/select-parts.d.ts",
+      "import": "./dist/select-parts.js",
+      "require": "./dist/select-parts.cjs"
+    },
+    "./separator": {
+      "dev": "./src/separator.tsx",
+      "types": "./dist/separator.d.ts",
+      "import": "./dist/separator.js",
+      "require": "./dist/separator.cjs"
+    },
+    "./separator/parts": {
+      "dev": "./src/separator-parts.tsx",
+      "types": "./dist/separator-parts.d.ts",
+      "import": "./dist/separator-parts.js",
+      "require": "./dist/separator-parts.cjs"
+    },
+    "./sheet": {
+      "dev": "./src/sheet.tsx",
+      "types": "./dist/sheet.d.ts",
+      "import": "./dist/sheet.js",
+      "require": "./dist/sheet.cjs"
+    },
+    "./sheet/parts": {
+      "dev": "./src/sheet-parts.tsx",
+      "types": "./dist/sheet-parts.d.ts",
+      "import": "./dist/sheet-parts.js",
+      "require": "./dist/sheet-parts.cjs"
+    },
+    "./shortcuts": {
+      "dev": "./src/shortcuts.ts",
+      "types": "./dist/shortcuts.d.ts",
+      "import": "./dist/shortcuts.js",
+      "require": "./dist/shortcuts.cjs"
+    },
+    "./sidebar": {
+      "dev": "./src/sidebar.tsx",
+      "types": "./dist/sidebar.d.ts",
+      "import": "./dist/sidebar.js",
+      "require": "./dist/sidebar.cjs"
+    },
+    "./sidebar/parts": {
+      "dev": "./src/sidebar-parts.tsx",
+      "types": "./dist/sidebar-parts.d.ts",
+      "import": "./dist/sidebar-parts.js",
+      "require": "./dist/sidebar-parts.cjs"
+    },
+    "./skeleton": {
+      "dev": "./src/skeleton.tsx",
+      "types": "./dist/skeleton.d.ts",
+      "import": "./dist/skeleton.js",
+      "require": "./dist/skeleton.cjs"
+    },
+    "./skeleton/parts": {
+      "dev": "./src/skeleton-parts.tsx",
+      "types": "./dist/skeleton-parts.d.ts",
+      "import": "./dist/skeleton-parts.js",
+      "require": "./dist/skeleton-parts.cjs"
+    },
+    "./slider": {
+      "dev": "./src/slider.tsx",
+      "types": "./dist/slider.d.ts",
+      "import": "./dist/slider.js",
+      "require": "./dist/slider.cjs"
+    },
+    "./sortable": {
+      "dev": "./src/sortable.tsx",
+      "types": "./dist/sortable.d.ts",
+      "import": "./dist/sortable.js",
+      "require": "./dist/sortable.cjs"
+    },
+    "./sortable/parts": {
+      "dev": "./src/sortable-parts.tsx",
+      "types": "./dist/sortable-parts.d.ts",
+      "import": "./dist/sortable-parts.js",
+      "require": "./dist/sortable-parts.cjs"
+    },
+    "./spinner": {
+      "dev": "./src/spinner.tsx",
+      "types": "./dist/spinner.d.ts",
+      "import": "./dist/spinner.js",
+      "require": "./dist/spinner.cjs"
+    },
+    "./spinner/parts": {
+      "dev": "./src/spinner-parts.tsx",
+      "types": "./dist/spinner-parts.d.ts",
+      "import": "./dist/spinner-parts.js",
+      "require": "./dist/spinner-parts.cjs"
+    },
+    "./steps": {
+      "dev": "./src/steps.tsx",
+      "types": "./dist/steps.d.ts",
+      "import": "./dist/steps.js",
+      "require": "./dist/steps.cjs"
+    },
+    "./steps/parts": {
+      "dev": "./src/steps-parts.tsx",
+      "types": "./dist/steps-parts.d.ts",
+      "import": "./dist/steps-parts.js",
+      "require": "./dist/steps-parts.cjs"
+    },
+    "./switch": {
+      "dev": "./src/switch.tsx",
+      "types": "./dist/switch.d.ts",
+      "import": "./dist/switch.js",
+      "require": "./dist/switch.cjs"
+    },
+    "./switch/parts": {
+      "dev": "./src/switch-parts.tsx",
+      "types": "./dist/switch-parts.d.ts",
+      "import": "./dist/switch-parts.js",
+      "require": "./dist/switch-parts.cjs"
+    },
+    "./table": {
+      "dev": "./src/table.tsx",
+      "types": "./dist/table.d.ts",
+      "import": "./dist/table.js",
+      "require": "./dist/table.cjs"
+    },
+    "./table/parts": {
+      "dev": "./src/table-parts.tsx",
+      "types": "./dist/table-parts.d.ts",
+      "import": "./dist/table-parts.js",
+      "require": "./dist/table-parts.cjs"
+    },
+    "./tabs": {
+      "dev": "./src/tabs.tsx",
+      "types": "./dist/tabs.d.ts",
+      "import": "./dist/tabs.js",
+      "require": "./dist/tabs.cjs"
+    },
+    "./text-match": {
+      "dev": "./src/text-match.ts",
+      "types": "./dist/text-match.d.ts",
+      "import": "./dist/text-match.js",
+      "require": "./dist/text-match.cjs"
+    },
+    "./textarea": {
+      "dev": "./src/textarea.tsx",
+      "types": "./dist/textarea.d.ts",
+      "import": "./dist/textarea.js",
+      "require": "./dist/textarea.cjs"
+    },
+    "./textarea/parts": {
+      "dev": "./src/textarea-parts.tsx",
+      "types": "./dist/textarea-parts.d.ts",
+      "import": "./dist/textarea-parts.js",
+      "require": "./dist/textarea-parts.cjs"
+    },
+    "./time-input": {
+      "dev": "./src/time-input.tsx",
+      "types": "./dist/time-input.d.ts",
+      "import": "./dist/time-input.js",
+      "require": "./dist/time-input.cjs"
+    },
+    "./time-input/parts": {
+      "dev": "./src/time-input-parts.tsx",
+      "types": "./dist/time-input-parts.d.ts",
+      "import": "./dist/time-input-parts.js",
+      "require": "./dist/time-input-parts.cjs"
+    },
+    "./timeline": {
+      "dev": "./src/timeline.tsx",
+      "types": "./dist/timeline.d.ts",
+      "import": "./dist/timeline.js",
+      "require": "./dist/timeline.cjs"
+    },
+    "./timeline/parts": {
+      "dev": "./src/timeline-parts.tsx",
+      "types": "./dist/timeline-parts.d.ts",
+      "import": "./dist/timeline-parts.js",
+      "require": "./dist/timeline-parts.cjs"
+    },
+    "./toast": {
+      "dev": "./src/toast.tsx",
+      "types": "./dist/toast.d.ts",
+      "import": "./dist/toast.js",
+      "require": "./dist/toast.cjs"
+    },
+    "./toast/parts": {
+      "dev": "./src/toast-parts.tsx",
+      "types": "./dist/toast-parts.d.ts",
+      "import": "./dist/toast-parts.js",
+      "require": "./dist/toast-parts.cjs"
+    },
+    "./toggle": {
+      "dev": "./src/toggle.tsx",
+      "types": "./dist/toggle.d.ts",
+      "import": "./dist/toggle.js",
+      "require": "./dist/toggle.cjs"
+    },
+    "./toggle/parts": {
+      "dev": "./src/toggle-parts.tsx",
+      "types": "./dist/toggle-parts.d.ts",
+      "import": "./dist/toggle-parts.js",
+      "require": "./dist/toggle-parts.cjs"
+    },
+    "./toggle-group": {
+      "dev": "./src/toggle-group.tsx",
+      "types": "./dist/toggle-group.d.ts",
+      "import": "./dist/toggle-group.js",
+      "require": "./dist/toggle-group.cjs"
+    },
+    "./toggle-group/parts": {
+      "dev": "./src/toggle-group-parts.tsx",
+      "types": "./dist/toggle-group-parts.d.ts",
+      "import": "./dist/toggle-group-parts.js",
+      "require": "./dist/toggle-group-parts.cjs"
+    },
+    "./token-input": {
+      "dev": "./src/token-input.tsx",
+      "types": "./dist/token-input.d.ts",
+      "import": "./dist/token-input.js",
+      "require": "./dist/token-input.cjs"
+    },
+    "./token-input/parts": {
+      "dev": "./src/token-input-parts.tsx",
+      "types": "./dist/token-input-parts.d.ts",
+      "import": "./dist/token-input-parts.js",
+      "require": "./dist/token-input-parts.cjs"
+    },
+    "./toolbar": {
+      "dev": "./src/toolbar.tsx",
+      "types": "./dist/toolbar.d.ts",
+      "import": "./dist/toolbar.js",
+      "require": "./dist/toolbar.cjs"
+    },
+    "./toolbar/parts": {
+      "dev": "./src/toolbar-parts.tsx",
+      "types": "./dist/toolbar-parts.d.ts",
+      "import": "./dist/toolbar-parts.js",
+      "require": "./dist/toolbar-parts.cjs"
+    },
+    "./tooltip": {
+      "dev": "./src/tooltip.tsx",
+      "types": "./dist/tooltip.d.ts",
+      "import": "./dist/tooltip.js",
+      "require": "./dist/tooltip.cjs"
+    },
+    "./tree": {
+      "dev": "./src/tree.tsx",
+      "types": "./dist/tree.d.ts",
+      "import": "./dist/tree.js",
+      "require": "./dist/tree.cjs"
+    },
+    "./tree/parts": {
+      "dev": "./src/tree-parts.tsx",
+      "types": "./dist/tree-parts.d.ts",
+      "import": "./dist/tree-parts.js",
+      "require": "./dist/tree-parts.cjs"
+    },
+    "./tree-grid": {
+      "dev": "./src/tree-grid.tsx",
+      "types": "./dist/tree-grid.d.ts",
+      "import": "./dist/tree-grid.js",
+      "require": "./dist/tree-grid.cjs"
+    },
+    "./tree-grid/parts": {
+      "dev": "./src/tree-grid-parts.tsx",
+      "types": "./dist/tree-grid-parts.d.ts",
+      "import": "./dist/tree-grid-parts.js",
+      "require": "./dist/tree-grid-parts.cjs"
+    },
+    "./trigger-menu": {
+      "dev": "./src/trigger-menu.tsx",
+      "types": "./dist/trigger-menu.d.ts",
+      "import": "./dist/trigger-menu.js",
+      "require": "./dist/trigger-menu.cjs"
+    },
+    "./virtual": {
+      "dev": "./src/virtual.ts",
+      "types": "./dist/virtual.d.ts",
+      "import": "./dist/virtual.js",
+      "require": "./dist/virtual.cjs"
+    },
+    "./virtual-list": {
+      "dev": "./src/virtual-list.tsx",
+      "types": "./dist/virtual-list.d.ts",
+      "import": "./dist/virtual-list.js",
+      "require": "./dist/virtual-list.cjs"
+    },
+    "./virtual-list/parts": {
+      "dev": "./src/virtual-list-parts.tsx",
+      "types": "./dist/virtual-list-parts.d.ts",
+      "import": "./dist/virtual-list-parts.js",
+      "require": "./dist/virtual-list-parts.cjs"
+    },
+    "./waterfall": {
+      "dev": "./src/waterfall.tsx",
+      "types": "./dist/waterfall.d.ts",
+      "import": "./dist/waterfall.js",
+      "require": "./dist/waterfall.cjs"
+    },
+    "./waterfall/parts": {
+      "dev": "./src/waterfall-parts.tsx",
+      "types": "./dist/waterfall-parts.d.ts",
+      "import": "./dist/waterfall-parts.js",
+      "require": "./dist/waterfall-parts.cjs"
+    },
+    "./waterfall-chart": {
+      "dev": "./src/waterfall-chart.tsx",
+      "types": "./dist/waterfall-chart.d.ts",
+      "import": "./dist/waterfall-chart.js",
+      "require": "./dist/waterfall-chart.cjs"
+    },
+    "./waterfall-chart/parts": {
+      "dev": "./src/waterfall-chart-parts.tsx",
+      "types": "./dist/waterfall-chart-parts.d.ts",
+      "import": "./dist/waterfall-chart-parts.js",
+      "require": "./dist/waterfall-chart-parts.cjs"
+    },
+    "./headless": {
+      "dev": "./src/headless.tsx",
+      "types": "./dist/headless.d.ts",
+      "import": "./dist/headless.js",
+      "require": "./dist/headless.cjs"
+    }
   },
   "scripts": {
+    "build": "vp pack",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run"
   },
@@ -188,6 +1063,7 @@
     "@bevelo/dnd": "workspace:*",
     "@bevelo/icons": "workspace:*",
     "@bevelo/motion": "workspace:*",
+    "@bevelo/query": "workspace:*",
     "@bevelo/runtime": "workspace:*",
     "@bevelo/shortcuts": "workspace:*",
     "@bevelo/virtual": "workspace:*"
@@ -219,700 +1095,6 @@
     "directory": "packages/react"
   },
   "publishConfig": {
-    "access": "public",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js"
-      },
-      "./accordion": {
-        "types": "./dist/accordion.d.ts",
-        "import": "./dist/accordion.js"
-      },
-      "./accordion/parts": {
-        "types": "./dist/accordion-parts.d.ts",
-        "import": "./dist/accordion-parts.js"
-      },
-      "./agent": {
-        "types": "./dist/agent.d.ts",
-        "import": "./dist/agent.js"
-      },
-      "./alert": {
-        "types": "./dist/alert.d.ts",
-        "import": "./dist/alert.js"
-      },
-      "./alert/parts": {
-        "types": "./dist/alert-parts.d.ts",
-        "import": "./dist/alert-parts.js"
-      },
-      "./alert-dialog": {
-        "types": "./dist/alert-dialog.d.ts",
-        "import": "./dist/alert-dialog.js"
-      },
-      "./alert-dialog/parts": {
-        "types": "./dist/alert-dialog-parts.d.ts",
-        "import": "./dist/alert-dialog-parts.js"
-      },
-      "./aspect-ratio": {
-        "types": "./dist/aspect-ratio.d.ts",
-        "import": "./dist/aspect-ratio.js"
-      },
-      "./aspect-ratio/parts": {
-        "types": "./dist/aspect-ratio-parts.d.ts",
-        "import": "./dist/aspect-ratio-parts.js"
-      },
-      "./async-options": {
-        "types": "./dist/async-options.d.ts",
-        "import": "./dist/async-options.js"
-      },
-      "./autocomplete": {
-        "types": "./dist/autocomplete.d.ts",
-        "import": "./dist/autocomplete.js"
-      },
-      "./autocomplete/parts": {
-        "types": "./dist/autocomplete-parts.d.ts",
-        "import": "./dist/autocomplete-parts.js"
-      },
-      "./avatar": {
-        "types": "./dist/avatar.d.ts",
-        "import": "./dist/avatar.js"
-      },
-      "./badge": {
-        "types": "./dist/badge.d.ts",
-        "import": "./dist/badge.js"
-      },
-      "./breadcrumb": {
-        "types": "./dist/breadcrumb.d.ts",
-        "import": "./dist/breadcrumb.js"
-      },
-      "./breadcrumb/parts": {
-        "types": "./dist/breadcrumb-parts.d.ts",
-        "import": "./dist/breadcrumb-parts.js"
-      },
-      "./button": {
-        "types": "./dist/button.d.ts",
-        "import": "./dist/button.js"
-      },
-      "./button-group": {
-        "types": "./dist/button-group.d.ts",
-        "import": "./dist/button-group.js"
-      },
-      "./calendar": {
-        "types": "./dist/calendar.d.ts",
-        "import": "./dist/calendar.js"
-      },
-      "./calendar/parts": {
-        "types": "./dist/calendar-parts.d.ts",
-        "import": "./dist/calendar-parts.js"
-      },
-      "./card": {
-        "types": "./dist/card.d.ts",
-        "import": "./dist/card.js"
-      },
-      "./card/parts": {
-        "types": "./dist/card-parts.d.ts",
-        "import": "./dist/card-parts.js"
-      },
-      "./carousel": {
-        "types": "./dist/carousel.d.ts",
-        "import": "./dist/carousel.js"
-      },
-      "./carousel/parts": {
-        "types": "./dist/carousel-parts.d.ts",
-        "import": "./dist/carousel-parts.js"
-      },
-      "./checkbox": {
-        "types": "./dist/checkbox.d.ts",
-        "import": "./dist/checkbox.js"
-      },
-      "./checkbox/parts": {
-        "types": "./dist/checkbox-parts.d.ts",
-        "import": "./dist/checkbox-parts.js"
-      },
-      "./checkbox-group": {
-        "types": "./dist/checkbox-group.d.ts",
-        "import": "./dist/checkbox-group.js"
-      },
-      "./checkbox-group/parts": {
-        "types": "./dist/checkbox-group-parts.d.ts",
-        "import": "./dist/checkbox-group-parts.js"
-      },
-      "./children": {
-        "types": "./dist/children.d.ts",
-        "import": "./dist/children.js"
-      },
-      "./collapsible": {
-        "types": "./dist/collapsible.d.ts",
-        "import": "./dist/collapsible.js"
-      },
-      "./collapsible/parts": {
-        "types": "./dist/collapsible-parts.d.ts",
-        "import": "./dist/collapsible-parts.js"
-      },
-      "./color": {
-        "types": "./dist/color.d.ts",
-        "import": "./dist/color.js"
-      },
-      "./color-picker": {
-        "types": "./dist/color-picker.d.ts",
-        "import": "./dist/color-picker.js"
-      },
-      "./combobox": {
-        "types": "./dist/combobox.d.ts",
-        "import": "./dist/combobox.js"
-      },
-      "./combobox/parts": {
-        "types": "./dist/combobox-parts.d.ts",
-        "import": "./dist/combobox-parts.js"
-      },
-      "./command": {
-        "types": "./dist/command.d.ts",
-        "import": "./dist/command.js"
-      },
-      "./command/parts": {
-        "types": "./dist/command-parts.d.ts",
-        "import": "./dist/command-parts.js"
-      },
-      "./context-menu": {
-        "types": "./dist/context-menu.d.ts",
-        "import": "./dist/context-menu.js"
-      },
-      "./context-menu/parts": {
-        "types": "./dist/context-menu-parts.d.ts",
-        "import": "./dist/context-menu-parts.js"
-      },
-      "./date": {
-        "types": "./dist/date.d.ts",
-        "import": "./dist/date.js"
-      },
-      "./date-input": {
-        "types": "./dist/date-input.d.ts",
-        "import": "./dist/date-input.js"
-      },
-      "./date-input/parts": {
-        "types": "./dist/date-input-parts.d.ts",
-        "import": "./dist/date-input-parts.js"
-      },
-      "./date-picker": {
-        "types": "./dist/date-picker.d.ts",
-        "import": "./dist/date-picker.js"
-      },
-      "./date-picker/parts": {
-        "types": "./dist/date-picker-parts.d.ts",
-        "import": "./dist/date-picker-parts.js"
-      },
-      "./dialog": {
-        "types": "./dist/dialog.d.ts",
-        "import": "./dist/dialog.js"
-      },
-      "./dialog/parts": {
-        "types": "./dist/dialog-parts.d.ts",
-        "import": "./dist/dialog-parts.js"
-      },
-      "./direction": {
-        "types": "./dist/direction.d.ts",
-        "import": "./dist/direction.js"
-      },
-      "./direction/parts": {
-        "types": "./dist/direction-parts.d.ts",
-        "import": "./dist/direction-parts.js"
-      },
-      "./dnd": {
-        "types": "./dist/dnd.d.ts",
-        "import": "./dist/dnd.js"
-      },
-      "./drawer": {
-        "types": "./dist/drawer.d.ts",
-        "import": "./dist/drawer.js"
-      },
-      "./drawer/parts": {
-        "types": "./dist/drawer-parts.d.ts",
-        "import": "./dist/drawer-parts.js"
-      },
-      "./empty-state": {
-        "types": "./dist/empty-state.d.ts",
-        "import": "./dist/empty-state.js"
-      },
-      "./empty-state/parts": {
-        "types": "./dist/empty-state-parts.d.ts",
-        "import": "./dist/empty-state-parts.js"
-      },
-      "./error-state": {
-        "types": "./dist/error-state.d.ts",
-        "import": "./dist/error-state.js"
-      },
-      "./error-state/parts": {
-        "types": "./dist/error-state-parts.d.ts",
-        "import": "./dist/error-state-parts.js"
-      },
-      "./field": {
-        "types": "./dist/field.d.ts",
-        "import": "./dist/field.js"
-      },
-      "./file-input": {
-        "types": "./dist/file-input.d.ts",
-        "import": "./dist/file-input.js"
-      },
-      "./file-input/parts": {
-        "types": "./dist/file-input-parts.d.ts",
-        "import": "./dist/file-input-parts.js"
-      },
-      "./gesture": {
-        "types": "./dist/gesture.d.ts",
-        "import": "./dist/gesture.js"
-      },
-      "./history": {
-        "types": "./dist/history.d.ts",
-        "import": "./dist/history.js"
-      },
-      "./hover-card": {
-        "types": "./dist/hover-card.d.ts",
-        "import": "./dist/hover-card.js"
-      },
-      "./icon-button": {
-        "types": "./dist/icon-button.d.ts",
-        "import": "./dist/icon-button.js"
-      },
-      "./image": {
-        "types": "./dist/image.d.ts",
-        "import": "./dist/image.js"
-      },
-      "./image/parts": {
-        "types": "./dist/image-parts.d.ts",
-        "import": "./dist/image-parts.js"
-      },
-      "./image-cropper": {
-        "types": "./dist/image-cropper.d.ts",
-        "import": "./dist/image-cropper.js"
-      },
-      "./image-cropper/parts": {
-        "types": "./dist/image-cropper-parts.d.ts",
-        "import": "./dist/image-cropper-parts.js"
-      },
-      "./input": {
-        "types": "./dist/input.d.ts",
-        "import": "./dist/input.js"
-      },
-      "./input/parts": {
-        "types": "./dist/input-parts.d.ts",
-        "import": "./dist/input-parts.js"
-      },
-      "./input-group": {
-        "types": "./dist/input-group.d.ts",
-        "import": "./dist/input-group.js"
-      },
-      "./input-group/parts": {
-        "types": "./dist/input-group-parts.d.ts",
-        "import": "./dist/input-group-parts.js"
-      },
-      "./item": {
-        "types": "./dist/item.d.ts",
-        "import": "./dist/item.js"
-      },
-      "./item/parts": {
-        "types": "./dist/item-parts.d.ts",
-        "import": "./dist/item-parts.js"
-      },
-      "./kbd": {
-        "types": "./dist/kbd.d.ts",
-        "import": "./dist/kbd.js"
-      },
-      "./kbd/parts": {
-        "types": "./dist/kbd-parts.d.ts",
-        "import": "./dist/kbd-parts.js"
-      },
-      "./label": {
-        "types": "./dist/label.d.ts",
-        "import": "./dist/label.js"
-      },
-      "./listbox": {
-        "types": "./dist/listbox.d.ts",
-        "import": "./dist/listbox.js"
-      },
-      "./listbox/parts": {
-        "types": "./dist/listbox-parts.d.ts",
-        "import": "./dist/listbox-parts.js"
-      },
-      "./loader": {
-        "types": "./dist/loader.d.ts",
-        "import": "./dist/loader.js"
-      },
-      "./loader/parts": {
-        "types": "./dist/loader-parts.d.ts",
-        "import": "./dist/loader-parts.js"
-      },
-      "./mention-menu": {
-        "types": "./dist/mention-menu.d.ts",
-        "import": "./dist/mention-menu.js"
-      },
-      "./mention-menu/parts": {
-        "types": "./dist/mention-menu-parts.d.ts",
-        "import": "./dist/mention-menu-parts.js"
-      },
-      "./menu": {
-        "types": "./dist/menu.d.ts",
-        "import": "./dist/menu.js"
-      },
-      "./menu/parts": {
-        "types": "./dist/menu-parts.d.ts",
-        "import": "./dist/menu-parts.js"
-      },
-      "./menubar": {
-        "types": "./dist/menubar.d.ts",
-        "import": "./dist/menubar.js"
-      },
-      "./menubar/parts": {
-        "types": "./dist/menubar-parts.d.ts",
-        "import": "./dist/menubar-parts.js"
-      },
-      "./meter": {
-        "types": "./dist/meter.d.ts",
-        "import": "./dist/meter.js"
-      },
-      "./meter/parts": {
-        "types": "./dist/meter-parts.d.ts",
-        "import": "./dist/meter-parts.js"
-      },
-      "./native-select": {
-        "types": "./dist/native-select.d.ts",
-        "import": "./dist/native-select.js"
-      },
-      "./native-select/parts": {
-        "types": "./dist/native-select-parts.d.ts",
-        "import": "./dist/native-select-parts.js"
-      },
-      "./navigation-menu": {
-        "types": "./dist/navigation-menu.d.ts",
-        "import": "./dist/navigation-menu.js"
-      },
-      "./navigation-menu/parts": {
-        "types": "./dist/navigation-menu-parts.d.ts",
-        "import": "./dist/navigation-menu-parts.js"
-      },
-      "./number": {
-        "types": "./dist/number.d.ts",
-        "import": "./dist/number.js"
-      },
-      "./number-input": {
-        "types": "./dist/number-input.d.ts",
-        "import": "./dist/number-input.js"
-      },
-      "./number-input/parts": {
-        "types": "./dist/number-input-parts.d.ts",
-        "import": "./dist/number-input-parts.js"
-      },
-      "./observe": {
-        "types": "./dist/observe.d.ts",
-        "import": "./dist/observe.js"
-      },
-      "./otp-input": {
-        "types": "./dist/otp-input.d.ts",
-        "import": "./dist/otp-input.js"
-      },
-      "./otp-input/parts": {
-        "types": "./dist/otp-input-parts.d.ts",
-        "import": "./dist/otp-input-parts.js"
-      },
-      "./overlays": {
-        "types": "./dist/overlays.d.ts",
-        "import": "./dist/overlays.js"
-      },
-      "./pagination": {
-        "types": "./dist/pagination.d.ts",
-        "import": "./dist/pagination.js"
-      },
-      "./pagination/parts": {
-        "types": "./dist/pagination-parts.d.ts",
-        "import": "./dist/pagination-parts.js"
-      },
-      "./password-input": {
-        "types": "./dist/password-input.d.ts",
-        "import": "./dist/password-input.js"
-      },
-      "./password-input/parts": {
-        "types": "./dist/password-input-parts.d.ts",
-        "import": "./dist/password-input-parts.js"
-      },
-      "./popover": {
-        "types": "./dist/popover.d.ts",
-        "import": "./dist/popover.js"
-      },
-      "./preferences": {
-        "types": "./dist/preferences.d.ts",
-        "import": "./dist/preferences.js"
-      },
-      "./presence": {
-        "types": "./dist/presence.d.ts",
-        "import": "./dist/presence.js"
-      },
-      "./primitive": {
-        "types": "./dist/primitive-entry.d.ts",
-        "import": "./dist/primitive-entry.js"
-      },
-      "./progress": {
-        "types": "./dist/progress.d.ts",
-        "import": "./dist/progress.js"
-      },
-      "./progress/parts": {
-        "types": "./dist/progress-parts.d.ts",
-        "import": "./dist/progress-parts.js"
-      },
-      "./radio": {
-        "types": "./dist/radio.d.ts",
-        "import": "./dist/radio.js"
-      },
-      "./radio/parts": {
-        "types": "./dist/radio-parts.d.ts",
-        "import": "./dist/radio-parts.js"
-      },
-      "./rating": {
-        "types": "./dist/rating.d.ts",
-        "import": "./dist/rating.js"
-      },
-      "./rating/parts": {
-        "types": "./dist/rating-parts.d.ts",
-        "import": "./dist/rating-parts.js"
-      },
-      "./resizable": {
-        "types": "./dist/resizable.d.ts",
-        "import": "./dist/resizable.js"
-      },
-      "./resizable/parts": {
-        "types": "./dist/resizable-parts.d.ts",
-        "import": "./dist/resizable-parts.js"
-      },
-      "./scroll-area": {
-        "types": "./dist/scroll-area.d.ts",
-        "import": "./dist/scroll-area.js"
-      },
-      "./scroll-area/parts": {
-        "types": "./dist/scroll-area-parts.d.ts",
-        "import": "./dist/scroll-area-parts.js"
-      },
-      "./segmented-control": {
-        "types": "./dist/segmented-control.d.ts",
-        "import": "./dist/segmented-control.js"
-      },
-      "./segmented-control/parts": {
-        "types": "./dist/segmented-control-parts.d.ts",
-        "import": "./dist/segmented-control-parts.js"
-      },
-      "./select": {
-        "types": "./dist/select.d.ts",
-        "import": "./dist/select.js"
-      },
-      "./select/parts": {
-        "types": "./dist/select-parts.d.ts",
-        "import": "./dist/select-parts.js"
-      },
-      "./separator": {
-        "types": "./dist/separator.d.ts",
-        "import": "./dist/separator.js"
-      },
-      "./separator/parts": {
-        "types": "./dist/separator-parts.d.ts",
-        "import": "./dist/separator-parts.js"
-      },
-      "./sheet": {
-        "types": "./dist/sheet.d.ts",
-        "import": "./dist/sheet.js"
-      },
-      "./sheet/parts": {
-        "types": "./dist/sheet-parts.d.ts",
-        "import": "./dist/sheet-parts.js"
-      },
-      "./shortcuts": {
-        "types": "./dist/shortcuts.d.ts",
-        "import": "./dist/shortcuts.js"
-      },
-      "./sidebar": {
-        "types": "./dist/sidebar.d.ts",
-        "import": "./dist/sidebar.js"
-      },
-      "./sidebar/parts": {
-        "types": "./dist/sidebar-parts.d.ts",
-        "import": "./dist/sidebar-parts.js"
-      },
-      "./skeleton": {
-        "types": "./dist/skeleton.d.ts",
-        "import": "./dist/skeleton.js"
-      },
-      "./skeleton/parts": {
-        "types": "./dist/skeleton-parts.d.ts",
-        "import": "./dist/skeleton-parts.js"
-      },
-      "./slider": {
-        "types": "./dist/slider.d.ts",
-        "import": "./dist/slider.js"
-      },
-      "./sortable": {
-        "types": "./dist/sortable.d.ts",
-        "import": "./dist/sortable.js"
-      },
-      "./sortable/parts": {
-        "types": "./dist/sortable-parts.d.ts",
-        "import": "./dist/sortable-parts.js"
-      },
-      "./spinner": {
-        "types": "./dist/spinner.d.ts",
-        "import": "./dist/spinner.js"
-      },
-      "./spinner/parts": {
-        "types": "./dist/spinner-parts.d.ts",
-        "import": "./dist/spinner-parts.js"
-      },
-      "./steps": {
-        "types": "./dist/steps.d.ts",
-        "import": "./dist/steps.js"
-      },
-      "./steps/parts": {
-        "types": "./dist/steps-parts.d.ts",
-        "import": "./dist/steps-parts.js"
-      },
-      "./switch": {
-        "types": "./dist/switch.d.ts",
-        "import": "./dist/switch.js"
-      },
-      "./switch/parts": {
-        "types": "./dist/switch-parts.d.ts",
-        "import": "./dist/switch-parts.js"
-      },
-      "./table": {
-        "types": "./dist/table.d.ts",
-        "import": "./dist/table.js"
-      },
-      "./table/parts": {
-        "types": "./dist/table-parts.d.ts",
-        "import": "./dist/table-parts.js"
-      },
-      "./tabs": {
-        "types": "./dist/tabs.d.ts",
-        "import": "./dist/tabs.js"
-      },
-      "./text-match": {
-        "types": "./dist/text-match.d.ts",
-        "import": "./dist/text-match.js"
-      },
-      "./textarea": {
-        "types": "./dist/textarea.d.ts",
-        "import": "./dist/textarea.js"
-      },
-      "./textarea/parts": {
-        "types": "./dist/textarea-parts.d.ts",
-        "import": "./dist/textarea-parts.js"
-      },
-      "./time-input": {
-        "types": "./dist/time-input.d.ts",
-        "import": "./dist/time-input.js"
-      },
-      "./time-input/parts": {
-        "types": "./dist/time-input-parts.d.ts",
-        "import": "./dist/time-input-parts.js"
-      },
-      "./timeline": {
-        "types": "./dist/timeline.d.ts",
-        "import": "./dist/timeline.js"
-      },
-      "./timeline/parts": {
-        "types": "./dist/timeline-parts.d.ts",
-        "import": "./dist/timeline-parts.js"
-      },
-      "./toast": {
-        "types": "./dist/toast.d.ts",
-        "import": "./dist/toast.js"
-      },
-      "./toast/parts": {
-        "types": "./dist/toast-parts.d.ts",
-        "import": "./dist/toast-parts.js"
-      },
-      "./toggle": {
-        "types": "./dist/toggle.d.ts",
-        "import": "./dist/toggle.js"
-      },
-      "./toggle/parts": {
-        "types": "./dist/toggle-parts.d.ts",
-        "import": "./dist/toggle-parts.js"
-      },
-      "./toggle-group": {
-        "types": "./dist/toggle-group.d.ts",
-        "import": "./dist/toggle-group.js"
-      },
-      "./toggle-group/parts": {
-        "types": "./dist/toggle-group-parts.d.ts",
-        "import": "./dist/toggle-group-parts.js"
-      },
-      "./token-input": {
-        "types": "./dist/token-input.d.ts",
-        "import": "./dist/token-input.js"
-      },
-      "./token-input/parts": {
-        "types": "./dist/token-input-parts.d.ts",
-        "import": "./dist/token-input-parts.js"
-      },
-      "./toolbar": {
-        "types": "./dist/toolbar.d.ts",
-        "import": "./dist/toolbar.js"
-      },
-      "./toolbar/parts": {
-        "types": "./dist/toolbar-parts.d.ts",
-        "import": "./dist/toolbar-parts.js"
-      },
-      "./tooltip": {
-        "types": "./dist/tooltip.d.ts",
-        "import": "./dist/tooltip.js"
-      },
-      "./tree": {
-        "types": "./dist/tree.d.ts",
-        "import": "./dist/tree.js"
-      },
-      "./tree/parts": {
-        "types": "./dist/tree-parts.d.ts",
-        "import": "./dist/tree-parts.js"
-      },
-      "./tree-grid": {
-        "types": "./dist/tree-grid.d.ts",
-        "import": "./dist/tree-grid.js"
-      },
-      "./tree-grid/parts": {
-        "types": "./dist/tree-grid-parts.d.ts",
-        "import": "./dist/tree-grid-parts.js"
-      },
-      "./trigger-menu": {
-        "types": "./dist/trigger-menu.d.ts",
-        "import": "./dist/trigger-menu.js"
-      },
-      "./virtual": {
-        "types": "./dist/virtual.d.ts",
-        "import": "./dist/virtual.js"
-      },
-      "./virtual-list": {
-        "types": "./dist/virtual-list.d.ts",
-        "import": "./dist/virtual-list.js"
-      },
-      "./virtual-list/parts": {
-        "types": "./dist/virtual-list-parts.d.ts",
-        "import": "./dist/virtual-list-parts.js"
-      },
-      "./waterfall": {
-        "types": "./dist/waterfall.d.ts",
-        "import": "./dist/waterfall.js"
-      },
-      "./waterfall/parts": {
-        "types": "./dist/waterfall-parts.d.ts",
-        "import": "./dist/waterfall-parts.js"
-      },
-      "./waterfall-chart": {
-        "types": "./dist/waterfall-chart.d.ts",
-        "import": "./dist/waterfall-chart.js"
-      },
-      "./waterfall-chart/parts": {
-        "types": "./dist/waterfall-chart-parts.d.ts",
-        "import": "./dist/waterfall-chart-parts.js"
-      },
-      "./headless": {
-        "types": "./dist/headless.d.ts",
-        "import": "./dist/headless.js"
-      }
-    }
+    "access": "public"
   }
 }

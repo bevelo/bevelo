@@ -25,7 +25,6 @@
 </script>
 
 <script lang="ts">
-  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `ToggleGroup` on the headless path: the primitive
   // owns the selection machine and the roving tab stop; Svelte owns the row.
   // RTL needs the capture-phase interception: the machine's arrow table is LTR,
@@ -33,6 +32,7 @@
   // them, and the adapter does the stepping itself.
   import { toggleGroupPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { forwardCancelable } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
   const NO_ITEMS: readonly PrimitiveToggleGroupItem[] = [];
@@ -42,19 +42,15 @@
 
   const split = $derived(splitOptions(toggleGroupPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(toggleGroupPrimitive, () => {
-    const report = split.options.onChange;
-    return {
-      ...split.options,
-      value,
-      defaultValue: split.options.defaultValue ?? NO_VALUE,
-      items: split.options.items ?? NO_ITEMS,
-      onChange: (next: string[], details: ChangeDetails) => {
-        report?.(next, details as never);
-        if (!details.canceled) value = next;
-      },
-    };
-  }, _uid);
+  const handle = usePrimitive(toggleGroupPrimitive, () => ({
+    ...split.options,
+    value,
+    defaultValue: split.options.defaultValue ?? NO_VALUE,
+    items: split.options.items ?? NO_ITEMS,
+    onChange: forwardCancelable(split.options.onChange, (next) => {
+      value = next;
+    }),
+  }), _uid);
 
   const root = $derived(handle.part("root"));
   const rows = $derived(split.options.items ?? NO_ITEMS);

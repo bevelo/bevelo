@@ -3,221 +3,1285 @@
   "version": "0.1.0",
   "sideEffects": false,
   "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./a11y": "./src/a11y.ts",
-    "./accordion": "./src/primitives/accordion.ts",
-    "./agent": "./src/agent.ts",
-    "./alert": "./src/primitives/alert.ts",
-    "./aspect-ratio": "./src/primitives/aspect-ratio.ts",
-    "./attached-tabs": "./src/primitives/attached-tabs.ts",
-    "./attaching": "./src/attaching.ts",
-    "./autocomplete": "./src/primitives/autocomplete.ts",
-    "./avatar": "./src/primitives/avatar.ts",
-    "./badge": "./src/primitives/badge.ts",
-    "./breadcrumb": "./src/primitives/breadcrumb.ts",
-    "./button": "./src/primitives/button.ts",
-    "./calendar": "./src/primitives/calendar.ts",
-    "./card": "./src/primitives/card.ts",
-    "./carousel": "./src/primitives/carousel.ts",
-    "./checkbox": "./src/primitives/checkbox.ts",
-    "./checkbox-group": "./src/primitives/checkbox-group.ts",
-    "./collapsible": "./src/primitives/collapsible.ts",
-    "./color-picker": "./src/primitives/color-picker.ts",
-    "./combobox": "./src/primitives/combobox.ts",
-    "./command": "./src/primitives/command.ts",
-    "./context-menu": "./src/primitives/context-menu.ts",
-    "./date-input": "./src/primitives/date-input.ts",
-    "./date-picker": "./src/primitives/date-picker.ts",
-    "./dialog": "./src/primitives/dialog.ts",
-    "./description": "./src/description.ts",
-    "./direction": "./src/primitives/direction.ts",
-    "./draft": "./src/draft.ts",
-    "./drawer": "./src/primitives/drawer.ts",
-    "./empty-state": "./src/primitives/empty-state.ts",
-    "./engines/grid": "./src/engines/grid.ts",
-    "./engines/positioning": "./src/engines/positioning.ts",
-    "./engines/roving": "./src/engines/roving.ts",
-    "./error-state": "./src/primitives/error-state.ts",
-    "./field": "./src/primitives/field.ts",
-    "./file-input": "./src/primitives/file-input.ts",
-    "./foundation/cells": "./src/foundation/cells.ts",
-    "./foundation/color": "./src/foundation/color.ts",
-    "./foundation/date": "./src/foundation/date/index.ts",
-    "./foundation/direct-manipulation": "./src/foundation/direct-manipulation/index.ts",
-    "./foundation/disclosure": "./src/foundation/disclosure/index.ts",
-    "./foundation/focus": "./src/foundation/focus/index.ts",
-    "./foundation/forms": "./src/foundation/forms/index.ts",
-    "./foundation/gauge": "./src/foundation/gauge.ts",
-    "./foundation/image": "./src/foundation/image.ts",
-    "./foundation/lists": "./src/foundation/lists/index.ts",
-    "./foundation/number": "./src/foundation/number.ts",
-    "./foundation/popups": "./src/foundation/popups/index.ts",
-    "./foundation/preferences": "./src/foundation/preferences/index.ts",
-    "./foundation/selection": "./src/foundation/selection/index.ts",
-    "./foundation/storage": "./src/foundation/storage/index.ts",
-    "./foundation/text": "./src/foundation/text.ts",
-    "./hover-card": "./src/primitives/hover-card.ts",
-    "./icon-button": "./src/primitives/icon-button.ts",
-    "./id": "./src/id.ts",
-    "./image": "./src/primitives/image.ts",
-    "./image-cropper": "./src/primitives/image-cropper.ts",
-    "./input": "./src/primitives/input.ts",
-    "./input-group": "./src/primitives/input-group.ts",
-    "./interactions": "./src/interactions/index.ts",
-    "./item": "./src/primitives/item.ts",
-    "./kbd": "./src/primitives/kbd.ts",
-    "./label": "./src/primitives/label.ts",
-    "./listbox": "./src/primitives/listbox.ts",
-    "./loader": "./src/primitives/loader.ts",
-    "./markup": "./src/markup.ts",
-    "./mention-menu": "./src/primitives/mention-menu.ts",
-    "./menu": "./src/primitives/menu.ts",
-    "./menubar": "./src/primitives/menubar.ts",
-    "./meter": "./src/primitives/meter.ts",
-    "./native-select": "./src/primitives/native-select.ts",
-    "./navigation-menu": "./src/primitives/navigation-menu.ts",
-    "./number-input": "./src/primitives/number-input.ts",
-    "./otp-input": "./src/primitives/otp-input.ts",
-    "./pagination": "./src/primitives/pagination.ts",
-    "./password-input": "./src/primitives/password-input.ts",
-    "./platform": "./src/platform.ts",
-    "./popover": "./src/primitives/popover.ts",
-    "./progress": "./src/primitives/progress.ts",
-    "./radio": "./src/primitives/radio.ts",
-    "./rating": "./src/primitives/rating.ts",
-    "./resizable": "./src/primitives/resizable.ts",
-    "./scroll-area": "./src/primitives/scroll-area.ts",
-    "./segmented-control": "./src/primitives/segmented-control.ts",
-    "./select": "./src/primitives/select.ts",
-    "./separator": "./src/primitives/separator.ts",
-    "./sheet": "./src/primitives/sheet.ts",
-    "./sidebar": "./src/primitives/sidebar.ts",
-    "./signal": "./src/signal.ts",
-    "./skeleton": "./src/primitives/skeleton.ts",
-    "./slider": "./src/primitives/slider.ts",
-    "./sortable": "./src/primitives/sortable-strict.ts",
-    "./sortable-engine": "./src/primitives/sortable-engine-logic.ts",
-    "./spinner": "./src/primitives/spinner.ts",
-    "./steps": "./src/primitives/steps.ts",
-    "./switch": "./src/primitives/switch.ts",
-    "./table": "./src/primitives/table.ts",
-    "./tabs": "./src/primitives/tabs.ts",
-    "./textarea": "./src/primitives/textarea.ts",
-    "./time-input": "./src/primitives/time-input.ts",
-    "./timeline": "./src/primitives/timeline.ts",
-    "./toast": "./src/primitives/toast.ts",
-    "./toggle": "./src/primitives/toggle.ts",
-    "./toggle-group": "./src/primitives/toggle-group.ts",
-    "./token-input": "./src/primitives/token-input.ts",
-    "./toolbar": "./src/primitives/toolbar.ts",
-    "./tooltip": "./src/primitives/tooltip.ts",
-    "./tree": "./src/primitives/tree.ts",
-    "./tree-grid": "./src/primitives/tree-grid.ts",
-    "./trigger-menu": "./src/primitives/trigger-menu.ts",
-    "./virtual-list": "./src/primitives/virtual-list.ts",
-    "./waterfall": "./src/primitives/waterfall.ts",
-    "./waterfall-chart": "./src/primitives/waterfall-chart.ts",
-    "./primitive": "./src/primitive.ts",
-    "./primitives/button": "./src/primitives/button.ts",
-    "./primitives/switch": "./src/primitives/switch.ts",
-    "./primitives/accordion": "./src/primitives/accordion.ts",
-    "./primitives/alert": "./src/primitives/alert.ts",
-    "./primitives/aspect-ratio": "./src/primitives/aspect-ratio.ts",
-    "./primitives/attached-tabs": "./src/primitives/attached-tabs.ts",
-    "./primitives/autocomplete": "./src/primitives/autocomplete.ts",
-    "./primitives/avatar": "./src/primitives/avatar.ts",
-    "./primitives/badge": "./src/primitives/badge.ts",
-    "./primitives/breadcrumb": "./src/primitives/breadcrumb.ts",
-    "./primitives/button-group": "./src/primitives/button-group.ts",
-    "./primitives/calendar": "./src/primitives/calendar.ts",
-    "./primitives/card": "./src/primitives/card.ts",
-    "./primitives/carousel": "./src/primitives/carousel.ts",
-    "./primitives/checkbox-group": "./src/primitives/checkbox-group.ts",
-    "./primitives/checkbox": "./src/primitives/checkbox.ts",
-    "./primitives/collapsible": "./src/primitives/collapsible.ts",
-    "./primitives/color-picker": "./src/primitives/color-picker.ts",
-    "./primitives/combobox": "./src/primitives/combobox.ts",
-    "./primitives/command": "./src/primitives/command.ts",
-    "./primitives/context-menu": "./src/primitives/context-menu.ts",
-    "./primitives/date-input": "./src/primitives/date-input.ts",
-    "./primitives/date-picker": "./src/primitives/date-picker.ts",
-    "./primitives/dialog": "./src/primitives/dialog.ts",
-    "./primitives/direction": "./src/primitives/direction.ts",
-    "./primitives/drawer": "./src/primitives/drawer.ts",
-    "./primitives/empty-state": "./src/primitives/empty-state.ts",
-    "./primitives/error-state": "./src/primitives/error-state.ts",
-    "./primitives/field": "./src/primitives/field.ts",
-    "./primitives/file-input": "./src/primitives/file-input.ts",
-    "./primitives/hover-card": "./src/primitives/hover-card.ts",
-    "./primitives/icon-button": "./src/primitives/icon-button.ts",
-    "./primitives/image-cropper": "./src/primitives/image-cropper.ts",
-    "./primitives/image": "./src/primitives/image.ts",
-    "./primitives/input-group": "./src/primitives/input-group.ts",
-    "./primitives/input": "./src/primitives/input.ts",
-    "./primitives/item": "./src/primitives/item.ts",
-    "./primitives/kbd": "./src/primitives/kbd.ts",
-    "./primitives/label": "./src/primitives/label.ts",
-    "./primitives/listbox": "./src/primitives/listbox.ts",
-    "./primitives/loader": "./src/primitives/loader.ts",
-    "./primitives/mention-menu": "./src/primitives/mention-menu.ts",
-    "./primitives/menu": "./src/primitives/menu.ts",
-    "./primitives/menubar": "./src/primitives/menubar.ts",
-    "./primitives/meter": "./src/primitives/meter.ts",
-    "./primitives/native-select": "./src/primitives/native-select.ts",
-    "./primitives/navigation-menu": "./src/primitives/navigation-menu.ts",
-    "./primitives/number-input": "./src/primitives/number-input.ts",
-    "./primitives/otp-input": "./src/primitives/otp-input.ts",
-    "./primitives/pagination": "./src/primitives/pagination.ts",
-    "./primitives/password-input": "./src/primitives/password-input.ts",
-    "./primitives/popover": "./src/primitives/popover.ts",
-    "./primitives/progress": "./src/primitives/progress.ts",
-    "./primitives/radio": "./src/primitives/radio.ts",
-    "./primitives/rating": "./src/primitives/rating.ts",
-    "./primitives/resizable": "./src/primitives/resizable.ts",
-    "./primitives/scroll-area": "./src/primitives/scroll-area.ts",
-    "./primitives/segmented-control": "./src/primitives/segmented-control.ts",
-    "./primitives/select": "./src/primitives/select.ts",
-    "./primitives/separator": "./src/primitives/separator.ts",
-    "./primitives/sheet": "./src/primitives/sheet.ts",
-    "./primitives/sidebar": "./src/primitives/sidebar.ts",
-    "./primitives/skeleton": "./src/primitives/skeleton.ts",
-    "./primitives/slider": "./src/primitives/slider.ts",
-    "./primitives/sortable-strict": "./src/primitives/sortable-strict.ts",
-    "./primitives/sortable-board-strict": "./src/primitives/sortable-board-strict.ts",
-    "./bindings/sortable-board": "./src/bindings/sortable-board.ts",
-    "./bindings/sortable-list": "./src/bindings/sortable-list.ts",
-    "./bindings/modal-panel": "./src/bindings/modal-panel.ts",
-    "./bindings/anchored-panel": "./src/bindings/anchored-panel.ts",
-    "./bindings/focus-layer": "./src/bindings/focus-layer.ts",
-    "./bindings/menu-panel": "./src/bindings/menu-panel.ts",
-    "./bindings/navigation-menu": "./src/bindings/navigation-menu.ts",
-    "./bindings/caret-mirror": "./src/bindings/caret-mirror.ts",
-    "./bindings/slider": "./src/bindings/slider.ts",
-    "./bindings/virtual-list": "./src/bindings/virtual-list.ts",
-    "./bindings/roving-focus": "./src/bindings/roving-focus.ts",
-    "./primitives/spinner": "./src/primitives/spinner.ts",
-    "./primitives/steps": "./src/primitives/steps.ts",
-    "./primitives/table": "./src/primitives/table.ts",
-    "./primitives/tabs": "./src/primitives/tabs.ts",
-    "./primitives/textarea": "./src/primitives/textarea.ts",
-    "./primitives/time-input": "./src/primitives/time-input.ts",
-    "./primitives/timeline": "./src/primitives/timeline.ts",
-    "./primitives/toast": "./src/primitives/toast.ts",
-    "./primitives/toggle-group": "./src/primitives/toggle-group.ts",
-    "./primitives/toggle": "./src/primitives/toggle.ts",
-    "./primitives/token-input": "./src/primitives/token-input.ts",
-    "./primitives/toolbar": "./src/primitives/toolbar.ts",
-    "./primitives/tooltip": "./src/primitives/tooltip.ts",
-    "./primitives/tree-grid": "./src/primitives/tree-grid.ts",
-    "./primitives/tree": "./src/primitives/tree.ts",
-    "./primitives/trigger-menu": "./src/primitives/trigger-menu.ts",
-    "./primitives/virtual-list": "./src/primitives/virtual-list.ts",
-    "./primitives/waterfall-chart": "./src/primitives/waterfall-chart.ts",
-    "./primitives/waterfall": "./src/primitives/waterfall.ts",
-    "./alert-dialog": "./src/primitives/dialog.ts"
+    ".": {
+      "dev": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./a11y": {
+      "dev": "./src/a11y.ts",
+      "types": "./dist/a11y.d.ts",
+      "import": "./dist/a11y.js",
+      "require": "./dist/a11y.cjs"
+    },
+    "./accordion": {
+      "dev": "./src/primitives/accordion.ts",
+      "types": "./dist/primitives/accordion.d.ts",
+      "import": "./dist/primitives/accordion.js",
+      "require": "./dist/primitives/accordion.cjs"
+    },
+    "./agent": {
+      "dev": "./src/agent.ts",
+      "types": "./dist/agent.d.ts",
+      "import": "./dist/agent.js",
+      "require": "./dist/agent.cjs"
+    },
+    "./alert": {
+      "dev": "./src/primitives/alert.ts",
+      "types": "./dist/primitives/alert.d.ts",
+      "import": "./dist/primitives/alert.js",
+      "require": "./dist/primitives/alert.cjs"
+    },
+    "./aspect-ratio": {
+      "dev": "./src/primitives/aspect-ratio.ts",
+      "types": "./dist/primitives/aspect-ratio.d.ts",
+      "import": "./dist/primitives/aspect-ratio.js",
+      "require": "./dist/primitives/aspect-ratio.cjs"
+    },
+    "./attached-tabs": {
+      "dev": "./src/primitives/attached-tabs.ts",
+      "types": "./dist/primitives/attached-tabs.d.ts",
+      "import": "./dist/primitives/attached-tabs.js",
+      "require": "./dist/primitives/attached-tabs.cjs"
+    },
+    "./attaching": {
+      "dev": "./src/attaching.ts",
+      "types": "./dist/attaching.d.ts",
+      "import": "./dist/attaching.js",
+      "require": "./dist/attaching.cjs"
+    },
+    "./autocomplete": {
+      "dev": "./src/primitives/autocomplete.ts",
+      "types": "./dist/primitives/autocomplete.d.ts",
+      "import": "./dist/primitives/autocomplete.js",
+      "require": "./dist/primitives/autocomplete.cjs"
+    },
+    "./avatar": {
+      "dev": "./src/primitives/avatar.ts",
+      "types": "./dist/primitives/avatar.d.ts",
+      "import": "./dist/primitives/avatar.js",
+      "require": "./dist/primitives/avatar.cjs"
+    },
+    "./badge": {
+      "dev": "./src/primitives/badge.ts",
+      "types": "./dist/primitives/badge.d.ts",
+      "import": "./dist/primitives/badge.js",
+      "require": "./dist/primitives/badge.cjs"
+    },
+    "./breadcrumb": {
+      "dev": "./src/primitives/breadcrumb.ts",
+      "types": "./dist/primitives/breadcrumb.d.ts",
+      "import": "./dist/primitives/breadcrumb.js",
+      "require": "./dist/primitives/breadcrumb.cjs"
+    },
+    "./button": {
+      "dev": "./src/primitives/button.ts",
+      "types": "./dist/primitives/button.d.ts",
+      "import": "./dist/primitives/button.js",
+      "require": "./dist/primitives/button.cjs"
+    },
+    "./calendar": {
+      "dev": "./src/primitives/calendar.ts",
+      "types": "./dist/primitives/calendar.d.ts",
+      "import": "./dist/primitives/calendar.js",
+      "require": "./dist/primitives/calendar.cjs"
+    },
+    "./card": {
+      "dev": "./src/primitives/card.ts",
+      "types": "./dist/primitives/card.d.ts",
+      "import": "./dist/primitives/card.js",
+      "require": "./dist/primitives/card.cjs"
+    },
+    "./carousel": {
+      "dev": "./src/primitives/carousel.ts",
+      "types": "./dist/primitives/carousel.d.ts",
+      "import": "./dist/primitives/carousel.js",
+      "require": "./dist/primitives/carousel.cjs"
+    },
+    "./checkbox": {
+      "dev": "./src/primitives/checkbox.ts",
+      "types": "./dist/primitives/checkbox.d.ts",
+      "import": "./dist/primitives/checkbox.js",
+      "require": "./dist/primitives/checkbox.cjs"
+    },
+    "./checkbox-group": {
+      "dev": "./src/primitives/checkbox-group.ts",
+      "types": "./dist/primitives/checkbox-group.d.ts",
+      "import": "./dist/primitives/checkbox-group.js",
+      "require": "./dist/primitives/checkbox-group.cjs"
+    },
+    "./collapsible": {
+      "dev": "./src/primitives/collapsible.ts",
+      "types": "./dist/primitives/collapsible.d.ts",
+      "import": "./dist/primitives/collapsible.js",
+      "require": "./dist/primitives/collapsible.cjs"
+    },
+    "./color-picker": {
+      "dev": "./src/primitives/color-picker.ts",
+      "types": "./dist/primitives/color-picker.d.ts",
+      "import": "./dist/primitives/color-picker.js",
+      "require": "./dist/primitives/color-picker.cjs"
+    },
+    "./combobox": {
+      "dev": "./src/primitives/combobox.ts",
+      "types": "./dist/primitives/combobox.d.ts",
+      "import": "./dist/primitives/combobox.js",
+      "require": "./dist/primitives/combobox.cjs"
+    },
+    "./command": {
+      "dev": "./src/primitives/command.ts",
+      "types": "./dist/primitives/command.d.ts",
+      "import": "./dist/primitives/command.js",
+      "require": "./dist/primitives/command.cjs"
+    },
+    "./context-menu": {
+      "dev": "./src/primitives/context-menu.ts",
+      "types": "./dist/primitives/context-menu.d.ts",
+      "import": "./dist/primitives/context-menu.js",
+      "require": "./dist/primitives/context-menu.cjs"
+    },
+    "./date-input": {
+      "dev": "./src/primitives/date-input.ts",
+      "types": "./dist/primitives/date-input.d.ts",
+      "import": "./dist/primitives/date-input.js",
+      "require": "./dist/primitives/date-input.cjs"
+    },
+    "./date-picker": {
+      "dev": "./src/primitives/date-picker.ts",
+      "types": "./dist/primitives/date-picker.d.ts",
+      "import": "./dist/primitives/date-picker.js",
+      "require": "./dist/primitives/date-picker.cjs"
+    },
+    "./dialog": {
+      "dev": "./src/primitives/dialog.ts",
+      "types": "./dist/primitives/dialog.d.ts",
+      "import": "./dist/primitives/dialog.js",
+      "require": "./dist/primitives/dialog.cjs"
+    },
+    "./description": {
+      "dev": "./src/description.ts",
+      "types": "./dist/description.d.ts",
+      "import": "./dist/description.js",
+      "require": "./dist/description.cjs"
+    },
+    "./direction": {
+      "dev": "./src/primitives/direction.ts",
+      "types": "./dist/primitives/direction.d.ts",
+      "import": "./dist/primitives/direction.js",
+      "require": "./dist/primitives/direction.cjs"
+    },
+    "./draft": {
+      "dev": "./src/draft.ts",
+      "types": "./dist/draft.d.ts",
+      "import": "./dist/draft.js",
+      "require": "./dist/draft.cjs"
+    },
+    "./drawer": {
+      "dev": "./src/primitives/drawer.ts",
+      "types": "./dist/primitives/drawer.d.ts",
+      "import": "./dist/primitives/drawer.js",
+      "require": "./dist/primitives/drawer.cjs"
+    },
+    "./empty-state": {
+      "dev": "./src/primitives/empty-state.ts",
+      "types": "./dist/primitives/empty-state.d.ts",
+      "import": "./dist/primitives/empty-state.js",
+      "require": "./dist/primitives/empty-state.cjs"
+    },
+    "./engines/grid": {
+      "dev": "./src/engines/grid.ts",
+      "types": "./dist/engines/grid.d.ts",
+      "import": "./dist/engines/grid.js",
+      "require": "./dist/engines/grid.cjs"
+    },
+    "./engines/positioning": {
+      "dev": "./src/engines/positioning.ts",
+      "types": "./dist/engines/positioning.d.ts",
+      "import": "./dist/engines/positioning.js",
+      "require": "./dist/engines/positioning.cjs"
+    },
+    "./engines/roving": {
+      "dev": "./src/engines/roving.ts",
+      "types": "./dist/engines/roving.d.ts",
+      "import": "./dist/engines/roving.js",
+      "require": "./dist/engines/roving.cjs"
+    },
+    "./error-state": {
+      "dev": "./src/primitives/error-state.ts",
+      "types": "./dist/primitives/error-state.d.ts",
+      "import": "./dist/primitives/error-state.js",
+      "require": "./dist/primitives/error-state.cjs"
+    },
+    "./field": {
+      "dev": "./src/primitives/field.ts",
+      "types": "./dist/primitives/field.d.ts",
+      "import": "./dist/primitives/field.js",
+      "require": "./dist/primitives/field.cjs"
+    },
+    "./file-input": {
+      "dev": "./src/primitives/file-input.ts",
+      "types": "./dist/primitives/file-input.d.ts",
+      "import": "./dist/primitives/file-input.js",
+      "require": "./dist/primitives/file-input.cjs"
+    },
+    "./foundation/cells": {
+      "dev": "./src/foundation/cells.ts",
+      "types": "./dist/foundation/cells.d.ts",
+      "import": "./dist/foundation/cells.js",
+      "require": "./dist/foundation/cells.cjs"
+    },
+    "./foundation/color": {
+      "dev": "./src/foundation/color.ts",
+      "types": "./dist/foundation/color.d.ts",
+      "import": "./dist/foundation/color.js",
+      "require": "./dist/foundation/color.cjs"
+    },
+    "./foundation/date": {
+      "dev": "./src/foundation/date/index.ts",
+      "types": "./dist/foundation/date/index.d.ts",
+      "import": "./dist/foundation/date/index.js",
+      "require": "./dist/foundation/date/index.cjs"
+    },
+    "./foundation/direct-manipulation": {
+      "dev": "./src/foundation/direct-manipulation/index.ts",
+      "types": "./dist/foundation/direct-manipulation/index.d.ts",
+      "import": "./dist/foundation/direct-manipulation/index.js",
+      "require": "./dist/foundation/direct-manipulation/index.cjs"
+    },
+    "./foundation/disclosure": {
+      "dev": "./src/foundation/disclosure/index.ts",
+      "types": "./dist/foundation/disclosure/index.d.ts",
+      "import": "./dist/foundation/disclosure/index.js",
+      "require": "./dist/foundation/disclosure/index.cjs"
+    },
+    "./foundation/focus": {
+      "dev": "./src/foundation/focus/index.ts",
+      "types": "./dist/foundation/focus/index.d.ts",
+      "import": "./dist/foundation/focus/index.js",
+      "require": "./dist/foundation/focus/index.cjs"
+    },
+    "./foundation/forms": {
+      "dev": "./src/foundation/forms/index.ts",
+      "types": "./dist/foundation/forms/index.d.ts",
+      "import": "./dist/foundation/forms/index.js",
+      "require": "./dist/foundation/forms/index.cjs"
+    },
+    "./foundation/gauge": {
+      "dev": "./src/foundation/gauge.ts",
+      "types": "./dist/foundation/gauge.d.ts",
+      "import": "./dist/foundation/gauge.js",
+      "require": "./dist/foundation/gauge.cjs"
+    },
+    "./foundation/image": {
+      "dev": "./src/foundation/image.ts",
+      "types": "./dist/foundation/image.d.ts",
+      "import": "./dist/foundation/image.js",
+      "require": "./dist/foundation/image.cjs"
+    },
+    "./foundation/lists": {
+      "dev": "./src/foundation/lists/index.ts",
+      "types": "./dist/foundation/lists/index.d.ts",
+      "import": "./dist/foundation/lists/index.js",
+      "require": "./dist/foundation/lists/index.cjs"
+    },
+    "./foundation/number": {
+      "dev": "./src/foundation/number.ts",
+      "types": "./dist/foundation/number.d.ts",
+      "import": "./dist/foundation/number.js",
+      "require": "./dist/foundation/number.cjs"
+    },
+    "./foundation/popups": {
+      "dev": "./src/foundation/popups/index.ts",
+      "types": "./dist/foundation/popups/index.d.ts",
+      "import": "./dist/foundation/popups/index.js",
+      "require": "./dist/foundation/popups/index.cjs"
+    },
+    "./foundation/preferences": {
+      "dev": "./src/foundation/preferences/index.ts",
+      "types": "./dist/foundation/preferences/index.d.ts",
+      "import": "./dist/foundation/preferences/index.js",
+      "require": "./dist/foundation/preferences/index.cjs"
+    },
+    "./foundation/selection": {
+      "dev": "./src/foundation/selection/index.ts",
+      "types": "./dist/foundation/selection/index.d.ts",
+      "import": "./dist/foundation/selection/index.js",
+      "require": "./dist/foundation/selection/index.cjs"
+    },
+    "./foundation/storage": {
+      "dev": "./src/foundation/storage/index.ts",
+      "types": "./dist/foundation/storage/index.d.ts",
+      "import": "./dist/foundation/storage/index.js",
+      "require": "./dist/foundation/storage/index.cjs"
+    },
+    "./foundation/text": {
+      "dev": "./src/foundation/text.ts",
+      "types": "./dist/foundation/text.d.ts",
+      "import": "./dist/foundation/text.js",
+      "require": "./dist/foundation/text.cjs"
+    },
+    "./hover-card": {
+      "dev": "./src/primitives/hover-card.ts",
+      "types": "./dist/primitives/hover-card.d.ts",
+      "import": "./dist/primitives/hover-card.js",
+      "require": "./dist/primitives/hover-card.cjs"
+    },
+    "./icon-button": {
+      "dev": "./src/primitives/icon-button.ts",
+      "types": "./dist/primitives/icon-button.d.ts",
+      "import": "./dist/primitives/icon-button.js",
+      "require": "./dist/primitives/icon-button.cjs"
+    },
+    "./id": {
+      "dev": "./src/id.ts",
+      "types": "./dist/id.d.ts",
+      "import": "./dist/id.js",
+      "require": "./dist/id.cjs"
+    },
+    "./image": {
+      "dev": "./src/primitives/image.ts",
+      "types": "./dist/primitives/image.d.ts",
+      "import": "./dist/primitives/image.js",
+      "require": "./dist/primitives/image.cjs"
+    },
+    "./image-cropper": {
+      "dev": "./src/primitives/image-cropper.ts",
+      "types": "./dist/primitives/image-cropper.d.ts",
+      "import": "./dist/primitives/image-cropper.js",
+      "require": "./dist/primitives/image-cropper.cjs"
+    },
+    "./input": {
+      "dev": "./src/primitives/input.ts",
+      "types": "./dist/primitives/input.d.ts",
+      "import": "./dist/primitives/input.js",
+      "require": "./dist/primitives/input.cjs"
+    },
+    "./input-group": {
+      "dev": "./src/primitives/input-group.ts",
+      "types": "./dist/primitives/input-group.d.ts",
+      "import": "./dist/primitives/input-group.js",
+      "require": "./dist/primitives/input-group.cjs"
+    },
+    "./interactions": {
+      "dev": "./src/interactions/index.ts",
+      "types": "./dist/interactions/index.d.ts",
+      "import": "./dist/interactions/index.js",
+      "require": "./dist/interactions/index.cjs"
+    },
+    "./item": {
+      "dev": "./src/primitives/item.ts",
+      "types": "./dist/primitives/item.d.ts",
+      "import": "./dist/primitives/item.js",
+      "require": "./dist/primitives/item.cjs"
+    },
+    "./kbd": {
+      "dev": "./src/primitives/kbd.ts",
+      "types": "./dist/primitives/kbd.d.ts",
+      "import": "./dist/primitives/kbd.js",
+      "require": "./dist/primitives/kbd.cjs"
+    },
+    "./label": {
+      "dev": "./src/primitives/label.ts",
+      "types": "./dist/primitives/label.d.ts",
+      "import": "./dist/primitives/label.js",
+      "require": "./dist/primitives/label.cjs"
+    },
+    "./listbox": {
+      "dev": "./src/primitives/listbox.ts",
+      "types": "./dist/primitives/listbox.d.ts",
+      "import": "./dist/primitives/listbox.js",
+      "require": "./dist/primitives/listbox.cjs"
+    },
+    "./loader": {
+      "dev": "./src/primitives/loader.ts",
+      "types": "./dist/primitives/loader.d.ts",
+      "import": "./dist/primitives/loader.js",
+      "require": "./dist/primitives/loader.cjs"
+    },
+    "./markup": {
+      "dev": "./src/markup.ts",
+      "types": "./dist/markup.d.ts",
+      "import": "./dist/markup.js",
+      "require": "./dist/markup.cjs"
+    },
+    "./mention-menu": {
+      "dev": "./src/primitives/mention-menu.ts",
+      "types": "./dist/primitives/mention-menu.d.ts",
+      "import": "./dist/primitives/mention-menu.js",
+      "require": "./dist/primitives/mention-menu.cjs"
+    },
+    "./menu": {
+      "dev": "./src/primitives/menu.ts",
+      "types": "./dist/primitives/menu.d.ts",
+      "import": "./dist/primitives/menu.js",
+      "require": "./dist/primitives/menu.cjs"
+    },
+    "./menubar": {
+      "dev": "./src/primitives/menubar.ts",
+      "types": "./dist/primitives/menubar.d.ts",
+      "import": "./dist/primitives/menubar.js",
+      "require": "./dist/primitives/menubar.cjs"
+    },
+    "./meter": {
+      "dev": "./src/primitives/meter.ts",
+      "types": "./dist/primitives/meter.d.ts",
+      "import": "./dist/primitives/meter.js",
+      "require": "./dist/primitives/meter.cjs"
+    },
+    "./native-select": {
+      "dev": "./src/primitives/native-select.ts",
+      "types": "./dist/primitives/native-select.d.ts",
+      "import": "./dist/primitives/native-select.js",
+      "require": "./dist/primitives/native-select.cjs"
+    },
+    "./navigation-menu": {
+      "dev": "./src/primitives/navigation-menu.ts",
+      "types": "./dist/primitives/navigation-menu.d.ts",
+      "import": "./dist/primitives/navigation-menu.js",
+      "require": "./dist/primitives/navigation-menu.cjs"
+    },
+    "./number-input": {
+      "dev": "./src/primitives/number-input.ts",
+      "types": "./dist/primitives/number-input.d.ts",
+      "import": "./dist/primitives/number-input.js",
+      "require": "./dist/primitives/number-input.cjs"
+    },
+    "./otp-input": {
+      "dev": "./src/primitives/otp-input.ts",
+      "types": "./dist/primitives/otp-input.d.ts",
+      "import": "./dist/primitives/otp-input.js",
+      "require": "./dist/primitives/otp-input.cjs"
+    },
+    "./pagination": {
+      "dev": "./src/primitives/pagination.ts",
+      "types": "./dist/primitives/pagination.d.ts",
+      "import": "./dist/primitives/pagination.js",
+      "require": "./dist/primitives/pagination.cjs"
+    },
+    "./password-input": {
+      "dev": "./src/primitives/password-input.ts",
+      "types": "./dist/primitives/password-input.d.ts",
+      "import": "./dist/primitives/password-input.js",
+      "require": "./dist/primitives/password-input.cjs"
+    },
+    "./platform": {
+      "dev": "./src/platform.ts",
+      "types": "./dist/platform.d.ts",
+      "import": "./dist/platform.js",
+      "require": "./dist/platform.cjs"
+    },
+    "./popover": {
+      "dev": "./src/primitives/popover.ts",
+      "types": "./dist/primitives/popover.d.ts",
+      "import": "./dist/primitives/popover.js",
+      "require": "./dist/primitives/popover.cjs"
+    },
+    "./progress": {
+      "dev": "./src/primitives/progress.ts",
+      "types": "./dist/primitives/progress.d.ts",
+      "import": "./dist/primitives/progress.js",
+      "require": "./dist/primitives/progress.cjs"
+    },
+    "./radio": {
+      "dev": "./src/primitives/radio.ts",
+      "types": "./dist/primitives/radio.d.ts",
+      "import": "./dist/primitives/radio.js",
+      "require": "./dist/primitives/radio.cjs"
+    },
+    "./rating": {
+      "dev": "./src/primitives/rating.ts",
+      "types": "./dist/primitives/rating.d.ts",
+      "import": "./dist/primitives/rating.js",
+      "require": "./dist/primitives/rating.cjs"
+    },
+    "./resizable": {
+      "dev": "./src/primitives/resizable.ts",
+      "types": "./dist/primitives/resizable.d.ts",
+      "import": "./dist/primitives/resizable.js",
+      "require": "./dist/primitives/resizable.cjs"
+    },
+    "./scroll-area": {
+      "dev": "./src/primitives/scroll-area.ts",
+      "types": "./dist/primitives/scroll-area.d.ts",
+      "import": "./dist/primitives/scroll-area.js",
+      "require": "./dist/primitives/scroll-area.cjs"
+    },
+    "./segmented-control": {
+      "dev": "./src/primitives/segmented-control.ts",
+      "types": "./dist/primitives/segmented-control.d.ts",
+      "import": "./dist/primitives/segmented-control.js",
+      "require": "./dist/primitives/segmented-control.cjs"
+    },
+    "./select": {
+      "dev": "./src/primitives/select.ts",
+      "types": "./dist/primitives/select.d.ts",
+      "import": "./dist/primitives/select.js",
+      "require": "./dist/primitives/select.cjs"
+    },
+    "./separator": {
+      "dev": "./src/primitives/separator.ts",
+      "types": "./dist/primitives/separator.d.ts",
+      "import": "./dist/primitives/separator.js",
+      "require": "./dist/primitives/separator.cjs"
+    },
+    "./sheet": {
+      "dev": "./src/primitives/sheet.ts",
+      "types": "./dist/primitives/sheet.d.ts",
+      "import": "./dist/primitives/sheet.js",
+      "require": "./dist/primitives/sheet.cjs"
+    },
+    "./sidebar": {
+      "dev": "./src/primitives/sidebar.ts",
+      "types": "./dist/primitives/sidebar.d.ts",
+      "import": "./dist/primitives/sidebar.js",
+      "require": "./dist/primitives/sidebar.cjs"
+    },
+    "./signal": {
+      "dev": "./src/signal.ts",
+      "types": "./dist/signal.d.ts",
+      "import": "./dist/signal.js",
+      "require": "./dist/signal.cjs"
+    },
+    "./skeleton": {
+      "dev": "./src/primitives/skeleton.ts",
+      "types": "./dist/primitives/skeleton.d.ts",
+      "import": "./dist/primitives/skeleton.js",
+      "require": "./dist/primitives/skeleton.cjs"
+    },
+    "./slider": {
+      "dev": "./src/primitives/slider.ts",
+      "types": "./dist/primitives/slider.d.ts",
+      "import": "./dist/primitives/slider.js",
+      "require": "./dist/primitives/slider.cjs"
+    },
+    "./sortable": {
+      "dev": "./src/primitives/sortable-strict.ts",
+      "types": "./dist/primitives/sortable-strict.d.ts",
+      "import": "./dist/primitives/sortable-strict.js",
+      "require": "./dist/primitives/sortable-strict.cjs"
+    },
+    "./sortable-engine": {
+      "dev": "./src/primitives/sortable-engine-logic.ts",
+      "types": "./dist/primitives/sortable-engine-logic.d.ts",
+      "import": "./dist/primitives/sortable-engine-logic.js",
+      "require": "./dist/primitives/sortable-engine-logic.cjs"
+    },
+    "./spinner": {
+      "dev": "./src/primitives/spinner.ts",
+      "types": "./dist/primitives/spinner.d.ts",
+      "import": "./dist/primitives/spinner.js",
+      "require": "./dist/primitives/spinner.cjs"
+    },
+    "./steps": {
+      "dev": "./src/primitives/steps.ts",
+      "types": "./dist/primitives/steps.d.ts",
+      "import": "./dist/primitives/steps.js",
+      "require": "./dist/primitives/steps.cjs"
+    },
+    "./switch": {
+      "dev": "./src/primitives/switch.ts",
+      "types": "./dist/primitives/switch.d.ts",
+      "import": "./dist/primitives/switch.js",
+      "require": "./dist/primitives/switch.cjs"
+    },
+    "./table": {
+      "dev": "./src/primitives/table.ts",
+      "types": "./dist/primitives/table.d.ts",
+      "import": "./dist/primitives/table.js",
+      "require": "./dist/primitives/table.cjs"
+    },
+    "./tabs": {
+      "dev": "./src/primitives/tabs.ts",
+      "types": "./dist/primitives/tabs.d.ts",
+      "import": "./dist/primitives/tabs.js",
+      "require": "./dist/primitives/tabs.cjs"
+    },
+    "./textarea": {
+      "dev": "./src/primitives/textarea.ts",
+      "types": "./dist/primitives/textarea.d.ts",
+      "import": "./dist/primitives/textarea.js",
+      "require": "./dist/primitives/textarea.cjs"
+    },
+    "./time-input": {
+      "dev": "./src/primitives/time-input.ts",
+      "types": "./dist/primitives/time-input.d.ts",
+      "import": "./dist/primitives/time-input.js",
+      "require": "./dist/primitives/time-input.cjs"
+    },
+    "./timeline": {
+      "dev": "./src/primitives/timeline.ts",
+      "types": "./dist/primitives/timeline.d.ts",
+      "import": "./dist/primitives/timeline.js",
+      "require": "./dist/primitives/timeline.cjs"
+    },
+    "./toast": {
+      "dev": "./src/primitives/toast.ts",
+      "types": "./dist/primitives/toast.d.ts",
+      "import": "./dist/primitives/toast.js",
+      "require": "./dist/primitives/toast.cjs"
+    },
+    "./toggle": {
+      "dev": "./src/primitives/toggle.ts",
+      "types": "./dist/primitives/toggle.d.ts",
+      "import": "./dist/primitives/toggle.js",
+      "require": "./dist/primitives/toggle.cjs"
+    },
+    "./toggle-group": {
+      "dev": "./src/primitives/toggle-group.ts",
+      "types": "./dist/primitives/toggle-group.d.ts",
+      "import": "./dist/primitives/toggle-group.js",
+      "require": "./dist/primitives/toggle-group.cjs"
+    },
+    "./token-input": {
+      "dev": "./src/primitives/token-input.ts",
+      "types": "./dist/primitives/token-input.d.ts",
+      "import": "./dist/primitives/token-input.js",
+      "require": "./dist/primitives/token-input.cjs"
+    },
+    "./toolbar": {
+      "dev": "./src/primitives/toolbar.ts",
+      "types": "./dist/primitives/toolbar.d.ts",
+      "import": "./dist/primitives/toolbar.js",
+      "require": "./dist/primitives/toolbar.cjs"
+    },
+    "./tooltip": {
+      "dev": "./src/primitives/tooltip.ts",
+      "types": "./dist/primitives/tooltip.d.ts",
+      "import": "./dist/primitives/tooltip.js",
+      "require": "./dist/primitives/tooltip.cjs"
+    },
+    "./tree": {
+      "dev": "./src/primitives/tree.ts",
+      "types": "./dist/primitives/tree.d.ts",
+      "import": "./dist/primitives/tree.js",
+      "require": "./dist/primitives/tree.cjs"
+    },
+    "./tree-grid": {
+      "dev": "./src/primitives/tree-grid.ts",
+      "types": "./dist/primitives/tree-grid.d.ts",
+      "import": "./dist/primitives/tree-grid.js",
+      "require": "./dist/primitives/tree-grid.cjs"
+    },
+    "./trigger-menu": {
+      "dev": "./src/primitives/trigger-menu.ts",
+      "types": "./dist/primitives/trigger-menu.d.ts",
+      "import": "./dist/primitives/trigger-menu.js",
+      "require": "./dist/primitives/trigger-menu.cjs"
+    },
+    "./virtual-list": {
+      "dev": "./src/primitives/virtual-list.ts",
+      "types": "./dist/primitives/virtual-list.d.ts",
+      "import": "./dist/primitives/virtual-list.js",
+      "require": "./dist/primitives/virtual-list.cjs"
+    },
+    "./waterfall": {
+      "dev": "./src/primitives/waterfall.ts",
+      "types": "./dist/primitives/waterfall.d.ts",
+      "import": "./dist/primitives/waterfall.js",
+      "require": "./dist/primitives/waterfall.cjs"
+    },
+    "./waterfall-chart": {
+      "dev": "./src/primitives/waterfall-chart.ts",
+      "types": "./dist/primitives/waterfall-chart.d.ts",
+      "import": "./dist/primitives/waterfall-chart.js",
+      "require": "./dist/primitives/waterfall-chart.cjs"
+    },
+    "./primitive": {
+      "dev": "./src/primitive.ts",
+      "types": "./dist/primitive.d.ts",
+      "import": "./dist/primitive.js",
+      "require": "./dist/primitive.cjs"
+    },
+    "./primitives/button": {
+      "dev": "./src/primitives/button.ts",
+      "types": "./dist/primitives/button.d.ts",
+      "import": "./dist/primitives/button.js",
+      "require": "./dist/primitives/button.cjs"
+    },
+    "./primitives/switch": {
+      "dev": "./src/primitives/switch.ts",
+      "types": "./dist/primitives/switch.d.ts",
+      "import": "./dist/primitives/switch.js",
+      "require": "./dist/primitives/switch.cjs"
+    },
+    "./primitives/accordion": {
+      "dev": "./src/primitives/accordion.ts",
+      "types": "./dist/primitives/accordion.d.ts",
+      "import": "./dist/primitives/accordion.js",
+      "require": "./dist/primitives/accordion.cjs"
+    },
+    "./primitives/alert": {
+      "dev": "./src/primitives/alert.ts",
+      "types": "./dist/primitives/alert.d.ts",
+      "import": "./dist/primitives/alert.js",
+      "require": "./dist/primitives/alert.cjs"
+    },
+    "./primitives/aspect-ratio": {
+      "dev": "./src/primitives/aspect-ratio.ts",
+      "types": "./dist/primitives/aspect-ratio.d.ts",
+      "import": "./dist/primitives/aspect-ratio.js",
+      "require": "./dist/primitives/aspect-ratio.cjs"
+    },
+    "./primitives/attached-tabs": {
+      "dev": "./src/primitives/attached-tabs.ts",
+      "types": "./dist/primitives/attached-tabs.d.ts",
+      "import": "./dist/primitives/attached-tabs.js",
+      "require": "./dist/primitives/attached-tabs.cjs"
+    },
+    "./primitives/autocomplete": {
+      "dev": "./src/primitives/autocomplete.ts",
+      "types": "./dist/primitives/autocomplete.d.ts",
+      "import": "./dist/primitives/autocomplete.js",
+      "require": "./dist/primitives/autocomplete.cjs"
+    },
+    "./primitives/avatar": {
+      "dev": "./src/primitives/avatar.ts",
+      "types": "./dist/primitives/avatar.d.ts",
+      "import": "./dist/primitives/avatar.js",
+      "require": "./dist/primitives/avatar.cjs"
+    },
+    "./primitives/badge": {
+      "dev": "./src/primitives/badge.ts",
+      "types": "./dist/primitives/badge.d.ts",
+      "import": "./dist/primitives/badge.js",
+      "require": "./dist/primitives/badge.cjs"
+    },
+    "./primitives/breadcrumb": {
+      "dev": "./src/primitives/breadcrumb.ts",
+      "types": "./dist/primitives/breadcrumb.d.ts",
+      "import": "./dist/primitives/breadcrumb.js",
+      "require": "./dist/primitives/breadcrumb.cjs"
+    },
+    "./primitives/button-group": {
+      "dev": "./src/primitives/button-group.ts",
+      "types": "./dist/primitives/button-group.d.ts",
+      "import": "./dist/primitives/button-group.js",
+      "require": "./dist/primitives/button-group.cjs"
+    },
+    "./primitives/calendar": {
+      "dev": "./src/primitives/calendar.ts",
+      "types": "./dist/primitives/calendar.d.ts",
+      "import": "./dist/primitives/calendar.js",
+      "require": "./dist/primitives/calendar.cjs"
+    },
+    "./primitives/card": {
+      "dev": "./src/primitives/card.ts",
+      "types": "./dist/primitives/card.d.ts",
+      "import": "./dist/primitives/card.js",
+      "require": "./dist/primitives/card.cjs"
+    },
+    "./primitives/carousel": {
+      "dev": "./src/primitives/carousel.ts",
+      "types": "./dist/primitives/carousel.d.ts",
+      "import": "./dist/primitives/carousel.js",
+      "require": "./dist/primitives/carousel.cjs"
+    },
+    "./primitives/checkbox-group": {
+      "dev": "./src/primitives/checkbox-group.ts",
+      "types": "./dist/primitives/checkbox-group.d.ts",
+      "import": "./dist/primitives/checkbox-group.js",
+      "require": "./dist/primitives/checkbox-group.cjs"
+    },
+    "./primitives/checkbox": {
+      "dev": "./src/primitives/checkbox.ts",
+      "types": "./dist/primitives/checkbox.d.ts",
+      "import": "./dist/primitives/checkbox.js",
+      "require": "./dist/primitives/checkbox.cjs"
+    },
+    "./primitives/collapsible": {
+      "dev": "./src/primitives/collapsible.ts",
+      "types": "./dist/primitives/collapsible.d.ts",
+      "import": "./dist/primitives/collapsible.js",
+      "require": "./dist/primitives/collapsible.cjs"
+    },
+    "./primitives/color-picker": {
+      "dev": "./src/primitives/color-picker.ts",
+      "types": "./dist/primitives/color-picker.d.ts",
+      "import": "./dist/primitives/color-picker.js",
+      "require": "./dist/primitives/color-picker.cjs"
+    },
+    "./primitives/combobox": {
+      "dev": "./src/primitives/combobox.ts",
+      "types": "./dist/primitives/combobox.d.ts",
+      "import": "./dist/primitives/combobox.js",
+      "require": "./dist/primitives/combobox.cjs"
+    },
+    "./primitives/command": {
+      "dev": "./src/primitives/command.ts",
+      "types": "./dist/primitives/command.d.ts",
+      "import": "./dist/primitives/command.js",
+      "require": "./dist/primitives/command.cjs"
+    },
+    "./primitives/context-menu": {
+      "dev": "./src/primitives/context-menu.ts",
+      "types": "./dist/primitives/context-menu.d.ts",
+      "import": "./dist/primitives/context-menu.js",
+      "require": "./dist/primitives/context-menu.cjs"
+    },
+    "./primitives/date-input": {
+      "dev": "./src/primitives/date-input.ts",
+      "types": "./dist/primitives/date-input.d.ts",
+      "import": "./dist/primitives/date-input.js",
+      "require": "./dist/primitives/date-input.cjs"
+    },
+    "./primitives/date-picker": {
+      "dev": "./src/primitives/date-picker.ts",
+      "types": "./dist/primitives/date-picker.d.ts",
+      "import": "./dist/primitives/date-picker.js",
+      "require": "./dist/primitives/date-picker.cjs"
+    },
+    "./primitives/dialog": {
+      "dev": "./src/primitives/dialog.ts",
+      "types": "./dist/primitives/dialog.d.ts",
+      "import": "./dist/primitives/dialog.js",
+      "require": "./dist/primitives/dialog.cjs"
+    },
+    "./primitives/direction": {
+      "dev": "./src/primitives/direction.ts",
+      "types": "./dist/primitives/direction.d.ts",
+      "import": "./dist/primitives/direction.js",
+      "require": "./dist/primitives/direction.cjs"
+    },
+    "./primitives/drawer": {
+      "dev": "./src/primitives/drawer.ts",
+      "types": "./dist/primitives/drawer.d.ts",
+      "import": "./dist/primitives/drawer.js",
+      "require": "./dist/primitives/drawer.cjs"
+    },
+    "./primitives/empty-state": {
+      "dev": "./src/primitives/empty-state.ts",
+      "types": "./dist/primitives/empty-state.d.ts",
+      "import": "./dist/primitives/empty-state.js",
+      "require": "./dist/primitives/empty-state.cjs"
+    },
+    "./primitives/error-state": {
+      "dev": "./src/primitives/error-state.ts",
+      "types": "./dist/primitives/error-state.d.ts",
+      "import": "./dist/primitives/error-state.js",
+      "require": "./dist/primitives/error-state.cjs"
+    },
+    "./primitives/field": {
+      "dev": "./src/primitives/field.ts",
+      "types": "./dist/primitives/field.d.ts",
+      "import": "./dist/primitives/field.js",
+      "require": "./dist/primitives/field.cjs"
+    },
+    "./primitives/file-input": {
+      "dev": "./src/primitives/file-input.ts",
+      "types": "./dist/primitives/file-input.d.ts",
+      "import": "./dist/primitives/file-input.js",
+      "require": "./dist/primitives/file-input.cjs"
+    },
+    "./primitives/hover-card": {
+      "dev": "./src/primitives/hover-card.ts",
+      "types": "./dist/primitives/hover-card.d.ts",
+      "import": "./dist/primitives/hover-card.js",
+      "require": "./dist/primitives/hover-card.cjs"
+    },
+    "./primitives/icon-button": {
+      "dev": "./src/primitives/icon-button.ts",
+      "types": "./dist/primitives/icon-button.d.ts",
+      "import": "./dist/primitives/icon-button.js",
+      "require": "./dist/primitives/icon-button.cjs"
+    },
+    "./primitives/image-cropper": {
+      "dev": "./src/primitives/image-cropper.ts",
+      "types": "./dist/primitives/image-cropper.d.ts",
+      "import": "./dist/primitives/image-cropper.js",
+      "require": "./dist/primitives/image-cropper.cjs"
+    },
+    "./primitives/image": {
+      "dev": "./src/primitives/image.ts",
+      "types": "./dist/primitives/image.d.ts",
+      "import": "./dist/primitives/image.js",
+      "require": "./dist/primitives/image.cjs"
+    },
+    "./primitives/input-group": {
+      "dev": "./src/primitives/input-group.ts",
+      "types": "./dist/primitives/input-group.d.ts",
+      "import": "./dist/primitives/input-group.js",
+      "require": "./dist/primitives/input-group.cjs"
+    },
+    "./primitives/input": {
+      "dev": "./src/primitives/input.ts",
+      "types": "./dist/primitives/input.d.ts",
+      "import": "./dist/primitives/input.js",
+      "require": "./dist/primitives/input.cjs"
+    },
+    "./primitives/item": {
+      "dev": "./src/primitives/item.ts",
+      "types": "./dist/primitives/item.d.ts",
+      "import": "./dist/primitives/item.js",
+      "require": "./dist/primitives/item.cjs"
+    },
+    "./primitives/kbd": {
+      "dev": "./src/primitives/kbd.ts",
+      "types": "./dist/primitives/kbd.d.ts",
+      "import": "./dist/primitives/kbd.js",
+      "require": "./dist/primitives/kbd.cjs"
+    },
+    "./primitives/label": {
+      "dev": "./src/primitives/label.ts",
+      "types": "./dist/primitives/label.d.ts",
+      "import": "./dist/primitives/label.js",
+      "require": "./dist/primitives/label.cjs"
+    },
+    "./primitives/listbox": {
+      "dev": "./src/primitives/listbox.ts",
+      "types": "./dist/primitives/listbox.d.ts",
+      "import": "./dist/primitives/listbox.js",
+      "require": "./dist/primitives/listbox.cjs"
+    },
+    "./primitives/loader": {
+      "dev": "./src/primitives/loader.ts",
+      "types": "./dist/primitives/loader.d.ts",
+      "import": "./dist/primitives/loader.js",
+      "require": "./dist/primitives/loader.cjs"
+    },
+    "./primitives/mention-menu": {
+      "dev": "./src/primitives/mention-menu.ts",
+      "types": "./dist/primitives/mention-menu.d.ts",
+      "import": "./dist/primitives/mention-menu.js",
+      "require": "./dist/primitives/mention-menu.cjs"
+    },
+    "./primitives/menu": {
+      "dev": "./src/primitives/menu.ts",
+      "types": "./dist/primitives/menu.d.ts",
+      "import": "./dist/primitives/menu.js",
+      "require": "./dist/primitives/menu.cjs"
+    },
+    "./primitives/menubar": {
+      "dev": "./src/primitives/menubar.ts",
+      "types": "./dist/primitives/menubar.d.ts",
+      "import": "./dist/primitives/menubar.js",
+      "require": "./dist/primitives/menubar.cjs"
+    },
+    "./primitives/meter": {
+      "dev": "./src/primitives/meter.ts",
+      "types": "./dist/primitives/meter.d.ts",
+      "import": "./dist/primitives/meter.js",
+      "require": "./dist/primitives/meter.cjs"
+    },
+    "./primitives/native-select": {
+      "dev": "./src/primitives/native-select.ts",
+      "types": "./dist/primitives/native-select.d.ts",
+      "import": "./dist/primitives/native-select.js",
+      "require": "./dist/primitives/native-select.cjs"
+    },
+    "./primitives/navigation-menu": {
+      "dev": "./src/primitives/navigation-menu.ts",
+      "types": "./dist/primitives/navigation-menu.d.ts",
+      "import": "./dist/primitives/navigation-menu.js",
+      "require": "./dist/primitives/navigation-menu.cjs"
+    },
+    "./primitives/number-input": {
+      "dev": "./src/primitives/number-input.ts",
+      "types": "./dist/primitives/number-input.d.ts",
+      "import": "./dist/primitives/number-input.js",
+      "require": "./dist/primitives/number-input.cjs"
+    },
+    "./primitives/otp-input": {
+      "dev": "./src/primitives/otp-input.ts",
+      "types": "./dist/primitives/otp-input.d.ts",
+      "import": "./dist/primitives/otp-input.js",
+      "require": "./dist/primitives/otp-input.cjs"
+    },
+    "./primitives/pagination": {
+      "dev": "./src/primitives/pagination.ts",
+      "types": "./dist/primitives/pagination.d.ts",
+      "import": "./dist/primitives/pagination.js",
+      "require": "./dist/primitives/pagination.cjs"
+    },
+    "./primitives/password-input": {
+      "dev": "./src/primitives/password-input.ts",
+      "types": "./dist/primitives/password-input.d.ts",
+      "import": "./dist/primitives/password-input.js",
+      "require": "./dist/primitives/password-input.cjs"
+    },
+    "./primitives/popover": {
+      "dev": "./src/primitives/popover.ts",
+      "types": "./dist/primitives/popover.d.ts",
+      "import": "./dist/primitives/popover.js",
+      "require": "./dist/primitives/popover.cjs"
+    },
+    "./primitives/progress": {
+      "dev": "./src/primitives/progress.ts",
+      "types": "./dist/primitives/progress.d.ts",
+      "import": "./dist/primitives/progress.js",
+      "require": "./dist/primitives/progress.cjs"
+    },
+    "./primitives/radio": {
+      "dev": "./src/primitives/radio.ts",
+      "types": "./dist/primitives/radio.d.ts",
+      "import": "./dist/primitives/radio.js",
+      "require": "./dist/primitives/radio.cjs"
+    },
+    "./primitives/rating": {
+      "dev": "./src/primitives/rating.ts",
+      "types": "./dist/primitives/rating.d.ts",
+      "import": "./dist/primitives/rating.js",
+      "require": "./dist/primitives/rating.cjs"
+    },
+    "./primitives/resizable": {
+      "dev": "./src/primitives/resizable.ts",
+      "types": "./dist/primitives/resizable.d.ts",
+      "import": "./dist/primitives/resizable.js",
+      "require": "./dist/primitives/resizable.cjs"
+    },
+    "./primitives/scroll-area": {
+      "dev": "./src/primitives/scroll-area.ts",
+      "types": "./dist/primitives/scroll-area.d.ts",
+      "import": "./dist/primitives/scroll-area.js",
+      "require": "./dist/primitives/scroll-area.cjs"
+    },
+    "./primitives/segmented-control": {
+      "dev": "./src/primitives/segmented-control.ts",
+      "types": "./dist/primitives/segmented-control.d.ts",
+      "import": "./dist/primitives/segmented-control.js",
+      "require": "./dist/primitives/segmented-control.cjs"
+    },
+    "./primitives/select": {
+      "dev": "./src/primitives/select.ts",
+      "types": "./dist/primitives/select.d.ts",
+      "import": "./dist/primitives/select.js",
+      "require": "./dist/primitives/select.cjs"
+    },
+    "./primitives/separator": {
+      "dev": "./src/primitives/separator.ts",
+      "types": "./dist/primitives/separator.d.ts",
+      "import": "./dist/primitives/separator.js",
+      "require": "./dist/primitives/separator.cjs"
+    },
+    "./primitives/sheet": {
+      "dev": "./src/primitives/sheet.ts",
+      "types": "./dist/primitives/sheet.d.ts",
+      "import": "./dist/primitives/sheet.js",
+      "require": "./dist/primitives/sheet.cjs"
+    },
+    "./primitives/sidebar": {
+      "dev": "./src/primitives/sidebar.ts",
+      "types": "./dist/primitives/sidebar.d.ts",
+      "import": "./dist/primitives/sidebar.js",
+      "require": "./dist/primitives/sidebar.cjs"
+    },
+    "./primitives/skeleton": {
+      "dev": "./src/primitives/skeleton.ts",
+      "types": "./dist/primitives/skeleton.d.ts",
+      "import": "./dist/primitives/skeleton.js",
+      "require": "./dist/primitives/skeleton.cjs"
+    },
+    "./primitives/slider": {
+      "dev": "./src/primitives/slider.ts",
+      "types": "./dist/primitives/slider.d.ts",
+      "import": "./dist/primitives/slider.js",
+      "require": "./dist/primitives/slider.cjs"
+    },
+    "./primitives/sortable-strict": {
+      "dev": "./src/primitives/sortable-strict.ts",
+      "types": "./dist/primitives/sortable-strict.d.ts",
+      "import": "./dist/primitives/sortable-strict.js",
+      "require": "./dist/primitives/sortable-strict.cjs"
+    },
+    "./primitives/sortable-board-strict": {
+      "dev": "./src/primitives/sortable-board-strict.ts",
+      "types": "./dist/primitives/sortable-board-strict.d.ts",
+      "import": "./dist/primitives/sortable-board-strict.js",
+      "require": "./dist/primitives/sortable-board-strict.cjs"
+    },
+    "./bindings/sortable-board": {
+      "dev": "./src/bindings/sortable-board.ts",
+      "types": "./dist/bindings/sortable-board.d.ts",
+      "import": "./dist/bindings/sortable-board.js",
+      "require": "./dist/bindings/sortable-board.cjs"
+    },
+    "./bindings/sortable-list": {
+      "dev": "./src/bindings/sortable-list.ts",
+      "types": "./dist/bindings/sortable-list.d.ts",
+      "import": "./dist/bindings/sortable-list.js",
+      "require": "./dist/bindings/sortable-list.cjs"
+    },
+    "./bindings/modal-panel": {
+      "dev": "./src/bindings/modal-panel.ts",
+      "types": "./dist/bindings/modal-panel.d.ts",
+      "import": "./dist/bindings/modal-panel.js",
+      "require": "./dist/bindings/modal-panel.cjs"
+    },
+    "./bindings/anchored-panel": {
+      "dev": "./src/bindings/anchored-panel.ts",
+      "types": "./dist/bindings/anchored-panel.d.ts",
+      "import": "./dist/bindings/anchored-panel.js",
+      "require": "./dist/bindings/anchored-panel.cjs"
+    },
+    "./bindings/focus-layer": {
+      "dev": "./src/bindings/focus-layer.ts",
+      "types": "./dist/bindings/focus-layer.d.ts",
+      "import": "./dist/bindings/focus-layer.js",
+      "require": "./dist/bindings/focus-layer.cjs"
+    },
+    "./bindings/menu-panel": {
+      "dev": "./src/bindings/menu-panel.ts",
+      "types": "./dist/bindings/menu-panel.d.ts",
+      "import": "./dist/bindings/menu-panel.js",
+      "require": "./dist/bindings/menu-panel.cjs"
+    },
+    "./bindings/navigation-menu": {
+      "dev": "./src/bindings/navigation-menu.ts",
+      "types": "./dist/bindings/navigation-menu.d.ts",
+      "import": "./dist/bindings/navigation-menu.js",
+      "require": "./dist/bindings/navigation-menu.cjs"
+    },
+    "./bindings/caret-mirror": {
+      "dev": "./src/bindings/caret-mirror.ts",
+      "types": "./dist/bindings/caret-mirror.d.ts",
+      "import": "./dist/bindings/caret-mirror.js",
+      "require": "./dist/bindings/caret-mirror.cjs"
+    },
+    "./bindings/slider": {
+      "dev": "./src/bindings/slider.ts",
+      "types": "./dist/bindings/slider.d.ts",
+      "import": "./dist/bindings/slider.js",
+      "require": "./dist/bindings/slider.cjs"
+    },
+    "./bindings/virtual-list": {
+      "dev": "./src/bindings/virtual-list.ts",
+      "types": "./dist/bindings/virtual-list.d.ts",
+      "import": "./dist/bindings/virtual-list.js",
+      "require": "./dist/bindings/virtual-list.cjs"
+    },
+    "./bindings/roving-focus": {
+      "dev": "./src/bindings/roving-focus.ts",
+      "types": "./dist/bindings/roving-focus.d.ts",
+      "import": "./dist/bindings/roving-focus.js",
+      "require": "./dist/bindings/roving-focus.cjs"
+    },
+    "./primitives/spinner": {
+      "dev": "./src/primitives/spinner.ts",
+      "types": "./dist/primitives/spinner.d.ts",
+      "import": "./dist/primitives/spinner.js",
+      "require": "./dist/primitives/spinner.cjs"
+    },
+    "./primitives/steps": {
+      "dev": "./src/primitives/steps.ts",
+      "types": "./dist/primitives/steps.d.ts",
+      "import": "./dist/primitives/steps.js",
+      "require": "./dist/primitives/steps.cjs"
+    },
+    "./primitives/table": {
+      "dev": "./src/primitives/table.ts",
+      "types": "./dist/primitives/table.d.ts",
+      "import": "./dist/primitives/table.js",
+      "require": "./dist/primitives/table.cjs"
+    },
+    "./primitives/tabs": {
+      "dev": "./src/primitives/tabs.ts",
+      "types": "./dist/primitives/tabs.d.ts",
+      "import": "./dist/primitives/tabs.js",
+      "require": "./dist/primitives/tabs.cjs"
+    },
+    "./primitives/textarea": {
+      "dev": "./src/primitives/textarea.ts",
+      "types": "./dist/primitives/textarea.d.ts",
+      "import": "./dist/primitives/textarea.js",
+      "require": "./dist/primitives/textarea.cjs"
+    },
+    "./primitives/time-input": {
+      "dev": "./src/primitives/time-input.ts",
+      "types": "./dist/primitives/time-input.d.ts",
+      "import": "./dist/primitives/time-input.js",
+      "require": "./dist/primitives/time-input.cjs"
+    },
+    "./primitives/timeline": {
+      "dev": "./src/primitives/timeline.ts",
+      "types": "./dist/primitives/timeline.d.ts",
+      "import": "./dist/primitives/timeline.js",
+      "require": "./dist/primitives/timeline.cjs"
+    },
+    "./primitives/toast": {
+      "dev": "./src/primitives/toast.ts",
+      "types": "./dist/primitives/toast.d.ts",
+      "import": "./dist/primitives/toast.js",
+      "require": "./dist/primitives/toast.cjs"
+    },
+    "./primitives/toggle-group": {
+      "dev": "./src/primitives/toggle-group.ts",
+      "types": "./dist/primitives/toggle-group.d.ts",
+      "import": "./dist/primitives/toggle-group.js",
+      "require": "./dist/primitives/toggle-group.cjs"
+    },
+    "./primitives/toggle": {
+      "dev": "./src/primitives/toggle.ts",
+      "types": "./dist/primitives/toggle.d.ts",
+      "import": "./dist/primitives/toggle.js",
+      "require": "./dist/primitives/toggle.cjs"
+    },
+    "./primitives/token-input": {
+      "dev": "./src/primitives/token-input.ts",
+      "types": "./dist/primitives/token-input.d.ts",
+      "import": "./dist/primitives/token-input.js",
+      "require": "./dist/primitives/token-input.cjs"
+    },
+    "./primitives/toolbar": {
+      "dev": "./src/primitives/toolbar.ts",
+      "types": "./dist/primitives/toolbar.d.ts",
+      "import": "./dist/primitives/toolbar.js",
+      "require": "./dist/primitives/toolbar.cjs"
+    },
+    "./primitives/tooltip": {
+      "dev": "./src/primitives/tooltip.ts",
+      "types": "./dist/primitives/tooltip.d.ts",
+      "import": "./dist/primitives/tooltip.js",
+      "require": "./dist/primitives/tooltip.cjs"
+    },
+    "./primitives/tree-grid": {
+      "dev": "./src/primitives/tree-grid.ts",
+      "types": "./dist/primitives/tree-grid.d.ts",
+      "import": "./dist/primitives/tree-grid.js",
+      "require": "./dist/primitives/tree-grid.cjs"
+    },
+    "./primitives/tree": {
+      "dev": "./src/primitives/tree.ts",
+      "types": "./dist/primitives/tree.d.ts",
+      "import": "./dist/primitives/tree.js",
+      "require": "./dist/primitives/tree.cjs"
+    },
+    "./primitives/trigger-menu": {
+      "dev": "./src/primitives/trigger-menu.ts",
+      "types": "./dist/primitives/trigger-menu.d.ts",
+      "import": "./dist/primitives/trigger-menu.js",
+      "require": "./dist/primitives/trigger-menu.cjs"
+    },
+    "./primitives/virtual-list": {
+      "dev": "./src/primitives/virtual-list.ts",
+      "types": "./dist/primitives/virtual-list.d.ts",
+      "import": "./dist/primitives/virtual-list.js",
+      "require": "./dist/primitives/virtual-list.cjs"
+    },
+    "./primitives/waterfall-chart": {
+      "dev": "./src/primitives/waterfall-chart.ts",
+      "types": "./dist/primitives/waterfall-chart.d.ts",
+      "import": "./dist/primitives/waterfall-chart.js",
+      "require": "./dist/primitives/waterfall-chart.cjs"
+    },
+    "./primitives/waterfall": {
+      "dev": "./src/primitives/waterfall.ts",
+      "types": "./dist/primitives/waterfall.d.ts",
+      "import": "./dist/primitives/waterfall.js",
+      "require": "./dist/primitives/waterfall.cjs"
+    },
+    "./alert-dialog": {
+      "dev": "./src/primitives/dialog.ts",
+      "types": "./dist/primitives/dialog.d.ts",
+      "import": "./dist/primitives/dialog.js",
+      "require": "./dist/primitives/dialog.cjs"
+    }
   },
   "scripts": {
+    "build": "vp pack",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run"
   },
@@ -243,856 +1307,6 @@
     "directory": "packages/core"
   },
   "publishConfig": {
-    "access": "public",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js"
-      },
-      "./a11y": {
-        "types": "./dist/a11y.d.ts",
-        "import": "./dist/a11y.js"
-      },
-      "./accordion": {
-        "types": "./dist/primitives/accordion.d.ts",
-        "import": "./dist/primitives/accordion.js"
-      },
-      "./agent": {
-        "types": "./dist/agent.d.ts",
-        "import": "./dist/agent.js"
-      },
-      "./alert": {
-        "types": "./dist/primitives/alert.d.ts",
-        "import": "./dist/primitives/alert.js"
-      },
-      "./aspect-ratio": {
-        "types": "./dist/primitives/aspect-ratio.d.ts",
-        "import": "./dist/primitives/aspect-ratio.js"
-      },
-      "./attached-tabs": {
-        "types": "./dist/primitives/attached-tabs.d.ts",
-        "import": "./dist/primitives/attached-tabs.js"
-      },
-      "./attaching": {
-        "types": "./dist/attaching.d.ts",
-        "import": "./dist/attaching.js"
-      },
-      "./autocomplete": {
-        "types": "./dist/primitives/autocomplete.d.ts",
-        "import": "./dist/primitives/autocomplete.js"
-      },
-      "./avatar": {
-        "types": "./dist/primitives/avatar.d.ts",
-        "import": "./dist/primitives/avatar.js"
-      },
-      "./badge": {
-        "types": "./dist/primitives/badge.d.ts",
-        "import": "./dist/primitives/badge.js"
-      },
-      "./breadcrumb": {
-        "types": "./dist/primitives/breadcrumb.d.ts",
-        "import": "./dist/primitives/breadcrumb.js"
-      },
-      "./button": {
-        "types": "./dist/primitives/button.d.ts",
-        "import": "./dist/primitives/button.js"
-      },
-      "./calendar": {
-        "types": "./dist/primitives/calendar.d.ts",
-        "import": "./dist/primitives/calendar.js"
-      },
-      "./card": {
-        "types": "./dist/primitives/card.d.ts",
-        "import": "./dist/primitives/card.js"
-      },
-      "./carousel": {
-        "types": "./dist/primitives/carousel.d.ts",
-        "import": "./dist/primitives/carousel.js"
-      },
-      "./checkbox": {
-        "types": "./dist/primitives/checkbox.d.ts",
-        "import": "./dist/primitives/checkbox.js"
-      },
-      "./checkbox-group": {
-        "types": "./dist/primitives/checkbox-group.d.ts",
-        "import": "./dist/primitives/checkbox-group.js"
-      },
-      "./collapsible": {
-        "types": "./dist/primitives/collapsible.d.ts",
-        "import": "./dist/primitives/collapsible.js"
-      },
-      "./color-picker": {
-        "types": "./dist/primitives/color-picker.d.ts",
-        "import": "./dist/primitives/color-picker.js"
-      },
-      "./combobox": {
-        "types": "./dist/primitives/combobox.d.ts",
-        "import": "./dist/primitives/combobox.js"
-      },
-      "./command": {
-        "types": "./dist/primitives/command.d.ts",
-        "import": "./dist/primitives/command.js"
-      },
-      "./context-menu": {
-        "types": "./dist/primitives/context-menu.d.ts",
-        "import": "./dist/primitives/context-menu.js"
-      },
-      "./date-input": {
-        "types": "./dist/primitives/date-input.d.ts",
-        "import": "./dist/primitives/date-input.js"
-      },
-      "./date-picker": {
-        "types": "./dist/primitives/date-picker.d.ts",
-        "import": "./dist/primitives/date-picker.js"
-      },
-      "./dialog": {
-        "types": "./dist/primitives/dialog.d.ts",
-        "import": "./dist/primitives/dialog.js"
-      },
-      "./description": {
-        "types": "./dist/description.d.ts",
-        "import": "./dist/description.js"
-      },
-      "./direction": {
-        "types": "./dist/primitives/direction.d.ts",
-        "import": "./dist/primitives/direction.js"
-      },
-      "./draft": {
-        "types": "./dist/draft.d.ts",
-        "import": "./dist/draft.js"
-      },
-      "./drawer": {
-        "types": "./dist/primitives/drawer.d.ts",
-        "import": "./dist/primitives/drawer.js"
-      },
-      "./empty-state": {
-        "types": "./dist/primitives/empty-state.d.ts",
-        "import": "./dist/primitives/empty-state.js"
-      },
-      "./engines/grid": {
-        "types": "./dist/engines/grid.d.ts",
-        "import": "./dist/engines/grid.js"
-      },
-      "./engines/positioning": {
-        "types": "./dist/engines/positioning.d.ts",
-        "import": "./dist/engines/positioning.js"
-      },
-      "./engines/roving": {
-        "types": "./dist/engines/roving.d.ts",
-        "import": "./dist/engines/roving.js"
-      },
-      "./error-state": {
-        "types": "./dist/primitives/error-state.d.ts",
-        "import": "./dist/primitives/error-state.js"
-      },
-      "./field": {
-        "types": "./dist/primitives/field.d.ts",
-        "import": "./dist/primitives/field.js"
-      },
-      "./file-input": {
-        "types": "./dist/primitives/file-input.d.ts",
-        "import": "./dist/primitives/file-input.js"
-      },
-      "./foundation/cells": {
-        "types": "./dist/foundation/cells.d.ts",
-        "import": "./dist/foundation/cells.js"
-      },
-      "./foundation/color": {
-        "types": "./dist/foundation/color.d.ts",
-        "import": "./dist/foundation/color.js"
-      },
-      "./foundation/date": {
-        "types": "./dist/foundation/date/index.d.ts",
-        "import": "./dist/foundation/date/index.js"
-      },
-      "./foundation/direct-manipulation": {
-        "types": "./dist/foundation/direct-manipulation/index.d.ts",
-        "import": "./dist/foundation/direct-manipulation/index.js"
-      },
-      "./foundation/disclosure": {
-        "types": "./dist/foundation/disclosure/index.d.ts",
-        "import": "./dist/foundation/disclosure/index.js"
-      },
-      "./foundation/focus": {
-        "types": "./dist/foundation/focus/index.d.ts",
-        "import": "./dist/foundation/focus/index.js"
-      },
-      "./foundation/forms": {
-        "types": "./dist/foundation/forms/index.d.ts",
-        "import": "./dist/foundation/forms/index.js"
-      },
-      "./foundation/gauge": {
-        "types": "./dist/foundation/gauge.d.ts",
-        "import": "./dist/foundation/gauge.js"
-      },
-      "./foundation/image": {
-        "types": "./dist/foundation/image.d.ts",
-        "import": "./dist/foundation/image.js"
-      },
-      "./foundation/lists": {
-        "types": "./dist/foundation/lists/index.d.ts",
-        "import": "./dist/foundation/lists/index.js"
-      },
-      "./foundation/number": {
-        "types": "./dist/foundation/number.d.ts",
-        "import": "./dist/foundation/number.js"
-      },
-      "./foundation/popups": {
-        "types": "./dist/foundation/popups/index.d.ts",
-        "import": "./dist/foundation/popups/index.js"
-      },
-      "./foundation/preferences": {
-        "types": "./dist/foundation/preferences/index.d.ts",
-        "import": "./dist/foundation/preferences/index.js"
-      },
-      "./foundation/selection": {
-        "types": "./dist/foundation/selection/index.d.ts",
-        "import": "./dist/foundation/selection/index.js"
-      },
-      "./foundation/storage": {
-        "types": "./dist/foundation/storage/index.d.ts",
-        "import": "./dist/foundation/storage/index.js"
-      },
-      "./foundation/text": {
-        "types": "./dist/foundation/text.d.ts",
-        "import": "./dist/foundation/text.js"
-      },
-      "./hover-card": {
-        "types": "./dist/primitives/hover-card.d.ts",
-        "import": "./dist/primitives/hover-card.js"
-      },
-      "./icon-button": {
-        "types": "./dist/primitives/icon-button.d.ts",
-        "import": "./dist/primitives/icon-button.js"
-      },
-      "./id": {
-        "types": "./dist/id.d.ts",
-        "import": "./dist/id.js"
-      },
-      "./image": {
-        "types": "./dist/primitives/image.d.ts",
-        "import": "./dist/primitives/image.js"
-      },
-      "./image-cropper": {
-        "types": "./dist/primitives/image-cropper.d.ts",
-        "import": "./dist/primitives/image-cropper.js"
-      },
-      "./input": {
-        "types": "./dist/primitives/input.d.ts",
-        "import": "./dist/primitives/input.js"
-      },
-      "./input-group": {
-        "types": "./dist/primitives/input-group.d.ts",
-        "import": "./dist/primitives/input-group.js"
-      },
-      "./interactions": {
-        "types": "./dist/interactions/index.d.ts",
-        "import": "./dist/interactions/index.js"
-      },
-      "./item": {
-        "types": "./dist/primitives/item.d.ts",
-        "import": "./dist/primitives/item.js"
-      },
-      "./kbd": {
-        "types": "./dist/primitives/kbd.d.ts",
-        "import": "./dist/primitives/kbd.js"
-      },
-      "./label": {
-        "types": "./dist/primitives/label.d.ts",
-        "import": "./dist/primitives/label.js"
-      },
-      "./listbox": {
-        "types": "./dist/primitives/listbox.d.ts",
-        "import": "./dist/primitives/listbox.js"
-      },
-      "./loader": {
-        "types": "./dist/primitives/loader.d.ts",
-        "import": "./dist/primitives/loader.js"
-      },
-      "./markup": {
-        "types": "./dist/markup.d.ts",
-        "import": "./dist/markup.js"
-      },
-      "./mention-menu": {
-        "types": "./dist/primitives/mention-menu.d.ts",
-        "import": "./dist/primitives/mention-menu.js"
-      },
-      "./menu": {
-        "types": "./dist/primitives/menu.d.ts",
-        "import": "./dist/primitives/menu.js"
-      },
-      "./menubar": {
-        "types": "./dist/primitives/menubar.d.ts",
-        "import": "./dist/primitives/menubar.js"
-      },
-      "./meter": {
-        "types": "./dist/primitives/meter.d.ts",
-        "import": "./dist/primitives/meter.js"
-      },
-      "./native-select": {
-        "types": "./dist/primitives/native-select.d.ts",
-        "import": "./dist/primitives/native-select.js"
-      },
-      "./navigation-menu": {
-        "types": "./dist/primitives/navigation-menu.d.ts",
-        "import": "./dist/primitives/navigation-menu.js"
-      },
-      "./number-input": {
-        "types": "./dist/primitives/number-input.d.ts",
-        "import": "./dist/primitives/number-input.js"
-      },
-      "./otp-input": {
-        "types": "./dist/primitives/otp-input.d.ts",
-        "import": "./dist/primitives/otp-input.js"
-      },
-      "./pagination": {
-        "types": "./dist/primitives/pagination.d.ts",
-        "import": "./dist/primitives/pagination.js"
-      },
-      "./password-input": {
-        "types": "./dist/primitives/password-input.d.ts",
-        "import": "./dist/primitives/password-input.js"
-      },
-      "./platform": {
-        "types": "./dist/platform.d.ts",
-        "import": "./dist/platform.js"
-      },
-      "./popover": {
-        "types": "./dist/primitives/popover.d.ts",
-        "import": "./dist/primitives/popover.js"
-      },
-      "./progress": {
-        "types": "./dist/primitives/progress.d.ts",
-        "import": "./dist/primitives/progress.js"
-      },
-      "./radio": {
-        "types": "./dist/primitives/radio.d.ts",
-        "import": "./dist/primitives/radio.js"
-      },
-      "./rating": {
-        "types": "./dist/primitives/rating.d.ts",
-        "import": "./dist/primitives/rating.js"
-      },
-      "./resizable": {
-        "types": "./dist/primitives/resizable.d.ts",
-        "import": "./dist/primitives/resizable.js"
-      },
-      "./scroll-area": {
-        "types": "./dist/primitives/scroll-area.d.ts",
-        "import": "./dist/primitives/scroll-area.js"
-      },
-      "./segmented-control": {
-        "types": "./dist/primitives/segmented-control.d.ts",
-        "import": "./dist/primitives/segmented-control.js"
-      },
-      "./select": {
-        "types": "./dist/primitives/select.d.ts",
-        "import": "./dist/primitives/select.js"
-      },
-      "./separator": {
-        "types": "./dist/primitives/separator.d.ts",
-        "import": "./dist/primitives/separator.js"
-      },
-      "./sheet": {
-        "types": "./dist/primitives/sheet.d.ts",
-        "import": "./dist/primitives/sheet.js"
-      },
-      "./sidebar": {
-        "types": "./dist/primitives/sidebar.d.ts",
-        "import": "./dist/primitives/sidebar.js"
-      },
-      "./signal": {
-        "types": "./dist/signal.d.ts",
-        "import": "./dist/signal.js"
-      },
-      "./skeleton": {
-        "types": "./dist/primitives/skeleton.d.ts",
-        "import": "./dist/primitives/skeleton.js"
-      },
-      "./slider": {
-        "types": "./dist/primitives/slider.d.ts",
-        "import": "./dist/primitives/slider.js"
-      },
-      "./sortable": {
-        "types": "./dist/primitives/sortable-strict.d.ts",
-        "import": "./dist/primitives/sortable-strict.js"
-      },
-      "./sortable-engine": {
-        "types": "./dist/primitives/sortable-engine-logic.d.ts",
-        "import": "./dist/primitives/sortable-engine-logic.js"
-      },
-      "./spinner": {
-        "types": "./dist/primitives/spinner.d.ts",
-        "import": "./dist/primitives/spinner.js"
-      },
-      "./steps": {
-        "types": "./dist/primitives/steps.d.ts",
-        "import": "./dist/primitives/steps.js"
-      },
-      "./switch": {
-        "types": "./dist/primitives/switch.d.ts",
-        "import": "./dist/primitives/switch.js"
-      },
-      "./table": {
-        "types": "./dist/primitives/table.d.ts",
-        "import": "./dist/primitives/table.js"
-      },
-      "./tabs": {
-        "types": "./dist/primitives/tabs.d.ts",
-        "import": "./dist/primitives/tabs.js"
-      },
-      "./textarea": {
-        "types": "./dist/primitives/textarea.d.ts",
-        "import": "./dist/primitives/textarea.js"
-      },
-      "./time-input": {
-        "types": "./dist/primitives/time-input.d.ts",
-        "import": "./dist/primitives/time-input.js"
-      },
-      "./timeline": {
-        "types": "./dist/primitives/timeline.d.ts",
-        "import": "./dist/primitives/timeline.js"
-      },
-      "./toast": {
-        "types": "./dist/primitives/toast.d.ts",
-        "import": "./dist/primitives/toast.js"
-      },
-      "./toggle": {
-        "types": "./dist/primitives/toggle.d.ts",
-        "import": "./dist/primitives/toggle.js"
-      },
-      "./toggle-group": {
-        "types": "./dist/primitives/toggle-group.d.ts",
-        "import": "./dist/primitives/toggle-group.js"
-      },
-      "./token-input": {
-        "types": "./dist/primitives/token-input.d.ts",
-        "import": "./dist/primitives/token-input.js"
-      },
-      "./toolbar": {
-        "types": "./dist/primitives/toolbar.d.ts",
-        "import": "./dist/primitives/toolbar.js"
-      },
-      "./tooltip": {
-        "types": "./dist/primitives/tooltip.d.ts",
-        "import": "./dist/primitives/tooltip.js"
-      },
-      "./tree": {
-        "types": "./dist/primitives/tree.d.ts",
-        "import": "./dist/primitives/tree.js"
-      },
-      "./tree-grid": {
-        "types": "./dist/primitives/tree-grid.d.ts",
-        "import": "./dist/primitives/tree-grid.js"
-      },
-      "./trigger-menu": {
-        "types": "./dist/primitives/trigger-menu.d.ts",
-        "import": "./dist/primitives/trigger-menu.js"
-      },
-      "./virtual-list": {
-        "types": "./dist/primitives/virtual-list.d.ts",
-        "import": "./dist/primitives/virtual-list.js"
-      },
-      "./waterfall": {
-        "types": "./dist/primitives/waterfall.d.ts",
-        "import": "./dist/primitives/waterfall.js"
-      },
-      "./waterfall-chart": {
-        "types": "./dist/primitives/waterfall-chart.d.ts",
-        "import": "./dist/primitives/waterfall-chart.js"
-      },
-      "./primitive": {
-        "types": "./dist/primitive.d.ts",
-        "import": "./dist/primitive.js"
-      },
-      "./primitives/button": {
-        "types": "./dist/primitives/button.d.ts",
-        "import": "./dist/primitives/button.js"
-      },
-      "./primitives/switch": {
-        "types": "./dist/primitives/switch.d.ts",
-        "import": "./dist/primitives/switch.js"
-      },
-      "./primitives/accordion": {
-        "types": "./dist/primitives/accordion.d.ts",
-        "import": "./dist/primitives/accordion.js"
-      },
-      "./primitives/alert": {
-        "types": "./dist/primitives/alert.d.ts",
-        "import": "./dist/primitives/alert.js"
-      },
-      "./primitives/aspect-ratio": {
-        "types": "./dist/primitives/aspect-ratio.d.ts",
-        "import": "./dist/primitives/aspect-ratio.js"
-      },
-      "./primitives/attached-tabs": {
-        "types": "./dist/primitives/attached-tabs.d.ts",
-        "import": "./dist/primitives/attached-tabs.js"
-      },
-      "./primitives/autocomplete": {
-        "types": "./dist/primitives/autocomplete.d.ts",
-        "import": "./dist/primitives/autocomplete.js"
-      },
-      "./primitives/avatar": {
-        "types": "./dist/primitives/avatar.d.ts",
-        "import": "./dist/primitives/avatar.js"
-      },
-      "./primitives/badge": {
-        "types": "./dist/primitives/badge.d.ts",
-        "import": "./dist/primitives/badge.js"
-      },
-      "./primitives/breadcrumb": {
-        "types": "./dist/primitives/breadcrumb.d.ts",
-        "import": "./dist/primitives/breadcrumb.js"
-      },
-      "./primitives/button-group": {
-        "types": "./dist/primitives/button-group.d.ts",
-        "import": "./dist/primitives/button-group.js"
-      },
-      "./primitives/calendar": {
-        "types": "./dist/primitives/calendar.d.ts",
-        "import": "./dist/primitives/calendar.js"
-      },
-      "./primitives/card": {
-        "types": "./dist/primitives/card.d.ts",
-        "import": "./dist/primitives/card.js"
-      },
-      "./primitives/carousel": {
-        "types": "./dist/primitives/carousel.d.ts",
-        "import": "./dist/primitives/carousel.js"
-      },
-      "./primitives/checkbox-group": {
-        "types": "./dist/primitives/checkbox-group.d.ts",
-        "import": "./dist/primitives/checkbox-group.js"
-      },
-      "./primitives/checkbox": {
-        "types": "./dist/primitives/checkbox.d.ts",
-        "import": "./dist/primitives/checkbox.js"
-      },
-      "./primitives/collapsible": {
-        "types": "./dist/primitives/collapsible.d.ts",
-        "import": "./dist/primitives/collapsible.js"
-      },
-      "./primitives/color-picker": {
-        "types": "./dist/primitives/color-picker.d.ts",
-        "import": "./dist/primitives/color-picker.js"
-      },
-      "./primitives/combobox": {
-        "types": "./dist/primitives/combobox.d.ts",
-        "import": "./dist/primitives/combobox.js"
-      },
-      "./primitives/command": {
-        "types": "./dist/primitives/command.d.ts",
-        "import": "./dist/primitives/command.js"
-      },
-      "./primitives/context-menu": {
-        "types": "./dist/primitives/context-menu.d.ts",
-        "import": "./dist/primitives/context-menu.js"
-      },
-      "./primitives/date-input": {
-        "types": "./dist/primitives/date-input.d.ts",
-        "import": "./dist/primitives/date-input.js"
-      },
-      "./primitives/date-picker": {
-        "types": "./dist/primitives/date-picker.d.ts",
-        "import": "./dist/primitives/date-picker.js"
-      },
-      "./primitives/dialog": {
-        "types": "./dist/primitives/dialog.d.ts",
-        "import": "./dist/primitives/dialog.js"
-      },
-      "./primitives/direction": {
-        "types": "./dist/primitives/direction.d.ts",
-        "import": "./dist/primitives/direction.js"
-      },
-      "./primitives/drawer": {
-        "types": "./dist/primitives/drawer.d.ts",
-        "import": "./dist/primitives/drawer.js"
-      },
-      "./primitives/empty-state": {
-        "types": "./dist/primitives/empty-state.d.ts",
-        "import": "./dist/primitives/empty-state.js"
-      },
-      "./primitives/error-state": {
-        "types": "./dist/primitives/error-state.d.ts",
-        "import": "./dist/primitives/error-state.js"
-      },
-      "./primitives/field": {
-        "types": "./dist/primitives/field.d.ts",
-        "import": "./dist/primitives/field.js"
-      },
-      "./primitives/file-input": {
-        "types": "./dist/primitives/file-input.d.ts",
-        "import": "./dist/primitives/file-input.js"
-      },
-      "./primitives/hover-card": {
-        "types": "./dist/primitives/hover-card.d.ts",
-        "import": "./dist/primitives/hover-card.js"
-      },
-      "./primitives/icon-button": {
-        "types": "./dist/primitives/icon-button.d.ts",
-        "import": "./dist/primitives/icon-button.js"
-      },
-      "./primitives/image-cropper": {
-        "types": "./dist/primitives/image-cropper.d.ts",
-        "import": "./dist/primitives/image-cropper.js"
-      },
-      "./primitives/image": {
-        "types": "./dist/primitives/image.d.ts",
-        "import": "./dist/primitives/image.js"
-      },
-      "./primitives/input-group": {
-        "types": "./dist/primitives/input-group.d.ts",
-        "import": "./dist/primitives/input-group.js"
-      },
-      "./primitives/input": {
-        "types": "./dist/primitives/input.d.ts",
-        "import": "./dist/primitives/input.js"
-      },
-      "./primitives/item": {
-        "types": "./dist/primitives/item.d.ts",
-        "import": "./dist/primitives/item.js"
-      },
-      "./primitives/kbd": {
-        "types": "./dist/primitives/kbd.d.ts",
-        "import": "./dist/primitives/kbd.js"
-      },
-      "./primitives/label": {
-        "types": "./dist/primitives/label.d.ts",
-        "import": "./dist/primitives/label.js"
-      },
-      "./primitives/listbox": {
-        "types": "./dist/primitives/listbox.d.ts",
-        "import": "./dist/primitives/listbox.js"
-      },
-      "./primitives/loader": {
-        "types": "./dist/primitives/loader.d.ts",
-        "import": "./dist/primitives/loader.js"
-      },
-      "./primitives/mention-menu": {
-        "types": "./dist/primitives/mention-menu.d.ts",
-        "import": "./dist/primitives/mention-menu.js"
-      },
-      "./primitives/menu": {
-        "types": "./dist/primitives/menu.d.ts",
-        "import": "./dist/primitives/menu.js"
-      },
-      "./primitives/menubar": {
-        "types": "./dist/primitives/menubar.d.ts",
-        "import": "./dist/primitives/menubar.js"
-      },
-      "./primitives/meter": {
-        "types": "./dist/primitives/meter.d.ts",
-        "import": "./dist/primitives/meter.js"
-      },
-      "./primitives/native-select": {
-        "types": "./dist/primitives/native-select.d.ts",
-        "import": "./dist/primitives/native-select.js"
-      },
-      "./primitives/navigation-menu": {
-        "types": "./dist/primitives/navigation-menu.d.ts",
-        "import": "./dist/primitives/navigation-menu.js"
-      },
-      "./primitives/number-input": {
-        "types": "./dist/primitives/number-input.d.ts",
-        "import": "./dist/primitives/number-input.js"
-      },
-      "./primitives/otp-input": {
-        "types": "./dist/primitives/otp-input.d.ts",
-        "import": "./dist/primitives/otp-input.js"
-      },
-      "./primitives/pagination": {
-        "types": "./dist/primitives/pagination.d.ts",
-        "import": "./dist/primitives/pagination.js"
-      },
-      "./primitives/password-input": {
-        "types": "./dist/primitives/password-input.d.ts",
-        "import": "./dist/primitives/password-input.js"
-      },
-      "./primitives/popover": {
-        "types": "./dist/primitives/popover.d.ts",
-        "import": "./dist/primitives/popover.js"
-      },
-      "./primitives/progress": {
-        "types": "./dist/primitives/progress.d.ts",
-        "import": "./dist/primitives/progress.js"
-      },
-      "./primitives/radio": {
-        "types": "./dist/primitives/radio.d.ts",
-        "import": "./dist/primitives/radio.js"
-      },
-      "./primitives/rating": {
-        "types": "./dist/primitives/rating.d.ts",
-        "import": "./dist/primitives/rating.js"
-      },
-      "./primitives/resizable": {
-        "types": "./dist/primitives/resizable.d.ts",
-        "import": "./dist/primitives/resizable.js"
-      },
-      "./primitives/scroll-area": {
-        "types": "./dist/primitives/scroll-area.d.ts",
-        "import": "./dist/primitives/scroll-area.js"
-      },
-      "./primitives/segmented-control": {
-        "types": "./dist/primitives/segmented-control.d.ts",
-        "import": "./dist/primitives/segmented-control.js"
-      },
-      "./primitives/select": {
-        "types": "./dist/primitives/select.d.ts",
-        "import": "./dist/primitives/select.js"
-      },
-      "./primitives/separator": {
-        "types": "./dist/primitives/separator.d.ts",
-        "import": "./dist/primitives/separator.js"
-      },
-      "./primitives/sheet": {
-        "types": "./dist/primitives/sheet.d.ts",
-        "import": "./dist/primitives/sheet.js"
-      },
-      "./primitives/sidebar": {
-        "types": "./dist/primitives/sidebar.d.ts",
-        "import": "./dist/primitives/sidebar.js"
-      },
-      "./primitives/skeleton": {
-        "types": "./dist/primitives/skeleton.d.ts",
-        "import": "./dist/primitives/skeleton.js"
-      },
-      "./primitives/slider": {
-        "types": "./dist/primitives/slider.d.ts",
-        "import": "./dist/primitives/slider.js"
-      },
-      "./primitives/sortable-strict": {
-        "types": "./dist/primitives/sortable-strict.d.ts",
-        "import": "./dist/primitives/sortable-strict.js"
-      },
-      "./primitives/sortable-board-strict": {
-        "types": "./dist/primitives/sortable-board-strict.d.ts",
-        "import": "./dist/primitives/sortable-board-strict.js"
-      },
-      "./bindings/sortable-board": {
-        "types": "./dist/bindings/sortable-board.d.ts",
-        "import": "./dist/bindings/sortable-board.js"
-      },
-      "./bindings/sortable-list": {
-        "types": "./dist/bindings/sortable-list.d.ts",
-        "import": "./dist/bindings/sortable-list.js"
-      },
-      "./bindings/modal-panel": {
-        "types": "./dist/bindings/modal-panel.d.ts",
-        "import": "./dist/bindings/modal-panel.js"
-      },
-      "./bindings/anchored-panel": {
-        "types": "./dist/bindings/anchored-panel.d.ts",
-        "import": "./dist/bindings/anchored-panel.js"
-      },
-      "./bindings/focus-layer": {
-        "types": "./dist/bindings/focus-layer.d.ts",
-        "import": "./dist/bindings/focus-layer.js"
-      },
-      "./bindings/menu-panel": {
-        "types": "./dist/bindings/menu-panel.d.ts",
-        "import": "./dist/bindings/menu-panel.js"
-      },
-      "./bindings/navigation-menu": {
-        "types": "./dist/bindings/navigation-menu.d.ts",
-        "import": "./dist/bindings/navigation-menu.js"
-      },
-      "./bindings/caret-mirror": {
-        "types": "./dist/bindings/caret-mirror.d.ts",
-        "import": "./dist/bindings/caret-mirror.js"
-      },
-      "./bindings/slider": {
-        "types": "./dist/bindings/slider.d.ts",
-        "import": "./dist/bindings/slider.js"
-      },
-      "./bindings/virtual-list": {
-        "types": "./dist/bindings/virtual-list.d.ts",
-        "import": "./dist/bindings/virtual-list.js"
-      },
-      "./bindings/roving-focus": {
-        "types": "./dist/bindings/roving-focus.d.ts",
-        "import": "./dist/bindings/roving-focus.js"
-      },
-      "./primitives/spinner": {
-        "types": "./dist/primitives/spinner.d.ts",
-        "import": "./dist/primitives/spinner.js"
-      },
-      "./primitives/steps": {
-        "types": "./dist/primitives/steps.d.ts",
-        "import": "./dist/primitives/steps.js"
-      },
-      "./primitives/table": {
-        "types": "./dist/primitives/table.d.ts",
-        "import": "./dist/primitives/table.js"
-      },
-      "./primitives/tabs": {
-        "types": "./dist/primitives/tabs.d.ts",
-        "import": "./dist/primitives/tabs.js"
-      },
-      "./primitives/textarea": {
-        "types": "./dist/primitives/textarea.d.ts",
-        "import": "./dist/primitives/textarea.js"
-      },
-      "./primitives/time-input": {
-        "types": "./dist/primitives/time-input.d.ts",
-        "import": "./dist/primitives/time-input.js"
-      },
-      "./primitives/timeline": {
-        "types": "./dist/primitives/timeline.d.ts",
-        "import": "./dist/primitives/timeline.js"
-      },
-      "./primitives/toast": {
-        "types": "./dist/primitives/toast.d.ts",
-        "import": "./dist/primitives/toast.js"
-      },
-      "./primitives/toggle-group": {
-        "types": "./dist/primitives/toggle-group.d.ts",
-        "import": "./dist/primitives/toggle-group.js"
-      },
-      "./primitives/toggle": {
-        "types": "./dist/primitives/toggle.d.ts",
-        "import": "./dist/primitives/toggle.js"
-      },
-      "./primitives/token-input": {
-        "types": "./dist/primitives/token-input.d.ts",
-        "import": "./dist/primitives/token-input.js"
-      },
-      "./primitives/toolbar": {
-        "types": "./dist/primitives/toolbar.d.ts",
-        "import": "./dist/primitives/toolbar.js"
-      },
-      "./primitives/tooltip": {
-        "types": "./dist/primitives/tooltip.d.ts",
-        "import": "./dist/primitives/tooltip.js"
-      },
-      "./primitives/tree-grid": {
-        "types": "./dist/primitives/tree-grid.d.ts",
-        "import": "./dist/primitives/tree-grid.js"
-      },
-      "./primitives/tree": {
-        "types": "./dist/primitives/tree.d.ts",
-        "import": "./dist/primitives/tree.js"
-      },
-      "./primitives/trigger-menu": {
-        "types": "./dist/primitives/trigger-menu.d.ts",
-        "import": "./dist/primitives/trigger-menu.js"
-      },
-      "./primitives/virtual-list": {
-        "types": "./dist/primitives/virtual-list.d.ts",
-        "import": "./dist/primitives/virtual-list.js"
-      },
-      "./primitives/waterfall-chart": {
-        "types": "./dist/primitives/waterfall-chart.d.ts",
-        "import": "./dist/primitives/waterfall-chart.js"
-      },
-      "./primitives/waterfall": {
-        "types": "./dist/primitives/waterfall.d.ts",
-        "import": "./dist/primitives/waterfall.js"
-      },
-      "./alert-dialog": {
-        "types": "./dist/primitives/dialog.d.ts",
-        "import": "./dist/primitives/dialog.js"
-      }
-    }
+    "access": "public"
   }
 }

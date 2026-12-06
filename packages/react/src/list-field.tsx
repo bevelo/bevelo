@@ -45,7 +45,7 @@ import type {
 import { createPortal } from "react-dom";
 import { createDetails, foldSearchText, positionElement, resolvePlacement } from "@bevelo/core";
 import type { ChangeDetails, ListboxOption, Placement, PopupPlacementProps } from "@bevelo/core";
-import { buildMatchSegments, nodeText } from "./compound-helpers";
+import { assignRef, buildMatchSegments, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import { usePortalTarget } from "./portal-context";
 import { useIsomorphicLayoutEffect } from "./primitive";
@@ -85,6 +85,7 @@ function resolveMatcher(filter: ListFieldFilter | undefined): Matcher {
 export const CREATE_KEY = "\u0000create";
 /** The select-all option's key. */
 export const SELECT_ALL_KEY = "\u0000select-all";
+const EMPTY_LIST_ITEMS: ListData = [];
 
 interface Entry {
   readonly label: string;
@@ -854,7 +855,7 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     values,
     maxSelected,
     status: props.status ?? "idle",
-    items: (query.trim() === "" && props.emptyItems !== undefined ? props.emptyItems : props.items) ?? [],
+    items: (query.trim() === "" && props.emptyItems !== undefined ? props.emptyItems : props.items) ?? EMPTY_LIST_ITEMS,
     count,
     createText,
     inline: inlineComplete,
@@ -882,11 +883,6 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     placement,
     containerElement: (resolvedContainer === null ? undefined : resolvedContainer) ?? inherited,
   };
-}
-
-function assignRef<T>(ref: Ref<T> | undefined, node: T): void {
-  if (typeof ref === "function") ref(node);
-  else if (ref && typeof ref === "object") (ref as { current: T }).current = node;
 }
 
 type ClassName<State> = string | ((state: State) => string | undefined) | undefined;

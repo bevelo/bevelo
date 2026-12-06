@@ -7,14 +7,7 @@
 
 import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
 import type { Child } from "@bevelo/core";
-import { defineStrictElement } from "../strict/element";
-
-function portalled(child: Child): Child {
-  if (child !== null && typeof child === "object") {
-    (child as { portal?: boolean }).portal = true;
-  }
-  return child;
-}
+import { defineStrictElement, portalled } from "../strict/element";
 
 export const UiSheetElement = defineStrictElement(sheetPrimitive, {
   tag: "bevelo-sheet",

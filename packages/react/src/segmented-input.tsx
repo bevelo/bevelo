@@ -20,6 +20,7 @@ import { createDetails } from "@bevelo/core";
 import type { ChangeDetails } from "@bevelo/core";
 import { daysInMonth, parseDateInput } from "@bevelo/date";
 import { FieldContext, FieldNameContext } from "./field-context";
+import { cachedDateTimeFormat, cachedDisplayNames } from "./intl-cache";
 
 export type SegmentKind = "date" | "time";
 export type SegmentGranularity = "day" | "hour" | "minute" | "second";
@@ -102,7 +103,7 @@ const hourCycles = new Map<string, HourCycle>();
 export function hourCycleOf(locale: string): HourCycle {
   let cycle = hourCycles.get(locale);
   if (cycle === undefined) {
-    const { hourCycle } = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions();
+    const { hourCycle } = cachedDateTimeFormat(locale, { hour: "numeric" }).resolvedOptions();
     cycle = hourCycle === "h11" || hourCycle === "h12" ? 12 : 24;
     hourCycles.set(locale, cycle);
   }
@@ -120,7 +121,7 @@ function layoutOf(format: Format): readonly LayoutItem[] {
   }
   const types = typesOf(format);
   const has = (type: EditableType): boolean => types.includes(type);
-  const formatter = new Intl.DateTimeFormat(format.locale, {
+  const formatter = cachedDateTimeFormat(format.locale, {
     timeZone: "UTC",
     calendar: "gregory",
     numberingSystem: "latn",
@@ -159,7 +160,7 @@ const periodNames = new Map<string, readonly [string, string]>();
 function dayPeriodsOf(locale: string): readonly [string, string] {
   let names = periodNames.get(locale);
   if (names === undefined) {
-    const formatter = new Intl.DateTimeFormat(locale, { hour: "numeric", hourCycle: "h12", timeZone: "UTC" });
+    const formatter = cachedDateTimeFormat(locale, { hour: "numeric", hourCycle: "h12", timeZone: "UTC" });
     const name = (hour: number): string | undefined =>
       formatter.formatToParts(Date.UTC(2001, 0, 1, hour)).find((part) => part.type === "dayPeriod")?.value;
     names = [name(0) ?? "AM", name(12) ?? "PM"];
@@ -184,7 +185,7 @@ function labelOf(type: EditableType, locale: string): string {
   let name = fieldNames.get(key);
   if (name === undefined) {
     try {
-      name = new Intl.DisplayNames(locale, { type: "dateTimeField" }).of(type) ?? englishNames[type];
+      name = cachedDisplayNames(locale, { type: "dateTimeField" }).of(type) ?? englishNames[type];
     } catch {
       name = englishNames[type];
     }

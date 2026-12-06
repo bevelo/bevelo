@@ -7,22 +7,11 @@
 import { defineComponent, h, Fragment } from "vue";
 import type { VNodeChild } from "vue";
 import { errorStatePrimitive } from "@bevelo/core";
-import type { Child } from "@bevelo/core";
-import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
+import { contentOf, present, slotOrProp } from "./vue-helpers";
 
 const schema = vueOptions(errorStatePrimitive);
-
-function present(value: unknown): boolean {
-  if (Array.isArray(value)) return value.length > 0;
-  return value !== undefined && value !== null && value !== false && value !== "";
-}
-
-function contentOf(value: unknown): VNodeChild {
-  if (value === undefined) return undefined;
-  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : (value as VNodeChild);
-}
 
 export const ErrorState = defineComponent({
   name: "ErrorState",
@@ -38,14 +27,8 @@ export const ErrorState = defineComponent({
   },
   emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const iconValue = () => {
-      const slotted = slots.icon?.();
-      return slotted !== undefined && slotted.length > 0 ? slotted : props.icon;
-    };
-    const actionValue = () => {
-      const slotted = slots.action?.();
-      return slotted !== undefined && slotted.length > 0 ? slotted : props.action;
-    };
+    const iconValue = () => slotOrProp(slots.icon, props.icon);
+    const actionValue = () => slotOrProp(slots.action, props.action);
 
     const handle = usePrimitive(errorStatePrimitive, schema.bind(props, () => {
       const icon = iconValue();

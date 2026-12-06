@@ -36,21 +36,16 @@ export interface Keyframe {
  * 0..1, last frame not at 1) and for a non-finite progress: silently returning a
  * plausible number for bad data is how broken animations ship.
  */
-export function sampleFrames(frames: readonly Keyframe[], progress: number): number {
-  if (!Number.isFinite(progress)) {
-    throw new RangeError(`sampleFrames needs a finite progress, received ${progress}`);
-  }
-  const first = validateFrames(frames);
-
+/** Internal sampler for callers that already validated `frames` and finite `progress`. */
+export function sampleValidatedFrames(frames: readonly Keyframe[], progress: number): number {
+  const first = frames[0]!;
   if (progress <= first.at) return first.value;
-  const last = frames[frames.length - 1];
-  if (!last) throw new RangeError("sampleFrames needs at least two keyframes");
+  const last = frames[frames.length - 1]!;
   if (progress >= last.at) return last.value;
 
   for (let index = 1; index < frames.length; index += 1) {
-    const previous = frames[index - 1];
-    const next = frames[index];
-    if (!previous || !next) throw new RangeError("sampleFrames needs at least two keyframes");
+    const previous = frames[index - 1]!;
+    const next = frames[index]!;
     if (progress <= next.at) {
       const local = (progress - previous.at) / (next.at - previous.at);
       const easing = previous.easing ?? linear;
@@ -58,6 +53,14 @@ export function sampleFrames(frames: readonly Keyframe[], progress: number): num
     }
   }
   return last.value;
+}
+
+export function sampleFrames(frames: readonly Keyframe[], progress: number): number {
+  if (!Number.isFinite(progress)) {
+    throw new RangeError(`sampleFrames needs a finite progress, received ${progress}`);
+  }
+  validateFrames(frames);
+  return sampleValidatedFrames(frames, progress);
 }
 
 /** Validates a frame list and returns its first frame, which the sampler needs up front. */

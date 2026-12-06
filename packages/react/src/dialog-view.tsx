@@ -2,9 +2,9 @@
  * Internal: not exported from any public subpath.
  */
 import { createElement, Fragment, useLayoutEffect, useRef } from "react";
-import type { CSSProperties, ReactNode, Ref } from "react";
+import type { Context, CSSProperties, ReactNode, Ref } from "react";
 import { STARTING_STYLE_ATTRIBUTE } from "@bevelo/core";
-import type { Child, DialogInitialFocus } from "@bevelo/core";
+import type { Child, DialogInitialFocus, PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
 import { alertDialogPrimitive, dialogPrimitive } from "@bevelo/core/primitives/dialog";
 import type {
   PrimitiveDialogApi,
@@ -15,10 +15,11 @@ import type {
   PrimitiveDialogState,
 } from "@bevelo/core/primitives/dialog";
 import { toChildren } from "./children";
+import { definedProps } from "./compound-helpers";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import type { PartElementProps, RenderProp } from "./primitive";
+import { renderElement, type PartElementProps, type RenderProp } from "./primitive";
 
 /** The panel's part state, as a render function sees it. */
 export type DialogRenderState = PrimitiveDialogPartState;
@@ -110,24 +111,24 @@ function isDescriptionContent(node: unknown): boolean {
 
 export function DialogSurface(props: DialogSurfaceProps): ReactNode {
   const options = props.options;
-  const handle = usePrimitive(props.alert ? alertDialogPrimitive : dialogPrimitive, {
-    ...(options.open === undefined ? {} : { open: options.open }),
-    ...(options.defaultOpen === undefined ? {} : { defaultOpen: options.defaultOpen }),
+  const handle = usePrimitive(props.alert ? alertDialogPrimitive : dialogPrimitive, definedProps({
+    open: options.open,
+    defaultOpen: options.defaultOpen,
     modal: options.modal,
     dismissible: options.dismissible,
-    ...(options.closeOnOutsidePress === undefined ? {} : { closeOnOutsidePress: options.closeOnOutsidePress }),
+    closeOnOutsidePress: options.closeOnOutsidePress,
     initialFocus: options.initialFocus,
-    ...(options.trigger === undefined ? {} : { trigger: options.trigger }),
+    trigger: options.trigger,
     label: options.label,
     id: options.id,
     description: options.description,
-    ...(options.onOpenChange === undefined ? {} : { onOpenChange: options.onOpenChange }),
-    ...(options.onDismissAttempt === undefined ? {} : { onDismissAttempt: options.onDismissAttempt }),
-    ...(options.confirmLabel === undefined ? {} : { confirmLabel: options.confirmLabel }),
-    ...(options.cancelLabel === undefined ? {} : { cancelLabel: options.cancelLabel }),
-    ...(options.onConfirm === undefined ? {} : { onConfirm: options.onConfirm }),
-    ...(options.onCancel === undefined ? {} : { onCancel: options.onCancel }),
-  });
+    onOpenChange: options.onOpenChange,
+    onDismissAttempt: options.onDismissAttempt,
+    confirmLabel: options.confirmLabel,
+    cancelLabel: options.cancelLabel,
+    onConfirm: options.onConfirm,
+    onCancel: options.onCancel,
+  }) as Partial<PrimitiveDialogOptions>);
   return createElement(DialogSurfaceView, { ...props, handle });
 }
 
@@ -229,4 +230,69 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
   );
 
   return createElement(Fragment, null, backdropShowing ? backdrop : null, showing ? root : null);
+}
+
+/** Shared root part renderer for `DialogRootPart` and `AlertDialogRootPart`. */
+export function renderDialogRootPart<Options extends PrimitiveOptions>(
+  context: Context<HeadlessHandle<PrimitiveOptions, unknown, unknown> | null>,
+  primitive: PrimitiveFactory<Options, unknown, unknown>,
+  optionNames: ReadonlySet<string>,
+  alert: boolean,
+  props: Record<string, unknown>,
+): ReactNode {
+  const { children, render, handle: _handle, ...rest } = props as {
+    children?: ReactNode | ((state: Record<string, unknown>) => ReactNode);
+    render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
+    handle?: unknown;
+  };
+  const options: Record<string, unknown> = {};
+  const element: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(rest)) {
+    if (optionNames.has(key)) {
+      options[key] = value;
+    } else {
+      element[key] = value;
+    }
+  }
+  const handle = usePrimitive(primitive, options as Options);
+  const panel = createElement(DialogSurfaceView, {
+    alert,
+    handle: handle as never,
+    options: dialogSurfaceOptionsFromRecord(options, alert),
+    children:
+      typeof children === "function" ? children(handle.state as Record<string, unknown>) : children,
+    element,
+    render: render as never,
+    composed: true,
+  });
+  return createElement(
+    context.Provider,
+    { value: handle as HeadlessHandle<PrimitiveOptions, unknown, unknown> },
+    panel,
+  );
+}
+
+/** Shared part renderer for `Dialog*Part` and `AlertDialog*Part` slots. */
+export function renderDialogPart(
+  handle: HeadlessHandle<PrimitiveOptions, unknown, unknown>,
+  partName: string,
+  fallbackTag: string,
+  props: Record<string, unknown>,
+  fallbackContentKey?: "label" | "text",
+): ReactNode {
+  const { children, render, ...rest } = props as {
+    children?: ReactNode;
+    render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
+  };
+  let content = children;
+  if (content === undefined && fallbackContentKey !== undefined) {
+    const view = handle.instance.part(partName);
+    content = (view?.state as Record<string, unknown> | undefined)?.[fallbackContentKey] as ReactNode;
+  }
+  const merged = { ...rest, children: content };
+  const part = usePart(handle, partName, merged, render as never);
+  if (part !== null && part !== undefined) {
+    return part;
+  }
+  return renderElement(fallbackTag, merged as never, render as never, handle.state as never);
 }

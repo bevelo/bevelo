@@ -8,7 +8,6 @@
 //
 // Internal: not exported from any public subpath.
 
-import { getContext, setContext } from "svelte";
 import {
   commandEntryMatches,
   commandHighlighted,
@@ -17,6 +16,7 @@ import {
   resolveCommandFilter,
 } from "@bevelo/core";
 import type { CommandData, CommandEntry, CommandFilterMode, PrimitiveCommandApi } from "@bevelo/core";
+import { createContextScope } from "./headless.svelte.js";
 
 /**
  * The imperative surface `Command`'s `api()` returns, in either mode. The
@@ -207,26 +207,19 @@ export class InlineCommandScope {
   };
 }
 
-const SCOPE = Symbol("command-inline");
-const GROUPS = Symbol("command-groups");
-const ITEM = Symbol("command-item");
+export const [provideInlineCommand, inlineCommand] =
+  createContextScope<InlineCommandScope>("command-inline");
 
-export function provideInlineCommand(scope: InlineCommandScope): void {
-  setContext(SCOPE, scope);
-}
-
-export function inlineCommand(): InlineCommandScope | undefined {
-  return getContext<InlineCommandScope | undefined>(SCOPE);
-}
+const [setGroups, getGroups] = createContextScope<readonly symbol[]>("command-groups");
 
 export function provideGroup(id: symbol): readonly symbol[] {
   const chain = [...commandGroups(), id];
-  setContext(GROUPS, chain);
+  setGroups(chain);
   return chain;
 }
 
 export function commandGroups(): readonly symbol[] {
-  return getContext<readonly symbol[] | undefined>(GROUPS) ?? [];
+  return getGroups() ?? [];
 }
 
 /** What a row hands its `<CommandItemText>` and `<CommandShortcut>`. */
@@ -235,13 +228,8 @@ export interface CommandItemScope {
   readonly shortcut: () => string;
 }
 
-export function provideItem(scope: CommandItemScope): void {
-  setContext(ITEM, scope);
-}
-
-export function commandItem(): CommandItemScope | undefined {
-  return getContext<CommandItemScope | undefined>(ITEM);
-}
+export const [provideItem, commandItem] =
+  createContextScope<CommandItemScope>("command-item");
 
 /** A row's text as a reader hears it: aria-hidden icons and shortcuts are skipped. */
 export function visibleText(node: Node): string {

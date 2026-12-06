@@ -35,11 +35,11 @@
 //
 // @experimental — may change in any minor release.
 
-import { intersectRects } from "./surface";
 import type { Rect } from "./surface";
 import { ELBOW_AVOID_MARGIN, avoidObstacles, avoidRegion, connectorBounds, connectorGeometry, centreOf, isUsableBox, isUsableStroke } from "./connector";
 import type { CanvasConnectorFields, ConnectorGeometry, ConnectorPredicate } from "./connector";
 import { isGeometryField } from "./fields";
+import { WHOLE, rectsIntersect, sameRect } from "./geometry";
 import { compareOrder } from "./order";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 
@@ -68,20 +68,8 @@ export interface DerivedConnectors<T extends CanvasElement> {
   destroy(): void;
 }
 
-/** A box that covers every element a document can hold. */
-const WHOLE: Rect = {
-  x: -Number.MAX_VALUE,
-  y: -Number.MAX_VALUE,
-  width: Number.POSITIVE_INFINITY,
-  height: Number.POSITIVE_INFINITY,
-};
-
 function isFiniteRect(box: Rect): boolean {
   return Number.isFinite(box.x) && Number.isFinite(box.y) && Number.isFinite(box.width) && Number.isFinite(box.height);
-}
-
-function sameRect(a: Rect, b: Rect): boolean {
-  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
 /** Creates a view over a document in which connectors' bounds are derived from their endpoints. */
@@ -139,10 +127,10 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
       for (const element of inner.list(region)) {
         if (element.id === connector.fromId || element.id === connector.toId) continue;
         if (isConnector(element) || !isObstacle(element)) continue;
-        // Filter supersets strictly to elements touching region so unrelated edits never invalidate.
-        if (intersectRects(element.bounds, region) === undefined) continue;
-        ids.add(element.id);
-        boxes.push(element.bounds);
+        if (rectsIntersect(element.bounds, region)) {
+          ids.add(element.id);
+          boxes.push(element.bounds);
+        }
       }
     }
     surroundings.set(connector.id, { region, ids });
@@ -227,7 +215,7 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
         const now = element === undefined || elementIsConnector ? undefined : element;
         for (const [connectorId, around] of surroundings) {
           if (connectorId === id) continue;
-          if (around.ids.has(id) || (now !== undefined && intersectRects(now.bounds, around.region) !== undefined)) {
+          if (around.ids.has(id) || (now !== undefined && rectsIntersect(now.bounds, around.region))) {
             affected.add(connectorId);
           }
         }
@@ -249,7 +237,7 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
 
   const mayIntersectConnector = (connectorId: string, rect: Rect): boolean => {
     const cached = derivedBounds.get(connectorId);
-    if (cached !== undefined) return intersectRects(cached, rect) !== undefined;
+    if (cached !== undefined) return rectsIntersect(cached, rect);
     const ep = ends.get(connectorId);
     if (ep === undefined) return true;
     const fromEl = inner.get(ep.fromId);
@@ -265,8 +253,8 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
     const top = Math.min(fromEl.bounds.y, toEl.bounds.y) - pad;
     const right = Math.max(fromEl.bounds.x + fromEl.bounds.width, toEl.bounds.x + toEl.bounds.width) + pad;
     const bottom = Math.max(fromEl.bounds.y + fromEl.bounds.height, toEl.bounds.y + toEl.bounds.height) + pad;
-    return intersectRects({ x: left, y: top, width: right - left, height: bottom - top }, rect) !== undefined ||
-      intersectRects(conn.bounds, rect) !== undefined;
+    return rectsIntersect({ x: left, y: top, width: right - left, height: bottom - top }, rect) ||
+      rectsIntersect(conn.bounds, rect);
   };
 
   const document: CanvasEditableDocument<T> = {
@@ -283,7 +271,7 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
         const element = inner.get(connectorId);
         if (element === undefined) continue;
         const next = view(element);
-        if (intersectRects(next.bounds, rect) !== undefined) {
+        if (rectsIntersect(next.bounds, rect)) {
           found.push(next);
           added = true;
         }

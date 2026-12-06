@@ -6,7 +6,7 @@
 //
 // Internal: not exported from any public subpath.
 
-import { getContext, setContext } from "svelte";
+import { createContextScope } from "./headless.svelte.js";
 import { bindTriggerField, initialTriggerFieldState, insertTriggerItem, textFieldAdapter } from "@bevelo/core";
 import type { TextEditorAdapter, TriggerDefinition, TriggerFieldState } from "@bevelo/core";
 
@@ -118,12 +118,5 @@ export class TriggerMenuEditorScope {
   };
 }
 
-const SCOPE = Symbol("trigger-menu-editor");
-
-export function provideTriggerMenuEditor(scope: TriggerMenuEditorScope): void {
-  setContext(SCOPE, scope);
-}
-
-export function triggerMenuEditor(): TriggerMenuEditorScope | undefined {
-  return getContext<TriggerMenuEditorScope | undefined>(SCOPE);
-}
+export const [provideTriggerMenuEditor, triggerMenuEditor] =
+  createContextScope<TriggerMenuEditorScope>("trigger-menu-editor");

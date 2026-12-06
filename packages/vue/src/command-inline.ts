@@ -11,9 +11,6 @@
 // @stable — follows semver.
 
 import {
-  Comment,
-  Fragment,
-  Text,
   computed,
   defineComponent,
   h,
@@ -24,7 +21,7 @@ import {
   ref,
   shallowRef,
 } from "vue";
-import type { ComputedRef, InjectionKey, PropType, Ref, SetupContext, VNode, VNodeChild } from "vue";
+import type { ComputedRef, InjectionKey, PropType, Ref, SetupContext, VNodeChild } from "vue";
 import {
   commandEntryMatches,
   commandHighlighted,
@@ -274,6 +271,8 @@ export function setupInlineCommand(
     );
 }
 
+import { isBlank } from "./vue-helpers";
+
 /** A row's text as a reader hears it: aria-hidden icons and shortcuts are skipped. */
 function visibleText(node: Node): string {
   if (node.nodeType === 3) return node.textContent ?? "";
@@ -281,17 +280,6 @@ function visibleText(node: Node): string {
   let text = "";
   for (const child of node.childNodes) text += visibleText(child);
   return text;
-}
-
-/** Whether rendered slot content shows nothing: no nodes, or only comments and empty fragments. */
-function isBlank(content: readonly VNode[] | undefined): boolean {
-  if (content === undefined) return true;
-  return content.every((node) => {
-    if (node.type === Comment) return true;
-    if (node.type === Fragment) return isBlank(node.children as VNode[] | undefined);
-    if (node.type === Text) return node.children === "";
-    return false;
-  });
 }
 
 function useInline(): InlineScope | undefined {

@@ -10,8 +10,9 @@
 // @stable — follows semver.
 
 import { listboxPrimitive } from "@bevelo/core/primitives/listbox";
-import type { Child, IndexedOption, OptionSection, PrimitiveListboxApi } from "@bevelo/core";
-import { asChildren, defineStrictElement } from "../strict/element";
+import type { Child, OptionSection, PrimitiveListboxApi } from "@bevelo/core";
+import { defineStrictElement } from "../strict/element";
+import { optionRow, sectionRows } from "../strict/list-rows";
 import { formField } from "../strict/form-value";
 
 export const UiListboxElement = defineStrictElement(listboxPrimitive, {
@@ -48,24 +49,15 @@ export const UiListboxElement = defineStrictElement(listboxPrimitive, {
   },
   compose: ({ part, instance, options }) => {
     const extra = options as { groupLabels?: boolean };
-    const row = (entry: IndexedOption): Child =>
-      part(
-        "option",
-        [part("icon", asChildren(entry.option.icon), {}, { index: entry.index }), entry.option.label, part("indicator", ["✓"], {}, { index: entry.index })],
-        { key: entry.option.value },
-        { index: entry.index },
-      );
-    const rows: Child[] = [];
-    (instance.api as { sections(): readonly OptionSection[] }).sections().forEach((section, index) => {
-      if (section.group === undefined) rows.push(...section.options.map(row));
-      else {
-        const heading: Child[] =
-          extra.groupLabels === true
-            ? [{ tag: "div", key: "label", attrs: { "data-part": "label", "data-scope": "group", "aria-hidden": "true" }, children: [section.group] } as Child]
-            : [];
-        rows.push(part("group", [...heading, ...section.options.map(row)], { key: `section:${index}` }, { index }));
-      }
-    });
+    const rows = sectionRows(
+      part,
+      (instance.api as { sections(): readonly OptionSection[] }).sections(),
+      (entry) => optionRow(part, entry, false),
+      (group) =>
+        extra.groupLabels === true
+          ? ({ tag: "div", key: "label", attrs: { "data-part": "label", "data-scope": "group", "aria-hidden": "true" }, children: [group] } as Child)
+          : undefined,
+    );
     return [part("root", rows)];
   },
 });

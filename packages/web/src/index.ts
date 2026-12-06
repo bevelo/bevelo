@@ -191,6 +191,22 @@ export type {
 
 export { StrictVirtualListElement } from "./virtual-list-strict";
 export { StrictSortableBoardElement } from "./sortable-board-strict";
+export {
+  QUERY_CLIENT_REQUEST_EVENT,
+  createInfiniteQueryController,
+  createMutationController,
+  createQueriesController,
+  createQueryController,
+  provideQueryClient,
+  resolveQueryClient,
+} from "./query";
+export type {
+  QueryHost,
+  WebInfiniteQueryController,
+  WebMutationController,
+  WebQueriesController,
+  WebQueryController,
+} from "./query";
 
 export {
   act,

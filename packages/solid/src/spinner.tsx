@@ -12,6 +12,7 @@ import type { JSX } from "solid-js";
 import { spinnerPrimitive } from "@bevelo/core";
 import type { PrimitiveSpinnerOptions, PrimitiveSpinnerSize } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
+import { hostDataProps } from "./headless-props";
 
 /** Props for `Spinner`. */
 export type SpinnerProps = {
@@ -26,23 +27,6 @@ export type SpinnerProps = {
   ref?: (element: Element) => void;
 };
 
-/** The host's own element props: class, style, data-* and aria-*. */
-function hostProps(props: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  if (props["class"] !== undefined) {
-    out["class"] = props["class"];
-  }
-  if (props["style"] !== undefined) {
-    out["style"] = props["style"];
-  }
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-") || key.startsWith("aria-")) {
-      out[key] = props[key];
-    }
-  }
-  return out;
-}
-
 /**
  * An indeterminate wait. It carries `role="status"` and its label, so a screen
  * reader hears what is loading; `decorative` keeps the ring and drops the
@@ -52,10 +36,8 @@ export function Spinner(props: SpinnerProps): JSX.Element {
   const [options, host] = splitProps(props, ["size", "label", "decorative"]);
   const handle = usePrimitive(spinnerPrimitive, () => options as PrimitiveSpinnerOptions);
   const ring = usePart(handle as never, "ring");
-  const ref = (): unknown => (host as Record<string, unknown>)["ref"];
   return usePart(handle as never, "root", () => ({
-    ...hostProps(host as Record<string, unknown>),
-    ...(ref() === undefined ? {} : { ref: ref() }),
+    ...hostDataProps(host as Record<string, unknown>, ["ref"]),
     children: ring,
   })) as JSX.Element;
 }

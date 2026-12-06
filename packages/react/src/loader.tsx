@@ -23,6 +23,7 @@ import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { loaderPrimitive } from "@bevelo/core";
 import type { PrimitiveLoaderSize, Schedule } from "@bevelo/core";
+import { definedProps } from "./compound-helpers";
 import { usePart, usePrimitive } from "./headless";
 
 export type LoaderProps = {
@@ -66,16 +67,16 @@ export function Loader(props: LoaderProps): ReactNode {
     ...element
   } = props;
 
-  const handle = usePrimitive(loaderPrimitive, {
+  const handle = usePrimitive(loaderPrimitive, definedProps({
     loading,
-    ...(label === undefined ? {} : { label }),
-    ...(delay === undefined ? {} : { delay }),
-    ...(minDuration === undefined ? {} : { minDuration }),
-    ...(now === undefined ? {} : { now }),
-    ...(size === undefined ? {} : { size }),
-    ...(schedule === undefined ? {} : { schedule }),
-    ...(onVisibleChange === undefined ? {} : { onVisibleChange }),
-  });
+    label,
+    delay,
+    minDuration,
+    now,
+    size,
+    schedule,
+    onVisibleChange,
+  }));
 
   // The words the label part renders follow the primitive's default, so the
   // wrapper and the primitive cannot disagree about the copy.

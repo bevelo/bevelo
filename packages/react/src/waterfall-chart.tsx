@@ -9,6 +9,7 @@ import type {
   PrimitiveWaterfallChartApi,
   WaterfallSpan,
 } from "@bevelo/core/primitives/waterfall-chart";
+import { definedProps } from "./compound-helpers";
 import { descriptionNode } from "./describe";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
@@ -157,21 +158,19 @@ export function WaterfallChart(props: WaterfallChartProps): ReactNode {
     ...element
   } = props;
 
-  const handle = usePrimitive(waterfallChartPrimitive, {
+  const handle = usePrimitive(waterfallChartPrimitive, definedProps({
     spans: props.spans ?? NO_SPANS,
-    ...(props.selectedId === undefined ? {} : { selectedId: props.selectedId }),
-    ...(props.defaultSelectedId === undefined ? {} : { defaultSelectedId: props.defaultSelectedId }),
-    ...(props.onSelect === undefined ? {} : { onSelect: props.onSelect }),
-    ...(props.expanded === undefined ? {} : { expanded: props.expanded }),
-    ...(props.defaultExpanded === undefined ? {} : { defaultExpanded: props.defaultExpanded }),
-    ...(props.onExpandedChange === undefined
-      ? {}
-      : { onExpandedChange: props.onExpandedChange }),
+    selectedId: props.selectedId,
+    defaultSelectedId: props.defaultSelectedId,
+    onSelect: props.onSelect,
+    expanded: props.expanded,
+    defaultExpanded: props.defaultExpanded,
+    onExpandedChange: props.onExpandedChange,
     label: props.label ?? "Spans",
     emptyLabel: props.emptyLabel ?? "No spans",
     maxTicks: props.maxTicks ?? 5,
-    ...(props.format === undefined ? {} : { format: props.format }),
-  });
+    format: props.format,
+  }));
   const api = handle.api;
   useControllerAttach(controller, api);
 

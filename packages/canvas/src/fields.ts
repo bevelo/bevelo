@@ -48,13 +48,3 @@ export function withField<T extends CanvasElement>(element: T, field: string, va
   return { ...element, [field]: value } as T;
 }
 
-/** Writes the components of `next` that differ from `current`, one field per call. */
-export function writeGeometry(
-  set: (field: GeometryField, value: number) => void,
-  current: Rect,
-  next: Rect,
-): void {
-  for (const field of GEOMETRY_FIELDS) {
-    if (!Object.is(current[field], next[field])) set(field, next[field]);
-  }
-}

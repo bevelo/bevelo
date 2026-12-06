@@ -18,13 +18,19 @@
 import { defineComponent, h, Fragment } from "vue";
 import type { PropType, SlotsType, VNodeChild } from "vue";
 import { comboboxPrimitive } from "@bevelo/core";
-import type { ListboxOption, IndexedOption } from "@bevelo/core";
+import type { ListboxOption } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
 import { vueOptions } from "./options";
 import { placementProps, usePlacement } from "./placement";
-import { optionSlotProps } from "./option-row";
+import {
+  EMPTY_LISTBOX_OPTIONS as EMPTY_OPTIONS,
+  PANEL_STYLE,
+  noop,
+  optionMapOf,
+  renderOptionSections,
+} from "./option-row";
 import type { OptionSlotProps } from "./option-row";
 import { setupComboboxCompound } from "./combobox-compound";
 import type { ComboboxListData } from "./combobox-compound";
@@ -35,10 +41,6 @@ const schema = vueOptions(comboboxPrimitive, {
   open: ["open", "onOpenChange"],
   inputValue: ["inputValue", "onInput"],
 });
-
-const EMPTY_OPTIONS: readonly ListboxOption[] = [];
-const PANEL_STYLE = { position: "fixed", left: "0", top: "0" } as const;
-const noop = (): void => {};
 
 export const Combobox = defineComponent({
   name: "Combobox",
@@ -127,7 +129,7 @@ export const Combobox = defineComponent({
       void handle.revision.value;
       const value = (handle.state as { value?: string }).value;
       const options = props.options ?? EMPTY_OPTIONS;
-      const selectedOption = value === undefined ? undefined : options.find((option) => option.value === value);
+      const selectedOption = value === undefined ? undefined : optionMapOf(options).get(value);
 
       const valueIconPart = renderPart(
         handle,
@@ -149,57 +151,7 @@ export const Combobox = defineComponent({
       ]);
       const clearPart = renderPart(handle, "clear", { key: "clear" }, slots.clearIcon?.() ?? "×");
 
-      const optionRow = (entry: IndexedOption): VNodeChild => {
-        const option = entry.option;
-        const address = { index: entry.index, scope: "item" };
-        const scope = optionSlotProps(
-          option,
-          entry.index,
-          handle.part("option", { index: entry.index })?.state as Parameters<typeof optionSlotProps>[2],
-        );
-        const content =
-          slots.option !== undefined
-            ? [slots.option(scope)]
-            : [
-                renderPart(
-                  handle,
-                  "icon",
-                  { key: `${option.value}-icon` },
-                  option.icon === undefined ? undefined : descriptionNodes([option.icon]),
-                  address,
-                ),
-                renderPart(handle, "label", { key: `${option.value}-label` }, option.label, address),
-                renderPart(
-                  handle,
-                  "indicator",
-                  { key: `${option.value}-ind` },
-                  slots.checkIcon?.(scope) ?? "✓",
-                  address,
-                ),
-              ];
-        return renderPart(handle, "option", { key: option.value }, [h(Fragment, null, content)], {
-          index: entry.index,
-        });
-      };
-
-      const rows: VNodeChild[] = [];
-      api.sections().forEach((section, index) => {
-        if (section.group === undefined) {
-          for (const entry of section.options) {
-            rows.push(optionRow(entry));
-          }
-          return;
-        }
-        const groupLabel = renderPart(handle, "label", { key: `gl${index}` }, section.group, {
-          index,
-          scope: "group",
-        });
-        rows.push(
-          renderPart(handle, "group", { key: `section:${index}` }, [
-            h(Fragment, null, [groupLabel, ...section.options.map(optionRow)]),
-          ], { index }),
-        );
-      });
+      const rows = renderOptionSections(handle, api.sections(), slots);
 
       const typed = api.createText();
       const createRow = renderPart(

@@ -34,6 +34,7 @@ import { addMonths, formatISODate, startOfMonth } from "@bevelo/date";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 import { defaultCalendarParts, provideCalendarScope } from "./calendar-compound";
+import { hostAttrs } from "./vue-helpers";
 
 const schema = vueOptions(calendarPrimitive, {
   modelValue: ["selected", "onSelect"],
@@ -287,13 +288,7 @@ export const Calendar = defineComponent({
         return renderPart(handle, "week", { key: `week:${formatISODate(week[0]?.date ?? (props.month as CivilDate))}` }, cells, { index });
       });
 
-      const host: Record<string, unknown> = {
-        id: props.id,
-      };
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "ref") continue;
-        host[key] = value;
-      }
+      const host = hostAttrs(attrs, { id: props.id });
       const grid = renderPart(handle, "root", host, [
         h(Fragment, null, [weekdays, ...(weekRows)]),
       ]);

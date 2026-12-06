@@ -29,6 +29,7 @@ import type { AutocompleteItem, Child, MatchSegment, PrimitiveAutocompleteApi } 
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
 import { vueOptions } from "./options";
+import { noop } from "./option-row";
 
 const schema = vueOptions(autocompletePrimitive, {
   modelValue: ["value", "onChange"],
@@ -36,7 +37,6 @@ const schema = vueOptions(autocompletePrimitive, {
   query: ["query", "onInput"],
 });
 
-const noop = (): void => {};
 const NO_OPTIONS: readonly string[] = [];
 
 export type { AutocompleteItem, MatchSegment } from "@bevelo/core";

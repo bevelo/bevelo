@@ -13,6 +13,7 @@
 import { createElement } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { skeletonPrimitive } from "@bevelo/core";
+import { hostElementProps } from "./compound-helpers";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
@@ -33,29 +34,6 @@ export type SkeletonProps = {
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>;
   ref?: Ref<unknown>;
 } & Record<`data-${string}`, string | number | boolean | undefined>;
-
-/** The host's own props, with the ARIA/data conventions the kit documents. */
-function hostProps(props: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(props)) {
-    if (value === undefined) {
-      continue;
-    }
-    if (name.startsWith("data-")) {
-      if (value === false) {
-        continue;
-      }
-      out[name] = value === true ? "" : value;
-      continue;
-    }
-    if (name.startsWith("aria-")) {
-      out[name] = value === true ? "true" : value === false ? "false" : value;
-      continue;
-    }
-    out[name] = value;
-  }
-  return out;
-}
 
 /** One line of a multi-line text skeleton, addressed by its position. */
 function SkeletonLinePart(props: { handle: unknown; index: number }): ReactNode {
@@ -90,7 +68,7 @@ export function Skeleton(props: SkeletonProps): ReactNode {
     handle as never,
     "root",
     {
-      ...hostProps(rest as Record<string, unknown>),
+      ...hostElementProps(rest as Record<string, unknown>),
       ...(children.length === 0 ? {} : { children }),
     },
     render,

@@ -41,23 +41,20 @@
   // the machine saying it moved, and only then does focus have somewhere to go.
   import { accordionPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { forwardCancelable } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
   let { value = $bindable(), item: itemContent, panel: panelContent, ...rest }: AccordionProps = $props();
 
   const split = $derived(splitOptions(accordionPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(accordionPrimitive, () => {
-    const report = split.options.onChange;
-    return {
-      ...split.options,
-      value,
-      onChange: (...args: Parameters<NonNullable<typeof report>>) => {
-        value = args[0];
-        report?.(...args);
-      },
-    };
-  }, _uid);
+  const handle = usePrimitive(accordionPrimitive, () => ({
+    ...split.options,
+    value,
+    onChange: forwardCancelable(split.options.onChange, (next) => {
+      value = next;
+    }),
+  }), _uid);
 
   /** Opens or closes the named items as presses on their triggers would. */
   export function api(): AccordionApi {

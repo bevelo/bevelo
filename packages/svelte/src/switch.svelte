@@ -21,13 +21,13 @@
 </script>
 
 <script lang="ts">
-  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `Switch` on the headless path: the primitive owns
   // the toggle machine; Svelte owns the elements. A labelled switch wraps the
   // control in the label part so the text activates it.
   import { switchPrimitive } from "@bevelo/core";
   import type { PrimitiveSwitchApi } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { forwardCancelable } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
@@ -35,18 +35,14 @@
 
   const split = $derived(splitOptions(switchPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(switchPrimitive, () => {
-    const report = split.options.onChange;
-    return {
-      ...split.options,
-      checked,
-      indicator: indicator !== undefined,
-      onChange: (next: boolean, details: ChangeDetails) => {
-        report?.(next, details as never);
-        if (!details.canceled) checked = next;
-      },
-    };
-  }, _uid);
+  const handle = usePrimitive(switchPrimitive, () => ({
+    ...split.options,
+    checked,
+    indicator: indicator !== undefined,
+    onChange: forwardCancelable(split.options.onChange, (next) => {
+      checked = next;
+    }),
+  }), _uid);
 
   /** The primitive's api: `toggle`, `checked`, `setChecked`. */
   export function api(): PrimitiveSwitchApi {

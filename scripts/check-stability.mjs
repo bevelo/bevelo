@@ -25,6 +25,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveSourceForExport } from "./lib/package-exports.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packagesDir = join(root, "packages");
@@ -72,8 +73,8 @@ function exportTargets(pkgDir) {
   const values = typeof exports === "string" ? [exports] : Object.values(exports);
   const targets = new Set();
   for (const value of values) {
-    const target = typeof value === "string" ? value : value?.import ?? value?.default;
-    if (typeof target === "string") targets.add(resolve(pkgDir, target));
+    const resolved = resolveSourceForExport(pkgDir, value);
+    if (resolved !== undefined) targets.add(resolved);
   }
   return targets;
 }
@@ -172,7 +173,8 @@ function reachedByComponents(subpathTargets, barrel) {
         const subpath = match[2];
         if (subpath !== undefined) {
           const target = manifest.exports["." + subpath];
-          if (typeof target === "string") seeds.add(resolve(coreDir, target));
+          const resolved = resolveSourceForExport(coreDir, target);
+          if (resolved !== undefined) seeds.add(resolved);
           continue;
         }
         const clause = match[1] ?? "";

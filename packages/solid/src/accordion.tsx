@@ -4,7 +4,7 @@
 import { createMemo, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { accordionPrimitive } from "@bevelo/core";
-import type { AccordionItem } from "@bevelo/core";
+import type { AccordionChangeReason, AccordionItem, ChangeDetails } from "@bevelo/core";
 import { renderDescriptionChildren } from "./description-content";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
@@ -55,6 +55,7 @@ const OPTION_KEYS = [
   "keepMounted",
   "items",
   "id",
+  "changeDetails",
   "onChange",
   "render",
   "ref",
@@ -84,8 +85,10 @@ export type AccordionProps = {
   items?: readonly AccordionItem[];
   /** Id prefix for the trigger and panel ids. */
   id?: string;
+  /** Passes cancellable change details as the second argument to `onChange`. */
+  changeDetails?: boolean;
   /** Reports the next open set; the host owns what follows. */
-  onChange?: (values: string[]) => void;
+  onChange?: (values: string[], details: ChangeDetails<AccordionChangeReason>) => void;
   class?: string;
   className?: string;
   style?: JSX.CSSProperties | string;
@@ -156,6 +159,7 @@ export function Accordion(props: AccordionProps): JSX.Element {
     keepMounted: local.keepMounted === true,
     items: local.items ?? EMPTY_ITEMS,
     ...(local.id === undefined ? {} : { id: local.id }),
+    ...(local.changeDetails === undefined ? {} : { changeDetails: local.changeDetails }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
   });
 

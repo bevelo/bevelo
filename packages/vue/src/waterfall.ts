@@ -27,6 +27,7 @@ import { waterfallPrimitive } from "@bevelo/core/primitives/waterfall";
 import type { PrimitiveWaterfallApi, WaterfallItem, WaterfallPlacement } from "@bevelo/core/primitives/waterfall";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
+import { hostAttrs } from "./vue-helpers";
 
 export type { WaterfallData, WaterfallDataItem, WaterfallTickData, WaterfallTraceRow };
 
@@ -154,11 +155,7 @@ export const Waterfall = defineComponent({
       }
       void handle.revision.value;
       const placements = placementApi.placements() as readonly WaterfallPlacement[];
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "ref") continue;
-        host[key] = value;
-      }
+      const host = hostAttrs(attrs);
       const items: VNodeChild[] = [];
       const slotNodes = slots.default?.() ?? [];
       for (let position = 0; position < placements.length; position += 1) {

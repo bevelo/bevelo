@@ -11,6 +11,7 @@ import type {
   Schedule,
 } from "@bevelo/core";
 import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
+import { definedProps } from "./compound-helpers";
 import { descriptionNodes } from "./describe";
 import { descriptionChannel } from "./slot-content";
 import { usePart, usePrimitive } from "./headless";
@@ -151,27 +152,27 @@ export function Tooltip(props: TooltipProps): ReactNode {
   // kernel would report as an option change (an endless re-render). The wrapper
   // owns the bubble's children; the primitive's `children` entry exists so a
   // composition root does not write the prop onto the element.
-  const handle = usePrimitive(tooltipPrimitive, {
+  const handle = usePrimitive(tooltipPrimitive, definedProps({
     label,
-    ...(open === undefined ? {} : { open }),
-    ...(defaultOpen === undefined ? {} : { defaultOpen }),
-    ...(delayDuration === undefined ? {} : { delayDuration }),
-    ...(closeDelay === undefined ? {} : { closeDelay }),
-    ...(id === undefined ? {} : { id }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-    ...(schedule === undefined ? {} : { schedule }),
-    ...(anchor === undefined ? {} : { anchor }),
-    ...(placementProp === undefined ? {} : { placement: placementProp }),
-    ...(side === undefined ? {} : { side }),
-    ...(align === undefined ? {} : { align }),
-    ...(offsetProp === undefined ? {} : { offset: offsetProp }),
-    ...(alignOffset === undefined ? {} : { alignOffset }),
-    ...(padding === undefined ? {} : { padding }),
-    ...(boundary === undefined ? {} : { boundary }),
-    ...(arrow === undefined ? {} : { arrow }),
-    ...(arrowPadding === undefined ? {} : { arrowPadding }),
+    open,
+    defaultOpen,
+    delayDuration,
+    closeDelay,
+    id,
+    onOpenChange,
+    schedule,
+    anchor,
+    placement: placementProp,
+    side,
+    align,
+    offset: offsetProp,
+    alignOffset,
+    padding,
+    boundary,
+    arrow,
+    arrowPadding,
     canHover: hoverCapability,
-  });
+  }));
 
   const api = handle.api;
   useControllerAttach(controller, api);

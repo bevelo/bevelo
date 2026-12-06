@@ -10,6 +10,7 @@ import { bindSegmentedIndicator, segmentedControlPrimitive } from "@bevelo/core"
 import type { PrimitiveSegmentedControlApi, PrimitiveSegmentedControlItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
+import { hostAttrs } from "./vue-helpers";
 
 /**
  * The imperative half of a `SegmentedControl`: the primitive's api plus
@@ -77,11 +78,7 @@ export const SegmentedControl = defineComponent({
       const rows = (props.items as readonly PrimitiveSegmentedControlItem[]).map((item, index) =>
         renderPart(handle, "control-item", { key: item.value }, item.label, { index }),
       );
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "ref") continue;
-        host[key] = value;
-      }
+      const host = hostAttrs(attrs);
       // The hidden input a named control submits; nothing without a name.
       const carrier = renderPart(handle, "input", { key: "input" });
       const children = props.indicator

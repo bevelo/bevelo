@@ -34,7 +34,7 @@ import type {
   DateMatcher,
   PrimitiveCalendarApi,
 } from "@bevelo/core";
-import { defineStrictElement } from "../strict/element";
+import { createHostState, defineStrictElement } from "../strict/element";
 import type { StrictElementContext } from "../strict/element";
 
 interface CivilDay {
@@ -91,7 +91,6 @@ const iso = (date: CivilDay): string =>
   `${String(date.year).padStart(4, "0")}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
 
 const COMPOSED_OPTIONS = ["mode", "months", "monthFormat", "weekdayFormat", "deselectable", "minDays", "maxDays"] as const;
-const states = new WeakMap<HTMLElement, Composed>();
 
 function isComposed(host: Host, options: Record<string, unknown>): boolean {
   return (
@@ -102,14 +101,11 @@ function isComposed(host: Host, options: Record<string, unknown>): boolean {
   );
 }
 
-function stateOf(host: Host): Composed {
-  let state = states.get(host);
-  if (state === undefined) {
-    state = { own: host.defaultValue, committed: host.defaultValue, hovered: undefined };
-    states.set(host, state);
-  }
-  return state;
-}
+const stateOf = createHostState<Host, Composed>((host) => ({
+  own: host.defaultValue,
+  committed: host.defaultValue,
+  hovered: undefined,
+}));
 
 function modeOf(options: Record<string, unknown>): CalendarMode {
   const mode = options.mode;

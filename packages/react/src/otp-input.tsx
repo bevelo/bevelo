@@ -20,9 +20,10 @@ import type {
   PrimitiveOtpFieldOptions,
   PrimitiveOtpFieldState,
 } from "@bevelo/core";
+import { definedProps, requireScope } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
-import { FieldContext, FieldNameContext } from "./field-context";
+import { useFieldBinding } from "./field-context";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
@@ -109,11 +110,7 @@ type Handle = HeadlessHandle<PrimitiveOtpFieldOptions, PrimitiveOtpFieldState, P
 const OtpContext = createContext<Handle | null>(null);
 
 function useOtpHandle(part: string): Handle {
-  const handle = useContext(OtpContext);
-  if (handle === null) {
-    throw new Error(`<${part}> must be rendered inside <OTPInput>.`);
-  }
-  return handle;
+  return requireScope(useContext(OtpContext), part, "OTPInput");
 }
 
 /** The props that go to the field rather than the root. */
@@ -186,31 +183,24 @@ export function OtpInput(props: OtpInputProps): ReactNode {
     render,
     ...element
   } = props;
-  const field = useContext(FieldContext);
-  const fieldName = useContext(FieldNameContext);
-  const fieldState = field?.state as { readonly disabled?: boolean } | undefined;
-  const options: Record<string, unknown> = {
+  const binding = useFieldBinding(name, disabled);
+  const options = definedProps({
     value,
     defaultValue,
     length: maxLength ?? length,
     type,
     autoComplete,
-    disabled: disabled ?? (fieldState?.disabled === true ? true : undefined),
+    disabled: binding.disabled,
     readOnly,
     required,
-    name: name ?? fieldName,
+    name: binding.name,
     form,
     // A field with no other name is the verification code, unless a Field labels it.
     label:
-      ariaLabel === undefined && labelledBy === undefined && field === null ? (label ?? "Verification code") : label,
+      ariaLabel === undefined && labelledBy === undefined && binding.field === null ? (label ?? "Verification code") : label,
     onChange,
     onComplete,
-  };
-  for (const key of Object.keys(options)) {
-    if (options[key] === undefined) {
-      delete options[key];
-    }
-  }
+  });
   const handle = usePrimitive(otpFieldPrimitive, options as Partial<PrimitiveOtpFieldOptions>) as Handle;
   const controllerApi = useMemo<OtpInputApi>(
     () => ({
@@ -226,7 +216,7 @@ export function OtpInput(props: OtpInputProps): ReactNode {
   const control = createElement(OtpControl, {
     handle,
     host: {
-      id: id ?? (field === null ? undefined : field.api.controlId()),
+      id: id ?? binding.controlId,
       autoFocus,
       "aria-label": ariaLabel,
       "aria-labelledby": labelledBy,

@@ -26,6 +26,7 @@ import type { Controller } from "./controller";
 import { FieldContext } from "./field-context";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, HeadlessPropsSource, PartOptions } from "./headless";
+import { requireScope } from "./headless-props";
 
 /** Steps and inspects a number input from outside it. */
 export interface NumberInputApi {
@@ -108,11 +109,7 @@ const OPTION_KEYS = [
 const NumberInputContext = createContext<NumberInputHandle | undefined>(undefined);
 
 function useNumberInputHandle(part: string): NumberInputHandle {
-  const handle = useContext(NumberInputContext);
-  if (handle === undefined) {
-    throw new Error(`<${part}> must be rendered inside <NumberInput>.`);
-  }
-  return handle;
+  return requireScope(NumberInputContext, part, "NumberInput");
 }
 
 function partOptions(props: NumberInputPartProps): PartOptions | undefined {

@@ -16,11 +16,9 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
+import { usableRatio } from "./aspect-ratio-logic";
 
-/** Whether a ratio describes a box: finite and strictly positive. */
-export function usableRatio(ratio: number): boolean {
-  return Number.isFinite(ratio) && ratio > 0;
-}
+export { usableRatio };
 
 export type PrimitiveAspectRatioOptions = {
   /** Width divided by height: 16 / 9 is 1.7777. */

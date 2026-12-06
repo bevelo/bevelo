@@ -405,3 +405,14 @@ export type {
   PresenceState,
   PresenceView,
 } from "./presence.svelte.js";
+export {
+  createInfiniteQuery,
+  createMutation,
+  createQueries,
+  createQuery,
+  getQueryClient,
+  setQueryClient,
+  useIsFetching,
+  useIsMutating,
+} from "./query.svelte.js";
+export type { SvelteInfiniteQueryResult, SvelteMutationResult, SvelteQueryResult } from "./query.svelte.js";

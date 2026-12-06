@@ -167,6 +167,8 @@ export type PrimitiveNavigationMenuState = {
   focusKind: PrimitiveNavigationMenuFocusKind;
   /** The id this instance's ids are built from when the host gave none. */
   autoId: string;
+  /** Whether the host has sent an `openId`; from then on an absent one means closed. */
+  hostControlled: boolean;
 };
 
 /** Extra report fields a caller can attach to an open or close. */
@@ -244,7 +246,9 @@ function openOf(
   options: PrimitiveNavigationMenuOptions,
 ): string | undefined {
   const host = options.openId;
-  const id = host === undefined ? state.openId : host;
+  // The kernel mirrors a controlled value into state, so once the host has
+  // controlled the bar its absent value is a close, not a fall back to that copy.
+  const id = host !== undefined ? host : state.hostControlled ? undefined : state.openId;
   return id === "" || id === null ? undefined : id;
 }
 
@@ -321,12 +325,12 @@ export const navigationMenuPrimitive = definePrimitive<
     focusKind: "trigger",
     autoId:
       options.id !== undefined && options.id !== "" ? "" : generateId("navigation-menu", options.idSeed),
+    hostControlled: options.openId !== undefined,
   }),
+  sync: (options, state) =>
+    options.openId !== undefined && !state.hostControlled ? { hostControlled: true } : undefined,
   api: ({ get, set, options, emit }) => {
     const open = (): string | undefined => openOf(get(), options());
-    // Controlled from the first `openId` the host sends; `undefined` afterwards
-    // means closed, not uncontrolled.
-    let controlled = options().openId !== undefined;
 
     // The pointer's intent, as one pending job at a time: the bar is either
     // waiting to open a section, waiting to close the open one, or waiting for
@@ -367,8 +371,7 @@ export const navigationMenuPrimitive = definePrimitive<
       openedByPointer = next !== undefined && reason === "trigger-hover";
       emit("onOpenChange", next, details);
       // A controlled bar reports and nothing else; its open comes from props.
-      if (options().openId !== undefined) controlled = true;
-      if (controlled || details.canceled) {
+      if (get().hostControlled || options().openId !== undefined || details.canceled) {
         return;
       }
       cancelPending();

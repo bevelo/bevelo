@@ -22,6 +22,7 @@ import {
   createOverlayController,
   panelLabelAttrs,
   pickDOMAttrs,
+  requireScope,
   useCompoundPart,
   useCompoundShape,
   usePanelLabel,
@@ -103,11 +104,7 @@ const AlertDialogShortcutContext = createContext<string>("");
 const CLOSES_WHILE_PENDING: readonly string[] = ["imperative", "action", "parent-close"];
 
 function useAlertDialogScope(part: string): AlertDialogScope {
-  const ctx = useContext(AlertDialogContext);
-  if (ctx === null) {
-    throw new Error(`<${part}> must be rendered inside <AlertDialog>.`);
-  }
-  return ctx;
+  return requireScope(useContext(AlertDialogContext), part, "AlertDialog");
 }
 
 export function AlertDialogTrigger({
@@ -321,7 +318,7 @@ export function AlertDialogClose({
     }
     const event = e.nativeEvent;
     if (!action) {
-      ctx.request(false, { ...createDetails({ reason: "close-press", event }), returnValue: value });
+      ctx.request(false, Object.assign(createDetails({ reason: "close-press", event }), { returnValue: value }));
       return;
     }
     setError(undefined);
@@ -336,7 +333,7 @@ export function AlertDialogClose({
         setError(failure.error);
         return;
       }
-      current.request(false, { ...createDetails({ reason: "action" }), returnValue: value });
+      current.request(false, Object.assign(createDetails({ reason: "action" }), { returnValue: value }));
     };
     let result: void | Promise<void>;
     try {
@@ -346,7 +343,7 @@ export function AlertDialogClose({
       return;
     }
     if (result === undefined || typeof (result as Promise<void>).then !== "function") {
-      ctx.request(false, { ...createDetails({ reason: "action", event }), returnValue: value });
+      ctx.request(false, Object.assign(createDetails({ reason: "action", event }), { returnValue: value }));
       return;
     }
     if (!settled) ctx.setPending(key);
@@ -540,10 +537,13 @@ export function AlertDialog(props: AlertDialogProps): ReactNode {
       open: () => commitControllerChange(() => latest.current.request(true, createDetails({ reason: "imperative" }))),
       close: (returnValue, reason = "imperative") =>
         commitControllerChange(() =>
-          latest.current.request(false, {
-            ...createDetails({ reason: reason as AlertDialogChangeDetails["reason"] }),
-            ...(returnValue === undefined ? {} : { returnValue: returnValue as string }),
-          }),
+          latest.current.request(
+            false,
+            Object.assign(
+              createDetails({ reason: reason as AlertDialogChangeDetails["reason"] }),
+              returnValue === undefined ? {} : { returnValue: returnValue as string },
+            ),
+          ),
         ),
       toggle: (_options, details) =>
         commitControllerChange(() =>

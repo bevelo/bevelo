@@ -101,9 +101,13 @@ import { createPortal } from "react-dom";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 import {
   asHTMLElement,
+  assignRef,
   createOverlayController,
+  idlePartState,
+  nodeText,
   pickDOMAttrs,
   pickPlacement,
+  requireScope,
   type OverlayController,
 } from "./compound-helpers";
 import { useMenubar } from "./menubar-bar";
@@ -345,11 +349,7 @@ interface MenuRoot {
 const MenuContext = createContext<MenuRoot | null>(null);
 
 function useMenuRoot(part: string): MenuRoot {
-  const root = useContext(MenuContext);
-  if (root === null) {
-    throw new Error(`<${part}> must be rendered inside <Menu>.`);
-  }
-  return root;
+  return requireScope(useContext(MenuContext), part, "Menu");
 }
 
 // ---------------------------------------------------------------------------
@@ -376,24 +376,12 @@ interface Walk {
   readonly onMenuRadioChange?: ((value: string) => void) | undefined;
 }
 
+const isMenuSlot = (el: ReactElement): boolean =>
+  el.type === MenuItemIcon || el.type === MenuItemIndicator;
+
 /** Flattens a ReactNode label to its text, ignoring icon/indicator slots. */
 function textOf(node: ReactNode): string {
-  if (node === null || node === undefined || typeof node === "boolean") {
-    return "";
-  }
-  if (typeof node === "string" || typeof node === "number" || typeof node === "bigint") {
-    return String(node);
-  }
-  if (Array.isArray(node)) {
-    return node.map((child) => textOf(child as ReactNode)).join("");
-  }
-  if (isValidElement(node)) {
-    if (node.type === MenuItemIcon || node.type === MenuItemIndicator) {
-      return "";
-    }
-    return textOf((node.props as { children?: ReactNode }).children);
-  }
-  return "";
+  return nodeText(node, isMenuSlot);
 }
 
 function itemKind(kind: MenuItemProps["kind"]): MenuItemKind {
@@ -1059,44 +1047,17 @@ export function MenuSubContent(props: MenuSubContentProps): ReactNode {
 }
 MenuSubContent.displayName = "MenuSubContent";
 
-/** A ref is either a callback or a mutable box. */
-function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
-  if (ref === null || ref === undefined) {
-    return;
-  }
-  if (typeof ref === "function") {
-    ref(value);
-    return;
-  }
-  (ref as { current: T | null }).current = value;
-}
-
 /** The trigger's click handler, as React types it for a button. */
 type TriggerClick = NonNullable<ComponentPropsWithoutRef<"button">["onClick"]>;
 type TriggerKeyDown = NonNullable<ComponentPropsWithoutRef<"button">["onKeyDown"]>;
 
-/**
- * The state a render function reads for a trigger.
- *
- * A trigger is not a core component - there is no machine whose description
- * could be snapshotted - so the two facts the element carries are the root's
- * open value and the host's `disabled`. The shape is the primitive layer's on
- * purpose: a host writes one render function for a kit trigger and any other
- * wrapper alike, and reads `state.open`/`state.disabled` in both.
- */
 function triggerState(open: boolean, disabled: boolean): PrimitiveState {
-  return {
+  return idlePartState({
     state: open ? "open" : "closed",
     disabled,
-    pending: false,
-    busy: false,
     open,
-    pressed: false,
-    checked: false,
-    selected: false,
     expanded: open,
-    value: undefined,
-  };
+  });
 }
 
 /**
@@ -1392,31 +1353,22 @@ export function Menu(props: MenuProps): ReactElement {
   latestRef.current = { open, payload, effectiveAnchor, setOpenState };
   useEffect(() => {
     if (!overlayCtrl) return;
+    const applyOpen = (willOpen: boolean, options?: { readonly payload?: unknown; readonly anchor?: Element | null | undefined }): void => {
+      const optionAnchor = asHTMLElement(options?.anchor);
+      if (optionAnchor) setCtrlAnchor(optionAnchor);
+      const nextPayload =
+        options && "payload" in options ? options.payload : latestRef.current.payload;
+      if (options && "payload" in options) setPayload(nextPayload);
+      const nextAnchor = optionAnchor ?? asHTMLElement(latestRef.current.effectiveAnchor);
+      overlayCtrl._setState({ open: willOpen, payload: nextPayload, anchor: nextAnchor });
+      latestRef.current.setOpenState(willOpen, "imperative");
+    };
     return overlayCtrl._attach({
-      open: (options) => {
-        const optionAnchor = asHTMLElement(options?.anchor);
-        if (optionAnchor) setCtrlAnchor(optionAnchor);
-        const nextPayload =
-          options && "payload" in options ? options.payload : latestRef.current.payload;
-        if (options && "payload" in options) setPayload(nextPayload);
-        const nextAnchor = optionAnchor ?? asHTMLElement(latestRef.current.effectiveAnchor);
-        overlayCtrl._setState({ open: true, payload: nextPayload, anchor: nextAnchor });
-        latestRef.current.setOpenState(true, "imperative");
-      },
+      open: (options) => applyOpen(true, options),
       close: (_ret, reason = "imperative") => {
         latestRef.current.setOpenState(false, reason);
       },
-      toggle: (options) => {
-        const willOpen = !latestRef.current.open;
-        const optionAnchor = asHTMLElement(options?.anchor);
-        if (optionAnchor) setCtrlAnchor(optionAnchor);
-        const nextPayload =
-          options && "payload" in options ? options.payload : latestRef.current.payload;
-        if (options && "payload" in options) setPayload(nextPayload);
-        const nextAnchor = optionAnchor ?? asHTMLElement(latestRef.current.effectiveAnchor);
-        overlayCtrl._setState({ open: willOpen, payload: nextPayload, anchor: nextAnchor });
-        latestRef.current.setOpenState(willOpen, "imperative");
-      },
+      toggle: (options) => applyOpen(!latestRef.current.open, options),
     });
   }, [overlayCtrl]);
 

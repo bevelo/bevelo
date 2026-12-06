@@ -210,7 +210,8 @@ function keyBoundsOf(options: PrimitiveCalendarOptions): FocusBounds {
     first: options.min ?? FIRST_DAY,
     last: options.max ?? LAST_DAY,
     weekStartsOn: asWeekday(options.weekStartsOn ?? 0),
-    isDateDisabled: (date) => isDisabledAt(options, date),
+    // Keys stay inside min..max, so only the host's own blocking is left to ask.
+    ...(options.isDateDisabled === undefined ? {} : { isDateDisabled: options.isDateDisabled }),
   };
 }
 

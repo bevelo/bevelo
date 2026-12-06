@@ -92,7 +92,7 @@ const packages = readdirSync(join(root, "packages"))
   .map((dir) => ({ dir, path: join(root, "packages", dir) }))
   .filter(({ path }) => existsSync(join(path, "package.json")))
   .map((pkg) => ({ ...pkg, manifest: readJson(join(pkg.path, "package.json")) }))
-  .filter(({ manifest }) => !manifest.private && manifest.publishConfig?.exports);
+  .filter(({ manifest }) => !manifest.private && (manifest.publishConfig?.exports ?? manifest.exports));
 
 const missingDist = packages.filter(({ path }) => !existsSync(join(path, "dist")));
 if (missingDist.length > 0) {
@@ -145,12 +145,28 @@ const compilerOptions = {
   types: [],
 };
 
+function hasTypes(target) {
+  return (
+    typeof target === "object" &&
+    target !== null &&
+    Boolean(target.types || target.import?.types || target.require?.types)
+  );
+}
+
+function hasRequire(target) {
+  return typeof target === "object" && target !== null && Boolean(target.require);
+}
+
 const failures = [];
 const selected = filter ? packages.filter(({ dir }) => filter.includes(dir)) : packages;
 
 for (const { dir, manifest } of selected) {
-  const subpaths = Object.entries(manifest.publishConfig.exports)
-    .filter(([, target]) => typeof target === "object" && target.types)
+  const exportEntries = Object.entries(manifest.publishConfig?.exports ?? manifest.exports ?? {});
+  const subpaths = exportEntries
+    .filter(([, target]) => hasTypes(target))
+    .map(([key]) => (key === "." ? manifest.name : `${manifest.name}/${key.slice(2)}`));
+  const cjsSubpaths = exportEntries
+    .filter(([, target]) => hasRequire(target))
     .map(([key]) => (key === "." ? manifest.name : `${manifest.name}/${key.slice(2)}`));
 
   const project = join(scratch, `check-${dir}`);
@@ -188,10 +204,56 @@ for (const { dir, manifest } of selected) {
       output += `\nsvelte-check:\n${check.stdout}${check.stderr}`;
     }
   }
+
+  let modes = "esm";
+  if (cjsSubpaths.length > 0) {
+    modes = "esm+cjs";
+    for (const [, target] of exportEntries) {
+      const reqPath = typeof target === "object" && target !== null
+        ? typeof target.require === "string"
+          ? target.require
+          : target.require?.default
+        : undefined;
+      if (typeof reqPath === "string" && !existsSync(join(modules, "@bevelo", dir, reqPath))) {
+        ok = false;
+        errors += 1;
+        output += `\n[cjs]: missing ${reqPath} in unpacked tarball`;
+      }
+    }
+    const projectCjs = join(scratch, `check-${dir}-cjs`);
+    mkdirSync(projectCjs);
+    writeFileSync(
+      join(projectCjs, "package.json"),
+      JSON.stringify({ name: `check-${dir}-cjs`, type: "commonjs", private: true }),
+    );
+    writeFileSync(
+      join(projectCjs, "index.ts"),
+      cjsSubpaths.map((spec, i) => `import * as m${i} from "${spec}";\nexport { m${i} };`).join("\n") + "\n",
+    );
+    const cjsOptions =
+      exportEntries.some(([, t]) => typeof t?.require === "object")
+        ? compilerOptions
+        : { ...compilerOptions, module: "esnext", moduleResolution: "bundler", customConditions: ["require"] };
+    writeFileSync(
+      join(projectCjs, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: cjsOptions, files: ["index.ts"] }, null, 2),
+    );
+    const cjsResult = spawnSync(process.execPath, [tsc, "-p", "tsconfig.json"], {
+      cwd: projectCjs,
+      encoding: "utf8",
+    });
+    if (cjsResult.status !== 0) {
+      const cjsOut = `${cjsResult.stdout}${cjsResult.stderr}`.trim();
+      errors += cjsOut.split("\n").filter((line) => line.includes("error TS")).length;
+      ok = false;
+      output += `\n[cjs]:\n${cjsOut}`;
+    }
+  }
+
   if (ok) {
-    console.log(`ok   ${manifest.name} (${subpaths.length} subpaths)`);
+    console.log(`ok   ${manifest.name} (${subpaths.length} subpaths, ${modes})`);
   } else {
-    console.log(`FAIL ${manifest.name} (${subpaths.length} subpaths, ${errors} errors)`);
+    console.log(`FAIL ${manifest.name} (${subpaths.length} subpaths, ${modes}, ${errors} errors)`);
     failures.push({ name: manifest.name, output });
   }
 }

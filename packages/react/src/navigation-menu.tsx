@@ -25,7 +25,7 @@ import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import { renderElement, useIsomorphicLayoutEffect, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
 import * as NavigationParts from "./navigation-menu-parts";
-import { nodeText } from "./compound-helpers";
+import { definedProps, nodeText, renderMirrorIcon } from "./compound-helpers";
 import { useAnnounce, useCollection, useCollectionItem, usePresence } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
 
@@ -550,24 +550,24 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     };
   };
 
-  const handle = usePrimitive(navigationMenuPrimitive, {
+  const handle = usePrimitive(navigationMenuPrimitive, definedProps({
     items,
     orientation,
     label,
-    ...(isCompound ? { pattern: "disclosure" as const } : {}),
-    ...(nested ? { nested: true } : {}),
+    pattern: isCompound ? "disclosure" : undefined,
+    nested: nested || undefined,
     indicatorFollowHover,
-    ...(defaultOpenId === undefined ? {} : { defaultOpenId }),
-    ...(openId === undefined ? {} : { openId }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-    ...(hoverDelay === undefined ? {} : { hoverDelay }),
-    ...(closeDelay === undefined ? {} : { closeDelay }),
-    ...(openOnHover === undefined ? {} : { openOnHover }),
-    ...(closeOnSelect === undefined ? {} : { closeOnSelect }),
-    ...(schedule === undefined ? {} : { schedule }),
-    ...(id === undefined ? {} : { id }),
+    defaultOpenId,
+    openId,
+    onOpenChange,
+    hoverDelay,
+    closeDelay,
+    openOnHover,
+    closeOnSelect,
+    schedule,
+    id,
     position: resolvePosition,
-  });
+  }));
   const api = handle.api;
   useControllerAttach(controller, api);
   const loose = handle as unknown as HeadlessHandle<Record<string, unknown>, unknown, unknown>;
@@ -901,22 +901,14 @@ export function NavigationMenuLink({
 
 export function NavigationMenuLinkIcon({
   mirror,
-  children,
   ...rest
 }: ComponentPropsWithoutRef<"span"> & {
   /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
   readonly mirror?: boolean | undefined;
 }): ReactNode {
-  return createElement(
-    "span",
-    {
-      "data-slot": "navigation-menu-link-icon",
-      "aria-hidden": "true",
-      ...(mirror ? { "data-mirror": "" } : {}),
-      ...rest,
-    },
-    children,
-  );
+  return renderMirrorIcon(mirror, rest as Record<string, unknown>, {
+    "data-slot": "navigation-menu-link-icon",
+  });
 }
 
 /** Sits under the open trigger, or under the item marked as the current page while every panel is closed. */

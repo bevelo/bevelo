@@ -35,6 +35,8 @@ import {
   type DateMatcher,
   type LooseCalendarHandle,
 } from "./calendar-context";
+import { definedProps } from "./compound-helpers";
+import { cachedDateTimeFormat } from "./intl-cache";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
@@ -273,7 +275,7 @@ function formatMonthHeadingText(
   locale: string,
   monthFormat: "long" | "short" | "numeric",
 ): string {
-  const fmt = new Intl.DateTimeFormat(locale, {
+  const fmt = cachedDateTimeFormat(locale, {
     month: monthFormat,
     year: "numeric",
     timeZone: "UTC",
@@ -483,18 +485,18 @@ export function Calendar(props: CalendarProps): ReactElement {
 
   const primitiveSelected = !isCompound || mode === "single" ? stablePrimary : undefined;
 
-  const handle = usePrimitive(calendarPrimitive, {
-    ...(month === undefined ? {} : { month }),
-    ...(defaultMonth === undefined ? {} : { defaultMonth }),
-    ...(today === undefined ? {} : { today }),
+  const handle = usePrimitive(calendarPrimitive, definedProps({
+    month,
+    defaultMonth,
+    today,
     weekStartsOn: weekStart,
-    ...(showOutsideDays === undefined ? {} : { showOutsideDays }),
-    ...(fixedWeeks === undefined ? {} : { fixedWeeks }),
-    ...(primitiveSelected === undefined ? {} : { selected: primitiveSelected }),
-    ...(hasIsDateDisabled ? { isDateDisabled: stableIsDateDisabled } : {}),
-    ...(min === undefined ? {} : { min }),
-    ...(max === undefined ? {} : { max }),
-    ...(hasOnMonthChange ? { onMonthChange: stableOnMonthChange } : {}),
+    showOutsideDays,
+    fixedWeeks,
+    selected: primitiveSelected,
+    isDateDisabled: hasIsDateDisabled ? stableIsDateDisabled : undefined,
+    min,
+    max,
+    onMonthChange: hasOnMonthChange ? stableOnMonthChange : undefined,
     months: monthsCount,
     onSelect: stableOnSelect,
     disabled,
@@ -502,7 +504,7 @@ export function Calendar(props: CalendarProps): ReactElement {
     header,
     label,
     locale,
-  });
+  }));
 
   const api = handle.api;
   apiRef.current = api;
@@ -759,7 +761,7 @@ function rangeLengthBlocked(
 
 /** A day's accessible name, its full date: "Friday, October 16, 2026". */
 function dayName(date: CivilDate, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
+  return cachedDateTimeFormat(locale, {
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -769,12 +771,7 @@ function dayName(date: CivilDate, locale: string): string {
 }
 
 function stepLabel(scope: CalendarCompoundScope, delta: number): string {
-  const target = addMonths(scope.month, delta);
-  return new Date(Date.UTC(target.year, target.month - 1, 1)).toLocaleString(scope.locale, {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return formatMonthHeadingText(addMonths(scope.month, delta), 1, scope.locale, "long");
 }
 
 export function CalendarPrevious({
@@ -1036,7 +1033,7 @@ export function CalendarGrid({
     typeof children === "function"
       ? (() => {
           const rawWeeks = weeksForMonth(targetMonth, scope.weekStartsOn, scope.fixedWeeks);
-          const fmt = new Intl.DateTimeFormat(scope.locale, {
+          const fmt = cachedDateTimeFormat(scope.locale, {
             weekday: scope.weekdayFormat,
             timeZone: "UTC",
           });
@@ -1134,11 +1131,11 @@ export function CalendarWeekday({
   const start = scope?.weekStartsOn ?? 0;
   const weekday = index !== undefined ? (start + index) % 7 : 0;
   const refDate = new Date(Date.UTC(2024, 0, 7 + weekday));
-  const label = new Intl.DateTimeFormat(scope?.locale ?? "en-US", {
+  const label = cachedDateTimeFormat(scope?.locale ?? "en-US", {
     weekday: scope?.weekdayFormat ?? "short",
     timeZone: "UTC",
   }).format(refDate);
-  const name = new Intl.DateTimeFormat(scope?.locale ?? "en-US", {
+  const name = cachedDateTimeFormat(scope?.locale ?? "en-US", {
     weekday: "long",
     timeZone: "UTC",
   }).format(refDate);

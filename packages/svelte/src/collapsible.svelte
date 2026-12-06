@@ -32,23 +32,20 @@
   // elements and the panel's content.
   import { collapsiblePrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { forwardCancelable } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
   let { open = $bindable(), children, trigger: triggerContent, ...rest }: CollapsibleProps = $props();
 
   const split = $derived(splitOptions(collapsiblePrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(collapsiblePrimitive, () => {
-    const report = split.options.onOpenChange;
-    return {
-      ...split.options,
-      open,
-      onOpenChange: (...args: Parameters<NonNullable<typeof report>>) => {
-        open = args[0];
-        report?.(...args);
-      },
-    };
-  }, _uid);
+  const handle = usePrimitive(collapsiblePrimitive, () => ({
+    ...split.options,
+    open,
+    onOpenChange: forwardCancelable(split.options.onOpenChange, (next) => {
+      open = next;
+    }),
+  }), _uid);
 
   /** The host's channel to the open state: it writes the uncontrolled value and reports nothing. */
   export function api(): CollapsibleApi {

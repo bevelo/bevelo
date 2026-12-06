@@ -53,6 +53,47 @@ export function getPortalTarget(): (() => HTMLElement | undefined) | undefined {
   }
 }
 
+/** Creates an optional Svelte context pair (`provide`, `read`). */
+export function createContextScope<T>(description: string): readonly [(value: T) => void, () => T | undefined] {
+  const key = Symbol(description);
+  return [
+    (value: T) => setContext(key, value),
+    () => getContext<T | undefined>(key),
+  ];
+}
+
+/** Creates a required Svelte context pair (`provide`, `require`) with a clear error when misplaced. */
+export function createRequiredScope<T>(
+  description: string,
+  missing: (part: string) => string,
+): readonly [(value: T) => void, (part?: string) => T] {
+  const key = Symbol(description);
+  return [
+    (value: T) => setContext(key, value),
+    (part = "") => {
+      const value = getContext<T | undefined>(key);
+      if (value === undefined) throw new Error(missing(part));
+      return value;
+    },
+  ];
+}
+
+/** A reactive version counter: `track()` registers a read, `bump()` invalidates it. */
+export function createTracker(): { track(): void; bump(): void } {
+  let version = $state(0);
+  return {
+    track: () => void version,
+    bump: () => {
+      version = untrack(() => version) + 1;
+    },
+  };
+}
+
+/** Calls a host handler a part chains after its own. */
+export function chain(handler: unknown, event: Event): void {
+  if (typeof handler === "function") (handler as (event: Event) => void)(event);
+}
+
 export interface PrimitiveHandle<Api = unknown> {
   readonly instance: {
     update(options: PrimitiveInput<never>): void;

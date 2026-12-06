@@ -32,7 +32,6 @@ import type {
   ComboboxCompoundApi,
   ComboboxFilterSpec,
   Side,
-  IndexedOption,
   ListboxOption,
   OptionSection,
   PrimitiveComboboxApi,
@@ -47,6 +46,12 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { ComboboxCompoundRoot } from "./combobox-compound";
 import type { ComboboxListData } from "./combobox-compound";
+import {
+  DefaultOptionRow,
+  EMPTY_LISTBOX_OPTIONS as EMPTY_OPTIONS,
+  PANEL_STYLE,
+  optionMapOf,
+} from "./list-data";
 
 /** The root's part state, as a render function sees it. */
 export interface ComboboxPartState {
@@ -154,9 +159,6 @@ type Handle = HeadlessHandle<
   PrimitiveComboboxApi
 >;
 
-/** The options a host that passed none gets: one identity, not a new array. */
-const EMPTY_OPTIONS: readonly ListboxOption[] = [];
-
 const OWNED = [
   "value",
   "defaultValue",
@@ -203,47 +205,6 @@ const OWNED = [
   "controller",
 ] as const;
 
-/** Where the panel sits before the engine writes a transform. */
-const PANEL_STYLE = { position: "fixed", left: "0", top: "0" } as const;
-
-interface RowProps {
-  readonly handle: Handle;
-  readonly entry: IndexedOption;
-}
-
-/** One option row. */
-function ComboboxOptionRow(props: RowProps): JSX.Element {
-  const option = (): ListboxOption => props.entry.option;
-  const icon = usePart(
-    props.handle,
-    "icon",
-    () => (option().icon === undefined ? {} : { children: descriptionNodes([option().icon]) }),
-    undefined,
-    { index: props.entry.index, scope: "item" },
-  );
-  const label = usePart(
-    props.handle,
-    "label",
-    () => ({ children: option().label }),
-    undefined,
-    { index: props.entry.index, scope: "item" },
-  );
-  const indicator = usePart(
-    props.handle,
-    "indicator",
-    () => ({ children: "\u2713" }),
-    undefined,
-    { index: props.entry.index, scope: "item" },
-  );
-  return usePart(
-    props.handle,
-    "option",
-    () => ({ children: <>{icon}{label}{indicator}</> }),
-    undefined,
-    { index: props.entry.index },
-  );
-}
-
 interface SectionProps {
   readonly handle: Handle;
   readonly section: OptionSection;
@@ -267,7 +228,7 @@ function ComboboxGroup(props: SectionProps): JSX.Element {
         <>
           {label}
           <For each={props.section.options}>
-            {(entry) => <ComboboxOptionRow handle={props.handle} entry={entry} />}
+            {(entry) => <DefaultOptionRow handle={props.handle as never} entry={entry} />}
           </For>
         </>
       ),
@@ -342,9 +303,7 @@ function ComboboxData(props: ComboboxProps): JSX.Element {
   };
   const selectedOption = (): ListboxOption | undefined => {
     const value = state().value;
-    return value === undefined
-      ? undefined
-      : (local.options ?? []).find((option) => option.value === value);
+    return value === undefined ? undefined : optionMapOf(local.options ?? EMPTY_OPTIONS).get(value);
   };
 
   let inputNode: HTMLInputElement | undefined;
@@ -438,7 +397,7 @@ function ComboboxData(props: ComboboxProps): JSX.Element {
             {(section, index) =>
               section.group === undefined ? (
                 <For each={section.options}>
-                  {(entry) => <ComboboxOptionRow handle={handle} entry={entry} />}
+                  {(entry) => <DefaultOptionRow handle={handle as never} entry={entry} />}
                 </For>
               ) : (
                 <ComboboxGroup handle={handle} section={section} index={index()} />

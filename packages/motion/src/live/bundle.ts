@@ -16,7 +16,7 @@
 import { decomposePair } from "../pure/decompose";
 import { mixValue, parseValue } from "../pure/values";
 import type { KeyframesPolicy, ParsedValue, Policy, PropertyRole, ResolvedPolicy, TimingOverrides } from "../pure/types";
-import { createTrack } from "./track";
+import { createTrack, keyframeSignature } from "./track";
 import type { TrackDeps } from "./track";
 import type { Track, TrackSpec } from "./types";
 import { isTransformChannel } from "./writer";
@@ -77,10 +77,6 @@ interface TextSequence {
   value: string;
 }
 
-function sequenceSignature(policy: ValueKeyframesPolicy, revision: string | number | undefined): string {
-  return policy.values.join(",") + "|" + (policy.times ?? []).join(",") + "|" + String(policy.durationMs) + "|" + String(policy.ease) + "|" + String(revision);
-}
-
 /**
  * Creates a value track. `spec.intent` is read as text; each sample compares it
  * with the last plan's source and, on change, decomposes (current → target)
@@ -139,7 +135,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
   const lanes: ReturnType<typeof createTrack>[] = [];
   let sequence: TextSequence | undefined;
   const settledFrames = spec.settleKeyframes === true ? spec.keyframes?.() : undefined;
-  let playedSequence = settledFrames === undefined ? undefined : sequenceSignature(settledFrames, spec.keyframeRevision?.());
+  let playedSequence = settledFrames === undefined ? undefined : keyframeSignature(settledFrames, spec.keyframeRevision?.());
 
   const startSequence = (policy: ValueKeyframesPolicy): void => {
     const values = policy.values.map(String);
@@ -273,7 +269,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
     sample(now: number): boolean {
       const intent = spec.intent();
       const frames = spec.keyframes?.();
-      const signature = frames === undefined ? undefined : sequenceSignature(frames, spec.keyframeRevision?.());
+      const signature = frames === undefined ? undefined : keyframeSignature(frames, spec.keyframeRevision?.());
       if (frames !== undefined && signature !== playedSequence) {
         playedSequence = signature;
         lastIntent = intent;

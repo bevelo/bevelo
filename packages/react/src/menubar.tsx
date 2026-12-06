@@ -16,6 +16,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { MenubarProvider, useMenubarBar } from "./menubar-bar";
 import type { MenubarOrientation } from "./menubar-bar";
+import { assignRef, idlePartState } from "./compound-helpers";
 import { renderElement } from "./primitive";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 
@@ -106,34 +107,6 @@ function MenubarItemNode(props: {
   );
 }
 
-/** The bar's state, as a render function reads it. */
-function barState(disabled: boolean): PrimitiveState {
-  return {
-    state: disabled ? "disabled" : "closed",
-    disabled,
-    pending: false,
-    busy: false,
-    open: false,
-    pressed: false,
-    checked: false,
-    selected: false,
-    expanded: false,
-    value: undefined,
-  };
-}
-
-/** A ref is either a callback or a mutable box. */
-function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
-  if (ref === null || ref === undefined) {
-    return;
-  }
-  if (typeof ref === "function") {
-    ref(value);
-    return;
-  }
-  (ref as { current: T | null }).current = value;
-}
-
 /** The compound bar: the row, and the menus inside it driven by `./menubar-bar`. */
 function MenubarCompound(props: MenubarProps): ReactElement {
   const {
@@ -176,7 +149,12 @@ function MenubarCompound(props: MenubarProps): ReactElement {
     children: createElement(MenubarProvider, { value: bar }, children),
   };
 
-  return renderElement("div", part, render, barState(disabled)) as ReactElement;
+  return renderElement(
+    "div",
+    part,
+    render,
+    idlePartState({ state: disabled ? "disabled" : "closed", disabled }),
+  ) as ReactElement;
 }
 
 /** The item-model bar: the primitive owns the row's state, React its elements. */

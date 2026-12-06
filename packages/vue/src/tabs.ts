@@ -26,7 +26,7 @@ export const Tabs = defineComponent({
     defaultValue: { type: String, required: false },
     orientation: { type: String, required: false },
     activationMode: { type: String, required: false },
-    mountAllPanels: { type: Boolean, required: false },
+    mountAllPanels: { type: Boolean, default: undefined },
     disabled: { type: Boolean, required: false },
     items: { type: Array, required: false },
     id: { type: String, required: false },

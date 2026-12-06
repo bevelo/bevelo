@@ -5,19 +5,12 @@
 // @stable — follows semver.
 
 import { defineComponent, h } from "vue";
-import type { VNodeChild } from "vue";
 import { cardPrimitive } from "@bevelo/core";
-import type { Child } from "@bevelo/core";
-import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
+import { contentOf, slotOrProp } from "./vue-helpers";
 
 const schema = vueOptions(cardPrimitive);
-
-function contentOf(value: unknown): VNodeChild {
-  if (value === undefined) return undefined;
-  return isDescriptionList(value) ? descriptionNodes(value as readonly Child[]) : (value as VNodeChild);
-}
 
 export const Card = defineComponent({
   name: "Card",
@@ -32,14 +25,8 @@ export const Card = defineComponent({
   },
   emits: schema.emits,
   setup(props, { attrs, slots }) {
-    const actionValue = () => {
-      const slotted = slots.action?.();
-      return slotted !== undefined && slotted.length > 0 ? slotted : props.action;
-    };
-    const footerValue = () => {
-      const slotted = slots.footer?.();
-      return slotted !== undefined && slotted.length > 0 ? slotted : props.footer;
-    };
+    const actionValue = () => slotOrProp(slots.action, props.action);
+    const footerValue = () => slotOrProp(slots.footer, props.footer);
 
     const handle = usePrimitive(cardPrimitive, schema.bind(props, () => {
       const options: Record<string, unknown> = {};

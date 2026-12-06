@@ -11,6 +11,7 @@ import { treeGridCellValue, treeGridColumns, treeGridPrimitive } from "@bevelo/c
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { vueOptions } from "./options";
+import { hostAttrs } from "./vue-helpers";
 
 const schema = vueOptions(treeGridPrimitive, {
   modelValue: ["selected", "onChange"],
@@ -107,11 +108,7 @@ export const TreeGrid = defineComponent({
       const body = renderPart(handle, "body", { key: "body" }, bodyRows);
       const captionPart = renderPart(handle, "caption", { key: "caption" }, props.caption);
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "ref") continue;
-        host[key] = value;
-      }
+      const host = hostAttrs(attrs);
       return renderPart(handle, "root", host, [
         h(Fragment, null, [captionPart, head, body]),
       ]);

@@ -6,8 +6,9 @@
 // package root silently cannot reach it. This check compares the two lists.
 
 import { readFileSync, existsSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { extractExportPath, resolveSourceForExport } from "./lib/package-exports.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const packagesDir = join(root, "packages");
@@ -55,7 +56,7 @@ function reachableNames(file, seen = new Set()) {
 const RENAMED_SUBPATHS = new Set(["core:./switch"]);
 
 const problems = [];
-const packages = ["core", "runtime", "motion", "dnd", "virtual", "date", "date-fns", "react", "web", "testing", "shortcuts", "icons", "styles", "canvas"];
+const packages = ["core", "runtime", "motion", "dnd", "virtual", "query", "date", "date-fns", "react", "web", "testing", "shortcuts", "icons", "styles", "canvas"];
 
 for (const name of packages) {
   const dir = join(packagesDir, name);
@@ -70,9 +71,9 @@ for (const name of packages) {
   if (entry === undefined) {
     continue;
   }
-  const entryPath = join(dir, typeof entry === "string" ? entry : entry?.import ?? "./src/index.ts");
-  if (!existsSync(entryPath)) {
-    problems.push(`${name}: root export "${entry}" does not exist`);
+  const entryPath = resolveSourceForExport(dir, entry);
+  if (entryPath === undefined || !existsSync(entryPath)) {
+    problems.push(`${name}: root export "${JSON.stringify(entry)}" does not exist`);
     continue;
   }
   const rootNames = reachableNames(entryPath);
@@ -81,12 +82,15 @@ for (const name of packages) {
     if (subpath === "." || !subpath.startsWith("./")) {
       continue;
     }
-    const file = join(dir, typeof target === "string" ? target : target?.import ?? target?.default ?? "");
-    if (!existsSync(file)) {
+    const raw = extractExportPath(target);
+    if (typeof raw === "string" && /\.(css|json)$/.test(raw)) {
+      continue;
+    }
+    const file = resolveSourceForExport(dir, target);
+    if (file === undefined || !existsSync(file)) {
       problems.push(`${name}: subpath "${subpath}" points at a missing file`);
       continue;
     }
-    // A CSS or JSON subpath is a file, not a module surface.
     if (!/\.(ts|tsx)$/.test(file)) {
       continue;
     }

@@ -50,3 +50,18 @@ export function bound<T>(echo: T | undefined): Bound<T> {
     },
   };
 }
+
+/**
+ * Forwards a machine report to the host callback first, and applies `commit(next)`
+ * only when the trailing `ChangeDetails` (if present) was not canceled.
+ */
+export function forwardCancelable<T, Rest extends unknown[]>(
+  report: ((value: T, ...rest: Rest) => void) | undefined,
+  commit: (value: T) => void,
+): (value: T, ...rest: Rest) => void {
+  return (next, ...rest) => {
+    report?.(next, ...rest);
+    const details = rest[0] as { readonly canceled?: boolean } | undefined;
+    if (details?.canceled !== true) commit(next);
+  };
+}

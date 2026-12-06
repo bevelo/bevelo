@@ -32,10 +32,11 @@ import type {
   PrimitiveFileInputDetails,
 } from "@bevelo/core";
 import type { FileRejection } from "@bevelo/core/primitives/file-input";
+import { definedProps } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
-import { FieldContext, FieldNameContext } from "./field-context";
-import { hostChannelProps } from "./host-channels";
+import { FieldContext, useFieldBinding } from "./field-context";
+import { elementRef, hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PrimitiveOptions } from "@bevelo/core";
@@ -121,15 +122,6 @@ export type FileInputProps = {
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
-function elementRef<T extends Element>(
-  holder: { current: T | null },
-  matches: (node: Element) => node is T,
-): (node: Element | null) => void {
-  return (node) => {
-    holder.current = node !== null && matches(node) ? node : null;
-  };
-}
-
 /**
  * One chosen file's row. A component of its own so each row registers its parts
  * (and a render function, if the host gave one for that part) with its own
@@ -210,10 +202,8 @@ function ComposedFileInput(props: FileInputProps): ReactNode {
     controller,
     ...element
   } = props;
-  const field = useContext(FieldContext);
-  const fieldName = useContext(FieldNameContext);
-  const fieldState = field?.state as { readonly disabled?: boolean } | undefined;
-  const options: Record<string, unknown> = {
+  const binding = useFieldBinding(name, disabled);
+  const options = definedProps({
     value,
     defaultValue,
     accept,
@@ -224,20 +214,15 @@ function ComposedFileInput(props: FileInputProps): ReactNode {
     maxSize,
     minSize,
     validate,
-    name: name ?? fieldName,
+    name: binding.name,
     form,
     required,
-    disabled: disabled ?? (fieldState?.disabled === true ? true : undefined),
-    id: field?.api.controlId(),
+    disabled: binding.disabled,
+    id: binding.controlId,
     announcement,
     onChange,
     onReject,
-  };
-  for (const key of Object.keys(options)) {
-    if (options[key] === undefined) {
-      delete options[key];
-    }
-  }
+  });
   const handle = usePrimitive(fileFieldPrimitive, options as Partial<PrimitiveFileFieldOptions>) as FieldHandle;
   const controllerApi = useMemo<FileInputApi>(() => {
     const api = handle.api;

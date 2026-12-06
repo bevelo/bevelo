@@ -21,7 +21,6 @@
 </script>
 
 <script lang="ts">
-  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `Radio` on the headless path: the primitive owns the
   // selection machine and the roving tab stop; Svelte owns the rows and the
   // per-item carriers. Focus follows clicks and keys through the DOM probe —
@@ -29,6 +28,7 @@
   import { radioPrimitive } from "@bevelo/core";
   import type { PrimitiveRadioApi } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { forwardCancelable } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
@@ -39,18 +39,14 @@
   const split = $derived(splitOptions(radioPrimitive, rest));
   const _uid = $props.id();
   const indicatorContent = $derived(indicator !== undefined && indicator.length > 0 ? indicator : undefined);
-  const handle = usePrimitive(radioPrimitive, () => {
-    const report = split.options.onChange;
-    return {
-      ...split.options,
-      value,
-      indicator: indicatorContent !== undefined,
-      onChange: (next: string, details: ChangeDetails) => {
-        report?.(next, details as never);
-        if (!details.canceled) value = next;
-      },
-    };
-  }, _uid);
+  const handle = usePrimitive(radioPrimitive, () => ({
+    ...split.options,
+    value,
+    indicator: indicatorContent !== undefined,
+    onChange: forwardCancelable(split.options.onChange, (next) => {
+      value = next;
+    }),
+  }), _uid);
 
   const root = $derived(handle.part("root"));
   const rows = $derived(split.options.items ?? NO_ITEMS);

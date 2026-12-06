@@ -41,6 +41,7 @@ import {
 } from "@bevelo/core";
 import type { CommandEntry, CommandFilterMode } from "@bevelo/core";
 import { elementBase, registerElement } from "../runtime/index";
+import { emitHostEvent as emit, visibleElementText as visibleText } from "../strict/element";
 
 /** What `bevelo-run` carries. */
 export interface InlineCommandRunDetail {
@@ -75,19 +76,6 @@ export interface InlineCommandApi {
 interface Row extends CommandEntry {
   readonly element: HTMLElement;
   readonly page: string | undefined;
-}
-
-function visibleText(node: Node): string {
-  if (node.nodeType === 3) return node.textContent ?? "";
-  if (node instanceof Element && node.getAttribute("aria-hidden") === "true") return "";
-  let text = "";
-  for (const child of node.childNodes) text += visibleText(child);
-  return text;
-}
-
-/** Fires an event that bubbles out of the element. */
-function emit(host: HTMLElement, name: string, detail: unknown): void {
-  host.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
 }
 
 export class UiInlineCommandElement extends elementBase() {

@@ -75,7 +75,40 @@ export interface FuzzyRankOptions {
  * computed from. The two agree on what "Café" and "CAFÉ" are; they differ only on
  * the spaces, which this function keeps and the filter's fold normalises.
  */
+const NFD_M = /\p{M}/gu;
+
+function foldAscii(text: string): Folded | null {
+  const n = text.length;
+  for (let i = 0; i < n; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code < 32 || code > 126) return null;
+  }
+  const starts = new Array<number>(n);
+  const ends = new Array<number>(n);
+  const upper = new Array<boolean>(n);
+  let folded = "";
+  let chunkStart = 0;
+  for (let i = 0; i < n; i += 1) {
+    const code = text.charCodeAt(i);
+    starts[i] = i;
+    ends[i] = i + 1;
+    if (code >= 65 && code <= 90) {
+      upper[i] = true;
+      if (i > chunkStart) folded += text.slice(chunkStart, i);
+      folded += String.fromCharCode(code + 32);
+      chunkStart = i + 1;
+    } else {
+      upper[i] = false;
+    }
+  }
+  if (chunkStart === 0) folded = text;
+  else if (chunkStart < n) folded += text.slice(chunkStart);
+  return { text: folded, starts, ends, upper };
+}
+
 function foldWithMap(text: string): Folded {
+  const ascii = foldAscii(text);
+  if (ascii !== null) return ascii;
   let folded = "";
   const starts: number[] = [];
   const ends: number[] = [];
@@ -85,7 +118,7 @@ function foldWithMap(text: string): Folded {
     const end = at + cluster.length;
     let piece = cluster.toLowerCase();
     try {
-      piece = piece.normalize("NFD").replace(/\p{M}/gu, "");
+      piece = piece.normalize("NFD").replace(NFD_M, "");
     } catch {
       // An engine without normalisation keeps the accented text; it matches itself,
       // which is the same total answer foldSearchText gives there.
@@ -153,6 +186,18 @@ interface Alignment {
  * palette that ranks the right command and one that does not. O(n * m) with a
  * backpointer per cell, which is what a label of a few dozen characters costs.
  */
+const dpNone = Number.NEGATIVE_INFINITY;
+let dpVals = new Float64Array(1024);
+let dpBack = new Int32Array(1024);
+
+function ensureDpCapacity(cells: number): void {
+  if (cells <= dpVals.length) return;
+  let size = dpVals.length;
+  while (size < cells) size *= 2;
+  dpVals = new Float64Array(size);
+  dpBack = new Int32Array(size);
+}
+
 function alignToken(folded: Folded, token: string, from: number): Alignment | undefined {
   const text = folded.text;
   const n = text.length;
@@ -160,49 +205,52 @@ function alignToken(folded: Folded, token: string, from: number): Alignment | un
   if (m === 0 || n === 0 || from >= n) {
     return undefined;
   }
-  const none = Number.NEGATIVE_INFINITY;
-  const rows: { values: number[]; back: number[] }[] = [];
-  const firstValues = new Array<number>(n).fill(none);
-  const firstBack = new Array<number>(n).fill(-1);
+  ensureDpCapacity(m * n);
+  const vals = dpVals;
+  const backArr = dpBack;
+  const none = dpNone;
+
+  vals.fill(none, 0, n);
+  backArr.fill(-1, 0, n);
+  const firstChar = token[0];
   for (let index = from; index < n; index += 1) {
-    if (text[index] === token[0]) {
-      firstValues[index] = charBonus(folded, index, -1);
+    if (text[index] === firstChar) {
+      vals[index] = charBonus(folded, index, -1);
     }
   }
-  rows.push({ values: firstValues, back: firstBack });
-  let previousValues = firstValues;
   for (let position = 1; position < m; position += 1) {
-    const values = new Array<number>(n).fill(none);
-    const back = new Array<number>(n).fill(-1);
-    // The far bucket: every earlier position at least four away shares the same
-    // capped gap cost, so one running maximum answers all of them.
+    const prevBase = (position - 1) * n;
+    const rowBase = position * n;
+    vals.fill(none, rowBase, rowBase + n);
+    backArr.fill(-1, rowBase, rowBase + n);
     let farBest = none;
     let farAt = -1;
+    const targetChar = token[position];
     for (let index = 0; index < n; index += 1) {
       const entered = index - 4;
       if (entered >= 0) {
-        const value = previousValues[entered] ?? none;
+        const value = vals[prevBase + entered]!;
         if (value !== none && value > farBest) {
           farBest = value;
           farAt = entered;
         }
       }
-      if (text[index] !== token[position]) {
+      if (text[index] !== targetChar) {
         continue;
       }
       let best = none;
       let bestFrom = -1;
-      const adjacent = index - 1 >= 0 ? (previousValues[index - 1] ?? none) : none;
-      if (adjacent !== none) {
-        best = adjacent;
-        bestFrom = index - 1;
+      if (index > 0) {
+        const adjacent = vals[prevBase + index - 1]!;
+        if (adjacent !== none) {
+          best = adjacent;
+          bestFrom = index - 1;
+        }
       }
       for (let gap = 1; gap <= 3; gap += 1) {
         const source = index - 1 - gap;
-        if (source < 0) {
-          continue;
-        }
-        const value = (previousValues[source] ?? none) - 0.1 * gap;
+        if (source < 0) continue;
+        const value = vals[prevBase + source]! - 0.1 * gap;
         if (value > best) {
           best = value;
           bestFrom = source;
@@ -215,18 +263,15 @@ function alignToken(folded: Folded, token: string, from: number): Alignment | un
       if (bestFrom < 0) {
         continue;
       }
-      values[index] = best + charBonus(folded, index, bestFrom);
-      back[index] = bestFrom;
+      vals[rowBase + index] = best + charBonus(folded, index, bestFrom);
+      backArr[rowBase + index] = bestFrom;
     }
-    rows.push({ values, back });
-    previousValues = values;
   }
+  const lastBase = (m - 1) * n;
   let end = -1;
   let top = none;
   for (let index = 0; index < n; index += 1) {
-    const value = previousValues[index] ?? none;
-    // Strictly greater, so a tie keeps the earliest end: the first place the query
-    // could have been typed is the one the reader meant.
+    const value = vals[lastBase + index]!;
     if (value > top) {
       top = value;
       end = index;
@@ -235,21 +280,26 @@ function alignToken(folded: Folded, token: string, from: number): Alignment | un
   if (end < 0) {
     return undefined;
   }
-  const positions: number[] = [];
+  const positions = new Array<number>(m);
   let cursor = end;
   for (let position = m - 1; position >= 0; position -= 1) {
-    positions.push(cursor);
+    positions[position] = cursor;
     if (position > 0) {
-      const back = rows[position]?.back[cursor] ?? -1;
-      if (back < 0) {
+      const prev = backArr[position * n + cursor]!;
+      if (prev < 0) {
         return undefined;
       }
-      cursor = back;
+      cursor = prev;
     }
   }
-  positions.reverse();
   const start = positions[0] ?? 0;
-  const contiguous = positions.every((value, index) => index === 0 || value === (positions[index - 1] ?? -1) + 1);
+  let contiguous = true;
+  for (let i = 1; i < positions.length; i += 1) {
+    if (positions[i] !== positions[i - 1]! + 1) {
+      contiguous = false;
+      break;
+    }
+  }
   const coverage = (0.09 * m) / n;
   if (contiguous) {
     if (start === 0 && m === n) {
@@ -353,11 +403,37 @@ function queryTokens(query: string): string[] {
  * An empty query scores 1 with no ranges: every candidate matches equally, and a
  * highlight of nothing is what "the reader has typed nothing" should paint.
  */
-export function fuzzyMatch(text: string, query: string): FuzzyMatch {
-  const tokens = queryTokens(query);
-  if (tokens.length === 0) {
-    return { score: 1, ranges: [] };
+function hasSubsequenceTokens(text: string, tokens: readonly string[]): boolean {
+  let cursor = 0;
+  const n = text.length;
+  for (let t = 0; t < tokens.length; t += 1) {
+    const token = tokens[t]!;
+    for (let j = 0; j < token.length; j += 1) {
+      const idx = text.indexOf(token[j]!, cursor);
+      if (idx < 0 || idx >= n) return false;
+      cursor = idx + 1;
+    }
   }
+  return true;
+}
+
+function collapseSpaces(text: string): string {
+  const n = text.length;
+  if (n > 0 && text.charCodeAt(0) > 32 && text.charCodeAt(n - 1) > 32 && !text.includes("  ")) {
+    let asciiClean = true;
+    for (let i = 0; i < n; i += 1) {
+      const code = text.charCodeAt(i);
+      if ((code < 32 || code > 126) || (code === 32 && text.charCodeAt(i + 1) === 32)) {
+        asciiClean = false;
+        break;
+      }
+    }
+    if (asciiClean) return text;
+  }
+  return text.replace(/\s+/gu, " ").trim();
+}
+
+function fuzzyMatchTokens(text: string, tokens: readonly string[], collapsedQuery: string): FuzzyMatch {
   const folded = foldWithMap(text);
   if (folded.text.length === 0) {
     return { score: 0, ranges: [] };
@@ -365,16 +441,25 @@ export function fuzzyMatch(text: string, query: string): FuzzyMatch {
   // A query that is the text, spaces normalised, is the strongest answer there is
   // and needs no alignment: it also keeps "user settings" from scoring below a
   // shorter query that happens to hit a prefix.
-  const collapsedQuery = tokens.join(" ");
-  const collapsedText = folded.text.replace(/\s+/gu, " ").trim();
-  if (collapsedText === collapsedQuery) {
+  if (collapseSpaces(folded.text) === collapsedQuery) {
     return { score: 1, ranges: [collapsedSpan(folded, text.length)] };
+  }
+  if (!hasSubsequenceTokens(folded.text, tokens)) {
+    return { score: 0, ranges: [] };
   }
   const aligned = alignTokens(folded, tokens);
   if (aligned === undefined) {
     return { score: 0, ranges: [] };
   }
   return { score: aligned.score, ranges: rangesOf(folded, aligned.positions, text.length) };
+}
+
+export function fuzzyMatch(text: string, query: string): FuzzyMatch {
+  const tokens = queryTokens(query);
+  if (tokens.length === 0) {
+    return { score: 1, ranges: [] };
+  }
+  return fuzzyMatchTokens(text, tokens, tokens.join(" "));
 }
 
 /**
@@ -399,26 +484,35 @@ export function rankFuzzy<T>(
   textOf: TextOf<T>,
   options: FuzzyRankOptions = {},
 ): FuzzyHit<T>[] {
-  const empty = queryTokens(query).length === 0;
+  const tokens = queryTokens(query);
+  const empty = tokens.length === 0;
+  const collapsedQuery = empty ? "" : tokens.join(" ");
   const hits: (FuzzyHit<T> & { readonly order: number })[] = [];
-  items.forEach((item, order) => {
+  for (let order = 0; order < items.length; order += 1) {
+    const item = items[order]!;
     if (empty) {
       hits.push({ item, score: 1, ranges: [], order });
-      return;
+      continue;
     }
     const piece = textOf(item);
-    const pieces: readonly string[] = typeof piece === "string" ? [piece] : piece;
-    let best: FuzzyMatch = { score: 0, ranges: [] };
-    for (const piece of pieces) {
-      const match = fuzzyMatch(piece, query);
-      if (match.score > best.score) {
-        best = match;
+    if (typeof piece === "string") {
+      const match = fuzzyMatchTokens(piece, tokens, collapsedQuery);
+      if (match.score > 0) {
+        hits.push({ item, score: match.score, ranges: match.ranges, order });
+      }
+    } else {
+      let best: FuzzyMatch = { score: 0, ranges: [] };
+      for (let i = 0; i < piece.length; i += 1) {
+        const match = fuzzyMatchTokens(piece[i]!, tokens, collapsedQuery);
+        if (match.score > best.score) {
+          best = match;
+        }
+      }
+      if (best.score > 0) {
+        hits.push({ item, score: best.score, ranges: best.ranges, order });
       }
     }
-    if (best.score > 0) {
-      hits.push({ item, score: best.score, ranges: best.ranges, order });
-    }
-  });
+  }
   hits.sort((a, b) => b.score - a.score || a.order - b.order);
   const limit = options.limit;
   const kept =

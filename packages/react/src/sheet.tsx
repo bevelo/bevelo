@@ -33,6 +33,7 @@
 // @stable — follows semver.
 
 import { Fragment, createElement } from "react";
+import { definedProps } from "./compound-helpers";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import type { Child, LayerPhase } from "@bevelo/core";
 import type { SheetDetent, SheetDirection } from "@bevelo/core/foundation/popups";
@@ -139,28 +140,28 @@ export function Sheet(props: SheetProps): ReactNode {
 
   const descriptionChildren = descriptionChannel(children);
 
-  const handle = usePrimitive(sheetPrimitive, {
-    ...(open === undefined ? {} : { open }),
-    ...(defaultOpen === undefined ? {} : { defaultOpen }),
+  const handle = usePrimitive(sheetPrimitive, definedProps({
+    open,
+    defaultOpen,
     modal,
     dismissible,
     initialFocus,
     label,
-    ...(id === undefined ? {} : { id }),
+    id,
     description,
     side,
-    ...(detents === undefined ? {} : { detents }),
+    detents,
     defaultDetent,
-    ...(onDetentChange === undefined ? {} : { onDetentChange }),
-    ...(dismissDistance === undefined ? {} : { dismissDistance }),
-    ...(flickVelocity === undefined ? {} : { flickVelocity }),
+    onDetentChange,
+    dismissDistance,
+    flickVelocity,
     expandOnScroll,
     handleLabel,
     closeLabel,
-    ...(reducedMotion === undefined ? {} : { reducedMotion }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-    ...(onDismiss === undefined ? {} : { onDismiss }),
-  });
+    reducedMotion,
+    onOpenChange,
+    onDismiss,
+  }));
 
   const backdropPart = usePart(handle as never, "backdrop", {}, undefined, {
     portal: true,

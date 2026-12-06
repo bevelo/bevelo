@@ -11,6 +11,7 @@ import { tableCellValue, tablePrimitive } from "@bevelo/core/primitives/table";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { vueOptions } from "./options";
+import { hostAttrs } from "./vue-helpers";
 
 const schema = vueOptions(tablePrimitive, {
   modelValue: ["selected", "onChange"],
@@ -100,11 +101,9 @@ export const Table = defineComponent({
       const body = renderPart(handle, "body", { key: "body" }, bodyRows);
       const captionPart = renderPart(handle, "caption", { key: "caption" }, props.caption);
 
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key.startsWith("on") && ["onSortChange", "onChange", "onSelectionChange", "onActivate"].includes(key)) continue;
-        if (key === "ref") continue;
-        host[key] = value;
+      const host = hostAttrs(attrs);
+      for (const key of ["onSortChange", "onChange", "onSelectionChange", "onActivate"]) {
+        delete host[key];
       }
       return renderPart(handle, "root", host, [
         h(Fragment, null, [captionPart, head, body]),

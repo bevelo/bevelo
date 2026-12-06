@@ -3,20 +3,79 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Drag and drop: pure drag reducer, tree projection, drop apply helpers and announcements, the createDnd coordinator, sensors, gestures and reorder maths.",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./state": "./src/pure/state.ts",
-    "./tree": "./src/pure/tree.ts",
-    "./apply": "./src/pure/apply.ts",
-    "./a11y": "./src/pure/a11y.ts",
-    "./dom": "./src/live/index.ts",
-    "./flip": "./src/live/flip.ts",
-    "./animate-settle": "./src/live/animate-settle.ts",
-    "./reorder": "./src/pure/reorder.ts",
-    "./spatial": "./src/pure/spatial.ts",
-    "./sensors": "./src/pure/sensors.ts"
+    ".": {
+      "dev": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./state": {
+      "dev": "./src/pure/state.ts",
+      "types": "./dist/pure/state.d.ts",
+      "import": "./dist/pure/state.js",
+      "require": "./dist/pure/state.cjs"
+    },
+    "./tree": {
+      "dev": "./src/pure/tree.ts",
+      "types": "./dist/pure/tree.d.ts",
+      "import": "./dist/pure/tree.js",
+      "require": "./dist/pure/tree.cjs"
+    },
+    "./apply": {
+      "dev": "./src/pure/apply.ts",
+      "types": "./dist/pure/apply.d.ts",
+      "import": "./dist/pure/apply.js",
+      "require": "./dist/pure/apply.cjs"
+    },
+    "./a11y": {
+      "dev": "./src/pure/a11y.ts",
+      "types": "./dist/pure/a11y.d.ts",
+      "import": "./dist/pure/a11y.js",
+      "require": "./dist/pure/a11y.cjs"
+    },
+    "./dom": {
+      "dev": "./src/live/index.ts",
+      "types": "./dist/live/index.d.ts",
+      "import": "./dist/live/index.js",
+      "require": "./dist/live/index.cjs"
+    },
+    "./flip": {
+      "dev": "./src/live/flip.ts",
+      "types": "./dist/live/flip.d.ts",
+      "import": "./dist/live/flip.js",
+      "require": "./dist/live/flip.cjs"
+    },
+    "./animate-settle": {
+      "dev": "./src/live/animate-settle.ts",
+      "types": "./dist/live/animate-settle.d.ts",
+      "import": "./dist/live/animate-settle.js",
+      "require": "./dist/live/animate-settle.cjs"
+    },
+    "./reorder": {
+      "dev": "./src/pure/reorder.ts",
+      "types": "./dist/pure/reorder.d.ts",
+      "import": "./dist/pure/reorder.js",
+      "require": "./dist/pure/reorder.cjs"
+    },
+    "./spatial": {
+      "dev": "./src/pure/spatial.ts",
+      "types": "./dist/pure/spatial.d.ts",
+      "import": "./dist/pure/spatial.js",
+      "require": "./dist/pure/spatial.cjs"
+    },
+    "./sensors": {
+      "dev": "./src/pure/sensors.ts",
+      "types": "./dist/pure/sensors.d.ts",
+      "import": "./dist/pure/sensors.js",
+      "require": "./dist/pure/sensors.cjs"
+    }
   },
   "scripts": {
+    "build": "vp pack",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run"
   },
@@ -39,52 +98,6 @@
     "directory": "packages/dnd"
   },
   "publishConfig": {
-    "access": "public",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js"
-      },
-      "./state": {
-        "types": "./dist/pure/state.d.ts",
-        "import": "./dist/pure/state.js"
-      },
-      "./tree": {
-        "types": "./dist/pure/tree.d.ts",
-        "import": "./dist/pure/tree.js"
-      },
-      "./apply": {
-        "types": "./dist/pure/apply.d.ts",
-        "import": "./dist/pure/apply.js"
-      },
-      "./a11y": {
-        "types": "./dist/pure/a11y.d.ts",
-        "import": "./dist/pure/a11y.js"
-      },
-      "./dom": {
-        "types": "./dist/live/index.d.ts",
-        "import": "./dist/live/index.js"
-      },
-      "./flip": {
-        "types": "./dist/live/flip.d.ts",
-        "import": "./dist/live/flip.js"
-      },
-      "./animate-settle": {
-        "types": "./dist/live/animate-settle.d.ts",
-        "import": "./dist/live/animate-settle.js"
-      },
-      "./reorder": {
-        "types": "./dist/pure/reorder.d.ts",
-        "import": "./dist/pure/reorder.js"
-      },
-      "./spatial": {
-        "types": "./dist/pure/spatial.d.ts",
-        "import": "./dist/pure/spatial.js"
-      },
-      "./sensors": {
-        "types": "./dist/pure/sensors.d.ts",
-        "import": "./dist/pure/sensors.js"
-      }
-    }
+    "access": "public"
   }
 }

@@ -44,32 +44,15 @@ import type { Placement } from "../engines/positioning";
 import { bindTooltipRoot } from "../bindings/popup-behavior";
 import { trackInputModality } from "../foundation/focus/focus-visible";
 import type { InputModalityTracker } from "../foundation/focus/focus-visible";
+import { scheduleWithTimeout } from "./tooltip-logic";
+import type { Schedule, ScheduleHandle } from "./tooltip-logic";
 
 // ---------------------------------------------------------------------------
 // The schedule contract (frozen for the other delayed primitives)
 // ---------------------------------------------------------------------------
 
-/** A scheduled callback that can still be called off. */
-export interface ScheduleHandle {
-  cancel(): void;
-}
-
-/**
- * How a delay is run. The default is a setTimeout wrapper; a host with its own
- * clock (an animation scheduler, a test) passes one and every delay in every
- * overlay that consumes this contract follows it.
- */
-export type Schedule = (run: () => void, delayMs: number) => ScheduleHandle;
-
-/** The default scheduler: one setTimeout per delay. */
-export const scheduleWithTimeout: Schedule = (run, delayMs) => {
-  const timer = setTimeout(run, delayMs);
-  return {
-    cancel() {
-      clearTimeout(timer);
-    },
-  };
-};
+export { scheduleWithTimeout };
+export type { Schedule, ScheduleHandle };
 
 /** The clock a caller asked for, or the default one. */
 export function resolveSchedule(schedule: Schedule | undefined): Schedule {

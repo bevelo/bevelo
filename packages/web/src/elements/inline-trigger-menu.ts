@@ -24,6 +24,7 @@
 import { bindTriggerField, initialTriggerFieldState, insertTriggerItem, textFieldAdapter } from "@bevelo/core";
 import type { TextEditorAdapter, TriggerDefinition, TriggerFieldState, TriggerMenuDataItem } from "@bevelo/core";
 import { elementBase, registerElement } from "../runtime/index";
+import { emitHostEvent as emit } from "../strict/element";
 
 /** The element's `api`: the same methods the other adapters' `TriggerMenu` controller carries. */
 export interface InlineTriggerMenuApi {
@@ -49,10 +50,6 @@ export interface InlineTriggerMenuEventMap {
   "bevelo-query-change": CustomEvent<{ readonly query: string; readonly trigger?: string | undefined }>;
   "bevelo-select": CustomEvent<InlineTriggerMenuSelectDetail>;
   "bevelo-open-change": CustomEvent<{ readonly open: boolean }>;
-}
-
-function emit(host: HTMLElement, name: string, detail: unknown): void {
-  host.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
 }
 
 export class UiInlineTriggerMenuElement extends elementBase() {

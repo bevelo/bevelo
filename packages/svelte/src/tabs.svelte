@@ -32,6 +32,7 @@
   // elements.
   import { tabsPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { forwardCancelable } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
   const NO_ITEMS: readonly PrimitiveTabsItem[] = [];
@@ -40,25 +41,21 @@
 
   const split = $derived(splitOptions(tabsPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(tabsPrimitive, () => {
-    const report = split.options.onChange;
-    return {
-      ...split.options,
-      value,
-      defaultValue: split.options.defaultValue ?? "",
-      orientation: split.options.orientation ?? "horizontal",
-      activationMode: split.options.activationMode ?? "automatic",
-      mountAllPanels: split.options.mountAllPanels !== false,
-      disabled: split.options.disabled === true,
-      items: split.options.items ?? NO_ITEMS,
-      label: split.options.label ?? "",
-      indicator: split.options.indicator === true,
-      onChange: (...args: Parameters<NonNullable<typeof report>>) => {
-        value = args[0];
-        report?.(...args);
-      },
-    };
-  }, _uid);
+  const handle = usePrimitive(tabsPrimitive, () => ({
+    ...split.options,
+    value,
+    defaultValue: split.options.defaultValue ?? "",
+    orientation: split.options.orientation ?? "horizontal",
+    activationMode: split.options.activationMode ?? "automatic",
+    mountAllPanels: split.options.mountAllPanels !== false,
+    disabled: split.options.disabled === true,
+    items: split.options.items ?? NO_ITEMS,
+    label: split.options.label ?? "",
+    indicator: split.options.indicator === true,
+    onChange: forwardCancelable(split.options.onChange, (next) => {
+      value = next;
+    }),
+  }), _uid);
 
   /** The primitive's api: `select`, `selectedValue`, `setFocus`, `focusValue` and the id lookups. */
   export function api(): PrimitiveTabsApi {

@@ -55,7 +55,6 @@
   // A `granularity`, `hourCycle`, `unavailable`, `name`, `required`, ISO text
   // or a `children` snippet asks for the segmented field instead: one input per
   // part of the locale's format, driven by the segment reducer in @bevelo/core.
-  import { setContext } from "svelte";
   import {
     dateInputPrimitive,
     dateSegmentKey,
@@ -73,7 +72,7 @@
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import DateInputSegment from "./date-input-segment.svelte";
-  import { DATE_SEGMENTS, type DateSegmentsContext } from "./date-segments-context.js";
+  import { setDateSegmentsContext } from "./date-segments-context.js";
 
   let {
     value = $bindable(),
@@ -157,7 +156,7 @@
     if (type !== undefined) inputs.get(type)?.focus();
   };
 
-  setContext<DateSegmentsContext>(DATE_SEGMENTS, {
+  setDateSegmentsContext({
     disabled: () => rest.disabled === true,
     register: (type, node) => {
       if (node === null) inputs.delete(type);

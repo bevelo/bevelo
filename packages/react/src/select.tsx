@@ -37,8 +37,9 @@ import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { buildMatchSegments, nodeText } from "./compound-helpers";
+import { buildMatchSegments, definedProps, nodeText, renderMirrorIcon } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
+import { renderOptionSections } from "./option-rows";
 import { useAnnounce, useCollection, useCollectionItem, usePresence } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
 import type { ListData } from "./listbox";
@@ -156,79 +157,6 @@ interface CarrierProps {
 /** One hidden form input per selected value; a component keeps its hook order. */
 function SelectCarrier(props: CarrierProps): ReactNode {
   return usePart(props.handle as never, "carrier", {}, undefined, { index: props.index });
-}
-
-interface RowProps {
-  readonly handle: Handle;
-  readonly entry: IndexedOption;
-}
-
-/** One option row; a component so its part hooks run in a fixed order. */
-function SelectOptionRow(props: RowProps): ReactNode {
-  const { handle, entry } = props;
-  const option = entry.option;
-  const icon = usePart(
-    handle as never,
-    "icon",
-    option.icon === undefined ? {} : { children: descriptionNodes([option.icon]) },
-    undefined,
-    { index: entry.index, scope: "item" },
-  );
-  const label = usePart(
-    handle as never,
-    "label",
-    { children: option.label },
-    undefined,
-    { index: entry.index, scope: "item" },
-  );
-  const indicator = usePart(
-    handle as never,
-    "indicator",
-    { children: "\u2713" },
-    undefined,
-    { index: entry.index, scope: "item" },
-  );
-  return usePart(
-    handle as never,
-    "option",
-    { children: createElement(Fragment, null, icon, label, indicator) },
-    undefined,
-    { index: entry.index },
-  );
-}
-
-interface SectionProps {
-  readonly handle: Handle;
-  readonly section: OptionSection;
-  readonly index: number;
-}
-
-/** A labelled group of rows. */
-function SelectSection(props: SectionProps): ReactNode {
-  const { handle, section, index } = props;
-  const label = usePart(
-    handle as never,
-    "label",
-    { children: section.group },
-    undefined,
-    { index, scope: "group" },
-  );
-  return usePart(
-    handle as never,
-    "group",
-    {
-      children: createElement(
-        Fragment,
-        null,
-        label,
-        section.options.map((entry) =>
-          createElement(SelectOptionRow, { key: entry.option.value, handle, entry }),
-        ),
-      ),
-    },
-    undefined,
-    { index },
-  );
 }
 
 /** What the content part says about where the list goes. */
@@ -500,9 +428,9 @@ function SelectCompound(props: SelectProps): ReactNode {
     defaultOffset: 8,
   });
 
-  const handle = usePrimitive(selectPrimitive, {
-    ...(value === undefined ? {} : { value }),
-    ...(resolvedDefaultValue === undefined ? {} : { defaultValue: resolvedDefaultValue }),
+  const handle = usePrimitive(selectPrimitive, definedProps({
+    value,
+    defaultValue: resolvedDefaultValue,
     multiple,
     disabled,
     readOnly,
@@ -512,30 +440,30 @@ function SelectCompound(props: SelectProps): ReactNode {
     placeholder,
     clearable: clearable || clearPresence.present,
     searchable,
-    ...(filter === undefined ? {} : { filter }),
+    filter,
     virtualFocus,
     alignItemWithTrigger: contentPlacement?.alignItemWithTrigger === true,
     selectAll: selectAllProp || walked.selectAll || selectAllPresence.present,
-    ...(status === undefined ? {} : { status }),
+    status,
     indicator,
     valueIcon,
-    ...(name === undefined ? {} : { name }),
-    ...(form === undefined ? {} : { form }),
+    name,
+    form,
     required,
     placement: resolved.placement,
     offset: resolved.offset ?? 8,
-    ...(resolved.alignOffset === undefined ? {} : { alignOffset: resolved.alignOffset }),
-    ...(resolved.padding === undefined ? {} : { padding: resolved.padding }),
-    ...(resolved.boundary === undefined ? {} : { boundary: resolved.boundary }),
-    ...(arrow === undefined ? {} : { arrow }),
-    ...(arrowPadding === undefined ? {} : { arrowPadding }),
-    ...(open === undefined ? {} : { open }),
-    ...(defaultOpen === undefined ? {} : { defaultOpen }),
-    ...(onChange === undefined ? {} : { onChange }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-    ...(onClear === undefined ? {} : { onClear }),
-    ...(id === undefined ? {} : { id }),
-  });
+    alignOffset: resolved.alignOffset,
+    padding: resolved.padding,
+    boundary: resolved.boundary,
+    arrow,
+    arrowPadding,
+    open,
+    defaultOpen,
+    onChange,
+    onOpenChange,
+    onClear,
+    id,
+  }) as Partial<PrimitiveSelectOptions>);
 
   const api = handle.api;
   const state = handle.state as unknown as SelectPartState;
@@ -694,9 +622,9 @@ export function Select(props: SelectProps): ReactNode {
   const placement = resolved.placement;
   const resolvedOffset = resolved.offset ?? 8;
 
-  const handle = usePrimitive(selectPrimitive, {
-    ...(value === undefined ? {} : { value }),
-    ...(resolvedDefaultValue === undefined ? {} : { defaultValue: resolvedDefaultValue }),
+  const handle = usePrimitive(selectPrimitive, definedProps({
+    value,
+    defaultValue: resolvedDefaultValue,
     multiple,
     disabled,
     readOnly,
@@ -707,26 +635,26 @@ export function Select(props: SelectProps): ReactNode {
     clearable,
     searchable,
     selectAll,
-    ...(status === undefined ? {} : { status }),
+    status,
     indicator,
     valueIcon,
-    ...(name === undefined ? {} : { name }),
-    ...(form === undefined ? {} : { form }),
+    name,
+    form,
     required,
     placement,
     offset: resolvedOffset,
-    ...(alignOffset === undefined ? {} : { alignOffset }),
-    ...(resolved.padding === undefined ? {} : { padding: resolved.padding }),
-    ...(resolved.boundary === undefined ? {} : { boundary: resolved.boundary }),
-    ...(arrow === undefined ? {} : { arrow }),
-    ...(arrowPadding === undefined ? {} : { arrowPadding }),
-    ...(open === undefined ? {} : { open }),
-    ...(defaultOpen === undefined ? {} : { defaultOpen }),
-    ...(onChange === undefined ? {} : { onChange }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-    ...(onClear === undefined ? {} : { onClear }),
-    ...(id === undefined ? {} : { id }),
-  });
+    alignOffset,
+    padding: resolved.padding,
+    boundary: resolved.boundary,
+    arrow,
+    arrowPadding,
+    open,
+    defaultOpen,
+    onChange,
+    onOpenChange,
+    onClear,
+    id,
+  }) as Partial<PrimitiveSelectOptions>);
 
   const api = handle.api;
   const state = handle.state as unknown as SelectPartState;
@@ -793,13 +721,7 @@ export function Select(props: SelectProps): ReactNode {
   const carriers = selected.map((v, index) => (
     <SelectCarrier key={"carrier:" + v + ":" + String(index)} handle={handle} index={index} />
   ));
-  const rows = sections.map((section, index) =>
-    section.group === undefined
-      ? section.options.map((entry) =>
-          createElement(SelectOptionRow, { key: entry.option.value, handle, entry }),
-        )
-      : createElement(SelectSection, { key: `section:${index}`, handle, section, index }),
-  );
+  const rows = renderOptionSections(handle, sections);
   const listbox = usePart(handle as never, "listbox", {
     children: createElement(Fragment, null, selectAllRow, rows),
   });
@@ -1018,14 +940,7 @@ function ListboxPart(props: { readonly scope: SelectCompoundScope; readonly host
 
 /** The rows of a data select, as the primitive renders them. */
 function DataRows({ scope }: { readonly scope: SelectCompoundScope }): ReactNode {
-  const sections = scope.handle.api.sections() as readonly OptionSection[];
-  return sections.map((section, index) =>
-    section.group === undefined
-      ? section.options.map((entry) =>
-          createElement(SelectOptionRow, { key: entry.option.value, handle: scope.handle, entry }),
-        )
-      : createElement(SelectSection, { key: `section:${index}`, handle: scope.handle, section, index }),
-  );
+  return renderOptionSections(scope.handle, scope.handle.api.sections() as readonly OptionSection[]);
 }
 
 export function SelectContent({
@@ -1194,17 +1109,12 @@ export function SelectItemIndicator({
 
 export function SelectItemIcon({
   mirror,
-  children,
   ...rest
 }: ComponentPropsWithoutRef<"span"> & {
   /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
   readonly mirror?: boolean | undefined;
 }): ReactNode {
-  return createElement(
-    "span",
-    { "data-part": "icon", "aria-hidden": "true", ...(mirror ? { "data-mirror": "" } : {}), ...rest },
-    children,
-  );
+  return renderMirrorIcon(mirror, rest as Record<string, unknown>, { "data-part": "icon" });
 }
 export function SelectValueIcon({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
   return createElement("span", { "data-part": "value-icon", "aria-hidden": "true", ...rest }, children);

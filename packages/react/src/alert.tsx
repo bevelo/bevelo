@@ -22,7 +22,7 @@ import { alertPrimitive } from "@bevelo/core";
 import type { AlertVariant } from "@bevelo/core";
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
-import { hostChannelProps } from "./host-channels";
+import { hasContent, hostChannelProps } from "./host-channels";
 import type { HostChannels, RenderableProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 
@@ -50,11 +50,6 @@ export type AlertProps = AlertOwnProps & HostChannels & RenderableProps;
 
 const CLOSE_GLYPH = "\u00d7";
 
-/** Whether a host content prop is something to render (not "nothing given"). */
-function present(value: ReactNode): boolean {
-  return value !== undefined && value !== null && value !== false && value !== "";
-}
-
 export function Alert(props: AlertProps): ReactNode {
   const { variant, title, description, leading, dismissible, closeLabel, onDismiss, children } =
     props;
@@ -62,7 +57,7 @@ export function Alert(props: AlertProps): ReactNode {
     ...(variant === undefined ? {} : { variant }),
     ...(title === undefined ? {} : { title }),
     ...(description === undefined ? {} : { description }),
-    ...(present(leading) ? { leading: [leading] } : {}),
+    ...(hasContent(leading) ? { leading: [leading] } : {}),
     dismissible: dismissible === true,
     closeLabel: closeLabel ?? "Dismiss",
     ...(onDismiss === undefined ? {} : { onDismiss }),
@@ -75,7 +70,7 @@ export function Alert(props: AlertProps): ReactNode {
   const defaults = alertPrimitive.defaults;
   const headingText = title ?? defaults.title ?? "";
   const sentenceText = description ?? defaults.description ?? "";
-  const showIcon = present(leading);
+  const showIcon = hasContent(leading);
   const showHeading = headingText !== "";
   const showDescription = sentenceText !== "";
   const showClose = dismissible === true;

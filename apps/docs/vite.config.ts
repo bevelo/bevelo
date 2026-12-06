@@ -6,7 +6,7 @@ import { createReadStream, readdirSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { join, normalize, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Plugin } from "vite";
+import { defaultClientConditions, defaultServerConditions, defineConfig, type Plugin } from "vite";
 
 /**
  * The docs site's Vite config.
@@ -98,7 +98,11 @@ export default defineConfig({
     // 19.2+: its TOC hooks import it). dedupe resolves every "react" import in
     // the graph - workspace source included - from this app.
     dedupe: ["react", "react-dom"],
+    // Workspace packages resolve to their TypeScript source through the "dev"
+    // export condition.
+    conditions: ["dev", ...defaultClientConditions],
   },
+  ssr: { resolve: { conditions: ["dev", ...defaultServerConditions], externalConditions: ["dev"] } },
   // The kit ships TypeScript source through workspace links; pre-bundling it in
   // dev would freeze those modules behind a cache. The playground excludes them
   // for the same reason.

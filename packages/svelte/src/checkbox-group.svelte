@@ -28,7 +28,6 @@
 </script>
 
 <script lang="ts">
-  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `CheckboxGroup` on the headless path: the primitive
   // owns the multi-select machine and the roving tab stop; Svelte owns the rows.
   // Focus follows the active id through the DOM probe.
@@ -38,10 +37,9 @@
     toggleCheckboxGroupAll,
     toggleCheckboxGroupId,
   } from "@bevelo/core";
-  import { setContext } from "svelte";
-  import { CHECKBOX_GROUP_SCOPE } from "./checkbox-group-scope.js";
-  import type { CheckboxGroupScope } from "./checkbox-group-scope.js";
+  import { setCheckboxGroupScope } from "./checkbox-group-scope.js";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { forwardCancelable } from "./bound.svelte.js";
 
   const NO_ITEMS: readonly PrimitiveCheckboxGroupItem[] = [];
 
@@ -49,17 +47,13 @@
 
   const split = $derived(splitOptions(checkboxGroupPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(checkboxGroupPrimitive, () => {
-    const report = split.options.onChange;
-    return {
-      ...split.options,
-      value,
-      onChange: (next: string[], details: ChangeDetails) => {
-        report?.(next, details as never);
-        if (!details.canceled) value = next;
-      },
-    };
-  }, _uid);
+  const handle = usePrimitive(checkboxGroupPrimitive, () => ({
+    ...split.options,
+    value,
+    onChange: forwardCancelable(split.options.onChange, (next) => {
+      value = next;
+    }),
+  }), _uid);
 
   // The compound shape: checkboxes among the children join the group through
   // this scope instead of the primitive's items.
@@ -70,7 +64,7 @@
     split.options.onChange?.(next, details);
     if (!details.canceled) value = next;
   };
-  setContext<CheckboxGroupScope>(CHECKBOX_GROUP_SCOPE, {
+  setCheckboxGroupScope({
     isChecked: (id) => chosen().includes(id),
     parentState: () => checkboxGroupParentState(chosen(), allValues ?? []),
     toggle: (id) => commit(toggleCheckboxGroupId(chosen(), id)),

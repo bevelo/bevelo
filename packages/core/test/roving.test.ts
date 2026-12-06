@@ -386,3 +386,29 @@ describe("createRovingFocusRegistry", () => {
     expect(registry.refFor("a")).toBe(first);
   });
 });
+
+describe("page keys with itemTargetOnly", () => {
+  it("moves from a link inside an item to the next item on Page Down", () => {
+    const root = document.createElement("div");
+    const items: HTMLElement[] = [];
+    for (let index = 0; index < 3; index += 1) {
+      const item = document.createElement("article");
+      item.tabIndex = -1;
+      const link = document.createElement("a");
+      link.href = "#" + index;
+      link.textContent = "link-" + index;
+      item.append(link);
+      root.append(item);
+      items.push(item);
+    }
+    document.body.append(root);
+    const roving = createRovingFocus(root, { itemSelector: "article", itemTargetOnly: true, pageKeys: true });
+    const link = items[0]!.querySelector("a")!;
+    link.focus();
+    const event = new KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(document.activeElement).toBe(items[1]);
+    expect(event.defaultPrevented).toBe(true);
+    roving.destroy();
+  });
+});

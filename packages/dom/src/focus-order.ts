@@ -85,37 +85,48 @@ export function isDisabledForFocus(element: HTMLElement): boolean {
   }
 }
 
-export function isRendered(element: HTMLElement): boolean {
-  if (!element.isConnected) {
+function isNodeRendered(node: Element, view: Window | null): boolean {
+  if (
+    node.hasAttribute("hidden") ||
+    node.hasAttribute("inert") ||
+    node.getAttribute("aria-hidden") === "true"
+  ) {
     return false;
   }
-  const view = element.ownerDocument.defaultView;
-  let node: Element | null = element;
-  while (node) {
-    if (node.hasAttribute("hidden") || node.hasAttribute("inert")) {
+  const style = view?.getComputedStyle(node);
+  if (style !== undefined) {
+    // display is not inherited, so every ancestor has to be checked; visibility
+    // is inherited, but jsdom reports it the same way and one walk serves both.
+    if (style.display === "none") {
       return false;
     }
-    if (node.getAttribute("aria-hidden") === "true") {
+    if (style.visibility === "hidden" || style.visibility === "collapse") {
       return false;
     }
-    const style = view?.getComputedStyle(node);
-    if (style) {
-      // display is not inherited, so every ancestor has to be checked; visibility
-      // is inherited, but jsdom reports it the same way and one walk serves both.
-      if (style.display === "none") {
-        return false;
-      }
-      if (style.visibility === "hidden" || style.visibility === "collapse") {
-        return false;
-      }
+  }
+  return true;
+}
+
+function areAncestorsRendered(root: Element, view: Window | null): boolean {
+  if (!root.isConnected) {
+    return false;
+  }
+  let node: Element | null = root;
+  while (node !== null) {
+    if (!isNodeRendered(node, view)) {
+      return false;
     }
     node = parentOrShadowHost(node);
   }
+  return true;
+}
+
+export function isRendered(element: HTMLElement): boolean {
+  return areAncestorsRendered(element, element.ownerDocument.defaultView);
   // The conventional `offsetParent !== null` test is deliberately absent: jsdom
   // never implements offsetParent, and a position:fixed element has a null
   // offsetParent in a real browser, so that test would hide exactly the content
   // overlays are made of. Computed style is what a stylesheet actually says.
-  return true;
 }
 
 /**
@@ -142,19 +153,28 @@ function takesTab(element: HTMLElement): boolean {
   return element.tabIndex >= 0 && !isDisabledForFocus(element) && isRendered(element);
 }
 
+function isTabbableSelf(element: Element): element is HTMLElement {
+  if (
+    !(element instanceof HTMLElement) ||
+    !element.matches(FOCUSABLE_SELECTOR) ||
+    element.tabIndex < 0 ||
+    isDisabledForFocus(element)
+  ) {
+    return false;
+  }
+  if (element instanceof HTMLInputElement && element.type === "radio" && element.name !== "" && !element.checked) {
+    return !radioGroup(element).some((radio) => radio.checked && takesTab(radio));
+  }
+  return true;
+}
+
 /**
  * Whether Tab stops on the element. A radio group is one stop: its checked
  * radio, or every radio while the checked one cannot take focus (it is behind
  * a modal, say), which is what the browser does.
  */
 export function isTabbable(element: Element): element is HTMLElement {
-  if (!(element instanceof HTMLElement) || !element.matches(FOCUSABLE_SELECTOR) || !takesTab(element)) {
-    return false;
-  }
-  if ((element as HTMLInputElement).checked) {
-    return true;
-  }
-  return !radioGroup(element).some((radio) => radio.checked && takesTab(radio));
+  return isTabbableSelf(element) && isRendered(element);
 }
 
 function childrenOf(container: Element | ShadowRoot): Element[] {
@@ -165,32 +185,29 @@ function childrenOf(container: Element | ShadowRoot): Element[] {
   return Array.from(container.childNodes).filter((node): node is Element => node.nodeType === 1);
 }
 
-/** Whether Tab skips everything under the element, shadow tree included. */
-function skipsSubtree(element: Element): boolean {
-  return (
-    element.hasAttribute("hidden") ||
-    element.hasAttribute("inert") ||
-    element.getAttribute("aria-hidden") === "true"
-  );
-}
-
 /** A shadow tree under a host with a negative tabindex is out of Tab order. */
 function hostSkipsShadow(element: Element): boolean {
   return element.shadowRoot !== null && element.hasAttribute("tabindex") && (element as HTMLElement).tabIndex < 0;
 }
 
-function collectInDocumentOrder(container: Element | ShadowRoot, out: HTMLElement[]): void {
-  for (const child of childrenOf(container)) {
-    if (skipsSubtree(child)) {
+function collectInDocumentOrder(
+  container: Element | ShadowRoot,
+  view: Window | null,
+  out: HTMLElement[],
+): void {
+  const children = childrenOf(container);
+  for (let i = 0; i < children.length; i += 1) {
+    const child = children[i]!;
+    if (!isNodeRendered(child, view)) {
       continue;
     }
-    if (isTabbable(child)) {
+    if (isTabbableSelf(child)) {
       out.push(child);
     }
     if (child.shadowRoot && !hostSkipsShadow(child)) {
-      collectInDocumentOrder(child.shadowRoot, out);
+      collectInDocumentOrder(child.shadowRoot, view, out);
     }
-    collectInDocumentOrder(child, out);
+    collectInDocumentOrder(child, view, out);
   }
 }
 
@@ -203,11 +220,15 @@ function collectInDocumentOrder(container: Element | ShadowRoot, out: HTMLElemen
  * stop, and a native control's browser-imposed tabindex is respected.
  */
 export function focusables(root: Element): HTMLElement[] {
+  const view = root.ownerDocument.defaultView;
+  if (!areAncestorsRendered(root, view)) {
+    return [];
+  }
   const found: HTMLElement[] = [];
   if (root.shadowRoot && !hostSkipsShadow(root)) {
-    collectInDocumentOrder(root.shadowRoot, found);
+    collectInDocumentOrder(root.shadowRoot, view, found);
   }
-  collectInDocumentOrder(root, found);
+  collectInDocumentOrder(root, view, found);
   return found;
 }
 
@@ -217,40 +238,85 @@ interface TabScopeEntry {
 }
 
 function orderScope(scope: readonly TabScopeEntry[]): HTMLElement[] {
-  return [
-    ...scope.filter((entry) => entry.index > 0).sort((a, b) => a.index - b.index),
-    ...scope.filter((entry) => entry.index <= 0),
-  ].flatMap((entry) => entry.stops);
+  const positive: TabScopeEntry[] = [];
+  const out: HTMLElement[] = [];
+  for (let i = 0; i < scope.length; i += 1) {
+    const entry = scope[i]!;
+    if (entry.index > 0) {
+      positive.push(entry);
+    }
+  }
+  if (positive.length > 1) {
+    positive.sort((a, b) => a.index - b.index);
+  }
+  for (let i = 0; i < positive.length; i += 1) {
+    const stops = positive[i]!.stops;
+    for (let j = 0; j < stops.length; j += 1) {
+      out.push(stops[j]!);
+    }
+  }
+  for (let i = 0; i < scope.length; i += 1) {
+    const entry = scope[i]!;
+    if (entry.index <= 0) {
+      const stops = entry.stops;
+      for (let j = 0; j < stops.length; j += 1) {
+        out.push(stops[j]!);
+      }
+    }
+  }
+  return out;
 }
 
-function walkTabScope(nodes: Iterable<Element>, scope: TabScopeEntry[]): void {
+function walkTabScope(
+  nodes: Iterable<Element>,
+  view: Window | null,
+  scope: TabScopeEntry[],
+): void {
   for (const element of nodes) {
-    if (skipsSubtree(element) || hostSkipsShadow(element)) {
+    if (!isNodeRendered(element, view)) {
       continue;
     }
-    const index = element.hasAttribute("tabindex") ? (element as HTMLElement).tabIndex : 0;
-    const own = !element.shadowRoot?.delegatesFocus && isTabbable(element) ? [element] : [];
+    const shadow = element.shadowRoot;
+    const hasTabIndex = element.hasAttribute("tabindex");
+    const index = hasTabIndex ? (element as HTMLElement).tabIndex : 0;
+    if (shadow !== null && hasTabIndex && index < 0) {
+      continue;
+    }
+    const selfStop = !shadow?.delegatesFocus && isTabbableSelf(element) ? element : undefined;
     const slotted =
       typeof HTMLSlotElement !== "undefined" && element instanceof HTMLSlotElement
         ? element.assignedElements()
         : [];
-    if (element.shadowRoot || slotted.length > 0) {
+    if (shadow || slotted.length > 0) {
       // A shadow root or a slot is a scope of its own: its positive tabindex
       // values order only among themselves, inside the host's place.
       const inner: TabScopeEntry[] = [];
-      walkTabScope(element.shadowRoot ? childrenOf(element.shadowRoot) : slotted, inner);
-      scope.push({ index, stops: [...own, ...orderScope(inner)] });
+      walkTabScope(shadow ? childrenOf(shadow) : slotted, view, inner);
+      const stops = selfStop !== undefined ? [selfStop, ...orderScope(inner)] : orderScope(inner);
+      if (stops.length > 0) {
+        scope.push({ index, stops });
+      }
     } else {
-      scope.push({ index, stops: own });
-      walkTabScope(childrenOf(element), scope);
+      if (selfStop !== undefined) {
+        scope.push({ index, stops: [selfStop] });
+      }
+      walkTabScope(childrenOf(element), view, scope);
     }
   }
 }
 
 /** The tabbable elements inside a root in the order Tab visits them. */
 export function tabOrder(root: Element): HTMLElement[] {
+  const view = root.ownerDocument.defaultView;
+  if (!areAncestorsRendered(root, view)) {
+    return [];
+  }
   const top: TabScopeEntry[] = [];
-  walkTabScope(root.shadowRoot && !hostSkipsShadow(root) ? childrenOf(root.shadowRoot) : childrenOf(root), top);
+  walkTabScope(
+    root.shadowRoot && !hostSkipsShadow(root) ? childrenOf(root.shadowRoot) : childrenOf(root),
+    view,
+    top,
+  );
   return orderScope(top);
 }
 

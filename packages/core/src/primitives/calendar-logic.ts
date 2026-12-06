@@ -24,9 +24,11 @@ import {
   compare,
   endOfMonth,
   endOfWeek,
+  fromEpochDay,
   generateMonthGrid,
   startOfMonth,
   startOfWeek,
+  toEpochDay,
 } from "@bevelo/date";
 import type { CivilDate, MonthGridCell, Weekday } from "@bevelo/date";
 
@@ -204,15 +206,22 @@ export function moveFocus(
   } else if (compare(target, bounds.last) > 0) {
     target = bounds.last;
   }
-  const disabled = (day: CivilDate): boolean => bounds.isDateDisabled?.(day) === true;
-  while (disabled(target)) {
-    const candidate = addDays(target, step);
-    if (compare(candidate, bounds.first) < 0 || compare(candidate, bounds.last) > 0) {
-      return undefined;
-    }
-    target = candidate;
+  const isDateDisabled = bounds.isDateDisabled;
+  if (isDateDisabled === undefined || isDateDisabled(target) !== true) {
+    return target;
   }
-  return target;
+  // A blocked run can span the whole min..max range (thousands of years when
+  // neither is set), so the walk steps whole epoch days instead of building and
+  // comparing dates for every candidate.
+  const first = toEpochDay(bounds.first);
+  const last = toEpochDay(bounds.last);
+  for (let day = toEpochDay(target) + step; day >= first && day <= last; day += step) {
+    const candidate = fromEpochDay(day);
+    if (isDateDisabled(candidate) !== true) {
+      return candidate;
+    }
+  }
+  return undefined;
 }
 
 /** What `resolveFocus` may fall back to, in priority order. */

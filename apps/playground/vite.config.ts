@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import react from "@vitejs/plugin-react";
 import vue from "@vitejs/plugin-vue";
-import { defineConfig } from "vite-plus";
+import { defaultClientConditions, defaultServerConditions, defineConfig } from "vite-plus";
 import type { Plugin } from "vite-plus";
 import solid from "vite-plugin-solid";
 
@@ -45,11 +45,15 @@ export default defineConfig({
     // examples/ while @bevelo/vue's source lives under packages/vue/, and two
     // copies of Vue - or Svelte, or Solid - break each other's internals.
     dedupe: ["vue", "svelte", "solid-js", "react", "react-dom"],
+    // Workspace packages resolve to their TypeScript source through the "dev"
+    // export condition.
+    conditions: ["dev", ...defaultClientConditions],
     alias: {
       "lucide-react": path.dirname(docsRequire.resolve("lucide-react/package.json")),
       "@bevelo/date": path.resolve(here, "../../packages/date/src/index.ts"),
     },
   },
+  ssr: { resolve: { conditions: ["dev", ...defaultServerConditions], externalConditions: ["dev"] } },
   // Workspace packages ship TypeScript source; pre-bundling them would freeze a
   // stale copy into the dev server's cache.
   optimizeDeps: {

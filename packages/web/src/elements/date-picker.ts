@@ -19,7 +19,7 @@
 import { datePickerPrimitive } from "@bevelo/core/primitives/date-picker";
 import { calendarSelection, datePlaceholder, longDateText, positionElement, resolvePlacement, toCivilDate } from "@bevelo/core";
 import type { CalendarSelectValue, Child, PositionBinding, PrimitiveDatePickerApi } from "@bevelo/core";
-import { defineStrictElement, portalContainerOf, portalled } from "../strict/element";
+import { createHostState, defineStrictElement, portalContainerOf, portalled } from "../strict/element";
 import type { FormAssociation } from "../strict/element";
 import { toFormValue } from "../strict/form-value";
 import "./calendar";
@@ -60,7 +60,6 @@ type Host = HTMLElement & {
 const PANEL_STYLE = "position: fixed; left: 0; top: 0;";
 const COMPOSED_KEYS = ["mode", "unavailable", "deselectable", "minDays", "maxDays", "months", "monthFormat", "weekdayFormat", "renderDay", "renderHeading", "renderWeekday", "renderHint"];
 const bindings = new WeakMap<HTMLElement, { panel: Element; key: string; binding: PositionBinding }>();
-const states = new WeakMap<HTMLElement, Composed>();
 const dismissers = new WeakMap<HTMLElement, (event: Event) => void>();
 
 const iso = (date: CivilDay | undefined): string =>
@@ -84,17 +83,12 @@ function composedOf(host: Host, options: Record<string, unknown>): boolean {
   );
 }
 
-function stateOf(host: Host): Composed {
-  let state = states.get(host);
-  if (state === undefined) {
-    const initial = calendarSelection((host.value ?? host.defaultValue ?? host.getAttribute("default-value")) as never, "range");
-    const start = toCivilDate(initial.start);
-    const end = toCivilDate(initial.end);
-    state = { start, end, startText: iso(start), endText: iso(end), visible: undefined, reason: "change" };
-    states.set(host, state);
-  }
-  return state;
-}
+const stateOf = createHostState<Host, Composed>((host) => {
+  const initial = calendarSelection((host.value ?? host.defaultValue ?? host.getAttribute("default-value")) as never, "range");
+  const start = toCivilDate(initial.start);
+  const end = toCivilDate(initial.end);
+  return { start, end, startText: iso(start), endText: iso(end), visible: undefined, reason: "change" };
+});
 
 function report(host: Host, value: DatePickerChangeDetail["value"], reason: string): void {
   host.dispatchEvent(new CustomEvent<DatePickerChangeDetail>("bevelo-change", { detail: { value, reason }, composed: true }));

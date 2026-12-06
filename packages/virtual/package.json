@@ -3,15 +3,34 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Virtualisation: range maths with variable sizes, keyed measurement and anchoring, bound to a runtime scroller.",
+  "main": "./dist/live/index.cjs",
+  "module": "./dist/live/index.js",
+  "types": "./dist/live/index.d.ts",
   "exports": {
-    ".": "./src/live/index.ts",
-    "./core": "./src/pure/index.ts",
-    "./headers": "./src/pure/headers.ts"
+    ".": {
+      "dev": "./src/live/index.ts",
+      "types": "./dist/live/index.d.ts",
+      "import": "./dist/live/index.js",
+      "require": "./dist/live/index.cjs"
+    },
+    "./core": {
+      "dev": "./src/pure/index.ts",
+      "types": "./dist/pure/index.d.ts",
+      "import": "./dist/pure/index.js",
+      "require": "./dist/pure/index.cjs"
+    },
+    "./headers": {
+      "dev": "./src/pure/headers.ts",
+      "types": "./dist/pure/headers.d.ts",
+      "import": "./dist/pure/headers.js",
+      "require": "./dist/pure/headers.cjs"
+    }
   },
   "dependencies": {
     "@bevelo/runtime": "workspace:*"
   },
   "scripts": {
+    "build": "vp pack",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run"
   },
@@ -30,20 +49,6 @@
     "directory": "packages/virtual"
   },
   "publishConfig": {
-    "access": "public",
-    "exports": {
-      ".": {
-        "types": "./dist/live/index.d.ts",
-        "import": "./dist/live/index.js"
-      },
-      "./core": {
-        "types": "./dist/pure/index.d.ts",
-        "import": "./dist/pure/index.js"
-      },
-      "./headers": {
-        "types": "./dist/pure/headers.d.ts",
-        "import": "./dist/pure/headers.js"
-      }
-    }
+    "access": "public"
   }
 }

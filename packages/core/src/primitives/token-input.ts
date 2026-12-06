@@ -51,6 +51,9 @@ import {
 import { inputDefaultPrevented, inputKey, inputValue, preventInputDefault } from "../kernel/input";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
+import { filterSuggestions, tokenIdFor } from "./token-input-logic";
+
+export { filterSuggestions, tokenIdFor };
 
 /** One committed token. The id is the host's identity; the label is what shows. */
 export interface PrimitiveToken {
@@ -123,42 +126,6 @@ export type PrimitiveTokenInputApi = {
   /** This instance's listbox element id. */
   listboxId(): string;
 };
-
-/**
- * The suggestions matching what has been typed, in order.
- *
- * A case-insensitive substring match, not a prefix one; an empty query matches
- * nothing, so an untouched field does not open a list. ./token-input-logic
- * exports the same function; the two must stay in step.
- */
-export function filterSuggestions(
-  suggestions: readonly string[],
-  query: string,
-): readonly string[] {
-  const needle = query.trim().toLowerCase();
-  if (needle === "") {
-    return [];
-  }
-  return suggestions.filter((suggestion) => suggestion.toLowerCase().includes(needle));
-}
-
-/** An id for a new token, derived from its label and unique within the list. */
-export function tokenIdFor(tokens: readonly PrimitiveToken[], label: string): string {
-  const base =
-    label
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "token";
-  const used = new Set(tokens.map((token) => token.id));
-  let candidate = base;
-  let suffix = 2;
-  while (used.has(candidate)) {
-    candidate = `${base}-${suffix}`;
-    suffix += 1;
-  }
-  return candidate;
-}
 
 /** Unique per instance, so two fields in one document do not share a listbox id. */
 let sequence = 0;

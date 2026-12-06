@@ -8,8 +8,10 @@
 //
 // @stable — follows semver.
 
-import { getContext, setContext, untrack } from "svelte";
 import type { ComboboxCompound } from "@bevelo/core";
+import { chain, createContextScope, createTracker } from "./headless.svelte.js";
+
+export { chain, createTracker };
 
 /** One entry of `items`: a value, an option, a separator or a labelled group. */
 export type ComboboxListItem =
@@ -61,29 +63,8 @@ export interface ComboboxCreateState {
   readonly error: unknown;
 }
 
-const SCOPE = Symbol("bevelo.combobox");
-const ITEM = Symbol("bevelo.combobox.item");
-const CHIP = Symbol("bevelo.combobox.chip");
-const GROUP = Symbol("bevelo.combobox.group");
-
-/** A counter the shared object bumps, read by `track`. */
-export function createTracker(): { track(): void; bump(): void } {
-  let version = $state(0);
-  return {
-    track: () => void version,
-    bump: () => {
-      version = untrack(() => version) + 1;
-    },
-  };
-}
-
-export function setComboboxScope(scope: ComboboxScope): void {
-  setContext(SCOPE, scope);
-}
-
-export function getComboboxScope(): ComboboxScope | undefined {
-  return getContext<ComboboxScope | undefined>(SCOPE);
-}
+export const [setComboboxScope, getComboboxScope] =
+  createContextScope<ComboboxScope>("bevelo.combobox");
 
 export function statusState(scope: ComboboxScope | undefined): ComboboxStatusState {
   scope?.track();
@@ -98,31 +79,11 @@ export interface ComboboxItemScope {
   selected(): boolean;
 }
 
-export function setItemScope(scope: ComboboxItemScope): void {
-  setContext(ITEM, scope);
-}
+export const [setItemScope, getItemScope] =
+  createContextScope<ComboboxItemScope>("bevelo.combobox.item");
 
-export function getItemScope(): ComboboxItemScope | undefined {
-  return getContext<ComboboxItemScope | undefined>(ITEM);
-}
+export const [setChipValue, getChipValue] =
+  createContextScope<() => string | undefined>("bevelo.combobox.chip");
 
-export function setChipValue(value: () => string | undefined): void {
-  setContext(CHIP, value);
-}
-
-export function getChipValue(): (() => string | undefined) | undefined {
-  return getContext<(() => string | undefined) | undefined>(CHIP);
-}
-
-export function setGroupLabelId(id: string): void {
-  setContext(GROUP, id);
-}
-
-export function getGroupLabelId(): string | undefined {
-  return getContext<string | undefined>(GROUP);
-}
-
-/** Calls a host handler a part chains after its own. */
-export function chain(handler: unknown, event: Event): void {
-  if (typeof handler === "function") (handler as (event: Event) => void)(event);
-}
+export const [setGroupLabelId, getGroupLabelId] =
+  createContextScope<string>("bevelo.combobox.group");

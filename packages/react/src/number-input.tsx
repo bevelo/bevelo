@@ -17,6 +17,7 @@ import type {
   PrimitiveNumberInputState,
 } from "@bevelo/core/primitives/number-input";
 import { focusNumberInput, startNumberInputScrub } from "@bevelo/core";
+import { requireScope } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { FieldContext, FieldNameContext } from "./field-context";
@@ -121,11 +122,7 @@ const OPTION_KEYS = [
 const NumberInputContext = createContext<NumberInputHandle | null>(null);
 
 function useNumberInputHandle(part: string): NumberInputHandle {
-  const handle = useContext(NumberInputContext);
-  if (handle === null) {
-    throw new Error(`<${part}> must be rendered inside <NumberInput>.`);
-  }
-  return handle;
+  return requireScope(useContext(NumberInputContext), part, "NumberInput");
 }
 
 const stepCall = (

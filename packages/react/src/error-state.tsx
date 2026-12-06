@@ -17,7 +17,7 @@ import { errorStatePrimitive } from "@bevelo/core";
 import type { Child } from "@bevelo/core";
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
-import { hostChannelProps } from "./host-channels";
+import { hasContent, hostChannelProps } from "./host-channels";
 import type { HostChannels, RenderableProps } from "./host-channels";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -42,11 +42,6 @@ interface ErrorStateOwnProps {
 /** Props for `ErrorState`. */
 export type ErrorStateProps = ErrorStateOwnProps & HostChannels & RenderableProps;
 
-/** Whether a host content prop is something to render (not "nothing given"). */
-function present(value: unknown): boolean {
-  return value !== undefined && value !== null && value !== false && value !== "";
-}
-
 export function ErrorState(props: ErrorStateProps): ReactNode {
   const { title, description, headingLevel, icon, retryLabel, onRetry, action, children } = props;
   const iconContent = isDescriptionList(icon) ? descriptionNodes(icon) : (icon as ReactNode);
@@ -55,10 +50,10 @@ export function ErrorState(props: ErrorStateProps): ReactNode {
     ...(title === undefined ? {} : { title }),
     ...(description === undefined ? {} : { description }),
     ...(headingLevel === undefined ? {} : { headingLevel }),
-    ...(present(icon) ? { icon: [iconContent] } : {}),
+    ...(hasContent(icon) ? { icon: [iconContent] } : {}),
     ...(retryLabel === undefined ? {} : { retryLabel }),
     ...(onRetry === undefined ? {} : { onRetry }),
-    ...(present(action) ? { action: [actionContent] } : {}),
+    ...(hasContent(action) ? { action: [actionContent] } : {}),
   });
 
   // The primitive renders a content part whenever it is asked for one and
@@ -68,11 +63,11 @@ export function ErrorState(props: ErrorStateProps): ReactNode {
   const headingText = title ?? defaults.title ?? "";
   const sentenceText = description ?? defaults.description ?? "";
   const retryText = retryLabel ?? defaults.retryLabel ?? "";
-  const showIcon = present(icon);
+  const showIcon = hasContent(icon);
   const showHeading = headingText !== "";
   const showDescription = sentenceText !== "";
   const showRetry = onRetry !== undefined;
-  const showAction = showRetry || present(action);
+  const showAction = showRetry || hasContent(action);
 
   const iconPart = usePart(handle as never, "icon", { children: iconContent });
   const titlePart = usePart(handle as never, "title", { children: headingText });

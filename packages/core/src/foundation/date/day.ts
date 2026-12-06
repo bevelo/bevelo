@@ -147,7 +147,11 @@ export function clampDayKey(day: DayKey, window: DayWindow): DayKey {
  * from a measured page size, where one bad number would throw from a keydown and
  * leave a grid with no answer. Moving nowhere is visible; a dead calendar is not.
  */
-function stepsOf(count: number): number {
+/**
+ * Whole steps from a potentially non-finite count (truncates toward zero).
+ * Internal helper shared with `zone.ts`.
+ */
+export function stepsOf(count: number): number {
   return Number.isFinite(count) ? Math.trunc(count) : 0;
 }
 

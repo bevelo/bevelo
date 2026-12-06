@@ -55,7 +55,7 @@ import type { PartElementProps, RenderProp } from "./primitive";
 import { fuzzyCommandFilter } from "./text-match";
 import { commandTextSegments } from "@bevelo/core";
 import type { CommandTextSegment } from "@bevelo/core";
-import { nodeText } from "./compound-helpers";
+import { definedProps, nodeText, renderMirrorIcon } from "./compound-helpers";
 import { registerShortcut, useShortcutHint } from "./shortcuts";
 import * as CommandParts from "./command-parts";
 
@@ -880,22 +880,22 @@ export function Command(props: CommandProps): ReactNode {
 
   const normalizedFilter = typeof filter === "function" ? (filter as CommandFilter) : undefined;
 
-  const handle = usePrimitive(commandPrimitive, {
-    ...(open === undefined ? {} : { open }),
-    ...(defaultOpen === undefined ? {} : { defaultOpen }),
-    ...(query === undefined ? {} : { query }),
+  const handle = usePrimitive(commandPrimitive, definedProps({
+    open,
+    defaultOpen,
+    query,
     placeholder,
     label,
     groups,
-    ...(onRun === undefined ? {} : { onRun }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-    ...(onInput === undefined ? {} : { onInput }),
-    ...(normalizedFilter === undefined ? {} : { filter: normalizedFilter }),
-    ...(shortcuts === undefined ? {} : { shortcuts }),
+    onRun,
+    onOpenChange,
+    onInput,
+    filter: normalizedFilter,
+    shortcuts,
     openShortcut,
     id,
-    ...(idSeed === undefined ? {} : { idSeed }),
-  });
+    idSeed,
+  }));
 
   const api = handle.api;
   const controllerApi = useMemo<CommandApi>(
@@ -1107,7 +1107,7 @@ export function CommandItemIcon({
   if (ctx === null) {
     return CommandParts.CommandItemIconPart(props as never);
   }
-  return createElement("span", { "data-part": "item-icon", "aria-hidden": "true", ...props });
+  return renderMirrorIcon(mirror, rest as Record<string, unknown>, { "data-part": "item-icon" });
 }
 
 export function CommandGroup({

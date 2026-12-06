@@ -32,15 +32,15 @@
   // track with the bar inside it, then the readout. With children the root
   // renders only them, and `ProgressLabel`, `ProgressTrack`,
   // `ProgressIndicator` and `ProgressValue` place the pieces.
-  import { gaugeValueText, progressPrimitive } from "@bevelo/core";
+  import { progressPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
-  import { setGauge } from "./gauge-context.js";
+  import { resolveGaugeText, setGauge } from "./gauge-context.js";
 
   let { format, locale, getValueLabel, children, ...rest }: ProgressProps = $props();
 
   const split = $derived(splitOptions(progressPrimitive, rest));
   const valueText = $derived(
-    gaugeValueText(split.options.value, {
+    resolveGaugeText(split.options.value, {
       min: split.options.min,
       max: split.options.max,
       valueText: split.options.valueText,

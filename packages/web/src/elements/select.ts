@@ -27,6 +27,7 @@ import type {
 } from "@bevelo/core";
 import { asChildren, defineStrictElement, portalContainerOf } from "../strict/element";
 import type { StrictElementEvents } from "../strict/element";
+import { optionRow, sectionRows } from "../strict/list-rows";
 import { formField } from "../strict/form-value";
 
 /** Content a render property returns: a description, a node, or a list of either. */
@@ -281,43 +282,25 @@ const element = defineStrictElement(
 
       const api = instance.api as { sections(): readonly SelectSection[]; visible(): readonly unknown[] };
       const renderOption = select?.renderOption;
-      const optionRow = (entry: IndexedEntry): Child => {
-        const address = { index: entry.index, scope: "item" };
-        let content: (Child | Node)[];
-        if (renderOption !== undefined) {
-          const rowState = instance.part("option", { index: entry.index })?.state as
-            | { selected?: boolean; active?: boolean }
-            | undefined;
-          content = asChildren(renderOption(entry.option, {
+      const renderRow = (entry: IndexedEntry): Child => {
+        if (renderOption === undefined) return optionRow(part, entry);
+        const rowState = instance.part("option", { index: entry.index })?.state as
+          | { selected?: boolean; active?: boolean }
+          | undefined;
+        return part(
+          "option",
+          asChildren(renderOption(entry.option, {
             option: entry.option,
             index: entry.index,
             selected: rowState?.selected === true,
             active: rowState?.active === true,
             disabled: entry.option.disabled === true,
-          }));
-        } else {
-          content = [
-            part("icon", entry.option.icon === undefined ? [] : [entry.option.icon], {}, address),
-            part("label", [entry.option.label], {}, address),
-            part("indicator", ["✓"], {}, address),
-          ];
-        }
-        return part("option", content, { key: entry.option.value }, { index: entry.index });
-      };
-
-      const rows: Child[] = [];
-      api.sections().forEach((section, index) => {
-        if (section.group === undefined) {
-          for (const entry of section.options) {
-            rows.push(optionRow(entry));
-          }
-          return;
-        }
-        const groupLabel = part("label", [section.group], {}, { index, scope: "group" });
-        rows.push(
-          part("group", [groupLabel, ...section.options.map(optionRow)], {}, { index }),
+          })),
+          { key: entry.option.value },
+          { index: entry.index },
         );
-      });
+      };
+      const rows = sectionRows(part, api.sections(), renderRow);
 
       const listbox = part("listbox", [selectAllRow, ...rows]);
       const statusText = typeof options.status === "string" ? options.status : undefined;

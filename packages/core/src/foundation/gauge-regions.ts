@@ -28,7 +28,8 @@ export interface GaugeOptions {
   readonly optimum?: number | undefined;
 }
 
-function finiteOr(value: number | undefined, fallback: number): number {
+/** Returns `value` when finite, else `fallback`. */
+export function finiteOr(value: number | undefined, fallback: number): number {
   return value !== undefined && Number.isFinite(value) ? value : fallback;
 }
 

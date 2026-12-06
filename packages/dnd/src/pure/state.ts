@@ -27,8 +27,7 @@ import {
   zero,
   zoneById,
 } from "./layout";
-import { rowsOf } from "./rows";
-import type { Rows } from "./rows";
+import { rowsFor, rowsOf, type Rows } from "./rows";
 
 export { boardZones, carrySelection, operationFor, operations } from "./plugins";
 
@@ -409,7 +408,7 @@ function byPointer<Op extends Operation>(
     x: pointer.x - source.grab.x + source.size.width / 2,
     y: pointer.y - source.grab.y + source.size.height / 2,
   };
-  const hit = hitTest(layout, centre, state.hit, config.hysteresis ?? DEFAULT_HYSTERESIS, new Set(source.carried), hooks.zoneAt);
+  const hit = hitTestRaw(layout, centre, state.hit, config.hysteresis ?? DEFAULT_HYSTERESIS, source.carried, hooks.zoneAt);
   const zone = zoneById(layout, hit?.zoneId);
   const depth = zone?.kind === "tree" ? zone.outline.depth(zone, pointer, source, config.rtl === true) : source.depth;
   return resolve(config, hooks, { ...state, pointer, layout }, hit, depth);
@@ -449,7 +448,7 @@ function byKeyboard<Op extends Operation>(
   gap: number,
   want: number,
 ): Dragging<Op> {
-  const rows = rowsOf(zone.track, new Set(state.source.carried));
+  const rows = rowsFor(zone.track, state.source.carried);
   const at = Math.min(Math.max(0, gap), rows.count);
   const row = Math.min(at, rows.count - 1);
   const item = row < 0 ? null : { key: rows.key(row), index: rows.index(row), part: at < rows.count ? ("before" as const) : ("after" as const) };
@@ -491,11 +490,10 @@ function resolve<Op extends Operation>(
   let operation: Operation | null = null;
   let chosen: DropTarget | null = null;
   if (hit !== null && zone !== undefined) {
-    const carried = new Set(source.carried);
-    const rows = rowsOf(zone.track, carried);
+    const rows = rowsFor(zone.track, source.carried);
     const gap: GapTarget | null =
       zone.kind === "tree"
-        ? zone.outline.gap(zone, hit.gap, depth, source, carried)
+        ? zone.outline.gap(zone, hit.gap, depth, source, new Set(source.carried))
         : {
             kind: "gap",
             zoneId: zone.id,
@@ -515,6 +513,34 @@ function resolve<Op extends Operation>(
   return unless(state, { ...state, hit, depth, operation: operation as Op | null, target: keep(state.target, chosen) });
 }
 
+function hitTestRaw(
+  layout: DragLayout,
+  point: Point,
+  previous: Hit | null,
+  hysteresis: number,
+  carried: Iterable<string>,
+  zoneAt: AnyPlugin["zoneAt"] = zoneUnder,
+): Hit | null {
+  const zone = zoneAt(layout, point, previous, hysteresis);
+  if (zone === undefined) return null;
+  const { axis, track } = zone;
+  const rows = Array.isArray(carried) ? rowsFor(track, carried) : rowsOf(track, carried as ReadonlySet<string>);
+  const [crossStart, span] = crossSpan(zone);
+  const main = mainOf(point, axis) - mainOf(zone.origin, axis);
+  const cross = crossOf(point, axis) - crossStart;
+  const invSpan = span > 0 ? 1 / span : 0;
+  const raw = slotHit(track, rows, main, cross * invSpan);
+  let gap = raw.gap;
+  if (previous?.zoneId === zone.id && previous.gap !== gap && hysteresis > 0) {
+    const g0 = slotHit(track, rows, main - hysteresis, cross * invSpan, false).gap;
+    const g1 = slotHit(track, rows, main + hysteresis, cross * invSpan, false).gap;
+    const g2 = slotHit(track, rows, main, (cross - hysteresis) * invSpan, false).gap;
+    const g3 = slotHit(track, rows, main, (cross + hysteresis) * invSpan, false).gap;
+    if (previous.gap >= Math.min(g0, g1, g2, g3) && previous.gap <= Math.max(g0, g1, g2, g3)) gap = previous.gap;
+  }
+  return keep(previous, { zoneId: zone.id, gap, item: raw.item });
+}
+
 /**
  * The zone and gap under `point` (the preview centre). A gap changes only once the point is
  * `hysteresis` px past the midpoint that separates it from the previous gap. `zoneAt` picks
@@ -529,33 +555,14 @@ export function hitTest(
   carried: ReadonlySet<string> = noKeys,
   zoneAt: AnyPlugin["zoneAt"] = zoneUnder,
 ): Hit | null {
-  const zone = zoneAt(layout, point, previous, hysteresis);
-  if (zone === undefined) return null;
-  const { axis, track } = zone;
-  const rows = rowsOf(track, carried);
-  const [crossStart, span] = crossSpan(zone);
-  const main = mainOf(point, axis) - mainOf(zone.origin, axis);
-  const cross = crossOf(point, axis) - crossStart;
-  const at = (mainOffset: number, crossOffset: number) => slotHit(track, rows, mainOffset, span > 0 ? crossOffset / span : 0);
-  const raw = at(main, cross);
-  let gap = raw.gap;
-  if (previous?.zoneId === zone.id && previous.gap !== gap && hysteresis > 0) {
-    const samples = [
-      at(main - hysteresis, cross).gap,
-      at(main + hysteresis, cross).gap,
-      at(main, cross - hysteresis).gap,
-      at(main, cross + hysteresis).gap,
-    ];
-    if (previous.gap >= Math.min(...samples) && previous.gap <= Math.max(...samples)) gap = previous.gap;
-  }
-  return keep(previous, { zoneId: zone.id, gap, item: raw.item });
+  return hitTestRaw(layout, point, previous, hysteresis, carried, zoneAt);
 }
 
 const zoneUnder = (layout: DragLayout, point: Point): Zone | undefined =>
   layout.zones.find((zone) => rectContains(zone.frame, point));
 
 /** The gap and item at a content offset. One lane decides by the main axis, lanes by the cross axis. */
-function slotHit(track: ItemTrack, rows: Rows, main: number, crossFraction: number): Pick<Hit, "gap" | "item"> {
+function slotHit(track: ItemTrack, rows: Rows, main: number, crossFraction: number, withItem = true): Pick<Hit, "gap" | "item"> {
   if (track.count === 0) return { gap: 0, item: null };
   const slot = slotAt(track, main, crossFraction);
   const size = track.sizeOf(slot);
@@ -565,11 +572,10 @@ function slotHit(track: ItemTrack, rows: Rows, main: number, crossFraction: numb
       : size > 0
         ? (main - track.startOf(slot)) / size
         : 0.5;
-  const part = position < 1 / 3 ? "before" : position > 2 / 3 ? "after" : "inside";
   const rank = rows.rankOf(slot);
   return {
-    gap: rows.carried.includes(slot) || position <= 0.5 ? rank : rank + 1,
-    item: { key: track.keyAt(slot), index: slot, part },
+    gap: rows.hasCarried(slot) || position <= 0.5 ? rank : rank + 1,
+    item: withItem ? { key: track.keyAt(slot), index: slot, part: position < 1 / 3 ? "before" : position > 2 / 3 ? "after" : "inside" } : null,
   };
 }
 
@@ -593,13 +599,16 @@ export function resultOf<Op extends Operation>(state: DragState<Op>): DropResult
 export function shiftOf(state: DragState, key: string): Point {
   if (state.phase !== "dragging") return zero;
   const { source, target, operation, layout } = state;
-  if (target === null || source.carried.includes(key)) return zero;
+  if (target === null) return zero;
   const home = locate(layout, key);
   if (home === undefined) return zero;
   const { zone, index } = home;
-  if (target.kind === "item") return target.key === key ? target.shift : zero;
+  if (target.kind === "item") {
+    return target.key === key && !source.carried.includes(key) ? target.shift : zero;
+  }
   const { track, axis } = zone;
-  const rows = rowsOf(track, new Set(source.carried));
+  const rows = rowsFor(track, source.carried);
+  if (rows.hasCarried(index)) return zero;
   const rank = rows.rankOf(index);
   const closes = operation === "move";
   const opens = zone.id === target.zoneId && rank >= target.index;
@@ -608,7 +617,13 @@ export function shiftOf(state: DragState, key: string): Point {
     return visual === index || visual >= track.count ? zero : slotDelta(zone, index, zone, visual);
   }
   let shift = opens ? sizeAlong(source.size, axis) : 0;
-  if (closes) for (const slot of rows.carried) if (slot < index) shift -= track.sizeOf(slot);
+  if (closes) {
+    for (let i = 0; i < rows.carried.length; i += 1) {
+      const slot = rows.carried[i]!;
+      if (slot < index) shift -= track.sizeOf(slot);
+      else break;
+    }
+  }
   return shift === 0 ? zero : along(axis, shift, 0);
 }
 
@@ -630,7 +645,7 @@ export function placeholderOf(state: DragState): Placeholder | null {
   if (zone === undefined) return null;
   const { track } = zone;
   const { count } = track;
-  const rows = rowsOf(track, new Set(source.carried));
+  const rows = rowsFor(track, source.carried);
   const closes = operation === "move";
   const at = target.index < rows.count ? rows.index(target.index) : count;
   let start: number;

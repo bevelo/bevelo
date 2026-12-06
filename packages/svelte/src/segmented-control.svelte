@@ -43,6 +43,7 @@
   // puts focus on the active segment.
   import { bindSegmentedIndicator, segmentedControlPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { forwardCancelable } from "./bound.svelte.js";
 
   const NO_ITEMS: readonly PrimitiveSegmentedControlItem[] = [];
 
@@ -54,19 +55,15 @@
 
   const split = $derived(splitOptions(segmentedControlPrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(segmentedControlPrimitive, () => {
-    const report = split.options.onChange;
-    return {
-      ...split.options,
-      value,
-      defaultValue: split.options.defaultValue ?? "",
-      items: split.options.items ?? NO_ITEMS,
-      onChange: (...args: Parameters<NonNullable<typeof report>>) => {
-        value = args[0];
-        report?.(...args);
-      },
-    };
-  }, _uid);
+  const handle = usePrimitive(segmentedControlPrimitive, () => ({
+    ...split.options,
+    value,
+    defaultValue: split.options.defaultValue ?? "",
+    items: split.options.items ?? NO_ITEMS,
+    onChange: forwardCancelable(split.options.onChange, (next) => {
+      value = next;
+    }),
+  }), _uid);
 
   /** The primitive's api, plus `setValue`, which selects as a click would. */
   export function api(): SegmentedControlApi {

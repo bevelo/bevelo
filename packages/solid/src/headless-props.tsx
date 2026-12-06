@@ -1,16 +1,14 @@
-// Two helpers the Solid content wrappers share.
+// Shared internal helpers for Solid adapters and composition surfaces.
 //
-// `hostProps` copies the host's element props while leaving out the names the
-// wrapper owns (the primitive's options, `children`, `render`). It is called
-// inside the accessor a part is given, so reading each value subscribes the
-// part's props to that property: a host that writes `class={tone()}` sees the
-// element update without the wrapper re-creating it.
-//
-// `descriptionNodes` renders a core `Child[]` (a description tree, the shape a
-// data prop such as a card's `action` or a timeline item's `icon` declares) as
-// Solid nodes, so the wrappers keep accepting the description form beside JSX.
+// `hostProps` copies the host's element props while leaving out wrapper-owned
+// names; `hostDataProps` picks class, style, data-* and aria-* attributes;
+// `requireScope` enforces composition context boundaries; `assignRef`,
+// `withState`, `liveState` and `renderUntrackedChildren` remove repeated
+// ref/render-prop boilerplate across wrappers.
 //
 // Internal: not exported from any public subpath.
+import { untrack, useContext } from "solid-js";
+import type { Accessor, Context, JSX } from "solid-js";
 export { descriptionNodes } from "./description-content";
 
 /**
@@ -36,4 +34,86 @@ export function hostProps(
     out[key] = value;
   }
   return out;
+}
+
+/** The host's own element props: `class`, `style`, `data-*`, `aria-*`, plus optional extra keys. */
+export function hostDataProps(
+  props: Record<string, unknown>,
+  extraKeys?: readonly string[],
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (props["class"] !== undefined) out["class"] = props["class"];
+  if (props["style"] !== undefined) out["style"] = props["style"];
+  if (extraKeys !== undefined) {
+    for (const key of extraKeys) {
+      if (props[key] !== undefined) out[key] = props[key];
+    }
+  }
+  for (const key of Object.keys(props)) {
+    if (key.startsWith("data-") || key.startsWith("aria-")) {
+      out[key] = props[key];
+    }
+  }
+  return out;
+}
+
+/** Sets a ref from either form a host may pass: a callback or a `{ current }` box. */
+export function assignRef(ref: unknown, node: HTMLElement | null): void {
+  if (typeof ref === "function") {
+    (ref as (value: HTMLElement | null) => void)(node);
+    return;
+  }
+  if (ref !== null && typeof ref === "object") {
+    (ref as { current?: unknown }).current = node;
+  }
+}
+
+/** Reads a required composition context or throws an actionable boundary error. */
+export function requireScope<T>(
+  context: Context<T | undefined>,
+  part: string,
+  root: string,
+  detail = ".",
+): T {
+  const value = useContext(context);
+  if (value === undefined) {
+    throw new Error(`<${part}> must be rendered inside <${root}>${detail}`);
+  }
+  return value;
+}
+
+export type StateChildren<State> = JSX.Element | ((state: State) => JSX.Element);
+
+/** Calls a function child tracked, or returns plain JSX children as-is. */
+export function withState<State>(
+  children: StateChildren<State> | undefined,
+  state: State,
+): JSX.Element {
+  return typeof children === "function"
+    ? (children as (state: State) => JSX.Element)(state)
+    : children;
+}
+
+/** Calls a function child once, untracked, with a live-reading state object. */
+export function renderUntrackedChildren<State>(
+  children: StateChildren<State> | undefined,
+  state: State,
+): JSX.Element {
+  return typeof children === "function"
+    ? untrack(() => (children as (state: State) => JSX.Element)(state))
+    : children;
+}
+
+/** An object whose fields read the accessor's current value, for a function child to read live. */
+export function liveState<State extends object>(read: Accessor<State>): State {
+  return new Proxy({} as State, {
+    get: (_target, key) => read()[key as keyof State],
+    has: (_target, key) => key in read(),
+    ownKeys: () => Reflect.ownKeys(read()),
+    getOwnPropertyDescriptor: (_target, key) => ({
+      enumerable: true,
+      configurable: true,
+      value: read()[key as keyof State],
+    }),
+  });
 }

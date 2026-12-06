@@ -24,7 +24,8 @@ import { imagePrimitive } from "@bevelo/core";
 import type { ImageStatus } from "@bevelo/core";
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
-import { hostChannelProps } from "./host-channels";
+import { definedProps } from "./compound-helpers";
+import { hasContent, hostChannelProps } from "./host-channels";
 import type { HostChannels, RenderableProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 
@@ -53,11 +54,6 @@ interface ImageOwnProps {
 /** Props for `Image`. */
 export type ImageProps = ImageOwnProps & HostChannels & RenderableProps;
 
-/** Whether a host content prop is something to render (not "nothing given"). */
-function present(value: ReactNode): boolean {
-  return value !== undefined && value !== null && value !== false && value !== "";
-}
-
 export function Image(props: ImageProps): ReactNode {
   const {
     src,
@@ -72,23 +68,23 @@ export function Image(props: ImageProps): ReactNode {
     onStatusChange,
     fallback,
   } = props;
-  const handle = usePrimitive(imagePrimitive, {
-    ...(src === undefined ? {} : { src }),
-    ...(alt === undefined ? {} : { alt }),
-    ...(width === undefined ? {} : { width }),
-    ...(height === undefined ? {} : { height }),
-    ...(fit === undefined ? {} : { fit }),
-    ...(loading === undefined ? {} : { loading }),
-    ...(srcset === undefined ? {} : { srcset }),
-    ...(sizes === undefined ? {} : { sizes }),
-    ...(status === undefined ? {} : { status }),
-    ...(onStatusChange === undefined ? {} : { onStatusChange }),
-  });
+  const handle = usePrimitive(imagePrimitive, definedProps({
+    src,
+    alt,
+    width,
+    height,
+    fit,
+    loading,
+    srcset,
+    sizes,
+    status,
+    onStatusChange,
+  }));
 
   const altText = alt ?? "";
   // The alternative is the root's name in the failed state, so the visible copy
   // would repeat it — but it is still better than an unlabelled empty box.
-  const fallbackContent = present(fallback) ? fallback : altText === "" ? undefined : altText;
+  const fallbackContent = hasContent(fallback) ? fallback : altText === "" ? undefined : altText;
   const picture = usePart(handle as never, "image", {});
   const fallbackPart = usePart(handle as never, "fallback", { children: fallbackContent });
 

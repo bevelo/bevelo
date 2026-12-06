@@ -30,13 +30,27 @@ export interface NumberInputSettings {
 const positive = (value: number | undefined): value is number =>
   typeof value === "number" && Number.isFinite(value) && value > 0;
 
+const fractionDigitsCache = new Map<string, number>();
+
+function formatOptionsKey(format: Intl.NumberFormatOptions | undefined): string {
+  return format === undefined ? "" : JSON.stringify(format);
+}
+
 /** The fraction digits a format shows when it names none, like 2 for a currency. */
 function intlFractionDigits(format: Intl.NumberFormatOptions | undefined): number {
-  try {
-    return new Intl.NumberFormat("en-US", format).resolvedOptions().maximumFractionDigits ?? 0;
-  } catch {
-    return 0;
+  const key = formatOptionsKey(format);
+  const cached = fractionDigitsCache.get(key);
+  if (cached !== undefined) {
+    return cached;
   }
+  let digits = 0;
+  try {
+    digits = new Intl.NumberFormat("en-US", format).resolvedOptions().maximumFractionDigits ?? 0;
+  } catch {
+    digits = 0;
+  }
+  fractionDigitsCache.set(key, digits);
+  return digits;
 }
 
 /**
@@ -153,6 +167,7 @@ export function displayFormat(
 }
 
 const formatters = new Map<string, Intl.NumberFormat | null>();
+const writeFormatters = new Map<string, Intl.NumberFormat | null>();
 
 function formatterFor(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat | null {
   const key = `${locale}|${JSON.stringify(options)}`;
@@ -164,6 +179,21 @@ function formatterFor(locale: string, options: Intl.NumberFormatOptions): Intl.N
       formatter = null;
     }
     formatters.set(key, formatter);
+  }
+  return formatter;
+}
+
+function writeFormatterFor(
+  locale: string,
+  format: Intl.NumberFormatOptions | undefined,
+  step: number,
+  precision: number | undefined,
+): Intl.NumberFormat | null {
+  const key = `${locale}|${formatOptionsKey(format)}|${step}|${precision ?? ""}`;
+  let formatter = writeFormatters.get(key);
+  if (formatter === undefined) {
+    formatter = formatterFor(locale, displayFormat(format, step, precision));
+    writeFormatters.set(key, formatter);
   }
   return formatter;
 }
@@ -186,7 +216,7 @@ export function writeNumber(
       return String(value);
     }
   }
-  const formatter = formatterFor(locale, displayFormat(format, step, precision));
+  const formatter = writeFormatterFor(locale, format, step, precision);
   return formatter === null ? String(value) : formatter.format(value);
 }
 
@@ -202,7 +232,7 @@ interface NumberSymbols {
 const symbolCache = new Map<string, NumberSymbols>();
 
 function symbolsFor(locale: string, format: Intl.NumberFormatOptions | undefined): NumberSymbols {
-  const key = `${locale}|${JSON.stringify(format ?? {})}`;
+  const key = `${locale}|${formatOptionsKey(format)}`;
   const cached = symbolCache.get(key);
   if (cached !== undefined) {
     return cached;
@@ -220,17 +250,20 @@ function symbolsFor(locale: string, format: Intl.NumberFormatOptions | undefined
       } else if (part.type === "decimal") {
         decimal = part.value;
       } else if (part.type !== "integer" && part.type !== "fraction" && part.type !== "minusSign") {
-        affixes.add(part.value.trim() === "" ? part.value : part.value.trim());
+        const trimmed = part.value.trim();
+        if (trimmed !== "") {
+          affixes.add(trimmed);
+        }
       }
     }
   } catch {
     // An unknown locale reads with English marks.
   }
   const symbols: NumberSymbols = {
-    group,
+    group: group.replace(SPACES, ""),
     decimal,
     // Longer affixes first, so "US$" goes before "$".
-    affixes: [...affixes].filter((affix) => affix !== "").sort((a, b) => b.length - a.length),
+    affixes: [...affixes].sort((a, b) => b.length - a.length),
     percent: format?.style === "percent",
   };
   symbolCache.set(key, symbols);
@@ -240,24 +273,35 @@ function symbolsFor(locale: string, format: Intl.NumberFormatOptions | undefined
 const SPACES = /[\s    ]/g;
 const MINUS = /[−－‒–—﹣]/g;
 
+function hasUnicodeMarks(text: string): boolean {
+  for (let i = 0; i < text.length; i += 1) {
+    if (text.charCodeAt(i) >= 0x2000) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Typed text in plain ASCII digits, one "." and one "-", or what's left that isn't a number. */
 function normalize(text: string, symbols: NumberSymbols): string {
-  let work = text
-    .replace(/[０-９]/g, (digit) => String(digit.charCodeAt(0) - 0xff10))
-    .replace(/．/g, ".")
-    .replace(/，/g, ",")
-    .replace(MINUS, "-");
-  for (const affix of symbols.affixes) {
-    if (affix.trim() !== "") {
+  let work = hasUnicodeMarks(text)
+    ? text
+        .replace(/[０-９]/g, (digit) => String(digit.charCodeAt(0) - 0xff10))
+        .replace(/．/g, ".")
+        .replace(/，/g, ",")
+        .replace(MINUS, "-")
+    : text;
+  for (let i = 0; i < symbols.affixes.length; i += 1) {
+    const affix = symbols.affixes[i]!;
+    if (work.includes(affix)) {
       work = work.split(affix).join("");
     }
   }
   work = work.replace(SPACES, "");
-  const group = symbols.group.replace(SPACES, "");
-  if (group !== "") {
-    work = work.split(group).join("");
+  if (symbols.group !== "" && work.includes(symbols.group)) {
+    work = work.split(symbols.group).join("");
   }
-  if (symbols.decimal !== ".") {
+  if (symbols.decimal !== "." && work.includes(symbols.decimal)) {
     work = work.split(symbols.decimal).join(".");
   }
   return work;

@@ -7,7 +7,7 @@
 
 import { toastPrimitive, toastStatusGlyph } from "@bevelo/core/primitives/toast";
 import type { Child } from "@bevelo/core";
-import { defineStrictElement } from "../strict/element";
+import { defineStrictElement, portalled } from "../strict/element";
 import type { Toaster, ToasterItem } from "@bevelo/core/primitives/toast";
 
 /** What `renderItem` receives next to the message. */
@@ -107,13 +107,6 @@ function attachToaster(host: ToastHost, toaster: Toaster | undefined): void {
     host.removeEventListener("bevelo-action", onAction);
   });
   sync();
-}
-
-function portalled(child: Child): Child {
-  if (child !== null && typeof child === "object") {
-    (child as { portal?: boolean }).portal = true;
-  }
-  return child;
 }
 
 interface ToastItem {

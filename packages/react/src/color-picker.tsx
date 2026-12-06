@@ -10,6 +10,7 @@ import type {
   PrimitiveColorPickerOptions,
   PrimitiveColorPickerState,
 } from "@bevelo/core/primitives/color-picker";
+import { definedProps } from "./compound-helpers";
 import { hexToRgb, parseColor, rgbToHsv } from "./color";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
@@ -223,15 +224,15 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     ...element
   } = props;
 
-  const handle = usePrimitive(colorPickerPrimitive, {
-    ...(value === undefined ? {} : { value }),
-    ...(defaultValue === undefined ? {} : { defaultValue }),
-    ...(format === undefined ? {} : { format }),
+  const handle = usePrimitive(colorPickerPrimitive, definedProps({
+    value,
+    defaultValue,
+    format,
     disabled,
     label,
-    ...(presets === undefined ? {} : { presets }),
-    ...(onChange === undefined ? {} : { onChange }),
-  });
+    presets,
+    onChange,
+  }));
 
   const api = handle.api;
   const controllerApi = useMemo(() => buildColorPickerApi(api), [api]);
@@ -362,16 +363,16 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
   const registered = collection.items;
   const derived = useMemo(() => [...new Set(registered.map((entry) => entry.value))], [registered]);
   const values = hostPresets ?? derived;
-  const handle = usePrimitive(colorPickerPrimitive, {
-    ...(value === undefined ? {} : { value }),
-    ...(defaultValue === undefined ? {} : { defaultValue }),
-    ...(format === undefined ? {} : { format }),
+  const handle = usePrimitive(colorPickerPrimitive, definedProps({
+    value,
+    defaultValue,
+    format,
     disabled: disabled === true,
     label: label ?? "",
     presets: values,
     parts: true,
-    ...(onChange === undefined ? {} : { onChange }),
-  });
+    onChange,
+  }));
 
   const api = handle.api;
   const controllerApi = useMemo(() => buildColorPickerApi(api), [api]);

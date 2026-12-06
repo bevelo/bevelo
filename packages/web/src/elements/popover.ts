@@ -5,19 +5,11 @@
 
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
 import type { Child } from "@bevelo/core";
-import { defineStrictElement } from "../strict/element";
+import { defineStrictElement, portalled } from "../strict/element";
 import { defineOverlayTriggerElement } from "../strict/overlay-parts";
 import { overlayController } from "../strict/overlay-controller";
 import type { OverlayControllerProperties } from "../strict/overlay-controller";
 import type { PortalContainerProperty } from "../strict/element";
-
-
-function portalled(child: Child): Child {
-  if (child !== null && typeof child === "object") {
-    (child as { portal?: boolean }).portal = true;
-  }
-  return child;
-}
 
 export const UiPopoverElement = defineStrictElement(popoverPrimitive, {
   tag: "bevelo-popover",

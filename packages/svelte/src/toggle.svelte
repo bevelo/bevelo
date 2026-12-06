@@ -19,30 +19,26 @@
 </script>
 
 <script lang="ts">
-  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `Toggle` on the headless path: the primitive owns
   // the pressed machine; Svelte owns the one element. The icon prop is the
   // description channel when it is a Child list.
   import { togglePrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { forwardCancelable } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
 
   let { pressed = $bindable(), icon, children, ...rest }: ToggleProps = $props();
 
   const split = $derived(splitOptions(togglePrimitive, rest));
   const _uid = $props.id();
-  const handle = usePrimitive(togglePrimitive, () => {
-    const report = split.options.onChange;
-    return {
-      ...split.options,
-      pressed,
-      label: split.options.label ?? "",
-      onChange: (next: boolean, details: ChangeDetails) => {
-        report?.(next, details as never);
-        if (!details.canceled) pressed = next;
-      },
-    };
-  }, _uid);
+  const handle = usePrimitive(togglePrimitive, () => ({
+    ...split.options,
+    pressed,
+    label: split.options.label ?? "",
+    onChange: forwardCancelable(split.options.onChange, (next) => {
+      pressed = next;
+    }),
+  }), _uid);
 
   const root = $derived(handle.part("root"));
   const iconPart = $derived(handle.part("icon"));

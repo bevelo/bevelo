@@ -56,12 +56,6 @@ const CAP_SEGMENTS = 10;
 /** Two centre points closer than this are one point: a zero-length segment has no direction. */
 const SAME_POINT = 1e-9;
 
-interface Centre {
-  readonly x: number;
-  readonly y: number;
-  readonly pressure: number;
-}
-
 /** A number in a range, with NaN taken as the fallback. */
 function clampOr(value: number | undefined, min: number, max: number, fallback: number): number {
   if (value === undefined || Number.isNaN(value)) return fallback;
@@ -78,51 +72,25 @@ export function hasPressure(points: readonly InkPoint[]): boolean {
   return points.some((point) => point.pressure !== undefined);
 }
 
-/** The streamlined centre line, with non-finite samples skipped and repeated points merged. */
-function centreLine(points: readonly InkPoint[], streamline: number): Centre[] {
-  const finite = points.filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
-  const centres: Centre[] = [];
-  const follow = 1 - streamline;
-  for (let index = 0; index < finite.length; index += 1) {
-    const point = finite[index];
-    if (point === undefined) continue;
-    const previous = centres[centres.length - 1];
-    const last = index === finite.length - 1;
-    // The last sample is taken as it is: the stroke ends where the pointer let go.
-    const x = previous === undefined || last ? point.x : previous.x + (point.x - previous.x) * follow;
-    const y = previous === undefined || last ? point.y : previous.y + (point.y - previous.y) * follow;
-    const centre = { x, y, pressure: pressureOf(point) };
-    if (previous !== undefined && Math.hypot(x - previous.x, y - previous.y) <= SAME_POINT) {
-      // A repeat keeps the firmer pressure, so a pause with the pen down does not thin the stroke.
-      centres[centres.length - 1] = { ...previous, pressure: Math.max(previous.pressure, centre.pressure) };
-      continue;
-    }
-    centres.push(centre);
-  }
-  return centres;
-}
-
 /** An ease-out from 0 to 1: a taper narrows quickly at the very tip and flattens into the body. */
 function easeOut(t: number): number {
   const clamped = Math.min(1, Math.max(0, t));
   return clamped * (2 - clamped);
 }
 
-/** Points on a circle from one angle to another, the ends excluded, in the direction of the sweep. */
-function arc(cx: number, cy: number, radius: number, from: number, sweep: number, out: { x: number; y: number }[]): void {
-  for (let step = 1; step < CAP_SEGMENTS; step += 1) {
-    const angle = from + (sweep * step) / CAP_SEGMENTS;
-    out.push({ x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius });
-  }
-}
+/** Bounded reusable scratch buffer for `strokeOutline` (4 * N floats). */
+const MAX_SCRATCH_POINTS = 1024;
+let scratchBuf = new Float64Array(1024);
 
-/** The unit direction from a to b, or `undefined` when they coincide. */
-function direction(a: Centre, b: Centre): { x: number; y: number } | undefined {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const length = Math.hypot(dx, dy);
-  if (!(length > SAME_POINT)) return undefined;
-  return { x: dx / length, y: dy / length };
+function ensureScratch(pointsCount: number): Float64Array {
+  const needed = pointsCount * 4;
+  if (needed > MAX_SCRATCH_POINTS * 4) return new Float64Array(needed);
+  if (needed > scratchBuf.length) {
+    let cap = scratchBuf.length;
+    while (cap < needed) cap *= 2;
+    scratchBuf = new Float64Array(Math.min(cap, MAX_SCRATCH_POINTS * 4));
+  }
+  return scratchBuf;
 }
 
 /**
@@ -140,85 +108,155 @@ export function strokeOutline(points: readonly InkPoint[], options: StrokeOutlin
   const taperStart = clampOr(options.taperStart, 0, Number.MAX_VALUE, size * DEFAULT_TAPER);
   const taperEnd = clampOr(options.taperEnd, 0, Number.MAX_VALUE, size * DEFAULT_TAPER);
 
-  const centres = centreLine(points, streamline);
+  let lastFinite = -1;
+  for (let i = points.length - 1; i >= 0; i -= 1) {
+    const p = points[i]!;
+    if (Number.isFinite(p.x) && Number.isFinite(p.y)) {
+      lastFinite = i;
+      break;
+    }
+  }
+  if (lastFinite < 0) return [];
+
+  const maxLen = lastFinite + 1;
+  const buf = ensureScratch(maxLen);
+  const cxOff = 0;
+  const cyOff = maxLen;
+  const cpOff = maxLen * 2;
+  const alongOff = maxLen * 3;
+  const follow = 1 - streamline;
+  let count = 0;
+
+  for (let i = 0; i <= lastFinite; i += 1) {
+    const point = points[i]!;
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+    const pressure = pressureOf(point);
+    if (count === 0) {
+      buf[cxOff] = point.x;
+      buf[cyOff] = point.y;
+      buf[cpOff] = pressure;
+      count = 1;
+      continue;
+    }
+    const prevX = buf[cxOff + count - 1]!;
+    const prevY = buf[cyOff + count - 1]!;
+    const x = i === lastFinite ? point.x : prevX + (point.x - prevX) * follow;
+    const y = i === lastFinite ? point.y : prevY + (point.y - prevY) * follow;
+    if (Math.hypot(x - prevX, y - prevY) <= SAME_POINT) {
+      // A repeat keeps the firmer pressure, so a pause with the pen down does not thin the stroke.
+      if (pressure > buf[cpOff + count - 1]!) buf[cpOff + count - 1] = pressure;
+      continue;
+    }
+    buf[cxOff + count] = x;
+    buf[cyOff + count] = y;
+    buf[cpOff + count] = pressure;
+    count += 1;
+  }
+
   const nominal = size / 2;
   const floor = nominal * MIN_RADIUS_SHARE;
-  // Pressure 0.5 is the nominal radius; the thinning spreads 0..1 linearly around it.
-  const widthAt = (pressure: number): number => Math.max(floor, nominal * (1 - thinning + 2 * thinning * pressure));
+  const thinBase = 1 - thinning;
+  const thinScale = 2 * thinning;
 
-  const only = centres[0];
-  if (only === undefined) return [];
-  if (centres.length === 1) {
-    const radius = widthAt(only.pressure);
-    const circle: { x: number; y: number }[] = [];
+  if (count === 1) {
+    const p0 = buf[cpOff]!;
+    const radius = Math.max(floor, nominal * (thinBase + thinScale * p0));
+    const ox = buf[cxOff]!;
+    const oy = buf[cyOff]!;
+    const circle = new Array<{ x: number; y: number }>(CAP_SEGMENTS * 2);
     for (let step = 0; step < CAP_SEGMENTS * 2; step += 1) {
       const angle = (Math.PI * step) / CAP_SEGMENTS;
-      circle.push({ x: only.x + Math.cos(angle) * radius, y: only.y + Math.sin(angle) * radius });
+      circle[step] = { x: ox + Math.cos(angle) * radius, y: oy + Math.sin(angle) * radius };
     }
     return circle;
   }
 
   // Distance along the centre line, for the tapers.
-  const along: number[] = [0];
-  for (let index = 1; index < centres.length; index += 1) {
-    const a = centres[index - 1];
-    const b = centres[index];
-    along.push((along[index - 1] ?? 0) + (a !== undefined && b !== undefined ? Math.hypot(b.x - a.x, b.y - a.y) : 0));
+  buf[alongOff] = 0;
+  for (let i = 1; i < count; i += 1) {
+    buf[alongOff + i] = buf[alongOff + i - 1]! + Math.hypot(buf[cxOff + i]! - buf[cxOff + i - 1]!, buf[cyOff + i]! - buf[cyOff + i - 1]!);
   }
-  const total = along[along.length - 1] ?? 0;
+  const total = buf[alongOff + count - 1]!;
   // A stroke shorter than both tapers together shares its length between them, so neither end is cut off.
   const startLength = Math.min(taperStart, total / 2);
   const endLength = Math.min(taperEnd, total / 2);
 
-  const radii = centres.map((centre, index) => {
-    const distance = along[index] ?? 0;
+  const capPoints = CAP_SEGMENTS - 1;
+  const polygon = new Array<{ x: number; y: number }>(count * 2 + capPoints * 2);
+  const rightBase = count + capPoints + count - 1;
+
+  let prevTx = 1;
+  let prevTy = 0;
+  let firstTx = 1;
+  let firstTy = 0;
+  let firstRadius = floor;
+  let lastRadius = floor;
+
+  for (let i = 0; i < count; i += 1) {
+    const distance = buf[alongOff + i]!;
     const start = startLength > 0 ? easeOut(distance / startLength) : 1;
     const end = endLength > 0 ? easeOut((total - distance) / endLength) : 1;
-    return Math.max(floor, widthAt(centre.pressure) * Math.min(start, end));
-  });
+    const width = Math.max(floor, nominal * (thinBase + thinScale * buf[cpOff + i]!));
+    const radius = Math.max(floor, width * (start < end ? start : end));
 
-  // The tangent at each point: the chord across its neighbours, or the one segment at an end. A
-  // reversal makes the chord vanish; the point then keeps the tangent before it.
-  const tangents: { x: number; y: number }[] = [];
-  for (let index = 0; index < centres.length; index += 1) {
-    const before = centres[Math.max(0, index - 1)];
-    const after = centres[Math.min(centres.length - 1, index + 1)];
-    const chord = before !== undefined && after !== undefined ? direction(before, after) : undefined;
-    const fallback = tangents[index - 1] ?? { x: 1, y: 0 };
-    tangents.push(chord ?? fallback);
-  }
+    const before = i === 0 ? 0 : i - 1;
+    const after = i === count - 1 ? count - 1 : i + 1;
+    const dx = buf[cxOff + after]! - buf[cxOff + before]!;
+    const dy = buf[cyOff + after]! - buf[cyOff + before]!;
+    const length = Math.hypot(dx, dy);
+    let tx: number;
+    let ty: number;
+    if (length > SAME_POINT) {
+      tx = dx / length;
+      ty = dy / length;
+    } else {
+      tx = prevTx;
+      ty = prevTy;
+    }
+    prevTx = tx;
+    prevTy = ty;
 
-  const left: { x: number; y: number }[] = [];
-  const right: { x: number; y: number }[] = [];
-  for (let index = 0; index < centres.length; index += 1) {
-    const centre = centres[index];
-    const tangent = tangents[index];
-    const radius = radii[index];
-    if (centre === undefined || tangent === undefined || radius === undefined) continue;
+    if (i === 0) {
+      firstTx = tx;
+      firstTy = ty;
+      firstRadius = radius;
+    }
+    if (i === count - 1) {
+      lastRadius = radius;
+    }
+
+    const px = buf[cxOff + i]!;
+    const py = buf[cyOff + i]!;
+    const nx = ty * radius;
+    const ny = tx * radius;
     // The normal turns the tangent a quarter to the left.
-    left.push({ x: centre.x - tangent.y * radius, y: centre.y + tangent.x * radius });
-    right.push({ x: centre.x + tangent.y * radius, y: centre.y - tangent.x * radius });
+    polygon[i] = { x: px - nx, y: py + ny };
+    polygon[rightBase - i] = { x: px + nx, y: py - ny };
   }
 
-  const first = centres[0];
-  const last = centres[centres.length - 1];
-  const firstTangent = tangents[0];
-  const lastTangent = tangents[tangents.length - 1];
-  if (first === undefined || last === undefined || firstTangent === undefined || lastTangent === undefined) return [];
-  const firstRadius = radii[0] ?? floor;
-  const lastRadius = radii[radii.length - 1] ?? floor;
-
-  const polygon: { x: number; y: number }[] = [...left];
-  // The end cap runs from the left side round the front of the tip to the right side.
-  const leftAngleEnd = Math.atan2(lastTangent.x, -lastTangent.y);
-  arc(last.x, last.y, lastRadius, leftAngleEnd, -Math.PI, polygon);
-  for (let index = right.length - 1; index >= 0; index -= 1) {
-    const point = right[index];
-    if (point !== undefined) polygon.push(point);
+  const lastX = buf[cxOff + count - 1]!;
+  const lastY = buf[cyOff + count - 1]!;
+  const leftAngleEnd = Math.atan2(prevTx, -prevTy);
+  for (let step = 1; step < CAP_SEGMENTS; step += 1) {
+    const angle = leftAngleEnd - (Math.PI * step) / CAP_SEGMENTS;
+    polygon[count + step - 1] = {
+      x: lastX + Math.cos(angle) * lastRadius,
+      y: lastY + Math.sin(angle) * lastRadius,
+    };
   }
-  // The start cap runs from the right side round the back of the first point to the left side.
-  const rightAngleStart = Math.atan2(-firstTangent.x, firstTangent.y);
-  arc(first.x, first.y, firstRadius, rightAngleStart, -Math.PI, polygon);
+
+  const firstX = buf[cxOff]!;
+  const firstY = buf[cyOff]!;
+  const rightAngleStart = Math.atan2(-firstTx, firstTy);
+  const startCapOffset = count + capPoints + count;
+  for (let step = 1; step < CAP_SEGMENTS; step += 1) {
+    const angle = rightAngleStart - (Math.PI * step) / CAP_SEGMENTS;
+    polygon[startCapOffset + step - 1] = {
+      x: firstX + Math.cos(angle) * firstRadius,
+      y: firstY + Math.sin(angle) * firstRadius,
+    };
+  }
+
   return polygon;
 }
 

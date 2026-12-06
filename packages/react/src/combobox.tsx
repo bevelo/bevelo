@@ -9,21 +9,19 @@ import {
 } from "@bevelo/core";
 import type {
   ChangeDetails,
-  IndexedOption,
   ListboxOption,
   OptionSection,
   Placement,
   PopupPlacementProps,
   PrimitiveComboboxApi,
-  PrimitiveComboboxOptions,
-  PrimitiveComboboxState,
   PrimitiveComboboxValueChange,
 } from "@bevelo/core";
+import { definedProps, renderMirrorIcon } from "./compound-helpers";
+import { renderOptionSections } from "./option-rows";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
-import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import type { PartElementProps, RenderProp } from "./primitive";
 import type { ListData } from "./listbox";
@@ -180,12 +178,6 @@ export type ComboboxProps = PopupPlacementProps & {
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
-type Handle = HeadlessHandle<
-  PrimitiveComboboxOptions,
-  PrimitiveComboboxState,
-  PrimitiveComboboxApi
->;
-
 /** Where the panel sits before the engine writes a transform. */
 const PANEL_STYLE = { position: "fixed", left: "0", top: "0" } as const;
 
@@ -194,80 +186,6 @@ const noop = (): void => {};
 /** The options a host that passed none gets: one identity, not a new array. */
 const EMPTY_OPTIONS: readonly ListboxOption[] = [];
 const NO_ITEMS: ListData = [];
-
-interface RowProps {
-  readonly handle: Handle;
-  readonly entry: IndexedOption;
-}
-
-/** One option row; a component so its part hooks run in a fixed order. */
-function ComboboxOptionRow(props: RowProps): ReactNode {
-  const { handle, entry } = props;
-  const option = entry.option;
-  const icon = usePart(
-    handle as never,
-    "icon",
-    option.icon === undefined ? {} : { children: descriptionNodes([option.icon]) },
-    undefined,
-    { index: entry.index, scope: "item" },
-  );
-  const label = usePart(
-    handle as never,
-    "label",
-    { children: option.label },
-    undefined,
-    { index: entry.index, scope: "item" },
-  );
-  const indicator = usePart(
-    handle as never,
-    "indicator",
-    { children: "\u2713" },
-    undefined,
-    { index: entry.index, scope: "item" },
-  );
-  return usePart(
-    handle as never,
-    "option",
-    { children: createElement(Fragment, null, icon, label, indicator) },
-    undefined,
-    { index: entry.index },
-  );
-}
-
-interface SectionProps {
-  readonly handle: Handle;
-  readonly section: OptionSection;
-  readonly index: number;
-}
-
-/** A labelled group of rows. */
-function ComboboxSection(props: SectionProps): ReactNode {
-  const { handle, section, index } = props;
-  const label = usePart(
-    handle as never,
-    "label",
-    { children: section.group },
-    undefined,
-    { index, scope: "group" },
-  );
-  return usePart(
-    handle as never,
-    "group",
-    {
-      children: createElement(
-        Fragment,
-        null,
-        label,
-        section.options.map((entry) =>
-          createElement(ComboboxOptionRow, { key: entry.option.value, handle, entry }),
-        ),
-      ),
-    },
-    undefined,
-    { index },
-  );
-}
-
 
 function ComboboxCompound(props: ComboboxProps): ReactNode {
   const {
@@ -494,39 +412,39 @@ export function Combobox(props: ComboboxProps): ReactNode {
   const placement = resolved.placement;
   const offset = resolved.offset ?? 8;
 
-  const handle = usePrimitive(comboboxPrimitive, {
-    ...(value === undefined ? {} : { value }),
-    ...(defaultValue === undefined ? {} : { defaultValue }),
-    ...(open === undefined ? {} : { open }),
-    ...(defaultOpen === undefined ? {} : { defaultOpen }),
-    ...(inputValue === undefined ? {} : { inputValue }),
+  const handle = usePrimitive(comboboxPrimitive, definedProps({
+    value,
+    defaultValue,
+    open,
+    defaultOpen,
+    inputValue,
     disabled,
     label,
     showLabel,
     trigger,
     clearable,
     create,
-    ...(onCreate === undefined ? {} : { onCreate }),
+    onCreate,
     indicator,
-    ...(status === undefined ? {} : { status }),
+    status,
     valueIcon,
-    ...(name === undefined ? {} : { name }),
-    ...(form === undefined ? {} : { form }),
+    name,
+    form,
     required,
     options,
-    ...(normalizedFilter === undefined ? {} : { filter: normalizedFilter }),
+    filter: normalizedFilter,
     placement,
     offset,
-    ...(alignOffset === undefined ? {} : { alignOffset }),
-    ...(resolved.padding === undefined ? {} : { padding: resolved.padding }),
-    ...(resolved.boundary === undefined ? {} : { boundary: resolved.boundary }),
-    ...(arrow === undefined ? {} : { arrow }),
-    ...(arrowPadding === undefined ? {} : { arrowPadding }),
-    ...(normalizedOnChange === undefined ? {} : { onChange: normalizedOnChange }),
-    ...(onInput === undefined ? {} : { onInput }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-    ...(id === undefined ? {} : { id }),
-  });
+    alignOffset,
+    padding: resolved.padding,
+    boundary: resolved.boundary,
+    arrow,
+    arrowPadding,
+    onChange: normalizedOnChange,
+    onInput,
+    onOpenChange,
+    id,
+  }));
 
   const api = handle.api;
   const state = handle.state as unknown as ComboboxPartState;
@@ -580,13 +498,7 @@ export function Combobox(props: ComboboxProps): ReactNode {
   });
   const clearPart = usePart(handle as never, "clear", { children: "\u00d7" });
 
-  const rows = sections.map((section, index) =>
-    section.group === undefined
-      ? section.options.map((entry) =>
-          createElement(ComboboxOptionRow, { key: entry.option.value, handle, entry }),
-        )
-      : createElement(ComboboxSection, { key: `section:${index}`, handle, section, index }),
-  );
+  const rows = renderOptionSections(handle, sections);
 
   const createRow = usePart(handle as never, "create", {
     children: `Create \u201c${createText}\u201d`,
@@ -851,17 +763,12 @@ export function ComboboxItemIndicator(
 
 export function ComboboxItemIcon({
   mirror,
-  children,
   ...rest
 }: ComponentPropsWithoutRef<"span"> & {
   /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
   readonly mirror?: boolean | undefined;
 }): ReactNode {
-  return createElement(
-    "span",
-    { "data-part": "icon", "aria-hidden": "true", ...(mirror ? { "data-mirror": "" } : {}), ...rest },
-    children,
-  );
+  return renderMirrorIcon(mirror, rest as Record<string, unknown>, { "data-part": "icon" });
 }
 
 export function ComboboxValueIcon({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {

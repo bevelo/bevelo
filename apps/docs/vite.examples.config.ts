@@ -5,7 +5,7 @@ import { globSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Plugin, type UserConfig } from "vite";
+import { defaultClientConditions, defaultServerConditions, defineConfig, type Plugin, type UserConfig } from "vite";
 import solid from "vite-plugin-solid";
 
 // Builds the docs' live examples. Each framework's examples under
@@ -173,6 +173,7 @@ export default defineConfig(({ mode, isSsrBuild = false }) => {
   const resolve = {
     ...config.resolve,
     dedupe: ["react", "react-dom"],
+    conditions: ["dev", ...(isSsrBuild ? defaultServerConditions : defaultClientConditions)],
     alias: {
       ...(config.resolve?.alias as Record<string, string> | undefined),
       ...sharedAlias,
@@ -190,6 +191,7 @@ export default defineConfig(({ mode, isSsrBuild = false }) => {
       resolve,
       define,
       ssr: {
+        resolve: { conditions: ["dev", ...defaultServerConditions], externalConditions: ["dev"] },
         external: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "react-dom/server", "react-dom/client"],
         noExternal: /^(?!react(-dom)?(\/|$))/,
       },

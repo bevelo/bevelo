@@ -11,6 +11,7 @@ import type {
   RatingRadiosChangeReason,
   RatingValueLabel,
 } from "@bevelo/core";
+import { requireScope } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
@@ -218,10 +219,7 @@ Rating.displayName = "rating";
 
 /** One star: its picture, with the radios that pick its score over it. */
 export function RatingItem({ children, render, ...rest }: RatingItemProps): ReactNode {
-  const item = useContext(RatingItemContext);
-  if (item === null) {
-    throw new Error("<RatingItem> must be rendered inside <Rating>.");
-  }
+  const item = requireScope(useContext(RatingItemContext), "RatingItem", "Rating");
   const scores = ratingStarScores(item.index, item.step);
   const radios = scores.map((score, part) =>
     createElement(RatingScore, {

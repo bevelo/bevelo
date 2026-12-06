@@ -45,10 +45,8 @@
 // @stable — follows semver.
 
 import {
-  Fragment,
   cloneElement,
   createContext,
-  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -68,12 +66,16 @@ import { registerShortcut, useShortcutHint } from "./shortcuts";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 import {
   asHTMLElement,
+  assignRef,
   createOverlayController,
+  idlePartState,
   isIconOnlyChild,
   joinClassNames,
   pickDOMAttrs,
   panelLabelAttrs,
   pickPlacement,
+  requireScope,
+  singleElementChild,
   usePanelLabel,
   usePanelLabelling,
   type OverlayController,
@@ -180,39 +182,6 @@ export type PopoverCloseProps = Omit<ComponentPropsWithoutRef<"button">, "type">
     | undefined;
 };
 
-/** A ref is either a callback or a mutable box. */
-function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
-  if (ref === null || ref === undefined) {
-    return;
-  }
-  if (typeof ref === "function") {
-    ref(value);
-    return;
-  }
-  (ref as { current: T | null }).current = value;
-}
-
-/**
- * The DOM element behind a ref value.
- *
- * An intrinsic child hands React the element itself, and a kit component's ref
- * hands over the node it rendered (for Button, the button itself). Both are
- * anchors the positioning engine can use.
- */
-function resolveElement(value: unknown): HTMLElement | null {
-  return value instanceof HTMLElement ? value : null;
-}
-
-/** The trigger's one child element, or a message naming the mistake. */
-function singleElementChild(children: ReactNode): ReactElement<Record<string, unknown>> | undefined {
-  if (Array.isArray(children)) {
-    return children.length === 1 ? singleElementChild(children[0] as ReactNode) : undefined;
-  }
-  return isValidElement(children) && children.type !== Fragment
-    ? (children as ReactElement<Record<string, unknown>>)
-    : undefined;
-}
-
 // ---------------------------------------------------------------------------
 // The root's context: the one open value, the anchor and the panel's options.
 // ---------------------------------------------------------------------------
@@ -244,32 +213,16 @@ const PopoverContext = createContext<PopoverRoot | null>(null);
 const PopoverShortcutContext = createContext<string>("");
 
 function usePopoverRoot(part: string): PopoverRoot {
-  const root = useContext(PopoverContext);
-  if (root === null) {
-    throw new Error(`<${part}> must be rendered inside <Popover>.`);
-  }
-  return root;
+  return requireScope(useContext(PopoverContext), part, "Popover");
 }
 
 // ---------------------------------------------------------------------------
 // The parts
 // ---------------------------------------------------------------------------
 
-
 /** The state a trigger's render function reads; a trigger has no machine. */
 function triggerState(open: boolean): PrimitiveState {
-  return {
-    state: open ? "open" : "closed",
-    disabled: false,
-    pending: false,
-    busy: false,
-    open,
-    pressed: false,
-    checked: false,
-    selected: false,
-    expanded: open,
-    value: undefined,
-  };
+  return idlePartState({ state: open ? "open" : "closed", open, expanded: open });
 }
 
 /**
@@ -346,7 +299,7 @@ export function PopoverTrigger<TPayload = unknown>(
   const elementRef = useRef<HTMLElement | null>(null);
 
   const setRef = useCallback((value: unknown) => {
-    const resolved = resolveElement(value);
+    const resolved = asHTMLElement(value);
     elementRef.current = resolved;
     setElement((prev) => (prev === resolved ? prev : resolved));
     if (!latest.current.controller) {
@@ -503,10 +456,13 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       }
       event.preventDefault();
       const submitter = event.submitter as HTMLButtonElement | null;
-      latest.current.request(false, {
-        ...createDetails({ reason: submitter?.value === "cancel" ? "close-press" : "submit", event }),
-        returnValue: submitter?.value,
-      });
+      latest.current.request(
+        false,
+        Object.assign(
+          createDetails({ reason: submitter?.value === "cancel" ? "close-press" : "submit", event }),
+          { returnValue: submitter?.value },
+        ),
+      );
     };
     el.addEventListener("submit", onSubmit);
     return () => el.removeEventListener("submit", onSubmit);
@@ -727,7 +683,10 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         latestRef.current.request(true, createDetails({ reason: "imperative" }));
       },
       close: (returnValue, reason = "imperative") => {
-        latestRef.current.request(false, { ...createDetails({ reason }), returnValue });
+        latestRef.current.request(
+          false,
+          Object.assign(createDetails({ reason }), { returnValue }),
+        );
       },
       toggle: (options, details) => {
         const optionAnchor = asHTMLElement(options?.anchor);

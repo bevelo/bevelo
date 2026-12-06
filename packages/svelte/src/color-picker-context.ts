@@ -4,11 +4,11 @@
 //
 // @stable — follows semver.
 
-import { getContext, setContext } from "svelte";
 import type { Snippet } from "svelte";
 import type { HTMLAttributes } from "svelte/elements";
 import { hexToRgb, parseColor, rgbToHsv } from "@bevelo/core";
 import type { PrimitiveColorPickerApi } from "@bevelo/core";
+import { createRequiredScope } from "./headless.svelte.js";
 import type { PrimitiveHandle } from "./headless.svelte.js";
 
 /** The picker's imperative api: the primitive's, plus a colour by text and focus. */
@@ -29,9 +29,12 @@ interface ColorPickerScope {
   readonly presets: () => readonly string[];
 }
 
-const SCOPE = Symbol("color-picker-composition");
-
-/** What `focus()` lands on, in document order inside the picker's root. */
+/** The scope a part reads, or an error naming the root it needs. */
+export const [setColorPickerScope, colorPickerScope] = createRequiredScope<ColorPickerScope>(
+  "color-picker-composition",
+  (component) =>
+    `<${component}> must be rendered inside <ColorPicker parts> (the composition root that creates the instance).`,
+);
 const FOCUSABLE =
   '[data-part="trigger"], [tabindex="0"], input:not([disabled]), button:not([disabled])';
 
@@ -51,21 +54,4 @@ export function buildColorPickerApi(
       root()?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     },
   };
-}
-
-export function setColorPickerScope(scope: ColorPickerScope): void {
-  setContext(SCOPE, scope);
-}
-
-/** The scope a part reads, or an error naming the root it needs. */
-export function colorPickerScope(component: string): ColorPickerScope {
-  const scope = getContext<ColorPickerScope | undefined>(SCOPE);
-  if (scope === undefined) {
-    throw new Error(
-      "<" +
-        component +
-        "> must be rendered inside <ColorPicker parts> (the composition root that creates the instance).",
-    );
-  }
-  return scope;
 }

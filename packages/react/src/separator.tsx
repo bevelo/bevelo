@@ -8,6 +8,7 @@
  */
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { separatorPrimitive } from "@bevelo/core";
+import { hostElementProps } from "./compound-helpers";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
@@ -25,29 +26,6 @@ export type SeparatorProps = {
   ref?: Ref<unknown>;
 } & Record<`data-${string}`, string | number | boolean | undefined>;
 
-/** The host's own props, with the ARIA/data conventions the kit documents. */
-function hostProps(props: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(props)) {
-    if (value === undefined) {
-      continue;
-    }
-    if (name.startsWith("data-")) {
-      if (value === false) {
-        continue;
-      }
-      out[name] = value === true ? "" : value;
-      continue;
-    }
-    if (name.startsWith("aria-")) {
-      out[name] = value === true ? "true" : value === false ? "false" : value;
-      continue;
-    }
-    out[name] = value;
-  }
-  return out;
-}
-
 export function Separator(props: SeparatorProps): ReactNode {
   const { orientation, decorative, label, render, ...rest } = props;
   const handle = usePrimitive(separatorPrimitive, {
@@ -58,7 +36,7 @@ export function Separator(props: SeparatorProps): ReactNode {
   return usePart<PrimitiveState>(
     handle as never,
     "root",
-    hostProps(rest as Record<string, unknown>),
+    hostElementProps(rest as Record<string, unknown>),
     render,
   );
 }

@@ -27,6 +27,7 @@ import type { Controller } from "./controller";
 import { FieldContext } from "./field-context";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, HeadlessPropsSource, PartOptions } from "./headless";
+import { requireScope } from "./headless-props";
 
 /** Moves and inspects a slider from outside it. */
 export type SliderApi = Omit<PrimitiveSliderApi, "setValue"> & {
@@ -100,11 +101,7 @@ const OPTION_KEYS = [
 const SliderContext = createContext<SliderHandle | undefined>(undefined);
 
 function useSliderHandle(part: string): SliderHandle {
-  const handle = useContext(SliderContext);
-  if (handle === undefined) {
-    throw new Error(`<${part}> must be rendered inside <Slider>.`);
-  }
-  return handle;
+  return requireScope(SliderContext, part, "Slider");
 }
 
 function partOptions(props: SliderPartProps, extra?: PartOptions): PartOptions | undefined {

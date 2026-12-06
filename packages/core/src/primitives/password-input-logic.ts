@@ -31,8 +31,8 @@ export function passwordStrength(value: string): number {
   const criteria = [
     value.length >= 8,
     value.length >= 12,
-    /[a-z]/.test(value) && /[A-Z]/.test(value),
-    /\d/.test(value) && /[^a-zA-Z\d]/.test(value),
+    /[a-z]/u.test(value) && /[A-Z]/u.test(value),
+    /\d/u.test(value) && /[^a-zA-Z\d]/u.test(value),
   ];
   const score = criteria.filter(Boolean).length;
   // Empty is the only zero: text the user typed always lights one bar, so the

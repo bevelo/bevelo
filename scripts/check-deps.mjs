@@ -28,7 +28,7 @@ const packagesDir = join(root, "packages");
 
 const TIERS = {
   0: ["runtime", "date", "icons", "styles"],
-  1: ["motion", "virtual", "dnd", "date-fns", "dom", "canvas"],
+  1: ["motion", "virtual", "query", "dnd", "date-fns", "dom", "canvas"],
   2: ["core"],
   3: ["shortcuts", "testing", "web"],
   4: ["react", "solid", "svelte", "vue"],

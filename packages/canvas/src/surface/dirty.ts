@@ -117,15 +117,6 @@ export function intersectRects(a: Rect, b: Rect): Rect | undefined {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-function containsRect(outer: Rect, inner: Rect): boolean {
-  return (
-    inner.x >= outer.x &&
-    inner.y >= outer.y &&
-    inner.x + inner.width <= outer.x + outer.width &&
-    inner.y + inner.height <= outer.y + outer.height
-  );
-}
-
 /** An empty batch for a surface. */
 export function dirtyBatch(clip: Rect, options?: DirtyOptions): DirtyBatch {
   return { clip: usableRect(clip), rects: [], all: false, maxRects: rectCount(options?.maxRects) };
@@ -148,27 +139,65 @@ export function markDirty(batch: DirtyBatch, rect: Rect): DirtyBatch {
   if (batch.all || isEmptyRect(batch.clip) || !isUsableRect(rect)) {
     return batch;
   }
-  const clipped = intersectRects(batch.clip, rect);
-  if (clipped === undefined) {
+  const clip = batch.clip;
+  const cl = Math.max(clip.x, rect.x);
+  const ct = Math.max(clip.y, rect.y);
+  const cr = Math.min(clip.x + clip.width, rect.x + rect.width);
+  const cb = Math.min(clip.y + clip.height, rect.y + rect.height);
+  if (cr <= cl || cb <= ct) {
     return batch;
   }
-  const kept = batch.rects.filter((existing) => !containsRect(clipped, existing));
-  if (kept.length < batch.rects.length) {
-    return { clip: batch.clip, rects: [...kept, clipped], all: false, maxRects: batch.maxRects };
+  const cw = cr - cl;
+  const ch = cb - ct;
+  const rects = batch.rects;
+  const len = rects.length;
+
+  if (len === 0) {
+    return { clip, rects: [{ x: cl, y: ct, width: cw, height: ch }], all: false, maxRects: batch.maxRects };
   }
-  if (batch.rects.some((existing) => containsRect(existing, clipped))) {
-    return batch;
+
+  let kept: Rect[] | undefined;
+  for (let i = 0; i < len; i += 1) {
+    const existing = rects[i]!;
+    if (cl >= existing.x && ct >= existing.y && cr <= existing.x + existing.width && cb <= existing.y + existing.height) {
+      return batch;
+    }
+    if (existing.x >= cl && existing.y >= ct && existing.x + existing.width <= cr && existing.y + existing.height <= cb) {
+      if (kept === undefined) {
+        kept = rects.slice(0, i);
+      }
+      continue;
+    }
+    if (kept !== undefined) {
+      kept.push(existing);
+    }
   }
-  if (kept.length < batch.maxRects) {
-    return { clip: batch.clip, rects: [...kept, clipped], all: false, maxRects: batch.maxRects };
+
+  if (kept !== undefined) {
+    kept.push({ x: cl, y: ct, width: cw, height: ch });
+    return { clip, rects: kept, all: false, maxRects: batch.maxRects };
+  }
+  if (len < batch.maxRects) {
+    const next = rects.slice();
+    next.push({ x: cl, y: ct, width: cw, height: ch });
+    return { clip, rects: next, all: false, maxRects: batch.maxRects };
   }
   // Collapsing keeps the batch small at the cost of painting some clean pixels:
   // one union is cheaper than the clip state each extra rect costs.
-  const merged = kept.reduce<Rect>(
-    (union, existing) => unionRect(union, existing),
-    clipped,
-  );
-  return { clip: batch.clip, rects: [merged], all: false, maxRects: batch.maxRects };
+  let left = cl;
+  let top = ct;
+  let right = cr;
+  let bottom = cb;
+  for (let i = 0; i < len; i += 1) {
+    const existing = rects[i]!;
+    if (existing.x < left) left = existing.x;
+    if (existing.y < top) top = existing.y;
+    const exRight = existing.x + existing.width;
+    const exBottom = existing.y + existing.height;
+    if (exRight > right) right = exRight;
+    if (exBottom > bottom) bottom = exBottom;
+  }
+  return { clip, rects: [{ x: left, y: top, width: right - left, height: bottom - top }], all: false, maxRects: batch.maxRects };
 }
 
 /** The batch with the whole surface marked. */

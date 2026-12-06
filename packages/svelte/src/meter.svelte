@@ -31,15 +31,15 @@
   // range, the clamp and the ARIA; Svelte owns the elements. With children the
   // root renders only them, and `MeterLabel`, `MeterTrack`, `MeterIndicator`
   // and `MeterValue` place the pieces.
-  import { gaugeValueText, meterPrimitive } from "@bevelo/core";
+  import { meterPrimitive } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
-  import { setGauge } from "./gauge-context.js";
+  import { resolveGaugeText, setGauge } from "./gauge-context.js";
 
   let { format, locale, getValueLabel, children, ...rest }: MeterProps = $props();
 
   const split = $derived(splitOptions(meterPrimitive, rest));
   const valueText = $derived(
-    gaugeValueText(split.options.value ?? split.options.min ?? 0, {
+    resolveGaugeText(split.options.value ?? split.options.min ?? 0, {
       min: split.options.min,
       max: split.options.max,
       valueText: split.options.valueText,

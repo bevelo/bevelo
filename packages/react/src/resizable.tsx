@@ -29,6 +29,7 @@ import type {
   ResizableSize,
   ResizableStorage,
 } from "@bevelo/core";
+import { definedProps } from "./compound-helpers";
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -490,23 +491,23 @@ export function Resizable(props: ResizableProps): ReactNode {
     return map;
   }, [registered]);
 
-  const handle = usePrimitive(resizablePrimitive, {
+  const handle = usePrimitive(resizablePrimitive, definedProps({
     direction,
     panels,
     locked,
     disabled,
     label,
-    ...(layout === undefined ? {} : { layout }),
-    ...(defaultLayout === undefined ? {} : { defaultLayout }),
-    ...(step === undefined ? {} : { step }),
-    ...(largeStep === undefined ? {} : { largeStep }),
+    layout,
+    defaultLayout,
+    step,
+    largeStep,
     ...(autoSaveId === undefined
       ? {}
       : { autoSaveId, storage: storage ?? browserStorage() }),
-    ...(onResize === undefined ? {} : { onResize }),
-    ...(onLayoutChange === undefined ? {} : { onLayoutChange }),
-    ...(onLayoutCommit === undefined ? {} : { onLayoutCommit }),
-  } as Partial<PrimitiveResizableOptions>);
+    onResize,
+    onLayoutChange,
+    onLayoutCommit,
+  }) as Partial<PrimitiveResizableOptions>);
 
   const api = handle.api as PrimitiveResizableApi;
   const controllerApi = useMemo<ResizableController>(

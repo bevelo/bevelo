@@ -31,6 +31,9 @@ import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import { inputModifierState, preventInputDefault } from "../kernel/input";
 import type { AttrValue } from "../description";
+import { passwordStrength as passwordStrengthOf } from "./password-input-logic";
+
+export { passwordStrengthOf };
 
 export type PrimitivePasswordInputOptions = {
   /** Controlled value. Left out, the input keeps its own copy. */
@@ -86,30 +89,6 @@ export type PasswordInputPartState = {
   readonly capsLock: boolean;
   readonly score: number;
   readonly hintId: string;
-}
-
-/**
- * How strong the text is, from 0 (nothing typed) to 4.
- *
- * The four criteria are length, more length, both cases, then a digit and a
- * symbol together. It is a layout hint, not a security check: a host with a
- * real policy still decides whether to accept the
- * password, and this number only says which of the four bars to fill.
- */
-export function passwordStrengthOf(value: string): number {
-  if (value === "") {
-    return 0;
-  }
-  const criteria = [
-    value.length >= 8,
-    value.length >= 12,
-    /[a-z]/u.test(value) && /[A-Z]/u.test(value),
-    /\d/u.test(value) && /[^a-zA-Z\d]/u.test(value),
-  ];
-  const score = criteria.filter(Boolean).length;
-  // Empty is the only zero: text the user typed always lights one bar, so the
-  // meter never shows four empty bars on top of a filled field.
-  return Math.max(1, score);
 }
 
 /** The hint's id: the host's prefix, or the adapter's seed, or a stable default. */

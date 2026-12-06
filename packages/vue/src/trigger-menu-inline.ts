@@ -9,10 +9,10 @@
 // @stable — follows semver.
 
 import { computed, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef, watch } from "vue";
-import type { ComputedRef, InjectionKey, PropType, SetupContext, ShallowRef, VNode, VNodeChild } from "vue";
-import { Comment, Fragment, Text } from "vue";
+import type { ComputedRef, InjectionKey, PropType, SetupContext, ShallowRef, VNodeChild } from "vue";
 import { bindTriggerField, initialTriggerFieldState, insertTriggerItem, textFieldAdapter } from "@bevelo/core";
 import type { TextEditorAdapter, TriggerDefinition, TriggerFieldState, TriggerMenuDataItem } from "@bevelo/core";
+import { isBlank } from "./vue-helpers";
 
 /** The imperative surface a `TriggerMenu` exposes as `api`, in either mode. */
 export interface TriggerMenuApi {
@@ -149,16 +149,6 @@ export function setupEditorTriggerMenu(
 
 function useEditor(): EditorScope | undefined {
   return inject(EDITOR, undefined);
-}
-
-function isBlank(content: readonly VNode[] | undefined): boolean {
-  if (content === undefined) return true;
-  return content.every((node) => {
-    if (node.type === Comment) return true;
-    if (node.type === Fragment) return isBlank(node.children as VNode[] | undefined);
-    if (node.type === Text) return node.children === "";
-    return false;
-  });
 }
 
 /** The panel's content, in the page only while the menu is open unless `keepMounted`. */

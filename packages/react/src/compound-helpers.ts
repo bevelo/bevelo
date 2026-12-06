@@ -4,7 +4,9 @@
 // Internal: not exported from any public subpath.
 
 import {
+  Fragment,
   createContext,
+  createElement,
   isValidElement,
   useCallback,
   useLayoutEffect,
@@ -12,9 +14,10 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CSSProperties, ReactElement, ReactNode } from "react";
+import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { flushSync } from "react-dom";
 import type { HeadlessHandle } from "./headless";
+import type { PrimitiveState } from "./primitive";
 import type { RegisterEntry } from "./compound-registry";
 import type { ChangeSource, ToggleGroupItem } from "@bevelo/core";
 
@@ -188,6 +191,115 @@ export function asHTMLElement(value: unknown): HTMLElement | null {
   return typeof HTMLElement !== "undefined" && value instanceof HTMLElement ? value : null;
 }
 
+/** Assigns a value to either a callback ref or a mutable ref object. */
+export function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
+  if (ref === null || ref === undefined) return;
+  if (typeof ref === "function") {
+    ref(value);
+    return;
+  }
+  (ref as { current: T | null }).current = value;
+}
+
+/** Returns the single non-Fragment React element in `children`, unwrapping 1-item arrays. */
+export function singleElementChild(
+  children: ReactNode,
+): ReactElement<Record<string, unknown>> | undefined {
+  if (Array.isArray(children)) {
+    return children.length === 1 ? singleElementChild(children[0] as ReactNode) : undefined;
+  }
+  return isValidElement(children) && children.type !== Fragment
+    ? (children as ReactElement<Record<string, unknown>>)
+    : undefined;
+}
+
+/** Default closed/idle PrimitiveState snapshot with optional field overrides. */
+export function idlePartState(overrides?: Partial<PrimitiveState>): PrimitiveState {
+  return {
+    state: "closed",
+    disabled: false,
+    pending: false,
+    busy: false,
+    open: false,
+    pressed: false,
+    checked: false,
+    selected: false,
+    expanded: false,
+    value: undefined,
+    ...overrides,
+  };
+}
+
+/** Returns a non-null compound context value or throws a `<part>` inside `<root>` error. */
+export function requireScope<T>(value: T | null, part: string, root: string): T {
+  if (value === null) {
+    throw new Error(`<${part}> must be rendered inside <${root}>.`);
+  }
+  return value;
+}
+
+/** Returns a shallow copy of `source` omitting keys whose value is `undefined`. */
+export function definedProps(source: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
+}
+
+/** Normalizes host props (`data-*` booleans to `""`/omitted, `aria-*` booleans to `"true"`/`"false"`). */
+export function hostElementProps(props: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(props)) {
+    if (value === undefined) continue;
+    if (name.startsWith("data-")) {
+      if (value === false) continue;
+      out[name] = value === true ? "" : value;
+      continue;
+    }
+    if (name.startsWith("aria-")) {
+      out[name] = value === true ? "true" : value === false ? "false" : value;
+      continue;
+    }
+    out[name] = value;
+  }
+  return out;
+}
+
+/** Renders a decorative icon `<span>` with optional RTL `data-mirror` flag. */
+export function renderMirrorIcon(
+  mirror: boolean | undefined,
+  props: Record<string, unknown>,
+  extra: Record<string, unknown>,
+): ReactNode {
+  return createElement("span", {
+    ...extra,
+    "aria-hidden": "true",
+    ...(mirror ? { "data-mirror": "" } : {}),
+    ...props,
+  });
+}
+
+/** Watches `pointermove` across the corridor between `from` and `to`, calling `onLeave` once outside. */
+export function watchPointerBridge(
+  from: Element,
+  to: Element,
+  clientX: number,
+  clientY: number,
+  inside: (a: DOMRect, b: DOMRect) => (x: number, y: number) => boolean,
+  onLeave: (event: PointerEvent) => void,
+): (() => void) | undefined {
+  if (!to.isConnected || !Number.isFinite(clientX)) return undefined;
+  const check = inside(from.getBoundingClientRect(), to.getBoundingClientRect());
+  if (!check(clientX, clientY)) return undefined;
+  const doc = to.ownerDocument;
+  const onMove = (move: PointerEvent): void => {
+    if (!check(move.clientX, move.clientY)) onLeave(move);
+  };
+  doc.addEventListener("pointermove", onMove);
+  return () => doc.removeEventListener("pointermove", onMove);
+}
+
 /** True when a single React child is an SVG or icon element rather than an interactive trigger element. */
 export function isIconOnlyChild(node: ReactElement<Record<string, unknown>>): boolean {
   if (node.type === "svg") return true;
@@ -229,17 +341,21 @@ export function isIconOnlyChild(node: ReactElement<Record<string, unknown>>): bo
   return false;
 }
 
-/** Flattens a ReactNode tree to its plain text label. */
-export function nodeText(node: ReactNode): string {
+/** Flattens a ReactNode tree to its plain text label, optionally skipping matched elements. */
+export function nodeText(
+  node: ReactNode,
+  skip?: (element: ReactElement) => boolean,
+): string {
   if (node === null || node === undefined || typeof node === "boolean") return "";
   if (typeof node === "string" || typeof node === "number" || typeof node === "bigint") {
     return String(node);
   }
   if (Array.isArray(node)) {
-    return node.map((child) => nodeText(child as ReactNode)).join("");
+    return node.map((child) => nodeText(child as ReactNode, skip)).join("");
   }
   if (isValidElement(node)) {
-    return nodeText((node.props as Record<string, unknown>)["children"] as ReactNode);
+    if (skip?.(node)) return "";
+    return nodeText((node.props as Record<string, unknown>)["children"] as ReactNode, skip);
   }
   return "";
 }

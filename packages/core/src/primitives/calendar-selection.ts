@@ -298,23 +298,55 @@ export interface CalendarWeekdayLabel {
   readonly weekend: boolean;
 }
 
+const weekdayFormatters = new Map<string, Intl.DateTimeFormat>();
+const weekdayEntriesCache = new Map<string, readonly { readonly label: string; readonly name: string }[]>();
+const longDateFormatters = new Map<string, Intl.DateTimeFormat>();
+// 2024-01-07 is a Sunday.
+const WEEKDAY_DATES = Array.from({ length: 7 }, (_, weekday) => new Date(Date.UTC(2024, 0, 7 + weekday)));
+
+function weekdayFormatter(locale: string, format: "narrow" | "short" | "long"): Intl.DateTimeFormat {
+  const key = `${locale}|${format}`;
+  let formatter = weekdayFormatters.get(key);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, { weekday: format, timeZone: "UTC" });
+    weekdayFormatters.set(key, formatter);
+  }
+  return formatter;
+}
+
+function weekdayEntriesFor(
+  locale: string,
+  format: "narrow" | "short" | "long",
+): readonly { readonly label: string; readonly name: string }[] {
+  const key = `${locale}|${format}`;
+  let entries = weekdayEntriesCache.get(key);
+  if (entries === undefined) {
+    const named = weekdayFormatter(locale, format);
+    const full = weekdayFormatter(locale, "long");
+    entries = WEEKDAY_DATES.map((date) => ({
+      label: named.format(date),
+      name: full.format(date),
+    }));
+    weekdayEntriesCache.set(key, entries);
+  }
+  return entries;
+}
+
 /** The seven weekday headers from `weekStartsOn`, in the locale's words. */
 export function calendarWeekdayLabels(
   locale: string,
   weekStartsOn: number,
   format: "narrow" | "short" | "long" = "short",
 ): readonly CalendarWeekdayLabel[] {
-  const named = new Intl.DateTimeFormat(locale, { weekday: format, timeZone: "UTC" });
-  const full = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" });
+  const entries = weekdayEntriesFor(locale, format);
   const first = (((Math.trunc(weekStartsOn) || 0) % 7) + 7) % 7;
   return Array.from({ length: 7 }, (_, index) => {
     const weekday = (first + index) % 7;
-    // 2024-01-07 is a Sunday.
-    const date = new Date(Date.UTC(2024, 0, 7 + weekday));
+    const entry = entries[weekday]!;
     return {
       weekday,
-      label: named.format(date),
-      name: full.format(date),
+      label: entry.label,
+      name: entry.name,
       weekend: weekday === 0 || weekday === 6,
     };
   });
@@ -386,11 +418,16 @@ export function datePlaceholder(locale: string): string {
 
 /** A day spelled out for a hint: "Friday, October 16, 2026". */
 export function longDateText(date: CivilDate, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(utcDate(date));
+  let formatter = longDateFormatters.get(locale);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    longDateFormatters.set(locale, formatter);
+  }
+  return formatter.format(utcDate(date));
 }

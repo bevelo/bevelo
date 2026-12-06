@@ -243,8 +243,17 @@ function localInstant(civil: CivilDateTime): Date {
   return instant;
 }
 
+const zoneDayOffsets = new Map<string, Map<number, number>>();
+
+const isUtcZone = (timeZone: string): boolean => timeZone === "UTC" || timeZone === "Etc/UTC";
+
 function zonedInstant(civil: CivilDateTime, timeZone: string): Date {
   const target = utcMilliseconds(civil);
+  if (isUtcZone(timeZone)) return new Date(target);
+  const utcDay = Math.floor(target / MS_PER_DAY);
+  const cachedOffset = zoneDayOffsets.get(timeZone)?.get(utcDay);
+  if (cachedOffset !== undefined) return new Date(target - cachedOffset);
+
   const offsets = new Set<number>();
   for (const deltaDays of [-2, 0, 2]) {
     offsets.add(offsetAt(target + deltaDays * MS_PER_DAY, timeZone));
@@ -256,8 +265,22 @@ function zonedInstant(civil: CivilDateTime, timeZone: string): Date {
   // Ambiguous wall clock: the earliest instant is the documented policy.
   // Nonexistent: no candidate matches; the largest (offset before the gap) is
   // the one that lands after the gap, i.e. the forward shift.
-  const chosen =
-    matching.length > 0 ? Math.min(...matching) : Math.max(...candidates);
+  const chosen = matching.length > 0 ? Math.min(...matching) : Math.max(...candidates);
+
+  if (offsets.size === 1 && matching.length === 1) {
+    const off = target - chosen;
+    const dayStart = utcDay * MS_PER_DAY;
+    if (
+      offsetAt(dayStart - 2 * MS_PER_DAY, timeZone) === off &&
+      offsetAt(dayStart, timeZone) === off &&
+      offsetAt(dayStart + 3 * MS_PER_DAY, timeZone) === off
+    ) {
+      let map = zoneDayOffsets.get(timeZone);
+      if (!map) zoneDayOffsets.set(timeZone, (map = new Map()));
+      else if (map.size >= 128) map.delete(map.keys().next().value!);
+      map.set(utcDay, off);
+    }
+  }
   return new Date(chosen);
 }
 
@@ -313,28 +336,72 @@ function zonedParts(date: Date, timeZone: string): CivilDateTime {
   if (!hasIntl()) {
     throw new RangeError("Time zone conversion requires Intl.DateTimeFormat");
   }
+  if (isUtcZone(timeZone)) {
+    return {
+      date: { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() },
+      time: {
+        hour: date.getUTCHours(),
+        minute: date.getUTCMinutes(),
+        second: date.getUTCSeconds(),
+        millisecond: date.getUTCMilliseconds(),
+      },
+    };
+  }
   const parts = zoneFormatter(timeZone).formatToParts(date);
-  const field = (type: Intl.DateTimeFormatPartTypes): string => {
-    const found = parts.find((part) => part.type === type);
-    if (found === undefined) {
-      throw new RangeError(`Intl did not report the ${type} of a date in ${timeZone}`);
+  let year = 0;
+  let month = 0;
+  let day = 0;
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+  let isBc = false;
+  let seenMask = 0;
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i]!;
+    switch (part.type) {
+      case "year":
+        year = Number(part.value);
+        seenMask |= 1;
+        break;
+      case "month":
+        month = Number(part.value);
+        seenMask |= 2;
+        break;
+      case "day":
+        day = Number(part.value);
+        seenMask |= 4;
+        break;
+      case "hour":
+        hour = Number(part.value);
+        seenMask |= 8;
+        break;
+      case "minute":
+        minute = Number(part.value);
+        seenMask |= 16;
+        break;
+      case "second":
+        second = Number(part.value);
+        seenMask |= 32;
+        break;
+      case "era":
+        isBc = part.value.startsWith("B");
+        break;
     }
-    return found.value;
-  };
-  const eraPart = parts.find((part) => part.type === "era");
-  const isBc = eraPart !== undefined && eraPart.value.startsWith("B");
-  const numericYear = Number(field("year"));
+  }
+  if (seenMask !== 63) {
+    throw new RangeError(`Intl did not report the parts of a date in ${timeZone}`);
+  }
   return {
     date: {
       // Astronomical year numbering has a year 0; ICU's BC era does not.
-      year: isBc ? 1 - numericYear : numericYear,
-      month: Number(field("month")),
-      day: Number(field("day")),
+      year: isBc ? 1 - year : year,
+      month,
+      day,
     },
     time: {
-      hour: Number(field("hour")),
-      minute: Number(field("minute")),
-      second: Number(field("second")),
+      hour,
+      minute,
+      second,
       millisecond: date.getMilliseconds(),
     },
   };

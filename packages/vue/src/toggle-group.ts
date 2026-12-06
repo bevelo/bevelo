@@ -12,6 +12,7 @@ import type { PrimitiveToggleGroupItem } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 import { vueOptions } from "./options";
+import { hostAttrs } from "./vue-helpers";
 
 const schema = vueOptions(toggleGroupPrimitive, {
   modelValue: ["value", "onChange"],
@@ -52,11 +53,7 @@ export const ToggleGroup = defineComponent({
         );
         return renderPart(handle, "toggle", { key: item.value }, [icon, item.label], { index });
       });
-      const host: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "ref") continue;
-        host[key] = value;
-      }
+      const host = hostAttrs(attrs);
       return renderPart(handle, "root", host, rows);
     };
   },

@@ -47,6 +47,7 @@ import type {
   TableSelectionMode,
   TableSort,
 } from "./table-logic";
+import { ariaFlag, ariaTrue, attrFlag } from "./internal-attrs";
 
 export type PrimitiveTableOptions = {
   /** The columns, in render order. Ids must be unique. */
@@ -512,9 +513,9 @@ export const tablePrimitive = definePrimitive<
           const disabled = selectAllDisabled(options, enabled);
           return checkboxAttributes(state, {
             "aria-label": "Select all rows",
-            "aria-disabled": disabled ? "true" : undefined,
+            "aria-disabled": ariaTrue(disabled),
             "data-selection-all": "",
-            "data-disabled": disabled ? "" : undefined,
+            "data-disabled": attrFlag(disabled),
           });
         },
         on: (_current, _currentOptions, ctx) => ({
@@ -551,7 +552,7 @@ export const tablePrimitive = definePrimitive<
             "data-column": column.id,
             "data-kind": kindOf(column),
             "data-align": alignOf(column),
-            "data-sortable": sortable ? "" : undefined,
+            "data-sortable": attrFlag(sortable),
             "aria-sort": sortable ? sort : undefined,
             style: widthStyle(column.width),
           };
@@ -638,10 +639,10 @@ export const tablePrimitive = definePrimitive<
           const disabled = row.disabled === true;
           return {
             "data-row": row.id,
-            "aria-selected": selection === "none" ? undefined : selected ? "true" : "false",
-            "data-selected": selected ? "" : undefined,
-            "aria-disabled": disabled ? "true" : undefined,
-            "data-disabled": disabled ? "" : undefined,
+            "aria-selected": selection === "none" ? undefined : ariaFlag(selected),
+            "data-selected": attrFlag(selected),
+            "aria-disabled": ariaTrue(disabled),
+            "data-disabled": attrFlag(disabled),
             tabindex: row.id === derived.rovingId ? 0 : -1,
           };
         },
@@ -689,9 +690,9 @@ export const tablePrimitive = definePrimitive<
           const disabled = row.disabled === true;
           return checkboxAttributes(selected ? "checked" : "unchecked", {
             "aria-label": selectionName(currentOptions, row, index),
-            "aria-disabled": disabled ? "true" : undefined,
+            "aria-disabled": ariaTrue(disabled),
             "data-row-selection": "",
-            "data-disabled": disabled ? "" : undefined,
+            "data-disabled": attrFlag(disabled),
           });
         },
         on: (_current, _currentOptions, ctx, address) => {

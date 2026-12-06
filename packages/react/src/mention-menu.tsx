@@ -14,6 +14,7 @@ import {
   type PrimitiveMentionMenuApi,
   type PrimitiveMentionMenuEntry,
 } from "@bevelo/core/primitives/mention-menu";
+import { definedProps } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
@@ -209,7 +210,7 @@ export function MentionMenu(props: MentionMenuProps): ReactElement {
     ...element
   } = props;
 
-  const handle = usePrimitive(mentionMenuPrimitive, {
+  const handle = usePrimitive(mentionMenuPrimitive, definedProps({
     defaultText,
     trigger,
     items,
@@ -218,14 +219,14 @@ export function MentionMenu(props: MentionMenuProps): ReactElement {
     placeholder,
     field,
     status,
-    ...(text === undefined ? {} : { text }),
-    ...(id === undefined ? {} : { id }),
-    ...(onTextChange === undefined ? {} : { onTextChange }),
-    ...(onSelect === undefined ? {} : { onSelect }),
-    ...(filter === undefined ? {} : { filter }),
-    ...(insert === undefined ? {} : { insert }),
-    ...(onOpenChange === undefined ? {} : { onOpenChange }),
-  });
+    text,
+    id,
+    onTextChange,
+    onSelect,
+    filter,
+    insert,
+    onOpenChange,
+  }));
   const api = handle.api;
   useControllerAttach(controller, api);
   const loose = handle as unknown as HeadlessHandle<Record<string, unknown>, unknown, unknown>;

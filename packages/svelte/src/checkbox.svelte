@@ -21,17 +21,15 @@
 </script>
 
 <script lang="ts">
-  import type { ChangeDetails } from "@bevelo/core";
   // The Svelte adapter for `Checkbox` on the headless path: the primitive owns
   // the toggle machine, the indeterminate tri-state and the carrier; Svelte owns
   // the elements. `renderAsButton` swaps the native shape for a button control,
   // the readOnly-star case: same machine, an element that cannot be activated
   // by form machinery.
   import { checkboxPrimitive } from "@bevelo/core";
-  import { getContext } from "svelte";
-  import { CHECKBOX_GROUP_SCOPE } from "./checkbox-group-scope.js";
-  import type { CheckboxGroupScope } from "./checkbox-group-scope.js";
+  import { getCheckboxGroupScope } from "./checkbox-group-scope.js";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
+  import { forwardCancelable } from "./bound.svelte.js";
   import Describe from "./describe.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
@@ -39,12 +37,11 @@
 
   // Inside a compound group, a box with a `value` (or the `parent` box) takes
   // its state from the group and reports to it.
-  const group = getContext<CheckboxGroupScope | undefined>(CHECKBOX_GROUP_SCOPE);
+  const group = getCheckboxGroupScope();
 
   const split = $derived(splitOptions(checkboxPrimitive, rest));
   const _uid = $props.id();
   const handle = usePrimitive(checkboxPrimitive, () => {
-    const report = split.options.onChange;
     const own = split.options.value ?? "";
     if (group !== undefined && (parent || own !== "")) {
       const parentState = parent ? group.parentState() : undefined;
@@ -62,10 +59,9 @@
       ...split.options,
       checked,
       indicator: indicator !== undefined,
-      onChange: (next: boolean, details: ChangeDetails) => {
-        report?.(next, details as never);
-        if (!details.canceled) checked = next;
-      },
+      onChange: forwardCancelable(split.options.onChange, (next) => {
+        checked = next;
+      }),
     };
   }, _uid);
 

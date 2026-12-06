@@ -27,7 +27,7 @@
 // Internal module: not a public subpath.
 
 import type { Point } from "./direct-manipulation/geometry";
-import { gaugeRegions } from "./gauge-regions";
+import { finiteOr, gaugeRegions } from "./gauge-regions";
 
 /** How a gauge's sweep is placed. */
 export interface GaugeAngleOptions {
@@ -57,10 +57,6 @@ const DEFAULT_START_ANGLE = -90;
 /** The default sweep: one full turn. */
 const DEFAULT_SWEEP_ANGLE = 360;
 const MAX_SWEEP = 360;
-
-function finiteOr(value: number | undefined, fallback: number): number {
-  return value !== undefined && Number.isFinite(value) ? value : fallback;
-}
 
 /** An angle folded into [0, 360). */
 function normaliseAngle(angle: number): number {
