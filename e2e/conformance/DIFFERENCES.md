@@ -512,3 +512,23 @@ The spec groups that belong to no single component: `position`, `react-transitio
 - A `FieldSet` marks itself `data-disabled` when disabled, describes itself with its own `FieldDescription`, and disables the fields inside it. Bevelo's fieldset is a plain `fieldset`, not the core `set` part, so these are wired in the React layer.
 - A checkbox in a field takes the field's description ids on its control, and its field's invalid state, as an Input does. A button-shaped checkbox is validated through its hidden input, and a failed submit focuses the button.
 
+
+## Token input
+
+- The `token-input` fixture is `apps/playground/src/conformance/token-input/react.tsx`, and it defines the markdown codec `[@label](type:value)` that UI SDK's default text format uses. Bevelo's `TokenInput` has no default codec, so the fixture passes one through the new `codec` prop.
+- Bevelo's editor is an `input` element, so the ARIA role the trigger menu sets on it is `combobox`, not UI SDK's `textbox` on a contenteditable. The spec finds the editor by `combobox`, as ARIA 1.2 gives an input with a listbox popup.
+- The reason a token removal reports is `remove`, not `remove-press`: the "remove button" test expects Bevelo's name.
+- `TokenInput` takes `name`, `form` and `codec` in composed mode. The fixture's `tokenDeletion`, `submitShortcut`, `copy` and `pending` options are not passed, because Bevelo does not take them.
+- Not yet supported, marked `test.fixme` in `token-input.spec.ts`. Bevelo's token input is an `input` with chips beside it, not a contenteditable with tokens inline, and some behaviour is not implemented:
+  - "renders text and tokens…": no `aria-multiline` on an input, and the tokens are not in the text.
+  - "tokens it starts with show their rendered content once…": there is no host element around each token's content.
+  - "is empty with a placeholder…": an input takes a native placeholder and has no `data-empty` state.
+  - "typing after a token goes after it" (not yet diagnosed): typed text after a chip is lost in this port.
+  - "Shift+Enter starts a new line": an input is single-line.
+  - "@ opens the menu…", "a controlled input takes tokens from its menu…" and "Undo and Redo…": the composed trigger menu opens on the editor, but choosing an item inserts its text into the input, not a token.
+  - "one Backspace removes a whole token…", "Delete removes the token after the caret", "the caret crosses a token…", "the caret can sit between two adjacent tokens" and "word deletion stops at a token": chips are not in the text, so the caret never moves across or into one.
+  - "with tokenDeletion select…" and "with tokenDeletion revert…": there is no `tokenDeletion` option.
+  - "a pending token…" (two tests): the trigger menu's `onSelect` cannot return a pending token.
+  - The four clipboard tests: copy and paste carry the input's text, not tokens; there is no HTML copy format and no `copy` option.
+  - "with mod+enter…": there is no `submitShortcut` option.
+  - "Enter while an input method composes doesn't submit" (not yet diagnosed): text composed through an input method does not reach the editor in this port.

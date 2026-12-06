@@ -1,0 +1,48 @@
+/* The token input fixture's layout. The trigger menu's list popup is styled by the shared list-popup rules in combobox/styles.css. */
+.fixture .composer {
+  display: grid;
+  gap: 0.5rem;
+  width: min(32rem, 100%);
+}
+
+.fixture .composer [data-slot="token-input"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #888;
+  border-radius: 0.375rem;
+}
+
+.fixture .editor {
+  flex: 1 1 8rem;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+}
+
+.fixture .token {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: #e6eef9;
+}
+
+.fixture .token[data-selected] {
+  outline: 2px solid #2563eb;
+}
+
+.fixture .token[data-pending] {
+  opacity: 0.6;
+}
+
+.fixture .hint {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
