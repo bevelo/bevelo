@@ -116,6 +116,7 @@ export interface HeadlessHandle<
 /** One instance plus the facts its lifetime rules need. */
 interface Entry<Options extends PrimitiveOptions, State, Api> {
   readonly instance: PrimitiveInstance<Options, State, Api>;
+  readonly handle: HeadlessHandle<Options, State, Api>;
   /** Set by the effect setup, cleared by its cleanup: a deferred dispose only
    * runs when nothing re-armed the entry in between. */
   mounted: boolean;
@@ -129,21 +130,14 @@ function useIdSeed(): string {
   return useId().replace(/[^a-zA-Z0-9_-]/gu, "");
 }
 
-/**
- * Creates a primitive instance for this component. Options update in place;
- * the instance notifies once, and React re-renders the parts from the new
- * state. There is no element and no DOM ownership.
- *
- * A prop that was given once and then removed is resent as `undefined` rather
- * than dropped, because the host's props are the source of truth on every
- * render: dropping it would keep a stale value. A prop that was never given is
- * not sent, so a primitive's `defaults` survive.
- *
- * The instance disposes on unmount. StrictMode's cleanup-then-setup on the same
- * render output re-arms the entry before the deferred dispose runs, so the
- * instance React is still holding is not killed.
- */
-export function usePrimitive<
+function clearNative(node: Element | null, bound: Record<string, (event: Event) => void>): void {
+  for (const t in bound) {
+    node?.removeEventListener(t, bound[t]!);
+    delete bound[t];
+  }
+}
+
+function usePrimitiveCore<
   Options extends PrimitiveOptions,
   State,
   Api,
@@ -162,7 +156,7 @@ export function usePrimitive<
   if (seen.current === null) {
     seen.current = new Set();
   }
-  for (const key of Object.keys(supplied)) {
+  for (const key in supplied) {
     if (supplied[key] !== undefined) {
       seen.current.add(key);
     }
@@ -190,7 +184,8 @@ export function usePrimitive<
     // as "not supplied"; on a later update it is still sent, so removing a
     // value reaches the primitive.
     const initial: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(supplied)) {
+    for (const key in supplied) {
+      const value = supplied[key];
       if (value !== undefined) {
         initial[key] = value;
       }
@@ -198,19 +193,35 @@ export function usePrimitive<
     if (seeded) {
       initial["idSeed"] = idSeed;
     }
+    const instance = unwatched(() => primitive(initial as Partial<Options>));
+    const handle: HeadlessHandle<Options, State, Api> = {
+      instance,
+      api: instance.api,
+      get state() {
+        const root = instance.part("root");
+        return (root?.state ?? instance.get()) as Record<string, unknown>;
+      },
+      part: (name, address) => instance.part(name, address),
+      idSeed,
+      isClient,
+    };
     entry = {
-      instance: unwatched(() => primitive(initial as Partial<Options>)),
+      instance,
+      handle,
       mounted: false,
       disposed: false,
     };
     holder.current = entry;
+  } else {
+    const mutable = entry.handle as { idSeed: string; isClient: boolean };
+    mutable.idSeed = idSeed;
+    mutable.isClient = isClient;
   }
   const instance = entry.instance;
 
   useIsomorphicLayoutEffect(() => {
     instance.update(payload as Partial<Options>);
   });
-  useSyncExternalStore(instance.subscribe, instance.version, instance.version);
   useIsomorphicLayoutEffect(() => {
     entry.mounted = true;
     entry.instance.keep();
@@ -223,15 +234,34 @@ export function usePrimitive<
     };
   }, []);
 
-  const root = instance.part("root");
-  return {
-    instance,
-    api: instance.api,
-    state: (root?.state ?? instance.get()) as Record<string, unknown>,
-    part: (name, address) => instance.part(name, address),
-    idSeed,
-    isClient,
-  };
+  return entry.handle;
+}
+
+/**
+ * Creates a primitive instance for this component. Options update in place;
+ * the instance notifies once, and React re-renders the parts from the new
+ * state. There is no element and no DOM ownership.
+ *
+ * A prop that was given once and then removed is resent as `undefined` rather
+ * than dropped, because the host's props are the source of truth on every
+ * render: dropping it would keep a stale value. A prop that was never given is
+ * not sent, so a primitive's `defaults` survive.
+ *
+ * The instance disposes on unmount. StrictMode's cleanup-then-setup on the same
+ * render output re-arms the entry before the deferred dispose runs, so the
+ * instance React is still holding is not killed.
+ */
+export function usePrimitive<
+  Options extends PrimitiveOptions,
+  State,
+  Api,
+>(
+  primitive: PrimitiveFactory<Options, State, Api>,
+  options: Partial<Options> = {},
+): HeadlessHandle<Options, State, Api> {
+  const handle = usePrimitiveCore(primitive, options);
+  useSyncExternalStore(handle.instance.subscribe, handle.instance.version, handle.instance.version);
+  return handle;
 }
 
 // ---------------------------------------------------------------------------
@@ -454,27 +484,36 @@ export function usePart<State = Record<string, unknown>>(
 ): ReactNode {
   const resolved = resolvePartOptions(tagOrOptions, extraOptions);
   const instance = handle.instance;
-  const partTick = useRef(0);
   const addressIndex = resolved.address?.index;
   const addressScope = resolved.address?.scope;
+  const sub = useRef<[number, number, string, string]>([0, 0, "", ""]);
+  sub.current[3] = name + "\0" + addressIndex + "\0" + addressScope;
+  sub.current[1] = instance.version();
   const subscribePartStore = useCallback(
-    (onStoreChange: () => void) =>
-      instance.subscribePart(
+    (onStoreChange: () => void) => {
+      const s = sub.current;
+      const k = s[3];
+      s[2] = k;
+      if (s[1] !== instance.version()) s[0] += 1;
+      const unsub = instance.subscribePart(
         name,
         () => {
-          partTick.current += 1;
+          s[0] += 1;
           onStoreChange();
         },
-        addressIndex === undefined && addressScope === undefined
-          ? undefined
-          : {
-              ...(addressIndex === undefined ? {} : { index: addressIndex }),
-              ...(addressScope === undefined ? {} : { scope: addressScope }),
-            },
-      ),
+        resolved.address,
+      );
+      return () => {
+        if (s[2] === k) s[2] = "";
+        unsub();
+      };
+    },
     [instance, name, addressIndex, addressScope],
   );
-  const getPartTick = useCallback(() => partTick.current, []);
+  const getPartTick = useCallback(() => {
+    const s = sub.current;
+    return s[2] === s[3] || s[1] === instance.version() ? s[0] : s[0] + 1;
+  }, [instance]);
   const renderedTick = useSyncExternalStore(subscribePartStore, getPartTick, getPartTick);
   const isClient = useIsClient();
   const contextPortalTarget = usePortalTarget();
@@ -482,6 +521,7 @@ export function usePart<State = Record<string, unknown>>(
 
   // The ref for listeners React cannot carry and Core `slot.bind` / `slot.live`.
   const native = useRef<NativeListeners>({});
+  const nativeBound = useRef<Record<string, (event: Event) => void>>({});
   const target = useRef<Element | null>(null);
   const boundTarget = useRef<Element | null>(null);
   const bound = useRef<BoundPartHandle | null>(null);
@@ -491,6 +531,7 @@ export function usePart<State = Record<string, unknown>>(
   useIsomorphicLayoutEffect(() => {
     const node = target.current;
     if (node !== boundTarget.current) {
+      clearNative(boundTarget.current, nativeBound.current);
       bound.current?.dispose();
       bound.current = null;
       boundTarget.current = node;
@@ -500,24 +541,33 @@ export function usePart<State = Record<string, unknown>>(
     }
     if (bound.current === null && typeof HTMLElement !== "undefined" && node instanceof HTMLElement) {
       bound.current = bindPart(instance, name, node, resolved.address, { attaches: "all" });
-    } else if (partTick.current === renderedTick) {
+    } else if (sub.current[0] === renderedTick) {
       // A part that changed after this render read it (a controlled option
       // applied in an earlier layout effect) has a stale element and a render
       // already queued; its commit runs the sync against the element it drew.
       bound.current?.sync(resolved.address);
     }
     const listeners = native.current;
-    for (const [type, handler] of Object.entries(listeners)) {
-      node.addEventListener(type, handler);
-    }
-    return () => {
-      for (const [type, handler] of Object.entries(listeners)) {
-        node.removeEventListener(type, handler);
+    const nb = nativeBound.current;
+    for (const type in nb) {
+      if (!(type in listeners)) {
+        node.removeEventListener(type, nb[type]!);
+        delete nb[type];
       }
-    };
+    }
+    for (const type in listeners) {
+      if (!(type in nb)) {
+        const dispatch = (event: Event): void => {
+          native.current[type]?.(event);
+        };
+        node.addEventListener(type, dispatch);
+        nb[type] = dispatch;
+      }
+    }
   });
   useIsomorphicLayoutEffect(() => {
     return () => {
+      clearNative(boundTarget.current, nativeBound.current);
       bound.current?.dispose({ leaving: true });
       bound.current = null;
       boundTarget.current = null;
@@ -717,7 +767,7 @@ export function createParts<
         elementProps[key] = value;
       }
     }
-    const handle = usePrimitive(primitive, options as Partial<Options>);
+    const handle = usePrimitiveCore(primitive, options as Partial<Options>);
     const useBinding = partsOptions.useRootBinding ?? useNoopRootBinding;
     const bindingRef = useBinding(handle);
     const definition = definitions["root"];
@@ -793,6 +843,7 @@ export function createParts<
     if (handle === null) {
       throw new Error("createParts parts must render inside their Root.");
     }
+    useSyncExternalStore(handle.instance.subscribe, handle.instance.version, handle.instance.version);
     return handle;
   };
   return { ...parts, useHandle } as unknown as HeadlessParts<Options, Tags, State, Api>;

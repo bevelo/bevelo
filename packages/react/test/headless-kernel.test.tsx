@@ -1,4 +1,4 @@
-import { act, StrictMode } from "react";
+import { act, memo, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { definePrimitive } from "@bevelo/core";
@@ -130,5 +130,92 @@ describe("react headless kernel contract", () => {
       capturedApi.select(1);
     });
     expect(el1.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("createParts Context stays referentially stable and isolates item renders on selection changes", () => {
+    const renders = new Array<number>(50).fill(0);
+    let rootRenders = 0;
+
+    const listPrimitive = definePrimitive<
+      { title?: string },
+      { title: string; selected: number },
+      { select(index: number): void }
+    >({
+      name: "react-render-isolation",
+      options: { title: "string" },
+      defaults: { title: "Items" },
+      state: (o) => ({ title: o.title ?? "Items", selected: 0 }),
+      api: ({ set }) => ({
+        select: (index: number) => set({ selected: index }),
+      }),
+      slots: (s, o) => ({
+        root: {
+          tag: "div",
+          selects: () => [o.title],
+          attrs: () => ({ "aria-label": o.title ?? "Items" }),
+        },
+        item: {
+          tag: "div",
+          role: "option",
+          selects: (_s, _o, addr) => [s.selected === addr.index],
+          attrs: (_s, _o, addr) => ({ "aria-selected": String(s.selected === addr.index) }),
+        },
+      }),
+    });
+
+    const List = createParts(listPrimitive, { root: "div", item: "div" });
+    let api!: { select(index: number): void };
+
+    function Capture() {
+      api = List.useHandle().api;
+      return null;
+    }
+
+    const Row = memo(function Row({ index }: { readonly index: number }) {
+      return (
+        <List.Item
+          index={index}
+          render={(props) => {
+            renders[index] = (renders[index] ?? 0) + 1;
+            return <div {...props} />;
+          }}
+        />
+      );
+    });
+
+    const rows = Array.from({ length: 50 }, (_, index) => <Row key={index} index={index} />);
+
+    renderNode(
+      <List.Root
+        render={(props) => {
+          rootRenders += 1;
+          return <div {...props} />;
+        }}
+      >
+        <Capture />
+        {rows}
+      </List.Root>,
+    );
+
+    expect(rootRenders).toBe(1);
+    expect(renders.every((n) => n === 1)).toBe(true);
+
+    renders.fill(0);
+    act(() => {
+      api.select(10);
+    });
+    expect(rootRenders).toBe(1);
+    expect(renders.reduce((sum, n) => sum + n, 0)).toBe(2);
+    expect(renders[0]).toBe(1);
+    expect(renders[10]).toBe(1);
+
+    renders.fill(0);
+    act(() => {
+      api.select(11);
+    });
+    expect(rootRenders).toBe(1);
+    expect(renders.reduce((sum, n) => sum + n, 0)).toBe(2);
+    expect(renders[10]).toBe(1);
+    expect(renders[11]).toBe(1);
   });
 });

@@ -361,36 +361,27 @@ export function definePrimitive<
     };
     latchControlled(options);
 
-    const set = (next: Partial<State>): void => {
-      const partial: Record<string, unknown> = {};
-      let hasRenderDiff = false;
-      let hasLiveDiff = false;
+    const patchState = (partial: Partial<State>, writableOnly: boolean): number => {
+      const p = partial as Record<string, unknown>;
       const current = state as unknown as Record<string, unknown>;
-      for (const [key, value] of Object.entries(next)) {
-        // A controlled field is written by the host's prop, not by the
-        // primitive. The primitive still reports the request through its
-        // callback; the host decides whether the next prop arrives.
-        if (controlledKeys.has(key)) {
-          continue;
-        }
-        partial[key] = value;
-        if (!Object.is(current[key], value)) {
-          if (liveKeys.has(key)) {
-            hasLiveDiff = true;
-          } else {
-            hasRenderDiff = true;
-          }
-        }
+      let kind = 0;
+      for (const key in p) {
+        if (writableOnly && controlledKeys.has(key)) continue;
+        if (!Object.is(current[key], p[key])) kind |= liveKeys.has(key) ? 1 : 2;
       }
-      if (!hasRenderDiff && !hasLiveDiff) {
-        return;
+      if (kind === 0) return 0;
+      const nextState: Record<string, unknown> = { ...current };
+      for (const key in p) {
+        if (!writableOnly || !controlledKeys.has(key)) nextState[key] = p[key];
       }
-      state = { ...state, ...partial } as State;
-      if (hasRenderDiff) {
-        notify();
-      } else {
-        notifyLive();
-      }
+      state = nextState as State;
+      return kind;
+    };
+
+    const set = (next: Partial<State>): void => {
+      const kind = patchState(next, true);
+      if (kind & 2) notify();
+      else if (kind & 1) notifyLive();
     };
 
     const optionsOf = (): Options => options;
@@ -473,13 +464,16 @@ export function definePrimitive<
         at: PartAddress,
       ): Record<string, (event: Event) => void> => {
         const ctx: PrimitivePartContext<Options, State, Api> = { api, state, options, emit };
-        const rawOn = slot.on?.(state, options, ctx, at) ?? {};
+        const rawOn = slot.on?.(state, options, ctx, at);
         const composed: Record<string, (event: Event) => void> = {};
-        for (const [type, handler] of Object.entries(rawOn)) {
-          composed[type] = (event: Event) => {
-            wake();
-            handler(event);
-          };
+        if (rawOn !== undefined) {
+          for (const type in rawOn) {
+            const handler = rawOn[type]!;
+            composed[type] = (event: Event) => {
+              wake();
+              handler(event);
+            };
+          }
         }
         if (slot.press !== undefined) {
           const onPress = slot.press;
@@ -522,11 +516,14 @@ export function definePrimitive<
         }
         const slotAttrs = slot.attrs?.(state, options, at) ?? {};
         const liveAttrs = slot.live?.(state, options, at);
-        const mergedAttrs: Record<string, AttrValue> = {
-          ...(slot.role === undefined ? {} : { role: slot.role }),
-          ...slotAttrs,
-          ...(liveAttrs ?? {}),
-        };
+        const mergedAttrs: Record<string, AttrValue> =
+          slot.role === undefined && liveAttrs === undefined
+            ? slotAttrs
+            : {
+                ...(slot.role === undefined ? {} : { role: slot.role }),
+                ...slotAttrs,
+                ...(liveAttrs ?? {}),
+              };
         return {
           tag: slot.tag ?? "div",
           ...(slot.role === undefined ? {} : { role: slot.role }),
@@ -550,86 +547,83 @@ export function definePrimitive<
         slotDefinition,
         emit,
         update(next) {
-          const previous = options;
-          const merged: Record<string, unknown> = { ...options, ...next };
-          if (definition.defaults !== undefined) {
-            const defaults = definition.defaults as Record<string, unknown>;
-            for (const [key, value] of Object.entries(next)) {
-              if (value === undefined && key in defaults) {
-                merged[key] = defaults[key];
-              }
+          const previous = options as Record<string, unknown>;
+          const defaults = definition.defaults as Record<string, unknown> | undefined;
+          const incoming = next as Record<string, unknown>;
+          const optVal = (key: string): unknown => {
+            const raw = incoming[key];
+            return raw === undefined && defaults !== undefined && key in defaults
+              ? defaults[key]
+              : raw;
+          };
+          let changed = false;
+          let anyDiff = false;
+          for (const key in incoming) {
+            const resolved = optVal(key);
+            const before = previous[key];
+            if (Object.is(resolved, before)) {
+              continue;
             }
-          }
-          options = merged as Options;
-          const changed = Object.keys(next).some((key) => {
-            const value = options[key as keyof Options];
-            const before = previous[key as keyof Options];
+            anyDiff = true;
             // A fresh callback identity is not a state change. Keeping the old
             // one would call a stale closure; keeping the new one without a
             // render is what every adapter does.
-            if (typeof value === "function" && typeof before === "function") {
-              return false;
+            if (!(typeof resolved === "function" && typeof before === "function")) {
+              changed = true;
             }
-            return !Object.is(value, before);
-          });
-          latchControlled(options);
+          }
+          let controlledDiff = false;
+          if (controlledOrder.length > 0) {
+            const currentState = state as Record<string, unknown>;
+            for (const key of controlledOrder) {
+              const value = incoming[key];
+              if (value !== undefined) {
+                controlledKeys.add(key);
+                if (!Object.is(currentState[key], value)) {
+                  controlledDiff = true;
+                }
+              }
+            }
+          }
+          if (!anyDiff && !controlledDiff && (awake || definition.asleep === undefined)) {
+            return;
+          }
+          if (anyDiff) {
+            const merged: Record<string, unknown> = { ...previous };
+            for (const key in incoming) {
+              merged[key] = optVal(key);
+            }
+            options = merged as Options;
+          }
           if (!awake && definition.asleep !== undefined && !definition.asleep(options)) {
             awake = true;
             if (kept) {
               keepInstance(instanceRef);
             }
           }
-          let renderChanged = false;
-          let liveChanged = false;
-          const apply = (partial: Partial<State>, writableOnly: boolean): void => {
-            const writable: Record<string, unknown> = {};
-            let localRender = false;
-            let localLive = false;
-            for (const [key, value] of Object.entries(partial)) {
-              // sync folds options into state; it must not overwrite a field the
-              // host controls. The controlled fold below is the only writer.
-              if (writableOnly && controlledKeys.has(key)) {
-                continue;
-              }
-              writable[key] = value;
-              if (!Object.is((state as Record<string, unknown>)[key], value)) {
-                if (liveKeys.has(key)) {
-                  localLive = true;
-                } else {
-                  localRender = true;
-                }
-              }
-            }
-            if (localRender || localLive) {
-              state = { ...state, ...writable } as State;
-              if (localRender) {
-                renderChanged = true;
-              } else {
-                liveChanged = true;
-              }
-            }
-          };
+          if (!changed && !controlledDiff && definition.sync === undefined) {
+            return;
+          }
+          let stateKind = 0;
           if (definition.sync !== undefined) {
             const synced = definition.sync(options, state);
             if (synced !== undefined) {
-              apply(synced, true);
+              stateKind |= patchState(synced, true);
             }
           }
-          if (controlledOrder.length > 0) {
+          if (controlledDiff) {
             const controlled: Record<string, unknown> = {};
             for (const key of controlledOrder) {
-              const value = next[key];
+              const value = incoming[key];
               if (value !== undefined) {
                 controlled[key] = value;
               }
             }
-            if (Object.keys(controlled).length > 0) {
-              apply(controlled as Partial<State>, false);
-            }
+            stateKind |= patchState(controlled as Partial<State>, false);
           }
-          if (changed || renderChanged) {
+          if (changed || (stateKind & 2)) {
             notify();
-          } else if (liveChanged) {
+          } else if (stateKind & 1) {
             notifyLive();
           }
         },
