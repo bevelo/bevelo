@@ -105,7 +105,7 @@ describe("Input", () => {
     const element = control(root, "input") as HTMLInputElement;
     element.value = "typed";
     element.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(onChange).toHaveBeenCalledWith("typed");
+    expect(onChange).toHaveBeenCalledWith("typed", expect.objectContaining({ reason: "input-change" }));
   });
 });
 
