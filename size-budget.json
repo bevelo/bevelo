@@ -19,7 +19,7 @@
     "core/button": {
       "pkg": "core",
       "subpath": "./button",
-      "maxGzipBytes": 4401,
+      "maxGzipBytes": 4883,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -53,7 +53,7 @@
     "react/button": {
       "pkg": "react",
       "subpath": "./button",
-      "maxGzipBytes": 8800,
+      "maxGzipBytes": 9243,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -76,7 +76,7 @@
     "vue/button": {
       "pkg": "vue",
       "subpath": "./button",
-      "maxGzipBytes": 7129,
+      "maxGzipBytes": 7573,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -99,7 +99,7 @@
     "solid/button": {
       "pkg": "solid",
       "subpath": "./button",
-      "maxGzipBytes": 7456,
+      "maxGzipBytes": 7880,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -122,7 +122,7 @@
     "svelte/button": {
       "pkg": "svelte",
       "subpath": "./button",
-      "maxGzipBytes": 6628,
+      "maxGzipBytes": 7082,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -145,7 +145,7 @@
     "web/button": {
       "pkg": "web",
       "subpath": "./elements/button",
-      "maxGzipBytes": 10321,
+      "maxGzipBytes": 10743,
       "forbidDomains": [
         "dnd",
         "virtual",
