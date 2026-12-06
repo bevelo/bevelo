@@ -30798,6 +30798,16 @@
       "experimental": false,
       "members": [
         {
+          "name": "minLength?",
+          "type": "number",
+          "text": "Fewest characters the browser's validation accepts. 0 leaves it out."
+        },
+        {
+          "name": "maxLength?",
+          "type": "number",
+          "text": "Most characters the control takes. 0 leaves it out."
+        },
+        {
           "name": "value?",
           "type": "string",
           "text": "Controlled value. Left out, the input keeps its own."
@@ -38646,6 +38656,11 @@
           "name": "clearLabel?",
           "type": "string",
           "text": "Accessible name of the clear button."
+        },
+        {
+          "name": "submitShortcut?",
+          "type": "\"enter\" | \"mod+enter\"",
+          "text": "Which keys submit: \"enter\" (Shift+Enter starts a new line) or \"mod+enter\" (Enter starts a new line). Left out, Enter only reports."
         },
         {
           "name": "onChange?",
