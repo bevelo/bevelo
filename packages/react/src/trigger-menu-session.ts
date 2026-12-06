@@ -108,6 +108,7 @@ export interface TriggerSessionState {
 export interface TriggerSelectDetails {
   readonly trigger?: string | undefined;
   readonly arguments: Record<string, string>;
+  /** Replaces the match with this text now, instead of the default insertion. */
   readonly insert: (text: string) => void;
 }
 
@@ -630,12 +631,18 @@ export function createTriggerSession(options: TriggerSessionOptions): TriggerSes
     const range = { start: current.start, end: at };
     const trigger = triggers()[current.rule];
     const sink = options.tokenSink?.();
+    let inserted = false;
     const returned = options.onSelect?.(item.value, {
       trigger: current.char,
       arguments: current.values,
-      insert: (text: string) => write(range, text),
+      insert: (text: string) => {
+        inserted = true;
+        write(range, text);
+      },
     });
-    if (sink === undefined) {
+    if (inserted) {
+      // The handler already replaced the match, so its range no longer holds it.
+    } else if (sink === undefined) {
       write(range, insertionFor(item, current, trigger));
     } else {
       const label = [item.label ?? item.value, ...Object.values(current.values)].join(" ");
