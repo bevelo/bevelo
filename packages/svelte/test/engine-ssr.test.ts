@@ -3,7 +3,7 @@
 // list, a spring presence) render their initial markup with no document and no effects.
 
 import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { createServer, type ViteDevServer } from "vite-plus";
+import { createServer, defaultClientConditions, defaultServerConditions, type ViteDevServer } from "vite-plus";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { fileURLToPath } from "node:url";
 
@@ -24,7 +24,11 @@ describe("engine helpers under SSR", () => {
       mode: "production",
       logLevel: "silent",
       plugins: [svelte({ compilerOptions: { dev: false } })] as never,
-      ssr: { noExternal: ["svelte"] },
+      resolve: { conditions: ["dev", ...defaultClientConditions] },
+      ssr: {
+        noExternal: ["svelte", /^@bevelo\//],
+        resolve: { conditions: ["dev", ...defaultServerConditions], externalConditions: ["dev"] },
+      },
       server: { middlewareMode: true, ws: false },
       appType: "custom",
       optimizeDeps: { noDiscovery: true },

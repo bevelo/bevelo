@@ -12,7 +12,7 @@ import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { createServer } from "vite-plus";
+import { createServer, defaultServerConditions } from "vite-plus";
 import solid from "vite-plugin-solid";
 import { buttonPrimitive, definePrimitive, setLayerRoot, switchPrimitive } from "@bevelo/core";
 import { createParts, usePart, usePrimitive } from "../src/headless";
@@ -472,7 +472,13 @@ beforeAll(async () => {
     logLevel: "silent",
     plugins: [solid({ ssr: true })],
     server: { middlewareMode: true, hmr: false },
-    ssr: { noExternal: ["@bevelo/core"] },
+    ssr: {
+      noExternal: [/^@bevelo\//],
+      resolve: {
+        conditions: ["dev", ...defaultServerConditions],
+        externalConditions: ["dev", ...defaultServerConditions],
+      },
+    },
   });
   // Compile the fixture once, in the hook. Paying the cold Vite transform in
   // the first test made that test's budget depend on machine load.

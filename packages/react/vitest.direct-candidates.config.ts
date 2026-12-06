@@ -1,4 +1,4 @@
-import { defineConfig } from "vite-plus";
+import { defaultClientConditions, defaultServerConditions, defineConfig } from "vite-plus";
 
 /**
  * The direct-candidate probe's own config: it runs one file that mounts every
@@ -7,7 +7,8 @@ import { defineConfig } from "vite-plus";
  * own rather than a second include in the package's.
  */
 export default defineConfig({
-  resolve: { conditions: ["development"] },
+  resolve: { conditions: ["dev", "development", ...defaultClientConditions] },
+  ssr: { resolve: { conditions: ["dev", ...defaultServerConditions], externalConditions: ["dev"] } },
   test: {
     include: ["test/direct-candidates.probe.tsx"],
     environment: "jsdom",

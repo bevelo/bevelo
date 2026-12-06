@@ -2,7 +2,7 @@
 // the markup and the primitive supplies only deterministic state and attributes.
 
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { createServer } from "vite-plus";
+import { createServer, defaultServerConditions } from "vite-plus";
 import solid from "vite-plugin-solid";
 
 interface SsrServer {
@@ -25,7 +25,13 @@ beforeAll(async () => {
     logLevel: "silent",
     plugins: [solid({ ssr: true })],
     server: { middlewareMode: true, hmr: false },
-    ssr: { noExternal: ["@bevelo/core", "@bevelo/dnd", "@bevelo/runtime"] },
+    ssr: {
+      noExternal: [/^@bevelo\//],
+      resolve: {
+        conditions: ["dev", ...defaultServerConditions],
+        externalConditions: ["dev", ...defaultServerConditions],
+      },
+    },
   });
   fixture = await ssr.ssrLoadModule("/test/sortable-board-strict-ssr.fixture.tsx");
 }, 30_000);
