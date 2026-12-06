@@ -2089,6 +2089,15 @@
       "members": []
     },
     {
+      "name": "createTokenEditor",
+      "layer": "kernel",
+      "signature": "createTokenEditor(options)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createTokenSegments",
       "layer": "kernel",
       "signature": "createTokenSegments(options)",
@@ -6458,6 +6467,15 @@
       "layer": "preferences",
       "signature": "removesInvalid(policy, resolution)",
       "text": "Whether a resolved payload should be removed from storage. Both halves are needed: the resolution says the payload was there and was rejected, and the policy says this store removes such payloads. A payload that was simply absent is not repaired, because there is nothing to remove and a write on every first read of every preference is a write.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "renderTokenViewHtml",
+      "layer": "kernel",
+      "signature": "renderTokenViewHtml(value, describe?)",
+      "text": "The same DOM as markup, for a server render that hydrates without the editor jumping. Hosts carry their label; the client replaces them on bind.",
       "type": false,
       "experimental": false,
       "members": []
@@ -46849,6 +46867,304 @@
       ]
     },
     {
+      "name": "TokenDeletion",
+      "layer": "kernel",
+      "signature": "type TokenDeletion",
+      "text": "What one Backspace or Delete next to a token does: remove it, select it first, or turn it back into its text.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TokenEditor",
+      "layer": "kernel",
+      "signature": "type TokenEditor",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value",
+          "type": "() => TokenSegments",
+          "text": "The latest value, which a controlled owner may not have passed back yet."
+        },
+        {
+          "name": "version",
+          "type": "() => number",
+          "text": "Bumps on every change of the value or the selected tokens."
+        },
+        {
+          "name": "editable",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "text",
+          "type": "() => string",
+          "text": "The value as codec text; without a codec, tokens write their labels."
+        },
+        {
+          "name": "label",
+          "type": "() => string",
+          "text": ""
+        },
+        {
+          "name": "isSelected",
+          "type": "(id: string) => boolean",
+          "text": ""
+        },
+        {
+          "name": "bind",
+          "type": "(element: HTMLElement) => () => void",
+          "text": "Takes over an element's children and editing. Returns the unbind."
+        },
+        {
+          "name": "sync",
+          "type": "() => void",
+          "text": "Takes a controlled value the owner set and shows the value. Call after each render."
+        },
+        {
+          "name": "element",
+          "type": "() => HTMLElement | null",
+          "text": ""
+        },
+        {
+          "name": "hosts",
+          "type": "() => readonly TokenHost[]",
+          "text": ""
+        },
+        {
+          "name": "focused",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "composing",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "selection",
+          "type": "() => TokenTextRange | null",
+          "text": ""
+        },
+        {
+          "name": "textBefore",
+          "type": "(length: number) => { readonly text: string; readonly offset: number; } | null",
+          "text": "Up to `length` characters of offset text before the caret, and where they start. Null while unfocused."
+        },
+        {
+          "name": "rectAt",
+          "type": "(offset: number) => { readonly x: number; readonly y: number; readonly height: number; } | null",
+          "text": ""
+        },
+        {
+          "name": "replace",
+          "type": "(range: TokenTextRange, content: string | SegmentToken | TokenSegments, options?: { readonly resolve?: PromiseLike<unknown> | undefined; readonly reason?: TokenValueChangeReason | undefined; } | undefined) => boolean",
+          "text": "Replaces a range with text, a token (and a space unless one follows) or a value; the caret goes after it."
+        },
+        {
+          "name": "insert",
+          "type": "(content: string | SegmentToken | TokenSegments, options?: TokenEditorInsertOptions | undefined) => boolean",
+          "text": ""
+        },
+        {
+          "name": "updateToken",
+          "type": "(id: string, patch: Partial<SegmentToken>) => boolean",
+          "text": "Patches a token everywhere, history included, without an undo step."
+        },
+        {
+          "name": "removeToken",
+          "type": "(id: string) => boolean",
+          "text": ""
+        },
+        {
+          "name": "undo",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "redo",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "canUndo",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "canRedo",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "clear",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "focus",
+          "type": "(options?: { readonly at?: \"start\" | \"end\" | undefined; } | undefined) => void",
+          "text": ""
+        },
+        {
+          "name": "submit",
+          "type": "() => void",
+          "text": "`onSubmit` with the value, else a submit of the owner form."
+        },
+        {
+          "name": "subscribe",
+          "type": "(listener: () => void) => () => void",
+          "text": ""
+        },
+        {
+          "name": "onChange",
+          "type": "(listener: (change: TokenEditorChange) => void) => () => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TokenEditorChange",
+      "layer": "kernel",
+      "signature": "type TokenEditorChange",
+      "text": "An edit or a caret move, as a follower such as a trigger menu reads it.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TokenEditorInsertOptions",
+      "layer": "kernel",
+      "signature": "type TokenEditorInsertOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "at?",
+          "type": "number | \"start\" | \"end\" | \"caret\"",
+          "text": "An offset, either end, or the caret."
+        },
+        {
+          "name": "resolve?",
+          "type": "PromiseLike<unknown>",
+          "text": "Marks the inserted token pending until it settles; a rejection removes it."
+        }
+      ]
+    },
+    {
+      "name": "TokenEditorOptions",
+      "layer": "kernel",
+      "signature": "type TokenEditorOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "defaultValue?",
+          "type": "TokenSegments",
+          "text": ""
+        },
+        {
+          "name": "read",
+          "type": "() => TokenEditorProps",
+          "text": ""
+        },
+        {
+          "name": "customContent?",
+          "type": "() => boolean",
+          "text": "Whether a framework renders each token's content into its host."
+        }
+      ]
+    },
+    {
+      "name": "TokenEditorProps",
+      "layer": "kernel",
+      "signature": "type TokenEditorProps",
+      "text": "The host's props as the editor reads them on every edit.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "value?",
+          "type": "TokenSegments",
+          "text": "Controlled value; `undefined` leaves the value to the editor."
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "readOnly?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "codec?",
+          "type": "TokenSegmentCodec<SegmentToken>",
+          "text": "How tokens become text for the clipboard and the form, and text becomes tokens on paste."
+        },
+        {
+          "name": "tokenDeletion?",
+          "type": "TokenDeletion",
+          "text": ""
+        },
+        {
+          "name": "copy?",
+          "type": "\"codec\" | \"label\"",
+          "text": "What plain text a copy writes: codec text, or the labels people read."
+        },
+        {
+          "name": "submitShortcut?",
+          "type": "\"enter\" | \"mod+enter\"",
+          "text": ""
+        },
+        {
+          "name": "form?",
+          "type": "string",
+          "text": "The id of the form the submit shortcut submits when there is no `onSubmit`."
+        },
+        {
+          "name": "onChange?",
+          "type": "(value: TokenSegments, details: TokenValueChangeDetails) => void",
+          "text": ""
+        },
+        {
+          "name": "onSubmit?",
+          "type": "(value: TokenSegments) => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TokenHost",
+      "layer": "kernel",
+      "signature": "type TokenHost",
+      "text": "One token's host, as a framework renders into it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "id",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "token",
+          "type": "SegmentToken",
+          "text": ""
+        },
+        {
+          "name": "content",
+          "type": "HTMLElement",
+          "text": "The element a framework renders the token's content into."
+        }
+      ]
+    },
+    {
       "name": "TokenInputContext",
       "layer": "kernel",
       "signature": "type TokenInputContext",
@@ -47412,6 +47728,55 @@
           "text": "What the token is."
         }
       ]
+    },
+    {
+      "name": "TokenTextRange",
+      "layer": "kernel",
+      "signature": "type TokenTextRange",
+      "text": "A range of offsets, `start <= end`. A token spans one offset.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "start",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "end",
+          "type": "number",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TokenValueChangeDetails",
+      "layer": "kernel",
+      "signature": "type TokenValueChangeDetails",
+      "text": "What every change reports next to the value.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "TokenValueChangeReason",
+          "text": ""
+        },
+        {
+          "name": "removed",
+          "type": "readonly SegmentToken[]",
+          "text": "The tokens the change took out of the value."
+        }
+      ]
+    },
+    {
+      "name": "TokenValueChangeReason",
+      "layer": "kernel",
+      "signature": "type TokenValueChangeReason",
+      "text": "Why a token input's value changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "ToolbarBinding",
@@ -48946,6 +49311,16 @@
           "name": "clear",
           "type": "() => void",
           "text": "Empties the history."
+        },
+        {
+          "name": "seal",
+          "type": "() => void",
+          "text": "Ends the open group, so the next record starts a frame of its own."
+        },
+        {
+          "name": "map",
+          "type": "(update: (state: T) => T) => void",
+          "text": "Rewrites every frame's state in place, without adding or moving a step."
         }
       ]
     },
