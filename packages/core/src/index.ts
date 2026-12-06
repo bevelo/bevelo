@@ -2342,6 +2342,8 @@ export {
   type PrimitiveInputState,
   type PrimitiveInputApi,
   type InputPartState,
+  type InputChangeReason,
+  type InputChangeRequest,
   inputPrimitive,
 } from "./primitives/input";
 export {
