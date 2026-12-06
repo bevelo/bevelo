@@ -277,16 +277,19 @@ export class QueryClient {
     updater: TData | undefined | ((oldData: TData | undefined) => TData | undefined),
     options?: { readonly updatedAt?: number | undefined },
   ): readonly (readonly [QueryKey, TData | undefined])[] {
-    return this.queryCache.findAll(filter).map((entry) => {
-      const next =
-        typeof updater === "function"
-          ? (updater as (prev: TData | undefined) => TData | undefined)(entry.state.data as TData | undefined)
-          : updater;
-      if (next !== undefined) {
-        entry.setData(next, options?.updatedAt);
-      }
-      return [entry.queryKey, entry.state.data as TData | undefined] as const;
-    });
+    const matched = this.queryCache.findAll(filter);
+    return this.runtimeEnv.scheduler.batch(() =>
+      matched.map((entry) => {
+        const next =
+          typeof updater === "function"
+            ? (updater as (prev: TData | undefined) => TData | undefined)(entry.state.data as TData | undefined)
+            : updater;
+        if (next !== undefined) {
+          entry.setData(next, options?.updatedAt);
+        }
+        return [entry.queryKey, entry.state.data as TData | undefined] as const;
+      }),
+    );
   }
 
   getQueryState<TKey extends QueryKey, TData = DataOfKey<TKey>, TError = ErrorOfKey<TKey>>(
@@ -326,15 +329,13 @@ export class QueryClient {
   >(
     options: QuerySpec<TQueryFnData, TError, TData, TQueryKey> & { readonly revalidateIfStale?: boolean | undefined },
   ): Promise<TQueryFnData> {
-    const existing = this.getQueryData<TQueryKey, TQueryFnData>(options.queryKey);
-    if (existing !== undefined) {
-      if (options.revalidateIfStale) {
-        const entry = this.queryCache.get<TQueryFnData, TError>(serializeKey(options.queryKey));
-        if (entry?.isStale(options.staleTime)) {
-          void this.prefetchQuery(options);
-        }
+    const hash = serializeKey(options.queryKey);
+    const entry = this.queryCache.get<TQueryFnData, TError>(hash);
+    if (entry?.state.data !== undefined) {
+      if (options.revalidateIfStale && entry.isStale(options.staleTime)) {
+        void this.prefetchQuery(options);
       }
-      return existing;
+      return entry.state.data;
     }
     return await this.fetchQuery(options);
   }
@@ -373,15 +374,13 @@ export class QueryClient {
   >(
     options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam> & { readonly revalidateIfStale?: boolean | undefined },
   ): Promise<PageData<TQueryFnData, TPageParam>> {
-    const existing = this.getQueryData<TQueryKey, PageData<TQueryFnData, TPageParam>>(options.queryKey);
-    if (existing !== undefined) {
-      if (options.revalidateIfStale) {
-        const entry = this.queryCache.get(serializeKey(options.queryKey));
-        if (entry?.isStale(options.staleTime as never)) {
-          void this.prefetchInfiniteQuery(options);
-        }
+    const hash = serializeKey(options.queryKey);
+    const entry = this.queryCache.get<PageData<TQueryFnData, TPageParam>, TError>(hash);
+    if (entry?.state.data !== undefined) {
+      if (options.revalidateIfStale && entry.isStale(options.staleTime as never)) {
+        void this.prefetchInfiniteQuery(options);
       }
-      return existing;
+      return entry.state.data;
     }
     return await this.fetchInfiniteQuery(options);
   }
@@ -410,7 +409,29 @@ export class QueryClient {
     }
     const refetchType = filter?.refetchType ?? "active";
     if (refetchType === "none") return;
-    await this.refetchQueries({ ...filter, type: refetchType }, options);
+    if (filter?.type !== undefined && filter.type !== "all" && filter.type !== refetchType) {
+      await this.refetchQueries({ ...filter, type: refetchType }, options);
+      return;
+    }
+    if (matched.length === 0) return;
+    const cancelRefetch = options?.cancelRefetch ?? true;
+    const results: Promise<unknown>[] = [];
+    for (let i = 0; i < matched.length; i += 1) {
+      const entry = matched[i]!;
+      if (
+        refetchType === "all" ||
+        (refetchType === "active" && entry.watcherCount > 0) ||
+        (refetchType === "inactive" && entry.watcherCount === 0)
+      ) {
+        results.push(entry.fetch(undefined, { cancelRefetch }));
+      }
+    }
+    if (results.length === 0) return;
+    if (options?.throwOnError) {
+      await Promise.all(results);
+    } else {
+      await Promise.allSettled(results);
+    }
   }
 
   async refetchQueries(
@@ -429,28 +450,44 @@ export class QueryClient {
   }
 
   async cancelQueries(filter?: QueryFilter, options?: { readonly silent?: boolean | undefined; readonly revert?: boolean | undefined }): Promise<void> {
-    for (const entry of this.queryCache.findAll(filter)) {
-      entry.cancel(options);
-    }
+    const matched = this.queryCache.findAll(filter);
+    if (matched.length === 0) return;
+    this.runtimeEnv.scheduler.batch(() => {
+      for (let i = 0; i < matched.length; i += 1) {
+        matched[i]!.cancel(options);
+      }
+    });
   }
 
   removeQueries(filter?: QueryFilter): void {
-    for (const entry of this.queryCache.findAll(filter)) {
-      this.queryCache.remove(entry);
-    }
+    const matched = this.queryCache.findAll(filter);
+    if (matched.length === 0) return;
+    this.runtimeEnv.scheduler.batch(() => {
+      for (let i = 0; i < matched.length; i += 1) {
+        this.queryCache.remove(matched[i]!);
+      }
+    });
   }
 
   async resetQueries(filter?: QueryFilter): Promise<void> {
     const matched = this.queryCache.findAll(filter);
-    for (const entry of matched) {
-      const hadWatchers = entry.watcherCount > 0;
-      const key = entry.queryKey;
-      const opts = entry.options;
-      this.queryCache.remove(entry);
-      if (hadWatchers) {
-        const rebuilt = this.queryCache.build({ ...opts, queryKey: key });
-        await rebuilt.fetch().catch(() => undefined);
+    if (matched.length === 0) return;
+    const fetches: Promise<unknown>[] = [];
+    this.runtimeEnv.scheduler.batch(() => {
+      for (let i = 0; i < matched.length; i += 1) {
+        const entry = matched[i]!;
+        const hadWatchers = entry.watcherCount > 0;
+        const key = entry.queryKey;
+        const opts = entry.options;
+        this.queryCache.remove(entry);
+        if (hadWatchers) {
+          const rebuilt = this.queryCache.build({ ...opts, queryKey: key });
+          fetches.push(rebuilt.fetch().catch(() => undefined));
+        }
       }
+    });
+    if (fetches.length > 0) {
+      await Promise.all(fetches);
     }
   }
 

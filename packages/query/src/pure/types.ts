@@ -331,6 +331,7 @@ export interface QueryFilter {
 
 export interface MutationFilterRecord {
   readonly mutationKey: QueryKey | undefined;
+  readonly mutationHash?: string | undefined;
   readonly state: MutationEntryState<unknown, unknown, unknown, unknown>;
 }
 

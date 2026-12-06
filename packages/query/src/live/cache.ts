@@ -84,6 +84,7 @@ export class QueryEntry<TData = unknown, TError = Error> {
   private gcMs = DEFAULT_GC_TIME_MS;
   private hasExplicitGc = false;
   private countedFetching = false;
+  private inActiveSet = false;
 
   constructor(
     cache: QueryCache,
@@ -153,12 +154,37 @@ export class QueryEntry<TData = unknown, TError = Error> {
     this.cache.adjustFetchingCount(isFetching ? 1 : -1);
   }
 
+  private syncActiveMembership(destroyed = false): void {
+    const active = !destroyed && (this.watchers.size > 0 || this.stateValue.fetchPhase !== "idle");
+    if (active === this.inActiveSet) return;
+    this.inActiveSet = active;
+    if (active) {
+      this.cache.markActive(this as unknown as QueryEntry<unknown, unknown>);
+    } else {
+      this.cache.markInactive(this as unknown as QueryEntry<unknown, unknown>);
+    }
+  }
+
   get promise(): Promise<TData> | undefined {
     return this.activePromise;
   }
 
   setOptions(options: QuerySpec<TData, TError, unknown, QueryKey>): void {
-    this.optionsValue = { ...this.optionsValue, ...options };
+    const prev = this.optionsValue;
+    if (
+      options === prev ||
+      (prev.queryFn === options.queryFn &&
+        prev.staleTime === options.staleTime &&
+        prev.gcTime === options.gcTime &&
+        prev.retry === options.retry &&
+        prev.retryDelay === options.retryDelay &&
+        prev.networkMode === options.networkMode &&
+        prev.structuralSharing === options.structuralSharing &&
+        prev.meta === options.meta)
+    ) {
+      return;
+    }
+    this.optionsValue = { ...prev, ...options };
     this.updateGcTime(options.gcTime);
   }
 
@@ -195,6 +221,7 @@ export class QueryEntry<TData = unknown, TError = Error> {
   addWatcher(watcher: QueryWatcherRef): void {
     if (this.watchers.has(watcher)) return;
     this.watchers.add(watcher);
+    this.syncActiveMembership();
     this.clearGcTimer();
     this.updateGcTime(watcher.gcTime);
     this.cache.emit({ type: "watcherAdded", query: this as unknown as QueryEntry<unknown, unknown> });
@@ -202,6 +229,7 @@ export class QueryEntry<TData = unknown, TError = Error> {
 
   removeWatcher(watcher: QueryWatcherRef): void {
     if (!this.watchers.delete(watcher)) return;
+    this.syncActiveMembership();
     this.cache.emit({ type: "watcherRemoved", query: this as unknown as QueryEntry<unknown, unknown> });
     if (this.watchers.size === 0) {
       if (this.runner && this.abortHandle?.wasConsumed()) {
@@ -218,6 +246,7 @@ export class QueryEntry<TData = unknown, TError = Error> {
   private dispatch(action: QueryAction<TData, TError>): void {
     this.stateValue = reduceQueryState(this.stateValue, action);
     this.syncFetchingCount();
+    this.syncActiveMembership();
     if (this.watchers.size > 0 || this.cache.hasListeners) {
       this.env.scheduler.batch(() => {
         if (this.watchers.size === 1) {
@@ -275,10 +304,12 @@ export class QueryEntry<TData = unknown, TError = Error> {
     } else if (options?.revert && prev) {
       this.stateValue = prev;
       this.syncFetchingCount();
+      this.syncActiveMembership();
       this.env.onActivity?.();
     } else {
       this.stateValue = reduceQueryState(this.stateValue, { type: "cancel" });
       this.syncFetchingCount();
+      this.syncActiveMembership();
       this.env.onActivity?.();
     }
     this.scheduleGc();
@@ -307,6 +338,7 @@ export class QueryEntry<TData = unknown, TError = Error> {
     this.clearGcTimer();
     this.cancel({ silent: true });
     this.syncFetchingCount(true);
+    this.syncActiveMembership(true);
     if (this.watchers.size === 1) {
       this.watchers.values().next().value?.onEntryDestroy();
     } else if (this.watchers.size > 1) {
@@ -358,32 +390,30 @@ export class QueryEntry<TData = unknown, TError = Error> {
       commitChunk: (chunkData: unknown): void => {
         if (this.abortHandle !== abortHandle) return;
         const structuralSharing = this.optionsValue.structuralSharing !== false;
-        this.stateValue = reduceQueryState(this.stateValue, {
+        const action: QueryAction<TData, TError> = {
           type: "setData",
           data: chunkData as TData,
           updatedAt: this.env.clock.now(),
           structuralSharing,
-        });
-        this.env.scheduler.batch(() => {
-          for (const watcher of [...this.watchers]) {
-            watcher.onEntryUpdate({
-              type: "setData",
-              data: chunkData,
-              updatedAt: this.stateValue.dataUpdatedAt,
-              structuralSharing,
+        };
+        this.stateValue = reduceQueryState(this.stateValue, action);
+        if (this.watchers.size > 0 || this.cache.hasListeners) {
+          const erasedAction = action as QueryAction<unknown, unknown>;
+          this.env.scheduler.batch(() => {
+            if (this.watchers.size === 1) {
+              this.watchers.values().next().value?.onEntryUpdate(erasedAction);
+            } else if (this.watchers.size > 1) {
+              for (const watcher of [...this.watchers]) {
+                watcher.onEntryUpdate(erasedAction);
+              }
+            }
+            this.cache.emit({
+              type: "updated",
+              query: this as unknown as QueryEntry<unknown, unknown>,
+              action: erasedAction,
             });
-          }
-          this.cache.emit({
-            type: "updated",
-            query: this as unknown as QueryEntry<unknown, unknown>,
-            action: {
-              type: "setData",
-              data: chunkData,
-              updatedAt: this.stateValue.dataUpdatedAt,
-              structuralSharing,
-            },
           });
-        });
+        }
       },
     };
 
@@ -491,6 +521,7 @@ export type QueryCacheEvent =
 export class QueryCache {
   private readonly entries = new Map<string, QueryEntry<unknown, unknown>>();
   private readonly entriesByRoot = new Map<string, Set<QueryEntry<unknown, unknown>>>();
+  private readonly activeEntries = new Set<QueryEntry<unknown, unknown>>();
   private readonly listeners = new Set<(event: QueryCacheEvent) => void>();
   private readonly env: CacheRuntimeEnv;
   private fetchingCountValue = 0;
@@ -509,6 +540,14 @@ export class QueryCache {
 
   adjustFetchingCount(delta: number): void {
     this.fetchingCountValue += delta;
+  }
+
+  markActive(entry: QueryEntry<unknown, unknown>): void {
+    this.activeEntries.add(entry);
+  }
+
+  markInactive(entry: QueryEntry<unknown, unknown>): void {
+    this.activeEntries.delete(entry);
   }
 
   private indexEntry(entry: QueryEntry<unknown, unknown>): void {
@@ -593,6 +632,7 @@ export class QueryCache {
     if (current !== entry) return;
     entry.destroy();
     this.entries.delete(entry.queryHash);
+    this.activeEntries.delete(entry);
     this.unindexEntry(entry);
     this.emit({ type: "removed", query: entry });
     this.env.onActivity?.();
@@ -603,6 +643,7 @@ export class QueryCache {
       this.remove(entry);
     }
     this.entriesByRoot.clear();
+    this.activeEntries.clear();
     this.fetchingCountValue = 0;
   }
 
@@ -619,7 +660,12 @@ export class QueryCache {
       filter?.queryKey !== undefined && typeof filter.queryKey[0] === "string"
         ? filter.queryKey[0]
         : undefined;
-    const candidates = rootKey !== undefined ? this.entriesByRoot.get(rootKey) : this.entries.values();
+    const candidates =
+      rootKey !== undefined
+        ? this.entriesByRoot.get(rootKey)
+        : filter?.type === "active"
+          ? this.activeEntries
+          : this.entries.values();
     if (!candidates) return undefined;
 
     for (const entry of candidates) {
@@ -641,7 +687,12 @@ export class QueryCache {
     }
 
     const rootKey = typeof filter.queryKey?.[0] === "string" ? filter.queryKey[0] : undefined;
-    const candidates = rootKey !== undefined ? this.entriesByRoot.get(rootKey) : this.entries.values();
+    const candidates =
+      rootKey !== undefined
+        ? this.entriesByRoot.get(rootKey)
+        : filter.type === "active"
+          ? this.activeEntries
+          : this.entries.values();
     if (!candidates) return [];
 
     const out: QueryEntry<unknown, unknown>[] = [];
@@ -654,16 +705,26 @@ export class QueryCache {
   }
 
   onFocus(): void {
+    if (this.activeEntries.size === 0) return;
     this.env.scheduler.batch(() => {
-      for (const entry of [...this.entries.values()]) {
+      if (this.activeEntries.size === 1) {
+        this.activeEntries.values().next().value?.onFocus();
+        return;
+      }
+      for (const entry of [...this.activeEntries]) {
         entry.onFocus();
       }
     });
   }
 
   onOnline(): void {
+    if (this.activeEntries.size === 0) return;
     this.env.scheduler.batch(() => {
-      for (const entry of [...this.entries.values()]) {
+      if (this.activeEntries.size === 1) {
+        this.activeEntries.values().next().value?.onReconnect();
+        return;
+      }
+      for (const entry of [...this.activeEntries]) {
         entry.onReconnect();
       }
     });
@@ -677,6 +738,7 @@ export interface MutationObserverListener<TData = unknown, TError = Error, TVari
 /** Single mutation invocation tracked in `MutationCache`. */
 export class MutationEntry<TData = unknown, TError = Error, TVariables = void, TContext = unknown> {
   readonly mutationId: number;
+  readonly mutationHash: string | undefined;
   readonly options: MutationSpec<TData, TError, TVariables, TContext>;
   private readonly cache: MutationCache;
   private readonly env: CacheRuntimeEnv;
@@ -696,6 +758,7 @@ export class MutationEntry<TData = unknown, TError = Error, TVariables = void, T
     this.cache = cache;
     this.env = env;
     this.mutationId = mutationId;
+    this.mutationHash = options.mutationKey !== undefined ? serializeKey(options.mutationKey) : undefined;
     this.options = options;
     this.stateValue = seededState ?? initialMutationState<TData, TError, TVariables, TContext>();
     this.syncMutatingCount();
@@ -920,15 +983,22 @@ export class MutationCache {
   }
 
   findAll(filter?: MutationFilter): readonly MutationEntry<unknown, unknown, unknown, unknown>[] {
+    if (!filter) return [...this.entries];
+    const exactHash =
+      filter.mutationKey !== undefined && filter.exact === true
+        ? serializeKey(filter.mutationKey)
+        : undefined;
     const out: MutationEntry<unknown, unknown, unknown, unknown>[] = [];
     for (const m of this.entries) {
       if (
         matchesMutationFilter(
           {
             mutationKey: m.options.mutationKey,
+            mutationHash: m.mutationHash,
             state: m.state,
           },
           filter,
+          exactHash,
         )
       ) {
         out.push(m);
