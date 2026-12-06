@@ -146,7 +146,7 @@
       "description": null,
       "entryPoints": 173,
       "modules": 213,
-      "lines": 54092,
+      "lines": 54107,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
