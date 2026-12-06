@@ -1,0 +1,111 @@
+# Publish all 18 public @bevelo/* packages to npm and create a GitHub Release on tag pushes.
+#
+# Tag push (`vX.Y.Z`, `vX.Y.Z-alpha.N`, `vX.Y.Z-canary.*`): verifies package versions match
+# the tag, runs the full `pnpm verify` + `pnpm run release:check` suite, publishes with
+# provenance attestation, and creates a GitHub Release.
+#
+# Manual dispatch (`workflow_dispatch`): supports dry-run validation and canary/alpha/semver
+# dispatches directly from GitHub Actions.
+
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional version or bump (patch, minor, major, alpha, canary, or X.Y.Z)"
+        required: false
+        default: ""
+        type: string
+      tag:
+        description: "npm dist-tag (auto chooses latest, next, or canary from version)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - latest
+          - next
+          - canary
+      dry_run:
+        description: "Run pnpm publish --dry-run without uploading to npm"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  CI: "true"
+
+jobs:
+  publish:
+    name: release packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Node 22 with npm registry and pnpm cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify or set lockstep package versions
+        run: |
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            node scripts/release.mjs version --verify-tag "${GITHUB_REF_NAME}"
+          elif [[ -n "${{ inputs.version }}" ]]; then
+            node scripts/release.mjs version "${{ inputs.version }}"
+          fi
+
+      - name: Full repository verification
+        timeout-minutes: 35
+        run: pnpm verify
+
+      - name: Pack and inspect all 18 npm tarballs
+        run: pnpm run release:check
+
+      - name: Publish @bevelo/* packages to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          args=(publish --provenance)
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            if [[ "${{ inputs.tag }}" != "auto" ]]; then
+              args+=(--tag "${{ inputs.tag }}")
+            fi
+            if [[ "${{ inputs.dry_run }}" == "true" ]]; then
+              args+=(--dry-run)
+            fi
+          fi
+          node scripts/release.mjs "${args[@]}"
+
+      - name: Create GitHub Release for tag push
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--generate-notes)
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "${GITHUB_REF_NAME}" "${flags[@]}"

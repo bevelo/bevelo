@@ -84,11 +84,8 @@ installs the system libraries Chrome needs on Linux.
 - **Flakes are red.** `e2e/playwright.config.ts` sets `retries: 0`, `workers: 1` and
   `forbidOnly` when `CI` is set, so one timing-sensitive assertion fails the
   workflow.
-- **Nothing is deployed or published.** No registry credentials, no `npm publish`,
-  no docs deployment, no visual-regression baselines, and no performance measurement
-  beyond the byte budgets in `size-budget.json` (fully minified, gzipped bundles,
-  and the comparison against the libraries in `bench/size`) and the coverage
-  thresholds in `coverage.json`.
+- **No docs deployment or external visual baselines.** Docs build checks prove output files exist without deploying; performance checks beyond `size-budget.json` and `coverage.json` live in `nightly.yml`.
+- **Publishing runs in [`release.yml`](./release.yml).** Tag pushes (`v*`) verify lockstep package versions, run `pnpm verify` and `pnpm run release:check`, publish the 18 public `@bevelo/*` packages via npm Trusted Publishing OIDC (with optional `secrets.NPM_TOKEN` fallback for initial package creation) using `--provenance`, and create a GitHub Release. Manual `workflow_dispatch` runs support `dry_run`, `canary`/`alpha`/`next` dist-tags, and version bumps. See [RELEASE.md](../../RELEASE.md).
 - **The workflow checks nothing about itself.** There is no actionlint step.
 - **Actions are pinned to major tags, not commit SHAs.** `actions/checkout@v7`,
   `pnpm/action-setup@v6`, `actions/setup-node@v7` and `actions/upload-artifact@v7`
