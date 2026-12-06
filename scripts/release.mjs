@@ -239,35 +239,108 @@ function cmdCheck() {
   console.log(`release check: ${packages.length} packages verified at v${version} (tag: ${autoDistTag(version)})`);
 }
 
+function sortTopologically(packages) {
+  const byName = new Map(packages.map((p) => [p.manifest.name, p]));
+  const visited = new Set();
+  const visiting = new Set();
+  const ordered = [];
+
+  function visit(pkg) {
+    if (visited.has(pkg.manifest.name)) return;
+    if (visiting.has(pkg.manifest.name)) {
+      throw new Error(`Circular dependency involving ${pkg.manifest.name}`);
+    }
+    visiting.add(pkg.manifest.name);
+    const deps = Object.keys(pkg.manifest.dependencies ?? {}).sort();
+    for (const dep of deps) {
+      const target = byName.get(dep);
+      if (target !== undefined) visit(target);
+    }
+    visiting.delete(pkg.manifest.name);
+    visited.add(pkg.manifest.name);
+    ordered.push(pkg);
+  }
+
+  for (const pkg of packages) visit(pkg);
+  return ordered;
+}
+
+function readFlagValue(args, flag) {
+  const prefix = `${flag}=`;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === flag && i + 1 < args.length) return args[i + 1];
+    if (arg.startsWith(prefix)) return arg.slice(prefix.length);
+  }
+  return undefined;
+}
+
+function packTarball(pkgDir, destination) {
+  const before = new Set(readdirSync(destination));
+  const packRes = spawnSync("pnpm", ["pack", "--pack-destination", destination], {
+    cwd: pkgDir,
+    encoding: "utf8",
+  });
+  if (packRes.status !== 0) {
+    throw new Error(`pnpm pack failed in ${pkgDir}:\n${packRes.stdout}${packRes.stderr}`);
+  }
+  const tarball = readdirSync(destination).find((name) => !before.has(name) && name.endsWith(".tgz"));
+  if (tarball === undefined) throw new Error(`No tarball written in ${pkgDir}`);
+  return join(destination, tarball);
+}
+
 function cmdPublish(args) {
   const dryRun = args.includes("--dry-run");
   const provenance = args.includes("--provenance");
-  const tagIdx = args.indexOf("--tag");
-  const requestedTag = tagIdx !== -1 && tagIdx + 1 < args.length ? args[tagIdx + 1] : undefined;
+  const requestedTag = readFlagValue(args, "--tag");
+  const otp = readFlagValue(args, "--otp");
 
   const packages = discoverPublicPackages();
   const version = assertLockstep(packages);
   assertDistFilesPresent(packages);
+  const ordered = sortTopologically(packages);
 
   const tag = requestedTag === undefined || requestedTag === "" || requestedTag === "auto"
     ? autoDistTag(version)
     : requestedTag;
 
-  const pnpmArgs = ["-r", "--filter", "./packages/*", "publish", "--access", "public", "--tag", tag, "--no-git-checks"];
-  if (dryRun) pnpmArgs.push("--dry-run");
-  if (provenance) pnpmArgs.push("--provenance");
+  const scratch = mkdtempSync(join(tmpdir(), "bevelo-release-publish-"));
+  let published = 0;
+  let skipped = 0;
+  try {
+    withPublishManifests(packages, () => {
+      for (const pkg of ordered) {
+        if (!dryRun) {
+          const check = spawnSync("npm", ["view", `${pkg.manifest.name}@${version}`, "version"], {
+            encoding: "utf8",
+          });
+          if (check.status === 0 && check.stdout.trim() === version) {
+            console.log(`skip ${pkg.manifest.name}@${version} (already published)`);
+            skipped += 1;
+            continue;
+          }
+        }
+        const tarballPath = packTarball(pkg.pkgDir, scratch);
+        const npmArgs = ["publish", tarballPath, "--access", "public", "--tag", tag];
+        if (dryRun) npmArgs.push("--dry-run");
+        if (provenance) npmArgs.push("--provenance");
+        if (otp !== undefined && otp !== "") npmArgs.push(`--otp=${otp}`);
 
-  const status = withPublishManifests(packages, () => {
-    const res = spawnSync("pnpm", pnpmArgs, { cwd: root, stdio: "inherit" });
-    if (res.error !== undefined) throw res.error;
-    return res.status ?? 1;
-  });
-
-  if (status !== 0) {
-    throw new Error(`pnpm publish exited with status ${status}`);
+        console.log(`\n==> ${dryRun ? "[dry-run] " : ""}npm publish ${pkg.manifest.name}@${version} (${tag})`);
+        const res = spawnSync("npm", npmArgs, { cwd: root, stdio: "inherit" });
+        if (res.error !== undefined) throw res.error;
+        if (res.status !== 0) {
+          throw new Error(`npm publish failed for ${pkg.manifest.name}@${version} (exit ${res.status})`);
+        }
+        published += 1;
+      }
+    });
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
   }
+
   console.log(
-    `release publish${dryRun ? " (dry-run)" : ""}: ${packages.length} packages at v${version} (tag: ${tag})`,
+    `release publish${dryRun ? " (dry-run)" : ""}: ${published} published, ${skipped} skipped at v${version} (tag: ${tag})`,
   );
 }
 

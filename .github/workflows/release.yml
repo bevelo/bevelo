@@ -88,7 +88,10 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          args=(publish --provenance)
+          args=(publish)
+          if [[ "${{ github.event.repository.private }}" != "true" ]]; then
+            args+=(--provenance)
+          fi
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             if [[ "${{ inputs.tag }}" != "auto" ]]; then
               args+=(--tag "${{ inputs.tag }}")
