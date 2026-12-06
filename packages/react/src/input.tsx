@@ -22,14 +22,17 @@
 //
 // @stable — follows semver.
 
-import { createElement, Fragment, useMemo, useRef } from "react";
+import { createElement, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { InputGroupScopeContext } from "./input-group";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { inputPrimitive } from "@bevelo/core";
 import type { InputPartState, InputType, PrimitiveInputApi } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
+import { useFieldBinding } from "./field-context";
 import { elementRef, hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
+import { renderElement } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 
 /** The imperative surface a controller carries. */
@@ -64,7 +67,7 @@ export type InputProps = {
   onChange?: (value: string) => void;
   onEnter?: (value: string) => void;
   onClear?: () => void;
-  className?: string;
+  className?: string | ((state: InputPartState) => string | undefined) | undefined;
   style?: CSSProperties;
   /** Replace the root's element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<InputPartState>, InputPartState>;
@@ -82,17 +85,17 @@ export function Input(props: InputProps): ReactNode {
     defaultValue = "",
     type = "text",
     placeholder = "",
-    disabled = false,
+    disabled: disabledProp,
     readOnly = false,
     required = false,
-    invalid = false,
+    invalid: invalidProp = false,
     valid = false,
-    name = "",
+    name: nameProp,
     label = "",
     autocomplete = "",
     autoComplete,
     inputMode = "",
-    id = "",
+    id: idProp,
     describedBy = "",
     clearable = false,
     onChange,
@@ -105,6 +108,20 @@ export function Input(props: InputProps): ReactNode {
     controller,
     ...element
   } = props;
+
+  // Inside a `Field` the control takes the field's id, name and disabled, and shows its invalid state.
+  const bound = useFieldBinding(nameProp, disabledProp);
+  const fieldInvalid = (bound.field?.state as { readonly invalid?: boolean } | undefined)?.invalid === true;
+  const disabled = disabledProp ?? bound.disabled ?? false;
+  const invalid = invalidProp || fieldInvalid;
+  const name = nameProp ?? bound.name ?? "";
+  const id = idProp ?? bound.controlId ?? "";
+  const classFn = typeof className === "function" ? className : undefined;
+  const rootRender =
+    classFn !== undefined && render === undefined
+      ? (partProps: Record<string, unknown>, state: InputPartState) =>
+          createElement("div", { ...partProps, className: classFn(state) }, partProps["children"] as ReactNode)
+      : render;
 
   const resolvedAutocomplete = autoComplete ?? autocomplete;
 
@@ -151,6 +168,42 @@ export function Input(props: InputProps): ReactNode {
   );
   useControllerAttach(controller, controllerApi);
 
+  // A native form reset restores the control's value attribute, so an uncontrolled
+  // input takes its default value again. A controlled input is restored by its host.
+  useEffect(() => {
+    const form = control.current?.form;
+    if (value !== undefined || !form) {
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onReset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => kernel.setValue(defaultValue));
+    };
+    form.addEventListener("reset", onReset);
+    return () => {
+      form.removeEventListener("reset", onReset);
+      clearTimeout(timer);
+    };
+  }, [kernel, value, defaultValue]);
+
+  // A clear button in the same input group clears this input.
+  const group = useContext(InputGroupScopeContext);
+  useLayoutEffect(() => {
+    if (group === null) {
+      return;
+    }
+    group.current = {
+      clear: () => {
+        kernel.clear();
+        control.current?.focus();
+      },
+    };
+    return () => {
+      group.current = null;
+    };
+  }, [group, kernel]);
+
   // The `×` is component-owned content, so it is placed here: the kernel has no
   // content slot.
   const icon = usePart(handle as never, "clear-icon", { children: "\u00d7" });
@@ -166,12 +219,12 @@ export function Input(props: InputProps): ReactNode {
     "root",
     {
       ...hostChannelProps(element as Record<string, unknown>),
-      className,
+      className: classFn === undefined ? className : undefined,
       style,
       ref,
       children: createElement(Fragment, null, controlNode, clear),
     },
-    render,
+    rootRender,
   );
 }
 
@@ -184,9 +237,24 @@ export function createInputController(): Controller<InputApi> {
 
 export function InputClear({
   children,
+  render,
+  onClick,
   ...props
-}: Omit<import("react").ComponentPropsWithoutRef<"button">, "type">): ReactNode {
-  return createElement("button", { type: "button", "data-part": "clear", ...props }, children ?? "\u00d7");
+}: Omit<import("react").ComponentPropsWithoutRef<"button">, "type"> & {
+  readonly render?: RenderProp<PartElementProps<never>, never> | import("react").ReactElement | undefined;
+}): ReactNode {
+  const group = useContext(InputGroupScopeContext);
+  const press = (event: import("react").MouseEvent<HTMLButtonElement>) => {
+    onClick?.(event);
+    if (!event.defaultPrevented) {
+      group?.current?.clear();
+    }
+  };
+  return renderElement(
+    "button",
+    { type: "button", "data-part": "clear", ...props, onClick: press, children: children ?? "\u00d7" } as never,
+    render as never,
+  );
 }
 
 export { InputGroup, type InputGroupProps } from "./input-group";

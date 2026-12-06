@@ -7,6 +7,7 @@ import {
   createElement,
   isValidElement,
   useContext,
+  useId,
   useRef,
 } from "react";
 import type { CSSProperties, HTMLAttributes, ReactElement, ReactNode, Ref } from "react";
@@ -31,6 +32,7 @@ import {
 } from "./field-validity";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
+import { renderElement } from "./primitive";
 import type { RenderProp } from "./primitive";
 
 /**
@@ -62,9 +64,9 @@ export type FieldProps = {
   error?: string;
   required?: boolean;
   disabled?: boolean;
-  invalid?: boolean;
+  invalid?: boolean | undefined;
   /** The field is known-good; invalid wins when both are set. */
-  valid?: boolean;
+  valid?: boolean | undefined;
   dir?: string;
   /** Composed mode: caption, hint and error render even while their text is empty. */
   parts?: boolean;
@@ -90,6 +92,9 @@ export type FieldProps = {
 export type ComposedFieldProps = FieldProps;
 
 const FieldSetScopeContext = createContext<boolean>(false);
+
+/** The id a field set's legend takes, which the set is named by. */
+const LegendIdContext = createContext<string | undefined>(undefined);
 
 /**
  * The parts this family owns, compared by identity so another family's part
@@ -498,16 +503,35 @@ export function FieldSet(
   props: HTMLAttributes<HTMLFieldSetElement> & { readonly disabled?: boolean | undefined },
 ): ReactNode {
   const { children, ...rest } = props;
+  // The legend names the set, also when it renders as something other than a <legend>.
+  const legendId = useId();
   return createElement(
     FieldSetScopeContext.Provider,
     { value: true },
-    createElement("fieldset", { "data-slot": "field-set", "data-part": "set", ...rest }, children),
+    createElement(
+      LegendIdContext.Provider,
+      { value: legendId },
+      createElement(
+        "fieldset",
+        { "data-slot": "field-set", "data-part": "set", "aria-labelledby": legendId, ...rest },
+        children,
+      ),
+    ),
   );
 }
 
-export function FieldLegend(props: HTMLAttributes<HTMLLegendElement>): ReactNode {
-  const { children, ...rest } = props;
-  return createElement("legend", { "data-slot": "field-legend", "data-part": "legend", ...rest }, children);
+export function FieldLegend(
+  props: HTMLAttributes<HTMLLegendElement> & {
+    readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>> | ReactElement | undefined;
+  },
+): ReactNode {
+  const legendId = useContext(LegendIdContext);
+  const { children, render, id, ...rest } = props;
+  return renderElement(
+    "legend",
+    { "data-slot": "field-legend", "data-part": "legend", id: id ?? legendId, ...rest, children } as never,
+    render as never,
+  );
 }
 
 export function FieldGroup(props: HTMLAttributes<HTMLDivElement>): ReactNode {

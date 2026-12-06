@@ -139,17 +139,28 @@ export function useControlValidity(idRef: MutableRefObject<string | undefined>):
       // set its message a render later, so the validity is read again after that.
       setTimeout(() => update(false));
     };
+    // A form reset hides a revealed problem, and the control reads its cleared value after the reset.
+    const onReset = (event: Event) => {
+      const element = controlOf(idRef.current) as HTMLInputElement | null;
+      if (element === null || element.form !== event.target) {
+        return;
+      }
+      setState((previous) => (previous.revealed ? { ...previous, revealed: false } : previous));
+      setTimeout(() => update(false));
+    };
     // `invalid` does not bubble, so it is listened for in the capture phase.
     document.addEventListener("invalid", onEvent, true);
     const bubbling = ["input", "change", "focusout"] as const;
     for (const type of bubbling) {
       document.addEventListener(type, onEvent);
     }
+    document.addEventListener("reset", onReset);
     return () => {
       document.removeEventListener("invalid", onEvent, true);
       for (const type of bubbling) {
         document.removeEventListener(type, onEvent);
       }
+      document.removeEventListener("reset", onReset);
     };
     // `update` reads only the ref and setState, so the listeners stay valid across renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps

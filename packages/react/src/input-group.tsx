@@ -14,7 +14,7 @@
 //
 // @stable — follows semver.
 
-import { createElement, Fragment } from "react";
+import { createContext, createElement, Fragment, useMemo } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { buttonPrimitive, isDescriptionList } from "@bevelo/core";
 import { inputGroupPrimitive } from "@bevelo/core/primitives/button";
@@ -23,6 +23,15 @@ import { hostChannelProps } from "./host-channels";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
+
+/** What a group's clear button does: the input inside the group clears its value. */
+export type InputGroupScope = { clear: () => void } | null;
+
+/**
+ * The slot an input in the group publishes its clear action into, so a clear
+ * button placed beside the input in the same group clears it.
+ */
+export const InputGroupScopeContext = createContext<{ current: InputGroupScope } | null>(null);
 
 export type InputGroupProps = {
   /** Text before the control (a currency sign, a scheme). */
@@ -74,7 +83,11 @@ export function InputGroup(props: InputGroupProps): ReactElement {
   } = props;
 
   const description = isDescriptionList(children) ? children : undefined;
-  const hostChildren = description === undefined ? children : undefined;
+  const scope = useMemo(() => ({ current: null as InputGroupScope }), []);
+  const hostChildren =
+    description === undefined
+      ? createElement(InputGroupScopeContext.Provider, { value: scope }, children as ReactNode)
+      : undefined;
 
   const handle = usePrimitive(inputGroupPrimitive, {
     addonStart,
@@ -124,11 +137,7 @@ export function InputGroup(props: InputGroupProps): ReactElement {
 
   // `render` replaces the group wholesale, so it receives the host's control
   // (or the description children).
-  const rendered = description !== undefined
-    ? descriptionNodes(description)
-    : hostChildren !== undefined && hostChildren !== null && hostChildren !== false
-      ? hostChildren
-      : undefined;
+  const rendered = description !== undefined ? descriptionNodes(description) : hostChildren;
   return usePart(
     handle as never,
     "root",

@@ -22,7 +22,8 @@
 //
 // @stable — follows semver.
 
-import { createElement, Fragment, useMemo, useRef } from "react";
+import { createElement, Fragment, useEffect, useMemo, useRef } from "react";
+import { useFieldBinding } from "./field-context";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { textareaPrimitive } from "@bevelo/core";
 import type {
@@ -74,7 +75,7 @@ export type TextareaProps = {
   onChange?: (value: string) => void;
   onEnter?: (value: string) => void;
   onClear?: () => void;
-  className?: string;
+  className?: string | ((state: TextareaPartState) => string | undefined) | undefined;
   style?: CSSProperties;
   render?: RenderProp<PartElementProps<TextareaPartState>, TextareaPartState>;
   /** The root element. */
@@ -96,16 +97,16 @@ export function Textarea(props: TextareaProps): ReactNode {
     showCount = false,
     autoResize = false,
     placeholder = "",
-    disabled = false,
+    disabled: disabledProp,
     readOnly = false,
     required = false,
-    invalid = false,
+    invalid: invalidProp = false,
     valid = false,
-    name = "",
+    name: nameProp,
     label = "",
     autocomplete = "",
     inputMode = "",
-    id = "",
+    id: idProp,
     describedBy = "",
     clearable = false,
     clearLabel = "Clear",
@@ -119,6 +120,20 @@ export function Textarea(props: TextareaProps): ReactNode {
     controller,
     ...element
   } = props;
+
+  // Inside a `Field` the control takes the field's id, name and disabled, and shows its invalid state.
+  const bound = useFieldBinding(nameProp, disabledProp);
+  const fieldInvalid = (bound.field?.state as { readonly invalid?: boolean } | undefined)?.invalid === true;
+  const disabled = disabledProp ?? bound.disabled ?? false;
+  const invalid = invalidProp || fieldInvalid;
+  const name = nameProp ?? bound.name ?? "";
+  const id = idProp ?? bound.controlId ?? "";
+  const classFn = typeof className === "function" ? className : undefined;
+  const rootRender =
+    classFn !== undefined && render === undefined
+      ? (partProps: Record<string, unknown>, state: TextareaPartState) =>
+          createElement("div", { ...partProps, className: classFn(state) }, partProps["children"] as ReactNode)
+      : render;
 
   const handle = usePrimitive(textareaPrimitive, {
     ...(value === undefined ? {} : { value }),
@@ -166,6 +181,25 @@ export function Textarea(props: TextareaProps): ReactNode {
   );
   useControllerAttach(controller, controllerApi);
 
+  // A native form reset restores the control's value attribute, so an uncontrolled
+  // textarea takes its default value again. A controlled one is restored by its host.
+  useEffect(() => {
+    const form = control.current?.form;
+    if (value !== undefined || !form) {
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onReset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => kernel.setValue(defaultValue));
+    };
+    form.addEventListener("reset", onReset);
+    return () => {
+      form.removeEventListener("reset", onReset);
+      clearTimeout(timer);
+    };
+  }, [kernel, value, defaultValue]);
+
   const counterState = handle.part("counter")?.state as
     | { readonly text?: string }
     | undefined;
@@ -188,13 +222,13 @@ export function Textarea(props: TextareaProps): ReactNode {
     "root",
     {
       ...hostChannelProps(element as Record<string, unknown>),
-      className,
+      className: classFn === undefined ? className : undefined,
       style,
       ref,
       // The control, then the live count, then the clear button.
       children: createElement(Fragment, null, controlNode, counter, clear),
     },
-    render,
+    rootRender,
   );
 }
 
