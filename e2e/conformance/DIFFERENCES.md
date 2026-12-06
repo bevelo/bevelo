@@ -455,8 +455,7 @@ The spec groups that belong to no single component: `position`, `react-transitio
   `new Function`.
 ## Buttons, separators, list rows and item icons
 
-- `button.spec.ts` needed no change beyond the imports and the fixme below; the toggle fixture already had the submission log and the pending press the spec drives.
-- Bevelo's button family says nothing to a screen reader while a press waits, so "still pending after a second, it tells screen readers it's loading" is `test.fixme`. Reaching the page announcer from the press machine costs 376 gzipped bytes, and the subpath budgets leave 128 on `core/button` and 214 on `react/button`.
+- `button.spec.ts` needed no change beyond the imports; the toggle fixture already had the submission log and the pending press the spec drives.
 - `separator.spec.ts` needed no change beyond the imports.
 - The value text a multi-value trigger shows is now one core function, `comboboxValueText`: it joins with `Intl.ListFormat`, so the page's language decides the conjunction, and counts the rest as `N more` by default. React's Combobox, Select and list field all read it, where each had its own copy.
 - Marks are now core's too. `containsSegments` folds accents and case before matching, `fuzzySegments` marks the runs a fuzzy rank found, and `comboboxMatchSegments`, `comboboxFuzzySegments` and `commandTextSegments` build on them. React's item text parts mark by default, rather than only handing `segments` to a function child.
