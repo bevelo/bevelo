@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Node 22 engine micro-benchmark runner for @bevelo/motion, @bevelo/canvas,
-// @bevelo/dom, @bevelo/shortcuts, @bevelo/date-fns, and @bevelo/core/primitives.
+// @bevelo/dom, @bevelo/shortcuts, and @bevelo/core/primitives.
 //
 // Usage:
 //   node bench/perf/run-engines.mjs                  run and print timings + checksum status
@@ -45,7 +45,6 @@ const alias = [
   { find: /^@bevelo\/core$/, replacement: resolve(repoRoot, "packages/core/src/index.ts") },
   { find: /^@bevelo\/date\/(.+)$/, replacement: resolve(repoRoot, "packages/date/src/$1.ts") },
   { find: /^@bevelo\/date$/, replacement: resolve(repoRoot, "packages/date/src/index.ts") },
-  { find: /^@bevelo\/date-fns$/, replacement: resolve(repoRoot, "packages/date-fns/src/index.ts") },
   { find: /^@bevelo\/dom$/, replacement: resolve(repoRoot, "packages/dom/src/index.ts") },
   { find: /^@bevelo\/shortcuts$/, replacement: resolve(repoRoot, "packages/shortcuts/src/index.ts") },
   { find: /^@bevelo\/runtime\/geometry$/, replacement: resolve(repoRoot, "packages/runtime/src/pure/geometry.ts") },
@@ -59,6 +58,9 @@ const alias = [
   { find: /^@bevelo\/motion\/spring-value$/, replacement: resolve(repoRoot, "packages/motion/src/live/spring-value.ts") },
   { find: /^@bevelo\/motion\/(.+)$/, replacement: resolve(repoRoot, "packages/motion/src/$1.ts") },
   { find: /^@bevelo\/motion$/, replacement: resolve(repoRoot, "packages/motion/src/index.ts") },
+  { find: /^@bevelo\/query\/core$/, replacement: resolve(repoRoot, "packages/query/src/pure/index.ts") },
+  { find: /^@bevelo\/query\/(.+)$/, replacement: resolve(repoRoot, "packages/query/src/$1.ts") },
+  { find: /^@bevelo\/query$/, replacement: resolve(repoRoot, "packages/query/src/live/index.ts") },
 ];
 
 if (!noBuild) {

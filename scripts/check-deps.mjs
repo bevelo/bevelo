@@ -8,8 +8,7 @@
 // The rule is layered rather than a matrix of every pair:
 //
 //   tier 0  runtime, date, icons, styles          foundations — no internal deps
-//   tier 1  motion, virtual, dnd, date-fns, dom,  engines — tier 0 only
-//           canvas
+//   tier 1  motion, virtual, dnd, dom, canvas     engines — tier 0 only
 //   tier 2  core                                  the kernel — tiers 0-1
 //   tier 3  shortcuts, testing, web               above the kernel — tiers 0-2
 //   tier 4  react, solid, svelte, vue             adapters — anything below
@@ -28,7 +27,7 @@ const packagesDir = join(root, "packages");
 
 const TIERS = {
   0: ["runtime", "date", "icons", "styles"],
-  1: ["motion", "virtual", "query", "dnd", "date-fns", "dom", "canvas"],
+  1: ["motion", "virtual", "query", "dnd", "dom", "canvas"],
   2: ["core"],
   3: ["shortcuts", "testing", "web"],
   4: ["react", "solid", "svelte", "vue"],

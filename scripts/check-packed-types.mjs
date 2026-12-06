@@ -27,7 +27,7 @@ const tsc = join(root, "node_modules", "typescript", "bin", "tsc");
 // styles ships CSS; tsc cannot check it.
 const SKIP = new Set(["styles"]);
 
-const PEERS = ["react", "react-dom", "@types/react", "@types/react-dom", "vue", "solid-js", "svelte", "date-fns"];
+const PEERS = ["react", "react-dom", "@types/react", "@types/react-dom", "vue", "solid-js", "svelte"];
 
 // @bevelo/svelte ships each component as a .svelte file with a generated
 // .svelte.d.ts. Importing every subpath only proves the declarations compile, so

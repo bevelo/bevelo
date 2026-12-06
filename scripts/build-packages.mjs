@@ -18,7 +18,6 @@ const vpBin = join(root, "node_modules", ".bin", process.platform === "win32" ? 
 const BUILD_ORDER = [
   "runtime",
   "date",
-  "date-fns",
   "icons",
   "dom",
   "virtual",

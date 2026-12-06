@@ -36,16 +36,16 @@ Bevelo is based on [UI SDK](https://github.com/vercel-labs/ui) and builds on its
 | [`@bevelo/runtime`](./packages/runtime) | Frame scheduler, measurement cache, environment signals | stable |
 | [`@bevelo/dom`](./packages/dom) | The kit's DOM layer: layers, dismissal, focus, inert, portals | experimental |
 | [`@bevelo/virtual`](./packages/virtual) | Variable-size virtual lists and grids with scroll anchoring | stable |
+| [`@bevelo/query`](./packages/query) | Async server-state caching, deduplication, retry, persistence and cross-tab sync | experimental |
 | [`@bevelo/dnd`](./packages/dnd) | Drag-and-drop geometry, sensors, collision and sorting | stable pure layer; live controller experimental |
 | [`@bevelo/motion`](./packages/motion) | Springs, keyframes, easing; layout animation and gestures | stable pure layer; live layer experimental |
 | [`@bevelo/canvas`](./packages/canvas) | Canvas editing engine: camera, culling, hit testing, connectors | experimental |
 | [`@bevelo/date`](./packages/date) | Integer civil dates, calendar grids, Intl formatting | stable |
-| [`@bevelo/date-fns`](./packages/date-fns) | `date-fns` token formatting and parsing for `@bevelo/date` | experimental |
 | [`@bevelo/shortcuts`](./packages/shortcuts) | Layer-aware keyboard shortcuts | experimental |
 | [`@bevelo/icons`](./packages/icons) | Icons as framework-free path data | stable |
 | [`@bevelo/testing`](./packages/testing) | `mount`, `checkAria`, `checkPattern`, `checkDirection`, `checkServer` | stable |
 
-The engines (`virtual`, `dnd`, `motion`, `canvas`, `date`) have no dependency on the component kernel and can be used on their own.
+The engines (`virtual`, `query`, `dnd`, `motion`, `canvas`, `date`) have no dependency on the component kernel and can be used on their own.
 
 ## Install
 

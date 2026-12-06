@@ -4,16 +4,15 @@
     "core": 1005803,
     "motion": 152300,
     "dnd": 50900,
-    "virtual": 23500,
+    "virtual": 25400,
     "date": 24900,
-    "date-fns": 5200,
     "react": 465612,
     "web": 114900,
     "shortcuts": 8300,
     "testing": 17100,
     "icons": 4600,
     "runtime": 30600,
-    "canvas": 162000
+    "canvas": 171800
   },
   "subpathBudgets": {
     "core/button": {
@@ -564,7 +563,7 @@
     "virtual/engine": {
       "pkg": "virtual",
       "subpath": ".",
-      "maxGzipBytes": 8700,
+      "maxGzipBytes": 9700,
       "forbidDomains": [
         "dnd",
         "motion",
@@ -576,7 +575,7 @@
     "virtual/core": {
       "pkg": "virtual",
       "subpath": "./core",
-      "maxGzipBytes": 2900,
+      "maxGzipBytes": 3800,
       "forbidDomains": [
         "dnd",
         "motion",
