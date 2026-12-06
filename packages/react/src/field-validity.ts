@@ -35,9 +35,11 @@ export type ControlValidity = {
   readonly flags: Readonly<Partial<Record<ValidityKey, boolean>>>;
   /** The browser's message for the current problem. */
   readonly message: string;
+  /** Whether the control itself is required. */
+  readonly required: boolean;
 };
 
-const PASSING: ControlValidity = { revealed: false, valid: true, flags: {}, message: "" };
+const PASSING: ControlValidity = { revealed: false, valid: true, flags: {}, message: "", required: false };
 
 /** The control the field last pointed at, read back by id. */
 function controlOf(id: string | undefined): HTMLElement | null {
@@ -73,11 +75,17 @@ function readControl(element: HTMLElement | null, revealed: boolean): ControlVal
       flags[key] = true;
     }
   }
-  return { revealed, valid: state.valid, flags, message: state.valid ? "" : control.validationMessage };
+  return {
+    revealed,
+    valid: state.valid,
+    flags,
+    message: state.valid ? "" : control.validationMessage,
+    required: control.required === true,
+  };
 }
 
 function same(a: ControlValidity, b: ControlValidity): boolean {
-  if (a.revealed !== b.revealed || a.valid !== b.valid || a.message !== b.message) {
+  if (a.revealed !== b.revealed || a.valid !== b.valid || a.message !== b.message || a.required !== b.required) {
     return false;
   }
   return VALIDITY_KEYS.every((key) => (a.flags[key] === true) === (b.flags[key] === true));
