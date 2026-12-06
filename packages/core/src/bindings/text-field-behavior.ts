@@ -89,6 +89,9 @@ export function bindTextControl<
     }
   };
   el.addEventListener("input", onInput);
+  // Writing `value` from code fires no event, so an auto-resizing textarea also
+  // refits on each write to the property.
+  const unwatchValue = isTextarea ? watchTextareaValue(el, onInput) : undefined;
 
   const onKeyDown = (event: Event): void => {
     const keyEvent = event as KeyboardEvent;
@@ -111,10 +114,43 @@ export function bindTextControl<
 
   return () => {
     stopCommit?.();
+    unwatchValue?.();
     el.removeEventListener("input", onInput);
     el.removeEventListener("keydown", onKeyDown);
     if (controller.control === el) {
       controller.control = null;
+    }
+  };
+}
+
+/**
+ * Calls `fit` after each write to a textarea's `value` property, whoever makes
+ * it. The element's own descriptor, when it has one, is what the write goes
+ * through, so a framework's value tracker still sees the write.
+ */
+function watchTextareaValue(el: HTMLTextAreaElement, fit: () => void): () => void {
+  const own = Object.getOwnPropertyDescriptor(el, "value");
+  const base = own ?? Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+  if (base?.get === undefined || base.set === undefined) {
+    return () => {};
+  }
+  const { get, set } = base;
+  Object.defineProperty(el, "value", {
+    configurable: true,
+    enumerable: base.enumerable ?? false,
+    get() {
+      return get.call(el);
+    },
+    set(next: string) {
+      set.call(el, next);
+      fit();
+    },
+  });
+  return () => {
+    if (own === undefined) {
+      delete (el as { value?: unknown }).value;
+    } else {
+      Object.defineProperty(el, "value", own);
     }
   };
 }
