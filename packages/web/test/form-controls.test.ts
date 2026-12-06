@@ -27,7 +27,8 @@ describe("web form and separator controls", () => {
     element.setAttribute("clearable", "");
     element.addEventListener("bevelo-change", (event) => {
       const detail = (event as CustomEvent).detail;
-      if (typeof detail === "string") changes.push(detail);
+      const value = Array.isArray(detail) ? detail[0] : detail;
+      if (typeof value === "string") changes.push(value);
     });
     element.addEventListener("bevelo-clear", cleared);
     mount(element);
