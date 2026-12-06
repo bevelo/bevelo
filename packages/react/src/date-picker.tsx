@@ -1080,6 +1080,8 @@ export function DatePickerInput({
   ...props
 }: ComponentPropsWithoutRef<"input"> & { readonly end?: boolean | undefined }): ReactNode {
   const scope = useContext(DatePickerCompoundContext);
+  const field = useContext(FieldContext);
+  const fieldInvalid = (field?.state as { readonly invalid?: boolean } | undefined)?.invalid === true;
   if (scope === null) {
     return createElement("input", { "data-part": "input", "data-slot": "date-picker-input", ...props });
   }
@@ -1126,6 +1128,7 @@ export function DatePickerInput({
   }
   return usePart<DatePickerPartState>(scope.handle as never, "input", {
     placeholder: datePlaceholder(scope.locale),
+    ...(fieldInvalid ? { "aria-invalid": "true" } : {}),
     ...props,
     ...(onChange ? { onChange } : {}),
     ...(onKeyDown ? { onKeyDown } : {}),

@@ -55,7 +55,6 @@ test("a required date left empty shows the field's error, which describes the in
   page,
   open,
 }) => {
-  test.fixme(true, "Bevelo's Field does not show a control's own validation message: FieldError renders only the field's `error` prop.")
   await open("date-picker-field", { required: "" })
   await page.getByRole("button", { name: "Submit" }).click()
   const error = page.locator(".field-error")
@@ -82,7 +81,6 @@ test("text that isn't a date shows the field's error until it's fixed", async ({
   page,
   open,
 }) => {
-  test.fixme(true, "Bevelo's Field does not show a control's own validation message: FieldError renders only the field's `error` prop.")
   await open("date-picker-field")
   await input(page).fill("not a date")
   await input(page).press("Enter")
@@ -107,7 +105,6 @@ test("removing a date picker whose text isn't a date leaves the field valid", as
   page,
   open,
 }) => {
-  test.fixme(true, "Bevelo's Field does not show a control's own validation message: FieldError renders only the field's `error` prop.")
   await open("date-picker-field")
   await input(page).fill("not a date")
   await input(page).press("Tab")

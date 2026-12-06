@@ -7,6 +7,7 @@ import {
   createElement,
   isValidElement,
   useContext,
+  useRef,
 } from "react";
 import type { CSSProperties, HTMLAttributes, ReactElement, ReactNode, Ref } from "react";
 import { fieldPrimitive, isDescriptionChild } from "@bevelo/core";
@@ -20,6 +21,14 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { FieldContext, FieldNameContext, type FieldHandleOf } from "./field-context";
+import {
+  FieldValidityContext,
+  errorShown,
+  useControlValidity,
+  type ControlValidity,
+  type FieldValidity,
+  type ValidityKey,
+} from "./field-validity";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { RenderProp } from "./primitive";
@@ -155,6 +164,38 @@ function optionsOf(props: FieldProps): PrimitiveFieldOptions {
   return options as PrimitiveFieldOptions;
 }
 
+/**
+ * The field's validity, from what the host passed and what the control reports.
+ * A host's `invalid` decides on its own; otherwise a problem shows once revealed.
+ */
+function fieldValidityOf(
+  props: FieldProps,
+  validity: ControlValidity,
+  disabled: boolean,
+): FieldValidity {
+  const external = props.invalid;
+  return {
+    external,
+    shown: external ?? validity.revealed,
+    bad: external ?? !validity.valid,
+    disabled,
+    explicit: props.error ?? "",
+    flags: validity.flags,
+  };
+}
+
+/** The primitive's `invalid` and `error` options for the validity the field has now. */
+function validityOptionsOf(
+  props: FieldProps,
+  validity: ControlValidity,
+): { readonly invalid: boolean; readonly error: string } {
+  const invalid = (props.invalid ?? validity.revealed) && (props.invalid ?? !validity.valid);
+  return {
+    invalid,
+    error: props.error || (invalid ? validity.message : ""),
+  };
+}
+
 /** The state a headless field carries, in the primitive's own terms. */
 function stateOf(handle: FieldHandleOf): PrimitiveFieldState {
   return handle.state as unknown as PrimitiveFieldState;
@@ -276,7 +317,13 @@ function renderChildren(children: ReactNode | readonly Child[] | undefined): Rea
 function WholeField(props: FieldProps): ReactElement {
   const { children, items, render, ref, controller } = props;
   refuseComponents(children);
-  const handle = usePrimitive(fieldPrimitive, optionsOf(props) as never);
+  const controlId = useRef<string | undefined>(undefined);
+  const validity = useControlValidity(controlId);
+  const handle = usePrimitive(fieldPrimitive, {
+    ...optionsOf(props),
+    ...validityOptionsOf(props, validity),
+  } as never);
+  controlId.current = handle.api.controlId();
   useControllerAttach(controller, handle.api);
   const state = stateOf(handle);
   const channels = hostChannelProps(props as unknown as Record<string, unknown>);
@@ -323,19 +370,28 @@ function WholeField(props: FieldProps): ReactElement {
 /** The composition root: it creates the instance and publishes it to its parts. */
 function FieldComposition(props: FieldProps): ReactElement {
   const { children, dir, ref, controller } = props;
+  const controlId = useRef<string | undefined>(undefined);
+  const validity = useControlValidity(controlId);
   const handle = usePrimitive(fieldPrimitive, {
     ...optionsOf(props),
+    ...validityOptionsOf(props, validity),
     parts: true,
   } as never);
+  controlId.current = handle.api.controlId();
   useControllerAttach(controller, handle.api);
   const channels = hostChannelProps(props as unknown as Record<string, unknown>);
+  const published = fieldValidityOf(props, validity, stateOf(handle).disabled);
   return createElement(
     FieldNameContext.Provider,
     { value: props.name },
     createElement(
       FieldContext.Provider,
       { value: handle },
-      usePart(handle as never, "root", { ...channels, ...(dir === undefined ? {} : { dir }), ref, children }) as ReactNode,
+      createElement(
+        FieldValidityContext.Provider,
+        { value: published },
+        usePart(handle as never, "root", { ...channels, ...(dir === undefined ? {} : { dir }), ref, children }) as ReactNode,
+      ),
     ),
   ) as ReactElement;
 }
@@ -467,7 +523,7 @@ export function FieldGroup(props: HTMLAttributes<HTMLDivElement>): ReactNode {
  * on its root).
  */
 export function FieldError(
-  props: FieldPartProps & { readonly match?: string | boolean | undefined },
+  props: FieldPartProps & { readonly match?: boolean | ValidityKey | undefined },
 ): ReactNode {
   const inSet = useContext(FieldSetScopeContext);
   const ctx = useContext(FieldContext);
@@ -476,10 +532,25 @@ export function FieldError(
     return createElement("div", { "data-slot": "field-error", "data-part": "error", ...rest }, children);
   }
   const handle = useFieldHandle("FieldError");
-  const { children, match: _m, render: _r, ...rest } = props;
+  const validity = useContext(FieldValidityContext);
+  const { children, match, render: _r, ...rest } = props;
+  if (!errorShown(match, validity)) {
+    return null;
+  }
   const err = (handle.state as { error?: string }).error ?? "";
-  return usePart(handle as never, "error", {
-    ...rest,
-    children: children !== undefined ? children : err,
+  return createElement(FieldErrorPart, {
+    handle,
+    props: { ...rest, children: children !== undefined ? children : err },
   });
+}
+
+/** The error part itself, rendered only while `FieldError` decides it shows. */
+function FieldErrorPart({
+  handle,
+  props,
+}: {
+  readonly handle: FieldHandleOf;
+  readonly props: Record<string, unknown>;
+}): ReactNode {
+  return usePart(handle as never, "error", props);
 }

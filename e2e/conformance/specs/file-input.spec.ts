@@ -446,7 +446,6 @@ test.describe("forms", () => {
     page,
     open,
   }) => {
-    test.fixme(true, "Bevelo's Field does not show a control's own validation message: FieldError renders only the field's `error` prop.")
     await open("file-input", { required: "" })
     await send(page).click()
     await expect(page.getByText(f.field.error)).toBeVisible()
