@@ -58,7 +58,8 @@ import {
   createTriggerPanel,
   createTriggerSession,
 } from "./trigger-menu-session";
-import { TriggerFieldContext } from "./trigger-field-context";
+import { TriggerFieldContext, TriggerTokenContext } from "./trigger-field-context";
+import type { TriggerTokenSink } from "./trigger-field-context";
 import type {
   TriggerFieldElement,
   TriggerLoadStatus,
@@ -439,6 +440,10 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
   const fieldRef = useRef<TriggerFieldElement | null>(null);
   const editorRef = useRef<TriggerSessionEditor | undefined>(undefined);
   const openRef = useRef(false);
+  // A composed host's token sink takes the choices only for its own field.
+  const tokenSink = useContext(TriggerTokenContext);
+  const tokenSinkRef = useRef<TriggerTokenSink | null>(null);
+  tokenSinkRef.current = editor === undefined && field === null ? tokenSink : null;
 
   const [session] = useState(() =>
     createTriggerSession({
@@ -450,13 +455,11 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
       onQueryChange: (query, details) => latest.current.onQueryChange?.(query, details),
       onSelect: (value, details) => {
         const handler = latest.current.onSelect;
-        if (handler === undefined) return;
-        if (handler.length > 1) {
-          handler(value, details);
-          return;
-        }
-        (handler as (chosen: string) => void)(value);
+        if (handler === undefined) return undefined;
+        if (handler.length > 1) return handler(value, details);
+        return (handler as (chosen: string) => unknown)(value);
       },
+      tokenSink: () => tokenSinkRef.current ?? undefined,
       onStatus: setStatusText,
     }),
   );

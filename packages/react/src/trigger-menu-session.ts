@@ -35,6 +35,7 @@ import {
   triggerLookBehind,
 } from "./trigger-menu-match";
 import type { DismissedMatch, TextOffsetRange, TriggerTextMatch } from "./trigger-menu-match";
+import type { TriggerTokenSink } from "./trigger-field-context";
 
 /** A field edit or caret move the session follows. */
 export type TriggerEditorChange =
@@ -124,7 +125,10 @@ export interface TriggerSessionOptions {
     query: string,
     details: { readonly trigger?: string | undefined; readonly argument?: string | undefined },
   ): void;
-  onSelect?(value: string, details: TriggerSelectDetails): void;
+  /** Reports the choice. A returned promise marks the choice as pending when the host inserts it as a token. */
+  onSelect?(value: string, details: TriggerSelectDetails): unknown;
+  /** The token sink when the host takes tokens for choices. Read at each choice. */
+  tokenSink?(): TriggerTokenSink | undefined;
   /** Reports the polite status message, a moment after typing pauses. */
   onStatus?(message: string): void;
 }
@@ -221,6 +225,10 @@ function filterItems(
     return items.filter((item) => pieces(item).some((piece) => piece.toLowerCase().startsWith(needle)));
   }
   return items.filter((item) => pieces(item).some((piece) => matchesQuery(piece, query)));
+}
+
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return typeof value === "object" && value !== null && typeof (value as { then?: unknown }).then === "function";
 }
 
 /** The text a chosen item writes over its match: the trigger, the label, the collected values, a space. */
@@ -620,12 +628,23 @@ export function createTriggerSession(options: TriggerSessionOptions): TriggerSes
     tab = false,
   ): void {
     const range = { start: current.start, end: at };
-    options.onSelect?.(item.value, {
+    const trigger = triggers()[current.rule];
+    const sink = options.tokenSink?.();
+    const returned = options.onSelect?.(item.value, {
       trigger: current.char,
       arguments: current.values,
       insert: (text: string) => write(range, text),
     });
-    write(range, insertionFor(item, current, triggers()[current.rule]));
+    if (sink === undefined) {
+      write(range, insertionFor(item, current, trigger));
+    } else {
+      const label = [item.label ?? item.value, ...Object.values(current.values)].join(" ");
+      write(range, "");
+      sink(
+        { type: trigger?.type, value: item.value, label },
+        { resolve: isThenable(returned) ? Promise.resolve(returned) : undefined },
+      );
+    }
     end("item-press", event);
     if (item.after === "submit" && !tab) editor()?.submit();
   }

@@ -13,7 +13,15 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
+import type {
+  ClipboardEvent,
+  ComponentPropsWithoutRef,
+  CSSProperties,
+  KeyboardEvent,
+  ReactElement,
+  ReactNode,
+  Ref,
+} from "react";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { nodeText } from "./compound-helpers";
@@ -24,6 +32,7 @@ import type {
   PrimitiveTokenInputOptions,
   PrimitiveTokenInputState,
 } from "@bevelo/core/primitives/token-input";
+import { announce } from "@bevelo/dom";
 import { createTokenSegments, segmentsFromText, segmentsLabel, segmentsToText, segmentTokens } from "@bevelo/core";
 import type {
   SegmentToken,
@@ -36,7 +45,8 @@ import type {
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
-import { TriggerFieldContext } from "./trigger-field-context";
+import { TriggerFieldContext, TriggerTokenContext } from "./trigger-field-context";
+import type { TriggerTokenSink } from "./trigger-field-context";
 
 // The headless path for a token input.
 //
@@ -104,6 +114,8 @@ type TokenInputSharedProps = {
   controller?: Controller<TokenInputApi> | undefined;
   /** Submit handler when triggered by Enter or shortcut. */
   onSubmit?: ((value: TokenInputValue) => void) | undefined;
+  /** The key that submits: a plain Enter, or Mod+Enter, where a plain Enter does nothing. */
+  submitShortcut?: "enter" | "mod+enter" | undefined;
   /** Custom token renderer. */
   renderToken?: ((token: Token) => ReactNode) | undefined;
   className?: string | undefined;
@@ -226,10 +238,19 @@ type SegmentsContextValue = {
   readonly editorRef: { current: HTMLInputElement | null };
   readonly setEditor: (node: HTMLInputElement | null) => void;
   readonly onEditorKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+  readonly onEditorPaste: (event: ClipboardEvent<HTMLInputElement>) => void;
   readonly syncForm: () => void;
 };
 const TokenCompoundContext = createContext<SegmentsContextValue | null>(null);
 const TokenItemContext = createContext<Token | null>(null);
+
+/** Announces a removed token by its kind and label, from the segments it was removed from. */
+function announceRemoved(segments: TokenSegments, id: string): void {
+  const token = segments.find(
+    (segment): segment is Token => typeof segment !== "string" && segment.id === id,
+  );
+  if (token !== undefined) announce(`Removed ${token.type ?? "token"} ${token.label}`);
+}
 
 /** The default content of one token: its label and a remove button. */
 function DefaultToken(): ReactNode {
@@ -262,6 +283,7 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
     codec,
     name,
     form,
+    submitShortcut: _submitShortcut,
     ...element
   } = props;
 
@@ -331,8 +353,19 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
       setEditor,
       syncForm,
       onEditorKeyDown: (event) => {
+        // An input has no newline, so under Mod+Enter a plain Enter leaves the text as it is.
+        if (
+          latest.current.submitShortcut === "mod+enter" &&
+          event.key === "Enter" &&
+          !(event.metaKey || event.ctrlKey)
+        ) {
+          event.preventDefault();
+          return;
+        }
+        const before = store.value();
         const action = store.key(event.nativeEvent);
         if (action === undefined) return;
+        if (action.type === "remove") announceRemoved(before, action.id);
         if (action.type !== "submit") {
           event.preventDefault();
           return;
@@ -342,8 +375,49 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
         event.preventDefault();
         submit(store.submitValue());
       },
+      onEditorPaste: (event) => {
+        // Text that holds codec tokens pastes as tokens; plain text is left to the input.
+        const codec = latest.current.codec;
+        if (codec === undefined) return;
+        const text = event.clipboardData.getData("text/plain");
+        if (text === "") return;
+        const parsed = segmentsFromText(text, codec);
+        if (!parsed.some((segment) => typeof segment !== "string")) return;
+        event.preventDefault();
+        for (const segment of parsed) {
+          if (typeof segment === "string") store.insert(segment);
+          else store.insert({ type: segment.type, value: segment.value, label: segment.label });
+        }
+      },
     }),
     [store, disabled, readOnly, form, setEditor, syncForm],
+  );
+
+  // A trigger menu's choice becomes a token at the caret, then a space. A pending
+  // choice is inserted with its own id, so its load can rename it or remove it.
+  const chosenSeq = useRef(0);
+  const insertChosen = useCallback<TriggerTokenSink>(
+    (token, options) => {
+      if (!store.editable()) return;
+      chosenSeq.current += 1;
+      const id = `chosen-${chosenSeq.current}`;
+      const settled = options.resolve?.then(
+        (result) => {
+          const label =
+            typeof result === "object" && result !== null && "label" in result
+              ? String((result as { label: unknown }).label)
+              : undefined;
+          store.updateToken(id, label === undefined ? { status: undefined } : { label, status: undefined });
+        },
+        () => store.removeToken(id),
+      );
+      store.insert(
+        { id, type: token.type ?? "token", value: token.value, label: token.label },
+        settled === undefined ? undefined : { resolve: settled },
+      );
+      store.insert(" ");
+    },
+    [store],
   );
 
   const rendered = segments.map((segment, index) =>
@@ -360,6 +434,9 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
     TokenCompoundContext.Provider,
     { value: context },
     createElement(
+      TriggerTokenContext.Provider,
+      { value: insertChosen },
+      createElement(
       TriggerFieldContext.Provider,
       { value: editorNode },
       createElement(
@@ -389,6 +466,7 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
             disabled: disabled || undefined,
             defaultValue: segmentsToText(segments, codec ?? ""),
           }),
+      ),
       ),
     ),
   );
@@ -526,7 +604,8 @@ TokenInput.displayName = "token-input";
 
 export function TokenInputEditor(props: ComponentPropsWithoutRef<"input">): ReactNode {
   const ctx = useContext(TokenCompoundContext);
-  const { onKeyDown, onInput, ...rest } = props;
+  const composing = useRef(false);
+  const { onKeyDown, onInput, onPaste, onCompositionStart, onCompositionEnd, ...rest } = props;
   return createElement("input", {
     "data-part": "input-editor",
     form: ctx?.form,
@@ -538,9 +617,28 @@ export function TokenInputEditor(props: ComponentPropsWithoutRef<"input">): Reac
       onInput?.(event);
       ctx?.syncForm();
     },
+    onCompositionStart: (event: React.CompositionEvent<HTMLInputElement>) => {
+      composing.current = true;
+      onCompositionStart?.(event);
+    },
+    onCompositionEnd: (event: React.CompositionEvent<HTMLInputElement>) => {
+      composing.current = false;
+      onCompositionEnd?.(event);
+    },
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(event);
-      if (!event.defaultPrevented) ctx?.onEditorKeyDown(event);
+      if (event.defaultPrevented) return;
+      // Keys during an input method's composition belong to the IME. Enter confirms the
+      // composition, so it must not reach the form's implicit submit either.
+      if (composing.current || event.nativeEvent.isComposing) {
+        if (event.key === "Enter") event.preventDefault();
+        return;
+      }
+      ctx?.onEditorKeyDown(event);
+    },
+    onPaste: (event: React.ClipboardEvent<HTMLInputElement>) => {
+      onPaste?.(event);
+      if (!event.defaultPrevented) ctx?.onEditorPaste(event);
     },
   });
 }
@@ -588,7 +686,9 @@ export function TokenInputTokenRemove({
       onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
         if (event.defaultPrevented || ctx === null || token?.id === undefined) return;
+        const before = ctx.store.value();
         ctx.store.removeToken(token.id);
+        announceRemoved(before, token.id);
         ctx.editorRef.current?.focus();
       },
     },
