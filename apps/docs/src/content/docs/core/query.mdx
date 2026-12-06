@@ -1,0 +1,135 @@
+---
+title: Query
+description: Framework-free async server-state caching, deduplication, retry, structural sharing, SSR hydration, persistence, and cross-tab sync in @bevelo/query.
+---
+
+`@bevelo/query` manages asynchronous server state cleanly apart from UI rendering. Unlike `@bevelo/core/agent`'s `query()`, which inspects the live DOM accessibility tree, `@bevelo/query` caches fetched resources, deduplicates in-flight requests, schedules retries, hydrates SSR snapshots, persists cache entries, and synchronizes updates across browser tabs.
+
+## Subpath entries
+
+| Entry | Contents | Notes |
+| --- | --- | --- |
+| `@bevelo/query` | `QueryClient`, caches, watchers, `streamedQuery`, drivers, `persist`, `broadcast`, and pure helpers | Main live entry |
+| `@bevelo/query/core` | Key serialization, structural sharing, retry/stale policy math, pure reducers, hydration | DOM-free, zero timers |
+| `@bevelo/query/persist` | `createStoragePersister`, `persistQueryClient` | Sync or async storage persistence |
+| `@bevelo/query/broadcast` | `syncQueryClientAcrossTabs` | Cross-tab sync over `BroadcastChannel` |
+
+## Modules
+
+| Module | Exports | What it decides |
+| --- | --- | --- |
+| `key` | `serializeKey`, `partialMatchValue`, `keyStartsWith`, `matchesQueryFilter`, `matchesMutationFilter`, `isPlainObject` | Deterministic object-key ordering for canonical query hashes and prefix filters. |
+| `structural` | `keepEqual` | Preserves unchanged object references across refetches so subscribers skip needless renders. |
+| `policy` | `resolveStaleMs`, `isEntryStale`, `shouldRetryAttempt`, `computeBackoffMs`, `resolveNetworkAction`, `clampPages`, `querySpec`, `infiniteQuerySpec`, `mutationSpec` | Pure staleness, retry backoff, online/paused network gating, and max-page bounds. |
+| `state` | `initialQueryState`, `reduceQueryState`, `deriveQuerySnapshot`, `deriveInfiniteSnapshot`, `initialMutationState`, `reduceMutationState`, `deriveMutationSnapshot` | Pure query and mutation state transitions without timers or globals. |
+| `hydration` | `packCache`, `selectHydrateQueries`, `defaultShouldDehydrateQuery`, `defaultShouldDehydrateMutation` | SSR cache packing and timestamp-aware client hydration. |
+| `drivers` | `createSystemClock`, `createManualClock`, `createManualSignal`, `createBrowserFocusDriver`, `createBrowserOnlineDriver`, `createBatchScheduler` | Swappable clock, focus, online, and microtask batching drivers. |
+| `runner` | `createTaskRunner`, `createDemandAbortHandle`, `TaskCancelledError`, `isTaskCancelled` | Exponential retry loops, cooperative abort propagation, and demand-based cancellation. |
+| `stream` | `streamedQuery` | Converts an `AsyncIterable` into progressive `commitChunk` updates while keeping `fetchPhase: "fetching"`. |
+| `cache` | `QueryCache`, `MutationCache`, `DEFAULT_GC_TIME_MS` | Deduplicated in-flight entries and GC scheduling once all watchers detach. |
+| `observers` | `createQueryWatcher`, `createInfiniteWatcher`, `createQueriesWatcher`, `createMutationWatcher` | Reactive `ReadableStore` observers with tracked-property read optimization and `select` memoization. |
+| `client` | `QueryClient`, `createQueryClient` | High-level cache coordinator for queries, mutations, defaults, invalidation, prefetching, and SSR. |
+| `persist` | `createStoragePersister`, `persistQueryClient` | Throttled snapshot storage with `maxAge` expiry and `buster` invalidation. |
+| `broadcast` | `syncQueryClientAcrossTabs` | Shares `setData`, `invalidate`, and `remove` events across tabs without echo loops. |
+
+## Core client, watchers, and streaming
+
+```ts
+import {
+  createQueryClient,
+  createQueryWatcher,
+  createMutationWatcher,
+  streamedQuery,
+} from "@bevelo/query";
+
+const client = createQueryClient({
+  defaultOptions: {
+    queries: { staleTime: 30_000, gcTime: 5 * 60_000 },
+  },
+});
+
+const projectWatcher = createQueryWatcher(client, {
+  queryKey: ["project", { id: "p1" }],
+  queryFn: ({ signal }) => fetch("/api/projects/p1", { signal }).then((r) => r.json()),
+});
+
+const unsubscribe = projectWatcher.subscribe(() => {
+  const snap = projectWatcher.get();
+  if (snap.isSuccess) console.log(snap.data);
+});
+
+const updateName = createMutationWatcher(client, {
+  mutationFn: (name: string) =>
+    fetch("/api/projects/p1", { method: "PATCH", body: JSON.stringify({ name }) }),
+  onSuccess: () => client.invalidateQueries({ queryKey: ["project"] }),
+});
+
+// Progressive AsyncIterable responses stay in fetchPhase: "fetching" until complete.
+const chatStream = createQueryWatcher(client, {
+  queryKey: ["chat", "reply-1"],
+  queryFn: streamedQuery({
+    streamFn: ({ signal }) => readServerEvents("/api/chat", signal),
+    refetchMode: "reset",
+  }),
+});
+
+unsubscribe();
+```
+
+## Persistence and cross-tab sync
+
+```ts
+import { createQueryClient } from "@bevelo/query";
+import { createStoragePersister, persistQueryClient } from "@bevelo/query/persist";
+import { syncQueryClientAcrossTabs } from "@bevelo/query/broadcast";
+
+const queryClient = createQueryClient();
+
+const persistence = persistQueryClient({
+  queryClient,
+  persister: createStoragePersister({ storage: window.localStorage }),
+  maxAge: 24 * 60 * 60_000,
+  buster: "v1",
+  throttleMs: 1_000,
+});
+
+await persistence.restorePromise;
+
+const stopBroadcast = syncQueryClientAcrossTabs({
+  queryClient,
+  channelName: "bevelo:query-sync",
+});
+```
+
+## Deterministic testing
+
+`createQueryClient` accepts manual clock and signal drivers, so stale timers, GC windows, focus refetches, and offline pauses run synchronously in Node unit tests without waiting on real clocks:
+
+```ts
+import { createManualClock, createManualSignal, createQueryClient } from "@bevelo/query";
+
+const clock = createManualClock(0);
+const focus = createManualSignal(true);
+const online = createManualSignal(true);
+
+const client = createQueryClient({ clock, focus, online });
+// Advance clock.tick(ms) or flip focus.set(false) / online.set(false) directly.
+```
+
+## Framework adapters
+
+Each adapter exports thin bindings over the same `QueryClient`:
+
+| Adapter | Package | Key exports |
+| --- | --- | --- |
+| React | `@bevelo/react/query` | `QueryClientProvider`, `useQuery`, `useSuspenseQuery`, `useInfiniteQuery`, `useQueries`, `useMutation`, `HydrationBoundary`, `QueryErrorResetBoundary` |
+| Vue | `@bevelo/vue/query` | `VueQueryPlugin`, `provideQueryClient`, `useQuery`, `useInfiniteQuery`, `useQueries`, `useMutation`, `useIsFetching`, `useIsMutating` |
+| Solid | `@bevelo/solid/query` | `QueryClientProvider`, `createQuery`, `createInfiniteQuery`, `createQueries`, `createMutation`, `createIsFetching`, `createIsMutating` |
+| Svelte | `@bevelo/svelte/query` | `setQueryClient`, `getQueryClient`, `createQuery`, `createInfiniteQuery`, `createQueries`, `createMutation`, `useIsFetching`, `useIsMutating` |
+| Web Components | `@bevelo/web/query` | `provideQueryClient`, `resolveQueryClient`, `createQueryController`, `createInfiniteQueryController`, `createQueriesController`, `createMutationController` |
+
+## Read next
+
+- [React query hooks](/docs/react/hooks/query) — using `@bevelo/react/query` with Suspense, error boundaries, and SSR hydration.
+- [Storage](/docs/core/storage) — synchronous client preference and draft storage.
+- [Reference](/docs/core/reference) — how `@bevelo/query` sits alongside the other domain packages.

@@ -8,6 +8,7 @@ The adapter ships hooks for the three interaction engines. Each hook creates one
 - [Drag and drop](/docs/react/hooks/drag-and-drop) — `useDnd`, `useDropZone`, `useDragItem`, `useDragOverlay` and `useDragState` from `@bevelo/react/dnd`.
 - [Virtual lists](/docs/react/hooks/virtual) — `useVirtualizer` from `@bevelo/react/virtual`.
 - [Presence](/docs/react/hooks/presence) — `usePresence` and `usePresenceGroup` from `@bevelo/react/presence`.
+- [Query](/docs/react/hooks/query) — `QueryClientProvider`, `useQuery`, `useSuspenseQuery`, `useInfiniteQuery`, `useQueries`, `useMutation` and `HydrationBoundary` from `@bevelo/react/query`.
 
 The adapter ships no `useAsyncOptions` or `useShortcut` hook, on purpose. The request lifecycle and the key registry are host policy and framework-free core, so React hosts wire the same machinery every adapter uses — a state machine for async options, a registry for shortcuts — from their own effects rather than from kit hooks that would own a second source of truth.
 
