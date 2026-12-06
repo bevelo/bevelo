@@ -261,11 +261,11 @@ export function usePrimitive<
   options: Partial<Options> = {},
 ): HeadlessHandle<Options, State, Api> {
   const handle = usePrimitiveCore(primitive, options);
-  const { instance, idSeed, isClient } = handle;
+  const instance = handle.instance;
   const version = useSyncExternalStore(instance.subscribe, instance.version, instance.version);
   // A component that provides its handle through a context relies on a new
   // identity to re-render the readers of `state`, so each version has its own.
-  return useMemo(() => ({ ...handle }), [handle, version, idSeed, isClient]);
+  return useMemo(() => ({ ...handle }), [handle, version, handle.isClient]);
 }
 
 // ---------------------------------------------------------------------------
