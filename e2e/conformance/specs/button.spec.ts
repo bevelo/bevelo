@@ -106,10 +106,6 @@ test.describe("pending", () => {
   test("still pending after a second, it tells screen readers it's loading", async ({
     page,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's button family says nothing while a press waits. Reaching the page announcer from the press machine costs 376 gzipped bytes, and core/button has 128 to spare."
-    )
     await buttonNamed(page, "Publish").click()
     await expect(
       page.locator('[data-bevelo-announcer="polite"]')

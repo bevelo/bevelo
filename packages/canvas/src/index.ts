@@ -1,33 +1,4 @@
-// The canvas engine's public surface.
-//
-// One entry, because the package is one thing: a document port, an engine that paints and
-// hit-tests over it, the primitives a host's renderer draws with, and the tool layer that turns
-// pointer input into document writes. The memory adapter is here rather than behind a subpath
-// for the same reason: it is the canonical implementation of the port, and a reader comparing
-// an adapter against the contract should find both in one place.
-//
-// The tool layer is a session over the engine: `createCanvasSession` owns the selection, the tool
-// registry and the overlay composition, and a host supplies its id policy and its element shape.
-// Nothing in it attaches a DOM listener; the host does, and calls `pointer` and `keyDown`.
-//
-// The surface module (`./surface`) is the camera, hit test, dirty-rect and backing-size maths the
-// engine is built on, plus the few functions that size a `<canvas>` element.
-//
-// Some members touch the DOM: the surface's element sizing, the bitmap export's default factory
-// (`renderToBitmap`), and the SVG context's default text measure and image encoder
-// (`createSvgContext`, `renderToSvg`). Each does so only when called — importing this module in a
-// Node process with no DOM stays safe.
-//
-// What is deliberately absent: any storage, any synchronisation, any frame loop, any history,
-// and any product vocabulary. A board is a host's idea; this package has never heard of one.
-// Selection exists only because a tool needs it, and it is never stored in the document.
-//
-// Tuning constants (handle sizes, routing budgets, label metrics) stay internal; the exported
-// constants are vocabulary a host reads (ports, geometry fields, resize handles), the text
-// metrics a host editor must match, and the clipboard MIME type.
-//
-// Stability: the whole package is @experimental and may change in any minor release.
-//
+// Public surface of @bevelo/canvas: document port, 2D/WebGL2/WebGPU engine, tools, collab, and drawing primitives.
 // @experimental — may change in any minor release.
 
 export type {
@@ -128,14 +99,25 @@ export { GEOMETRY_FIELDS, isGeometryField, readField, withField } from "./fields
 export type { GeometryField } from "./fields";
 
 export {
+  applyPresenceTransform,
   createPresenceLayer,
   livePeers,
   pendingEntries,
   pendingToRecord,
+  pendingToTransform,
   previewElement,
   withPresence,
 } from "./presence";
-export type { PresenceLayer, PresenceOptions, PresencePeer, PresencePending } from "./presence";
+export type { PresenceLayer, PresenceOptions, PresencePeer, PresencePending, PresenceTransform } from "./presence";
+
+export { createProposalLayer, withProposal } from "./proposal";
+export type {
+  CanvasProposalItem,
+  CanvasProposalKind,
+  CanvasProposalStatus,
+  ProposalLayer,
+  ProposalLayerOptions,
+} from "./proposal";
 
 export { boundsOfElements, documentBounds, fitCamera } from "./camera-fit";
 export type { FitCameraOptions } from "./camera-fit";
@@ -163,8 +145,24 @@ export type {
   ToolView,
 } from "./tool";
 
-export { createCanvasEngine } from "./engine";
-export type { CanvasEngine, CanvasEngineOptions, CanvasFrame } from "./engine";
+export { createCanvasEngine, createCanvasEngineAsync } from "./engine";
+export type { CanvasAsyncEngineOptions, CanvasEngine, CanvasEngineOptions, CanvasFrame } from "./engine";
+
+export { createCanvasBackend, createGpuAtlas, createGpuBatch, parseGpuColor, probeCanvasBackend } from "./gpu";
+export type {
+  CanvasAtlasRegion,
+  CanvasBackendAttempt,
+  CanvasBackendInfo,
+  CanvasBackendKind,
+  CanvasBackendOptions,
+  CanvasBackendPreference,
+  CanvasGpuAtlas,
+  CanvasGpuBatch,
+  CanvasGpuColor,
+  CanvasGpuEncoder,
+  CanvasRenderBackend,
+  CanvasRenderFrame,
+} from "./gpu";
 
 export { memoryDocument } from "./memory";
 export type { MemoryDocument, MemoryDocumentOptions, MemoryElement } from "./memory";
@@ -182,6 +180,7 @@ export {
   drawEllipse,
   drawImage,
   drawTextBlock,
+  fitTextLayout,
   layoutText,
   TEXT_FONT_FAMILY,
   TEXT_FONT_SIZE,
@@ -210,6 +209,9 @@ export type {
   InkPoint,
   InkStyle,
   MeasureText,
+  TextFitMode,
+  TextFitOptions,
+  TextFitResult,
   TextLayoutOptions,
   TextLine,
 } from "./draw";
@@ -217,7 +219,20 @@ export type {
 export { loadImageBitmap } from "./image";
 export type { LoadImageOptions } from "./image";
 
-export { canvasAgentTools } from "./agent";
-export type { CanvasAgentTool } from "./agent";
+export { canvasAgentTools, createCanvasCollabHub } from "./agent";
+export type {
+  CanvasAgentTool,
+  CanvasCollabConflict,
+  CanvasCollabHub,
+  CanvasCollabHubOptions,
+  CanvasCollabOp,
+  CanvasCollabTxOptions,
+  CanvasCollabTxResult,
+  CanvasLease,
+  CanvasLeaseResult,
+  CanvasRegionQueryOptions,
+  CanvasRegionQueryResult,
+  CanvasSelectiveUndoResult,
+} from "./agent";
 
 export * from "./surface";

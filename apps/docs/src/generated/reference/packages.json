@@ -12,13 +12,13 @@
     {
       "id": "domains",
       "title": "Domains",
-      "text": "The behaviour domains the kernel imports for geometry and time: motion, drag and drop, virtualisation, dates.",
+      "text": "The behaviour domains the kernel imports for geometry, caching, and time: motion, drag and drop, virtualisation, async query caching, dates.",
       "packages": [
         "@bevelo/motion",
         "@bevelo/dnd",
         "@bevelo/virtual",
-        "@bevelo/date",
-        "@bevelo/date-fns"
+        "@bevelo/query",
+        "@bevelo/date"
       ]
     },
     {
@@ -63,8 +63,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 212,
-      "modules": 399,
-      "lines": 112708,
+      "modules": 396,
+      "lines": 111250,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -84,19 +84,6 @@
       "modules": 9,
       "lines": 2299,
       "dependsOn": []
-    },
-    {
-      "name": "@bevelo/date-fns",
-      "group": "domains",
-      "role": "The date-fns adapter for the same civil-date contract.",
-      "path": "packages/date-fns",
-      "description": "date-fns adapter: the token format/parse engine behind the @bevelo/date contract.",
-      "entryPoints": 0,
-      "modules": 1,
-      "lines": 361,
-      "dependsOn": [
-        "@bevelo/date"
-      ]
     },
     {
       "name": "@bevelo/dnd",
@@ -126,14 +113,27 @@
       ]
     },
     {
+      "name": "@bevelo/query",
+      "group": "domains",
+      "role": "Async server-state cache with deterministic keys, deduplication, retry, structural sharing, SSR hydration, persistence and cross-tab sync.",
+      "path": "packages/query",
+      "description": "Async server-state caching, deduplication, retry, hydration and observer engine.",
+      "entryPoints": 3,
+      "modules": 16,
+      "lines": 5178,
+      "dependsOn": [
+        "@bevelo/runtime"
+      ]
+    },
+    {
       "name": "@bevelo/virtual",
       "group": "domains",
       "role": "Range math, a prefix-sum size index, anchoring, bidirectional windows, column windowing and a DOM binding.",
       "path": "packages/virtual",
       "description": "Virtualisation: range maths with variable sizes, keyed measurement and anchoring, bound to a runtime scroller.",
       "entryPoints": 2,
-      "modules": 10,
-      "lines": 2114,
+      "modules": 11,
+      "lines": 2360,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -146,7 +146,7 @@
       "description": null,
       "entryPoints": 173,
       "modules": 213,
-      "lines": 53880,
+      "lines": 53712,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -338,7 +338,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 661,
-      "lines": 44454,
+      "lines": 44444,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

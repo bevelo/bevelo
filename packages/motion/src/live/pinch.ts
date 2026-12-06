@@ -234,7 +234,7 @@ export function createPinchGesture(options: PinchGestureOptions = {}): PinchGest
       return;
     }
     snapshot = next;
-    for (const listener of [...listeners]) listener(next, event);
+    for (const listener of Array.from(listeners)) listener(next, event);
   };
 
   const unbindDocument = (): void => {

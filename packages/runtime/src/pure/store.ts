@@ -37,7 +37,7 @@ export function createStore<S, E>(reducer: (state: S, event: E) => S, initial: S
       if (Object.is(next, state)) return;
       state = next;
       // A snapshot, so a listener that subscribes during notification hears the next change, not this one.
-      for (const record of [...listeners]) {
+      for (const record of Array.from(listeners)) {
         if (listeners.has(record)) record.listener();
       }
     },

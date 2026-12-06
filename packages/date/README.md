@@ -33,4 +33,4 @@ Every module is `@stable` and follows semver.
 ## Docs
 
 See the [date page](https://github.com/bevelo/bevelo/blob/main/apps/docs/src/content/docs/core/date.mdx)
-in the Bevelo docs. For token-pattern formatting through date-fns, see `@bevelo/date-fns`.
+in the Bevelo docs.

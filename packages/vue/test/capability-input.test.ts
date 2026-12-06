@@ -40,14 +40,16 @@ describe.each([
     const control = wrapper.find(selector).element as HTMLInputElement;
     api().setValue("hello");
     await nextTick();
-    expect(onChange).toHaveBeenLastCalledWith("hello");
+    if (selector === "input") expect(onChange).toHaveBeenLastCalledWith("hello", expect.objectContaining({ reason: "imperative" }));
+    else expect(onChange).toHaveBeenLastCalledWith("hello");
     expect(api().value()).toBe("hello");
     expect(control.value).toBe("hello");
     api().enter();
     expect(onEnter).toHaveBeenLastCalledWith("hello");
     api().clear();
     await nextTick();
-    expect(onChange).toHaveBeenLastCalledWith("");
+    if (selector === "input") expect(onChange).toHaveBeenLastCalledWith("", expect.objectContaining({ reason: expect.any(String) }));
+    else expect(onChange).toHaveBeenLastCalledWith("");
     expect(document.activeElement).toBe(control);
     control.blur();
     api().focus();

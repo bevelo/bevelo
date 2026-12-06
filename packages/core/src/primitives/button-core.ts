@@ -13,8 +13,9 @@
 // disabled button does not transition at all, so pressing it changes nothing —
 // no pending, no error, no announcement. A synchronous throw settles into idle
 // with the error held on the state; a returned thenable keeps the button pending
-// until it settles. The error is readable (api.error, state.error) and is never
-// rendered or announced.
+// until it settles, and one still pending after a second announces "Loading".
+// The error is readable (api.error, state.error) and is never rendered or
+// announced.
 //
 // The keyboard path has one exception: a native button
 // with type=submit/reset keeps its own Enter/Space activation, because only that
@@ -24,6 +25,7 @@
 // This module is internal to `primitives/`, not a package subpath. The public
 // factories live in ./button, ./icon-button, ./input-group and ./button-group.
 
+import { announce } from "@bevelo/dom";
 import { activateOtherButton, buttonElementAttrs } from "../bindings/button-element";
 import type { ButtonElement } from "../bindings/button-element";
 import { inputKey, preventInputDefault } from "../kernel/input";
@@ -103,6 +105,9 @@ export function buttonPressSource(event: unknown): PressDetails["source"] {
   return type === "click" ? "mouse" : "programmatic";
 }
 
+/** How long a press may stay pending before screen readers are told it is loading. */
+const PENDING_ANNOUNCE_DELAY_MS = 1000;
+
 function isThenable(value: unknown): value is PromiseLike<unknown> {
   return (
     typeof value === "object" &&
@@ -161,10 +166,16 @@ export function createButtonApi(context: ButtonApiContext): ButtonLikeApi {
         return;
       }
       if (isThenable(result)) {
+        const loading = setTimeout(() => announce("Loading"), PENDING_ANNOUNCE_DELAY_MS);
         result.then(
-          () => context.set({ status: "idle", pending: false, pressed: false, error: undefined }),
-          (error: unknown) =>
-            context.set({ status: "idle", pending: false, pressed: false, error }),
+          () => {
+            clearTimeout(loading);
+            context.set({ status: "idle", pending: false, pressed: false, error: undefined });
+          },
+          (error: unknown) => {
+            clearTimeout(loading);
+            context.set({ status: "idle", pending: false, pressed: false, error });
+          },
         );
         return;
       }

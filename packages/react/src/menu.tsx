@@ -60,6 +60,7 @@
 // @stable — follows semver.
 
 import {
+  Children,
   Fragment,
   cloneElement,
   createContext,
@@ -886,9 +887,39 @@ function useMenuParts(
 /** A command. Renders nothing; the root reads it into the model. */
 export function MenuItem(props: MenuItemProps): ReactNode {
   useMenuPart(MenuItem, props as unknown as Record<string, unknown>);
+  const root = useContext(MenuContext);
+  const iconOnly = onlyIcons(props.children) && !hasAriaLabel(props);
+  const rootId = root?.triggerId;
+  useIsomorphicLayoutEffect(() => {
+    if (iconOnly && rootId !== undefined && isDevelopmentBuild()) {
+      console.warn(
+        `Menu #${rootId}: an item with only an icon has no accessible name. Give it an aria-label.`,
+      );
+    }
+  }, [iconOnly, rootId]);
   return null;
 }
 MenuItem.displayName = "MenuItem";
+
+/** Whether an item's content is icons alone, with no text a screen reader could read. */
+function onlyIcons(children: ReactNode): boolean {
+  const nodes = Children.toArray(children);
+  return nodes.length > 0 && nodes.every((node) => isValidElement(node) && node.type === MenuItemIcon);
+}
+
+function hasAriaLabel(props: object): boolean {
+  return (props as Record<string, unknown>)["aria-label"] !== undefined;
+}
+
+declare const process: { readonly env: { readonly NODE_ENV?: string } };
+
+function isDevelopmentBuild(): boolean {
+  try {
+    return process.env.NODE_ENV !== "production";
+  } catch {
+    return false;
+  }
+}
 
 export function MenuCheckboxItem(props: MenuCheckboxItemProps): ReactNode {
   useMenuPart(MenuCheckboxItem, props as unknown as Record<string, unknown>);

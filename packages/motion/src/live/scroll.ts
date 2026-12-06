@@ -209,7 +209,7 @@ export function createScrollSource(options: ScrollSourceOptions): ScrollSource {
   const notify = (next: ScrollState): void => {
     // A copy, so a listener that subscribes or disposes during the dispatch cannot change
     // who hears about the change it is being told about.
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       // A listener may dispose the source; "stops reporting" is a claim about this loop
       // too, not only about the next frame.
       if (disposed) return;
@@ -525,7 +525,7 @@ export function createInView(element: Element, options: InViewOptions = {}): InV
   const report = (next: boolean, entry?: IntersectionObserverEntry): void => {
     if (next === visible) return;
     visible = next;
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       if (disposed) return;
       listener(next, entry);
     }

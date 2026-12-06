@@ -6,6 +6,7 @@
     "shortcuts",
     "drag-and-drop",
     "virtual",
-    "presence"
+    "presence",
+    "query"
   ]
 }

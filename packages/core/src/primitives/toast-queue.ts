@@ -160,7 +160,7 @@ export function createToastQueue<Content = string>(options: ToastQueueOptions = 
   let toasts: readonly QueuedToast<Content>[] = [];
   const listeners = new Set<() => void>();
   const notify = (): void => {
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   };
 
   const resolve = (

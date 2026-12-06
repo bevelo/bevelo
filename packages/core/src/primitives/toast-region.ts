@@ -332,7 +332,7 @@ export const toastRegionPrimitive = definePrimitive<ToastRegionOptions, ToastReg
         toAnnounce.add(toast.id);
       }
       const ids = new Set(queued.map((toast) => toast.id));
-      for (const id of [...announced.keys()]) {
+      for (const id of Array.from(announced.keys())) {
         if (!ids.has(id)) announced.delete(id);
       }
       if (toAnnounce.size > 0) scheduleAnnouncement();

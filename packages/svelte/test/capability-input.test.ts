@@ -39,14 +39,16 @@ describe.each([
     const control = target.querySelector(selector) as HTMLInputElement;
     app.api().setValue("hello");
     flushSync();
-    expect(onChange).toHaveBeenLastCalledWith("hello");
+    if (selector === "input") expect(onChange).toHaveBeenLastCalledWith("hello", expect.objectContaining({ reason: "imperative" }));
+    else expect(onChange).toHaveBeenLastCalledWith("hello");
     expect(app.api().value()).toBe("hello");
     expect(control.value).toBe("hello");
     app.api().enter();
     expect(onEnter).toHaveBeenLastCalledWith("hello");
     app.api().clear();
     flushSync();
-    expect(onChange).toHaveBeenLastCalledWith("");
+    if (selector === "input") expect(onChange).toHaveBeenLastCalledWith("", expect.objectContaining({ reason: expect.any(String) }));
+    else expect(onChange).toHaveBeenLastCalledWith("");
     expect(document.activeElement).toBe(control);
     control.blur();
     app.api().focus();

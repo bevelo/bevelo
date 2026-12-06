@@ -207,7 +207,7 @@ export function createAsyncOptions<Item>(
         controller.abort();
       }
       controllers.clear();
-      for (const release of [...inputReleases]) {
+      for (const release of Array.from(inputReleases)) {
         release();
       }
       inputs.clear();

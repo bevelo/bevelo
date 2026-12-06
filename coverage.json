@@ -28,12 +28,6 @@
       "functions": 98,
       "lines": 92
     },
-    "@bevelo/date-fns": {
-      "statements": 82,
-      "branches": 60,
-      "functions": 91,
-      "lines": 81
-    },
     "@bevelo/dnd": {
       "statements": 91,
       "branches": 82,

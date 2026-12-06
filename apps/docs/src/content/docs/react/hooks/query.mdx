@@ -1,0 +1,85 @@
+---
+title: Query
+description: QueryClientProvider, useQuery, useSuspenseQuery, useInfiniteQuery, useQueries, useMutation, HydrationBoundary, and QueryErrorResetBoundary from @bevelo/react/query.
+---
+
+`@bevelo/react/query` binds React components to a `@bevelo/query` `QueryClient` through `useSyncExternalStore`, tracked-property reads, React 19 Suspense integration, error-boundary reset recovery, and SSR cache hydration.
+
+## Providing a client and reading queries
+
+```tsx
+import { useState } from "react";
+import { createQueryClient } from "@bevelo/query";
+import { QueryClientProvider, useMutation, useQuery, useQueryClient } from "@bevelo/react/query";
+
+function ProjectTitle({ id }: { id: string }) {
+  const client = useQueryClient();
+  const project = useQuery({
+    queryKey: ["project", id],
+    queryFn: ({ signal }) => fetch(`/api/projects/${id}`, { signal }).then((r) => r.json()),
+  });
+
+  const rename = useMutation({
+    mutationFn: (name: string) =>
+      fetch(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify({ name }) }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["project", id] }),
+  });
+
+  if (project.isPending) return <p>Loading…</p>;
+  if (project.isError) return <p>{project.error.message}</p>;
+
+  return (
+    <div>
+      <h2>{project.data.name}</h2>
+      <button disabled={rename.isPending} onClick={() => rename.mutate("Renamed project")}>
+        Rename
+      </button>
+    </div>
+  );
+}
+
+export function App() {
+  const [client] = useState(() =>
+    createQueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }),
+  );
+  return (
+    <QueryClientProvider client={client}>
+      <ProjectTitle id="p1" />
+    </QueryClientProvider>
+  );
+}
+```
+
+## Suspense, SSR hydration, and parallel queries
+
+- `useSuspenseQuery`, `useSuspenseInfiniteQuery`, and `useSuspenseQueries` suspend while data is pending and guarantee non-null `data` on render.
+- `HydrationBoundary` hydrates dehydrated server snapshots once per payload reference; pair it with `IsRestoringProvider` when restoring an async persistent cache on startup.
+- `QueryErrorResetBoundary` (or `useQueryErrorReset`) resets failed queries inside a React ErrorBoundary retry button.
+- `usePrefetchQuery`, `usePrefetchInfiniteQuery`, `useIsFetching`, `useIsMutating`, and `useMutationState` support eager prefetching and global activity indicators.
+
+```tsx
+import { HydrationBoundary, QueryErrorResetBoundary, useSuspenseQuery } from "@bevelo/react/query";
+import type { DehydratedCache } from "@bevelo/react/query";
+
+function ServerPage({ state }: { state: DehydratedCache }) {
+  return (
+    <HydrationBoundary state={state}>
+      <QueryErrorResetBoundary>
+        {() => <Summary />}
+      </QueryErrorResetBoundary>
+    </HydrationBoundary>
+  );
+}
+
+function Summary() {
+  const { data } = useSuspenseQuery({
+    queryKey: ["summary"],
+    queryFn: ({ signal }) => fetch("/api/summary", { signal }).then((r) => r.json()),
+  });
+  return <pre>{JSON.stringify(data)}</pre>;
+}
+```
+
+## Read next
+
+- [Query engine](/docs/core/query) — pure cache mechanics, streaming queries, persistence, cross-tab sync, and Vue/Solid/Svelte/Web bindings.

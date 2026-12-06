@@ -151,7 +151,7 @@ export function onScroll(target: Element | Window, listener: (offset: Point) => 
       if (!watch.dirty) return;
       watch.dirty = false;
       const offset = scrollerOf(target).offset();
-      for (const next of [...watch.listeners]) if (watch.listeners.has(next)) next(offset);
+      for (const next of Array.from(watch.listeners)) if (watch.listeners.has(next)) next(offset);
     },
   });
   return () => {

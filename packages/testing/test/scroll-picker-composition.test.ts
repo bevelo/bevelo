@@ -100,7 +100,7 @@ function renderPicker(options: {
   const render = (snapshot: ScrollPickerSnapshot): void => {
     snapshots.push(snapshot);
     const wanted = new Set(snapshot.ticks.map((tick) => tick.index));
-    for (const row of [...container.querySelectorAll<HTMLElement>("[data-index]")]) {
+    for (const row of Array.from(container.querySelectorAll<HTMLElement>("[data-index]"))) {
       if (!wanted.has(Number(row.dataset["index"]))) row.remove();
     }
     for (const tick of snapshot.ticks) {

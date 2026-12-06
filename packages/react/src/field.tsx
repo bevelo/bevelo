@@ -206,11 +206,13 @@ function fieldValidityOf(
 function validityOptionsOf(
   props: FieldProps,
   validity: ControlValidity,
-): { readonly invalid: boolean; readonly error: string } {
+): { readonly invalid: boolean; readonly error: string; readonly required: boolean } {
   const invalid = (props.invalid ?? validity.revealed) && (props.invalid ?? !validity.valid);
   return {
     invalid,
     error: props.error || (invalid ? validity.message : ""),
+    // A control that is required on its own (an Input with `required`) marks the field too.
+    required: props.required ?? validity.required,
   };
 }
 

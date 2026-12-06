@@ -86,12 +86,116 @@ function normalizeForKey(val: unknown): unknown {
   return out;
 }
 
+function isSimpleJsonString(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code < 0x20 || code === 0x22 || code === 0x5c || (code >= 0xd800 && code <= 0xdfff)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function fastJsonScalar(value: unknown): string | undefined {
+  if (typeof value === "string") {
+    return isSimpleJsonString(value) ? `"${value}"` : undefined;
+  }
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? (value === 0 ? "0" : String(value)) : "null";
+  }
+  if (typeof value === "boolean") {
+    return value ? "true" : "false";
+  }
+  if (value === null) {
+    return "null";
+  }
+  return undefined;
+}
+
+function fastJsonPrimitive(value: unknown): string | undefined {
+  return value === undefined ? "null" : fastJsonScalar(value);
+}
+
+function stringifySimplePlainObject(obj: Record<string, unknown>): string | undefined {
+  const keys = Object.keys(obj);
+  const len = keys.length;
+  if (len === 0) return "{}";
+  if (len === 2) {
+    if (keys[0]! > keys[1]!) {
+      const tmp = keys[0]!;
+      keys[0] = keys[1]!;
+      keys[1] = tmp;
+    }
+  } else if (len === 3) {
+    if (keys[0]! > keys[1]!) {
+      const tmp = keys[0]!;
+      keys[0] = keys[1]!;
+      keys[1] = tmp;
+    }
+    if (keys[1]! > keys[2]!) {
+      const tmp = keys[1]!;
+      keys[1] = keys[2]!;
+      keys[2] = tmp;
+    }
+    if (keys[0]! > keys[1]!) {
+      const tmp = keys[0]!;
+      keys[0] = keys[1]!;
+      keys[1] = tmp;
+    }
+  } else if (len > 3) {
+    let sorted = true;
+    for (let i = 1; i < len; i += 1) {
+      if (keys[i - 1]! > keys[i]!) {
+        sorted = false;
+        break;
+      }
+    }
+    if (!sorted) keys.sort();
+  }
+  let body = "";
+  for (let i = 0; i < len; i += 1) {
+    const k = keys[i]!;
+    if (!isSimpleJsonString(k)) return undefined;
+    const v = obj[k];
+    if (v === undefined) continue;
+    const valStr = fastJsonScalar(v);
+    if (valStr === undefined) return undefined;
+    body = body === "" ? `"${k}":${valStr}` : `${body},"${k}":${valStr}`;
+  }
+  return `{${body}}`;
+}
+
 /**
  * Serializes a `QueryKey` into a deterministic hash string by sorting plain
  * object keys recursively. Object property order never affects cache identity.
  */
 export function serializeKey(key: QueryKey): string {
-  for (let i = 0; i < key.length; i += 1) {
+  const len = key.length;
+  if (len === 1) {
+    const p0 = fastJsonPrimitive(key[0]);
+    if (p0 !== undefined) return `[${p0}]`;
+  } else if (len === 2) {
+    const p0 = fastJsonPrimitive(key[0]);
+    if (p0 !== undefined) {
+      const k1 = key[1];
+      const p1 = fastJsonPrimitive(k1);
+      if (p1 !== undefined) return `[${p0},${p1}]`;
+      if (isPlainObject(k1)) {
+        const objStr = stringifySimplePlainObject(k1);
+        if (objStr !== undefined) return `[${p0},${objStr}]`;
+      }
+    }
+  } else if (len === 3) {
+    const p0 = fastJsonPrimitive(key[0]);
+    if (p0 !== undefined) {
+      const p1 = fastJsonPrimitive(key[1]);
+      if (p1 !== undefined) {
+        const p2 = fastJsonPrimitive(key[2]);
+        if (p2 !== undefined) return `[${p0},${p1},${p2}]`;
+      }
+    }
+  }
+  for (let i = 0; i < len; i += 1) {
     const item = key[i];
     if (
       item !== null &&
@@ -180,6 +284,7 @@ export function matchesQueryFilter(
 export function matchesMutationFilter(
   record: MutationFilterRecord,
   filter: MutationFilter | undefined,
+  precomputedExactHash?: string,
 ): boolean {
   if (!filter) return true;
 
@@ -188,7 +293,9 @@ export function matchesMutationFilter(
   if (mutationKey !== undefined) {
     if (record.mutationKey === undefined) return false;
     if (exact) {
-      if (serializeKey(record.mutationKey) !== serializeKey(mutationKey)) return false;
+      const recordHash = record.mutationHash ?? serializeKey(record.mutationKey);
+      const targetHash = precomputedExactHash ?? serializeKey(mutationKey);
+      if (recordHash !== targetHash) return false;
     } else if (!keyStartsWith(record.mutationKey, mutationKey)) {
       return false;
     }

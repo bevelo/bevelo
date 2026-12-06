@@ -37,13 +37,15 @@ describe("capability parity: Solid field api", () => {
     );
     const control = container.querySelector(selector) as HTMLInputElement;
     controller.setValue("hello");
-    expect(onChange).toHaveBeenLastCalledWith("hello");
+    if (selector === "input") expect(onChange).toHaveBeenLastCalledWith("hello", expect.objectContaining({ reason: "imperative" }));
+    else expect(onChange).toHaveBeenLastCalledWith("hello");
     expect(controller.value()).toBe("hello");
     expect(control.value).toBe("hello");
     controller.enter();
     expect(onEnter).toHaveBeenLastCalledWith("hello");
     controller.clear();
-    expect(onChange).toHaveBeenLastCalledWith("");
+    if (selector === "input") expect(onChange).toHaveBeenLastCalledWith("", expect.objectContaining({ reason: expect.any(String) }));
+    else expect(onChange).toHaveBeenLastCalledWith("");
     expect(document.activeElement).toBe(control);
     control.blur();
     controller.focus();

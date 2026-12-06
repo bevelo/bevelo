@@ -399,8 +399,8 @@ const PACKAGE_GROUPS = [
   {
     id: "domains",
     title: "Domains",
-    text: "The behaviour domains the kernel imports for geometry and time: motion, drag and drop, virtualisation, dates.",
-    packages: ["@bevelo/motion", "@bevelo/dnd", "@bevelo/virtual", "@bevelo/date", "@bevelo/date-fns"],
+    text: "The behaviour domains the kernel imports for geometry, caching, and time: motion, drag and drop, virtualisation, async query caching, dates.",
+    packages: ["@bevelo/motion", "@bevelo/dnd", "@bevelo/virtual", "@bevelo/query", "@bevelo/date"],
   },
   {
     id: "adapters",
@@ -428,8 +428,8 @@ const PACKAGE_ROLES = {
   "@bevelo/motion": "Time as an input: schedulers, easings, closed-form springs, presence, orchestration and FLIP layout.",
   "@bevelo/dnd": "Pure geometry, collision and sort maths, pointer and keyboard sensors, the drag session, gestures, modifiers and multi-container moves.",
   "@bevelo/virtual": "Range math, a prefix-sum size index, anchoring, bidirectional windows, column windowing and a DOM binding.",
+  "@bevelo/query": "Async server-state cache with deterministic keys, deduplication, retry, structural sharing, SSR hydration, persistence and cross-tab sync.",
   "@bevelo/date": "Integer civil dates, arithmetic, month grids, inclusive ranges, Intl formatting, locale field order and time zones.",
-  "@bevelo/date-fns": "The date-fns adapter for the same civil-date contract.",
   "@bevelo/react": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
   "@bevelo/web": "The custom-element adapter: attributes and properties in, a component instance out.",
   "@bevelo/vue": "The Vue adapter, generated from the same definitions.",

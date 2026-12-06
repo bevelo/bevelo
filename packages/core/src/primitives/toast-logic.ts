@@ -202,7 +202,7 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
       cancel: input.cancel,
       index,
     }));
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   };
 
   const push = (input: ToastInput): string => {

@@ -40,8 +40,10 @@ const transpileOptions = {
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    // Workspace packages expose their TypeScript source under the "dev" export condition.
+    const conditions = context.conditions.includes("dev") ? context.conditions : ["dev", ...context.conditions];
     try {
-      return nextResolve(specifier, context);
+      return nextResolve(specifier, { ...context, conditions });
     } catch (error) {
       if (!specifier.startsWith(".") || context.parentURL === undefined) {
         throw error;

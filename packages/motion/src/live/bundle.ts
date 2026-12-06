@@ -283,11 +283,11 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
       }
       if (sequence !== undefined) {
         const running = sampleSequence(now);
-        for (const listener of [...listeners]) listener(sequence.value);
+        for (const listener of Array.from(listeners)) listener(sequence.value);
         return running;
       }
       if (jumpText !== undefined) {
-        for (const listener of [...listeners]) listener(jumpText);
+        for (const listener of Array.from(listeners)) listener(jumpText);
         return false;
       }
       let running = false;
@@ -296,7 +296,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
       }
       if (!running) retargeting = false;
       const value = formatCurrent();
-      for (const listener of [...listeners]) listener(value);
+      for (const listener of Array.from(listeners)) listener(value);
       return running;
     },
 
@@ -320,7 +320,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
       }
       lastIntent = spec.intent();
       const value = formatCurrent();
-      for (const listener of [...listeners]) listener(value);
+      for (const listener of Array.from(listeners)) listener(value);
     },
 
     launch(input?: ValueLaunchInput): void {

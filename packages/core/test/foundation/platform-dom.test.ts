@@ -175,7 +175,7 @@ describe("bindMediaQueries", () => {
     expect(dark).toBeDefined();
     if (dark !== undefined) {
       dark.matches = true;
-      for (const listener of [...dark.listeners]) {
+      for (const listener of Array.from(dark.listeners)) {
         listener();
       }
     }
@@ -214,7 +214,7 @@ describe("bindMediaQueries", () => {
     const dark = lists.get("(prefers-color-scheme: dark)");
     if (dark !== undefined) {
       dark.matches = true;
-      for (const listener of [...dark.listeners]) {
+      for (const listener of Array.from(dark.listeners)) {
         listener();
       }
     }
@@ -257,7 +257,7 @@ describe("bindMediaQueries", () => {
     // this list has.
     expect(dark.listeners.size).toBe(1);
     dark.matches = true;
-    for (const listener of [...dark.listeners]) {
+    for (const listener of Array.from(dark.listeners)) {
       listener();
     }
     expect(seen).toEqual([["color-scheme"]]);

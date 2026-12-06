@@ -326,7 +326,7 @@ export const toastPrimitive = definePrimitive<
         return;
       }
       timersPaused = true;
-      for (const [id, entry] of [...timers]) {
+      for (const [id, entry] of Array.from(timers)) {
         cancelHandle(entry.handle);
         timers.delete(id);
         paused.set(id, Math.max(0, entry.endsAt - now()));
@@ -339,7 +339,7 @@ export const toastPrimitive = definePrimitive<
         return;
       }
       timersPaused = false;
-      for (const [id, remaining] of [...paused]) {
+      for (const [id, remaining] of Array.from(paused)) {
         paused.delete(id);
         timers.set(id, {
           endsAt: now() + remaining,
@@ -422,13 +422,13 @@ export const toastPrimitive = definePrimitive<
             }, duration),
           });
         }
-        for (const [id, entry] of [...timers]) {
+        for (const [id, entry] of Array.from(timers)) {
           if (!live.has(id)) {
             cancelHandle(entry.handle);
             timers.delete(id);
           }
         }
-        for (const id of [...paused.keys()]) {
+        for (const id of Array.from(paused.keys())) {
           if (!live.has(id)) {
             paused.delete(id);
           }

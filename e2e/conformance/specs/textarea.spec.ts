@@ -52,7 +52,6 @@ test.describe("auto resize", { tag: "@enhancement" }, () => {
   })
 
   test("follows text written from code", async ({ page }) => {
-    test.fixme(true, "Writing the DOM value directly fires no event and renders nothing, so the box does not refit until the next input. See DIFFERENCES.md.")
     const empty = await height(page)
     await textbox(page, "Bio").evaluate(
       (el: HTMLTextAreaElement) => (el.value = "One\nTwo\nThree")

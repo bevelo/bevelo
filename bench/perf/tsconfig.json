@@ -10,7 +10,6 @@
       "@bevelo/core/*": ["../../packages/core/src/*.ts", "../../packages/core/src/primitives/*.ts"],
       "@bevelo/date": ["../../packages/date/src/index.ts"],
       "@bevelo/date/*": ["../../packages/date/src/*.ts"],
-      "@bevelo/date-fns": ["../../packages/date-fns/src/index.ts"],
       "@bevelo/dom": ["../../packages/dom/src/index.ts"],
       "@bevelo/shortcuts": ["../../packages/shortcuts/src/index.ts"],
       "@bevelo/runtime": ["../../packages/runtime/src/index.ts"],
@@ -26,7 +25,10 @@
       "@bevelo/virtual/core": ["../../packages/virtual/src/pure/index.ts"],
       "@bevelo/virtual/*": ["../../packages/virtual/src/pure/*.ts"],
       "@bevelo/dnd": ["../../packages/dnd/src/index.ts"],
-      "@bevelo/dnd/*": ["../../packages/dnd/src/pure/*.ts"]
+      "@bevelo/dnd/*": ["../../packages/dnd/src/pure/*.ts"],
+      "@bevelo/query": ["../../packages/query/src/live/index.ts"],
+      "@bevelo/query/core": ["../../packages/query/src/pure/index.ts"],
+      "@bevelo/query/*": ["../../packages/query/src/*.ts"]
     }
   },
   "include": ["src"]

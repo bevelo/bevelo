@@ -93,7 +93,7 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
         payload: options !== undefined && "payload" in options ? options.payload : state.payload,
         anchor: options?.anchor ?? state.anchor,
       };
-      for (const listener of [...listeners]) listener();
+      for (const listener of Array.from(listeners)) listener();
       const result = new Promise<OverlayResult<TReturn>>((done) => {
         settle = done;
       });
@@ -130,7 +130,7 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
         return;
       }
       state = next;
-      for (const listener of [...listeners]) listener();
+      for (const listener of Array.from(listeners)) listener();
     },
     _subscribe(listener) {
       listeners.add(listener);

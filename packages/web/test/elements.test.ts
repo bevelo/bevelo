@@ -242,7 +242,7 @@ describe("input: a text prop and the namespaced report", () => {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     flush();
 
-    expect(reports).toEqual(["typed"]);
+    expect(reports).toEqual([["typed", expect.objectContaining({ reason: "input-change" })]]);
     // The inner control's own `input` event reaches the host too, with no
     // detail at all (it is the browser's event, not a report). An unnamespaced
     // name would have made one host listener answer two different things;
@@ -271,7 +271,7 @@ describe("input: a text prop and the namespaced report", () => {
 
     // Controlled: the host heard the report and did not take it, so the value
     // the prop declares is put back, and the caret jumps no further than it must.
-    expect(reports).toEqual(["typed"]);
+    expect(reports).toEqual([["typed", expect.objectContaining({ reason: "input-change" })]]);
     expect(input.value).toBe("start");
 
     element.value = "typed";

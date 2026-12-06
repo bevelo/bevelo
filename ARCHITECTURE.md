@@ -5,7 +5,7 @@ Bevelo separates pure interaction and state logic from DOM effects and framework
 ```
 tier 0  @bevelo/{runtime,date,icons,styles}                     foundations, no internal deps
           │
-tier 1  @bevelo/{motion,virtual,dnd,date-fns,dom,canvas}        engines, usable on their own
+tier 1  @bevelo/{motion,virtual,query,dnd,dom,canvas}          engines, usable on their own
           │
 tier 2  @bevelo/core                                            kernel, primitives, bindings, agent
           │

@@ -378,11 +378,18 @@ export function usePrefetchInfiniteQuery<
   }
 }
 
+const EMPTY_MUTATIONS: readonly never[] = [];
+const NOOP_MUTATE = (): void => undefined;
+
 /** Returns the live count of in-flight queries matching `filters`. */
 export function useIsFetching(filters?: QueryFilter, queryClient?: QueryClient): number {
   const client = useQueryClient(queryClient);
+  const subscribe = useCallback(
+    (listener: () => void) => client.getQueryCache().subscribe(listener),
+    [client],
+  );
   return useSyncExternalStore(
-    (listener) => client.getQueryCache().subscribe(listener),
+    subscribe,
     () => client.isFetching(filters),
     () => client.isFetching(filters),
   );
@@ -391,8 +398,12 @@ export function useIsFetching(filters?: QueryFilter, queryClient?: QueryClient):
 /** Returns the live count of in-flight mutations matching `filters`. */
 export function useIsMutating(filters?: MutationFilter, queryClient?: QueryClient): number {
   const client = useQueryClient(queryClient);
+  const subscribe = useCallback(
+    (listener: () => void) => client.getMutationCache().subscribe(listener),
+    [client],
+  );
   return useSyncExternalStore(
-    (listener) => client.getMutationCache().subscribe(listener),
+    subscribe,
     () => client.isMutating(filters),
     () => client.isMutating(filters),
   );
@@ -407,13 +418,20 @@ export function useMutationState<TResult = MutationSnapshot<unknown, unknown, un
   queryClient?: QueryClient,
 ): readonly TResult[] {
   const client = useQueryClient(queryClient);
+  const subscribe = useCallback(
+    (listener: () => void) => client.getMutationCache().subscribe(listener),
+    [client],
+  );
   const cacheRef = useRef<{
     readonly key: string;
     readonly result: readonly TResult[];
-  }>({ key: "", result: [] });
+  }>({ key: "", result: EMPTY_MUTATIONS });
 
   const read = (): readonly TResult[] => {
     const entries = client.getMutationCache().findAll(options?.filters);
+    if (entries.length === 0) {
+      return EMPTY_MUTATIONS;
+    }
     const keyParts: string[] = [];
     for (const m of entries) {
       keyParts.push(`${m.mutationId}:${m.state.status}:${m.state.submittedAt}:${m.state.failureCount}`);
@@ -437,8 +455,8 @@ export function useMutationState<TResult = MutationSnapshot<unknown, unknown, un
         isPending: m.state.status === "pending",
         isError: m.state.status === "error",
         isSuccess: m.state.status === "success",
-        reset: () => undefined,
-        mutate: () => undefined,
+        reset: NOOP_MUTATE,
+        mutate: NOOP_MUTATE,
         mutateAsync: async () => m.state.data,
       } as unknown as MutationSnapshot<unknown, unknown, unknown, unknown>;
       return options?.select ? options.select(snap) : (snap as unknown as TResult);
@@ -447,11 +465,7 @@ export function useMutationState<TResult = MutationSnapshot<unknown, unknown, un
     return next;
   };
 
-  return useSyncExternalStore(
-    (listener) => client.getMutationCache().subscribe(listener),
-    read,
-    read,
-  );
+  return useSyncExternalStore(subscribe, read, read);
 }
 
 export type {

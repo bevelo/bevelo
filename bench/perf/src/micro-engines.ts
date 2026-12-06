@@ -1,4 +1,4 @@
-// Engine micro-benchmarks in Node for motion, canvas, dom, shortcuts, date-fns, and
+// Engine micro-benchmarks in Node for motion, canvas, dom, shortcuts, and
 // core primitives. Each case runs its operation in measured batches after warmup, folds
 // every result into a modulo-1_000_000_007 checksum, and runs a fresh untimed replay of
 // the exact same operation sequence: equal checksums prove the timed loop did all work.
@@ -10,14 +10,12 @@ import { createStore } from "@bevelo/runtime/store";
 import { addDays, addMonths, compare, formatISODate, fromEpochDay, generateMonthGrid, parseDate, toEpochDay } from "@bevelo/date";
 import { runMicro } from "./micro";
 import { cubicBezier, mixValue, parseValue, solveSpring, springSegment } from "@bevelo/motion";
-import { markDirty, dirtyBatch, memoryDocument, snapEdge, snapOffset, strokeOutline } from "@bevelo/canvas";
+import { createGpuBatch, createStructure, markDirty, dirtyBatch, memoryDocument, snapEdge, snapOffset, strokeOutline } from "@bevelo/canvas";
 import type { MemoryElement, Rect } from "@bevelo/canvas";
 import { orthogonalRoute, stubFor } from "@bevelo/canvas/connector-avoid";
 import type { OrthogonalRouteInput } from "@bevelo/canvas/connector-avoid";
 import { createRovingFocus } from "@bevelo/dom";
 import { createShortcuts } from "@bevelo/shortcuts";
-import { createDateFnsPort, createDateFormat } from "@bevelo/date-fns";
-import type { DateFnsFunctions } from "@bevelo/date-fns";
 import type { CivilDate } from "@bevelo/date";
 import {
   firstEnabled,
@@ -42,6 +40,16 @@ import {
 } from "@bevelo/core/primitives/calendar-selection";
 import { dateSegmentList } from "@bevelo/core/primitives/date-segments";
 import type { DateSegmentValues } from "@bevelo/core/primitives/date-segments";
+import {
+  QueryClient,
+  createManualClock,
+  createManualSignal,
+  createQueriesWatcher,
+  createQueryWatcher,
+  keepEqual,
+  serializeKey,
+} from "@bevelo/query";
+import type { QueryKey, QuerySpec } from "@bevelo/query";
 
 export type Bound = "cpu" | "memory";
 
@@ -470,6 +478,95 @@ function canvasMemoryDocCase(): Case {
   };
 }
 
+function canvasMemory100kZoomOutCase(): Case {
+  const initial: MemoryElement[] = Array.from({ length: 100_000 }, (_, idx) => ({
+    id: `n-${idx}`,
+    order: String(idx).padStart(6, "0"),
+    bounds: {
+      x: (idx % 317) * 200,
+      y: Math.floor(idx / 317) * 200,
+      width: 120,
+      height: 80,
+    },
+  }));
+  return () => {
+    const doc = memoryDocument({ elements: initial });
+    return (i) => {
+      const qx = (i % 20) * 2000;
+      const qy = (Math.floor(i / 20) % 20) * 2000;
+      const found = doc.list({ x: qx, y: qy, width: 12_800, height: 8_000 });
+      return normInt(found.length * 131 + (found[0] !== undefined ? hashString(found[0].id) : 0));
+    };
+  };
+}
+
+function canvasMemoryLargeFrameMoveCase(): Case {
+  const initial: MemoryElement[] = Array.from({ length: 20_000 }, (_, idx) => ({
+    id: `bg-${idx}`,
+    order: String(idx).padStart(6, "0"),
+    bounds: {
+      x: (idx % 200) * 150,
+      y: Math.floor(idx / 200) * 150,
+      width: 80,
+      height: 60,
+    },
+  }));
+  initial.push({
+    id: "frame-0",
+    order: "z",
+    bounds: { x: 0, y: 0, width: 2400, height: 1800 },
+  });
+  return () => {
+    const doc = memoryDocument({ elements: initial });
+    return (i) => {
+      const x = (i % 100) * 50;
+      const y = (i % 80) * 40;
+      doc.set("frame-0", "x", x);
+      doc.set("frame-0", "y", y);
+      const hits = doc.list({ x: x + 10, y: y + 10, width: 1, height: 1 });
+      return normInt(hits.length + x);
+    };
+  };
+}
+
+function canvasStructureLeafChurnCase(): Case {
+  const initial: MemoryElement[] = Array.from({ length: 20_000 }, (_, idx) => ({
+    id: `s-${idx}`,
+    order: String(idx).padStart(6, "0"),
+    bounds: {
+      x: (idx % 200) * 120,
+      y: Math.floor(idx / 200) * 120,
+      width: 60,
+      height: 60,
+    },
+  }));
+  initial.push(
+    { id: "f0", order: "000000a", kind: "frame", bounds: { x: 0, y: 0, width: 1000, height: 1000 } },
+    { id: "f1", order: "000000b", kind: "frame", bounds: { x: 2000, y: 0, width: 1000, height: 1000 } },
+  );
+  return () => {
+    const base = memoryDocument({ elements: initial });
+    const view = createStructure({
+      document: base,
+      parentField: "parentId",
+      containerOf: (el) => (el.kind === "frame" ? "frame" : undefined),
+    });
+    view.structure.parentOf("f0");
+    return (i) => {
+      const id = `tmp-${i}`;
+      base.insert({
+        id,
+        order: "zz" + String(i).padStart(6, "0"),
+        bounds: { x: i * 10, y: 0, width: 40, height: 40 },
+        ...((i & 1) === 0 ? { parentId: "f0" } : {}),
+      });
+      const count = view.structure.childrenOf("f0").length;
+      base.delete(id);
+      return normInt(count + (i & 7));
+    };
+  };
+}
+
 const SNAP_TARGETS: readonly Rect[] = Array.from({ length: 24 }, (_, idx) => ({
   x: (idx % 6) * 180 + 20,
   y: Math.floor(idx / 6) * 140 + 20,
@@ -636,54 +733,13 @@ function shortcutsHandleCase(): Case {
   };
 }
 
-// 5. @bevelo/date-fns
-const MOCK_DATE_FNS: DateFnsFunctions = {
-  format(date: Date, pattern: string): string {
-    const y = String(date.getFullYear()).padStart(4, "0");
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const d = String(date.getDate()).padStart(2, "0");
-    if (pattern === "EEEE") return `Day${date.getDay()}`;
-    if (pattern === "MMM d") return `M${m} ${Number(d)}`;
-    if (pattern === "MMM d, yyyy") return `M${m} ${Number(d)}, ${y}`;
-    return `${y}-${m}-${d}`;
-  },
-  parse(text: string, _pattern: string, _ref: Date): Date {
-    const parts = text.split("-");
-    const y = Number(parts[0]);
-    const m = Number(parts[1]);
-    const d = Number(parts[2]);
-    if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return new Date(Number.NaN);
-    return new Date(y, m - 1, d);
-  },
-  isValid(date: Date): boolean {
-    return !Number.isNaN(date.getTime());
-  },
-};
-
 const CIVIL_DATES: readonly CivilDate[] = Array.from({ length: 16 }, (_, idx) => ({
   year: 2024 + (idx % 3),
   month: ((idx * 3) % 12) + 1,
   day: ((idx * 5) % 27) + 1,
 }));
 
-function dateFnsCase(): Case {
-  const fmt = createDateFormat(createDateFnsPort(MOCK_DATE_FNS));
-  const now: CivilDate = { year: 2025, month: 6, day: 15 };
-  return () => (i) => {
-    const a = CIVIL_DATES[i & 15]!;
-    const b = CIVIL_DATES[(i + 5) & 15]!;
-    const iso = fmt.format(a, "yyyy-MM-dd");
-    const range = fmt.formatRange({ start: a, end: b }, "yyyy-MM-dd");
-    const rel = fmt.formatRelative(a, now);
-    const parsed = fmt.parse(iso, "yyyy-MM-dd");
-    return mixHash(
-      mixHash(hashString(iso), hashString(range)),
-      mixHash(hashString(rel), parsed !== undefined ? parsed.year * 512 + parsed.month * 32 + parsed.day : 0),
-    );
-  };
-}
-
-// 6. @bevelo/core/primitives
+// 5. @bevelo/core/primitives
 const LISTBOX_OPTIONS: readonly ListboxOption[] = Array.from({ length: 100 }, (_, idx) => ({
   value: `opt-${idx}`,
   label: `Option ${idx}`,
@@ -812,6 +868,140 @@ function coreCalendarKeyCase(): Case {
   };
 }
 
+const QUERY_BENCH_KEYS: readonly QueryKey[] = Array.from({ length: 16 }, (_, idx) =>
+  idx % 2 === 0
+    ? ["users", idx, true]
+    : ["posts", { page: idx, sort: "asc", filter: idx & 3 }],
+);
+
+function querySerializeKeyCase(): Case {
+  return () => (i) => hashString(serializeKey(QUERY_BENCH_KEYS[i & 15]!));
+}
+
+function queryWatcherUpdateCase(): Case {
+  return () => {
+    const clock = createManualClock(1_000);
+    const online = createManualSignal(true);
+    const focus = createManualSignal(true);
+    const client = new QueryClient({ clock, online, focus });
+    const queryFn = () => ({ count: 42 });
+    client.setQueryData(["item", 1], { count: 42 }, { updatedAt: 1_000 });
+    const watcher = createQueryWatcher(client, {
+      queryKey: ["item", 1],
+      queryFn,
+      staleTime: 60_000,
+    });
+    watcher.subscribe(() => undefined);
+    return (i) => {
+      watcher.update({ queryKey: ["item", 1], queryFn, staleTime: 60_000 });
+      const snap = watcher.track(watcher.get());
+      const val = (snap.data as { readonly count: number } | undefined)?.count ?? 0;
+      return normInt(val + (snap.isSuccess ? 1 : 0) + (i & 1));
+    };
+  };
+}
+
+function queryQueriesWatcherUpdateCase(): Case {
+  return () => {
+    const clock = createManualClock(1_000);
+    const online = createManualSignal(true);
+    const focus = createManualSignal(true);
+    const client = new QueryClient({ clock, online, focus });
+    const queryFn = () => ({ v: 1 });
+    for (let k = 0; k < 50; k += 1) {
+      client.setQueryData(["row", k], { v: k + 1 }, { updatedAt: 1_000 });
+    }
+    const buildSpecs = (): QuerySpec<unknown, unknown, unknown, QueryKey>[] =>
+      Array.from({ length: 50 }, (_, k) => ({
+        queryKey: ["row", k] as const,
+        queryFn,
+        staleTime: 60_000,
+      }));
+    const watcher = createQueriesWatcher(client, buildSpecs());
+    watcher.subscribe(() => undefined);
+    return () => {
+      watcher.update(buildSpecs());
+      const res = watcher.get();
+      return normInt(res.length + ((res[49]?.data as { readonly v: number } | undefined)?.v ?? 0));
+    };
+  };
+}
+
+function queryInvalidateCase(): Case {
+  return () => {
+    const clock = createManualClock(1_000);
+    const client = new QueryClient({ clock });
+    for (let g = 0; g < 50; g += 1) {
+      const root = `group-${g}`;
+      for (let m = 0; m < 20; m += 1) {
+        client.setQueryData([root, m], m + 1, { updatedAt: 1_000 });
+      }
+    }
+    const roots = Array.from({ length: 50 }, (_, g) => `group-${g}`);
+    return (i) => {
+      const root = roots[i % 50]!;
+      void client.invalidateQueries({ queryKey: [root] });
+      return client.getQueryState([root, 0])?.invalidated ? 1 : 0;
+    };
+  };
+}
+
+function queryOnFocusCase(): Case {
+  return () => {
+    const clock = createManualClock(1_000);
+    const online = createManualSignal(true);
+    const focus = createManualSignal(true);
+    const client = new QueryClient({ clock, online, focus });
+    const queryFn = () => 1;
+    for (let k = 0; k < 1_000; k += 1) {
+      client.setQueryData(["item", k], k, { updatedAt: 1_000 });
+    }
+    for (let k = 0; k < 5; k += 1) {
+      const w = createQueryWatcher(client, { queryKey: ["item", k], queryFn, staleTime: 60_000 });
+      w.subscribe(() => undefined);
+    }
+    const cache = client.getQueryCache();
+    return (i) => {
+      cache.onFocus();
+      return normInt(cache.fetchingCount + 5 + (i & 1));
+    };
+  };
+}
+
+function queryKeepEqualCase(): Case {
+  const prev = {
+    items: Array.from({ length: 50 }, (_, idx) => ({ id: idx, name: `n${idx}`, active: (idx & 1) === 0 })),
+    meta: { page: 1, total: 50 },
+  };
+  const nextTemplates = Array.from({ length: 8 }, (_, variant) => ({
+    items: Array.from({ length: 50 }, (_, idx) =>
+      idx === 0
+        ? { id: 0, name: `n${variant}`, active: true }
+        : { id: idx, name: `n${idx}`, active: (idx & 1) === 0 },
+    ),
+    meta: { page: 1, total: 50 },
+  }));
+  return () => (i) => {
+    const out = keepEqual(prev, nextTemplates[i & 7]!);
+    return normInt(out.items[0]!.name.charCodeAt(1) + (out.items[1] === prev.items[1] ? 10 : 0));
+  };
+}
+
+function canvasGpuBatch100kCase(): Case {
+  return () => {
+    const batch = createGpuBatch(100_000);
+    return (i) => {
+      batch.clear();
+      for (let n = 0; n < 100_000; n += 1) {
+        const x = (n % 500) * 40 + (i & 7);
+        const y = Math.floor(n / 500) * 30;
+        batch.rect(x, y, 32, 22, "#2563eb", "#0f172a", 1, 4);
+      }
+      return normInt(batch.count + Math.trunc(batch.data[0]!));
+    };
+  };
+}
+
 const cases: readonly (readonly [name: string, batch: number, make: Case, bound?: Bound])[] = [
   ["motion: solveSpring + duration", 4000, motionSolveSpringCase()],
   ["motion: spring.at + velocityAt", 80_000, motionSpringSampleCase()],
@@ -820,12 +1010,15 @@ const cases: readonly (readonly [name: string, batch: number, make: Case, bound?
   ["motion: springSegment + settleSeconds", 2500, motionSpringSegmentCase()],
   ["canvas: orthogonalRoute (sparse A*)", 500, canvasOrthogonalRouteCase()],
   ["canvas: memoryDocument (500 els)", 800, canvasMemoryDocCase(), "memory"],
+  ["canvas: memoryDocument 100k zoomed-out query", 20, canvasMemory100kZoomOutCase(), "memory"],
+  ["canvas: memoryDocument 100k large-frame move", 400, canvasMemoryLargeFrameMoveCase(), "memory"],
+  ["canvas: structure 20k leaf insert+delete", 10, canvasStructureLeafChurnCase(), "memory"],
+  ["canvas: gpuBatch encode 100k rects", 10, canvasGpuBatch100kCase(), "memory"],
   ["canvas: snapOffset + snapEdge", 4000, canvasSnapCase()],
   ["canvas: strokeOutline (64 pts)", 2000, canvasStrokeOutlineCase()],
   ["canvas: markDirty batch", 40_000, canvasMarkDirtyCase()],
   ["dom: createRovingFocus keydown", 8000, domRovingCase()],
   ["shortcuts: createShortcuts.handle", 16_000, shortcutsHandleCase()],
-  ["date-fns: createDateFormat + port", 4000, dateFnsCase()],
   ["core: listbox-logic (100 options)", 10_000, coreListboxCase()],
   ["core: number-input-logic (Intl)", 4000, coreNumberInputCase()],
   ["core: calendar + date-segments (Intl)", 800, coreCalendarDateSegmentsCase()],
@@ -834,6 +1027,12 @@ const cases: readonly (readonly [name: string, batch: number, make: Case, bound?
   ["core: rankFuzzy (500 labels)", 400, coreFuzzyCase()],
   ["date: arithmetic + grid + parse", 20_000, dateArithmeticCase()],
   ["runtime: createStore dispatch", 100_000, runtimeStoreCase()],
+  ["query: serializeKey (primitive + object)", 40_000, querySerializeKeyCase()],
+  ["query: watcher.update + track (no-op)", 20_000, queryWatcherUpdateCase()],
+  ["query: queriesWatcher.update (50 queries)", 400, queryQueriesWatcherUpdateCase()],
+  ["query: invalidateQueries (1k cache, 20 hits)", 400, queryInvalidateCase()],
+  ["query: onFocus (1k dormant + 5 active)", 2000, queryOnFocusCase()],
+  ["query: keepEqual (50-item payload)", 4000, queryKeepEqualCase()],
 ];
 
 /** Cache-resident workload used to normalize batch timings against host CPU load. */

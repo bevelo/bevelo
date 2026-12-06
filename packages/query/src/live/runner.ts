@@ -19,17 +19,25 @@ export function isTaskCancelled(value: unknown): value is TaskCancelledError {
   return value instanceof TaskCancelledError;
 }
 
-/** Wraps an `AbortController` to record whether consumer code accessed `.signal`. */
+/** Wraps an `AbortController` lazily to record whether consumer code accessed `.signal`. */
 export function createDemandAbortHandle(): {
   readonly consumeAwareTarget: { readonly signal: AbortSignal };
   readonly wasConsumed: () => boolean;
   readonly abort: (reason?: unknown) => void;
 } {
-  const controller = new AbortController();
+  let controller: AbortController | undefined;
   let consumed = false;
+  let aborted = false;
+  let abortReason: unknown;
   const consumeAwareTarget = {
     get signal(): AbortSignal {
       consumed = true;
+      if (controller === undefined) {
+        controller = new AbortController();
+        if (aborted) {
+          controller.abort(abortReason);
+        }
+      }
       return controller.signal;
     },
   };
@@ -37,7 +45,10 @@ export function createDemandAbortHandle(): {
     consumeAwareTarget,
     wasConsumed: () => consumed,
     abort: (reason?: unknown) => {
-      if (!controller.signal.aborted) {
+      if (aborted) return;
+      aborted = true;
+      abortReason = reason;
+      if (controller !== undefined && !controller.signal.aborted) {
         controller.abort(reason);
       }
     },

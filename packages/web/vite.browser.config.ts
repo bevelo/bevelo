@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { playwright } from "@vitest/browser-playwright";
-import { defineConfig } from "vite-plus";
+import { defaultClientConditions, defaultServerConditions, defineConfig } from "vite-plus";
 
 const chrome = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -10,6 +10,8 @@ const chrome = [
 ].find((candidate) => existsSync(candidate));
 
 export default defineConfig({
+  resolve: { conditions: ["dev", ...defaultClientConditions] },
+  ssr: { resolve: { conditions: ["dev", ...defaultServerConditions], externalConditions: ["dev"] } },
   test: {
     include: ["test-browser/**/*.test.ts", "test-browser/probe.browser.test.ts"],
     browser: {

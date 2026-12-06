@@ -34,14 +34,16 @@ describe("capability parity: field elements", () => {
     const control = element.querySelector(selector) as HTMLInputElement;
     element.api.setValue("hello");
     flush();
-    expect(onChange).toHaveBeenLastCalledWith("hello");
+    if (selector === "input") expect(onChange).toHaveBeenLastCalledWith(["hello", expect.objectContaining({ reason: "imperative" })]);
+    else expect(onChange).toHaveBeenLastCalledWith("hello");
     expect(element.api.value()).toBe("hello");
     expect(control.value).toBe("hello");
     element.api.enter();
     expect(onEnter).toHaveBeenLastCalledWith("hello");
     element.api.clear();
     flush();
-    expect(onChange).toHaveBeenLastCalledWith("");
+    if (selector === "input") expect(onChange).toHaveBeenLastCalledWith(["", expect.objectContaining({ reason: expect.any(String) })]);
+    else expect(onChange).toHaveBeenLastCalledWith("");
     expect(document.activeElement).toBe(control);
     control.blur();
     element.api.focus();

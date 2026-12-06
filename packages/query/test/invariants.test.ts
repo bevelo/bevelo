@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  createBatchScheduler,
+  createDemandAbortHandle,
+  createQueriesWatcher,
   initialMutationState,
   initialQueryState,
   keepEqual,
@@ -9,6 +12,7 @@ import {
   serializeKey,
   type QueryAction,
   type QueryEntryState,
+  type QueryKey,
 } from "../src/live/index";
 import type { MutationAction } from "../src/pure/state";
 import type { MutationEntryState } from "../src/pure/types";
@@ -187,5 +191,172 @@ describe("query state machine & cache invariants", () => {
     expect(dst.getQueryData(["fresh-src"])).toEqual({ n: 2 });
     src.dispose();
     dst.dispose();
+  });
+
+  it("serializeKey fast path agrees byte-for-byte with reference recursive normalization", () => {
+    const normalizeRef = (val: unknown): unknown => {
+      if (val === null || typeof val !== "object") return val;
+      if (Array.isArray(val)) return val.map(normalizeRef);
+      const obj = val as Record<string, unknown>;
+      const out: Record<string, unknown> = {};
+      for (const k of Object.keys(obj).sort()) {
+        out[k] = normalizeRef(obj[k]);
+      }
+      return out;
+    };
+
+    const specialStrings = [
+      "",
+      "users",
+      'quote"here',
+      "back\\slash",
+      "line\nbreak",
+      "tab\tchar",
+      "ctrl\x00\x1f",
+      "unicode-中文-🚀",
+      "\ud800lone",
+    ];
+    const atomGen = gen.oneOf(
+      gen.pick(specialStrings),
+      gen.int(-50, 50),
+      gen.pick([-0, 0, Number.NaN, Number.POSITIVE_INFINITY, 1.5]),
+      gen.bool(),
+      gen.constant(null),
+      gen.constant(undefined),
+    );
+    const keyItemGen = gen.oneOf(
+      atomGen,
+      gen.record({ z: atomGen, a: atomGen, m: atomGen }),
+      gen.array(atomGen, 0, 3),
+    );
+
+    forall(gen.array(keyItemGen, 1, 4), (rawKey) => {
+      const key = rawKey as QueryKey;
+      expect(serializeKey(key)).toBe(JSON.stringify(normalizeRef(key)));
+    }, { runs: 250 });
+  });
+
+  it("createQueriesWatcher.update keeps unchanged child subscriptions alive with staleTime: 0", () => {
+    const client = new QueryClient();
+    let fetches = 0;
+    const makeSpecs = () => [
+      {
+        queryKey: ["item", 1] as const,
+        queryFn: async () => {
+          fetches += 1;
+          return `v-${fetches}`;
+        },
+        staleTime: 0,
+      },
+      {
+        queryKey: ["item", 2] as const,
+        queryFn: async () => {
+          fetches += 1;
+          return `w-${fetches}`;
+        },
+        staleTime: 0,
+      },
+    ];
+
+    client.setQueryData(["item", 1], "seed-1", { updatedAt: 0 });
+    client.setQueryData(["item", 2], "seed-2", { updatedAt: 0 });
+
+    const watcher = createQueriesWatcher(client, makeSpecs());
+    const unsub = watcher.subscribe(() => undefined);
+    expect(fetches).toBe(2);
+
+    // Repeating parent renders pass fresh spec arrays and should not re-subscribe or re-trigger fetches.
+    for (let i = 0; i < 5; i += 1) {
+      watcher.update(makeSpecs());
+    }
+    expect(fetches).toBe(2);
+
+    unsub();
+    watcher.dispose();
+    client.dispose();
+  });
+
+  it("resetQueries refetches matched active queries concurrently", async () => {
+    const client = new QueryClient();
+    let inFlight = 0;
+    let peak = 0;
+    const gates: Array<() => void> = [];
+
+    const specs = [0, 1, 2].map((idx) => ({
+      queryKey: ["concurrent-reset", idx] as const,
+      queryFn: () =>
+        new Promise<number>((resolve) => {
+          inFlight += 1;
+          if (inFlight > peak) peak = inFlight;
+          gates.push(() => {
+            inFlight -= 1;
+            resolve(idx);
+          });
+        }),
+      staleTime: 60_000,
+    }));
+
+    const unsubs = specs.map((spec) => client.watchQuery(spec).subscribe(() => undefined));
+    while (gates.length < 3) await Promise.resolve();
+    while (gates.length > 0) gates.shift()!();
+    await Promise.resolve();
+    peak = 0;
+
+    const resetPromise = client.resetQueries({ queryKey: ["concurrent-reset"] });
+    await Promise.resolve();
+    expect(peak).toBe(3);
+    while (gates.length > 0) gates.shift()!();
+    await resetPromise;
+
+    for (const u of unsubs) u();
+    client.dispose();
+  });
+
+  it("setQueriesData and removeQueries notify cache listeners inside one outer batch", () => {
+    const baseScheduler = createBatchScheduler();
+    let depth = 0;
+    let outerBatches = 0;
+    const scheduler = {
+      ...baseScheduler,
+      batch<T>(fn: () => T): T {
+        if (depth === 0) outerBatches += 1;
+        depth += 1;
+        try {
+          return baseScheduler.batch(fn);
+        } finally {
+          depth -= 1;
+        }
+      },
+    };
+    const client = new QueryClient({ scheduler });
+    client.setQueryData(["batch-q", 1], 1);
+    client.setQueryData(["batch-q", 2], 2);
+    client.setQueryData(["batch-q", 3], 3);
+    outerBatches = 0;
+
+    const events: string[] = [];
+    const unsub = client.getQueryCache().subscribe((e) => events.push(e.type));
+
+    client.setQueriesData<number>({ queryKey: ["batch-q"] }, (n) => (n ?? 0) + 10);
+    expect(outerBatches).toBe(1);
+    expect(events).toEqual(["updated", "updated", "updated"]);
+    expect(client.getQueryData(["batch-q", 2])).toBe(12);
+
+    client.removeQueries({ queryKey: ["batch-q"] });
+    expect(outerBatches).toBe(2);
+    expect(client.getQueryCache().getAll()).toHaveLength(0);
+    unsub();
+    client.dispose();
+  });
+
+  it("createDemandAbortHandle stays lazy until .signal is read and honors prior abort(reason)", () => {
+    const handle = createDemandAbortHandle();
+    expect(handle.wasConsumed()).toBe(false);
+    handle.abort("cancelled-early");
+    expect(handle.wasConsumed()).toBe(false);
+    const signal = handle.consumeAwareTarget.signal;
+    expect(handle.wasConsumed()).toBe(true);
+    expect(signal.aborted).toBe(true);
+    expect(signal.reason).toBe("cancelled-early");
   });
 });

@@ -88,7 +88,7 @@ describe("Input", () => {
     element.value = "typed";
     element.dispatchEvent(new Event("input", { bubbles: true }));
     await wrapper.vm.$nextTick();
-    expect(onChange).toHaveBeenCalledWith("typed");
+    expect(onChange).toHaveBeenCalledWith("typed", expect.objectContaining({ reason: "input-change" }));
     wrapper.unmount();
   });
 });

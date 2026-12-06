@@ -27,6 +27,17 @@ import type { QueryClient } from "./client";
 
 const PENDING_PROMISE: Promise<never> = new Promise(() => undefined);
 
+function samePrimitiveKey(a: QueryKey, b: QueryKey): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    const item = a[i];
+    if (item !== null && typeof item === "object") return false;
+    if (!Object.is(item, b[i])) return false;
+  }
+  return true;
+}
+
 function evalEnabled<TData, TError>(
   enabled: QuerySpec<TData, TError, unknown, QueryKey>["enabled"],
   state: QueryEntryState<TData, TError>,
@@ -84,6 +95,17 @@ export function createQueryWatcher<
   const listeners = new Set<() => void>();
   const trackedKeys = new Set<string>();
   let mounted = false;
+  let lastEntryRef: QueryEntry<TQueryFnData, TError> | undefined;
+  let lastStateRef: QueryEntryState<TQueryFnData, TError> | undefined;
+  let lastActivePromiseRef: Promise<TQueryFnData> | undefined;
+  let lastSelectRef: ((data: TQueryFnData) => TData) | undefined;
+  let lastPlaceholderRef: typeof options.placeholderData | undefined;
+  let lastStaleTimeRef: typeof options.staleTime | undefined;
+  let lastFetchedAfterMount = false;
+  let lastPromiseData: TData | undefined;
+  let lastResolvedPromise: Promise<TData> | undefined;
+  let lastTrackedSnapshot: QuerySnapshot<TData, TError> | undefined;
+  let lastTrackedProxy: QuerySnapshot<TData, TError> | undefined;
 
   function resolveEntry(spec: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): QueryEntry<TQueryFnData, TError> {
     return client.getQueryCache().build<TQueryFnData, TError>(
@@ -99,6 +121,7 @@ export function createQueryWatcher<
   }
 
   function scheduleRefetchInterval(targetEntry: QueryEntry<TQueryFnData, TError>, spec: typeof options): void {
+    if (spec.refetchInterval === undefined && intervalTimer === undefined) return;
     clearIntervalTimer();
     if (!mounted) return;
     const rawInterval = spec.refetchInterval;
@@ -162,11 +185,26 @@ export function createQueryWatcher<
       }
     }
 
-    const promise =
-      targetEntry.promise ??
-      (state.status === "success" && selected !== undefined
-        ? Promise.resolve(selected)
-        : PENDING_PROMISE);
+    let promise: Promise<TData>;
+    if (targetEntry.promise !== undefined) {
+      promise = targetEntry.promise as unknown as Promise<TData>;
+    } else if (state.status === "success" && selected !== undefined) {
+      if (!Object.is(selected, lastPromiseData) || lastResolvedPromise === undefined) {
+        lastPromiseData = selected;
+        lastResolvedPromise = Promise.resolve(selected) as unknown as Promise<TData>;
+      }
+      promise = lastResolvedPromise;
+    } else {
+      promise = PENDING_PROMISE;
+    }
+
+    lastEntryRef = targetEntry;
+    lastStateRef = state;
+    lastActivePromiseRef = targetEntry.promise;
+    lastSelectRef = spec.select;
+    lastPlaceholderRef = spec.placeholderData;
+    lastStaleTimeRef = spec.staleTime;
+    lastFetchedAfterMount = fetchedAfterMount;
 
     return deriveQuerySnapshot<TQueryFnData, TData, TError>({
       state,
@@ -176,7 +214,7 @@ export function createQueryWatcher<
       staleTime: spec.staleTime,
       now: env.clock.now(),
       refetch,
-      promise: promise as Promise<TData>,
+      promise,
     });
   }
 
@@ -264,13 +302,31 @@ export function createQueryWatcher<
       listeners.values().next().value?.();
       return;
     }
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       if (listeners.has(listener)) listener();
     }
   }
 
   function updateResult(silent = false): void {
     const prev = currentResult;
+    if (
+      prev !== undefined &&
+      entry === lastEntryRef &&
+      entry.state === lastStateRef &&
+      entry.promise === lastActivePromiseRef &&
+      options.select === lastSelectRef &&
+      options.placeholderData === lastPlaceholderRef &&
+      options.staleTime === lastStaleTimeRef &&
+      fetchedAfterMount === lastFetchedAfterMount &&
+      !(entry.state.data === undefined && typeof options.placeholderData === "function")
+    ) {
+      const nextIsStale =
+        prev.isPlaceholderData ||
+        isEntryStale(entry.state, options.staleTime, client.getRuntimeEnv().clock.now());
+      if (nextIsStale === prev.isStale) {
+        return;
+      }
+    }
     const next = computeResult(entry, options);
     if (prev && shallowSnapshotEqual(prev, next)) {
       return;
@@ -352,7 +408,10 @@ export function createQueryWatcher<
     },
     track(snapshot): QuerySnapshot<TData, TError> {
       if (options.trackedProps === "all") return snapshot;
-      return new Proxy(snapshot, {
+      if (snapshot === lastTrackedSnapshot && lastTrackedProxy !== undefined) {
+        return lastTrackedProxy;
+      }
+      const proxy = new Proxy(snapshot, {
         get(target, prop, receiver) {
           if (typeof prop === "string") {
             trackedKeys.add(prop);
@@ -360,12 +419,17 @@ export function createQueryWatcher<
           return Reflect.get(target, prop, receiver);
         },
       });
+      lastTrackedSnapshot = snapshot;
+      lastTrackedProxy = proxy;
+      return proxy;
     },
     update(nextSpec): void {
       const prevKeyHash = entry.queryHash;
       const wasEnabled = evalEnabled(options.enabled, entry.state, options.queryFn === skipToken);
       const merged = client.defaultQueryOptions(nextSpec);
-      const nextHash = serializeKey(merged.queryKey);
+      const nextHash = samePrimitiveKey(options.queryKey, merged.queryKey)
+        ? prevKeyHash
+        : serializeKey(merged.queryKey);
       const prevInterval = options.refetchInterval;
       options = merged;
 
@@ -646,7 +710,7 @@ export function createInfiniteWatcher<
           const next = computeInfinite(baseWatcher.get());
           if (shallowInfiniteEqual(currentInfiniteSnapshot, next)) return;
           currentInfiniteSnapshot = next;
-          for (const l of [...listeners]) {
+          for (const l of Array.from(listeners)) {
             if (listeners.has(l)) l();
           }
         });
@@ -728,40 +792,57 @@ export function createQueriesWatcher<TCombined = readonly QuerySnapshot<unknown,
   };
 
   const rebuildWatchers = (specs: readonly QuerySpec<unknown, unknown, unknown, QueryKey>[]): void => {
-    const nextWatchers: QueryWatcherHandle<unknown, unknown, unknown, QueryKey>[] = [];
-    for (let i = 0; i < specs.length; i += 1) {
-      const spec = specs[i]!;
-      const existing = watchers[i];
-      if (existing) {
-        existing.update(spec);
-        nextWatchers.push(existing);
-      } else {
-        nextWatchers.push(createQueryWatcher(client, spec));
+    const prevLen = watchers.length;
+    const nextLen = specs.length;
+    const shared = Math.min(prevLen, nextLen);
+
+    for (let i = 0; i < shared; i += 1) {
+      watchers[i]!.update(specs[i]!);
+    }
+
+    for (let i = shared; i < nextLen; i += 1) {
+      const created = createQueryWatcher(client, specs[i]!);
+      watchers.push(created);
+      if (mounted) {
+        unsubs.push(
+          created.subscribe(() => {
+            recomputeAndNotify();
+          }),
+        );
       }
     }
-    for (let i = specs.length; i < watchers.length; i += 1) {
-      watchers[i]!.dispose();
-    }
-    watchers = nextWatchers;
 
-    if (mounted) {
-      for (const u of unsubs) u();
-      unsubs = watchers.map((w) =>
-        w.subscribe(() => {
-          recomputeAndNotify();
-        }),
-      );
+    if (prevLen > nextLen) {
+      for (let i = nextLen; i < prevLen; i += 1) {
+        if (mounted) {
+          unsubs[i]?.();
+        }
+        watchers[i]!.dispose();
+      }
+      watchers.length = nextLen;
+      if (mounted) {
+        unsubs.length = nextLen;
+      }
     }
   };
 
   const recompute = (): TCombined => {
-    const raw = watchers.map((w) => w.get());
-    if (
-      hasComputed &&
-      raw.length === lastRaw.length &&
-      raw.every((item, idx) => Object.is(item, lastRaw[idx]))
-    ) {
-      return currentValue;
+    const len = watchers.length;
+    if (hasComputed && len === lastRaw.length) {
+      let unchanged = true;
+      for (let i = 0; i < len; i += 1) {
+        if (!Object.is(watchers[i]!.get(), lastRaw[i])) {
+          unchanged = false;
+          break;
+        }
+      }
+      if (unchanged) {
+        return currentValue;
+      }
+    }
+    const raw = new Array<QuerySnapshot<unknown, unknown>>(len);
+    for (let i = 0; i < len; i += 1) {
+      raw[i] = watchers[i]!.get();
     }
     lastRaw = raw;
     hasComputed = true;
@@ -773,7 +854,7 @@ export function createQueriesWatcher<TCombined = readonly QuerySnapshot<unknown,
     const next = recompute();
     if (Object.is(prev, next)) return;
     currentValue = next;
-    for (const l of [...listeners]) {
+    for (const l of Array.from(listeners)) {
       if (listeners.has(l)) l();
     }
   };
@@ -886,7 +967,7 @@ export function createMutationWatcher<
         };
     currentResult = deriveMutationSnapshot(state, { reset, mutate, mutateAsync });
     if (!silent && prev !== undefined) {
-      for (const l of [...listeners]) {
+      for (const l of Array.from(listeners)) {
         if (listeners.has(l)) l();
       }
     }

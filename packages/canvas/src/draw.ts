@@ -1,24 +1,4 @@
-// The primitive draws the kit contributes, and the ink codec behind one of them.
-//
-// These are functions the host's `draw` calls; the engine never calls them itself. That
-// split is the point: choosing which helper to call needs to know what an element *is*,
-// and the engine refuses to know (there is no `type` field on an element). So a host
-// writes one `switch` over its own shapes, and each case is one of these.
-//
-// Two rules every helper follows, because getting them wrong is invisible until a canvas
-// is zoomed:
-//
-// 1. They draw in **world units**. The context has the camera applied, so a helper must
-//    never multiply by `camera.scale`. Stroke widths are world widths — a 2-unit line is
-//    2 units of the drawing, not 2 pixels of the screen.
-// 2. A width that must stay constant on screen (a selection outline, a handle) is the
-//    caller's job, and the caller divides by `camera.scale` before passing it. That is
-//    why the camera is a parameter here rather than read from a global.
-//
-// The ink codec is here rather than in the engine for the same reason: an ink stroke is
-// bytes in an asset and points in memory, and the decode is the adapter's job. What the
-// kit owns is the *format*, so a stroke written by one client reads in another.
-//
+// Drawing primitives in world units and ink stroke codec.
 // @experimental — may change in any minor release.
 
 import type { Point, Rect } from "./surface";
@@ -51,17 +31,11 @@ export interface CanvasStyle {
   readonly opacity?: number;
   /** A dash pattern in world units. */
   readonly dash?: readonly number[];
-  /**
-   * A drop shadow, or `null`/undefined for none. The offset and blur are world units and
-   * converted to bitmap coordinates on the way to the context, so a shadow does not change
-   * size with the camera — the same rule the dash follows. A shadow paints outside the
-   * shape's geometric box, so a host that turns one on folds the spill into `bounds`
-   * (the painted extent must stay covered; see types.ts).
-   */
+  /** Drop shadow in world units, or `null`/undefined for none. */
   readonly shadow?: CanvasShadow | null;
 }
 
-/** What a text box needs beyond its box: the string and how to measure it. */
+/** Text style and string content. */
 export interface CanvasTextStyle extends CanvasStyle {
   readonly text: string;
   readonly font?: string;
@@ -69,66 +43,21 @@ export interface CanvasTextStyle extends CanvasStyle {
   readonly baseline?: CanvasTextBaseline;
 }
 
-/**
- * Measures a text run in world units.
- *
- * The host supplies this because text layout is a platform question — `ctx.measureText`
- * on a browser, a font measurer in a renderer without one, a fixture in a test. The kit
- * does not guess, and a caller that has no measurer still gets a drawn string; it just
- * cannot centre it.
- */
+/** Measures a text run in world units. */
 export type MeasureText = (text: string, font: string | undefined) => number;
 
 const DEFAULT_FONT = "16px sans-serif";
 
-/**
- * The width a style actually paints at: the one it names, or 1.
- *
- * One function, used by both the setter and the "is there a stroke at all" test — a style
- * with a broken width must agree with itself about whether it strokes, or a shape is
- * silently dropped because the predicate read `NaN` while the setter would have used 1.
- */
-/**
- * The width a style paints at.
- *
- * Three answers, and they are different questions:
- *
- * - `undefined` or a broken value (`NaN`, `Infinity`) — the caller did not say. 1, the default
- *   pen. A broken width must not reach `lineWidth`: canvas *ignores* an assignment of NaN and
- *   keeps the previous element's width, so a shape would silently inherit it.
- * - `0` or negative — the caller said no width, which is no stroke. `hasStroke` already
- *   reports false for it; the value returned here is only used when a stroke happens, so it is
- *   1 to keep `lineWidth` valid for the fills that share the path.
- * - A positive number — that number.
- */
 function strokeWidthOf(style: CanvasStyle): number {
   const width = style.strokeWidth;
   if (width === undefined || !Number.isFinite(width)) return 1;
   return width > 0 ? width : 1;
 }
 
-/**
- * The world→bitmap factor one transform axis carries.
- *
- * The platform rule this exists for: WHATWG (and MDN) define `shadowOffsetX`, `shadowOffsetY`
- * and `shadowBlur` in **bitmap** coordinates — they are *not* affected by the current
- * transform matrix, unlike everything else the helpers set. A world-unit shadow therefore has
- * to be converted explicitly, and the factor is read from the context itself rather than
- * passed in: the six draw helpers keep their signatures, and both the engine's own
- * backing-store ratio and any transform the host stacked on top are already in the matrix.
- * A missing `getTransform`, or a matrix whose scale is not a usable positive number, reads as
- * factor 1 — drawing a shadow at the wrong size beats throwing out of a paint pass.
- */
 function shadowFactorOf(value: number | undefined): number {
   return value !== undefined && Number.isFinite(value) && value > 0 ? value : 1;
 }
 
-/**
- * The per-axis world→bitmap factors of the context's transform, read at the moment of the call.
- *
- * Shared by the shadow and by the image filter's blur: both are world lengths that canvas measures in
- * bitmap pixels. The fallback is {@link shadowFactorOf}'s.
- */
 function bitmapScaleOf(ctx: CanvasRenderingContext2D): { readonly x: number; readonly y: number } {
   const matrix = typeof ctx.getTransform === "function" ? ctx.getTransform() : undefined;
   if (matrix === undefined) return { x: 1, y: 1 };
@@ -137,19 +66,10 @@ function bitmapScaleOf(ctx: CanvasRenderingContext2D): { readonly x: number; rea
   return { x: shadowFactorOf(x), y: shadowFactorOf(y) };
 }
 
-/** A shadow component that reaches the context must be finite: a broken one is 0, not NaN. Canvas ignores a NaN assignment and keeps the previous element's shadow — the same leak a NaN lineWidth would cause. */
 function shadowComponentOf(value: number): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-/**
- * Sets the four `shadow*` fields, every call, for both answers.
- *
- * Canvas shadow state is persistent: writing it only when a shadow is wanted would leak the
- * last shadowed element's shadow onto every later element — the reason `globalAlpha` and the
- * dash are written unconditionally too. With no shadow the colour is `transparent` and the
- * offsets and blur 0, which draws nothing rather than clearing state someone above may rely on.
- */
 function applyShadow(ctx: CanvasRenderingContext2D, style: CanvasStyle): void {
   const shadow = style.shadow;
   if (shadow === undefined || shadow === null) {
@@ -159,8 +79,6 @@ function applyShadow(ctx: CanvasRenderingContext2D, style: CanvasStyle): void {
     ctx.shadowBlur = 0;
     return;
   }
-  // Per-axis factors, because the engine's backing-store ratio is rounded per axis and can
-  // differ by half a device pixel; the blur is one scalar and takes the average of the two.
   const { x: fx, y: fy } = bitmapScaleOf(ctx);
   ctx.shadowColor = shadow.colour;
   ctx.shadowOffsetX = shadowComponentOf(shadow.offsetX) * fx;
@@ -168,13 +86,9 @@ function applyShadow(ctx: CanvasRenderingContext2D, style: CanvasStyle): void {
   ctx.shadowBlur = shadowComponentOf(shadow.blur) * ((fx + fy) / 2);
 }
 
-/** Applies a style. Nothing to restore: the next draw sets what it needs. */
 function applyStyle(ctx: CanvasRenderingContext2D, style: CanvasStyle): void {
   ctx.lineWidth = strokeWidthOf(style);
   ctx.fillStyle = style.fill ?? "transparent";
-  // A stroke falls back to the fill colour: a caller that names only `fill` means "this shape,
-  // in this colour", and drawing nothing because `stroke` was absent is the empty shape nobody
-  // debugs twice. `drawLine` and `drawStroke` rely on this.
   ctx.strokeStyle = style.stroke ?? style.fill ?? "transparent";
   ctx.globalAlpha =
     style.opacity === undefined || !Number.isFinite(style.opacity)
@@ -188,25 +102,10 @@ function applyStyle(ctx: CanvasRenderingContext2D, style: CanvasStyle): void {
   applyShadow(ctx, style);
 }
 
-/** Whether a style asks for a fill at all — a stroke-only shape must not fill. */
 function hasFill(style: CanvasStyle): boolean {
   return style.fill !== undefined && style.fill !== null;
 }
 
-/**
- * Whether a style asks for a stroke at all.
- *
- * The caller's declared width, not the sanitised one: a style with `strokeWidth: 0` says "no
- * stroke", and `strokeWidthOf` would answer 1 for it (because `lineWidth` must never be 0).
- * Reading the raw value is what keeps those two questions apart.
- */
-/**
- * Whether a style asks for a stroke outline.
- *
- * A shape with an interior asks for one explicitly: `stroke` set, and a width that is not zero.
- * The fill-only case is *not* a stroke — a rectangle with `fill` alone is a filled rectangle,
- * not a filled rectangle with a border in the same colour.
- */
 function hasStroke(style: CanvasStyle): boolean {
   if (style.stroke === undefined || style.stroke === null) return false;
   const width = style.strokeWidth;
@@ -214,18 +113,10 @@ function hasStroke(style: CanvasStyle): boolean {
   return width > 0;
 }
 
-/**
- * The colour an outline paints in, for the shapes that have no interior.
- *
- * A line and a pen stroke are drawn with `stroke`, falling back to `fill`: a caller that names
- * only a fill means "this path, in this colour", and a path has nothing to fill. Shapes with an
- * interior use {@link hasStroke} instead, because for them a fill alone means no border.
- */
 function outlineColour(style: CanvasStyle): string | null {
   return style.stroke ?? style.fill ?? null;
 }
 
-/** Whether a path — a line or a pen stroke — should be painted at all. */
 function hasOutline(style: CanvasStyle): boolean {
   if (outlineColour(style) === null) return false;
   const width = style.strokeWidth;
@@ -233,13 +124,6 @@ function hasOutline(style: CanvasStyle): boolean {
   return width > 0;
 }
 
-/**
- * The corner radius a rect paints with: the requested one, clamped to half its shorter side.
- *
- * NaN is a square corner. `Math.min` would carry it through as NaN, and whether a platform then
- * draws the rect at all is the platform's choice, so the answer is fixed here. An infinite radius
- * is the largest the rect allows, and a negative one is none.
- */
 function cornerRadiusOf(radius: number, rect: { readonly width: number; readonly height: number }): number {
   if (Number.isNaN(radius)) return 0;
   return Math.max(0, Math.min(radius, rect.width / 2, rect.height / 2));
@@ -259,8 +143,6 @@ export function drawRoundedRect(
   radius: number,
   style: CanvasStyle,
 ): void {
-  // A radius larger than half the shorter side is clamped, because the browsers disagree
-  // about what an impossible radius means and one of them draws nothing.
   const limit = cornerRadiusOf(radius, rect);
   applyStyle(ctx, style);
   ctx.beginPath();
@@ -298,8 +180,6 @@ export function drawLine(
   style: CanvasStyle,
 ): void {
   applyStyle(ctx, style);
-  // A line has no interior, so it strokes rather than fills — but a caller that says
-  // `strokeWidth: 0` is saying "no stroke", and drawing it anyway ignores them.
   if (!hasOutline(style)) return;
   ctx.beginPath();
   ctx.moveTo(from.x, from.y);
@@ -307,18 +187,7 @@ export function drawLine(
   ctx.stroke();
 }
 
-/**
- * Draws a connector's route and its arrowheads, in world units.
- *
- * `points` is what {@link connectorRoute} returned for the two endpoint boxes. A caller that got
- * `undefined` has nothing to draw and should not call this. The route is stroked, then each arrowhead
- * is filled in the same colour, which is the stroke colour falling back to the fill colour as a path
- * does.
- *
- * `style.strokeWidth` must be the connector's own stroke width. Arrowheads are sized from it, and
- * the stored bounds were computed from that same number, so a different value here would paint
- * outside the box the engine culls by.
- */
+/** Draws a connector's route and its arrowheads in world units. */
 export function drawConnector(
   ctx: CanvasRenderingContext2D,
   points: readonly Point[],
@@ -358,12 +227,7 @@ export interface ConnectorLabelStyle {
   readonly opacity?: number | undefined;
 }
 
-/**
- * Draws a connector's label: a filled background over `box`, then the text centred in it, clipped to it.
- *
- * `box` is what {@link connectorLabelBox} returned for the same route and text, so the paint stays
- * inside the connector's bounds. The text is drawn at {@link CONNECTOR_LABEL_FONT_SIZE} world units.
- */
+/** Draws a connector's label clipped inside `box`. */
 export function drawConnectorLabel(ctx: CanvasRenderingContext2D, box: Rect, text: string, style: ConnectorLabelStyle): void {
   ctx.save();
   try {
@@ -389,13 +253,7 @@ export function drawConnectorLabel(ctx: CanvasRenderingContext2D, box: Rect, tex
   }
 }
 
-/**
- * Draws one line of text in world units.
- *
- * The `measure` callback is optional: with it the run is centred or right-aligned inside
- * `rect`, without it the alignment is left. A caller that needs the run's own width back
- * can measure separately; this function is about painting.
- */
+/** Draws one line of text in world units. */
 export function drawText(
   ctx: CanvasRenderingContext2D,
   rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
@@ -529,6 +387,135 @@ export function layoutText(text: string, width: number, measure: MeasureText, op
     words.push(line);
   }
   return words.map((line, index) => ({ text: line, x: 0, y: index * fontSize * lineHeight }));
+}
+
+/** How text sizing adapts to its target box. */
+export type TextFitMode = "none" | "shrink-text" | "grow-box";
+
+/** Options for {@link fitTextLayout}. */
+export interface TextFitOptions extends TextLayoutOptions {
+  readonly mode?: TextFitMode | undefined;
+  readonly fontFamily?: string | undefined;
+  readonly minFontSize?: number | undefined;
+  readonly precision?: number | undefined;
+}
+
+/** Deterministic autofit text layout result. */
+export interface TextFitResult {
+  readonly fontSize: number;
+  readonly scale: number;
+  readonly lines: readonly TextLine[];
+  readonly contentHeight: number;
+  readonly boxHeight: number;
+  readonly overflowed: boolean;
+}
+
+/**
+ * Lays out `text` inside `rect` under `"none"`, `"shrink-text"`, or `"grow-box"` fit rules
+ * without writing back to document state.
+ */
+export function fitTextLayout(
+  text: string,
+  rect: { readonly width: number; readonly height: number },
+  measure: MeasureText,
+  options: TextFitOptions = {},
+): TextFitResult {
+  const baseSize =
+    options.fontSize !== undefined && Number.isFinite(options.fontSize) && options.fontSize > 0
+      ? options.fontSize
+      : TEXT_FONT_SIZE;
+  const lineHeight =
+    options.lineHeight !== undefined && Number.isFinite(options.lineHeight) && options.lineHeight > 0
+      ? options.lineHeight
+      : TEXT_LINE_HEIGHT;
+  const fontFamily = options.fontFamily ?? TEXT_FONT_FAMILY;
+  const mode = options.mode ?? "none";
+  const minSize = Math.min(baseSize, Math.max(1, options.minFontSize ?? 8));
+  const precision = Math.max(0.1, options.precision ?? 0.5);
+  const width = Math.max(0, Number.isFinite(rect.width) ? rect.width : 0);
+  const height = Math.max(0, Number.isFinite(rect.height) ? rect.height : 0);
+
+  if (text === "") {
+    return { fontSize: baseSize, scale: 1, lines: [], contentHeight: 0, boxHeight: height, overflowed: false };
+  }
+
+  const evalSize = (size: number): { readonly lines: TextLine[]; readonly contentHeight: number } => {
+    const font =
+      size === baseSize && options.font !== undefined ? options.font : `${size}px ${fontFamily}`;
+    const lines = layoutText(text, width, measure, { fontSize: size, lineHeight, font });
+    return { lines, contentHeight: lines.length * size * lineHeight };
+  };
+
+  if (mode === "grow-box") {
+    const baseEval = evalSize(baseSize);
+    return {
+      fontSize: baseSize,
+      scale: 1,
+      lines: baseEval.lines,
+      contentHeight: baseEval.contentHeight,
+      boxHeight: Math.max(height, baseEval.contentHeight),
+      overflowed: false,
+    };
+  }
+
+  const baseEval = evalSize(baseSize);
+  if (mode === "none") {
+    return {
+      fontSize: baseSize,
+      scale: 1,
+      lines: baseEval.lines,
+      contentHeight: baseEval.contentHeight,
+      boxHeight: height,
+      overflowed: baseEval.contentHeight > height + 1e-6,
+    };
+  }
+
+  if (baseEval.contentHeight <= height + 1e-6) {
+    return {
+      fontSize: baseSize,
+      scale: 1,
+      lines: baseEval.lines,
+      contentHeight: baseEval.contentHeight,
+      boxHeight: height,
+      overflowed: false,
+    };
+  }
+
+  const minEval = evalSize(minSize);
+  if (minEval.contentHeight > height + 1e-6) {
+    return {
+      fontSize: minSize,
+      scale: minSize / baseSize,
+      lines: minEval.lines,
+      contentHeight: minEval.contentHeight,
+      boxHeight: height,
+      overflowed: true,
+    };
+  }
+
+  let lo = minSize;
+  let hi = baseSize;
+  let best = minEval;
+  let bestSize = minSize;
+  for (let i = 0; i < 12 && hi - lo > precision; i += 1) {
+    const mid = (lo + hi) / 2;
+    const midEval = evalSize(mid);
+    if (midEval.contentHeight <= height + 1e-6) {
+      lo = mid;
+      best = midEval;
+      bestSize = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return {
+    fontSize: bestSize,
+    scale: bestSize / baseSize,
+    lines: best.lines,
+    contentHeight: best.contentHeight,
+    boxHeight: height,
+    overflowed: false,
+  };
 }
 
 /**

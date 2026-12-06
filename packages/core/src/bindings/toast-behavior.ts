@@ -77,7 +77,7 @@ function controllerFor(
           liveIds.add(id);
         }
       }
-      for (const id of [...ctrl.entered]) {
+      for (const id of Array.from(ctrl.entered)) {
         if (!liveIds.has(id)) {
           ctrl.entered.delete(id);
         }

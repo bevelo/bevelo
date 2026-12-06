@@ -189,7 +189,7 @@ describe("form controls: onChange feeds the value callback", () => {
     const onChange = vi.fn();
     const view = render(<Input label="Name" onChange={onChange} />);
     type(bySelector<HTMLInputElement>(view, "input"), "Hello");
-    expect(onChange).toHaveBeenLastCalledWith("Hello");
+    expect(onChange).toHaveBeenLastCalledWith("Hello", expect.objectContaining({ reason: "input-change" }));
     view.unmount();
   });
 

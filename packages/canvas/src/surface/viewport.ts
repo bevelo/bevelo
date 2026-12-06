@@ -187,6 +187,79 @@ export function fitToBounds(
   };
 }
 
+/** Options for {@link clampCameraToBounds}. */
+export interface ClampCameraOptions extends FitOptions {
+  /** Whether zooming out past fit-to-bounds is permitted. Defaults to false. */
+  readonly allowZoomOut?: boolean | undefined;
+}
+
+/**
+ * Clamps a camera's scale and offset so the surface remains framed within `bounds`
+ * (centering an axis whenever the scaled bounds fit inside the padded viewport).
+ */
+export function clampCameraToBounds(
+  camera: Camera,
+  bounds: Rect,
+  surface: Size,
+  options?: ClampCameraOptions,
+): Camera {
+  if (
+    !Number.isFinite(bounds.x) ||
+    !Number.isFinite(bounds.y) ||
+    !Number.isFinite(bounds.width) ||
+    !Number.isFinite(bounds.height) ||
+    !(bounds.width > 0) ||
+    !(bounds.height > 0) ||
+    !Number.isFinite(surface.width) ||
+    !Number.isFinite(surface.height) ||
+    !(surface.width > 0) ||
+    !(surface.height > 0)
+  ) {
+    return camera;
+  }
+  const pad = usablePadding(options?.padding);
+  const padX = pad * 2 < surface.width ? pad : 0;
+  const padY = pad * 2 < surface.height ? pad : 0;
+  const availW = Math.max(0, surface.width - padX * 2);
+  const availH = Math.max(0, surface.height - padY * 2);
+  const fitScale = Math.min(availW / bounds.width, availH / bounds.height);
+  const cfgMin =
+    options?.minScale !== undefined && Number.isFinite(options.minScale) && options.minScale > 0
+      ? options.minScale
+      : FIT_DEFAULTS.minScale;
+  const cfgMax =
+    options?.maxScale !== undefined && Number.isFinite(options.maxScale) && options.maxScale > 0
+      ? options.maxScale
+      : 4;
+  const minScale = options?.allowZoomOut ? cfgMin : Math.max(cfgMin, fitScale);
+  const maxScale = Math.max(minScale, cfgMax);
+  const scale = clampScale(camera.scale, minScale, maxScale);
+  const base =
+    scale === camera.scale
+      ? camera
+      : zoomAt(camera, scale, { x: surface.width / 2, y: surface.height / 2 });
+
+  const scaledW = bounds.width * scale;
+  const ox =
+    scaledW <= availW
+      ? surface.width / 2 - (bounds.x + bounds.width / 2) * scale
+      : Math.min(
+          padX - bounds.x * scale,
+          Math.max(surface.width - padX - (bounds.x + bounds.width) * scale, base.offset.x),
+        );
+
+  const scaledH = bounds.height * scale;
+  const oy =
+    scaledH <= availH
+      ? surface.height / 2 - (bounds.y + bounds.height / 2) * scale
+      : Math.min(
+          padY - bounds.y * scale,
+          Math.max(surface.height - padY - (bounds.y + bounds.height) * scale, base.offset.y),
+        );
+
+  return { scale, offset: { x: ox, y: oy } };
+}
+
 /** The part of the world on screen, in world units. */
 export function visibleWorldRect(camera: Camera, surface: Size): Rect {
   const scale = Number.isFinite(camera.scale) && camera.scale > 0 ? camera.scale : 1;

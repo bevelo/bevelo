@@ -124,7 +124,7 @@ export function createPreferenceStore<T>(options: PreferenceStoreOptions<T>): Pr
   let unsaved: { readonly value: T } | undefined;
 
   const notify = (value: T): void => {
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       try {
         listener(value);
       } catch {

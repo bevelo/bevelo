@@ -344,7 +344,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     // A copy, so a listener that subscribes or unsubscribes during the dispatch cannot change
     // who hears about the change it is being told about. Rejected alternative: iterating the
     // live set, which skips a listener removed mid-dispatch and hands a disposed host a state.
-    for (const listener of [...listeners]) listener(snapshot);
+    for (const listener of Array.from(listeners)) listener(snapshot);
     // The hovered bit's transitions are gesture events too: a press that keeps an
     // element hovered (or a touch press that never hovered) still crosses the bit.
     if (nextHovered !== wasHovered) {
@@ -353,7 +353,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
   };
 
   const emit = (event: GestureEvent): void => {
-    for (const listener of [...gestureListeners]) listener(event);
+    for (const listener of Array.from(gestureListeners)) listener(event);
   };
 
   /** The pan's geometry as the event reports it. */

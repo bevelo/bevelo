@@ -40,7 +40,7 @@ describe("inputPrimitive", () => {
     expect(instance.get().value).toBe("ada");
     instance.part("control")?.on.input?.(inputEvent("ada!"));
     expect(instance.get().value).toBe("ada!");
-    expect(onChange).toHaveBeenLastCalledWith("ada!");
+    expect(onChange).toHaveBeenLastCalledWith("ada!", expect.objectContaining({ reason: "input-change" }));
     expect(instance.api.value()).toBe("ada!");
   });
 
@@ -48,7 +48,7 @@ describe("inputPrimitive", () => {
     const onChange = vi.fn();
     const instance = inputPrimitive({ value: "fixed", onChange });
     instance.part("control")?.on.input?.(inputEvent("fixed!"));
-    expect(onChange).toHaveBeenLastCalledWith("fixed!");
+    expect(onChange).toHaveBeenLastCalledWith("fixed!", expect.objectContaining({ reason: "input-change" }));
     expect(instance.get().value).toBe("fixed");
     instance.update({ value: "next" });
     expect(instance.get().value).toBe("next");

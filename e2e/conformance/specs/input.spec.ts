@@ -51,7 +51,6 @@ test("the state attribute follows the text", async ({ page }) => {
 test("an input group's clear button shows only while there's text", async ({
   page,
 }) => {
-    test.fixme(true, "The group's clear button is always rendered; it is not conditioned on the field's text. See DIFFERENCES.md.")
   const clear = page.getByRole("button", { name: "Clear website" })
   await expect(clear).toHaveCount(0)
   await textbox(page, "Website").fill("example.com")
@@ -62,7 +61,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
   test("changes report their reason: typing, then a reset", async ({
     page,
   }) => {
-    test.fixme(true, "Bevelo's onChange reports the value only, not the reason it changed. See DIFFERENCES.md.")
     await textbox(page, "Username").fill("ada")
     await expect(status(page, "Last action")).toHaveText(
       "username:ada:input-change"
@@ -73,7 +71,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
   })
 
   test("a canceled change keeps the text as it was", async ({ page, open }) => {
-    test.fixme(true, "Bevelo's Input has no way to cancel a change from onChange. See DIFFERENCES.md.")
     await open("form", { "no-digits": "" })
     await textbox(page, "Username").pressSequentially("ad1a")
     await expect(textbox(page, "Username")).toHaveValue("ada")
@@ -83,7 +80,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(true, "Bevelo's Input has no way to cancel a change from onChange. See DIFFERENCES.md.")
     await open("form", { controlled: "", "no-digits": "" })
     await textbox(page, "Username").pressSequentially("ad1a")
     await expect(textbox(page, "Username")).toHaveValue("ada")
@@ -94,7 +90,10 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     open,
     browserName,
   }) => {
-    test.fixme(true, "Bevelo's Input has no way to cancel a change from onChange. See DIFFERENCES.md.")
+    test.fixme(
+      true,
+      "React restores a controlled input's value attribute after each input event, so the text goes back during composition. See DIFFERENCES.md."
+    )
     test.skip(
       browserName !== "chromium",
       "Composition is driven through the Chrome DevTools Protocol."
@@ -113,7 +112,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
   })
 
   test("a controlled input keeps every keystroke", async ({ page, open }) => {
-    test.fixme(true, "Bevelo's onChange reports the value only, not the reason it changed. See DIFFERENCES.md.")
     await open("form", { controlled: "" })
     await textbox(page, "Username").pressSequentially("grace")
     await expect(textbox(page, "Username")).toHaveValue("grace")
@@ -123,7 +121,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
   })
 
   test("a required input marks its label required", async ({ page }) => {
-    test.fixme(true, "Bevelo's label does not carry the required marker this test reads; the required state is on the control. See DIFFERENCES.md.")
     await expect(page.getByText("Username", { exact: true })).toHaveAttribute(
       "data-required",
       ""
@@ -141,7 +138,6 @@ test.describe("input group", { tag: "@enhancement" }, () => {
   test("the clear button empties the field, reports why, and returns focus", async ({
     page,
   }) => {
-    test.fixme(true, "clear() reports onClear without a reason, so the status reads the value only. See DIFFERENCES.md.")
     await textbox(page, "Website").fill("example.com")
     await clear(page).click()
     await expect(textbox(page, "Website")).toHaveValue("")
@@ -153,7 +149,6 @@ test.describe("input group", { tag: "@enhancement" }, () => {
   test("Escape empties a filled field first, and a dialog around it hears the next one", async ({
     page,
   }) => {
-    test.fixme(true, "Escape does not clear the group's field in this fixture; the input group does not wire the Escape clear. See DIFFERENCES.md.")
     await page.evaluate(() => {
       const heard: boolean[] = []
       Object.assign(window, { heard })
@@ -176,7 +171,6 @@ test.describe("input group", { tag: "@enhancement" }, () => {
   })
 
   test("pressing the group's text focuses its field", async ({ page }) => {
-    test.fixme(true, "Pressing the group's text does not focus its field; Bevelo's InputGroup does not forward pointer presses. See DIFFERENCES.md.")
     await page.getByText("https://").click()
     await expect(textbox(page, "Website")).toBeFocused()
   })
@@ -184,7 +178,6 @@ test.describe("input group", { tag: "@enhancement" }, () => {
   test("the clear button hides while its field is disabled", async ({
     page,
   }) => {
-    test.fixme(true, "The group's clear button does not hide while the field is disabled. See DIFFERENCES.md.")
     await textbox(page, "Website").fill("example.com")
     await page.getByRole("button", { name: "Toggle contact" }).click()
     await expect(clear(page)).toHaveCount(0)
