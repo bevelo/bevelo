@@ -419,14 +419,14 @@ describe("compound Combobox, multiple values", () => {
     const view = render(
       <Combobox multiple defaultValue={["apple", "banana", "cherry"]} itemToLabel={(v: string) => v}>
         <ComboboxValue maxLabels={1} placeholder="None" />
-        <ComboboxValue maxLabels={1} getMoreLabel={(n) => `and ${n} more`} data-testid="more" />
+        <ComboboxValue maxLabels={1} getMoreLabel={(n) => `${n} others`} data-testid="more" />
         <ComboboxChipsOverflow render={(props, state) => <span {...props}>{state.count}</span>} />
         <ComboboxValueIcon>v</ComboboxValueIcon>
       </Combobox>,
     );
     const values = view.container.querySelectorAll('[data-part="value"]');
-    expect(values[0]?.textContent).toBe("apple +2");
-    expect(values[1]?.textContent).toBe("apple and 2 more");
+    expect(values[0]?.textContent).toBe("apple and 2 more");
+    expect(values[1]?.textContent).toBe("apple and 2 others");
     expect(view.container.querySelector('[data-part="chips-overflow"]')?.textContent).toBe("3");
     expect(view.container.querySelector('[data-part="value-icon"]')?.getAttribute("aria-hidden")).toBe("true");
   });

@@ -10,7 +10,7 @@ import type {
   PrimitiveToggleGroupOptions,
   PrimitiveToggleGroupState,
 } from "@bevelo/core/primitives/toggle-group";
-import { toggleGroupEntry, ToggleGroupScopeContext } from "./compound-helpers";
+import { hasItemIcon, toggleGroupEntry, ToggleGroupScopeContext } from "./compound-helpers";
 import { useCollection } from "./compound-registry";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -189,6 +189,7 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
         handle as never,
         "root",
         {
+          ...(hasItemIcon(children) ? { "data-has-icons": "" } : {}),
           ...element,
           className,
           style,

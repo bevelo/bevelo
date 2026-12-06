@@ -25,7 +25,7 @@ import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import { renderElement, useIsomorphicLayoutEffect, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
 import * as NavigationParts from "./navigation-menu-parts";
-import { definedProps, nodeText, renderMirrorIcon } from "./compound-helpers";
+import { asItemIcon, definedProps, iconNode, nodeText, renderMirrorIcon } from "./compound-helpers";
 import { useAnnounce, useCollection, useCollectionItem, usePresence } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
 
@@ -877,6 +877,7 @@ export function NavigationMenuLink({
     "a",
     {
       "data-slot": "navigation-menu-link",
+      ...(iconNode(children) === undefined ? {} : { "data-has-icon": "" }),
       ...(current ? { "aria-current": "page", "data-current": "" } : {}),
       ...rest,
       ...(onKeyDown === undefined ? {} : { onKeyDown }),
@@ -1019,3 +1020,6 @@ function NavViewport(
     children: createElement(Fragment, null, ...panels),
   });
 }
+
+// Decoration, kept out of an item's label: see `asDecoration`.
+asItemIcon(NavigationMenuLinkIcon);

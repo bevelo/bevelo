@@ -41,7 +41,7 @@ import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, PartOptions } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { definedProps, nodeText, renderMirrorIcon } from "./compound-helpers";
+import { asItemIcon, asListItem, definedProps, nodeText, renderMirrorIcon } from "./compound-helpers";
 import {
   FieldClear,
   FieldContent,
@@ -303,6 +303,7 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
     onOpenChange,
     onHighlight,
     onSubmit,
+    children,
   });
 
   const controllerApi = useMemo<AutocompleteApi>(
@@ -679,3 +680,8 @@ export function AutocompleteItem({
         }),
   });
 }
+
+// Decoration, kept out of an item's label: see `asDecoration`.
+asItemIcon(AutocompleteItemIcon);
+
+asListItem(AutocompleteItem);

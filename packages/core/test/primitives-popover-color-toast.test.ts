@@ -110,7 +110,7 @@ describe("color-picker primitive", () => {
     const instance = colorPickerPrimitive({ defaultValue: "#ff0000", onChange });
     instance.api.commit({ h: 120, s: 1, v: 1, a: 1 });
     expect(instance.api.value()).toBe("#00ff00");
-    expect(onChange).toHaveBeenCalledWith("#00ff00");
+    expect(onChange).toHaveBeenCalledWith("#00ff00", expect.objectContaining({ reason: "imperative" }));
 
     // The same colour again is not a change.
     instance.api.commit({ h: 120, s: 1, v: 1, a: 1 });
@@ -174,7 +174,8 @@ describe("color-picker primitive", () => {
     expect(instance.part("swatch")?.attrs["role"]).toBe("img");
     expect(instance.part("alpha-slider")?.attrs["aria-label"]).toBe("Alpha");
     expect(instance.part("channel-input", 1)?.attrs["data-channel"]).toBe("green");
-    expect(instance.part("channel-input", 3)).toBeUndefined();
+    expect(instance.part("channel-input", 3)?.attrs["data-channel"]).toBe("alpha");
+    expect(instance.part("channel-input", 4)).toBeUndefined();
     expect(instance.part("swatch-item", 1)?.attrs["data-preset"]).toBe("#00ff00");
     // The current colour marks its preset.
     expect(instance.part("swatch-item", 0)?.attrs["data-selected"]).toBeUndefined();
@@ -194,7 +195,7 @@ describe("color-picker primitive", () => {
       onChange,
     });
     instance.part("swatch-item", 0)?.on.click?.(new Event("click"));
-    expect(onChange).toHaveBeenCalledWith("#0000ff");
+    expect(onChange).toHaveBeenCalledWith("#0000ff", expect.objectContaining({ reason: "item-press" }));
   });
 });
 

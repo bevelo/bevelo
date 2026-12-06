@@ -895,6 +895,12 @@
       "import": "./dist/primitives/image-cropper.js",
       "require": "./dist/primitives/image-cropper.cjs"
     },
+    "./primitives/image-cropper-box": {
+      "dev": "./src/primitives/image-cropper-box.ts",
+      "types": "./dist/primitives/image-cropper-box.d.ts",
+      "import": "./dist/primitives/image-cropper-box.js",
+      "require": "./dist/primitives/image-cropper-box.cjs"
+    },
     "./primitives/image": {
       "dev": "./src/primitives/image.ts",
       "types": "./dist/primitives/image.d.ts",

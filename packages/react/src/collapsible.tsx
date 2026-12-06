@@ -142,12 +142,16 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
     hiddenUntilFound: retention.hiddenUntilFound === true,
   });
 
-  const rawApi = handle.api as unknown as { isOpen(): boolean; setOpen(next: boolean): void };
+  const rawApi = handle.api as unknown as {
+    isOpen(): boolean;
+    setOpen(next: boolean): void;
+    requestOpen(next: boolean): void;
+  };
   const controllerApi = useMemo<CollapsibleApi>(
     () => ({
-      open: () => rawApi.setOpen(true),
-      close: () => rawApi.setOpen(false),
-      toggle: () => rawApi.setOpen(!rawApi.isOpen()),
+      open: () => rawApi.requestOpen(true),
+      close: () => rawApi.requestOpen(false),
+      toggle: () => rawApi.requestOpen(!rawApi.isOpen()),
       setOpen: (next: boolean) => rawApi.setOpen(next),
     }),
     [rawApi],

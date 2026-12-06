@@ -38,7 +38,7 @@
 // Internal module: not a public subpath.
 
 import { matchesQuery, rankItems } from "../foundation/lists";
-import { fuzzyScore } from "../foundation/text-fuzzy";
+import { fuzzyScore, fuzzySegments } from "../foundation/text-fuzzy";
 import type { Child } from "../description";
 
 /** Why the palette opened or closed; reported to the host. */
@@ -295,14 +295,7 @@ export interface CommandTextSegment {
  * one unmarked segment.
  */
 export function commandTextSegments(text: string, query: string): readonly CommandTextSegment[] {
-  const needle = query.trim().toLowerCase();
-  const at = needle === "" ? -1 : text.toLowerCase().indexOf(needle);
-  if (at === -1) return [{ text, match: false }];
-  const end = at + needle.length;
-  return [
-    ...(at > 0 ? [{ text: text.slice(0, at), match: false }] : []),
-    { text: text.slice(at, end), match: true },
-    ...(end < text.length ? [{ text: text.slice(end), match: false }] : []),
-  ];
+  // The palette ranks fuzzily, so the marks are the runs that ranking found.
+  return fuzzySegments(text, query);
 }
 

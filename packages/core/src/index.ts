@@ -169,6 +169,7 @@ export type {
   ComputedPosition,
   ComputePositionInput,
   Placement,
+  PositionAnchor,
   PositionBinding,
   PositionElementOptions,
   Rect,
@@ -1128,9 +1129,13 @@ export {
   selectAllSpan,
   snapToGrapheme,
   wordSpanAt,
+  containsSegments,
+  containsSpan,
   fuzzyMatch,
   fuzzyScore,
+  fuzzySegments,
   rankFuzzy,
+  textMatchSegments,
   createInputHistory,
   accessibleNameOf,
 } from "./foundation/text";
@@ -1143,6 +1148,7 @@ export type {
   FuzzyHit,
   FuzzyMatch,
   FuzzyRankOptions,
+  TextMatchSegment,
   HistoryStep,
   InputHistory,
   InputHistoryOptions,
@@ -1603,6 +1609,7 @@ export {
   comboboxMatcher,
   comboboxValueList,
   comboboxMatchSegments,
+  comboboxFuzzySegments,
   comboboxValueText,
   comboboxSelectAllState,
   comboboxLimitReached,
@@ -2160,6 +2167,9 @@ export {
   type PrimitiveColorPickerState,
   type PrimitiveColorPickerApi,
   type PrimitiveColorPickerPadPoint,
+  type PrimitiveColorPickerPadPhase,
+  type PrimitiveColorPickerChangeReason,
+  type PrimitiveColorPickerChangeDetails,
   colorPickerPrimitive,
 } from "./primitives/color-picker";
 export {
@@ -2298,6 +2308,19 @@ export {
   IMAGE_CROPPER_HANDLE_COUNT,
   imageCropperPrimitive,
 } from "./primitives/image-cropper";
+export {
+  type ImageCropperBox,
+  type ImageCropperBoxChangeDetails,
+  type ImageCropperBoxLayout,
+  type ImageCropperBoxReason,
+  type ImageCropperHandlePosition,
+  type ImageCropperRect,
+  type PrimitiveImageCropperBoxOptions,
+  type PrimitiveImageCropperBoxState,
+  type PrimitiveImageCropperBoxApi,
+  IMAGE_CROPPER_HANDLES,
+  imageCropperBoxPrimitive,
+} from "./primitives/image-cropper-box";
 export {
   type PrimitiveImageStatus,
   type PrimitiveImageFit,
@@ -3068,7 +3091,7 @@ export type {
   ColorFormat,
 } from "./primitives/color-picker-logic";
 
-export { formatColor, parseColor, COLOR_FORMATS } from "./foundation/color";
+export { describeColor, formatColor, parseColor, COLOR_FORMATS } from "./foundation/color";
 
 export type {
   Hsv,

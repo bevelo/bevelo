@@ -20,7 +20,7 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { renderElement } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { definedProps, nodeText } from "./compound-helpers";
+import { asItemIcon, definedProps, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import { useCollection, useCollectionItem } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
@@ -531,3 +531,5 @@ export function ListboxSeparator(props: ComponentPropsWithoutRef<"div">): ReactN
   return createElement("div", { role: "separator", "data-part": "separator", ...props });
 }
 
+// Decoration, kept out of an item's label: see `asDecoration`.
+asItemIcon(ListboxItemIcon);

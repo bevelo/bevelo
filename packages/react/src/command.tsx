@@ -55,7 +55,7 @@ import type { PartElementProps, RenderProp } from "./primitive";
 import { fuzzyCommandFilter } from "./text-match";
 import { commandTextSegments } from "@bevelo/core";
 import type { CommandTextSegment } from "@bevelo/core";
-import { definedProps, nodeText, renderMirrorIcon } from "./compound-helpers";
+import { asDecoration, asItemIcon, definedProps, hasItemIcon, iconNode, itemTextToMark, markSegments, nodeText, renderMirrorIcon } from "./compound-helpers";
 import { registerShortcut, useShortcutHint } from "./shortcuts";
 import * as CommandParts from "./command-parts";
 
@@ -1039,6 +1039,8 @@ export function CommandList({
       ...(label === undefined && labelledBy !== undefined ? { "aria-labelledby": labelledBy } : {}),
       ...(ctx.status === "loading" ? { "aria-busy": "true" } : {}),
       "data-part": "list",
+      "data-slot": "command-list",
+      ...(hasItemIcon(content) ? { "data-has-icons": "" } : {}),
       ...rest,
     },
     content,
@@ -1107,7 +1109,10 @@ export function CommandItemIcon({
   if (ctx === null) {
     return CommandParts.CommandItemIconPart(props as never);
   }
-  return renderMirrorIcon(mirror, rest as Record<string, unknown>, { "data-part": "item-icon" });
+  return renderMirrorIcon(mirror, rest as Record<string, unknown>, {
+    "data-part": "item-icon",
+    "data-slot": "command-item-icon",
+  });
 }
 
 export function CommandGroup({
@@ -1234,7 +1239,9 @@ export function CommandItem({
     role: "option",
     tabIndex: -1,
     "data-part": "option",
+    "data-slot": "command-item",
     "data-value": id,
+    ...(iconNode(body) === undefined ? {} : { "data-has-icon": "" }),
     "aria-selected": active ? "true" : "false",
     "data-active": active ? "" : undefined,
     "data-highlighted": active ? "" : undefined,
@@ -1286,10 +1293,15 @@ export function CommandItemText({
   const ctx = useContext(CommandInlineContext);
   const itemCtx = useContext(CommandItemScopeContext);
   const label = itemCtx?.label ?? "";
+  const query = ctx?.query ?? "";
+  const marked = itemTextToMark(children, label);
+  const segments = commandTextSegments(marked ?? label, query);
   const content =
     typeof children === "function"
-      ? children({ segments: commandTextSegments(label, ctx?.query ?? "") })
-      : children ?? label;
+      ? children({ segments })
+      : marked !== undefined && query.trim() !== ""
+        ? markSegments(segments)
+        : children ?? label;
   return createElement("span", { "data-part": "option-label", ...rest }, content);
 }
 
@@ -1384,3 +1396,7 @@ export function CommandStatus({
     content,
   );
 }
+
+// Decoration, kept out of an item's label: see `asDecoration`.
+asItemIcon(CommandItemIcon);
+asDecoration(CommandShortcut);

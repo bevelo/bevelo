@@ -61,7 +61,7 @@ import type { ChangeDetails } from "../kernel/details";
  * Why a collapsible opened or closed: its trigger was pressed, or find in page
  * matched text in its closed panel.
  */
-export type CollapsibleOpenChangeReason = "trigger-press" | "find-in-page";
+export type CollapsibleOpenChangeReason = "trigger-press" | "find-in-page" | "imperative";
 
 /** The presentation variants the stylesheet defines. */
 export type PrimitiveCollapsibleVariant = "default" | "card" | "ghost";
@@ -139,6 +139,8 @@ export type PrimitiveCollapsibleApi = {
   reveal(event?: Event): void;
   /** The host's channel: opens or closes regardless of the disabled prop. */
   setOpen(open: boolean): void;
+  /** A controller's channel: the same, reported as an imperative change. */
+  requestOpen(open: boolean): void;
   /** How the panel shows when it opens: with the page, at once, or animated. */
   panelOpening(): "mount" | "instant" | "animate";
   /** Keeps a closed panel painted while it animates out, or lets it go. */
@@ -250,6 +252,11 @@ export const collapsiblePrimitive = definePrimitive<
         // The host's channel: no disabled guard and no report.
         openedBy = open ? "trigger-press" : undefined;
         set({ open });
+      },
+      requestOpen(open: boolean): void {
+        // A controller's channel: reported like a press, so a controlled host
+        // follows it and can refuse it, and not refused by `disabled`.
+        request(open, "imperative");
       },
       panelOpening() {
         return openedBy === undefined ? "mount" : openedBy === "find-in-page" ? "instant" : "animate";

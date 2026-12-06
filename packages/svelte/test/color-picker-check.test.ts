@@ -83,7 +83,7 @@ describe("svelte color picker", () => {
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     expect(panel()?.hasAttribute("hidden")).toBe(false);
     expect(part("[data-square]").getAttribute("aria-valuetext")).toBe(
-      "Saturation 100%, brightness 100%",
+      "Saturation 100%, Brightness 100%",
     );
     expect(part("[data-hue]").getAttribute("aria-valuemax")).toBe("360");
     expect(part("[data-square]").querySelector('[data-part="area-thumb"]')).not.toBeNull();
@@ -117,7 +117,7 @@ describe("svelte color picker", () => {
     click(trigger());
     click(part("[data-preset]"));
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith("#0000ff");
+    expect(onChange).toHaveBeenLastCalledWith("#0000ff", expect.objectContaining({ reason: "item-press" }));
     expect(part('[data-slot="color-picker-value"]').textContent).toBe("#0000ff");
   });
 
@@ -134,9 +134,12 @@ describe("svelte color picker", () => {
     const onChange = vi.fn();
     mountPicker({ defaultValue: "#ff0000", onChange });
     click(trigger());
-    type(part("[data-hex]") as HTMLInputElement, "#00ff00");
-    expect(onChange).toHaveBeenLastCalledWith("#00ff00");
-    type(part("[data-hex]") as HTMLInputElement, "#12");
+    const field = part("[data-hex]") as HTMLInputElement;
+    type(field, "#00ff00");
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(onChange).toHaveBeenLastCalledWith("#00ff00", expect.objectContaining({ reason: "input-commit" }));
+    type(field, "#12");
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 

@@ -386,3 +386,89 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The fixture passes the trace as `items` and gives the root a `waterfall` class, because the fixture styles are its own rather than a shared stylesheet.
 - The styles live in `apps/playground/src/conformance/waterfall/styles.css`. They add `[role="row"][hidden] { display: none }`, because the rows are a grid and an author `display` rule beats the `hidden` attribute.
 - No spec needed `test.fixme`.
+
+## Cross-cutting specs
+
+The spec groups that belong to no single component: `position`, `react-transitions`,
+`wrapped-content` and `source`.
+
+- A spec that drives an engine directly reaches it through `window.loadCoreModule(name)`,
+  published by `apps/playground/src/conformance/index.ts` over a glob of
+  `packages/core/src/engines/*.ts`. UI SDK's bridge globs its popup foundation; Bevelo's
+  positioning engine is an engine module, so the glob names that folder.
+- `position.spec.ts` calls `positionElement(anchor, popup, options)` and `binding.destroy()`,
+  where UI SDK calls `position(...)` and the function it returns, and names the module
+  `positioning` rather than `position`. The probes pass `placement: "bottom-start"` for
+  UI SDK's `{ side, align }` pair, and `offset: 4`, because Bevelo's default gap is 8.
+- The probe that shrinks a popup to fit gives it `max-width: var(--available-width)`.
+  Bevelo's engine publishes the room the chosen side leaves and the stylesheet applies it,
+  where UI SDK's engine caps the box itself.
+- `test.fixme` in `position.spec.ts`: "a turned popup lines up with its anchor as it would
+  unturned". Bevelo's engine writes the popup's own `transform`, so a popup cannot keep a
+  rotation of its own, and its placement is not readable as a layout `left` and `top`.
+- `test.fixme` in `position.spec.ts`: "a popup follows an anchor that renders only its
+  children". The engine re-measures on a scroll, a resize and an element resize, and an
+  anchor's child restyled to another place reports none of those. A poll would report it,
+  and a repeating timer in a popup's lifetime is what this repo's fake-timer tests abort on.
+- `react-transitions` has no fixture contract in UI SDK either; the page reads `?group`
+  itself. Bevelo's `ToggleGroup` and `CheckboxGroup` take `value` and `onChange` instead of
+  `onValueChange`, their items take no render function, and Bevelo's `Menu` has no `modal`
+  prop, so the fixture renders the suspending child from the group's own controlled value.
+- `test.fixme` in `react-transitions.spec.ts`: the menu group. Bevelo's `Menu` reads each
+  item's children as text, so an item cannot render a child that suspends.
+- `test.fixme` in `react-transitions.spec.ts`: the checkbox group. Bevelo's `Checkbox` puts
+  the role on a native input, which carries no text of its own, so the spec's
+  `toContainText` cannot read the item's details. The fixture names the boxes with `label`,
+  Bevelo's naming prop, rather than `aria-label`, which lands on the row around the input.
+- `wrapped-content`: `Select` takes its data as `options`, where `Combobox` and
+  `Autocomplete` take `items`. `TriggerMenuInput` renders an `<input>` unless a `render`
+  prop says otherwise, so the fixture gives it `<textarea />`, the element UI SDK's input
+  part defaults to and the one the spec's `textbox` role reads. `TriggerMenuList` never
+  renders items of its own, so the fixture maps them to `TriggerMenuItem` parts.
+- `source.spec.ts` drops UI SDK's `-ssr` skips: the conformance project has no
+  server-rendered framework to skip.
+- `test.fixme` in `source.spec.ts`: "a screen reader's tap reports virtual". Measured in
+  Chrome, a screen reader's tap and a finger's produce the same `click`
+  (`pointerType: "touch"`, `width` and `height` 1, `pressure` 0, `detail` 1); only their
+  `pointerdown` differs. Telling them apart needs the page to remember the press behind the
+  click, which Bevelo's core does not keep.
+- Not ported, by the rule that covers them: `controller-shortcuts.ssr.spec.ts` and
+  `typed-before-hydration.ssr.spec.ts` (`.ssr`), `reopen.counts.spec.ts` and
+  `rows.counts.spec.ts` (`.counts`).
+- Not ported, no React in them: `elements.spec.ts`, `vue-updates.spec.ts`,
+  `svelte-outro.spec.ts` and the six `web-*.spec.ts` files, each of which skips every
+  framework but its own.
+- Not ported, and why: `presentation.spec.ts` needs a `presentation` prop on five popups,
+  a lazily loaded sheet chunk and a devtools change history, none of which Bevelo has;
+  `csp.spec.ts` needs a nonce or a constructed sheet for the six places core and dom inject
+  a `<style>` element at runtime; `leaks.spec.ts` needs a leaks page, a budgets catalogue,
+  the CDP helpers and a page-readable popup layer stack; `cached-page.spec.ts` needs
+  `React.Activity`, which is React 19.2 and this repo pins 19.1.1; `alignment.spec.ts`
+  needs a 247-line fixture page plus find-in-page on Tabs and data-driven menu items;
+  `agent.rules.spec.ts` and `agent.security.spec.ts` read a flat snapshot with `label`,
+  `actions` and `items` from `window.__agent`, where Bevelo publishes a tree with `name`,
+  `states` and signature-shaped actions on `window.bevelo`, so their helpers would be
+  rewritten rather than ported.
+- `popup.spec.ts` is portable now that the bridge exists, and was left: its five tests need
+  a `keep()` on what `setInertOuter` returns and an `animateOut` entry point on Bevelo's
+  presence module, neither of which exists, and its body evaluates source text with
+  `new Function`.
+## Buttons, separators, list rows and item icons
+
+- `button.spec.ts` needed no change beyond the imports and the fixme below; the toggle fixture already had the submission log and the pending press the spec drives.
+- Bevelo's button family says nothing to a screen reader while a press waits, so "still pending after a second, it tells screen readers it's loading" is `test.fixme`. Reaching the page announcer from the press machine costs 376 gzipped bytes, and the subpath budgets leave 128 on `core/button` and 214 on `react/button`.
+- `separator.spec.ts` needed no change beyond the imports.
+- The value text a multi-value trigger shows is now one core function, `comboboxValueText`: it joins with `Intl.ListFormat`, so the page's language decides the conjunction, and counts the rest as `N more` by default. React's Combobox, Select and list field all read it, where each had its own copy.
+- Marks are now core's too. `containsSegments` folds accents and case before matching, `fuzzySegments` marks the runs a fuzzy rank found, and `comboboxMatchSegments`, `comboboxFuzzySegments` and `commandTextSegments` build on them. React's item text parts mark by default, rather than only handing `segments` to a function child.
+- A part whose content is decoration carries a marker, `asDecoration`, and an icon part carries `asItemIcon`. `nodeText` skips both, so an item's label leaves out a check mark, a shortcut hint, an SVG `<title>` and an emoji. Before this, a Select trigger read "Apple✓, Banana✓, and 2 more▾".
+- A select-all row covers the rows it would actually choose: the enabled ones on show, and only its own group's when it sits in a group. It reports them with tri-state `aria-checked`, plus `data-checked` and `data-indeterminate`. `comboboxCompound`'s `selectAllState` counts the same rows, so Vue, Svelte, Solid and the web components agree with their own `selectAll`.
+- Opening a select lands on an option, never on its select-all row; the arrow keys still reach it. This is in the shared primitive, so every adapter opens the same way.
+- A list field reads the rows a host declared among its children (`asListItem`), so a chosen value has its label and its icon before the list has ever been in the page. `ComboboxValueIcon` and `SelectValueIcon` show that icon; both were empty spans.
+- `data-has-icon` and `data-has-icons` now mark the composed menu, tabs, toggle group, navigation link, command list and list fields, as the core listbox, select and combobox primitives already did. A list keeps `data-has-icons` while a search hides the rows that have icons.
+- A menu item's icon part is `aria-hidden`, carries `data-mirror` from the item rather than a hard-coded `scaleX(-1)`, and is rendered for an adapter's own markup through the item's `hasIcon`. An item whose content is only an icon is named by `aria-label` through the item's `name`, and the typeahead falls back to that name when a row has no label text.
+- Bevelo's `ComboboxChipsOverflow` only counts: nothing measures the chips row, so "chips past the line hide, and a count says how many" and "removing chips brings the hidden ones back, and the count goes" are `test.fixme`.
+- Bevelo's Combobox has no `onLoadMore`: reaching the last row or scrolling to the end asks for no next page, and there is no loading-more status row, so the three "loading more" specs are `test.fixme`.
+- Bevelo's list fields have no screen-reader-tap mode: a tap keeps the field focused with `aria-activedescendant` and real focus never moves into the list, so the five "a screen reader's tap moves real focus into the list" specs are `test.fixme`.
+- Bevelo's list fields announce nothing of their own, so the three "announcements" specs in `list.touch.spec.ts` are `test.fixme`.
+- Bevelo's Menu warns about nothing, so "an item with only an icon and no name warns, naming the component and its id" is `test.fixme`: such an item renders unnamed and unreported.
+- `item-icon.ssr.spec.ts` is not ported, as in every batch.

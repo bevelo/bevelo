@@ -26,6 +26,7 @@ import { PortalTargetProvider } from "./portal-context";
 import type { PartElementProps, RenderProp } from "./primitive";
 import type { ListData } from "./listbox";
 import * as ComboboxParts from "./combobox-parts";
+import { asDecoration, asItemIcon, asListItem } from "./compound-helpers";
 import {
   FieldChip,
   FieldChipRemove,
@@ -274,6 +275,7 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     onInput,
     onOpenChange,
     onHighlight,
+    children,
   });
 
   const controllerApi = useMemo<ComboboxApi>(
@@ -771,8 +773,16 @@ export function ComboboxItemIcon({
   return renderMirrorIcon(mirror, rest as Record<string, unknown>, { "data-part": "icon" });
 }
 
+/** The chosen item's icon, beside the input. Empty while nothing is chosen. */
 export function ComboboxValueIcon({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
-  return createElement("span", { "data-part": "value-icon", "aria-hidden": "true", ...rest }, children);
+  const scope = useListField();
+  const chosen = scope?.values[0];
+  const display = children ?? (chosen === undefined ? undefined : scope?.iconFor(chosen));
+  return createElement(
+    "span",
+    { "data-part": "value-icon", "data-slot": "combobox-value-icon", "aria-hidden": "true", ...rest },
+    display,
+  );
 }
 
 export function ComboboxChipsOverflow({
@@ -841,3 +851,10 @@ export function ComboboxSelectAll(
   }
   return createElement(FieldSelectAll, { scope, ...props });
 }
+
+// Decoration, kept out of an item's label: see `asDecoration`.
+asDecoration(ComboboxItemIndicator);
+asItemIcon(ComboboxItemIcon);
+asDecoration(ComboboxValueIcon);
+
+asListItem(ComboboxItem);

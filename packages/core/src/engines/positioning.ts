@@ -131,6 +131,12 @@ export function computePosition(input: ComputePositionInput): ComputedPosition {
   return { x: solution.x, y: solution.y, placement: solution.placement };
 }
 
+/**
+ * The anchor a binding measures: one element, or a function the binding calls on
+ * every update, for a caller whose anchor is replaced while the popup is open.
+ */
+export type PositionAnchor = Element | (() => Element | null | undefined);
+
 export interface PositionElementOptions {
   /** The preferred placement. Defaults to "bottom". */
   readonly placement?: Placement | undefined;
@@ -186,6 +192,16 @@ function setChanged(element: Element, name: string, value: string): void {
   }
 }
 
+// Same for a style property, including a custom one: a popup's own observers,
+// and a stylesheet's transitions, see only the writes that move it.
+function styleChanged(element: Element, name: string, value: string): void {
+  const style = (element as Element & { style?: CSSStyleDeclaration }).style;
+  if (style === undefined || style.getPropertyValue(name) === value) {
+    return;
+  }
+  style.setProperty(name, value);
+}
+
 function resizeObserverFor(doc: Document): typeof ResizeObserver | undefined {
   const view = doc.defaultView as
     | (Window & { ResizeObserver?: typeof ResizeObserver })
@@ -231,18 +247,123 @@ function transformOrigin(
   return [side === "right" ? 0 : size.width, along];
 }
 
-/** Whether an element renders a box, seeing through a `display: contents` one. */
-function rendered(element: Element, rect: DOMRect): boolean {
+/**
+ * The rectangle an anchor occupies, or undefined when it renders nothing.
+ *
+ * An anchor with `display: contents` renders no box of its own, so its own rect
+ * is empty while its text and children are on the screen; the rectangle its
+ * contents occupy is the one a popup must line up with.
+ */
+function measureAnchor(element: Element): Rect | undefined {
+  const rect = element.getBoundingClientRect();
   if (rect.width > 0 || rect.height > 0 || element.getClientRects().length > 0) {
-    return true;
+    return rect;
   }
   const view = element.ownerDocument.defaultView;
   if (view === null || view.getComputedStyle(element).display !== "contents") {
-    return false;
+    return undefined;
   }
   const range = element.ownerDocument.createRange();
   range.selectNodeContents(element);
-  return range.getClientRects().length > 0;
+  // A DOM whose ranges do not measure, as in a test environment, reports no
+  // rectangle at all rather than throwing out of a popup's first update.
+  const rects = (range as Range & { getClientRects?: () => DOMRectList }).getClientRects;
+  if (typeof rects !== "function" || rects.call(range).length === 0) {
+    return undefined;
+  }
+  return range.getBoundingClientRect();
+}
+
+/** A value per axis: a scale factor, or a point. */
+interface Axes {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The element an anchor option names right now. */
+function resolveAnchor(anchor: PositionAnchor): Element | undefined {
+  return typeof anchor === "function" ? (anchor() ?? undefined) : anchor;
+}
+
+/**
+ * How many screen pixels one of the floating element's own CSS pixels covers on
+ * each axis, which an ancestor's `zoom` or a scaled containing block changes.
+ *
+ * The ratio is read from the containing block rather than from the floating
+ * element, whose own box may be mid-animation: `offsetWidth` is a layout value
+ * and transforms do not reach it, while `getBoundingClientRect` is the painted
+ * box. A fixed element has no offsetParent, and `currentCSSZoom` is the whole
+ * zoom above it.
+ */
+function scaleOf(element: Element): Axes {
+  const host = (element as HTMLElement).offsetParent as HTMLElement | null;
+  const ratio = (shown: number, layout: number): number => {
+    const value = Math.round(shown) / layout;
+    return layout > 0 && Number.isFinite(value) && value > 0 ? value : 1;
+  };
+  if (host !== null && typeof host.offsetWidth === "number") {
+    const rect = host.getBoundingClientRect();
+    return { x: ratio(rect.width, host.offsetWidth), y: ratio(rect.height, host.offsetHeight) };
+  }
+  const zoom = (element as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom;
+  const value = typeof zoom === "number" && zoom > 0 ? zoom : 1;
+  return { x: value, y: value };
+}
+
+/**
+ * Where the floating element's border box starts on screen with nothing written
+ * on it: its containing block's origin plus its own layout offsets, which are
+ * measured in its own CSS pixels. Reading layout offsets rather than subtracting
+ * the last transform keeps the origin right for an element the page's own styles
+ * also place, and for one whose entrance animates its scale.
+ */
+function layoutOrigin(element: Element, scale: Axes): Axes {
+  const el = element as HTMLElement;
+  const host = el.offsetParent as HTMLElement | null;
+  const left = el.offsetLeft ?? 0;
+  const top = el.offsetTop ?? 0;
+  if (host === null) {
+    return { x: left * scale.x, y: top * scale.y };
+  }
+  const rect = host.getBoundingClientRect();
+  return {
+    x: rect.x + (host.clientLeft + left) * scale.x,
+    y: rect.y + (host.clientTop + top) * scale.y,
+  };
+}
+
+/** A node as a shadow root, without naming the realm its class came from. */
+function asShadowRoot(node: Node): ShadowRoot | undefined {
+  return node.nodeType === 11 && "host" in node ? (node as ShadowRoot) : undefined;
+}
+
+/**
+ * The shadow roots an element sits inside, following the flat tree so a slotted
+ * element counts the roots it is slotted into. A scroll inside a shadow root
+ * never reaches the window, so each root needs its own listener.
+ */
+function shadowRootsAbove(element: Element): ShadowRoot[] {
+  const roots: ShadowRoot[] = [];
+  let node: Node | null = element;
+  while (node !== null) {
+    const slot: HTMLSlotElement | null = node instanceof Element ? node.assignedSlot : null;
+    if (slot !== null) {
+      node = slot;
+      continue;
+    }
+    const parent: Node | null = node.parentNode;
+    if (parent === null) {
+      return roots;
+    }
+    const root = asShadowRoot(parent);
+    if (root !== undefined) {
+      roots.push(root);
+      node = root.host;
+      continue;
+    }
+    node = parent;
+  }
+  return roots;
 }
 
 /** The rectangle a popup must stay inside: what the user can actually see. */
@@ -258,10 +379,11 @@ function boundaryOf(doc: Document): Rect {
  * Positions a floating element against an anchor, and keeps it there.
  *
  * The element is positioned once immediately, so a caller that never calls
- * update() still gets a correct first frame. Afterwards one ResizeObserver on
- * the floating element and one window scroll listener (capture, so scrolls
- * inside nested containers count) and one resize listener keep it correct.
- * `destroy` removes exactly those.
+ * update() still gets a correct first frame. Afterwards a ResizeObserver on the
+ * floating element and on the anchor, a window scroll listener (capture, so
+ * scrolls inside nested containers count), the same listener on every shadow
+ * root the two sit inside, since a scroll there never reaches the window, and a
+ * window resize listener keep it correct. `destroy` removes exactly those.
  *
  * The binding writes only `transform`, `data-placement` and the available-room
  * custom properties: the caller's stylesheet owns `position`, `max-*` and every
@@ -269,7 +391,7 @@ function boundaryOf(doc: Document): Rect {
  * engine's measurements self-invalidating.
  */
 export function positionElement(
-  anchor: Element,
+  anchor: PositionAnchor,
   floating: Element,
   options: PositionElementOptions = {},
 ): PositionBinding {
@@ -284,27 +406,37 @@ export function positionElement(
     if (destroyed) {
       return;
     }
-    const anchorRect = anchor.getBoundingClientRect();
-    const shown = anchor.isConnected && rendered(anchor, anchorRect);
-    if (placed && !shown) {
+    const element = resolveAnchor(anchor);
+    if (element === undefined) {
+      return;
+    }
+    watch(element);
+    const anchorRect = measureAnchor(element);
+    if (placed && !(element.isConnected && anchorRect !== undefined)) {
       // Asked once per time the anchor hides, and only for an anchor seen
       // rendering: a removed anchor is the host's business, not a dismissal.
-      if (anchor.isConnected && anchorRendered) {
+      if (element.isConnected && anchorRendered) {
         anchorRendered = false;
         options.onAnchorHidden?.();
       }
       return;
     }
-    anchorRendered = shown;
+    anchorRendered = element.isConnected && anchorRect !== undefined;
     placed = true;
     const floatingRect = floating.getBoundingClientRect();
     const boundary = options.boundary?.() ?? boundaryOf(doc);
-    const anchorBox: Rect = {
-      x: anchorRect.x,
-      y: anchorRect.y,
-      width: anchorRect.width,
-      height: anchorRect.height,
-    };
+    // The solver works in screen pixels, which is what both rects report;
+    // everything written back onto the element is in its own CSS pixels.
+    const scale = scaleOf(floating);
+    const origin = layoutOrigin(floating, scale);
+    const localX = (value: number): number => value / scale.x;
+    const localY = (value: number): number => value / scale.y;
+    // A gap and an edge padding run towards the side the popup faces; an
+    // alignment offset and an arrow's padding run along that side.
+    const vertical = preferred.startsWith("top") || preferred.startsWith("bottom");
+    const facing = vertical ? scale.y : scale.x;
+    const alongside = vertical ? scale.x : scale.y;
+    const anchorBox: Rect = anchorRect ?? { x: 0, y: 0, width: 0, height: 0 };
     const content: Size = { width: floatingRect.width, height: floatingRect.height };
     const arrowElement = options.arrow?.();
     const arrowSize: Size | undefined =
@@ -314,16 +446,18 @@ export function positionElement(
             const rect = arrowElement.getBoundingClientRect();
             return { width: rect.width, height: rect.height };
           })();
+    const gap = (options.offset ?? DEFAULT_OFFSET) * facing;
+    const edgePadding = (options.padding ?? DEFAULT_PADDING) * facing;
     const position = solvePosition({
       anchor: anchorBox,
       floating: content,
       boundary,
       placement: preferred,
-      offset: options.offset,
-      alignOffset: options.alignOffset,
-      padding: options.padding,
+      offset: gap,
+      alignOffset: (options.alignOffset ?? 0) * alongside,
+      padding: edgePadding,
       arrow: arrowSize,
-      arrowPadding: options.arrowPadding,
+      arrowPadding: (options.arrowPadding ?? DEFAULT_ARROW_PADDING) * alongside,
     });
     current = position.placement;
     // The room this side leaves, as the numbers a stylesheet caps with
@@ -334,54 +468,60 @@ export function positionElement(
       anchor: anchorBox,
       boundary,
       content,
-      offset: options.offset,
-      padding: options.padding,
+      offset: gap,
+      padding: edgePadding,
     });
-    // Element has no `style` in the DOM typings even though every element the
-    // kit positions (an HTML overlay panel) does; a non-HTML element simply has
-    // no style declaration to write.
-    const styled = floating as Element & { style?: CSSStyleDeclaration };
     // On the device's pixel grid, so text inside renders the same each time.
     const ratio = doc.defaultView?.devicePixelRatio || 1;
     const snap = (value: number): number => Math.round(value * ratio) / ratio;
-    const x = snap(position.x);
-    const y = snap(position.y);
-    const vertical = position.side === "top" || position.side === "bottom";
-    if (styled.style) {
-      styled.style.transform = `translate(${x}px, ${y}px)`;
-      styled.style.setProperty("--available-width", `${room.maxWidth}px`);
-      styled.style.setProperty("--available-height", `${room.maxHeight}px`);
-      styled.style.setProperty("--anchor-width", `${anchorBox.width}px`);
-      styled.style.setProperty("--anchor-height", `${anchorBox.height}px`);
-      const [originX, originY] = transformOrigin(position.side, position.alignment, anchorBox, content, x, y);
-      styled.style.setProperty("--transform-origin", `${Math.round(originX)}px ${Math.round(originY)}px`);
-      // Where the anchor's centre falls along the edge facing it, from the start
-      // of the padding box, so a ::before can draw the arrow without an element.
-      const padding = options.arrowPadding ?? DEFAULT_ARROW_PADDING;
-      const centre = vertical
-        ? anchorBox.x + anchorBox.width / 2 - x - floating.clientLeft
-        : anchorBox.y + anchorBox.height / 2 - y - floating.clientTop;
-      const length = vertical ? floating.clientWidth : floating.clientHeight;
-      const edge = Math.min(Math.max(centre, padding), Math.max(padding, length - padding));
-      styled.style.setProperty("--arrow-offset", `${Math.round(edge)}px`);
-    }
+    const screenX = snap(position.x);
+    const screenY = snap(position.y);
+    const x = localX(screenX - origin.x);
+    const y = localY(screenY - origin.y);
+    // The edge facing the anchor, which the arrow slides along.
+    const horizontalEdge = position.side === "top" || position.side === "bottom";
+    styleChanged(floating, "transform", `translate(${x}px, ${y}px)`);
+    styleChanged(floating, "--available-width", `${localX(room.maxWidth)}px`);
+    styleChanged(floating, "--available-height", `${localY(room.maxHeight)}px`);
+    styleChanged(floating, "--anchor-width", `${localX(anchorBox.width)}px`);
+    styleChanged(floating, "--anchor-height", `${localY(anchorBox.height)}px`);
+    const [originX, originY] = transformOrigin(
+      position.side,
+      position.alignment,
+      anchorBox,
+      content,
+      screenX,
+      screenY,
+    );
+    styleChanged(
+      floating,
+      "--transform-origin",
+      `${Math.round(localX(originX))}px ${Math.round(localY(originY))}px`,
+    );
+    // Where the anchor's centre falls along the edge facing it, from the start
+    // of the padding box, so a ::before can draw the arrow without an element.
+    const arrowGap = options.arrowPadding ?? DEFAULT_ARROW_PADDING;
+    const centre = horizontalEdge
+      ? localX(anchorBox.x + anchorBox.width / 2 - screenX) - floating.clientLeft
+      : localY(anchorBox.y + anchorBox.height / 2 - screenY) - floating.clientTop;
+    const length = horizontalEdge ? floating.clientWidth : floating.clientHeight;
+    const edge = Math.min(Math.max(centre, arrowGap), Math.max(arrowGap, length - arrowGap));
+    styleChanged(floating, "--arrow-offset", `${Math.round(edge)}px`);
     setChanged(floating, "data-placement", current);
     setChanged(floating, "data-side", position.side);
     setChanged(floating, "data-align", position.alignment);
 
     if (arrowElement !== undefined && position.arrow !== undefined) {
-      const arrowStyled = arrowElement as Element & { style?: CSSStyleDeclaration };
       // The solver reports the arrow's offset from the popup's border-box corner
       // along the edge facing the anchor; an absolutely positioned arrow is
       // placed from the padding box, inside the border. The arrow keeps its
       // `transform` for the stylesheet (a rotation, an entrance).
-      if (arrowStyled.style) {
-        const inset = vertical ? floating.clientLeft : floating.clientTop;
-        const offset = `${position.arrow.offset - inset}px`;
-        arrowStyled.style.position = "absolute";
-        arrowStyled.style.left = vertical ? offset : "";
-        arrowStyled.style.top = vertical ? "" : offset;
-      }
+      const inset = horizontalEdge ? floating.clientLeft : floating.clientTop;
+      const local = horizontalEdge ? localX : localY;
+      const offset = `${local(position.arrow.offset) - inset}px`;
+      styleChanged(arrowElement, "position", "absolute");
+      styleChanged(arrowElement, "left", horizontalEdge ? offset : "");
+      styleChanged(arrowElement, "top", horizontalEdge ? "" : offset);
       if (position.arrow.clamped) {
         arrowElement.setAttribute("data-arrow-clamped", "");
       } else {
@@ -392,13 +532,33 @@ export function positionElement(
     }
   };
 
-  update();
-
   const Observer = resizeObserverFor(doc);
   const observer = Observer ? new Observer(update) : undefined;
   observer?.observe(floating);
-  // The anchor's own resize is how a hidden anchor is noticed.
-  observer?.observe(anchor);
+  let watched: Element | undefined;
+  let rootsWatched: ShadowRoot[] = [];
+  // Follows whichever anchor the options name now: its own resize is how a
+  // hidden anchor is noticed, and a scroll inside a shadow root it sits in
+  // never reaches the window.
+  function watch(element: Element): void {
+    if (element === watched) {
+      return;
+    }
+    if (watched !== undefined) {
+      observer?.unobserve(watched);
+      for (const root of rootsWatched) {
+        root.removeEventListener("scroll", update, true);
+      }
+    }
+    watched = element;
+    observer?.observe(element);
+    rootsWatched = [...shadowRootsAbove(element), ...shadowRootsAbove(floating)];
+    for (const root of rootsWatched) {
+      root.addEventListener("scroll", update, true);
+    }
+  }
+
+  update();
 
   const view = doc.defaultView;
   view?.addEventListener("scroll", update, true);
@@ -414,6 +574,9 @@ export function positionElement(
       observer?.disconnect();
       view?.removeEventListener("scroll", update, true);
       view?.removeEventListener("resize", update);
+      for (const root of rootsWatched) {
+        root.removeEventListener("scroll", update, true);
+      }
     },
     placement: () => current,
   };

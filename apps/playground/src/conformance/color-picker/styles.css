@@ -1,0 +1,55 @@
+/* Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors. */
+/* Boxes a pointer can reach: a square area and two tracks of a known size. */
+@layer conformance {
+  :root[data-view="conformance"] [data-slot="color-picker"] {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
+    inline-size: 200px;
+  }
+
+  :root[data-view="conformance"] [data-slot="color-picker-area"] {
+    inline-size: 200px;
+    block-size: 200px;
+    background: var(--color-area-background);
+  }
+
+  :root[data-view="conformance"] [data-slot="color-picker-area-thumb"] {
+    inline-size: 8px;
+    block-size: 8px;
+    margin: -4px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+  }
+
+  :root[data-view="conformance"] [data-slot="color-picker-slider"] {
+    inline-size: 200px;
+    block-size: 16px;
+    background: var(--color-slider-background);
+  }
+
+  :root[data-view="conformance"] [data-slot="color-picker-slider-thumb"] {
+    inline-size: 8px;
+    block-size: 8px;
+    margin: -4px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+  }
+
+  :root[data-view="conformance"] [data-slot="color-picker-swatch"] {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+
+  :root[data-view="conformance"] [data-slot="color-picker-swatches"] {
+    display: flex;
+    gap: 4px;
+  }
+
+  :root[data-view="conformance"] [data-slot="color-picker-swatch-item"] {
+    inline-size: 24px;
+    block-size: 24px;
+    border: 1px solid #0003;
+  }
+}

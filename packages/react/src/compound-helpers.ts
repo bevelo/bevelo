@@ -19,6 +19,7 @@ import { flushSync } from "react-dom";
 import type { HeadlessHandle } from "./headless";
 import type { PrimitiveState } from "./primitive";
 import type { RegisterEntry } from "./compound-registry";
+import { comboboxFuzzySegments, comboboxMatchSegments } from "@bevelo/core";
 import type { ChangeSource, ToggleGroupItem } from "@bevelo/core";
 
 /** Options passed when opening an imperative overlay controller. */
@@ -341,6 +342,71 @@ export function isIconOnlyChild(node: ReactElement<Record<string, unknown>>): bo
   return false;
 }
 
+/**
+ * What a part component is, for the walks below.
+ *
+ * `decoration` is a part whose content is an icon, a check or a shortcut hint:
+ * `nodeText` skips it, so an SVG `<title>` or an emoji never reaches the item's
+ * label, and from there its typeahead, its search or the text a value shows.
+ * `icon` is the decoration a trigger can show beside the chosen value. `row` is
+ * a component declaring one row, which a field reads before its list is in the
+ * page.
+ */
+const DECORATION = Symbol.for("bevelo.decoration");
+const ITEM_ICON = Symbol.for("bevelo.itemIcon");
+const LIST_ITEM = Symbol.for("bevelo.listItem");
+
+function mark<Part>(part: Part, ...keys: readonly symbol[]): Part {
+  for (const key of keys) (part as Record<symbol, unknown>)[key] = true;
+  return part;
+}
+
+function marked(type: unknown, key: symbol): boolean {
+  return (
+    (typeof type === "function" || (typeof type === "object" && type !== null)) &&
+    (type as Record<symbol, unknown>)[key] === true
+  );
+}
+
+/** Marks a part component as decoration. Returns it, so it can wrap a declaration. */
+export function asDecoration<Part>(part: Part): Part {
+  return mark(part, DECORATION);
+}
+
+/** Marks a part component as an item's icon, which is decoration too. */
+export function asItemIcon<Part>(part: Part): Part {
+  return mark(part, DECORATION, ITEM_ICON);
+}
+
+/** Marks a component as one row of a list. */
+export function asListItem<Part>(part: Part): Part {
+  return mark(part, LIST_ITEM);
+}
+
+/** Whether this element type declares one row of a list. */
+export function isListItem(type: unknown): boolean {
+  return marked(type, LIST_ITEM);
+}
+
+/** What an item put in its icon part, if it placed one anywhere in its content. */
+export function iconNode(node: ReactNode): ReactNode {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const hit = iconNode(child as ReactNode);
+      if (hit !== undefined) return hit;
+    }
+    return undefined;
+  }
+  if (!isValidElement(node)) return undefined;
+  const kids = (node.props as Record<string, unknown>)["children"] as ReactNode;
+  return marked(node.type, ITEM_ICON) ? (kids ?? null) : iconNode(kids);
+}
+
+/** Whether any item among these children placed an icon part. */
+export function hasItemIcon(node: ReactNode): boolean {
+  return iconNode(node) !== undefined;
+}
+
 /** Flattens a ReactNode tree to its plain text label, optionally skipping matched elements. */
 export function nodeText(
   node: ReactNode,
@@ -354,7 +420,7 @@ export function nodeText(
     return node.map((child) => nodeText(child as ReactNode, skip)).join("");
   }
   if (isValidElement(node)) {
-    if (skip?.(node)) return "";
+    if (skip?.(node) || marked(node.type, DECORATION)) return "";
     return nodeText((node.props as Record<string, unknown>)["children"] as ReactNode, skip);
   }
   return "";
@@ -432,22 +498,31 @@ export type ListDataItem =
       )[];
     };
 
-/** Splits `text` into matched and unmatched segments for `query` highlighting. */
-export function buildMatchSegments(
-  text: string,
-  query: string,
-): readonly { readonly text: string; readonly match: boolean }[] {
-  const q = query.trim();
-  if (!q) return [{ text, match: false }];
-  const lower = text.toLowerCase();
-  const qLower = q.toLowerCase();
-  const idx = lower.indexOf(qLower);
-  if (idx === -1) return [{ text, match: false }];
-  const segments: { readonly text: string; readonly match: boolean }[] = [];
-  if (idx > 0) segments.push({ text: text.slice(0, idx), match: false });
-  segments.push({ text: text.slice(idx, idx + q.length), match: true });
-  if (idx + q.length < text.length) segments.push({ text: text.slice(idx + q.length), match: false });
-  return segments;
+/** A run of an item's label, marked when the query matched it. */
+export type MatchSegment = { readonly text: string; readonly match: boolean };
+
+/**
+ * Splits `text` into matched and unmatched runs for `query` highlighting, the
+ * way the list filters: case and accents folded, contiguous by default and each
+ * letter in order when the list ranks fuzzily.
+ */
+export function buildMatchSegments(text: string, query: string, fuzzy = false): readonly MatchSegment[] {
+  return fuzzy ? comboboxFuzzySegments(text, query) : comboboxMatchSegments(text, query);
+}
+
+/** An item's label with each matched run in `<mark>`, for the list item text parts. */
+export function markSegments(segments: readonly MatchSegment[]): ReactNode[] {
+  return segments.map((segment, index) =>
+    segment.match ? createElement("mark", { key: index }, segment.text) : segment.text,
+  );
+}
+
+/**
+ * What an item text part marks and shows: its own string content, else its
+ * item's label. A node child is the host's own markup and is shown untouched.
+ */
+export function itemTextToMark(children: unknown, label: string | undefined): string | undefined {
+  return typeof children === "string" ? children : children === undefined ? label : undefined;
 }
 
 export interface ToggleGroupScope {

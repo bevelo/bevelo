@@ -38,13 +38,13 @@ describe("Svelte ColorPicker capabilities", () => {
 
     (view.querySelector('[data-part="swatch-item"]') as HTMLElement).click();
     flushSync();
-    expect(onChange).toHaveBeenLastCalledWith("#0000ff");
+    expect(onChange).toHaveBeenLastCalledWith("#0000ff", expect.objectContaining({ reason: "item-press" }));
 
     const green = view.querySelector('[data-part="channel-input"]') as HTMLInputElement;
     green.value = "255";
     green.dispatchEvent(new Event("input", { bubbles: true }));
     flushSync();
-    expect(onChange).toHaveBeenLastCalledWith("#00ffff");
+    expect(onChange).toHaveBeenLastCalledWith("#00ffff", expect.objectContaining({ reason: "channel-input" }));
     expect(root.getAttribute("data-color")).toBe("#00ffff");
   });
 
@@ -64,7 +64,7 @@ describe("Svelte ColorPicker capabilities", () => {
 
     api.setValue("rgb(0, 128, 255)");
     flushSync();
-    expect(onChange).toHaveBeenLastCalledWith("#0080ff");
+    expect(onChange).toHaveBeenLastCalledWith("#0080ff", expect.objectContaining({ reason: "imperative" }));
     expect(api.value()).toBe("#0080ff");
     api.setValue("not a colour");
     expect(api.value()).toBe("#0080ff");
