@@ -58,6 +58,7 @@ import {
   createTriggerPanel,
   createTriggerSession,
 } from "./trigger-menu-session";
+import { TriggerFieldContext } from "./trigger-field-context";
 import type {
   TriggerFieldElement,
   TriggerLoadStatus,
@@ -398,6 +399,7 @@ interface TriggerMenuCompoundScope {
 
 const TriggerMenuScope = createContext<TriggerMenuCompoundScope | null>(null);
 
+
 function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
   const {
     open,
@@ -459,7 +461,8 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
     }),
   );
 
-  const target = editor?.element ?? resolveField(field);
+  const hostField = useContext(TriggerFieldContext);
+  const target = editor?.element ?? resolveField(field) ?? hostField;
   fieldRef.current = target;
   const openNow = open ?? state.open;
   openRef.current = openNow;
