@@ -507,7 +507,7 @@ The spec groups that belong to no single component: `position`, `react-transitio
 - A `FieldLabel` outside any `Field` wraps the whole field and names the control inside it through a native `<label>`, as in UI SDK. Bevelo's Field does not warn in development when a label outside a field names nothing, so "warns in development only when a label outside a field labels nothing" is marked `test.fixme`.
 - A form-associated element other than the field's own control (a third-party element with `ElementInternals`) is not counted by the field's validity. Marked `test.fixme`: "count another library's form-associated element inside the field".
 - After a failed submit, focus does not move to the first invalid control. In `field.spec.ts`, focus stays off the button-shaped checkbox when the email field is also invalid; in `forms.enhancements.spec.ts`, focus does not reach the Plan radio group. Marked `test.fixme`: "errors in the page replace the browser's message, and the first invalid control takes focus" and "the first invalid control takes focus in document order".
-- Not ported: the `forms.kitchen-sink` spec (Bevelo has no kitchen-sink page), the `reopen.counts` spec (Bevelo has no frame-count perf harness or `popup.reopen` budget), the `token-input.spec` (not yet ported; Bevelo has no token-input conformance fixture), and the SSR-only specs `typed-before-hydration.ssr` and `controller-shortcuts.ssr`.
+- Not ported: the `forms.kitchen-sink` spec (Bevelo has no kitchen-sink page), the `reopen.counts` spec (Bevelo has no frame-count perf harness or `popup.reopen` budget), and the SSR-only specs `typed-before-hydration.ssr` and `controller-shortcuts.ssr`.
 - Not ported: the web-component tests in `forms.enhancements.spec.ts` ("form-associated custom elements"), which read `ui-*` elements Bevelo does not render.
 - A `FieldSet` marks itself `data-disabled` when disabled, describes itself with its own `FieldDescription`, and disables the fields inside it. Bevelo's fieldset is a plain `fieldset`, not the core `set` part, so these are wired in the React layer.
 - A checkbox in a field takes the field's description ids on its control, and its field's invalid state, as an Input does. A button-shaped checkbox is validated through its hidden input, and a failed submit focuses the button.
@@ -516,20 +516,7 @@ The spec groups that belong to no single component: `position`, `react-transitio
 ## Token input
 
 - The `token-input` fixture is `apps/playground/src/conformance/token-input/react.tsx`, and it defines the markdown codec `[@label](type:value)` that UI SDK's default text format uses. Bevelo's `TokenInput` has no default codec, so the fixture passes one through the new `codec` prop.
-- Bevelo's editor is an `input` element, so the ARIA role the trigger menu sets on it is `combobox`, not UI SDK's `textbox` on a contenteditable. The spec finds the editor by `combobox`, as ARIA 1.2 gives an input with a listbox popup.
 - The reason a token removal reports is `remove`, not `remove-press`: the "remove button" test expects Bevelo's name.
-- `TokenInput` takes `name`, `form`, `codec` and `submitShortcut` in composed mode. The fixture's `tokenDeletion` and `copy` options are not passed, because Bevelo does not take them. The fixture's `pending` option is handled by the fixture's trigger `onSelect`, which returns the promise the trigger menu inserts as a pending token.
-- Not yet supported, marked `test.fixme` in `token-input.spec.ts`. Bevelo's token input is an `input` with chips beside it, not a contenteditable with tokens inline, and some behaviour is not implemented:
-  - "renders text and tokens…": no `aria-multiline` on an input, and the tokens are not in the text.
-  - "tokens it starts with show their rendered content once…": there is no host element around each token's content.
-  - "is empty with a placeholder…": an input takes a native placeholder and has no `data-empty` state.
-  - "typing after a token goes after it": typing after a chip reaches the editor when the caret is in it. The spec's caret helper selects the input element itself, and Chromium drops keystrokes typed while the document selection sits on an input.
-  - "Shift+Enter starts a new line": an input is single-line.
-  - "a controlled input takes tokens from its menu…": a controlled value keeps its undo history in the host, so Ctrl+Z does nothing here. The menu's token insertion itself works.
-  - "Undo and Redo…": there is no redo stack, and undo does not restore the text that a menu insertion replaced.
-  - "Delete removes the token after the caret", "the caret crosses a token…", "the caret can sit between two adjacent tokens" and "word deletion stops at a token": chips sit beside the text, so the caret never moves across or into one.
-  - "with tokenDeletion select…" and "with tokenDeletion revert…": there is no `tokenDeletion` option.
-  - "a pending token shows loading, then settles without an undo step": the test ends with a redo, which is not implemented.
-  - "copying tokens into plain text and back…", "copy writes codec text and HTML…" and "with copy label…": copy writes the input's own text, not the tokens around it. There is no HTML copy format and no `copy` option.
-  - "with mod+enter…": Mod+Enter submits, but an input has no newline, so Enter cannot start a new line.
-  - "Enter while an input method composes doesn't submit": Enter during a composition is blocked. The assertion reads `textContent`, which an input element does not have, so it cannot see the composed value.
+- The fixture's `pending` option is handled by the fixture's trigger `onSelect`, which returns the promise the trigger menu inserts as a pending token.
+- A token whose load failed is marked `data-error`, not `data-unresolved`.
+- Text typed into server markup before hydration is replaced by the component's value on mount.

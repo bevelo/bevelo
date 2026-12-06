@@ -61,7 +61,9 @@
   "reactOnly": {
     "codec": "React's composed TokenInput takes a codec that formats the form value and the text of its tokens",
     "name": "React's composed TokenInput posts its segments as a hidden field under this name, as codec text",
-    "form": "React's composed TokenInput puts its editor and hidden field in the form this id names",
-    "submitShortcut": "React's composed TokenInput chooses whether Enter or Mod+Enter submits the form"
+    "form": "React's composed TokenInput puts its hidden field in the form this id names, and its submit shortcut submits that form",
+    "submitShortcut": "React's composed TokenInput chooses whether Enter or Mod+Enter submits the form",
+    "tokenDeletion": "Only React's composed TokenInput edits tokens inline in a contenteditable, where one Backspace can remove, select or revert a token",
+    "copy": "Only React's composed TokenInput copies a selection that spans tokens, so only it chooses codec text or labels"
   }
 }
