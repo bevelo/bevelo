@@ -30,7 +30,7 @@ a Bevelo bug to fix. See [README.md](README.md).
 
 ## Date picker
 
-- Not yet supported, marked `test.fixme` in `date-picker.field.spec.ts`: "a required date left empty shows the field's error, which describes the input", "text that isn't a date shows the field's error until it's fixed" and "removing a date picker whose text isn't a date leaves the field valid". Bevelo's Field does not show a control's own validation message: `FieldError` renders only the field's `error` prop.
+- A Field shows its control's own validation message through `FieldError`'s `match`, as UI SDK's Field does, so the specs for a required date and text that isn't a date run as written.
 
 ## Menu
 
@@ -472,3 +472,18 @@ The spec groups that belong to no single component: `position`, `react-transitio
 - Bevelo's list fields announce nothing of their own, so the three "announcements" specs in `list.touch.spec.ts` are `test.fixme`.
 - Bevelo's Menu warns about nothing, so "an item with only an icon and no name warns, naming the component and its id" is `test.fixme`: such an item renders unnamed and unreported.
 - `item-icon.ssr.spec.ts` is not ported, as in every batch.
+
+## Form
+
+- `onValueChange` is `onChange` on Input and Textarea: Bevelo's name for the change event. It receives the value only, so the fixture's "Last action" line drops the change reason. Bevelo's Input reports no change reason and no cancel.
+- The fixture leaves out `minLength` on the username Input and `submitShortcut` on the bio Textarea: Bevelo's Input takes no `minLength`, and Textarea takes no submit shortcut. The field descriptions still state the rule.
+- `form-render` labels the search Input with `label`, not `aria-label`: Bevelo's Input puts `aria-*` on its wrapper and takes the control's accessible name from `label`.
+- `form-render` reads `state.empty` where UI SDK reads `state.filled`: Bevelo's Input and Textarea part state reports whether they are empty.
+- Bevelo's Input and Textarea render a wrapper around their control, so `render` replaces the wrapper and `className` lands on it. Not yet supported, marked `test.fixme` in `form.render.spec.ts`: "a render function receives the input's state" (a render function returns the wrapper, not the input) and "class names follow the part's state" (the class is on the wrapper, not the textarea).
+- Not yet supported, marked `test.fixme` in `form.a11y.spec.ts`: "accessibility tree". Bevelo's InputGroup is a named group (`role="group"`) by design, where UI SDK's group has no role, so the Website field's tree differs. The Contact group also prints its field labels as text.
+
+## Label
+
+- `htmlFor` is `for` on Label: Bevelo's name for the control's id. Its element is an ordinary `<label>`.
+- The fixture gives the Slider's thumb its id with `inputId`, and the number input's id goes on `NumberInputControl`. Bevelo's Slider and NumberInput put `id` on their root, and the control inside takes its own id. `inputId` is now a public Slider prop, and it is ignored inside a Field, which gives the thumb the field's id.
+- A label's `for` that names an element a native label cannot name, like a radio group, names it through `aria-labelledby` (Bevelo's Label does this itself). A press on such a label focuses its group's tab stop, the checked radio.
