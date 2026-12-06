@@ -57,5 +57,10 @@
       "solid": true,
       "web": true
     }
+  },
+  "reactOnly": {
+    "codec": "React's composed TokenInput takes a codec that formats the form value and the text of its tokens",
+    "name": "React's composed TokenInput posts its segments as a hidden field under this name, as codec text",
+    "form": "React's composed TokenInput puts its editor and hidden field in the form this id names"
   }
 }

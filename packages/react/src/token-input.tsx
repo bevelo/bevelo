@@ -1,7 +1,18 @@
 /**
  * @stable
  */
-import { createContext, createElement, Fragment, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  createElement,
+  Fragment,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
@@ -25,6 +36,7 @@ import type {
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
+import { TriggerFieldContext } from "./trigger-field-context";
 
 // The headless path for a token input.
 //
@@ -125,6 +137,12 @@ type TokenInputSegmentsProps = TokenInputSharedProps & {
   children: ReactNode;
   /** Reports the next segments and why they changed. */
   onChange?: ((value: TokenInputValue, details: TokenInputChangeDetails) => void) | undefined;
+  /** Text format for tokens in the form value and `TokenInputEditor`'s form. Without it, tokens post their labels. */
+  codec?: TokenCodec | undefined;
+  /** The form field the value posts under, as codec text. */
+  name?: string | undefined;
+  /** The id of the form the value and the editor belong to. */
+  form?: string | undefined;
 };
 
 /** Props for `TokenInput`. Composed children switch it to mixed text/token segments. */
@@ -204,8 +222,11 @@ type SegmentsContextValue = {
   readonly store: TokenSegmentsStore;
   readonly disabled: boolean;
   readonly readOnly: boolean;
+  readonly form: string | undefined;
   readonly editorRef: { current: HTMLInputElement | null };
+  readonly setEditor: (node: HTMLInputElement | null) => void;
   readonly onEditorKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+  readonly syncForm: () => void;
 };
 const TokenCompoundContext = createContext<SegmentsContextValue | null>(null);
 const TokenItemContext = createContext<Token | null>(null);
@@ -238,17 +259,34 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
     style,
     render: _rd,
     ref,
+    codec,
+    name,
+    form,
     ...element
   } = props;
 
   const latest = useRef(props);
   latest.current = props;
   const editorRef = useRef<HTMLInputElement | null>(null);
+  const [editorNode, setEditorNode] = useState<HTMLInputElement | null>(null);
+  const setEditor = useCallback((node: HTMLInputElement | null) => {
+    editorRef.current = node;
+    setEditorNode(node);
+  }, []);
+  const formRef = useRef<HTMLInputElement | null>(null);
   const [store] = useState(() =>
     createTokenSegments({ defaultValue, read: () => latest.current, editor: () => editorRef.current }),
   );
   useSyncExternalStore(store.subscribe, store.version, store.version);
   const segments = store.value();
+
+  // The form value is the submit value as codec text. The editor's text is not
+  // in the store until a change or a key, so the editor syncs it too.
+  const syncForm = useCallback(() => {
+    const field = formRef.current;
+    if (field !== null) field.value = segmentsToText(store.submitValue(), latest.current.codec ?? "");
+  }, [store]);
+  useEffect(() => syncForm());
 
   const controllerApi = useMemo<TokenInputApi>(
     () => ({
@@ -288,7 +326,10 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
       store,
       disabled,
       readOnly,
+      form,
       editorRef,
+      setEditor,
+      syncForm,
       onEditorKeyDown: (event) => {
         const action = store.key(event.nativeEvent);
         if (action === undefined) return;
@@ -302,7 +343,7 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
         submit(store.submitValue());
       },
     }),
-    [store, disabled, readOnly],
+    [store, disabled, readOnly, form, setEditor, syncForm],
   );
 
   const rendered = segments.map((segment, index) =>
@@ -319,26 +360,39 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
     TokenCompoundContext.Provider,
     { value: context },
     createElement(
-      "div",
-      {
-        role: "group",
-        "data-slot": "token-input",
-        "aria-label": label || undefined,
-        "aria-disabled": disabled ? "true" : undefined,
-        "aria-readonly": readOnly ? "true" : undefined,
-        "data-disabled": disabled ? "" : undefined,
-        "data-readonly": readOnly ? "" : undefined,
-        className,
-        style,
-        ref: ref as Ref<HTMLDivElement>,
-        ...element,
-      },
-      rendered,
-      children,
+      TriggerFieldContext.Provider,
+      { value: editorNode },
+      createElement(
+        "div",
+        {
+          role: "group",
+          "data-slot": "token-input",
+          "aria-label": label || undefined,
+          "aria-disabled": disabled ? "true" : undefined,
+          "aria-readonly": readOnly ? "true" : undefined,
+          "data-disabled": disabled ? "" : undefined,
+          "data-readonly": readOnly ? "" : undefined,
+          className,
+          style,
+          ref: ref as Ref<HTMLDivElement>,
+          ...element,
+        },
+        rendered,
+        children,
+        name === undefined
+        ? null
+        : createElement("input", {
+            ref: formRef,
+            type: "hidden",
+            name,
+            form,
+            disabled: disabled || undefined,
+            defaultValue: segmentsToText(segments, codec ?? ""),
+          }),
+      ),
     ),
   );
 }
-
 
 export function TokenInput(props: TokenInputProps): ReactElement {
   if (props.children !== undefined && props.tokens === undefined) {
@@ -472,13 +526,18 @@ TokenInput.displayName = "token-input";
 
 export function TokenInputEditor(props: ComponentPropsWithoutRef<"input">): ReactNode {
   const ctx = useContext(TokenCompoundContext);
-  const { onKeyDown, ...rest } = props;
+  const { onKeyDown, onInput, ...rest } = props;
   return createElement("input", {
     "data-part": "input-editor",
+    form: ctx?.form,
     disabled: ctx?.disabled === true ? true : undefined,
     readOnly: ctx?.readOnly === true ? true : undefined,
     ...rest,
-    ref: ctx ? ctx.editorRef : undefined,
+    ref: ctx ? ctx.setEditor : undefined,
+    onInput: (event: React.InputEvent<HTMLInputElement>) => {
+      onInput?.(event);
+      ctx?.syncForm();
+    },
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(event);
       if (!event.defaultPrevented) ctx?.onEditorKeyDown(event);
@@ -489,14 +548,18 @@ export function TokenInputEditor(props: ComponentPropsWithoutRef<"input">): Reac
 /** One token's element; inside `renderToken` it carries the token's type, id and status. */
 export function TokenInputToken({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
   const token = useContext(TokenItemContext);
+  const ctx = useContext(TokenCompoundContext);
   return createElement(
     "span",
     {
       "data-part": "input-token",
+      "data-slot": "token-input-token",
       "data-token-type": token?.type,
       "data-token-id": token?.id,
       "data-pending": token?.status === "pending" ? "" : undefined,
       "data-error": token?.status === "error" ? "" : undefined,
+      "data-disabled": ctx?.disabled ? "" : undefined,
+      "data-readonly": ctx?.readOnly ? "" : undefined,
       ...rest,
     },
     children ?? nodeText(token?.label),
@@ -516,8 +579,11 @@ export function TokenInputTokenRemove({
     {
       type: "button",
       "data-part": "input-token-remove",
+      "data-slot": "token-input-token-remove",
       "aria-label": token ? `Remove ${token.label}` : undefined,
       disabled: ctx !== null && (ctx.disabled || ctx.readOnly) ? true : undefined,
+      "data-disabled": ctx?.disabled ? "" : undefined,
+      "data-readonly": ctx?.readOnly ? "" : undefined,
       ...rest,
       onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
