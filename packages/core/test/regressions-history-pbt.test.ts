@@ -7,16 +7,22 @@ import { createRovingFocusRegistry } from "../src/bindings/roving-focus";
 import { createTokenSegments } from "../src/bindings/token-segments";
 import type { TokenSegmentsProps } from "../src/bindings/token-segments";
 import { moveFocus } from "../src/primitives/calendar-logic";
+import { collapsiblePrimitive } from "../src/primitives/collapsible";
 import { drawerPrimitive } from "../src/primitives/drawer";
 import { alertDialogPrimitive } from "../src/primitives/dialog";
 import { listboxPrimitive } from "../src/primitives/listbox";
+import { mentionMenuPrimitive } from "../src/primitives/mention-menu";
 import { nativeSelectPrimitive } from "../src/primitives/native-select";
 import { navigationMenuPrimitive } from "../src/primitives/navigation-menu";
+import { popoverPrimitive } from "../src/primitives/popover";
 import { ratingPrimitive } from "../src/primitives/rating";
 import { selectPrimitive } from "../src/primitives/select";
 import { sliderPrimitive } from "../src/primitives/slider";
 import { tabsPrimitive } from "../src/primitives/tabs";
+import { textareaPrimitive } from "../src/primitives/textarea";
+import { togglePrimitive } from "../src/primitives/toggle";
 import { createToaster } from "../src/primitives/toast-logic";
+import { resolveSource } from "../src/kernel/details";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -346,5 +352,160 @@ describe("historical fix regressions (property-based)", () => {
     const drawer = drawerPrimitive({});
     expect(drawer.part("root")?.attrs["data-side"] ?? drawer.part("panel")?.attrs["data-side"]).toBe("bottom");
     drawer.dispose();
+  });
+
+  it("6cea9a3c: synthetic script-dispatched events always report programmatic source while trusted events report their input family", () => {
+    forall(
+      gen.record({
+        type: gen.pick(["keydown", "keyup", "touchstart", "pointerdown", "click"]),
+        pointerType: gen.pick(["mouse", "touch", "pen", undefined]),
+        trusted: gen.bool(),
+      }),
+      ({ type, pointerType, trusted }) => {
+        const src = resolveSource({ type, pointerType, isTrusted: trusted });
+        if (!trusted) {
+          expect(src).toBe("programmatic");
+        } else if (type.startsWith("key")) {
+          expect(src).toBe("keyboard");
+        } else if (type.startsWith("touch")) {
+          expect(src).toBe("touch");
+        } else {
+          expect(["pointer", "touch", "pen", "mouse"]).toContain(src);
+        }
+      },
+      { runs: 100 },
+    );
+  });
+
+  it("6f9f6e7a: collapsible controller open/close/toggle always reports onOpenChange when open state flips", () => {
+    forall(
+      gen.record({
+        initial: gen.bool(),
+        ops: gen.array(gen.pick(["open", "close", "toggle"] as const), 1, 15),
+      }),
+      ({ initial, ops }) => {
+        const reported: boolean[] = [];
+        const inst = collapsiblePrimitive({
+          defaultOpen: initial,
+          onOpenChange: (next) => reported.push(next),
+        });
+        let expected = initial;
+        for (const op of ops) {
+          const next = op === "open" ? true : op === "close" ? false : !expected;
+          if (op === "open") inst.api.requestOpen(true);
+          else if (op === "close") inst.api.requestOpen(false);
+          else inst.api.toggle();
+          if (next !== expected) {
+            expect(reported[reported.length - 1]).toBe(next);
+            expected = next;
+          }
+          expect(inst.get().open).toBe(expected);
+        }
+        inst.dispose();
+      },
+      { runs: 100 },
+    );
+  });
+
+  it("a3b93e73: textarea programmatic setValue updates value and empty state across arbitrary multi-line strings", () => {
+    forall(
+      gen.array(gen.string("abc\n 123", 0, 24), 1, 8),
+      (values) => {
+        const inst = textareaPrimitive({ autoResize: true });
+        for (const text of values) {
+          inst.api.setValue(text);
+          expect(inst.api.value()).toBe(text);
+          expect(inst.part("control")?.attrs["data-state"]).toBe(text === "" ? "empty" : "filled");
+        }
+        inst.dispose();
+      },
+      { runs: 100 },
+    );
+  });
+
+  it("756237c7: popoverPrimitive does not seed a bottom placement default that would override side and align", () => {
+    expect((popoverPrimitive.defaults as Record<string, unknown>)["placement"]).toBeUndefined();
+    forall(
+      gen.record({
+        side: gen.pick(["top", "bottom", "left", "right"] as const),
+        align: gen.pick(["start", "center", "end"] as const),
+      }),
+      ({ side, align }) => {
+        const inst = popoverPrimitive({ side, align, defaultOpen: true });
+        expect(inst.options().side).toBe(side);
+        expect(inst.options().align).toBe(align);
+        expect(inst.options().placement).toBeUndefined();
+        inst.dispose();
+      },
+      { runs: 40 },
+    );
+  });
+
+  it("00badbdc: togglePrimitive agent surface offers press (never setPressed) and reports every enabled press", () => {
+    forall(
+      gen.record({
+        initial: gen.bool(),
+        disabled: gen.bool(),
+        presses: gen.int(1, 6),
+      }),
+      ({ initial, disabled, presses }) => {
+        const reported: boolean[] = [];
+        const inst = togglePrimitive({
+          defaultPressed: initial,
+          disabled,
+          onChange: (next) => reported.push(next),
+        });
+        expect(inst.agentConfig?.actions).toHaveProperty("press");
+        expect(inst.agentConfig?.actions).not.toHaveProperty("setPressed");
+        let expected = initial;
+        for (let i = 0; i < presses; i += 1) {
+          inst.api.press();
+          if (!disabled) {
+            expected = !expected;
+            expect(reported[reported.length - 1]).toBe(expected);
+          }
+          expect(inst.api.pressed).toBe(expected);
+        }
+        if (disabled) expect(reported).toHaveLength(0);
+        inst.dispose();
+      },
+      { runs: 100 },
+    );
+  });
+
+  it("363d1717: mention-menu rows are named solely by label and wire aria-describedby iff a description exists", () => {
+    forall(
+      gen.array(
+        gen.record({
+          label: gen.string("abcdefghijklmnopqrstuvwxyz ", 1, 12),
+          handle: gen.string("abcdefgh", 1, 8),
+          withHint: gen.bool(),
+        }),
+        1,
+        5,
+      ),
+      (entries) => {
+        const items = entries.map((e, idx) => ({
+          id: `u${idx}`,
+          label: e.label.trim() || `User ${idx}`,
+          ...(e.withHint ? { description: `@${e.handle}` } : {}),
+        }));
+        const inst = mentionMenuPrimitive({ items });
+        inst.api.typeText("@", 1);
+        for (let i = 0; i < items.length; i += 1) {
+          const item = items[i]!;
+          const row = inst.part("item", i);
+          expect(row?.attrs["aria-label"]).toBe(item.label);
+          const id = String(row?.attrs["id"] ?? "");
+          if (item.description === undefined) {
+            expect(row?.attrs["aria-describedby"]).toBeUndefined();
+          } else {
+            expect(row?.attrs["aria-describedby"]).toBe(`${id}-hint`);
+          }
+        }
+        inst.dispose();
+      },
+      { runs: 60 },
+    );
   });
 });

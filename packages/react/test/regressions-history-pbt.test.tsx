@@ -4,11 +4,16 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { forall, gen } from "../../../scripts/lib/verify-kit";
 import { Accordion, createAccordionController } from "../src/accordion";
+import { AlertDialog, AlertDialogContent, AlertDialogTitle } from "../src/alert-dialog";
 import { Autocomplete } from "../src/autocomplete";
 import { useAsyncOptions } from "../src/async-options";
+import { createController, useControllerAttach } from "../src/controller";
 import { Field, FieldLabel } from "../src/field";
 import { Input } from "../src/input";
+import { Meter } from "../src/meter";
+import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from "../src/otp-input";
 import { PasswordInput } from "../src/password-input";
+import { Progress } from "../src/progress";
 import { Radio, createRadioGroupController } from "../src/radio";
 import {
   Tabs,
@@ -470,6 +475,154 @@ describe("historical fix regressions (property-based)", { timeout: 60_000 }, () 
         expect(host.querySelectorAll('[data-slot="resizable-panel"]')).toHaveLength(count);
       },
       { runs: 30, seed: 0xf046a },
+    );
+  });
+
+  it("4ed8ae60: composed AlertDialogContent always renders role alertdialog across arbitrary titles", () => {
+    forall(
+      gen.string("ABCDEFabcdef ", 1, 16),
+      (rawTitle) => {
+        const title = rawTitle.trim() || "Confirm";
+        mount(
+          createElement(
+            AlertDialog,
+            { open: true },
+            createElement(
+              AlertDialogContent,
+              null,
+              createElement(AlertDialogTitle, null, title),
+            ),
+          ),
+        );
+        const panel = document.body.querySelector('[role="alertdialog"]');
+        expect(panel).not.toBeNull();
+      },
+      { runs: 25, seed: 0x4ed8a },
+    );
+  });
+
+  it("4efc60ac: OTPInputGroup and OTPInputSeparator always carry their data-slot attributes", () => {
+    forall(
+      gen.int(2, 6),
+      (length) => {
+        const half = Math.floor(length / 2);
+        const host = mount(
+          createElement(
+            OTPInput,
+            { length, label: "Code" },
+            createElement(
+              OTPInputGroup,
+              null,
+              ...Array.from({ length: half }, (_, i) => createElement(OTPInputSlot, { key: i, index: i })),
+            ),
+            createElement(OTPInputSeparator, null),
+            createElement(
+              OTPInputGroup,
+              null,
+              ...Array.from({ length: length - half }, (_, i) =>
+                createElement(OTPInputSlot, { key: half + i, index: half + i }),
+              ),
+            ),
+          ),
+        );
+        expect(host.querySelectorAll('[data-slot="otp-input-group"]')).toHaveLength(2);
+        expect(host.querySelectorAll('[data-slot="otp-input-separator"]')).toHaveLength(1);
+      },
+      { runs: 25, seed: 0x4efc6 },
+    );
+  });
+
+  it("b7f82d6c: TokenInput group role never carries aria-readonly regardless of readOnly", () => {
+    forall(
+      gen.bool(),
+      (readOnly) => {
+        const host = mount(
+          createElement(TokenInput, {
+            label: "Tags",
+            tokens: [{ id: "alpha", label: "alpha" }],
+            readOnly,
+          }),
+        );
+        const group = host.querySelector('[role="group"]');
+        expect(group?.hasAttribute("aria-readonly") ?? false).toBe(false);
+      },
+      { runs: 20, seed: 0xb7f82 },
+    );
+  });
+
+  it("09fd72a1: Meter and Progress labels name their root ARIA element across arbitrary labels and values", () => {
+    forall(
+      gen.record({
+        label: gen.string("ABCDEFabcdef ", 1, 14),
+        value: gen.int(0, 100),
+      }),
+      ({ label: raw, value }) => {
+        const label = raw.trim() || "Status";
+        const meterHost = mount(createElement(Meter, { label, value, min: 0, max: 100 }));
+        const meter = meterHost.querySelector('[role="meter"]');
+        expect(meter).not.toBeNull();
+        expect(meter?.getAttribute("aria-label") ?? meter?.getAttribute("aria-labelledby")).toBeTruthy();
+
+        const progressHost = mount(createElement(Progress, { label, value, max: 100 }));
+        const progress = progressHost.querySelector('[role="progressbar"]');
+        expect(progress).not.toBeNull();
+        expect(progress?.getAttribute("aria-label") ?? progress?.getAttribute("aria-labelledby")).toBeTruthy();
+      },
+      { runs: 25, seed: 0x09fd7 },
+    );
+  });
+
+  it("e8c937e4: createController reads non-function getter properties as live values instead of wrapping them in functions", () => {
+    forall(
+      gen.array(gen.int(-50, 50), 1, 8),
+      (values) => {
+        const controller = createController<{ readonly current: number; set(v: number): void }>();
+        let live = values[0]!;
+        function Host() {
+          useControllerAttach(controller, {
+            get current() {
+              return live;
+            },
+            set(v: number) {
+              live = v;
+            },
+          });
+          return null;
+        }
+        mount(createElement(Host));
+        for (const next of values) {
+          controller.set(next);
+          expect(typeof controller.current).toBe("number");
+          expect(controller.current).toBe(next);
+        }
+      },
+      { runs: 30, seed: 0xe8c93 },
+    );
+  });
+
+  it("220772a9, b58bda0d, 6c73b86e: omitted array options stay stable across re-renders without resetting component state", () => {
+    forall(
+      gen.int(1, 5),
+      (ticks) => {
+        let bump!: () => void;
+        function Wrapper() {
+          const [n, setN] = useState(0);
+          bump = () => setN((v) => v + 1);
+          return createElement(
+            "div",
+            { "data-tick": String(n) },
+            createElement(Autocomplete, { label: "Search", defaultValue: "keep" }),
+          );
+        }
+        const host = mount(createElement(Wrapper));
+        const input = host.querySelector<HTMLInputElement>("input")!;
+        expect(input.value).toBe("keep");
+        for (let i = 0; i < ticks; i += 1) {
+          act(() => bump());
+          expect(input.value).toBe("keep");
+        }
+      },
+      { runs: 20, seed: 0x22077 },
     );
   });
 });
