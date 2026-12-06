@@ -427,7 +427,7 @@ describe("composing an avatar out of parts", () => {
 describe("composing a field out of parts", () => {
   it("wires the caption and the two messages to the control's ids", () => {
     const view = render(
-      <Field id="brand" required>
+      <Field id="brand" required invalid>
         <FieldLabel>Brand color</FieldLabel>
         <input aria-label="Brand" />
         <FieldDescription>Used on the invoice.</FieldDescription>
@@ -463,8 +463,10 @@ describe("composing a field out of parts", () => {
     view.unmount();
   });
 
-  it("says how to wire a part used outside its field", () => {
-    expect(() => render(<FieldLabel>Label</FieldLabel>)).toThrow(/must be rendered inside <Field>/u);
+  it("wraps a whole field when its label is outside any field", () => {
+    const view = render(<FieldLabel>Label</FieldLabel>);
+    expect(view.container.querySelector("label")?.textContent).toBe("Label");
+    view.unmount();
   });
 });
 

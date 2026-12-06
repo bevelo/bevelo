@@ -131,7 +131,7 @@ describe("Field", () => {
 
   it("renders the composed parts with the field's ids", () => {
     const host = render(
-      <Field id="brand" required>
+      <Field id="brand" required invalid>
         <FieldLabel>Brand color</FieldLabel>
         <input aria-label="Brand" />
         <FieldDescription>Used on the invoice.</FieldDescription>
@@ -162,8 +162,9 @@ describe("Field", () => {
     expect(find(host, "[data-part=error]").textContent).toBe("Bad");
   });
 
-  it("says how to wire a part used outside its field", () => {
-    expect(() => render(<FieldLabel>Label</FieldLabel>)).toThrow(/must be rendered inside <Field>/u);
+  it("wraps a whole field when its label is outside any field", () => {
+    const host = render(<FieldLabel>Label</FieldLabel>);
+    expect(host.querySelector("label")?.textContent).toBe("Label");
   });
 
   it("renders stable ids on the server", () => {
