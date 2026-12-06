@@ -200,7 +200,7 @@ export function createRepeat(options: RepeatOptions): Repeat {
     },
     dispose() {
       disposed = true;
-      for (const stop of [...live]) {
+      for (const stop of Array.from(live)) {
         stop();
       }
     },

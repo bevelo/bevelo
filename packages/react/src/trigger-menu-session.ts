@@ -800,7 +800,7 @@ export function createTriggerFieldEditor(field: TriggerFieldElement): TriggerSes
 
   const focused = (): boolean => field.ownerDocument.activeElement === field;
   const emit = (change: TriggerEditorChange): void => {
-    for (const listener of [...listeners]) listener(change);
+    for (const listener of Array.from(listeners)) listener(change);
   };
 
   function noteSelection(): void {

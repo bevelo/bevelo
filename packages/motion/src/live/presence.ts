@@ -127,17 +127,17 @@ export interface Presence extends ReadableStore<PresenceSnapshot> {
 
 /** A small listener set shared by the two presence stores. */
 function createEmitter(): { subscribe(listener: () => void): () => void; emit(): void } {
-  const listeners = new Set<{ readonly listener: () => void }>();
+  const listeners = new Set<readonly [() => void]>();
   return {
     subscribe(listener) {
-      const record = { listener };
+      const record: readonly [() => void] = [listener];
       listeners.add(record);
       return () => {
         listeners.delete(record);
       };
     },
     emit() {
-      for (const record of [...listeners]) if (listeners.has(record)) record.listener();
+      for (const record of Array.from(listeners)) if (listeners.has(record)) record[0]();
     },
   };
 }

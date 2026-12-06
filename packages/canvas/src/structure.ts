@@ -83,7 +83,7 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
     }
     // A parent cycle would make "outermost" and "every descendant" undefined. The edge that closes
     // a cycle is dropped, so the element whose parent closed it is treated as top level.
-    for (const id of [...parents.keys()]) {
+    for (const id of Array.from(parents.keys())) {
       const seen = new Set<string>([id]);
       let cursor = parents.get(id);
       while (cursor !== undefined) {
@@ -167,7 +167,7 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
 
   const emit = (change: CanvasChange): void => {
     if (change.ids.length === 0) return;
-    for (const listener of [...listeners]) listener(change);
+    for (const listener of Array.from(listeners)) listener(change);
   };
 
   const cmpByOrder = (aId: string, aOrder: string, bId: string, bOrder: string): number =>

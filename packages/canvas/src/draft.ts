@@ -68,7 +68,7 @@ export function createDraftDocument<T extends CanvasElement>(options: DraftDocum
 
   const emit = (change: CanvasChange): void => {
     if (change.ids.length === 0) return;
-    for (const listener of [...listeners]) listener(change);
+    for (const listener of Array.from(listeners)) listener(change);
   };
 
   const notifyPending = (): void => {

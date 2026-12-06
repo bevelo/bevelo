@@ -302,7 +302,7 @@ export function createQueryWatcher<
       listeners.values().next().value?.();
       return;
     }
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       if (listeners.has(listener)) listener();
     }
   }
@@ -710,7 +710,7 @@ export function createInfiniteWatcher<
           const next = computeInfinite(baseWatcher.get());
           if (shallowInfiniteEqual(currentInfiniteSnapshot, next)) return;
           currentInfiniteSnapshot = next;
-          for (const l of [...listeners]) {
+          for (const l of Array.from(listeners)) {
             if (listeners.has(l)) l();
           }
         });
@@ -854,7 +854,7 @@ export function createQueriesWatcher<TCombined = readonly QuerySnapshot<unknown,
     const next = recompute();
     if (Object.is(prev, next)) return;
     currentValue = next;
-    for (const l of [...listeners]) {
+    for (const l of Array.from(listeners)) {
       if (listeners.has(l)) l();
     }
   };
@@ -967,7 +967,7 @@ export function createMutationWatcher<
         };
     currentResult = deriveMutationSnapshot(state, { reset, mutate, mutateAsync });
     if (!silent && prev !== undefined) {
-      for (const l of [...listeners]) {
+      for (const l of Array.from(listeners)) {
         if (listeners.has(l)) l();
       }
     }

@@ -99,7 +99,7 @@ export function createTokenSegments(options: TokenSegmentsOptions): TokenSegment
 
   const notify = (): void => {
     revision += 1;
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   };
 
   const value = (): TokenSegments => {

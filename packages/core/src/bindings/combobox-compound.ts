@@ -208,7 +208,7 @@ export function createComboboxCompound(options: {
   const snapshot = (): ComboboxSnapshot => ({ values: values(), open: isOpen(), query: query(), active });
 
   const notify = (): void => {
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   };
 
   const matches = (entry: ComboboxEntry): boolean => {

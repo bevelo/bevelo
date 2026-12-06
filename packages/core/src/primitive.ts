@@ -330,17 +330,17 @@ export function definePrimitive<
     const keptHooks: (() => (() => void) | void)[] = [];
 
     const notifyLive = (): void => {
-      for (const listener of [...liveListeners]) {
+      for (const listener of Array.from(liveListeners)) {
         listener();
       }
     };
 
     const notify = (): void => {
       revision += 1;
-      for (const listener of [...firstListeners]) {
+      for (const listener of Array.from(firstListeners)) {
         listener();
       }
-      for (const listener of [...listeners]) {
+      for (const listener of Array.from(listeners)) {
         listener();
       }
       notifyLive();

@@ -137,7 +137,7 @@ describe("createOverlayController bounded model checking (R4)", { timeout: 60_00
         syncResolve(id, p, () => {});
         // If there were 2 pending promises before this open(), the earlier one was synchronously resolved as replaced.
         if (pendingSet.size > 1) {
-          for (const existing of [...pendingSet]) {
+          for (const existing of Array.from(pendingSet)) {
             if (existing !== id) {
               pendingSet.delete(existing);
               lastResolved = { id: existing, reason: "replaced", ret: undefined };
@@ -148,7 +148,7 @@ describe("createOverlayController bounded model checking (R4)", { timeout: 60_00
         const hadAttached = attachedSlot !== 0;
         ctrl.close(action.ret, action.reason);
         if (!hadAttached && pendingSet.size > 0) {
-          for (const existing of [...pendingSet]) {
+          for (const existing of Array.from(pendingSet)) {
             pendingSet.delete(existing);
             lastResolved = { id: existing, reason: action.reason, ret: action.ret };
           }

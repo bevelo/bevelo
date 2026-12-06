@@ -143,7 +143,7 @@ export function createManualSignal<T>(initial: T): ManualSignalSource<T> {
     set(next: T): void {
       if (Object.is(value, next)) return;
       value = next;
-      for (const listener of [...listeners]) {
+      for (const listener of Array.from(listeners)) {
         if (listeners.has(listener)) listener();
       }
     },
@@ -162,7 +162,7 @@ export function createBrowserFocusDriver(): SignalSource<boolean> {
     const next = document.visibilityState !== "hidden";
     if (next === focused) return;
     focused = next;
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       if (listeners.has(listener)) listener();
     }
   };
@@ -204,7 +204,7 @@ export function createBrowserOnlineDriver(): SignalSource<boolean> {
   const notify = (next: boolean): void => {
     if (next === online) return;
     online = next;
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       if (listeners.has(listener)) listener();
     }
   };

@@ -391,7 +391,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     const released: string[] = [];
     for (const id of groups) {
       const parent = structure.parentOf(id);
-      for (const member of [...structure.childrenOf(id)]) {
+      for (const member of Array.from(structure.childrenOf(id))) {
         document.set(member, field, parent);
         released.push(member);
       }
@@ -732,7 +732,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       }
       for (const [id, key] of arrangeOrders(stack, new Set(ids), mode, bounds)) writes.set(id, key);
     }
-    for (const [id, key] of [...writes]) {
+    for (const [id, key] of Array.from(writes)) {
       const members = structure
         .descendantsOf(id)
         .filter((member) => orderOf.has(member))

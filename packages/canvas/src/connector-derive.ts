@@ -175,7 +175,7 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
 
   const emit = (change: CanvasChange): void => {
     if (change.ids.length === 0) return;
-    for (const listener of [...listeners]) listener(change);
+    for (const listener of Array.from(listeners)) listener(change);
   };
 
   const onChange = (change: CanvasChange): void => {

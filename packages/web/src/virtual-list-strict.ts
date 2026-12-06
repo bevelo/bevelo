@@ -29,7 +29,7 @@ function cleanAttrs(part: { readonly attrs: Record<string, AttrValue> } | undefi
 }
 
 function writeAttrs(element: HTMLElement, next: Record<string, string>, owned: Set<string>): void {
-  for (const key of [...owned]) {
+  for (const key of Array.from(owned)) {
     if (!(key in next)) {
       element.removeAttribute(key);
       owned.delete(key);
@@ -156,7 +156,7 @@ export class StrictVirtualListElement extends elementBase() {
       // ascending order leaves the row range before the spacer in document order.
       this.insertBefore(row, spacer);
     }
-    for (const [index, row] of [...this.rows]) {
+    for (const [index, row] of Array.from(this.rows)) {
       if (!wanted.has(index)) {
         row.remove();
         this.rows.delete(index);

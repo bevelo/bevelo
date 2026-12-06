@@ -83,7 +83,7 @@ export function createLocalFilter<Item>(options: LocalFilterOptions<Item>): Loca
     },
     dispose() {
       disposed = true;
-      for (const release of [...releases]) release();
+      for (const release of Array.from(releases)) release();
     },
   };
 }

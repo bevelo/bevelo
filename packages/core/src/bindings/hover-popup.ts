@@ -373,7 +373,7 @@ export function createHoverPopup(options: HoverPopupOptions = {}): HoverPopupBin
       disposed = true;
       cancel();
       endTraversal();
-      for (const cleanup of [...cleanups]) cleanup();
+      for (const cleanup of Array.from(cleanups)) cleanup();
     },
   };
 }

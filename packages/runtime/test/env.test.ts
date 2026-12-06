@@ -109,7 +109,7 @@ function createFakeWindow(options: FakeWindowOptions = {}): FakeWindowHandle {
       for (const listener of [...changeListeners, ...legacyListeners]) listener(event);
     },
     resize(): void {
-      for (const listener of [...(windowListeners.get("resize") ?? [])]) listener();
+      for (const listener of Array.from((windowListeners.get("resize") ?? []))) listener();
     },
   };
 }

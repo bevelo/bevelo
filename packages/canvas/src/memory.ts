@@ -251,7 +251,7 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
   const emit = (kind: CanvasChange["kind"], ids: readonly string[]): void => {
     if (ids.length === 0 || listeners.size === 0) return;
     const change: CanvasChange = { kind, ids };
-    for (const listener of [...listeners]) listener(change);
+    for (const listener of Array.from(listeners)) listener(change);
   };
 
   const report = (kind: CanvasChange["kind"], id: string): void => {

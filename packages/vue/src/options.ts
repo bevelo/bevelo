@@ -128,7 +128,7 @@ function listenerKeys(event: string): readonly string[] {
   let cached = listenerKeysCache.get(event);
   if (cached === undefined) {
     const keys = new Set([`on${capitalize(event)}`, `on${capitalize(hyphenate(event))}`]);
-    for (const key of [...keys]) keys.add(`${key}Once`);
+    for (const key of Array.from(keys)) keys.add(`${key}Once`);
     cached = [...keys];
     listenerKeysCache.set(event, cached);
   }

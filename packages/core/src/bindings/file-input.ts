@@ -384,7 +384,7 @@ export function createFileInput(options: FileInputOptions = {}): FileInputBindin
         clearTimeout(resetTimer);
         resetTimer = undefined;
       }
-      for (const cleanup of [...cleanups]) cleanup();
+      for (const cleanup of Array.from(cleanups)) cleanup();
     },
   };
 }

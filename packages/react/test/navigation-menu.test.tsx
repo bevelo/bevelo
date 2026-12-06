@@ -55,7 +55,7 @@ function render(node: ReactNode) {
 }
 
 afterEach(() => {
-  for (const unmount of [...live]) {
+  for (const unmount of Array.from(live)) {
     unmount();
   }
   live.length = 0;

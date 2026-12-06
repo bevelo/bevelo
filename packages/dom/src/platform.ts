@@ -563,7 +563,7 @@ function dismissRecord(record: LayerRecord, reason: DismissReason, event: Event)
   if (record.released) {
     return false;
   }
-  for (const handler of [...record.handlers]) {
+  for (const handler of Array.from(record.handlers)) {
     if (handler(reason, event) !== false) {
       return true;
     }

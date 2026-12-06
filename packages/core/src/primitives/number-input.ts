@@ -395,7 +395,7 @@ export const numberInputPrimitive = definePrimitive<
   api: ({ get, set, options, emit }) => {
     const listeners = new Set<(notice: NumberInputNotice) => void>();
     const notify = (notice: NumberInputNotice): void => {
-      for (const listener of [...listeners]) {
+      for (const listener of Array.from(listeners)) {
         listener(notice);
       }
     };

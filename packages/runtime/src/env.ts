@@ -45,7 +45,7 @@ export function createEnvironment(win?: Window): Environment {
   // deleting the next entry silently skips a listener.
   const onMediaChange = (event: MediaChangeLike): void => {
     reduced = event.matches;
-    for (const listener of [...listeners]) listener(reduced);
+    for (const listener of Array.from(listeners)) listener(reduced);
   };
 
   // Invalidate, do not measure: the resize handler runs during a resize storm and

@@ -183,7 +183,7 @@ export function createVersionedStore<T>(options: VersionedStoreOptions<T>): Vers
   let unsaved: { readonly value: T } | undefined;
 
   const notify = (value: T): void => {
-    for (const listener of [...listeners]) {
+    for (const listener of Array.from(listeners)) {
       try {
         listener(value);
       } catch {

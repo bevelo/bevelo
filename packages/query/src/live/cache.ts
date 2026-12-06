@@ -253,7 +253,7 @@ export class QueryEntry<TData = unknown, TError = Error> {
           const watcher = this.watchers.values().next().value;
           watcher?.onEntryUpdate(action as QueryAction<unknown, unknown>);
         } else if (this.watchers.size > 1) {
-          for (const watcher of [...this.watchers]) {
+          for (const watcher of Array.from(this.watchers)) {
             watcher.onEntryUpdate(action as QueryAction<unknown, unknown>);
           }
         }
@@ -322,14 +322,14 @@ export class QueryEntry<TData = unknown, TError = Error> {
   }
 
   onFocus(): void {
-    for (const watcher of [...this.watchers]) {
+    for (const watcher of Array.from(this.watchers)) {
       watcher.triggerRefetchFromSignal(watcher.refetchOnFocus, "focus");
     }
   }
 
   onReconnect(): void {
     this.continueFetch();
-    for (const watcher of [...this.watchers]) {
+    for (const watcher of Array.from(this.watchers)) {
       watcher.triggerRefetchFromSignal(watcher.refetchOnReconnect, "reconnect");
     }
   }
@@ -342,7 +342,7 @@ export class QueryEntry<TData = unknown, TError = Error> {
     if (this.watchers.size === 1) {
       this.watchers.values().next().value?.onEntryDestroy();
     } else if (this.watchers.size > 1) {
-      for (const watcher of [...this.watchers]) {
+      for (const watcher of Array.from(this.watchers)) {
         watcher.onEntryDestroy();
       }
     }
@@ -403,7 +403,7 @@ export class QueryEntry<TData = unknown, TError = Error> {
             if (this.watchers.size === 1) {
               this.watchers.values().next().value?.onEntryUpdate(erasedAction);
             } else if (this.watchers.size > 1) {
-              for (const watcher of [...this.watchers]) {
+              for (const watcher of Array.from(this.watchers)) {
                 watcher.onEntryUpdate(erasedAction);
               }
             }
@@ -578,7 +578,7 @@ export class QueryCache {
       if (this.listeners.size === 1) {
         this.listeners.values().next().value?.(event);
       } else {
-        for (const listener of [...this.listeners]) {
+        for (const listener of Array.from(this.listeners)) {
           listener(event);
         }
       }
@@ -639,7 +639,7 @@ export class QueryCache {
   }
 
   clear(): void {
-    for (const entry of [...this.entries.values()]) {
+    for (const entry of Array.from(this.entries.values())) {
       this.remove(entry);
     }
     this.entriesByRoot.clear();
@@ -711,7 +711,7 @@ export class QueryCache {
         this.activeEntries.values().next().value?.onFocus();
         return;
       }
-      for (const entry of [...this.activeEntries]) {
+      for (const entry of Array.from(this.activeEntries)) {
         entry.onFocus();
       }
     });
@@ -724,7 +724,7 @@ export class QueryCache {
         this.activeEntries.values().next().value?.onReconnect();
         return;
       }
-      for (const entry of [...this.activeEntries]) {
+      for (const entry of Array.from(this.activeEntries)) {
         entry.onReconnect();
       }
     });
@@ -812,7 +812,7 @@ export class MutationEntry<TData = unknown, TError = Error, TVariables = void, T
         if (this.watchers.size === 1) {
           this.watchers.values().next().value?.onMutationUpdate(action);
         } else if (this.watchers.size > 1) {
-          for (const listener of [...this.watchers]) {
+          for (const listener of Array.from(this.watchers)) {
             listener.onMutationUpdate(action);
           }
         }
@@ -933,7 +933,7 @@ export class MutationCache {
       if (this.listeners.size === 1) {
         this.listeners.values().next().value?.(event);
       } else {
-        for (const listener of [...this.listeners]) {
+        for (const listener of Array.from(this.listeners)) {
           listener(event);
         }
       }
@@ -973,7 +973,7 @@ export class MutationCache {
   }
 
   clear(): void {
-    for (const m of [...this.entries]) {
+    for (const m of Array.from(this.entries)) {
       this.remove(m);
     }
   }
