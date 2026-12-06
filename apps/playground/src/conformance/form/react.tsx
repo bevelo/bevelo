@@ -4,6 +4,7 @@ import { Input, InputClear, InputGroup } from "@bevelo/react/input";
 import { Textarea } from "@bevelo/react/textarea";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
+import "../forms/styles.css";
 import {
   formFixture as f,
   formOptions,
@@ -63,6 +64,7 @@ function Fixture() {
             <Input
               className="input"
               required
+              minLength={3}
               {...(options.controlled && { value: username })}
               onChange={(value) => {
                 setAction(`${f.username.name}:${value}`);
@@ -79,7 +81,7 @@ function Fixture() {
             error={messageOf(errors, f.bio.name)}
           >
             <FieldLabel className="label">{f.bio.label}</FieldLabel>
-            <Textarea className="textarea" autoResize />
+            <Textarea className="textarea" autoResize submitShortcut={options.submitShortcut} />
             <FieldDescription>{f.bio.description}</FieldDescription>
             <FieldError className="field-error" />
           </Field>

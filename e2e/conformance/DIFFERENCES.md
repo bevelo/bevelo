@@ -476,7 +476,7 @@ The spec groups that belong to no single component: `position`, `react-transitio
 ## Form
 
 - `onValueChange` is `onChange` on Input and Textarea: Bevelo's name for the change event. It receives the value only, so the fixture's "Last action" line drops the change reason. Bevelo's Input reports no change reason and no cancel.
-- The fixture leaves out `minLength` on the username Input and `submitShortcut` on the bio Textarea: Bevelo's Input takes no `minLength`, and Textarea takes no submit shortcut. The field descriptions still state the rule.
+- The username Input takes `minLength={3}` and the bio Textarea takes `submitShortcut`, as in UI SDK. The Input's `minLength` and `maxLength` are native attributes, so the browser's validity (and the field's error) follows them.
 - `form-render` labels the search Input with `label`, not `aria-label`: Bevelo's Input puts `aria-*` on its wrapper and takes the control's accessible name from `label`.
 - `form-render` reads `state.empty` where UI SDK reads `state.filled`: Bevelo's Input and Textarea part state reports whether they are empty.
 - Bevelo's Input and Textarea render a wrapper around their control, so `render` replaces the wrapper and `className` lands on it. Not yet supported, marked `test.fixme` in `form.render.spec.ts`: "a render function receives the input's state" (a render function returns the wrapper, not the input) and "class names follow the part's state" (the class is on the wrapper, not the textarea).
@@ -487,3 +487,16 @@ The spec groups that belong to no single component: `position`, `react-transitio
 - `htmlFor` is `for` on Label: Bevelo's name for the control's id. Its element is an ordinary `<label>`.
 - The fixture gives the Slider's thumb its id with `inputId`, and the number input's id goes on `NumberInputControl`. Bevelo's Slider and NumberInput put `id` on their root, and the control inside takes its own id. `inputId` is now a public Slider prop, and it is ignored inside a Field, which gives the thumb the field's id.
 - A label's `for` that names an element a native label cannot name, like a radio group, names it through `aria-labelledby` (Bevelo's Label does this itself). A press on such a label focuses its group's tab stop, the checked radio.
+
+## Input and textarea
+
+- The filled state is `data-state="filled"` or `data-state="empty"` on the control and its wrapper, where UI SDK sets `data-filled`. The spec reads `data-state`.
+- The clear button is always rendered by `InputClear` and is not conditioned on the field's text, so the "shows only while there's text" test is marked `test.fixme`. The Bevelo part for the clear button (`clear`) does honour `when`, but the composed `InputClear` does not use it yet.
+- `onChange` reports the value only, with no change reason, and the Input and Textarea cannot cancel a change. The reason-reporting and cancel tests are marked `test.fixme`: "changes report their reason", the three "a canceled change" tests, and "a controlled input keeps every keystroke".
+- A label cannot carry the required marker the spec reads (`toHaveAttribute` on the label), because the required state is on the control. Marked `test.fixme`: "a required input marks its label required".
+- `clear()` reports `onClear` without a reason, so the status line reads the value only. Marked `test.fixme`: "the clear button empties the field, reports why, and returns focus".
+- Escape does not clear an input group's field in this fixture, and pressing the group's text does not focus its field: Bevelo's InputGroup does not forward presses or the Escape clear. Marked `test.fixme`: "Escape empties a filled field first, and a dialog around it hears the next one" and "pressing the group's text focuses its field".
+- The group's clear button does not hide while its field is disabled. Marked `test.fixme`: "the clear button hides while its field is disabled".
+- A value written straight to a textarea's DOM (`el.value = ...`) fires no event and renders nothing, so the box does not refit until the next input. Marked `test.fixme`: "follows text written from code".
+- The textarea's auto-resize growth threshold in the spec is 15px, not 30px. The fixture's 14px/20px font adds 20px for three lines over the two-row empty box. The growth still has to be real: a single line must not grow the box.
+- The textarea's `className` lands on its wrapper, as for the other Bevelo parts. The fixture styles the control with a `.textarea textarea` rule so the rules reach the element the spec measures.

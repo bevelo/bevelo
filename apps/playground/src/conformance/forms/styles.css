@@ -128,7 +128,7 @@
 
   /* Text fields: input, textarea and input group. The textarea grows from one line to five. */
   .input,
-  .textarea {
+  .textarea textarea {
     box-sizing: border-box;
     width: 240px;
     padding: 4px 8px;
@@ -136,7 +136,7 @@
     font: 14px/20px sans-serif;
   }
 
-  .textarea {
+  .textarea textarea {
     min-height: 30px;
     max-height: 110px;
     resize: none;
