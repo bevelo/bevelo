@@ -66,8 +66,12 @@ function Fixture() {
               required
               minLength={3}
               {...(options.controlled && { value: username })}
-              onChange={(value) => {
-                setAction(`${f.username.name}:${value}`);
+              onChange={(value, details) => {
+                if (options.noDigits && /\d/u.test(value)) {
+                  details.cancel();
+                  return;
+                }
+                setAction(`${f.username.name}:${value}:${details.reason}`);
                 setUsername(value);
                 setErrors((current) => without(current, f.username.name));
               }}
@@ -108,7 +112,7 @@ function Fixture() {
               <span>{f.website.prefix}</span>
               <Input
                 className="input"
-                onChange={(value) => setAction(`${f.website.name}:${value}`)}
+                onChange={(value, details) => setAction(`${f.website.name}:${value}:${details.reason}`)}
               />
               <InputClear aria-label={f.website.clear}>×</InputClear>
             </InputGroup>

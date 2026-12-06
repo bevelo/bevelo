@@ -203,7 +203,7 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
   }) => {
     test.fixme(
       true,
-      "Bevelo's Menu warns about nothing: an item whose content is only an icon and that no aria-label names renders unnamed and unreported."
+      "The conformance build is a production build, so the development-only warning is not printed. See DIFFERENCES.md."
     )
     const printed = warnings(page)
     await open("item-icons", { unnamed: "" })

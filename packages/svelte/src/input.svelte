@@ -34,9 +34,11 @@
     return {
       ...split.options,
       value,
-      onChange: (next: string) => {
-        value = next;
-        report?.(next);
+      onChange: (next: string, details: Parameters<NonNullable<typeof report>>[1]) => {
+        report?.(next, details);
+        if (!details.canceled) {
+          value = next;
+        }
       },
     };
   }, _uid);

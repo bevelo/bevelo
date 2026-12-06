@@ -23,10 +23,16 @@
 // @stable — follows semver.
 
 import { createElement, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { InputGroupScopeContext } from "./input-group-scope";
-import type { CSSProperties, ReactNode, Ref } from "react";
+import { InputGroupInputContext, InputGroupScopeContext, NO_INPUT_STATE } from "./input-group-scope";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from "react";
 import { inputPrimitive } from "@bevelo/core";
-import type { InputPartState, InputType, PrimitiveInputApi } from "@bevelo/core";
+import type {
+  ChangeDetails,
+  InputChangeReason,
+  InputPartState,
+  InputType,
+  PrimitiveInputApi,
+} from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { useFieldBinding } from "./field-context";
@@ -68,9 +74,11 @@ export type InputProps = {
   minLength?: number;
   /** The most characters the control takes; 0 leaves it out. */
   maxLength?: number;
-  onChange?: (value: string) => void;
+  /** Every value the field takes, with why. `details.cancel()` keeps the value. */
+  onChange?: (value: string, details: ChangeDetails<InputChangeReason>) => void;
   onEnter?: (value: string) => void;
-  onClear?: () => void;
+  /** The clear button or Escape is about to empty the field. `details.cancel()` keeps the value. */
+  onClear?: (details: ChangeDetails<InputChangeReason>) => void;
   className?: string | ((state: InputPartState) => string | undefined) | undefined;
   style?: CSSProperties;
   /** Replace the root's element. It receives the part's props and state. */
@@ -186,7 +194,12 @@ export function Input(props: InputProps): ReactNode {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onReset = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => kernel.setValue(defaultValue));
+      timer = setTimeout(() => {
+        // A reset that leaves the value as it was is not a change to report.
+        if (kernel.value() !== defaultValue) {
+          kernel.setValue(defaultValue, { reason: "reset" });
+        }
+      });
     };
     form.addEventListener("reset", onReset);
     return () => {
@@ -202,15 +215,45 @@ export function Input(props: InputProps): ReactNode {
       return;
     }
     group.current = {
-      clear: () => {
-        kernel.clear();
+      clear: (event) => {
+        kernel.clear({ reason: "clear-press", ...(event === undefined ? {} : { event }) });
         control.current?.focus();
       },
+      focus: () => control.current?.focus(),
     };
     return () => {
       group.current = null;
     };
   }, [group, kernel]);
+  // The group's clear button shows only while this field has text and is not
+  // disabled. A fieldset can disable the control without the `disabled` prop, so
+  // the control is asked after each commit.
+  useLayoutEffect(() => {
+    if (group === null) {
+      return;
+    }
+    group.setInputState({
+      hasText: kernel.value() !== "",
+      disabled: control.current?.matches(":disabled") === true,
+    });
+  });
+  useLayoutEffect(() => {
+    if (group === null) {
+      return;
+    }
+    return () => group.setInputState(NO_INPUT_STATE);
+  }, [group]);
+
+  // Escape empties a filled field in an input group. The event is prevented only
+  // when it cleared something, so a dialog around the field hears the next Escape.
+  const onGroupEscape = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing || kernel.value() === "") {
+      return;
+    }
+    event.preventDefault();
+    kernel.clear({ reason: "escape-key", event: event.nativeEvent });
+    control.current?.focus();
+  };
 
   // The `×` is component-owned content, so it is placed here: the kernel has no
   // content slot.
@@ -220,6 +263,7 @@ export function Input(props: InputProps): ReactNode {
   });
   const controlNode = usePart<InputPartState>(handle as never, "control", {
     ref: elementRef(control, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
+    ...(group === null ? {} : { onKeyDown: onGroupEscape }),
   });
 
   return usePart<InputPartState>(
@@ -252,10 +296,15 @@ export function InputClear({
   readonly render?: RenderProp<PartElementProps<never>, never> | import("react").ReactElement | undefined;
 }): ReactNode {
   const group = useContext(InputGroupScopeContext);
+  const input = useContext(InputGroupInputContext);
+  // Inside a group the button exists only while its input has text to clear.
+  if (group !== null && (!input.hasText || input.disabled)) {
+    return null;
+  }
   const press = (event: import("react").MouseEvent<HTMLButtonElement>) => {
     onClick?.(event);
     if (!event.defaultPrevented) {
-      group?.current?.clear();
+      group?.current?.clear(event.nativeEvent);
     }
   };
   return renderElement(

@@ -14,9 +14,14 @@
 //
 // @stable — follows semver.
 
-import { createElement, Fragment, useMemo } from "react";
-import { InputGroupScopeContext } from "./input-group-scope";
-import type { InputGroupScope } from "./input-group-scope";
+import { createElement, Fragment, useMemo, useState } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
+import {
+  InputGroupInputContext,
+  InputGroupScopeContext,
+  NO_INPUT_STATE,
+} from "./input-group-scope";
+import type { InputGroupInputState, InputGroupScope } from "./input-group-scope";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { buttonPrimitive, isDescriptionList } from "@bevelo/core";
 import { inputGroupPrimitive } from "@bevelo/core/primitives/button";
@@ -78,10 +83,25 @@ export function InputGroup(props: InputGroupProps): ReactElement {
   } = props;
 
   const description = isDescriptionList(children) ? children : undefined;
-  const scope = useMemo(() => ({ current: null as InputGroupScope }), []);
+  const [inputState, setInputStateRaw] = useState<InputGroupInputState>(NO_INPUT_STATE);
+  const scope = useMemo<InputGroupScope>(
+    () => ({
+      current: null,
+      // Same-valued reports keep the state, so a commit that reports nothing new does not render again.
+      setInputState: (next) =>
+        setInputStateRaw((previous) =>
+          previous.hasText === next.hasText && previous.disabled === next.disabled ? previous : next,
+        ),
+    }),
+    [],
+  );
   const hostChildren =
     description === undefined
-      ? createElement(InputGroupScopeContext.Provider, { value: scope }, children as ReactNode)
+      ? createElement(
+          InputGroupScopeContext.Provider,
+          { value: scope },
+          createElement(InputGroupInputContext.Provider, { value: inputState }, children as ReactNode),
+        )
       : undefined;
 
   const handle = usePrimitive(inputGroupPrimitive, {
@@ -133,10 +153,20 @@ export function InputGroup(props: InputGroupProps): ReactElement {
   // `render` replaces the group wholesale, so it receives the host's control
   // (or the description children).
   const rendered = description !== undefined ? descriptionNodes(description) : hostChildren;
+  // A press on the group's text (an addon, the padding) lands in its field, as a
+  // press on a native label does. Presses on the controls themselves keep their own.
+  const pressGroupText = (event: ReactMouseEvent<HTMLElement>) => {
+    const target = event.target as Element | null;
+    if (target?.closest("input, textarea, select, button, a, [contenteditable='true']") != null) {
+      return;
+    }
+    scope.current?.focus();
+  };
   return usePart(
     handle as never,
     "root",
     {
+      onClick: pressGroupText,
       ...hostProps,
       children: render === undefined
         ? createElement(Fragment, null, addonStartPart, control, addonEndPart, buttonMount)

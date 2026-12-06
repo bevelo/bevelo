@@ -455,8 +455,7 @@ The spec groups that belong to no single component: `position`, `react-transitio
   `new Function`.
 ## Buttons, separators, list rows and item icons
 
-- `button.spec.ts` needed no change beyond the imports and the fixme below; the toggle fixture already had the submission log and the pending press the spec drives.
-- Bevelo's button family says nothing to a screen reader while a press waits, so "still pending after a second, it tells screen readers it's loading" is `test.fixme`. Reaching the page announcer from the press machine costs 376 gzipped bytes, and the subpath budgets leave 128 on `core/button` and 214 on `react/button`.
+- `button.spec.ts` needed no change beyond the imports; the toggle fixture already had the submission log and the pending press the spec drives.
 - `separator.spec.ts` needed no change beyond the imports.
 - The value text a multi-value trigger shows is now one core function, `comboboxValueText`: it joins with `Intl.ListFormat`, so the page's language decides the conjunction, and counts the rest as `N more` by default. React's Combobox, Select and list field all read it, where each had its own copy.
 - Marks are now core's too. `containsSegments` folds accents and case before matching, `fuzzySegments` marks the runs a fuzzy rank found, and `comboboxMatchSegments`, `comboboxFuzzySegments` and `commandTextSegments` build on them. React's item text parts mark by default, rather than only handing `segments` to a function child.
@@ -465,17 +464,17 @@ The spec groups that belong to no single component: `position`, `react-transitio
 - Opening a select lands on an option, never on its select-all row; the arrow keys still reach it. This is in the shared primitive, so every adapter opens the same way.
 - A list field reads the rows a host declared among its children (`asListItem`), so a chosen value has its label and its icon before the list has ever been in the page. `ComboboxValueIcon` and `SelectValueIcon` show that icon; both were empty spans.
 - `data-has-icon` and `data-has-icons` now mark the composed menu, tabs, toggle group, navigation link, command list and list fields, as the core listbox, select and combobox primitives already did. A list keeps `data-has-icons` while a search hides the rows that have icons.
+- Menu warns, in a development build, about an item whose content is only an icon and that has no `aria-label`, naming the menu and the item. The conformance build is a production build, so "an item with only an icon and no name warns" is `test.fixme` in `item-icon.enhancements.spec.ts`: the warning is not printed there.
 - A menu item's icon part is `aria-hidden`, carries `data-mirror` from the item rather than a hard-coded `scaleX(-1)`, and is rendered for an adapter's own markup through the item's `hasIcon`. An item whose content is only an icon is named by `aria-label` through the item's `name`, and the typeahead falls back to that name when a row has no label text.
 - Bevelo's `ComboboxChipsOverflow` only counts: nothing measures the chips row, so "chips past the line hide, and a count says how many" and "removing chips brings the hidden ones back, and the count goes" are `test.fixme`.
 - Bevelo's Combobox has no `onLoadMore`: reaching the last row or scrolling to the end asks for no next page, and there is no loading-more status row, so the three "loading more" specs are `test.fixme`.
 - Bevelo's list fields have no screen-reader-tap mode: a tap keeps the field focused with `aria-activedescendant` and real focus never moves into the list, so the five "a screen reader's tap moves real focus into the list" specs are `test.fixme`.
 - Bevelo's list fields announce nothing of their own, so the three "announcements" specs in `list.touch.spec.ts` are `test.fixme`.
-- Bevelo's Menu warns about nothing, so "an item with only an icon and no name warns, naming the component and its id" is `test.fixme`: such an item renders unnamed and unreported.
 - `item-icon.ssr.spec.ts` is not ported, as in every batch.
 
 ## Form
 
-- `onValueChange` is `onChange` on Input and Textarea: Bevelo's name for the change event. It receives the value only, so the fixture's "Last action" line drops the change reason. Bevelo's Input reports no change reason and no cancel.
+- `onValueChange` is `onChange` on Input and Textarea: Bevelo's name for the change event. It takes `(value, details)`, with `details.reason` and `details.cancel()`, so the fixture's "Last action" line names the reason.
 - The username Input takes `minLength={3}` and the bio Textarea takes `submitShortcut`, as in UI SDK. The Input's `minLength` and `maxLength` are native attributes, so the browser's validity (and the field's error) follows them.
 - `form-render` labels the search Input with `label`, not `aria-label`: Bevelo's Input puts `aria-*` on its wrapper and takes the control's accessible name from `label`.
 - `form-render` reads `state.empty` where UI SDK reads `state.filled`: Bevelo's Input and Textarea part state reports whether they are empty.
@@ -491,13 +490,7 @@ The spec groups that belong to no single component: `position`, `react-transitio
 ## Input and textarea
 
 - The filled state is `data-state="filled"` or `data-state="empty"` on the control and its wrapper, where UI SDK sets `data-filled`. The spec reads `data-state`.
-- The clear button is always rendered by `InputClear` and is not conditioned on the field's text, so the "shows only while there's text" test is marked `test.fixme`. The Bevelo part for the clear button (`clear`) does honour `when`, but the composed `InputClear` does not use it yet.
-- `onChange` reports the value only, with no change reason, and the Input and Textarea cannot cancel a change. The reason-reporting and cancel tests are marked `test.fixme`: "changes report their reason", the three "a canceled change" tests, and "a controlled input keeps every keystroke".
-- A label cannot carry the required marker the spec reads (`toHaveAttribute` on the label), because the required state is on the control. Marked `test.fixme`: "a required input marks its label required".
-- `clear()` reports `onClear` without a reason, so the status line reads the value only. Marked `test.fixme`: "the clear button empties the field, reports why, and returns focus".
-- Escape does not clear an input group's field in this fixture, and pressing the group's text does not focus its field: Bevelo's InputGroup does not forward presses or the Escape clear. Marked `test.fixme`: "Escape empties a filled field first, and a dialog around it hears the next one" and "pressing the group's text focuses its field".
-- The group's clear button does not hide while its field is disabled. Marked `test.fixme`: "the clear button hides while its field is disabled".
-- A value written straight to a textarea's DOM (`el.value = ...`) fires no event and renders nothing, so the box does not refit until the next input. Marked `test.fixme`: "follows text written from code".
+- An input's canceled change during an IME composition: the core keeps the IME's text until composition ends, but React restores a controlled `value` attribute after each input event, so the text goes back mid-composition. Marked `test.fixme` in `input.spec.ts`: "a canceled change waits for an IME to finish before the text goes back".
 - The textarea's auto-resize growth threshold in the spec is 15px, not 30px. The fixture's 14px/20px font adds 20px for three lines over the two-row empty box. The growth still has to be real: a single line must not grow the box.
 - The textarea's `className` lands on its wrapper, as for the other Bevelo parts. The fixture styles the control with a `.textarea textarea` rule so the rules reach the element the spec measures.
 

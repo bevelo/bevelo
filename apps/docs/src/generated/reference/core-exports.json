@@ -19094,6 +19094,35 @@
       ]
     },
     {
+      "name": "InputChangeReason",
+      "layer": "kernel",
+      "signature": "type InputChangeReason",
+      "text": "Why a value changed: typing (`\"input-change\"`), a Clear part (`\"clear-press\"`), Escape (`\"escape-key\"`), a form reset (`\"reset\"`) or a controller (`\"imperative\"`).",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "InputChangeRequest",
+      "layer": "kernel",
+      "signature": "type InputChangeRequest",
+      "text": "The request a clear or a set makes: why, and the event behind it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason?",
+          "type": "InputChangeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "unknown",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "InputHintOptions",
       "layer": "forms",
       "signature": "type InputHintOptions",
@@ -30350,12 +30379,12 @@
         },
         {
           "name": "setValue",
-          "type": "(next: string) => void",
-          "text": "Reports a value as the user typed it."
+          "type": "(next: string, request?: InputChangeRequest | undefined) => void",
+          "text": "Reports a value as the user typed it, or as a controller set it."
         },
         {
           "name": "clear",
-          "type": "() => void",
+          "type": "(request?: InputChangeRequest | undefined) => void",
           "text": "Clears a non-empty value, reporting it; a no-op while disabled or readOnly."
         },
         {
@@ -30564,8 +30593,8 @@
         },
         {
           "name": "onChange?",
-          "type": "(value: string) => void",
-          "text": "Reports every value the field takes."
+          "type": "(value: string, details: ChangeDetails<InputChangeReason>) => void",
+          "text": "Reports every value the field takes, with why it changed. `details.cancel()` keeps the value as it was; a controlled host that does not update `value` keeps it too."
         },
         {
           "name": "onEnter?",
@@ -30574,8 +30603,8 @@
         },
         {
           "name": "onClear?",
-          "type": "() => void",
-          "text": "The clear button or Escape cleared a non-empty value."
+          "type": "(details: ChangeDetails<InputChangeReason>) => void",
+          "text": "The clear button or Escape is about to empty a non-empty value. `details.cancel()` keeps the value."
         }
       ]
     },
