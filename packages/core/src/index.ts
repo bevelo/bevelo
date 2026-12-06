@@ -1770,6 +1770,22 @@ export type {
   TokenSegmentsProps,
   TokenSegmentsStore,
 } from "./bindings/token-segments";
+export type {
+  TokenDeletion,
+  TokenTextRange,
+  TokenValueChangeDetails,
+  TokenValueChangeReason,
+} from "./primitives/token-input-model";
+export { createTokenEditor } from "./bindings/token-input-editor";
+export type {
+  TokenEditor,
+  TokenEditorChange,
+  TokenEditorInsertOptions,
+  TokenEditorOptions,
+  TokenEditorProps,
+} from "./bindings/token-input-editor";
+export { renderTokenViewHtml } from "./bindings/token-input-view";
+export type { TokenHost } from "./bindings/token-input-view";
 
 
 
