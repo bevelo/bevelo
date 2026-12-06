@@ -145,8 +145,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 173,
-      "modules": 212,
-      "lines": 53695,
+      "modules": 213,
+      "lines": 53698,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
