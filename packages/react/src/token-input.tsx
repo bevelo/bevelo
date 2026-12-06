@@ -18,6 +18,7 @@ import { createPortal } from "react-dom";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { nodeText } from "./compound-helpers";
+import { FieldContext } from "./field-context";
 import { tokenInputPrimitive } from "@bevelo/core/primitives/token-input";
 import type {
   PrimitiveToken,
@@ -606,8 +607,9 @@ export type TokenInputEditorProps = Omit<ComponentPropsWithoutRef<"div">, "child
  * owns. Style the placeholder through `[data-empty]` and `aria-placeholder`.
  */
 export function TokenInputEditor(props: TokenInputEditorProps): ReactNode {
-  const { placeholder, style, ...rest } = props;
+  const { placeholder, style, onKeyDown, onKeyDownCapture, onPaste, onPasteCapture, ...rest } = props;
   const ctx = useContext(TokenCompoundContext);
+  const field = useContext(FieldContext);
   const store = ctx?.store;
   useSyncExternalStore(store?.subscribe ?? noSubscribe, store?.version ?? noVersion, store?.version ?? noVersion);
   // The first value as markup, so a server render shows it. React never
@@ -623,6 +625,9 @@ export function TokenInputEditor(props: TokenInputEditorProps): ReactNode {
     suppressContentEditableWarning: true,
     suppressHydrationWarning: true,
     "aria-placeholder": placeholder,
+    // A label's `for` cannot name a div, so the editor refers to its field's label.
+    "aria-labelledby": rest["aria-label"] === undefined ? field?.api.labelId() : undefined,
+    "aria-describedby": field?.api.describedBy() || undefined,
     "aria-disabled": disabled ? "true" : undefined,
     "aria-readonly": readOnly ? "true" : undefined,
     "data-empty": empty ? "" : undefined,
@@ -632,6 +637,16 @@ export function TokenInputEditor(props: TokenInputEditorProps): ReactNode {
     "data-part": "input-editor",
     style: style === undefined ? EDITOR_STYLE : { ...EDITOR_STYLE, ...style },
     ...rest,
+    // The token editor listens on the element itself, ahead of React's bubble
+    // handlers. Capturing lets a host prevent a key or a paste before it acts.
+    onKeyDownCapture: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      onKeyDownCapture?.(event);
+      onKeyDown?.(event);
+    },
+    onPasteCapture: (event: React.ClipboardEvent<HTMLDivElement>) => {
+      onPasteCapture?.(event);
+      onPaste?.(event);
+    },
     ref: ctx?.setEditor,
     dangerouslySetInnerHTML: html,
   });

@@ -639,6 +639,7 @@ export function createTokenEditor(options: TokenEditorOptions): TokenEditor {
     }
 
     function onPaste(event: ClipboardEvent): void {
+      if (event.defaultPrevented) return;
       event.preventDefault();
       const range = local.selection();
       if (range === null || !editable()) return;

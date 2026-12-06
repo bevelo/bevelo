@@ -18,6 +18,7 @@ import {
   toText,
   type Token,
 } from "../src/token-input";
+import { Field, FieldLabel } from "../src/field";
 
 let unmount: (() => void) | undefined;
 
@@ -190,6 +191,48 @@ describe("TokenInput compound shape", () => {
     expect(enter.defaultPrevented).toBe(true);
     expect(onSubmit).toHaveBeenCalledWith(["hi"]);
     expect(onKeyDown).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes its name from the field around it, unless it has its own", () => {
+    const view = render(
+      <Field>
+        <FieldLabel>Message</FieldLabel>
+        <TokenInput>
+          <TokenInputEditor />
+        </TokenInput>
+      </Field>,
+    );
+    const editor = view.container.querySelector('[data-part="input-editor"]') as HTMLElement;
+    expect(document.getElementById(editor.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Message");
+    view.rerender(
+      <Field>
+        <FieldLabel>Message</FieldLabel>
+        <TokenInput>
+          <TokenInputEditor aria-label="Own" />
+        </TokenInput>
+      </Field>,
+    );
+    expect(view.container.querySelector('[data-part="input-editor"]')?.hasAttribute("aria-labelledby")).toBe(false);
+  });
+
+  it("leaves a key or a paste the host prevented alone", () => {
+    const onSubmit = vi.fn();
+    const onChange = vi.fn();
+    const view = render(
+      <TokenInput defaultValue={["hi"]} onSubmit={onSubmit} onChange={onChange}>
+        <TokenInputEditor onKeyDown={(event) => event.preventDefault()} onPaste={(event) => event.preventDefault()} />
+      </TokenInput>,
+    );
+    const editor = view.container.querySelector('[data-part="input-editor"]') as HTMLElement;
+    press(editor, "Enter");
+    expect(onSubmit).not.toHaveBeenCalled();
+    document.getSelection()?.selectAllChildren(editor);
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.assign(paste, { clipboardData: { getData: (type: string) => (type === "text/plain" ? "new" : "") } });
+    act(() => {
+      editor.dispatchEvent(paste);
+    });
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("inserts, updates, removes, undoes and clears through its controller", () => {
