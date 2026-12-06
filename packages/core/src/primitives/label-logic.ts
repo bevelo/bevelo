@@ -81,8 +81,8 @@ export function labelParts(options: LabelPartsOptions): Description {
         ) {
           activatable.click();
           // A group focuses its tab stop, like a radio group's checked radio.
-          const stop = activatable.querySelector?.<HTMLElement>('[tabindex="0"]') ?? null;
-          (stop ?? activatable).focus?.();
+          const target = (activatable.querySelector?.('[tabindex="0"]') ?? activatable) as { focus?: () => void };
+          target.focus?.();
         }
       },
     },
