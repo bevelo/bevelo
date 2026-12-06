@@ -64,6 +64,10 @@ export type InputProps = {
   id?: string;
   describedBy?: string;
   clearable?: boolean;
+  /** The fewest characters the browser's validation accepts; 0 leaves it out. */
+  minLength?: number;
+  /** The most characters the control takes; 0 leaves it out. */
+  maxLength?: number;
   onChange?: (value: string) => void;
   onEnter?: (value: string) => void;
   onClear?: () => void;
@@ -98,6 +102,8 @@ export function Input(props: InputProps): ReactNode {
     id: idProp,
     describedBy = "",
     clearable = false,
+    minLength = 0,
+    maxLength = 0,
     onChange,
     onEnter,
     onClear,
@@ -142,6 +148,8 @@ export function Input(props: InputProps): ReactNode {
     id,
     describedBy,
     clearable,
+    minLength,
+    maxLength,
     ...(onChange === undefined ? {} : { onChange }),
     ...(onEnter === undefined ? {} : { onEnter }),
     ...(onClear === undefined ? {} : { onClear }),

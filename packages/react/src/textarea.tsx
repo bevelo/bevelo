@@ -74,6 +74,8 @@ export type TextareaProps = {
   clearLabel?: string;
   onChange?: (value: string) => void;
   onEnter?: (value: string) => void;
+  /** Which keys submit the form: "enter" (Shift+Enter starts a new line) or "mod+enter" (Enter starts a new line). */
+  submitShortcut?: "enter" | "mod+enter" | undefined;
   onClear?: () => void;
   className?: string | ((state: TextareaPartState) => string | undefined) | undefined;
   style?: CSSProperties;
@@ -112,6 +114,7 @@ export function Textarea(props: TextareaProps): ReactNode {
     clearLabel = "Clear",
     onChange,
     onEnter,
+    submitShortcut,
     onClear,
     className,
     style,
@@ -160,6 +163,7 @@ export function Textarea(props: TextareaProps): ReactNode {
     clearLabel,
     ...(onChange === undefined ? {} : { onChange }),
     ...(onEnter === undefined ? {} : { onEnter }),
+    ...(submitShortcut === undefined ? {} : { submitShortcut }),
     ...(onClear === undefined ? {} : { onClear }),
   });
 
