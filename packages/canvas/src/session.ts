@@ -1,35 +1,11 @@
-// The session: the engine, the tools and the selection, joined into one object a host drives.
-//
-// A host hands the session its document, its renderer and its canvas, plus two host policies: how
-// to make an id, and how to turn a tool's intent into its own element. The session does the rest:
-// converts pointer coordinates, dispatches each event to the active tool, keeps the selection, and
-// keeps the overlay's painted area in step with what the tools changed.
-//
-// Three things it deliberately does not do:
-//
-// - It attaches no DOM listener. The host attaches them to the canvas, because the host knows
-//   which element is focused and which pointer events it wants. The session is then testable with
-//   no DOM at all, and an unmount cannot leave a listener behind on `window`.
-// - It owns no frame loop. The host calls `engine.paint()`. Each event does mark what it changed
-//   dirty, so the next `paint` has the work to do.
-// - It keeps no history. Selection is session state, and the document is the only thing an undo
-//   would have to revert, and undo belongs to the document layer.
-//
-// Two things it puts between the tools and the host's document (`session.document` is the result,
-// and it is what a host's renderer and export should read):
-//
-// - A gesture draft (draft.ts). A pointer press begins a gesture and the release commits it: the
-//   tools' writes in between are applied to reads at once and written to the host's document once,
-//   as the fields that ended different. A cancelled gesture writes nothing.
-// - With `isConnector`, derived connectors (connector-derive.ts): a connector's bounds are computed
-//   from its endpoints on read and never written.
-//
+// Canvas session: engine, tools, selection, gesture draft, derived bounds, and containment.
 // @experimental — may change in any minor release.
 
 import { screenToWorld } from "./surface";
 import type { Camera, Point, Rect } from "./surface";
 import { createCanvasEngine } from "./engine";
 import type { CanvasEngine } from "./engine";
+import type { CanvasRenderBackend } from "./gpu";
 import { composeRenderer, unionPainted } from "./compose";
 import { createToolRegistry, SELECT_TOOL_ID } from "./registry";
 import type { CanvasToolRegistry } from "./registry";
@@ -94,164 +70,77 @@ export interface ToolRegistration<T extends CanvasElement = CanvasElement> {
 
 /** What {@link createCanvasSession} takes. */
 export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
-  /** The host's document. Must accept inserts and deletes. The session reads and writes it through `session.document`. */
+  /** Host editable document. */
   readonly document: CanvasEditableDocument<T>;
-  /** The host's own paint: draw, and optionally drawOverlay / overlayBounds for host state. */
-  readonly renderer: CanvasRenderer<T>;
+  /** Optional 2D paint renderer (`draw`, and optional `drawOverlay` / `overlayBounds`). */
+  readonly renderer?: CanvasRenderer<T> | undefined;
+  /** Optional GPU (`webgpu` / `webgl2`) or `2d` backend; makes `renderer` optional. */
+  readonly backend?: CanvasRenderBackend<T> | undefined;
+  /** Optional 2D overlay canvas above a GPU main canvas. */
+  readonly overlayCanvas?: HTMLCanvasElement | undefined;
   readonly canvas: HTMLCanvasElement;
   readonly camera?: Camera;
   readonly maxDirtyRects?: number;
-  /** Host policy: a fresh id per created element that never repeats for the document's life. */
+  /** Host policy returning a fresh, unique id per created element. */
   readonly newId: () => string;
-  /** Host policy: maps an intent to the host's element. Must return the given id and order, with bounds equal to intent.bounds. */
+  /** Host policy mapping an intent to an element with the given `id`, `order`, and `intent.bounds`. */
   readonly shape: (intent: ToolIntent, id: string, order: string) => T;
-  /** Optional. Chooses the order key for a new element. Defaults to orderAfter(last key in list over the default world rect). */
+  /** Optional z-order key generator for new elements. */
   readonly nextOrder?: (document: CanvasDocument<T>) => string;
-  /** Defaults to canvasTools with its default keys. */
+  /** Defaults to `canvasTools` with default shortcuts. */
   readonly tools?: readonly ToolRegistration<T>[];
-  /**
-   * Host policy: the traits of an element. Defaults to every element being linkable and neither
-   * locked nor editable. The session forces `linkable` to false for connectors, whatever this says.
-   */
+  /** Element traits predicate; connectors always force `linkable: false`. */
   readonly traits?: (element: T) => ElementTraits;
-  /**
-   * The host's connector predicate. With it the session derives every connector's bounds from its
-   * endpoints (connector-derive.ts). Without it no element is a connector, so a connector intent is
-   * refused.
-   */
+  /** Connector predicate enabling derived bounds and obstacle routing. */
   readonly isConnector?: ConnectorPredicate<T>;
-  /**
-   * The host's text editor. Without one, `beginEdit` refuses and nothing is ever under edit. The
-   * session commits it before every pointer press, so a click elsewhere ends an edit.
-   */
+  /** Optional text editor committed before pointer presses. */
   readonly editor?: CanvasTextEditor;
-  /**
-   * Called whenever the fields recorded by the gesture in progress change, and with an empty map
-   * when the gesture ends. A collaborative host publishes this on its presence channel so other
-   * people see the gesture before it is written.
-   */
+  /** Gesture-in-progress pending field callback for presence broadcasting. */
   readonly onPending?: (pending: ReadonlyMap<string, DraftFields>) => void;
-  /**
-   * The element field that holds an element's parent id. With it, elements whose traits say
-   * `container: "group"` or `"frame"` contain the elements that name them (structure.ts), and
-   * `group`, `ungroup` and the frame tool can write membership. Without it nothing is contained.
-   */
+  /** Element field name storing container parent id. */
   readonly parentField?: string;
-  /**
-   * The host's rotation policy (rotation.ts). With it, a lone selection that can turn gets a rotate
-   * handle, and the gesture writes the angle and the turned box. Without it nothing rotates.
-   */
+  /** Host rotation policy. */
   readonly rotation?: CanvasRotation<T>;
-  /**
-   * A finer hit test inside an element's box, for shapes that do not fill it: a turned rectangle,
-   * an ellipse. Called only for points already inside `bounds`. Connectors and groups are decided
-   * by the session and never reach it.
-   */
+  /** Optional fine hit-test inside element bounds. */
   readonly hitTest?: (element: T, world: Point) => boolean;
-  /**
-   * Alignment snapping while dragging: the dragged box lines up with the edges and centres of the
-   * other elements, and guides are drawn. Off by default; `true` uses a 6 px threshold. Alt held
-   * during a drag turns it off for that move.
-   */
+  /** Alignment snapping configuration (`true` uses 6 px threshold). */
   readonly snap?:
     | boolean
     | {
         readonly thresholdPx?: number;
-        /** A grid spacing in world units: dragged and resized edges also snap to it. */
         readonly grid?: number;
-        /** Snap equal gaps between neighbours. Defaults to on. */
         readonly spacing?: boolean;
       };
-  /** A short label for an element, for announcements and the accessible outline. Defaults to "element". */
+  /** Element label formatter for screen-reader announcements and outline. */
   readonly describe?: (element: T) => string;
-  /**
-   * Called with a short sentence after a selection change, a move by keyboard, a delete, an arrange
-   * or a group change. A host puts it in an `aria-live` region.
-   */
+  /** `aria-live` announcement callback. */
   readonly announce?: (message: string) => void;
-  /**
-   * Rewrites references between elements on paste, beyond the parent field and connector endpoints
-   * the session already rewrites. Receives the old-to-new id map.
-   */
+  /** Custom id remapper during clipboard paste. */
   readonly remap?: (element: T, ids: ReadonlyMap<string, string>) => T;
 }
 
-/** A session: the engine and tool registry a host drives, and the event entry points. */
+/** A session: engine, tool registry, selection, and event entry points. */
 export interface CanvasSession<T extends CanvasElement = CanvasElement> {
   readonly engine: CanvasEngine<T>;
-  /**
-   * The document as the session sees it: the host's, with the gesture in progress applied and
-   * connector bounds derived. A host's renderer and export read this one, so what they draw agrees
-   * with what the engine culls and hits.
-   */
   readonly document: CanvasEditableDocument<T>;
   readonly tools: CanvasToolRegistry<T>;
   readonly selection: SelectionView;
-  /** The id of the element under edit, or `undefined` when no edit is in progress. */
   editing(): string | undefined;
-  /**
-   * Opens the text editor on an element. False when there is no editor, the element is gone, or it
-   * is not editable. An element under edit is locked, so it cannot be dragged while its text is open.
-   */
   beginEdit(id: string): boolean;
-  /** Converts a DOM-like pointer to world and screen coordinates (subtracting the surface box and its border), then dispatches it to the active tool. */
   pointer(phase: "down" | "move" | "up" | "cancel", event: PointerLike, surface: SurfaceBox): void;
-  /**
-   * Dispatch order: Escape, then the active tool's onKeyDown, then tool shortcuts when no ctrl/meta/alt is held, then Delete/Backspace deletes the selection. Returns true when consumed.
-   *
-   * "Consumed" means the key changed something: a cancelled gesture, a cleared selection, a tool that took the key, a tool that switched, or a deletion. A key that did nothing returns false, so the host can still handle it.
-   */
   keyDown(event: CanvasKeyEvent): boolean;
-  /**
-   * Moves the selection in z-order: to the front or back, or one place forward or backward past the
-   * nearest unselected element. Writes one `order` per element whose place changed. Locked elements
-   * stay where they are. Returns whether anything moved.
-   *
-   * Keys: Ctrl/Cmd+] forward, Ctrl/Cmd+[ backward, with Shift to the front or back.
-   */
   arrange(mode: ArrangeMode): boolean;
-  /**
-   * Groups the selected elements, which must share one parent: creates a group through the host's
-   * `shape` (a `group` intent) and writes each member's parent field. Selects the group. Returns
-   * false when there is no parent field, fewer than two elements, or the parents differ.
-   * Key: Ctrl/Cmd+G.
-   */
   group(): boolean;
-  /**
-   * Dissolves every selected group: its members move to the group's parent and the group is
-   * deleted. Selects the former members. Key: Ctrl/Cmd+Shift+G.
-   */
   ungroup(): boolean;
-  /** Groups and frames, as the session reads them. */
   readonly structure: CanvasStructure;
-  /**
-   * The route, label box and bounds a connector is drawn and hit by, as the derived view solved them.
-   * A renderer draws from this so its pixels and the engine's box come from one solve. `undefined`
-   * without `isConnector`, for a non-connector, or for a connector with no route.
-   */
   connectorGeometry(id: string): ConnectorGeometry | undefined;
-  /**
-   * The document as a labelled tree in reading order (a11y.ts), for a host to render as a visually
-   * hidden list or tree beside the canvas.
-   */
   outline(): AccessibleNode[];
-  /** The selection as a clipboard payload (clipboard.ts), or `undefined` with nothing selected. */
   copy(): CanvasClipboard<T> | undefined;
-  /** Copies the selection, then deletes it. */
   cut(): CanvasClipboard<T> | undefined;
-  /**
-   * Inserts a payload with fresh ids above everything and selects it. Placed at `at` (the copied
-   * box's centre goes there) or, by default, offset from where it was copied: each paste of the same
-   * payload steps a little further. Returns the new root ids.
-   */
   paste(payload: CanvasClipboard<T>, options?: { readonly at?: Point }): readonly string[];
-  /** Copies and pastes the selection in one step. Key: Ctrl/Cmd+D. */
   duplicate(): readonly string[];
-  /** Aligns the selected elements (align.ts). A container moves with its members. Returns whether anything moved. */
   align(mode: AlignMode): boolean;
-  /** Spaces three or more selected elements evenly along an axis. Returns whether anything moved. */
   distribute(axis: "x" | "y"): boolean;
-  /** Releases the engine. Terminal. The session attaches no listeners of its own, so there are none to remove. */
   destroy(): void;
 }
 
@@ -300,16 +189,27 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
           thresholdPx: options.snap === true ? SNAP_THRESHOLD_PX : (options.snap.thresholdPx ?? SNAP_THRESHOLD_PX),
           grid: options.snap === true ? undefined : options.snap.grid,
           spacing: options.snap === true ? true : options.snap.spacing !== false,
-          targets: (excluded) =>
-            document
-              .list(WORLD)
+          targets: (excluded) => {
+            const win = engine.window();
+            const region =
+              win.width > 0 && win.height > 0
+                ? {
+                    x: win.x - win.width * 0.5,
+                    y: win.y - win.height * 0.5,
+                    width: win.width * 2,
+                    height: win.height * 2,
+                  }
+                : WORLD;
+            return document
+              .list(region)
               .filter(
                 (element) =>
                   !excluded.has(element.id) &&
                   options.isConnector?.(element) !== true &&
                   structure.containerOf(element.id) !== "group",
               )
-              .map((element) => element.bounds),
+              .map((element) => element.bounds);
+          },
         };
   let destroyed = false;
   // The selected ids in selection order. Stale ids are filtered when read, and pruned on removes.
@@ -322,19 +222,39 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     has: (id: string) => selected.includes(id) && document.has(id),
   };
 
-  // Prunes on every remove. Reads already filter, so this only keeps the stored list short.
+  let topOrder: string | undefined;
+  let topOrderId: string | undefined;
+  let topOrderReady = false;
+
+  // Prunes on every remove and keeps highest z-order tracked incrementally.
   const unsubscribe = document.subscribe((change) => {
-    if (change.kind !== "remove") return;
-    selected = liveSelection();
+    if (change.kind === "remove") {
+      selected = liveSelection();
+      if (topOrderReady && topOrderId !== undefined && change.ids.includes(topOrderId)) {
+        topOrderReady = false;
+      }
+      return;
+    }
+    if (!topOrderReady) return;
+    for (const id of change.ids) {
+      const element = document.get(id);
+      if (element === undefined) continue;
+      if (
+        topOrder === undefined ||
+        element.order > topOrder ||
+        (element.order === topOrder && id > (topOrderId ?? ""))
+      ) {
+        topOrder = element.order;
+        topOrderId = id;
+      } else if (id === topOrderId && element.order < topOrder) {
+        topOrderReady = false;
+        break;
+      }
+    }
   });
 
-  // The traits a tool sees. `linkable` is derived here, never taken from the host alone: a connector
-  // is not an endpoint, so the host's answer is ANDed with "not a connector" under the same predicate
-  // the derived-connector view uses.
   const editing = (): string | undefined => options.editor?.editing();
 
-  // An element under edit is locked for as long as its text is open: a drag would move the box the
-  // textarea is laid over, and the two would disagree until the edit ended.
   const traitsOf = (element: T): ElementTraits => {
     const host = options.traits?.(element) ?? DEFAULT_TRAITS;
     const connector = options.isConnector?.(element) === true;
@@ -347,19 +267,14 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     };
   };
 
-  // The overlay is composed over the host's renderer. Its view and active tool are read at paint
-  // time, through closures that reach `engine` and `registry` once both exist.
+  const hostRenderer: CanvasRenderer<T> = options.renderer ?? { draw() {} };
   const overlay = composeRenderer<T>(
-    options.renderer,
+    hostRenderer,
     (): ToolView<T> => ({ document, camera: engine.camera(), selection, traits: traitsOf, structure, rotation, snap }),
     () => registry.activeTool(),
   );
 
-  // A connector is hit by its line, not by the box it paints in. That box has a margin of stroke widths
-  // the line does not cover, and an element behind the margin has to stay reachable. A connector whose
-  // endpoints give it no route paints nothing, so it is never hit. Anything else is hit by its box.
   const hitsElement = (element: T, point: Point): boolean => {
-    // A group has no area of its own: a press inside its box but on none of its members is empty space.
     if (structure.containerOf(element.id) === "group") return false;
     const isConnector = options.isConnector;
     if (isConnector === undefined || !isConnector(element)) return options.hitTest?.(element, point) ?? true;
@@ -371,6 +286,8 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   const engine = createCanvasEngine<T>({
     document,
     renderer: overlay.renderer,
+    ...(options.backend === undefined ? {} : { backend: options.backend }),
+    ...(options.overlayCanvas === undefined ? {} : { overlayCanvas: options.overlayCanvas }),
     canvas,
     hits: hitsElement,
     ...(options.camera === undefined ? {} : { camera: options.camera }),
@@ -394,19 +311,23 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     invalidateRect: engine.invalidateRect,
   };
 
-  /** The order a new element gets when the host gave no policy: after the last one in the world window. */
+  /** The order a new element gets when the host gave no policy: after the highest stored key. */
   const defaultOrder = (): string => {
-    const all = document.list(WORLD);
-    return orderAfter(all[all.length - 1]?.order);
+    if (!topOrderReady) {
+      const all = document.list(WORLD);
+      const last = all[all.length - 1];
+      topOrder = last?.order;
+      topOrderId = last?.id;
+      topOrderReady = true;
+    }
+    return orderAfter(topOrder);
   };
 
   const create = (intent: ToolIntent): string => {
     const id = newId();
     const order = options.nextOrder === undefined ? defaultOrder() : options.nextOrder(document);
     const element = shape(intent, id, order);
-    // The host owns the element's shape, but not its place in the tool layer's bookkeeping: the
-    // id and order the session chose are the ones the element must carry, and the bounds the tool
-    // computed are the ones the engine will cull and dirty by.
+    // The session enforces id/order/bounds/connector invariants so engine culling agrees with host shapes.
     if (element.id !== id || element.order !== order) {
       throw new Error(`createCanvasSession: shape must return the id "${id}" and order "${order}" it was given`);
     }
@@ -414,8 +335,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       throw new Error(`createCanvasSession: shape returned bounds that differ from the ${intent.kind} intent's bounds`);
     }
     if (intent.kind === "connector") {
-      // The predicate decides identity: the element must be one the host's own predicate accepts,
-      // and it must carry exactly the connector fields the intent asked for.
       if (options.isConnector === undefined || !options.isConnector(element)) {
         throw new Error("createCanvasSession: a connector intent must return an element that isConnector accepts");
       }
@@ -508,7 +427,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     return true;
   };
 
-  /** A fresh context for one moment. Tools may not keep it, so every call builds a new one. */
   const contextFor = (): ToolContext<T> => ({
     document,
     camera: engine.camera(),
@@ -523,13 +441,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     edit: beginEdit,
   });
 
-  /**
-   * Re-marks the overlay's area after something changed.
-   *
-   * The area that was on screen (`painted`) and the area it now covers (`current`) both need
-   * repainting: the first to erase it, the second to draw it. A whole-window area on either side
-   * is the window.
-   */
   const refreshOverlay = (): void => {
     const was = overlay.painted();
     const now = overlay.current();
@@ -540,7 +451,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     engine.invalidateRect(unionPainted([was, now]));
   };
 
-  // Track the single active pointer owning the current gesture so multi-touch or palm contact cannot hijack it.
   let activePointerId: number | undefined;
 
   const registry = createToolRegistry<T>({
@@ -560,7 +470,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   }
   registry.start();
 
-  // The selection when the current press began, for the announcement on release.
   let pressSelection: readonly string[] = [];
 
   const pointer = (phase: "down" | "move" | "up" | "cancel", event: PointerLike, surface: SurfaceBox): void => {
@@ -573,8 +482,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     } else if (activePointerId !== undefined && event.pointerId !== activePointerId) {
       return;
     }
-    // A press ends any text edit first. The commit is a write, so it lands before the tool sees the
-    // press and before the press can hit anything.
     if (phase === "down") {
       options.editor?.commit();
       draft.begin();
@@ -592,7 +499,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       altKey: event.altKey,
       ctrlKey: event.ctrlKey,
       metaKey: event.metaKey,
-      // Copied only when present, so a host without them hands tools the same event it always did.
       ...(event.pressure === undefined ? {} : { pressure: event.pressure }),
       ...(event.pointerType === undefined ? {} : { pointerType: event.pointerType }),
       ...(event.timeStamp === undefined ? {} : { time: event.timeStamp }),
@@ -680,7 +586,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     isConnector: options.isConnector === undefined ? undefined : (element: T) => options.isConnector!(element),
     remap: options.remap,
   };
-  // How many times each payload has been pasted, so repeated pastes do not stack on one spot.
   const pastes = new WeakMap<object, number>();
   const PASTE_STEP = 16;
 
@@ -799,9 +704,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       }),
     );
     if (chosen.size === 0) return false;
-    // Z-order is among siblings: elements with the same container. The engine paints by one global
-    // key, and a container's members sit just above it, so a container moves with its members and
-    // an element moved past a container lands above that container's members.
     const all = document.list(WORLD);
     const orderOf = new Map(all.map((element) => [element.id, element.order]));
     const topOf = (id: string): string => {
@@ -830,7 +732,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       }
       for (const [id, key] of arrangeOrders(stack, new Set(ids), mode, bounds)) writes.set(id, key);
     }
-    // A moved container's members follow it, in their old order, below whatever sits above it.
     for (const [id, key] of [...writes]) {
       const members = structure
         .descendantsOf(id)
@@ -871,8 +772,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     announced = false;
     try {
       if (event.key === "Escape") {
-        // Escape first: a gesture in progress is cancelled, and only with nothing to cancel does
-        // it clear the selection.
         if (registry.activeTool().cancel?.(contextFor())) {
           draft.discard();
           activePointerId = undefined;
@@ -904,8 +803,6 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
         const label = ids.length === 1 ? describe(ids[0]!) : plural(ids.length);
         const deleted = new Set(ids);
         selected = liveSelection().filter((id) => !deleted.has(id));
-        // A container takes its members with it. Members go first, so no member is ever left
-        // naming a parent that is gone.
         for (const id of withDescendants(ids).reverse()) document.delete(id);
         say(`Deleted ${label}`);
         return true;

@@ -648,4 +648,31 @@ describe("defects the review found", () => {
     expect(engine.paint()).toEqual({ rects: 0, drawn: 0, candidates: 0, overlay: false });
     engine.destroy();
   });
+
+  it("pads fractional HiDPI dirty rects outward by 1 device pixel while keeping exact grid alignment unchanged", () => {
+    const canvas = documentElement();
+    Object.defineProperty(canvas, "clientWidth", { configurable: true, value: 200 });
+    Object.defineProperty(canvas, "clientHeight", { configurable: true, value: 200 });
+    canvas.width = 400;
+    canvas.height = 400;
+    const { ctx, calls } = recordingContext();
+    canvas.getContext = (() => ctx) as unknown as HTMLCanvasElement["getContext"];
+    const document = memoryDocument<MemoryElement>({
+      elements: [{ id: "t", order: "a", bounds: { x: 20.4, y: 30.6, width: 40, height: 20 } }],
+    });
+    const engine = createCanvasEngine({ document, canvas, renderer: { draw: () => undefined } });
+    engine.paint();
+    calls.length = 0;
+
+    // Fractional drag at Retina DPR=2 clears outward beyond element bounds (1 device px = 0.5 world px).
+    document.set("t", "bounds", { x: 50.2, y: 60.8, width: 40, height: 20 });
+    engine.paint();
+    const clears = paintedRects(calls);
+    expect(clears.length).toBe(2);
+    expect(clears[0]![0]).toBeLessThanOrEqual(20.4 - 0.5);
+    expect(clears[0]![1]).toBeLessThanOrEqual(30.6 - 0.5);
+    expect(clears[0]![0]! + clears[0]![2]!).toBeGreaterThanOrEqual(20.4 + 40 + 0.5);
+    expect(clears[0]![1]! + clears[0]![3]!).toBeGreaterThanOrEqual(30.6 + 20 + 0.5);
+    engine.destroy();
+  });
 });

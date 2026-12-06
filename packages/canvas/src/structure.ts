@@ -1,20 +1,4 @@
-// Containment: groups and frames.
-//
-// The engine draws a flat list. Containment is a host fact the tool layer reads through two
-// policies: the field that holds an element's parent id (`parentField`), and whether an element is a
-// container (`ElementTraits.container`). There are two kinds:
-//
-// - A **group** is a selection unit with no box of its own. Its bounds are the union of its
-//   members' bounds, derived on read like a connector's, and a geometry write to it is dropped.
-//   Pressing a member selects the outermost group around it; Ctrl/Cmd+press selects the member.
-//   A group is never hit itself, so empty space inside its box stays empty space.
-// - A **frame** is an element with its own box that other elements sit in. Pressing a member
-//   selects the member; dragging the frame moves its members with it; resizing it resizes only the
-//   frame. An element dropped with its centre inside a frame joins it, and one dragged out leaves.
-//
-// Members are found by scanning the document once and indexing parent ids. The index is rebuilt
-// lazily after any change, because a change event does not say which field changed.
-//
+// Groups and frames containment index with incremental leaf updates.
 // @experimental — may change in any minor release.
 
 import type { Rect } from "./surface";
@@ -186,57 +170,126 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
     for (const listener of [...listeners]) listener(change);
   };
 
+  const cmpByOrder = (aId: string, aOrder: string, bId: string, bOrder: string): number =>
+    aOrder < bOrder ? -1 : aOrder > bOrder ? 1 : aId < bId ? -1 : aId > bId ? 1 : 0;
+
+  const insertOrdered = (list: string[], id: string, order: string): void => {
+    const len = list.length;
+    if (len === 0) {
+      list.push(id);
+      return;
+    }
+    const lastId = list[len - 1]!;
+    if (cmpByOrder(id, order, lastId, orders.get(lastId) ?? "") >= 0) {
+      list.push(id);
+      return;
+    }
+    let lo = 0;
+    let hi = len - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const midId = list[mid]!;
+      if (cmpByOrder(midId, orders.get(midId) ?? "", id, order) <= 0) lo = mid + 1;
+      else hi = mid;
+    }
+    list.splice(lo, 0, id);
+  };
+
+  const tryIncrementalLeaf = (change: CanvasChange): boolean => {
+    if (stale || parentField === undefined) return false;
+    if (change.kind === "add") {
+      for (const id of change.ids) {
+        const element = inner.get(id);
+        if (element === undefined || options.containerOf(element) !== undefined || kinds.has(id)) return false;
+      }
+      for (const id of change.ids) {
+        const element = inner.get(id)!;
+        orders.set(id, element.order);
+        const rawParent = (element as unknown as Record<string, unknown>)[parentField];
+        if (typeof rawParent === "string" && rawParent !== id && inner.has(rawParent) && kinds.has(rawParent)) {
+          parents.set(id, rawParent);
+          let list = children.get(rawParent);
+          if (list === undefined) {
+            list = [];
+            children.set(rawParent, list);
+          }
+          insertOrdered(list, id, element.order);
+        }
+      }
+      return true;
+    }
+    if (change.kind === "remove") {
+      for (const id of change.ids) {
+        if (kinds.has(id)) return false;
+      }
+      for (const id of change.ids) {
+        orders.delete(id);
+        boundsCache.delete(id);
+        const oldParent = parents.get(id);
+        if (oldParent !== undefined) {
+          parents.delete(id);
+          const list = children.get(oldParent);
+          if (list !== undefined) {
+            const idx = list.indexOf(id);
+            if (idx !== -1) list.splice(idx, 1);
+            if (list.length === 0) children.delete(oldParent);
+          }
+        }
+      }
+      return true;
+    }
+    return false;
+  };
+
+  const collectAncestors = (ids: readonly string[], out: Set<string>): void => {
+    for (const id of ids) {
+      let cursor = parents.get(id);
+      while (cursor !== undefined) {
+        out.add(cursor);
+        cursor = parents.get(cursor);
+      }
+    }
+  };
+
   const unsubscribe = inner.subscribe((change) => {
     if (destroyed) return;
     if (parentField === undefined) {
       emit(change);
       return;
     }
-    // Before the check: the groups that contained a changed element are the ones whose box moved.
     const before = new Set<string>();
-    for (const id of change.ids) {
-      let cursor = parents.get(id);
-      while (cursor !== undefined) {
-        before.add(cursor);
-        cursor = parents.get(cursor);
-      }
-    }
-    let topologyChanged = stale || change.kind !== "change";
-    if (!topologyChanged) {
-      for (const id of change.ids) {
-        const element = inner.get(id);
-        if (element === undefined) {
-          topologyChanged = true;
-          break;
-        }
-        if (options.containerOf(element) !== kinds.get(id) || element.order !== orders.get(id)) {
-          topologyChanged = true;
-          break;
-        }
-        const rawParent = (element as unknown as Record<string, unknown>)[parentField];
-        const nextParent =
-          typeof rawParent === "string" && rawParent !== element.id && inner.has(rawParent) && kinds.has(rawParent)
-            ? rawParent
-            : undefined;
-        if (nextParent !== parents.get(id)) {
-          topologyChanged = true;
-          break;
-        }
-      }
-    }
-    if (topologyChanged) {
-      stale = true;
-      rebuild();
-      for (const id of change.ids) {
-        let cursor = parents.get(id);
-        while (cursor !== undefined) {
-          before.add(cursor);
-          cursor = parents.get(cursor);
-        }
-      }
-    } else {
-      for (const id of change.ids) boundsCache.delete(id);
+    collectAncestors(change.ids, before);
+    if (tryIncrementalLeaf(change)) {
+      collectAncestors(change.ids, before);
       for (const groupId of before) boundsCache.delete(groupId);
+    } else {
+      let topologyChanged = stale || change.kind !== "change";
+      if (!topologyChanged) {
+        for (const id of change.ids) {
+          const element = inner.get(id);
+          if (element === undefined || options.containerOf(element) !== kinds.get(id) || element.order !== orders.get(id)) {
+            topologyChanged = true;
+            break;
+          }
+          const rawParent = (element as unknown as Record<string, unknown>)[parentField];
+          const nextParent =
+            typeof rawParent === "string" && rawParent !== element.id && inner.has(rawParent) && kinds.has(rawParent)
+              ? rawParent
+              : undefined;
+          if (nextParent !== parents.get(id)) {
+            topologyChanged = true;
+            break;
+          }
+        }
+      }
+      if (topologyChanged) {
+        stale = true;
+        rebuild();
+        collectAncestors(change.ids, before);
+      } else {
+        for (const id of change.ids) boundsCache.delete(id);
+        for (const groupId of before) boundsCache.delete(groupId);
+      }
     }
     emit(change);
     const ids = new Set(change.ids);

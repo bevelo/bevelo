@@ -13,5 +13,7 @@ export { gridCells, gridWindow } from "./grid";
 export type { FrozenEdges, GridCell, GridWindow, GridWindowOptions, SizeSource } from "./grid";
 export { createSizeIndex, toRangeIndex } from "./measure";
 export type { SizeIndex, SizeIndexOptions } from "./measure";
+export { createSheetSizeIndex } from "./sheet-index";
+export type { SheetSizeIndex, SheetSizeIndexOptions } from "./sheet-index";
 export { alignedOffset, anchoredStart, captureAnchor, restoreAnchor, trackOf } from "./anchor";
 export type { Anchor, VirtualizerAlign, View } from "./anchor";

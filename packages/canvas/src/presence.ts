@@ -40,6 +40,15 @@ export type PresencePending =
   | ReadonlyMap<string, DraftFields>
   | Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 
+/** O(1) affine drag/scale delta broadcast for multi-element presence previews. */
+export interface PresenceTransform {
+  readonly dx: number;
+  readonly dy: number;
+  readonly scaleX?: number | undefined;
+  readonly scaleY?: number | undefined;
+  readonly origin?: Point | undefined;
+}
+
 /** One remote collaborator, as the host last heard of them. */
 export interface PresencePeer {
   /** Stable per peer; two entries with one id are drawn once, the most recently seen. */
@@ -54,14 +63,30 @@ export interface PresencePeer {
   readonly selection?: readonly string[];
   /** Their gesture in progress, as `onPending` reports it. */
   readonly pending?: PresencePending;
+  /** Uniform drag/scale preview over `selection`, alternative to per-element `pending`. */
+  readonly transform?: PresenceTransform | undefined;
+  /** Active page/sub-surface identifier for peer filtering. */
+  readonly pageId?: string | undefined;
+  /** Collaborator's current camera viewport for follow mode. */
+  readonly camera?: Camera | undefined;
+  /** Whether this collaborator is actively presenting. */
+  readonly presenter?: boolean | undefined;
   /** When the host last heard from them, on the clock `now` reads. */
   readonly seen: number;
+  /** Whether the peer is a human user or an autonomous agent. */
+  readonly actorType?: "human" | "agent" | undefined;
+  /** Optional status summary for agent/collaborator activity indicators. */
+  readonly status?: string | undefined;
 }
 
 /** What {@link createPresenceLayer} takes. Every member is read when the layer paints or claims, never stored. */
 export interface PresenceOptions<T extends CanvasElement> {
   /** The peers as they stand. */
   readonly peers: () => readonly PresencePeer[];
+  /** Optional predicate to filter live peers (for example by active `pageId`). */
+  readonly filter?: ((peer: PresencePeer) => boolean) | undefined;
+  /** Collapse transform ghosts to a single union outline above this count. Defaults to 256. */
+  readonly maxGhostBoxes?: number | undefined;
   /** The document a peer's selection and pending fields are read against: `session.document` for a session host. */
   readonly document: () => CanvasDocument<T>;
   /** The camera the engine paints with, so the claim can size screen-constant marks. */
@@ -164,6 +189,55 @@ export function pendingToRecord(pending: ReadonlyMap<string, DraftFields>): Reco
   return out;
 }
 
+/** Applies a presence affine transform to a world box. */
+export function applyPresenceTransform(box: Rect, transform: PresenceTransform): Rect {
+  const sx = transform.scaleX !== undefined && Number.isFinite(transform.scaleX) ? transform.scaleX : 1;
+  const sy = transform.scaleY !== undefined && Number.isFinite(transform.scaleY) ? transform.scaleY : 1;
+  const ox = transform.origin !== undefined && Number.isFinite(transform.origin.x) ? transform.origin.x : 0;
+  const oy = transform.origin !== undefined && Number.isFinite(transform.origin.y) ? transform.origin.y : 0;
+  const dx = Number.isFinite(transform.dx) ? transform.dx : 0;
+  const dy = Number.isFinite(transform.dy) ? transform.dy : 0;
+  const x0 = ox + (box.x - ox) * sx + dx;
+  const x1 = ox + (box.x + box.width - ox) * sx + dx;
+  const y0 = oy + (box.y - oy) * sy + dy;
+  const y1 = oy + (box.y + box.height - oy) * sy + dy;
+  return { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) };
+}
+
+/** Reduces uniform translate-only `pending` fields into a single transform, or `undefined` when non-uniform. */
+export function pendingToTransform<T extends CanvasElement>(
+  document: CanvasDocument<T>,
+  pending: PresencePending,
+  tolerance = 1e-3,
+): PresenceTransform | undefined {
+  const entries = pendingEntries(pending);
+  if (entries.length === 0) return undefined;
+  let refDx: number | undefined;
+  let refDy: number | undefined;
+  for (const [id, fields] of entries) {
+    const element = document.get(id);
+    if (element === undefined) return undefined;
+    let nextX = element.bounds.x;
+    let nextY = element.bounds.y;
+    for (const [field, value] of fields) {
+      if ((field !== "x" && field !== "y") || typeof value !== "number" || !Number.isFinite(value)) return undefined;
+      if (field === "x") nextX = value;
+      else nextY = value;
+    }
+    const dx = nextX - element.bounds.x;
+    const dy = nextY - element.bounds.y;
+    if (refDx === undefined) {
+      refDx = dx;
+      refDy = dy;
+    } else if (Math.abs(dx - refDx) > tolerance || Math.abs(dy - refDy!) > tolerance) {
+      return undefined;
+    }
+  }
+  if (refDx === undefined || refDy === undefined) return undefined;
+  if (Math.abs(refDx) <= tolerance && Math.abs(refDy) <= tolerance) return undefined;
+  return { dx: refDx, dy: refDy };
+}
+
 /** The element with a peer's pending fields applied, by the same rule the draft applies its own. */
 export function previewElement<T extends CanvasElement>(element: T, fields: Iterable<readonly [string, unknown]>): T {
   let next = element;
@@ -227,9 +301,13 @@ export function createPresenceLayer<T extends CanvasElement>(options: PresenceOp
   const now = options.now ?? Date.now;
   const ttl = options.expireAfterMs ?? PRESENCE_EXPIRE_MS;
   const measure = options.measureText ?? estimateWidth;
+  const maxGhosts = Math.max(1, Math.floor(options.maxGhostBoxes ?? 256));
   let claimed: Rect = NO_AREA;
 
-  const live = (): PresencePeer[] => livePeers(options.peers(), now(), ttl);
+  const live = (): PresencePeer[] => {
+    const peers = livePeers(options.peers(), now(), ttl);
+    return options.filter === undefined ? peers : peers.filter(options.filter);
+  };
 
   const marksOf = (peer: PresencePeer, document: CanvasDocument<T>): PeerMarks => {
     const outlined: Rect[] = [];
@@ -238,6 +316,18 @@ export function createPresenceLayer<T extends CanvasElement>(options: PresenceOp
       if (element !== undefined) outlined.push(element.bounds);
     }
     const ghosts: Rect[] = [];
+    if (peer.transform !== undefined && outlined.length > 0) {
+      if (outlined.length > maxGhosts) {
+        const union = unionPainted(outlined);
+        const preview = applyPresenceTransform(union, peer.transform);
+        if (preview.width > 0 && preview.height > 0 && !sameRect(preview, union)) ghosts.push(preview);
+      } else {
+        for (const box of outlined) {
+          const preview = applyPresenceTransform(box, peer.transform);
+          if (preview.width > 0 && preview.height > 0 && !sameRect(preview, box)) ghosts.push(preview);
+        }
+      }
+    }
     if (peer.pending !== undefined) {
       for (const [id, fields] of pendingEntries(peer.pending)) {
         const element = document.get(id);

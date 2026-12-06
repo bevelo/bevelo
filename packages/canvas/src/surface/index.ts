@@ -24,6 +24,7 @@ export {
   backingToCss,
   backingToWorld,
   cameraMatrix,
+  clampCameraToBounds,
   clampScale,
   cssRectToBacking,
   cssToBacking,
@@ -39,7 +40,7 @@ export {
   worldToScreen,
   zoomAt,
 } from "./viewport";
-export type { Camera, FitOptions } from "./viewport";
+export type { Camera, ClampCameraOptions, FitOptions } from "./viewport";
 
 export { containsPoint, hitTest, hitTestAll, hitTestScreen } from "./hit";
 export type { HitTarget } from "./hit";
@@ -69,6 +70,7 @@ export type { CanvasSync } from "./dom";
 export {
   cullRect,
   DEFAULT_GESTURE_CONFIG,
+  fixedViewportGestureConfig,
   isZoomWheel,
   panCamera,
   pressPans,

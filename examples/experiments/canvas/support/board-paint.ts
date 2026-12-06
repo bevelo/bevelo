@@ -88,23 +88,48 @@ export function routeOf(board: CanvasDocument<BoardElement>, element: BoardEleme
   return connectorRoute(element.routing, from.bounds, to.bounds, { from: element.fromAnchor, to: element.toAnchor });
 }
 
-/** A label centred in a box, at a constant size on screen: the font is divided by the camera scale. */
+const textMeasureCache = new WeakMap<CanvasRenderingContext2D, Map<string, number>>();
+const TEXT_MEASURE_CACHE_LIMIT = 2048;
+
+function measureWithCache(ctx: CanvasRenderingContext2D, value: string, font: string | undefined): number {
+  const effectiveFont = font ?? "14px sans-serif";
+  let cache = textMeasureCache.get(ctx);
+  if (cache === undefined) {
+    cache = new Map();
+    textMeasureCache.set(ctx, cache);
+  }
+  const key = `${effectiveFont}\0${value}`;
+  const cached = cache.get(key);
+  if (cached !== undefined) return cached;
+  ctx.font = effectiveFont;
+  const width = ctx.measureText(value).width;
+  if (cache.size >= TEXT_MEASURE_CACHE_LIMIT) cache.clear();
+  cache.set(key, width);
+  return width;
+}
+
+/** A label centred in a box, clipped to `rect`, at a constant size on screen: the font is divided by the camera scale. */
 export function drawLabel(ctx: CanvasRenderingContext2D, rect: Rect, text: string, scale: number, opacity: number | undefined): void {
-  drawText(
-    ctx,
-    rect,
-    {
-      text,
-      fill: "rgba(255, 255, 255, 0.92)",
-      font: String(Math.round(14 / scale)) + "px ui-sans-serif, system-ui, sans-serif",
-      align: "center",
-      ...(opacity === undefined ? {} : { opacity }),
-    },
-    (value, font) => {
-      ctx.font = font ?? "14px sans-serif";
-      return ctx.measureText(value).width;
-    },
-  );
+  ctx.save();
+  try {
+    ctx.beginPath();
+    ctx.rect(rect.x, rect.y, rect.width, rect.height);
+    ctx.clip();
+    drawText(
+      ctx,
+      rect,
+      {
+        text,
+        fill: "rgba(255, 255, 255, 0.92)",
+        font: String(Math.round(14 / scale)) + "px ui-sans-serif, system-ui, sans-serif",
+        align: "center",
+        ...(opacity === undefined ? {} : { opacity }),
+      },
+      (value, font) => measureWithCache(ctx, value, font),
+    );
+  } finally {
+    ctx.restore();
+  }
 }
 
 /**
@@ -187,10 +212,7 @@ export function boardRenderer(host: BoardHost<BoardElement>): CanvasRenderer<Boa
             element.bounds,
             element.text ?? "",
             { fill: TEXT_COLOUR, ...(element.opacity === undefined ? {} : { opacity: element.opacity }) },
-            (value, font) => {
-              ctx.font = font ?? "14px sans-serif";
-              return ctx.measureText(value).width;
-            },
+            (value, font) => measureWithCache(ctx, value, font),
           );
           break;
         case "connector": {

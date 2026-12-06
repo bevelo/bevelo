@@ -38,8 +38,8 @@
 //
 // @experimental — may change in any minor release.
 
-import type { Point } from "@bevelo/runtime";
-import { clampScale, screenToWorld, zoomAt } from "./viewport";
+import type { Point, Rect } from "@bevelo/runtime";
+import { clampCameraToBounds, clampScale, screenToWorld, zoomAt } from "./viewport";
 import type { Camera } from "./viewport";
 
 /** Why the camera moved. A host shows this in diagnostics or a status line. */
@@ -95,6 +95,12 @@ export interface GestureConfig {
   readonly wheelPan: boolean;
   /** Mirrors the pan intent on x for a right-to-left surface. */
   readonly mirrored: boolean;
+  /** Optional world bounds enforced when `fixedViewport` is enabled. */
+  readonly bounds?: Rect | undefined;
+  /** Clamps pan and zoom within `bounds`, fitting the viewport on reset. */
+  readonly fixedViewport?: boolean | undefined;
+  /** Padding around `bounds` in CSS pixels under fixed-viewport mode. */
+  readonly boundsPadding?: number | undefined;
   /** What screen readers hear after a keyboard zoom or a pinch settles. */
   readonly announce?: (message: string) => void;
 }
@@ -149,6 +155,27 @@ export const DEFAULT_GESTURE_CONFIG: GestureConfig = {
   wheelPan: true,
   mirrored: false,
 };
+
+/** Builds a bounded fixed-viewport gesture configuration centered on `bounds`. */
+export function fixedViewportGestureConfig(
+  bounds: Rect,
+  overrides?: Partial<GestureConfig>,
+): GestureConfig {
+  return { ...DEFAULT_GESTURE_CONFIG, ...overrides, bounds, fixedViewport: true };
+}
+
+function sameCamera(a: Camera, b: Camera): boolean {
+  return a.scale === b.scale && a.offset.x === b.offset.x && a.offset.y === b.offset.y;
+}
+
+function constrainCamera(camera: Camera, surface: SurfaceSize, config: GestureConfig): Camera {
+  if (!config.fixedViewport || config.bounds === undefined) return camera;
+  return clampCameraToBounds(camera, config.bounds, surface, {
+    ...(config.boundsPadding === undefined ? {} : { padding: config.boundsPadding }),
+    minScale: config.minScale,
+    maxScale: config.maxScale,
+  });
+}
 
 const LINE_HEIGHT = 16;
 
@@ -235,7 +262,8 @@ export function reduceWheel(
   config: GestureConfig = DEFAULT_GESTURE_CONFIG,
 ): CameraChange {
   if (config.wheelZoom && isZoomWheel(input)) {
-    const next = zoomToCapped(camera, wheelZoomScale(camera, input, config), { x: input.x, y: input.y }, config);
+    const zoomed = zoomToCapped(camera, wheelZoomScale(camera, input, config), { x: input.x, y: input.y }, config);
+    const next = constrainCamera(zoomed, surface, config);
     return { camera: next, reason: "wheel", claimed: true };
   }
   if (!config.wheelPan) {
@@ -245,7 +273,11 @@ export function reduceWheel(
   if (delta.x === 0 && delta.y === 0) {
     return { camera, reason: "wheel", claimed: false };
   }
-  return { camera: panByOffset(camera, delta), reason: "wheel", claimed: true };
+  const next = constrainCamera(panByOffset(camera, delta), surface, config);
+  if (config.fixedViewport && sameCamera(next, camera)) {
+    return { camera, reason: "wheel", claimed: false };
+  }
+  return { camera: next, reason: "wheel", claimed: true };
 }
 
 /** `panCamera` for an already-mapped delta (the wheel maps its own units). */
@@ -275,14 +307,31 @@ export function reduceKey(
   });
 
   if (input.key === "+" || input.key === "=") {
-    const next = zoomToCapped(camera, camera.scale * step, centreOf(surface), config);
+    const next = constrainCamera(
+      zoomToCapped(camera, camera.scale * step, centreOf(surface), config),
+      surface,
+      config,
+    );
     return speak(next);
   }
   if (input.key === "-" || input.key === "_") {
-    const next = zoomToCapped(camera, camera.scale / step, centreOf(surface), config);
+    const next = constrainCamera(
+      zoomToCapped(camera, camera.scale / step, centreOf(surface), config),
+      surface,
+      config,
+    );
     return speak(next);
   }
   if (input.key === "0" && (input.ctrlKey || input.metaKey)) {
+    if (config.fixedViewport && config.bounds !== undefined) {
+      const next = constrainCamera({ scale: config.minScale, offset: { x: 0, y: 0 } }, surface, config);
+      return {
+        camera: next,
+        reason: "reset",
+        claimed: true,
+        announcement: "Zoom " + String(zoomPercent(next)) + "%",
+      };
+    }
     return {
       camera: { scale: 1, offset: { x: 0, y: 0 } },
       reason: "reset",
@@ -304,7 +353,11 @@ export function reduceKey(
   if (arrow === undefined) {
     return { camera, reason: "zoom-key", claimed: false };
   }
-  return { camera: panCamera(camera, arrow.x, arrow.y, config), reason: "zoom-key", claimed: true };
+  const next = constrainCamera(panCamera(camera, arrow.x, arrow.y, config), surface, config);
+  if (config.fixedViewport && sameCamera(next, camera)) {
+    return { camera, reason: "zoom-key", claimed: false };
+  }
+  return { camera: next, reason: "zoom-key", claimed: true };
 }
 
 function centreOf(surface: SurfaceSize): Point {
@@ -323,6 +376,7 @@ export function reducePinch(
   camera: Camera,
   reading: PinchReading,
   config: GestureConfig = DEFAULT_GESTURE_CONFIG,
+  surface?: SurfaceSize,
 ): CameraChange & { readonly phase: "pinch" | "pan" | "ended" } {
   if (reading.kind === "ended") {
     return { camera, reason: "pinch", claimed: false, phase: "ended" };
@@ -334,7 +388,9 @@ export function reducePinch(
   }
   const pinch = reading.pinch;
   const next = zoomToCapped(camera, camera.scale * pinch.scale, pinch.origin, config);
-  const panned = panCamera(next, pinch.x, pinch.y, config);
+  const panned = surface === undefined
+    ? panCamera(next, pinch.x, pinch.y, config)
+    : constrainCamera(panCamera(next, pinch.x, pinch.y, config), surface, config);
   return {
     camera: panned,
     reason: "pinch",
