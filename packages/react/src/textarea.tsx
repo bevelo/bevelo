@@ -193,9 +193,15 @@ export function Textarea(props: TextareaProps): ReactNode {
       return;
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const onReset = () => {
+    const onReset = (event: Event) => {
+      const before = kernel.value();
       clearTimeout(timer);
-      timer = setTimeout(() => kernel.setValue(defaultValue));
+      timer = setTimeout(() => {
+        // Text typed since the reset stays, and so does the value of a cancelled reset.
+        if (!event.defaultPrevented && kernel.value() === before) {
+          kernel.setValue(defaultValue);
+        }
+      });
     };
     form.addEventListener("reset", onReset);
     return () => {

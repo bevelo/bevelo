@@ -192,11 +192,16 @@ export function Input(props: InputProps): ReactNode {
       return;
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const onReset = () => {
+    const onReset = (event: Event) => {
+      const before = kernel.value();
       clearTimeout(timer);
       timer = setTimeout(() => {
+        // Text typed since the reset stays, and so does the value of a cancelled reset.
+        if (event.defaultPrevented || kernel.value() !== before) {
+          return;
+        }
         // A reset that leaves the value as it was is not a change to report.
-        if (kernel.value() !== defaultValue) {
+        if (before !== defaultValue) {
           kernel.setValue(defaultValue, { reason: "reset" });
         }
       });
