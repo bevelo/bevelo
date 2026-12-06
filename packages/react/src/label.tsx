@@ -6,7 +6,7 @@
  * `data-disabled`, the words as its text and the required marker (aria-hidden)
  * next to them.
  */
-import { createElement, Fragment } from "react";
+import { createElement, Fragment, useEffect, useId } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { labelPrimitive } from "@bevelo/core";
 import { hostElementProps } from "./compound-helpers";
@@ -31,8 +31,20 @@ export type LabelProps = {
   ref?: Ref<unknown>;
 } & Record<`data-${string}`, string | number | boolean | undefined>;
 
+const LABELABLE_TAGS: ReadonlySet<string> = new Set([
+  "BUTTON",
+  "INPUT",
+  "METER",
+  "OUTPUT",
+  "PROGRESS",
+  "SELECT",
+  "TEXTAREA",
+]);
+
 export function Label(props: LabelProps): ReactNode {
   const { label, children, for: controlId, required, disabled, render, ...rest } = props;
+  const generatedId = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
+  const ownId = typeof rest.id === "string" && rest.id !== "" ? rest.id : `bevelo-label-${generatedId}`;
   const handle = usePrimitive(labelPrimitive, {
     ...(label === undefined ? {} : { label }),
     ...(controlId === undefined ? {} : { for: controlId }),
@@ -40,6 +52,29 @@ export function Label(props: LabelProps): ReactNode {
     ...(disabled === undefined ? {} : { disabled }),
   });
   const state = handle.state as { text?: string; marker?: string };
+
+  // A `for` that names an element the browser cannot label, like a radio group,
+  // names it through aria-labelledby, which the label's id answers.
+  useEffect(() => {
+    if (controlId === undefined || controlId === "") {
+      return;
+    }
+    const target = document.getElementById(controlId);
+    if (
+      target === null ||
+      LABELABLE_TAGS.has(target.tagName) ||
+      target.hasAttribute("aria-labelledby") ||
+      target.hasAttribute("aria-label")
+    ) {
+      return;
+    }
+    target.setAttribute("aria-labelledby", ownId);
+    return () => {
+      if (target.getAttribute("aria-labelledby") === ownId) {
+        target.removeAttribute("aria-labelledby");
+      }
+    };
+  });
 
   // Always asked for: the primitive hides the part while the label is optional,
   // so this returns null then. Asking conditionally would break the hook order.
@@ -49,6 +84,7 @@ export function Label(props: LabelProps): ReactNode {
     "root",
     {
       ...hostElementProps(rest as Record<string, unknown>),
+      ...(controlId === undefined || controlId === "" ? {} : { id: ownId }),
       children: createElement(Fragment, null, children ?? state.text ?? "", marker),
     },
     render,

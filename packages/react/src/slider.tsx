@@ -86,7 +86,7 @@ export type SliderPartProps<State = SliderState> = Omit<
 export type SliderProps<Value extends number | number[] = number | number[]> = {
   [Key in Exclude<
     keyof PrimitiveSliderOptions,
-    "value" | "defaultValue" | "onChange" | "onCommit" | "idSeed" | "inputId"
+    "value" | "defaultValue" | "onChange" | "onCommit" | "idSeed"
   >]?: PrimitiveSliderOptions[Key] | undefined;
 } & {
   /** The value: a number for one thumb, or one number per thumb for a range. Pass it to control the slider. */
@@ -119,6 +119,7 @@ const OPTION_KEYS = [
   "label",
   "labelledBy",
   "name",
+  "inputId",
   "form",
   "format",
   "locale",
@@ -198,7 +199,10 @@ export function Slider<Value extends number | number[] = number | number[]>(
   if (fieldState?.disabled === true && options["disabled"] === undefined) {
     options["disabled"] = true;
   }
-  options["inputId"] = field === null ? undefined : field.api.controlId();
+  // Inside a field the first thumb takes the field's control id; outside one the host's `inputId` stands.
+  if (field !== null) {
+    options["inputId"] = field.api.controlId();
+  }
   const handle = usePrimitive(sliderPrimitive, options as Partial<PrimitiveSliderOptions>) as SliderHandle;
   const controllerApi = useMemo(
     () =>

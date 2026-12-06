@@ -51,6 +51,12 @@ export function labelParts(options: LabelPartsOptions): Description {
       "data-required": options.required ? "" : undefined,
     },
     on: {
+      // A repeated press selects the words, which a label's press should not do.
+      mousedown: (event) => {
+        if ((event as MouseEvent).detail > 1) {
+          event.preventDefault();
+        }
+      },
       click: (event) => {
         // A label's default action is to activate its control. With no control
         // to activate — disabled, or wired to a control that does not exist —
@@ -74,7 +80,9 @@ export function labelParts(options: LabelPartsOptions): Description {
           !activatable.contains(event.target as Node)
         ) {
           activatable.click();
-          activatable.focus?.();
+          // A group focuses its tab stop, like a radio group's checked radio.
+          const stop = activatable.querySelector?.<HTMLElement>('[tabindex="0"]') ?? null;
+          (stop ?? activatable).focus?.();
         }
       },
     },
