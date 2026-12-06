@@ -62,9 +62,9 @@
       "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
       "path": "packages/core",
       "description": null,
-      "entryPoints": 211,
-      "modules": 394,
-      "lines": 109243,
+      "entryPoints": 212,
+      "modules": 396,
+      "lines": 111186,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -133,7 +133,7 @@
       "description": "Virtualisation: range maths with variable sizes, keyed measurement and anchoring, bound to a runtime scroller.",
       "entryPoints": 2,
       "modules": 10,
-      "lines": 2120,
+      "lines": 2114,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -146,7 +146,7 @@
       "description": null,
       "entryPoints": 173,
       "modules": 210,
-      "lines": 52755,
+      "lines": 53118,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -312,7 +312,7 @@
       "description": null,
       "entryPoints": 4,
       "modules": 88,
-      "lines": 12075,
+      "lines": 12038,
       "dependsOn": [
         "@bevelo/canvas",
         "@bevelo/core",
@@ -337,8 +337,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 647,
-      "lines": 43104,
+      "modules": 655,
+      "lines": 43912,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
