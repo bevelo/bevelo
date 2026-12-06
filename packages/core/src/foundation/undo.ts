@@ -59,6 +59,10 @@ export interface UndoStack<T> {
   canRedo(): boolean;
   /** Empties the history. */
   clear(): void;
+  /** Ends the open group, so the next record starts a frame of its own. */
+  seal(): void;
+  /** Rewrites every frame's state in place, without adding or moving a step. */
+  map(update: (state: T) => T): void;
 }
 
 interface Frame<T> {
@@ -128,6 +132,13 @@ export function createUndoStack<T>(options: UndoStackOptions = {}): UndoStack<T>
     clear() {
       frames.length = 0;
       index = -1;
+    },
+    seal() {
+      const top = frames[index];
+      if (top !== undefined) top.group = undefined;
+    },
+    map(update) {
+      for (const frame of frames) frame.state = update(frame.state);
     },
   };
 }
