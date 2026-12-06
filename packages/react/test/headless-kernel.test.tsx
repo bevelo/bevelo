@@ -1,8 +1,8 @@
-import { act, memo, StrictMode } from "react";
+import { act, createContext, memo, StrictMode, useContext, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { definePrimitive } from "@bevelo/core";
-import { createParts, usePart } from "../src/headless";
+import { createParts, usePart, usePrimitive } from "../src/headless";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -217,5 +217,43 @@ describe("react headless kernel contract", () => {
     expect(renders.reduce((sum, n) => sum + n, 0)).toBe(2);
     expect(renders[10]).toBe(1);
     expect(renders[11]).toBe(1);
+  });
+
+  it("re-renders a context reader of a usePrimitive handle when the state changes", () => {
+    const flagPrimitive = definePrimitive<{ on?: boolean }, { on: boolean }, { turnOn(): void }>({
+      name: "react-context-handle",
+      options: { on: "boolean" },
+      state: () => ({ on: false }),
+      api: ({ set }) => ({ turnOn: () => set({ on: true }) }),
+      slots: () => ({ root: { tag: "div" } }),
+    });
+    const HandleContext = createContext<{ readonly state: Record<string, unknown> } | null>(null);
+    const seen = new Set<unknown>();
+    let api!: { turnOn(): void };
+    let rerender!: () => void;
+
+    const Reader = memo(function Reader() {
+      return <output>{String(useContext(HandleContext)?.state["on"])}</output>;
+    });
+    function Host() {
+      const [, setTick] = useState(0);
+      rerender = () => setTick((tick) => tick + 1);
+      const handle = usePrimitive(flagPrimitive);
+      api = handle.api;
+      seen.add(handle);
+      return (
+        <HandleContext.Provider value={handle}>
+          <Reader />
+        </HandleContext.Provider>
+      );
+    }
+
+    renderNode(<Host />);
+    expect(document.querySelector("output")?.textContent).toBe("false");
+    const before = seen.size;
+    act(() => rerender());
+    expect(seen.size).toBe(before);
+    act(() => api.turnOn());
+    expect(document.querySelector("output")?.textContent).toBe("true");
   });
 });

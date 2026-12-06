@@ -71,6 +71,7 @@ import {
   useCallback,
   useContext,
   useId,
+  useMemo,
   useRef,
   useSyncExternalStore,
 } from "react";
@@ -260,8 +261,11 @@ export function usePrimitive<
   options: Partial<Options> = {},
 ): HeadlessHandle<Options, State, Api> {
   const handle = usePrimitiveCore(primitive, options);
-  useSyncExternalStore(handle.instance.subscribe, handle.instance.version, handle.instance.version);
-  return handle;
+  const { instance, idSeed, isClient } = handle;
+  const version = useSyncExternalStore(instance.subscribe, instance.version, instance.version);
+  // A component that provides its handle through a context relies on a new
+  // identity to re-render the readers of `state`, so each version has its own.
+  return useMemo(() => ({ ...handle }), [handle, version, idSeed, isClient]);
 }
 
 // ---------------------------------------------------------------------------
