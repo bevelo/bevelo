@@ -171,36 +171,79 @@ export function parseGpuColor(c: string | CanvasGpuColor, alpha?: number): Canva
   return alpha === undefined ? b : [b[0], b[1], b[2], Math.min(1, Math.max(0, b[3] * alpha))];
 }
 
+let lastColorStr = "", lastColorPacked = 0;
+
 function packColor(c: string | CanvasGpuColor): number {
   if (typeof c === "string") {
+    if (c === lastColorStr) return lastColorPacked;
     const hit = packedColors.get(c);
-    if (hit !== undefined) return hit;
+    if (hit !== undefined) { lastColorStr = c; lastColorPacked = hit; return hit; }
   }
   const rgba = parseGpuColor(c);
   const packed = ((Math.round(rgba[0] * 255) & 255) | ((Math.round(rgba[1] * 255) & 255) << 8) | ((Math.round(rgba[2] * 255) & 255) << 16) | ((Math.round(rgba[3] * 255) & 255) << 24)) >>> 0;
   if (typeof c === "string") {
     if (packedColors.size >= 512) packedColors.clear();
     packedColors.set(c, packed);
+    lastColorStr = c; lastColorPacked = packed;
   }
   return packed;
 }
 
-/** Creates a shelf-packed GPU texture atlas for images, thumbnails, and cached rich text cards. */
+/** Creates a shelf-packed GPU texture atlas with free-slot reuse and LRU eviction. */
 export function createGpuAtlas(size = 2048, factory?: (w: number, h: number) => HTMLCanvasElement): CanvasGpuAtlas {
   const source = factory ? factory(size, size) : Object.assign(document.createElement("canvas"), { width: size, height: size });
   source.width = size; source.height = size;
   const ctx = source.getContext("2d");
   const regions = new Map<string, CanvasAtlasRegion>();
+  const free: Array<{ x: number; y: number; width: number; height: number }> = [];
   let curX = 1, curY = 1, rowH = 0, version = 0;
 
+  const touch = (key: string, r: CanvasAtlasRegion): CanvasAtlasRegion => {
+    regions.delete(key); regions.set(key, r); return r;
+  };
+  const takeFree = (pw: number, ph: number): { x: number; y: number } | undefined => {
+    let bestIdx = -1, bestWaste = Infinity;
+    for (let i = 0; i < free.length; i += 1) {
+      const slot = free[i]!;
+      if (slot.width < pw || slot.height < ph) continue;
+      const waste = slot.width * slot.height - pw * ph;
+      if (waste < bestWaste) { bestWaste = waste; bestIdx = i; if (waste === 0) break; }
+    }
+    if (bestIdx === -1) return undefined;
+    const slot = free[bestIdx]!;
+    free[bestIdx] = free[free.length - 1]!;
+    free.pop();
+    const remW = slot.width - pw - 1;
+    if (remW >= 16) free.push({ x: slot.x + pw + 1, y: slot.y, width: remW, height: slot.height });
+    return { x: slot.x, y: slot.y };
+  };
   const alloc = (key: string, rw: number, rh: number): CanvasAtlasRegion | undefined => {
     const pw = Math.ceil(rw), ph = Math.ceil(rh);
     if (pw <= 0 || ph <= 0 || pw + 2 > size || ph + 2 > size) return undefined;
-    if (curX + pw + 1 > size) { curY += rowH + 1; curX = 1; rowH = 0; }
-    if (curY + ph + 1 > size) return undefined;
-    const region: CanvasAtlasRegion = { x: curX, y: curY, width: pw, height: ph, u0: curX / size, v0: curY / size, u1: (curX + pw) / size, v1: (curY + ph) / size };
-    curX += pw + 1;
-    if (ph > rowH) rowH = ph;
+    let x = -1, y = -1;
+    if (curX + pw + 1 <= size && curY + ph + 1 <= size) {
+      x = curX; y = curY; curX += pw + 1; if (ph > rowH) rowH = ph;
+    } else if (curX > 1 && curY + rowH + 1 + ph + 1 <= size) {
+      curY += rowH + 1; curX = 1; rowH = ph; x = 1; y = curY; curX = 1 + pw + 1;
+    } else {
+      const recycled = takeFree(pw, ph);
+      if (recycled) { x = recycled.x; y = recycled.y; }
+      else {
+        while (regions.size > 0) {
+          const oldest = regions.entries().next().value!;
+          regions.delete(oldest[0]);
+          const o = oldest[1];
+          free.push({ x: o.x, y: o.y, width: o.width, height: o.height });
+          const fit = takeFree(pw, ph);
+          if (fit) { x = fit.x; y = fit.y; break; }
+        }
+        if (x < 0) {
+          free.length = 0; curX = 1 + pw + 1; curY = 1; rowH = ph; x = 1; y = 1;
+          ctx?.clearRect(0, 0, size, size);
+        }
+      }
+    }
+    const region: CanvasAtlasRegion = { x, y, width: pw, height: ph, u0: x / size, v0: y / size, u1: (x + pw) / size, v1: (y + ph) / size };
     regions.set(key, region);
     return region;
   };
@@ -209,15 +252,21 @@ export function createGpuAtlas(size = 2048, factory?: (w: number, h: number) => 
     source,
     size,
     get version() { return version; },
-    get: (key) => regions.get(key),
-    delete(key) { if (regions.delete(key)) version += 1; },
+    get: (key) => { const r = regions.get(key); return r === undefined ? undefined : touch(key, r); },
+    delete(key) {
+      const r = regions.get(key);
+      if (r === undefined) return;
+      regions.delete(key);
+      free.push({ x: r.x, y: r.y, width: r.width, height: r.height });
+      version += 1;
+    },
     clear() {
-      regions.clear(); curX = 1; curY = 1; rowH = 0; version += 1;
+      regions.clear(); free.length = 0; curX = 1; curY = 1; rowH = 0; version += 1;
       ctx?.clearRect(0, 0, size, size);
     },
     packImage(key, image, width, height) {
       const existing = regions.get(key);
-      if (existing !== undefined) return existing;
+      if (existing !== undefined) return touch(key, existing);
       const r = alloc(key, width, height);
       if (!r || !ctx) return r;
       ctx.clearRect(r.x, r.y, r.width, r.height);
@@ -227,7 +276,7 @@ export function createGpuAtlas(size = 2048, factory?: (w: number, h: number) => 
     },
     packText(key, draw, width, height, dpr = 1) {
       const existing = regions.get(key);
-      if (existing !== undefined) return existing;
+      if (existing !== undefined) return touch(key, existing);
       const sc = Math.max(1, dpr);
       const r = alloc(key, width * sc, height * sc);
       if (!r || !ctx) return r;
@@ -251,6 +300,13 @@ export function createGpuBatch(initialCapacity = 256): CanvasGpuBatch {
   let f32 = new Float32Array(ab), u32 = new Uint32Array(ab), u16 = new Uint16Array(ab);
   let count = 0;
   const clips: Rect[] = [];
+  let hasClip = false, clx = 0, cly = 0, clw = 0, clh = 0;
+  const syncClip = (): void => {
+    const top = clips[clips.length - 1];
+    hasClip = top !== undefined;
+    if (top !== undefined) { clx = top.x; cly = top.y; clw = top.width; clh = top.height; }
+    else { clx = 0; cly = 0; clw = 0; clh = 0; }
+  };
 
   const push = (x: number, y: number, w: number, h: number, fp: number, sp: number, sw: number, r: number, rot: number, k: number, uv?: CanvasAtlasRegion): void => {
     if (count >= cap) {
@@ -259,11 +315,11 @@ export function createGpuBatch(initialCapacity = 256): CanvasGpuBatch {
       nf.set(f32);
       ab = nab; f32 = nf; u32 = new Uint32Array(nab); u16 = new Uint16Array(nab);
     }
-    const o = count * S, cl = clips[clips.length - 1];
+    const o = count * S;
     f32[o] = x; f32[o + 1] = y; f32[o + 2] = w; f32[o + 3] = h;
     u32[o + 4] = fp; u32[o + 5] = sp;
     f32[o + 6] = r; f32[o + 7] = sw; f32[o + 8] = rot; f32[o + 9] = k;
-    if (cl) { f32[o + 10] = cl.x; f32[o + 11] = cl.y; f32[o + 12] = cl.width; f32[o + 13] = cl.height; }
+    if (hasClip) { f32[o + 10] = clx; f32[o + 11] = cly; f32[o + 12] = clw; f32[o + 13] = clh; }
     else { f32[o + 10] = 0; f32[o + 11] = 0; f32[o + 12] = 0; f32[o + 13] = 0; }
     if (uv) {
       const uo = o * 2 + 28;
@@ -271,9 +327,6 @@ export function createGpuBatch(initialCapacity = 256): CanvasGpuBatch {
       u16[uo + 2] = Math.round(uv.u1 * 65535); u16[uo + 3] = Math.round(uv.v1 * 65535);
     } else { u32[o + 14] = 0; u32[o + 15] = 0; }
     count += 1;
-  };
-  const shape = (k: number, x: number, y: number, w: number, h: number, f: string | CanvasGpuColor, st?: string | CanvasGpuColor, sw = 0, r = 0, rot = 0): void => {
-    push(x, y, w, h, packColor(f), st === undefined ? 0 : packColor(st), st === undefined ? 0 : sw, r, rot, k);
   };
   const seg = (x1: number, y1: number, x2: number, y2: number, fp: number, w: number): void => {
     const dx = x2 - x1, dy = y2 - y1, tw = Math.hypot(dx, dy) + w;
@@ -283,16 +336,18 @@ export function createGpuBatch(initialCapacity = 256): CanvasGpuBatch {
     get count() { return count; },
     stride: S,
     get data() { return f32; },
-    clear() { count = 0; clips.length = 0; },
+    clear() { count = 0; clips.length = 0; syncClip(); },
     clip(rect) {
-      const top = clips[clips.length - 1];
-      if (!top) { clips.push(rect); return; }
-      const x = Math.max(top.x, rect.x), y = Math.max(top.y, rect.y);
-      clips.push({ x, y, width: Math.max(0, Math.min(top.x + top.width, rect.x + rect.width) - x), height: Math.max(0, Math.min(top.y + top.height, rect.y + rect.height) - y) });
+      if (!hasClip) clips.push(rect);
+      else {
+        const x = Math.max(clx, rect.x), y = Math.max(cly, rect.y);
+        clips.push({ x, y, width: Math.max(0, Math.min(clx + clw, rect.x + rect.width) - x), height: Math.max(0, Math.min(cly + clh, rect.y + rect.height) - y) });
+      }
+      syncClip();
     },
-    unclip() { clips.pop(); },
-    rect: (x, y, w, h, f, st, sw, r, rot) => shape(0, x, y, w, h, f, st, sw, r, rot),
-    ellipse: (x, y, w, h, f, st, sw, rot) => shape(1, x, y, w, h, f, st, sw, 0, rot),
+    unclip() { clips.pop(); syncClip(); },
+    rect: (x, y, w, h, f, st, sw = 0, r = 0, rot = 0) => push(x, y, w, h, packColor(f), st === undefined ? 0 : packColor(st), st === undefined ? 0 : sw, r, rot, 0),
+    ellipse: (x, y, w, h, f, st, sw = 0, rot = 0) => push(x, y, w, h, packColor(f), st === undefined ? 0 : packColor(st), st === undefined ? 0 : sw, 0, rot, 1),
     line: (x1, y1, x2, y2, c, w) => seg(x1, y1, x2, y2, packColor(c), w),
     image: (x, y, w, h, uv, tint, r = 0, rot = 0) => push(x, y, w, h, tint === undefined ? WHITE_PACKED : packColor(tint), 0, 0, r, rot, 3, uv),
     polyline(pts, c, w, closed = false) {

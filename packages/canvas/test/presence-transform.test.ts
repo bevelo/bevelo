@@ -129,10 +129,12 @@ describe("presence transform and page filtering", () => {
 
     const ctx = fakeCtx();
     const fillRectSpy = vi.spyOn(ctx, "fillRect");
+    const strokeRectSpy = vi.spyOn(ctx, "strokeRect");
     layer.draw(ctx, { scale: 1, offset: { x: 0, y: 0 } });
-    // Single union summary ghost + 1 tag background check: fillRect called once for the collapsed ghost!
     expect(fillRectSpy).toHaveBeenCalledTimes(1);
     expect(fillRectSpy).toHaveBeenCalledWith(40, 20, 1990, 1990);
+    // Both selection outline and transform ghost collapse to 1 union box each (2 calls total vs 10,001).
+    expect(strokeRectSpy).toHaveBeenCalledTimes(2);
     expect(layer.area().width).toBeGreaterThanOrEqual(2030);
   });
 });

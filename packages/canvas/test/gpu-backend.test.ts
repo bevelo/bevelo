@@ -315,6 +315,44 @@ describe("gpu backend selection and rendering", () => {
     expect(atlas.version).toBe(4);
   });
 
+  it("recycles deleted slots and evicts least-recently-used entries when createGpuAtlas fills", () => {
+    const mockCtx = {
+      clearRect: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      beginPath: vi.fn(),
+      rect: vi.fn(),
+      clip: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      drawImage: vi.fn(),
+    };
+    // Size 64 fits 4 non-overlapping 28x28 slots (x/y padded by 1px margin: row1 (1,1),(30,1); row2 (1,30),(30,30)).
+    const atlas = createGpuAtlas(64, (w, h) => makeFakeCanvas(w, h, mockCtx));
+    const img = makeFakeCanvas(28, 28);
+
+    const a = atlas.packImage("a", img, 28, 28);
+    const b = atlas.packImage("b", img, 28, 28);
+    const c = atlas.packImage("c", img, 28, 28);
+    const d = atlas.packImage("d", img, 28, 28);
+    expect([a, b, c, d].every((r) => r !== undefined)).toBe(true);
+
+    // Deleting "b" frees (30, 1, 28, 28); packing "e" reuses that exact freed slot.
+    atlas.delete("b");
+    expect(atlas.get("b")).toBeUndefined();
+    const e = atlas.packImage("e", img, 28, 28);
+    expect(e).toMatchObject({ x: 30, y: 1, width: 28, height: 28 });
+
+    // Touch "a" via get() so LRU order is now c (oldest), d, e, a (newest).
+    expect(atlas.get("a")).toBe(a);
+    const beforeVer = atlas.version;
+    const f = atlas.packImage("f", img, 28, 28);
+    expect(f).toMatchObject({ x: 1, y: 30, width: 28, height: 28 });
+    expect(atlas.get("c")).toBeUndefined();
+    expect(atlas.get("a")).toBe(a);
+    expect(atlas.version).toBe(beforeVer + 1);
+  });
+
   it("autonomously selects WebGPU, uploads atlas once per version, uses RenderBundle, and auto-restores after device loss", async () => {
     const mock = makeMockWebGpu({ vendor: "Apple", maxBufferSize: 128 * 1024 * 1024 });
     Object.defineProperty(navigator, "gpu", { configurable: true, value: mock.gpu });

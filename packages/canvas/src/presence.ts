@@ -310,15 +310,18 @@ export function createPresenceLayer<T extends CanvasElement>(options: PresenceOp
   };
 
   const marksOf = (peer: PresencePeer, document: CanvasDocument<T>): PeerMarks => {
-    const outlined: Rect[] = [];
+    let outlined: Rect[] = [];
     for (const id of peer.selection ?? []) {
       const element = document.get(id);
       if (element !== undefined) outlined.push(element.bounds);
     }
+    const union = outlined.length > maxGhosts ? unionPainted(outlined) : undefined;
+    if (union !== undefined) {
+      outlined = union.width > 0 && union.height > 0 ? [union] : [];
+    }
     const ghosts: Rect[] = [];
     if (peer.transform !== undefined && outlined.length > 0) {
-      if (outlined.length > maxGhosts) {
-        const union = unionPainted(outlined);
+      if (union !== undefined) {
         const preview = applyPresenceTransform(union, peer.transform);
         if (preview.width > 0 && preview.height > 0 && !sameRect(preview, union)) ghosts.push(preview);
       } else {
