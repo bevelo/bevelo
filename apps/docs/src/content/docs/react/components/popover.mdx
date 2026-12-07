@@ -157,6 +157,22 @@ Connect the triggers and popover to one `createPopoverController<Member>()`. Eac
   caption="Edit Inès Moreau or Kofi Mensah and save a new role. The owner can't be edited. Edit Newest Member opens the same editor from code, and the console logs how it closed."
 />
 
+## Hover
+
+`openOnHover` opens the popover while the pointer rests on its trigger, and closes it once the pointer has left both the trigger and the panel. `delay` and `closeDelay` set how long each change takes, in milliseconds. A touch never counts as a hover, and keyboard focus does not open the popover. A hover opens it without moving focus, and a press on the trigger keeps it open.
+
+```tsx
+<Popover openOnHover delay={300} closeDelay={150}>
+```
+
+## Dismissal
+
+`dismissible={false}` refuses Escape and outside presses: the popover stays open, and `onDismissAttempt` receives each refused dismissal with its `reason`. The trigger and the close button still close it.
+
+## Initial focus and inline
+
+`initialFocus` on PopoverContent takes `"first"` (the default), `"panel"` or `"none"`, the same values Dialog takes. `inline` renders the panel where it is written, with no portal and no positioning.
+
 ## Animation
 
 The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the popover stays mounted until the exit finishes. See [styling and animation](../styling-and-animation) for the common lifecycle.

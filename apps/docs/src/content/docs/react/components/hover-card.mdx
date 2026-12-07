@@ -133,6 +133,10 @@ const profile = createHoverCardController<Person>()
 
 A card can have links of its own. Tab from a link with an open card moves into the card, and Tab past its end moves on to the page after the link. Focus leaving the card closes it.
 
+## Payloads
+
+A trigger's `payload` is what the card receives while it is anchored to that trigger, and the card's children can be a function of `{ open, payload }`. Tab or the pointer moving to another link moves an open card to it without closing it, and `onPayloadChange` reports the move with the event that caused it.
+
 ## Container
 
 Cards render in place and show in the top layer, so no ancestor clips or covers them. `container` renders the card somewhere else, for iframes, shadow roots or a specific stacking context. See the shared [popup guide](../popups).
@@ -181,6 +185,8 @@ Every part takes `render`. Pass an element and its props merge with the part's, 
   )}
 />
 ```
+
+`HoverCardTrigger` takes `render`, which receives the trigger's state, and a `className` that can be a function of that state.
 
 ## Styling
 

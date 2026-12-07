@@ -135,6 +135,14 @@ When another trigger takes the open tooltip over, the tooltip moves to it. Add `
   caption="Move along Bold, Italic and Underline. One tooltip follows the pointer and shows each button's label."
 />
 
+## Toggle and disabled
+
+`toggleable` opens the tooltip on a press and closes it on the next press. Hovering does not open it, an outside press closes it, and opening by press announces its text to screen readers. `disabled` stops every trigger from opening the tooltip, and closes it when it is open.
+
+## Payloads
+
+Each trigger takes a `payload`, and a function child of TooltipContent receives it. `onPayloadChange` reports when an open tooltip moves to another trigger, with the event that moved it.
+
 ## Animation
 
 The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the tooltip stays mounted until its exit finishes. Put `transform-origin: var(--transform-origin)` on the content so it grows out of its trigger. A tooltip that opens at once, as the next one in a group does, gets `data-instant`, so skip the transition there.
@@ -217,6 +225,8 @@ A button can be a tooltip's trigger and another component's trigger at once. Ren
   <PopoverContent>...</PopoverContent>
 </Popover>
 ```
+
+`className` on TooltipTrigger and TooltipContent can be a function of the part's state, `{ open, state }`.
 
 ## Styling
 
