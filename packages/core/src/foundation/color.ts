@@ -605,6 +605,25 @@ export function colorHex(color: Color): string {
 }
 
 /**
+ * The encoded channels a canvas paints the colour with, 0..1 each: sRGB for the
+ * sRGB gamut, Display P3 (gamma-encoded like sRGB) for P3.
+ *
+ * A value outside the gamut comes back past 0..1; a caller that paints checks
+ * `isInGamut` first and leaves those pixels clear.
+ */
+export function colorChannels(
+  color: Color,
+  gamut: ColorGamut = "srgb",
+): readonly [number, number, number] {
+  if (gamut === "srgb") {
+    const srgb = toSrgbUnit(color.space, color.coords);
+    return [srgb[0], srgb[1], srgb[2]];
+  }
+  const linear = gamutChannels(color, "p3");
+  return [delinearise(linear[0]), delinearise(linear[1]), delinearise(linear[2])];
+}
+
+/**
  * The display string for a colour in one of the kit's formats.
  *
  * Rounded to whole rgb/hsl channels, a two-decimal alpha and three-decimal oklch

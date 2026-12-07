@@ -57,13 +57,17 @@ import type { Color, ColorFormat, ColorGamut, Hsv, Rgba } from "../foundation/co
 import { createDetails, resolveSource } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
 import { formValueCarrier } from "../foundation/forms";
+import { bindColorAreaCanvas } from "../bindings/color-area-canvas";
 import { bindFormCarrier } from "../bindings/form-carrier";
 import { bindRovingGroup } from "../bindings/roving-dom";
 import { inputKeyStroke, inputPointer, inputValue, preventInputDefault } from "../kernel/input";
 import { bindAnchoredPanel, bindAnchoredTrigger } from "../bindings/anchored-panel";
 import {
+  axesOf,
   channelOf,
+  DEFAULT_AREA,
   fractionOf,
+  sliderOf,
   hsvOfPoint,
   pointFromHsv,
   snapChannel,
@@ -110,13 +114,6 @@ export type PrimitiveColorPickerChangeDetails = ChangeDetails<PrimitiveColorPick
 export type PrimitiveColorPickerPadPhase = "press" | "move" | "end" | "cancel";
 
 const LARGE_MULTIPLIER = 10;
-
-/** The two channels an area edits when the host names none, per space. */
-const DEFAULT_AREA: Readonly<Record<ColorPickerSpace, string>> = {
-  hsv: "saturation/brightness",
-  hsl: "saturation/lightness",
-  oklch: "chroma/lightness",
-};
 
 /** The sample count of a slider's background gradient. */
 const GRADIENT_SAMPLES = 13;
@@ -200,31 +197,6 @@ function settledPoint(point: Color, gamut: ColorGamut | false): Color {
 /** Whether the point lies outside the gamut the picker is held to. */
 function isOutside(point: Color, gamut: ColorGamut | false): boolean {
   return gamut !== false && !isInGamut(point, gamut);
-}
-
-/** The area's two channels, read from its address scope ("x/y") or the space's default. */
-function axesOf(
-  space: ColorPickerSpace,
-  scope: string | undefined,
-): { readonly x: ColorPickerChannel; readonly y: ColorPickerChannel } {
-  const names = (scope === undefined || scope === "" ? DEFAULT_AREA[space] : scope).split("/");
-  if (names.length !== 2) {
-    throw new Error(`An area takes two channels, "x/y", and got "${String(scope)}".`);
-  }
-  return { x: channelOf(space, names[0] ?? ""), y: channelOf(space, names[1] ?? "") };
-}
-
-/** A slider's channel and orientation, read from its address scope ("channel/orientation"). */
-function sliderOf(
-  space: ColorPickerSpace,
-  fallback: string,
-  scope: string | undefined,
-): { readonly channel: ColorPickerChannel; readonly vertical: boolean } {
-  const [key, orientation] = (scope ?? "").split("/");
-  return {
-    channel: channelOf(space, key === undefined || key === "" ? fallback : key),
-    vertical: orientation === "vertical",
-  };
 }
 
 /** The decimals a channel's own steps need, so a read-out does not carry float noise. */
@@ -352,6 +324,8 @@ export type PrimitiveColorPickerApi = {
   close(): void;
   toggle(): void;
   isOpen(): boolean;
+  /** Sets the colour from any colour text the picker reads, mapped into its gamut. Ignores `readOnly`: a host may set it. */
+  setValue(text: string, event?: unknown): void;
   /** Commits an HSV colour, reporting the value it produced. Ignores `readOnly`: a host may set it. */
   commit(next: Hsv, reason?: PrimitiveColorPickerChangeReason, event?: unknown): void;
   /** Commits a point in the picker's space, as a gesture does: `readOnly` and `disabled` stop it. */
@@ -684,6 +658,12 @@ export const colorPickerPrimitive = definePrimitive<
       isOpen,
       commit(next, reason = "imperative", event) {
         apply(pointOf(pointFromHsv(next), space()), reason, event, false);
+      },
+      setValue(text, event) {
+        const point = pointOfText(text, space());
+        if (point !== undefined) {
+          apply(point, "imperative", event, false);
+        }
       },
       commitColor(next, reason = "imperative", event) {
         apply(next, reason, event, true);
@@ -1164,6 +1144,7 @@ export const colorPickerPrimitive = definePrimitive<
           "data-slot": "color-picker-area-canvas",
           style: inline("position: absolute; inset: 0; pointer-events: none;"),
         }),
+        bind: (el, ctx) => bindColorAreaCanvas(el, ctx),
       },
       slider: {
         tag: "div",

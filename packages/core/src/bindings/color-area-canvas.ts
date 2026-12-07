@@ -1,0 +1,162 @@
+// The painter for a colour picker's area canvas: each pixel is the colour at its
+// x and y on the area's two channels, with the third channel as the picker holds
+// it and alpha 1. A pixel outside the gamut is clear.
+//
+// The canvas paints only when what it shows changes: the third channel, the axes,
+// the space, the gamut or the size. Moving the thumb alone does not repaint, and
+// a repaint runs at most once a frame. Cleanup releases the observer and the frame.
+// Without a 2d context (jsdom, a server) the binding does nothing.
+//
+// @stable
+
+import { colorChannels, isInGamut } from "../foundation/color";
+import type { ColorGamut } from "../foundation/color";
+import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
+import { axesOf, channelsOf, DEFAULT_AREA, valueAt } from "../primitives/color-picker-space";
+import type { ColorPickerChannel, ColorPickerSpace } from "../primitives/color-picker-space";
+import type {
+  PrimitiveColorPickerApi,
+  PrimitiveColorPickerOptions,
+  PrimitiveColorPickerState,
+} from "../primitives/color-picker";
+
+/** The largest backing size a side of the canvas is painted at. */
+const MAX_SIDE = 256;
+
+/** Whether a canvas is painted with the Display P3 colour space. */
+function paintsP3(gamut: ColorGamut | false): boolean {
+  return gamut !== "srgb";
+}
+
+/** The image a pixel run is written into, in the colour space the picker's gamut names. */
+function imageFor(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  gamut: ColorGamut | false,
+): ImageData {
+  if (paintsP3(gamut)) {
+    try {
+      return new ImageData(width, height, { colorSpace: "display-p3" });
+    } catch {
+      // A browser without Display P3 images paints the same numbers as sRGB.
+    }
+  }
+  return context.createImageData(width, height);
+}
+
+/** The channel that is neither axis nor alpha: the one the picker holds while the area moves. */
+function thirdChannel(
+  space: ColorPickerSpace,
+  x: ColorPickerChannel,
+  y: ColorPickerChannel,
+): ColorPickerChannel {
+  const third = channelsOf(space).find(
+    (channel) => channel.key !== x.key && channel.key !== y.key && channel.key !== "alpha",
+  );
+  if (third === undefined) {
+    throw new Error(`Color space "${space}" has no third channel for the area.`);
+  }
+  return third;
+}
+
+/**
+ * Whether the area's pair is one the stylesheet's gradients already paint: HSV
+ * saturation and brightness, or HSL saturation and lightness. Those areas leave the
+ * canvas clear, as they always did; every other pair is the canvas's to paint.
+ */
+function coveredByGradient(space: ColorPickerSpace, scope: string | undefined): boolean {
+  const pair = scope === undefined || scope === "" ? DEFAULT_AREA[space] : scope;
+  return pair === DEFAULT_AREA[space] && (space === "hsv" || space === "hsl");
+}
+
+/** Binds an area canvas to its picker and paints it. */
+export function bindColorAreaCanvas<Options extends PrimitiveOptions>(
+  el: HTMLElement,
+  ctx: PrimitiveBoundContext<
+    Options & PrimitiveColorPickerOptions,
+    PrimitiveColorPickerState,
+    PrimitiveColorPickerApi
+  >,
+): () => void {
+  const canvas = el as HTMLCanvasElement;
+  let painted = "";
+  let frame: number | undefined;
+
+  const paint = (): void => {
+    frame = undefined;
+    const context = canvas.getContext?.("2d");
+    if (context === null || context === undefined) {
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(1, Math.min(MAX_SIDE, Math.round(rect.width)));
+    const height = Math.max(1, Math.min(MAX_SIDE, Math.round(rect.height)));
+    const options = ctx.options() as PrimitiveColorPickerOptions;
+    const space = options.space ?? "hsv";
+    const gamut = options.gamut ?? "srgb";
+    if (coveredByGradient(space, ctx.address().scope)) {
+      painted = "gradient";
+      return;
+    }
+    const axes = axesOf(space, ctx.address().scope);
+    const third = thirdChannel(space, axes.x, axes.y);
+    const point = ctx.get().point;
+    const key = [space, gamut, axes.x.key, axes.y.key, third.read(point), width, height].join("|");
+    if (key === painted) {
+      return;
+    }
+    painted = key;
+    if (canvas.width !== width) {
+      canvas.width = width;
+    }
+    if (canvas.height !== height) {
+      canvas.height = height;
+    }
+    const image = imageFor(context, width, height, gamut);
+    const data = image.data;
+    for (let row = 0; row < height; row += 1) {
+      const y = valueAt(axes.y, 1 - (height === 1 ? 0 : row / (height - 1)));
+      for (let column = 0; column < width; column += 1) {
+        const x = valueAt(axes.x, height === 1 && width === 1 ? 0 : column / (width - 1));
+        const at = (row * width + column) * 4;
+        const colour = axes.y.write(axes.x.write(point, x), y);
+        if (gamut !== false && !isInGamut(colour, gamut)) {
+          data[at + 3] = 0;
+          continue;
+        }
+        const [r, g, b] = colorChannels(colour, gamut === false ? "p3" : gamut);
+        data[at] = Math.round(Math.min(1, Math.max(0, r)) * 255);
+        data[at + 1] = Math.round(Math.min(1, Math.max(0, g)) * 255);
+        data[at + 2] = Math.round(Math.min(1, Math.max(0, b)) * 255);
+        data[at + 3] = 255;
+      }
+    }
+    context.putImageData(image, 0, 0);
+  };
+
+  const schedule = (): void => {
+    if (frame !== undefined || typeof requestAnimationFrame !== "function") {
+      if (frame === undefined) {
+        paint();
+      }
+      return;
+    }
+    frame = requestAnimationFrame(paint);
+  };
+
+  const unsubscribe = ctx.subscribe(schedule);
+  const observer =
+    typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : undefined;
+  observer?.observe(canvas);
+  schedule();
+
+  return () => {
+    unsubscribe();
+    observer?.disconnect();
+    if (frame !== undefined && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(frame);
+    }
+    frame = undefined;
+  };
+}

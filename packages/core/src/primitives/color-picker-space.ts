@@ -196,3 +196,40 @@ export function fractionOf(channel: ColorPickerChannel, value: number): number {
 export function valueAt(channel: ColorPickerChannel, fraction: number): number {
   return channel.min + fraction * (channel.max - channel.min);
 }
+
+/** The two channels an area edits when the host names none, per space. */
+export const DEFAULT_AREA: Readonly<Record<ColorPickerSpace, string>> = {
+  hsv: "saturation/brightness",
+  hsl: "saturation/lightness",
+  oklch: "chroma/lightness",
+};
+
+/** The area's two channels, read from its address scope ("x/y") or the space's default. */
+export function axesOf(
+  space: ColorPickerSpace,
+  scope: string | undefined,
+): { readonly x: ColorPickerChannel; readonly y: ColorPickerChannel } {
+  const defaults = DEFAULT_AREA[space].split("/");
+  const names = (scope ?? "").split("/");
+  if (scope !== undefined && names.length !== 2) {
+    throw new Error(`An area takes two channels, "x/y", and got "${scope}".`);
+  }
+  // An empty side keeps the space's default channel for that axis.
+  return {
+    x: channelOf(space, names[0] || (defaults[0] ?? "")),
+    y: channelOf(space, names[1] || (defaults[1] ?? "")),
+  };
+}
+
+/** A slider's channel and orientation, read from its address scope ("channel/orientation"). */
+export function sliderOf(
+  space: ColorPickerSpace,
+  fallback: string,
+  scope: string | undefined,
+): { readonly channel: ColorPickerChannel; readonly vertical: boolean } {
+  const [key, orientation] = (scope ?? "").split("/");
+  return {
+    channel: channelOf(space, key === undefined || key === "" ? fallback : key),
+    vertical: orientation === "vertical",
+  };
+}
