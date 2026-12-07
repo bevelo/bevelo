@@ -314,7 +314,6 @@ export const drawerPrimitive = definePrimitive<
     swipeToDismiss: true,
     handleLabel: "Drag to close",
     closeLabel: "Close",
-    dismissThreshold: DEFAULT_DISMISS_THRESHOLD,
     expandOnScroll: true,
     driver: "auto",
     themeColor: false,
@@ -392,13 +391,12 @@ export const drawerPrimitive = definePrimitive<
     >("drawer", options, state);
     return {
       ...family,
-      // The sheet's backdrop renders in every mode, since it dims on the way up,
-      // and it follows the drawer's dim through the engine.
+      // The sheet's backdrop follows the drawer's dim through the engine. It stays
+      // rendered while the drawer is interactive, since it dims on the way up.
       ...(sheet
         ? {
             backdrop: {
               ...family["backdrop"]!,
-              when: () => true,
               attrs: (): Record<string, AttrValue> => ({
                 ...(family["backdrop"]!.attrs as () => Record<string, AttrValue>)(),
                 ...(state.interactive ? { style: "pointer-events: none" } : {}),

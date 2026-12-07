@@ -116,7 +116,6 @@ interface Engine {
   /** Open with no place to rest on yet: the panel is fully shown until the points resolve. */
   pendingOpen: boolean;
   pendingPlace: SnapPoint | undefined;
-  measuring: boolean;
   /** The extent a finger gesture started from, and the travel it has made. */
   gestureFrom: number;
   travel: number;
@@ -131,7 +130,7 @@ interface Engine {
   controlledId: string | undefined;
   /** A place a release asked for and the host has not confirmed yet. */
   awaiting: string | undefined;
-  /** The panel size the resting translate was last written for. */
+  /** The panel size its translate, resting or animated, was last drawn for. */
   lastSize: number;
   /** The configuration the panel's layout and driver were bound with. */
   configKey: string;
@@ -239,7 +238,6 @@ function engineFor(ctx: DrawerEngineContext): Engine {
     wasOpen: false,
     pendingOpen: false,
     pendingPlace: undefined,
-    measuring: false,
     gestureFrom: 0,
     travel: 0,
     dragLive: false,
@@ -278,7 +276,7 @@ function liveExtent(engine: Engine): number {
   if (!Number.isFinite(offset)) {
     return engine.extent;
   }
-  return sizeOf(panel, side) - closingSign(side) * offset;
+  return engine.lastSize - closingSign(side) * offset;
 }
 
 /** The modal point's extent, or undefined. */
@@ -411,6 +409,7 @@ function animate(engine: Engine, from: number, to: number, velocity: number, kin
     ? { duration: REDUCED_FADE_MS, easing: "linear" }
     : { duration: reduced ? REDUCED_SETTLE_MS : motion.duration, easing: motion.easing };
   const size = sizeOf(panel, side);
+  engine.lastSize = size;
   const token = engine.token;
   const fromFrame = frameAt(engine, from);
   const toFrame = frameAt(engine, to);
@@ -547,7 +546,6 @@ function openSheet(engine: Engine): void {
     engine.extent = sizeOf(panel, side);
     writeExtent(engine, engine.extent);
     refreshNested();
-    awaitMeasure(engine);
     return;
   }
   const index = placeIndexOf(engine.points, wanted);
@@ -576,25 +574,6 @@ function measure(engine: Engine): void {
   }
   const side = sideOf(engine);
   engine.points = resolveSnapPoints(engine.ctx.options().snapPoints ?? ["content"], measureContext(panel, side));
-}
-
-/** Tries to resolve the points on the next frames, while an open waits for a place to rest on. */
-function awaitMeasure(engine: Engine): void {
-  const win = engine.panel?.ownerDocument.defaultView;
-  if (engine.measuring || win === null || win === undefined || typeof win.requestAnimationFrame !== "function") {
-    return;
-  }
-  engine.measuring = true;
-  win.requestAnimationFrame(() => {
-    engine.measuring = false;
-    if (!engine.pendingOpen || engine.panel === null || !engine.ctx.api.isOpen()) {
-      return;
-    }
-    remeasure(engine, true);
-    if (engine.pendingOpen) {
-      awaitMeasure(engine);
-    }
-  });
 }
 
 /** Settles the panel on a place, with the reason a host reports. */
@@ -680,7 +659,7 @@ function confirmClose(engine: Engine): void {
 /**
  * Re-resolves the points after the panel or the window changed, and keeps the
  * same place: its extent moves the panel, a size change rewrites the translate.
- * Reports a content resize only when the resting place itself moved.
+ * Reports a content resize only when the drawer rests on another place for it.
  */
 function remeasure(engine: Engine, silent: boolean): void {
   const panel = engine.panel;
@@ -716,17 +695,23 @@ function remeasure(engine: Engine, silent: boolean): void {
   const moved = previous !== place.extent;
   engine.ctx.api.setSheet({ points, resting: index, restingId: place.id, interactive: isInteractive(engine, place.extent) });
   if (moved) {
-    if (!silent && previous !== undefined) {
+    if (!silent && previous !== undefined && place.id !== state.restingId) {
       engine.ctx.emit("onSnapPointChange", place.value, createDetails({ reason: "content-resize" }));
     }
+    const from = liveExtent(engine);
     engine.lastSize = size;
-    animate(engine, liveExtent(engine), place.extent, 0, "settle");
+    animate(engine, from, place.extent, 0, "settle");
     return;
   }
   if (size !== engine.lastSize) {
-    engine.lastSize = size;
     if (engine.panelMotion === undefined) {
+      engine.lastSize = size;
       writeExtent(engine, engine.extent);
+    } else {
+      // The running motion was drawn for the old size: it goes on from where it is.
+      const from = liveExtent(engine);
+      engine.lastSize = size;
+      animate(engine, from, place.extent, 0, "settle");
     }
   }
 }
@@ -747,9 +732,11 @@ function reconfigure(engine: Engine): void {
   const side = sideOf(engine);
   if (side !== engine.layoutSide) {
     engine.layoutSide = side;
+    stopMotion(engine);
     if (engine.viewport !== null) {
       layoutViewport(engine.viewport, side);
     }
+    writeExtent(engine, engine.extent);
   }
   const driver = engine.ctx.options().driver ?? "auto";
   if (driver !== engine.driverKey && engine.panel !== null) {
@@ -841,9 +828,8 @@ function driverHost(engine: Engine): DrawerPointerHost {
       engine.dragLive = false;
       engine.ctx.api.setSheet({ dragging: false });
       if (!dragged) {
-        // A press that never became a drag (a tap, or one that caught a motion)
-        // is no dismissal: it settles to the nearest place.
-        settle(engine, nearestSnapIndex(engine.points, extent), "swipe", 0);
+        // A press that caught a motion and never became a drag: the motion goes on.
+        settle(engine, engine.ctx.get().resting, undefined, 0);
         return;
       }
       const release = decideDrawerRelease({
@@ -979,7 +965,6 @@ function layoutViewport(viewport: HTMLElement, side: SheetDirection): void {
   viewport.style.width = vertical ? "100%" : "auto";
   viewport.style.height = vertical ? "auto" : "100%";
   viewport.style.overflow = "visible";
-  viewport.style.zIndex = "auto";
 }
 
 /** Binds the sheet's viewport: the layer's host, laid out to its side. */
@@ -1062,15 +1047,17 @@ export function bindDrawerSheetPanel(panel: HTMLElement, ctx: DrawerEngineContex
     panel.removeEventListener("keydown", onKey);
   };
   const win = panel.ownerDocument.defaultView;
-  if (win !== null && typeof win.ResizeObserver === "function") {
-    engine.observer = new win.ResizeObserver(() => {
-      if (!ctx.api.isOpen() || engine.panel === null || engine.dragLive) {
-        return;
-      }
+  const onResize = (): void => {
+    if (ctx.api.isOpen() && engine.wasOpen && engine.panel !== null && !engine.dragLive) {
       remeasure(engine, false);
-    });
+    }
+  };
+  if (win !== null && typeof win.ResizeObserver === "function") {
+    engine.observer = new win.ResizeObserver(onResize);
     engine.observer.observe(panel);
   }
+  // A fractional place follows the window even when the panel keeps its size.
+  win?.addEventListener("resize", onResize);
   return () => {
     engine.detachDriver?.();
     engine.detachDriver = undefined;
@@ -1078,7 +1065,10 @@ export function bindDrawerSheetPanel(panel: HTMLElement, ctx: DrawerEngineContex
     engine.detachKeys = undefined;
     engine.observer?.disconnect();
     engine.observer = undefined;
+    win?.removeEventListener("resize", onResize);
     stopMotion(engine);
+    engine.extent = closedExtent(sideOf(engine));
+    writeOutlets(outletsOf(engine), frameAt(engine, engine.extent));
     engine.wasOpen = false;
     engine.pendingOpen = false;
     engine.driverKey = undefined;

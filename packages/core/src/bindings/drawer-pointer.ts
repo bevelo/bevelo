@@ -86,10 +86,10 @@ export function isDragBlocked(target: Element, root: Element): boolean {
   return control !== null && root.contains(control);
 }
 
-/** The nearest ancestor of `target`, inside `root`, that scrolls along the given axis. */
+/** The nearest element from `target` up to and including `root` that scrolls along the given axis. */
 export function scrollAreaOf(target: Element, root: Element, vertical: boolean): HTMLElement | null {
   let node: Element | null = target;
-  while (node !== null && node !== root) {
+  while (node !== null) {
     if (node instanceof HTMLElement) {
       const style = getComputedStyle(node);
       const overflow = vertical ? style.overflowY : style.overflowX;
@@ -98,7 +98,7 @@ export function scrollAreaOf(target: Element, root: Element, vertical: boolean):
         return node;
       }
     }
-    node = node.parentElement;
+    node = node === root ? null : node.parentElement;
   }
   return null;
 }
