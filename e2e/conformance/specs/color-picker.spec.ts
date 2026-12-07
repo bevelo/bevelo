@@ -192,10 +192,6 @@ test.describe("gamut", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's picker has one color model, HSV over an sRGB hex: it takes no color space, so there is no chroma-and-lightness area and no out-of-gamut flag."
-    )
     await open("color-picker", {
       space: "oklch",
       default: "oklch(0.7 0.1 150)",
@@ -216,10 +212,6 @@ test.describe("gamut", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's area canvas is an element a host paints into; the component paints its area with CSS gradients and has no gamut painter."
-    )
     await open("color-picker", {
       space: "oklch",
       default: "oklch(0.7 0.1 150)",

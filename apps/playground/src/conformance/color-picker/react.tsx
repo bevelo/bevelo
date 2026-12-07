@@ -15,6 +15,7 @@ import {
   ColorPickerSwatchItem,
   createColorPickerController,
 } from "@bevelo/react/color-picker";
+import type { ColorPickerChannelName } from "@bevelo/react/color-picker";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -32,7 +33,7 @@ function Fixture() {
   const [action, setAction] = React.useState("");
   const [committed, setCommitted] = React.useState("");
   const [submitted, setSubmitted] = React.useState("");
-  const { cancel, ...options } = colorPickerOptions();
+  const { cancel, vertical, alphaThumb, x, y, ...options } = colorPickerOptions();
   return (
     <form
       className="fixture"
@@ -55,15 +56,18 @@ function Fixture() {
         }}
         onCommit={(value, details) => setCommitted(`${value}:${details.reason}`)}
       >
-        <ColorPickerArea>
+        <ColorPickerArea
+          x={x as ColorPickerChannelName | undefined}
+          y={y as ColorPickerChannelName | undefined}
+        >
           <ColorPickerAreaCanvas />
           <ColorPickerAreaThumb />
         </ColorPickerArea>
-        <ColorPickerSlider channel="hue">
+        <ColorPickerSlider channel="hue" orientation={vertical ? "vertical" : "horizontal"}>
           <ColorPickerSliderThumb />
         </ColorPickerSlider>
         <ColorPickerSlider channel="alpha">
-          <ColorPickerAlphaThumb />
+          {alphaThumb ? <ColorPickerSliderThumb /> : <ColorPickerAlphaThumb />}
         </ColorPickerSlider>
         <ColorPickerInput aria-label={colorPickerFixture.inputLabel} />
         <ColorPickerChannelInput channel="alpha" />
