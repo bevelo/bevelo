@@ -640,6 +640,10 @@ export function drawerNudge(api: object): void {
   if (engine === undefined || panel === undefined || panel === null) {
     return;
   }
+  if (typeof panel.animate !== "function") {
+    // No Web Animations API here: a refused dismissal has no bounce to show.
+    return;
+  }
   const side = sideOfEngine(engine);
   const rest = engine.extent;
   const pushed = offsetOf(side, sizeOf(panel, side), rest - 12);
