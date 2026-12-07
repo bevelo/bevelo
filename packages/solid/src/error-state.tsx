@@ -17,21 +17,7 @@ import { Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { errorStatePrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
-
-/** The host's own channels: its class spellings, style and data-/aria- attributes. */
-function channels(props: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const name of Object.keys(props)) {
-    if (name === "class" || name === "className" || name === "style") {
-      out[name] = props[name];
-      continue;
-    }
-    if (name.startsWith("data-") || name.startsWith("aria-")) {
-      out[name] = props[name];
-    }
-  }
-  return out;
-}
+import { hostChannels, isPresent as present } from "./headless-props";
 
 /** Props for `ErrorState`. */
 export interface ErrorStateProps {
@@ -53,11 +39,6 @@ export interface ErrorStateProps {
   /** The React spelling, accepted for hosts porting a wrapper. */
   className?: string;
   style?: JSX.CSSProperties | string;
-}
-
-/** Whether a host content prop is something to render (not "nothing given"). */
-function present(value: unknown): boolean {
-  return value !== undefined && value !== null && value !== false && value !== "";
 }
 
 export function ErrorState(props: ErrorStateProps): JSX.Element {
@@ -98,7 +79,7 @@ export function ErrorState(props: ErrorStateProps): JSX.Element {
   }));
 
   return usePart(handle, "root", () => ({
-    ...channels(props as unknown as Record<string, unknown>),
+    ...hostChannels(props as unknown as Record<string, unknown>),
     children: (
       <>
         <Show when={present(props.icon)}>{iconPart}</Show>

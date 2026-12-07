@@ -57,6 +57,18 @@ export function hostDataProps(
   return out;
 }
 
+const CHANNEL_EXTRA = ["className"] as const;
+
+/** The host's own channels: `class`, `className`, `style`, and `data-*`/`aria-*` attributes. */
+export function hostChannels(props: Record<string, unknown>): Record<string, unknown> {
+  return hostDataProps(props, CHANNEL_EXTRA);
+}
+
+/** Whether a host content prop is present (not `undefined`, `null`, `false`, or `""`). */
+export function isPresent(value: unknown): boolean {
+  return value !== undefined && value !== null && value !== false && value !== "";
+}
+
 /** Sets a ref from either form a host may pass: a callback or a `{ current }` box. */
 export function assignRef(ref: unknown, node: HTMLElement | null): void {
   if (typeof ref === "function") {

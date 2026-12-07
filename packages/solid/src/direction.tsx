@@ -12,21 +12,7 @@ import type { JSX } from "solid-js";
 import { directionPrimitive } from "@bevelo/core";
 import type { Direction } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
-
-/** The host's own channels: its class spellings, style and data-/aria- attributes. */
-function channels(props: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const name of Object.keys(props)) {
-    if (name === "class" || name === "className" || name === "style") {
-      out[name] = props[name];
-      continue;
-    }
-    if (name.startsWith("data-") || name.startsWith("aria-")) {
-      out[name] = props[name];
-    }
-  }
-  return out;
-}
+import { hostChannels } from "./headless-props";
 
 /** Props for `Direction`. */
 export interface DirectionProps {
@@ -47,7 +33,7 @@ export function Direction(props: DirectionProps): JSX.Element {
   );
   const content = usePart(handle, "content", () => ({ children: props.children }));
   return usePart(handle, "root", () => ({
-    ...channels(props as unknown as Record<string, unknown>),
+    ...hostChannels(props as unknown as Record<string, unknown>),
     children: content,
   }));
 }

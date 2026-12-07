@@ -18,21 +18,7 @@ import { Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { emptyStatePrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
-
-/** The host's own channels: its class spellings, style and data-/aria- attributes. */
-function channels(props: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const name of Object.keys(props)) {
-    if (name === "class" || name === "className" || name === "style") {
-      out[name] = props[name];
-      continue;
-    }
-    if (name.startsWith("data-") || name.startsWith("aria-")) {
-      out[name] = props[name];
-    }
-  }
-  return out;
-}
+import { hostChannels, isPresent as present } from "./headless-props";
 
 /** Props for `EmptyState`. */
 export interface EmptyStateProps {
@@ -51,11 +37,6 @@ export interface EmptyStateProps {
   /** The React spelling, accepted for hosts porting a wrapper. */
   className?: string;
   style?: JSX.CSSProperties | string;
-}
-
-/** Whether a host content prop is something to render (not "nothing given"). */
-function present(value: unknown): boolean {
-  return value !== undefined && value !== null && value !== false && value !== "";
 }
 
 export function EmptyState(props: EmptyStateProps): JSX.Element {
@@ -84,7 +65,7 @@ export function EmptyState(props: EmptyStateProps): JSX.Element {
   const actionPart = usePart(handle, "action", () => ({ children: props.action }));
 
   return usePart(handle, "root", () => ({
-    ...channels(props as unknown as Record<string, unknown>),
+    ...hostChannels(props as unknown as Record<string, unknown>),
     // Reading order: icon, title, host content,
     // description, action.
     children: (
