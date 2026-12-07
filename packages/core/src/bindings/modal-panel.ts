@@ -36,7 +36,7 @@ export interface ModalPanelOptions {
    */
   readonly trigger?: () => HTMLElement | null | undefined;
   /** The element promoted to the top layer in the panel's place; the panel stays focus-bearing inside it. */
-  readonly host?: () => HTMLElement | null | undefined;
+  readonly host?: (panel: HTMLElement) => HTMLElement | null | undefined;
   /** Lets the host animate an element's exit. See `LayerPresenceOptions.settle`. */
   readonly exitMotion?: (element: HTMLElement, done: () => void) => (() => void) | undefined;
 }
@@ -75,12 +75,19 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
   let focusTracker: ReturnType<typeof trackFocusHeld> | undefined;
   let reduced: (() => boolean) | undefined;
   let trigger: (() => HTMLElement | null | undefined) | undefined;
-  let host: (() => HTMLElement | null | undefined) | undefined;
+  let host: ((panel: HTMLElement) => HTMLElement | null | undefined) | undefined;
   let exitMotion: ModalPanelOptions["exitMotion"];
   let releaseFlow: (() => void) | undefined;
   const currentTrigger = (): HTMLElement | null | undefined => trigger?.();
 
-  const releaseTopLayers = (): void => {
+  // What holding the layer binds, released in the order it was bound.
+  const releaseBindings = (): void => {
+    releaseTrap?.();
+    releaseTrap = undefined;
+    releaseDismissals?.();
+    releaseDismissals = undefined;
+    releaseFlow?.();
+    releaseFlow = undefined;
     releasePanelTopLayer?.();
     releasePanelTopLayer = undefined;
     releaseBackdropTopLayer?.();
@@ -88,13 +95,7 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
   };
 
   const releaseLayer = (restoreFocus: boolean, focusInside?: boolean): void => {
-    releaseTrap?.();
-    releaseTrap = undefined;
-    releaseDismissals?.();
-    releaseDismissals = undefined;
-    releaseFlow?.();
-    releaseFlow = undefined;
-    releaseTopLayers();
+    releaseBindings();
     // Releasing the layer restores inertness and the scroll lock before focus is
     // handed back: a trigger that is still inert cannot take it.
     const held = focusTracker?.held() ?? false;
@@ -120,7 +121,7 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
     if (modal && backdrop !== null) {
       releaseBackdropTopLayer = promoteTopLayer(backdrop);
     }
-    releasePanelTopLayer = promoteTopLayer(host?.() ?? node);
+    releasePanelTopLayer = promoteTopLayer(host?.(node) ?? node);
     layer = pushLayer(node, { modal });
     layerModal = modal;
     releaseDismissals = bindDismissals(node, (reason, event) => api.dismiss(reason, event), {
@@ -188,13 +189,7 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
       if (layer !== undefined && layerModal !== options.modal) {
         // The layer's modal option is fixed at push time: replace it, keeping
         // the remembered focus.
-        releaseTrap?.();
-        releaseTrap = undefined;
-        releaseDismissals?.();
-        releaseDismissals = undefined;
-        releaseFlow?.();
-        releaseFlow = undefined;
-        releaseTopLayers();
+        releaseBindings();
         layer.release();
         holdLayer(panel, options.modal);
         return;

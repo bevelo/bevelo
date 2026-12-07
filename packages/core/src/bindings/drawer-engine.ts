@@ -3,23 +3,21 @@
 //
 // The primitive owns the state a render shows (the resting place, whether a
 // finger is on the panel, whether the page is still modal). This module owns
-// the DOM the state is drawn on: the panel's `translate`, its backdrop's
-// opacity, the outlets, the theme color, and the nested marks. A finger writes
-// styles once per frame and no state; a settle is one WAAPI animation per
-// element on a spring sampled into `linear()`.
+// the DOM the state is drawn on: the panel's `translate`, and through
+// `drawer-effects` the backdrop, the variables, the outlets, the drawers stacked
+// beneath and the theme color. A finger writes styles once per frame and no
+// state; a settle is one WAAPI animation per changing value, all on one spring
+// sampled into `linear()` and started together.
 //
 // Geometry. `extent` is how many px of the panel show, measured from its edge.
 // The panel is drawn with `translate` along its axis, so an extent e is the
 // translate `closingSign * (size - e)`; a closed panel's extent is negative.
 //
-// Effects. progress is 0 closed and 1 at the largest place. expand is 0 at the
-// second largest place and 1 at the largest; with one place it is progress. dim
-// is 0 closed and 1 at the smallest place, or, with `modalAbove`, 0 at that place
-// and 1 at the next one.
-//
 // Internal module: not a public subpath.
 
 import { solveSpring } from "@bevelo/motion";
+import { createVelocityTracker } from "@bevelo/runtime";
+import type { PointerSignal } from "@bevelo/runtime";
 import { handoffScroll, rubberBand, SHEET_BAND } from "../foundation/popups";
 import type { SheetDirection } from "../foundation/popups";
 import {
@@ -34,14 +32,24 @@ import {
 } from "../foundation/popups/drawer-snap";
 import type { ResolvedSnapPoint, SnapPoint } from "../foundation/popups/drawer-snap";
 import { createDetails, createDismissAttempt } from "../kernel/details";
+import type { DrawerOutletEntry } from "../primitives/drawer";
 import { attachPointerDriver, scrollAreaOf } from "./drawer-pointer";
 import type { DrawerPointerHost } from "./drawer-pointer";
+import {
+  animateTracks,
+  darkenColor,
+  frameOf,
+  registerVariables,
+  themeMetaOf,
+  trackFrames,
+  writeFrame,
+  writeOutlets,
+} from "./drawer-effects";
+import type { EffectFrame, EffectTargets, StackedPanel } from "./drawer-effects";
 import { readReducedMotion } from "./dialog-behavior";
 
 /** A settle's reason, as the snap callback reports it. */
-export type DrawerSnapReason = "swipe" | "handle-press" | "handle-key" | "content-resize" | "imperative";
-
-import type { DrawerOutletEntry } from "../primitives/drawer";
+type SnapReason = "swipe" | "handle-press" | "handle-key" | "content-resize" | "imperative";
 
 /** The slice of the primitive a binding reads. Kept structural so the engine never imports the primitive. */
 export interface DrawerEngineOptions {
@@ -54,6 +62,7 @@ export interface DrawerEngineOptions {
   readonly swipeToDismiss?: boolean | undefined;
   readonly dismissThreshold?: number | undefined;
   readonly expandOnScroll?: boolean | undefined;
+  readonly driver?: "auto" | "pointer" | "scroll-snap" | undefined;
   readonly reducedMotion?: boolean | undefined;
   readonly themeColor?: boolean | undefined;
   readonly outlets?: (() => readonly DrawerOutletEntry[]) | undefined;
@@ -94,29 +103,44 @@ interface Engine {
   panel: HTMLElement | null;
   backdrop: HTMLElement | null;
   points: readonly ResolvedSnapPoint[];
-  /** The panel's extent when it is not animating, px. */
+  /** The panel's extent when no animation runs, px. */
   extent: number;
-  /** The extent a settle or a closing animation ends at, px. */
-  target: number;
-  /** Animations on the panel and the backdrop of the settle in progress. */
+  /** The animations of the settle in progress: the panel's first, then every effect's. */
+  motions: Animation[];
   panelMotion: Animation | undefined;
-  backdropMotion: Animation | undefined;
-  /** Token of the settle in progress; a finished settle with a stale token does nothing. */
+  /** The close in progress or finished: resolves true when it reached its end. */
+  closing: Promise<boolean> | undefined;
+  /** Bumped by every stop, so a stale finish does nothing. */
   token: number;
   wasOpen: boolean;
+  /** Open with no place to rest on yet: the panel is fully shown until the points resolve. */
+  pendingOpen: boolean;
+  pendingPlace: SnapPoint | undefined;
+  measuring: boolean;
   /** The extent a finger gesture started from, and the travel it has made. */
   gestureFrom: number;
   travel: number;
   dragLive: boolean;
+  /** The panel's own velocity, from its extent alone. */
+  flick: (signal: PointerSignal) => { x: number; y: number };
+  /** The velocity a swipe that dismisses carries into the closing spring, px/ms. */
+  closeVelocity: number;
   /** The theme color as the document wrote it, restored when the drawer closes. */
   themeOriginal: string | undefined;
   /** The controlled place last seen, so a commit only settles on a change. */
   controlledId: string | undefined;
-  /** The resize observer that re-measures the content. */
+  /** A place a release asked for and the host has not confirmed yet. */
+  awaiting: string | undefined;
+  /** The panel size the resting translate was last written for. */
+  lastSize: number;
+  /** The configuration the panel's layout and driver were bound with. */
+  configKey: string;
+  layoutSide: SheetDirection | undefined;
+  driverKey: string | undefined;
+  outlets: readonly DrawerOutletEntry[];
   observer: ResizeObserver | undefined;
   detachDriver: (() => void) | undefined;
   detachKeys: (() => void) | undefined;
-  handleClick: ((event: Event) => void) | undefined;
 }
 
 const engines = new WeakMap<object, Engine>();
@@ -125,10 +149,12 @@ const openSheets: Engine[] = [];
 
 /** The keyframes' easing sample count for a spring. */
 const SPRING_STOPS = 48;
-
 const REDUCED_FADE_MS = 150;
+const REDUCED_SETTLE_MS = 200;
+/** A release faster than this, px/ms, runs the spring with less damping. */
+const FAST_RELEASE = 0.5;
 
-/** The viewport's inset on each side: the bottom edge follows the on-screen keyboard. */
+/** The viewport's layout on each side: the bottom edge follows the on-screen keyboard. */
 const INSET: Record<SheetDirection, string> = {
   bottom: "0 0 var(--keyboard-inset, 0px) 0",
   top: "0 0 0 0",
@@ -161,11 +187,6 @@ function sizeOf(panel: HTMLElement, side: SheetDirection): number {
   return isVertical(side) ? panel.offsetHeight : panel.offsetWidth;
 }
 
-/** The extent of the panel's content along the drawer's axis. */
-function contentOf(panel: HTMLElement, side: SheetDirection): number {
-  return isVertical(side) ? panel.scrollHeight : panel.scrollWidth;
-}
-
 /** The space along the drawer's axis: the window's height or width. */
 function containerOf(panel: HTMLElement, side: SheetDirection): number {
   const win = panel.ownerDocument.defaultView;
@@ -173,7 +194,14 @@ function containerOf(panel: HTMLElement, side: SheetDirection): number {
   return Number.isFinite(raw) ? raw : 0;
 }
 
-/** The sampled `linear()` easing of a spring from 0 to 1 that starts with `velocity` (per ms, normalised). */
+/** The root element's font size, which one rem is. */
+function remOf(panel: HTMLElement): number {
+  const win = panel.ownerDocument.defaultView;
+  const size = win === null ? Number.NaN : parseFloat(win.getComputedStyle(panel.ownerDocument.documentElement).fontSize);
+  return Number.isFinite(size) && size > 0 ? size : 16;
+}
+
+/** The sampled `linear()` easing of a spring from 0 to 1 that starts with `velocity` (progress per ms). */
 function springLinear(
   stiffness: number,
   damping: number,
@@ -189,109 +217,52 @@ function springLinear(
   return { easing: `linear(${samples.join(", ")})`, duration };
 }
 
-/** Progress and expansion and dim for an extent. */
-function effectsOf(
-  points: readonly ResolvedSnapPoint[],
-  extent: number,
-  modalAbove: number | undefined,
-): { progress: number; expand: number; dim: number } {
-  const largest = points[points.length - 1]?.extent ?? 0;
-  const second = points.length > 1 ? (points[points.length - 2]?.extent ?? 0) : 0;
-  const progress = largest > 0 ? clamp(extent / largest, 0, 2) : 0;
-  const expand =
-    points.length <= 1 ? progress : largest > second ? clamp((extent - second) / (largest - second), 0, 1) : 1;
-  let dim: number;
-  const smallest = points[0]?.extent ?? 0;
-  if (modalAbove === undefined) {
-    dim = smallest > 0 ? clamp(extent / smallest, 0, 1) : 0;
-  } else {
-    const next = points.find((point) => point.extent > modalAbove + 0.5);
-    dim = next === undefined ? 0 : clamp((extent - modalAbove) / (next.extent - modalAbove), 0, 1);
-  }
-  return { progress, expand, dim };
-}
-
-function clamp(value: number, low: number, high: number): number {
-  return Math.min(Math.max(value, low), high);
-}
-
-/** A theme color darkened by `amount` black, as an rgb() string; undefined when the color is not one this reads. */
-function darkenColor(text: string, amount: number): string | undefined {
-  const value = text.trim();
-  let rgb: [number, number, number] | undefined;
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
-  if (hex !== null) {
-    const digits = hex[1]!.length === 3 ? [...hex[1]!].map((char) => char + char).join("") : hex[1]!;
-    rgb = [0, 2, 4].map((at) => parseInt(digits.slice(at, at + 2), 16)) as [number, number, number];
-  } else {
-    const func = /^rgba?\(\s*(\d+(?:\.\d+)?)[\s,]+(\d+(?:\.\d+)?)[\s,]+(\d+(?:\.\d+)?)/i.exec(value);
-    if (func !== null) {
-      rgb = [Number(func[1]), Number(func[2]), Number(func[3])];
-    }
-  }
-  if (rgb === undefined) {
-    return undefined;
-  }
-  const scale = 1 - clamp(amount, 0, 1);
-  const parts = rgb.map((channel) => Math.round(channel * scale));
-  return `rgb(${parts[0]} ${parts[1]} ${parts[2]})`;
-}
-
-function themeMeta(doc: Document | undefined): HTMLMetaElement | null {
-  return doc === undefined ? null : doc.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-}
-
-/** Registers the drawer's variables once per document, as non-inheriting numbers. */
-function registerVariables(doc: Document): void {
-  if (doc.getElementById("bevelo-drawer-variables") !== null) {
-    return;
-  }
-  const style = doc.createElement("style");
-  style.id = "bevelo-drawer-variables";
-  style.textContent = [
-    "@property --drawer-progress { syntax: \"<number>\"; inherits: false; initial-value: 0; }",
-    "@property --drawer-dim { syntax: \"<number>\"; inherits: false; initial-value: 0; }",
-    "@property --drawer-expand { syntax: \"<number>\"; inherits: false; initial-value: 0; }",
-    "@property --drawer-stack { syntax: \"<number>\"; inherits: false; initial-value: 0; }",
-  ].join("\n");
-  (doc.head ?? doc.documentElement).append(style);
-}
-
 function engineFor(ctx: DrawerEngineContext): Engine {
-  const key = ctx.key;
-  const existing = engines.get(key);
+  const existing = engines.get(ctx.key);
   if (existing !== undefined) {
     existing.ctx = ctx;
     return existing;
   }
+  const options = ctx.options();
+  const side = options.side ?? "bottom";
   const created: Engine = {
     ctx,
     viewport: null,
     panel: null,
     backdrop: null,
     points: [],
-    extent: 0,
-    target: 0,
+    extent: closedExtent(side),
+    motions: [],
     panelMotion: undefined,
-    backdropMotion: undefined,
+    closing: undefined,
     token: 0,
     wasOpen: false,
+    pendingOpen: false,
+    pendingPlace: undefined,
+    measuring: false,
     gestureFrom: 0,
     travel: 0,
     dragLive: false,
+    flick: createVelocityTracker(),
+    closeVelocity: 0,
     themeOriginal: undefined,
-    observer: undefined,
     controlledId: undefined,
+    awaiting: undefined,
+    lastSize: 0,
+    configKey: "",
+    layoutSide: undefined,
+    driverKey: undefined,
+    outlets: [],
+    observer: undefined,
     detachDriver: undefined,
     detachKeys: undefined,
-    handleClick: undefined,
   };
-  engines.set(key, created);
+  engines.set(ctx.key, created);
   return created;
 }
 
 /** The side the panel sits on, from the options. */
-function sideOfEngine(engine: Engine): SheetDirection {
+function sideOf(engine: Engine): SheetDirection {
   return engine.ctx.options().side ?? "bottom";
 }
 
@@ -301,257 +272,102 @@ function liveExtent(engine: Engine): number {
   if (panel === null || engine.panelMotion === undefined) {
     return engine.extent;
   }
-  const side = sideOfEngine(engine);
-  const computed = getComputedStyle(panel).translate;
-  const parts = computed.split(" ").map((part) => parseFloat(part));
-  const offset = (isVertical(side) ? parts[1] : parts[0]) ?? 0;
+  const side = sideOf(engine);
+  const parts = getComputedStyle(panel).translate.split(" ").map((part) => parseFloat(part));
+  const offset = (isVertical(side) ? parts[1] : parts[0]) ?? Number.NaN;
   if (!Number.isFinite(offset)) {
     return engine.extent;
   }
   return sizeOf(panel, side) - closingSign(side) * offset;
 }
 
-/** Stops the settle in progress and writes the extent it had reached. */
-function stopMotion(engine: Engine): void {
-  engine.token += 1;
-  if (engine.panelMotion !== undefined) {
-    const extent = liveExtent(engine);
-    engine.panelMotion.cancel();
-    engine.panelMotion = undefined;
-    engine.extent = extent;
-    writeExtent(engine, extent);
+/** The modal point's extent, or undefined. */
+function modalAboveExtent(engine: Engine): number | undefined {
+  const modalAbove = engine.ctx.options().modalAbove;
+  if (modalAbove === undefined) {
+    return undefined;
   }
-  engine.backdropMotion?.cancel();
-  engine.backdropMotion = undefined;
+  const panel = engine.panel;
+  if (panel === null) {
+    return undefined;
+  }
+  const raw = snapExtent(modalAbove, measureContext(panel, sideOf(engine)));
+  return Number.isFinite(raw) ? raw : undefined;
 }
 
-/** Writes the panel's translate and the effects for an extent, without animating. */
+/** The measurements a snap point resolves against, read from the panel. */
+function measureContext(panel: HTMLElement, side: SheetDirection): { container: number; content: number; rem: number } {
+  return { container: containerOf(panel, side), content: sizeOf(panel, side), rem: remOf(panel) };
+}
+
+/** The frame of an extent, for this engine's places. */
+function frameAt(engine: Engine, extent: number): EffectFrame {
+  return frameOf(engine.points, extent, modalAboveExtent(engine));
+}
+
+/** The outlets the options name now. */
+function outletsOf(engine: Engine): readonly DrawerOutletEntry[] {
+  return engine.ctx.options().outlets?.() ?? [];
+}
+
+/**
+ * Everything one frame of this engine is drawn on. Only the top drawer drives the
+ * drawers beneath it: each of them follows the top one's progress by its depth.
+ */
+function targetsOf(engine: Engine): EffectTargets {
+  const last = openSheets.length - 1;
+  const index = openSheets.indexOf(engine);
+  const stacked: StackedPanel[] = [];
+  if (index === last && last > 0) {
+    openSheets.slice(0, last).forEach((below, at) => {
+      if (below.panel !== null) {
+        stacked.push({ element: below.panel, depth: last - at });
+      }
+    });
+  }
+  return { panel: engine.panel, backdrop: engine.backdrop, outlets: outletsOf(engine), stacked };
+}
+
+/** Writes the panel's translate and every effect for an extent, inline and without animation. */
 function writeExtent(engine: Engine, extent: number): void {
   const panel = engine.panel;
   if (panel === null) {
     return;
   }
-  const side = sideOfEngine(engine);
+  const side = sideOf(engine);
   panel.style.translate = translateValue(side, offsetOf(side, sizeOf(panel, side), extent));
-  applyEffects(engine, extent);
+  writeFrame(targetsOf(engine), frameAt(engine, extent));
 }
 
-/** Writes progress, expansion, dim, outlets and the backdrop for an extent. */
-function applyEffects(engine: Engine, extent: number): void {
-  const options = engine.ctx.options();
-  const modalAbove = modalAboveExtent(engine);
-  const { progress, expand, dim } = effectsOf(engine.points, extent, modalAbove);
-  engine.panel?.style.setProperty("--drawer-progress", String(progress));
-  engine.panel?.style.setProperty("--drawer-expand", String(expand));
-  engine.panel?.style.setProperty("--drawer-dim", String(dim));
-  if (engine.backdrop !== null && engine.backdropMotion === undefined) {
-    engine.backdrop.style.opacity = String(dim);
-  }
-  for (const outlet of options.outlets?.() ?? []) {
-    for (const [key, values] of Object.entries(outlet.keyframes)) {
-      const from = values[0] ?? 1;
-      const to = values[values.length - 1] ?? from;
-      if (progress <= 0) {
-        outlet.element.style.removeProperty(key);
-        outlet.element.style.removeProperty("--drawer-progress");
-        continue;
-      }
-      outlet.element.style.setProperty(key, String(from + (to - from) * progress));
-    }
-    outlet.element.style.setProperty("--drawer-progress", String(progress));
-    outlet.element.style.setProperty("--drawer-expand", String(expand));
-    outlet.element.style.setProperty("--drawer-dim", String(dim));
-  }
-}
-
-/** The extent `modalAbove` names, or undefined. */
-function modalAboveExtent(engine: Engine): number | undefined {
-  const options = engine.ctx.options();
-  if (options.modalAbove === undefined) {
-    return undefined;
-  }
-  const raw = snapExtent(options.modalAbove, containerContext(engine));
-  return Number.isFinite(raw) ? raw : undefined;
-}
-
-function containerContext(engine: Engine): { container: number; content: number } {
-  const panel = engine.panel;
-  const side = sideOfEngine(engine);
-  return {
-    container: panel === null ? 0 : containerOf(panel, side),
-    content: panel === null ? 0 : contentOf(panel, side),
-  };
-}
-
-/** Whether the drawer rests at or below its modal point, where it is interactive. */
-function isInteractive(engine: Engine, restingExtent: number): boolean {
-  const modalAbove = modalAboveExtent(engine);
-  return modalAbove !== undefined && restingExtent <= modalAbove + 0.5;
-}
-
-/** Measures the panel and resolves the points. */
-function measure(engine: Engine): void {
-  const panel = engine.panel;
-  if (panel === null) {
+/** Stops every animation of the settle in progress and writes the extent it had reached. */
+function stopMotion(engine: Engine): void {
+  engine.token += 1;
+  if (engine.motions.length === 0) {
+    engine.closing = undefined;
     return;
   }
-  const options = engine.ctx.options();
-  const side = sideOfEngine(engine);
-  const points = resolveSnapPoints(options.snapPoints ?? ["content"], {
-    container: containerOf(panel, side),
-    content: contentOf(panel, side),
-  });
-  engine.points = points;
+  const extent = liveExtent(engine);
+  for (const motion of engine.motions) {
+    motion.cancel();
+  }
+  engine.motions = [];
+  engine.panelMotion = undefined;
+  engine.closing = undefined;
+  engine.extent = extent;
+  writeExtent(engine, extent);
 }
 
-/** Settles the panel on a place, with the reason a host reports. */
-function settle(engine: Engine, index: number, reason: DrawerSnapReason | undefined, velocity: number): void {
-  const panel = engine.panel;
-  const point = engine.points[index];
-  if (panel === null || point === undefined) {
-    return;
-  }
-  const state = engine.ctx.get();
-  const from = liveExtent(engine);
-  let target = point.extent;
-  let resting = index;
-  if (reason !== undefined && point.id !== state.restingId) {
-    const details = createDetails({ reason });
-    engine.ctx.emit("onSnapPointChange", point.value, details);
-    if (details.canceled) {
-      // The host refused the place: the panel settles back where it was.
-      const back = nearestSnapIndex(engine.points, from);
-      resting = state.resting >= 0 ? state.resting : Math.max(back, 0);
-      target = engine.points[resting]?.extent ?? target;
-    }
-  }
-  const restingPoint = engine.points[resting];
-  if (restingPoint === undefined) {
-    return;
-  }
-  if (resting === index) {
-    engine.ctx.api.setSheet({
-      points: engine.points,
-      resting,
-      restingId: restingPoint.id,
-      interactive: isInteractive(engine, restingPoint.extent),
-    });
-  } else {
-    engine.ctx.api.setSheet({
-      points: engine.points,
-      resting,
-      restingId: restingPoint.id,
-    });
-  }
-  animateExtent(engine, from, target, velocity, { kind: "settle" });
-}
-
-/** Runs one settle from `from` to `to` extent; closing animates the exit. */
-function animateExtent(
-  engine: Engine,
-  from: number,
-  to: number,
-  velocity: number,
-  options: { readonly kind: MotionKind; readonly onDone?: () => void },
-): void {
-  const panel = engine.panel;
-  if (panel === null) {
-    return;
-  }
-  stopMotion(engine);
-  const side = sideOfEngine(engine);
-  const reduced = engine.ctx.options().reducedMotion ?? readReducedMotion(panel.ownerDocument);
-  const size = sizeOf(panel, side);
-  const token = engine.token;
-  const closing = options.kind === "close";
-  // Open and close fade with no slide when the page asks for reduced motion.
-  const fade = reduced && options.kind !== "settle";
-  // Velocity is px/ms toward closing; the spring runs in the opposite sense in extent terms.
-  const span = to - from;
-  const normalised = span === 0 ? 0 : (-velocity) / span;
-  const spring = drawerSpring({ fast: Math.abs(velocity) > 0.5, reduced });
-  const motion = springLinear(spring.stiffness, spring.damping, normalised);
-  const duration = reduced ? 200 : motion.duration;
-  const dimFrom = effectsOf(engine.points, from, modalAboveExtent(engine)).dim;
-  const dimTo = closing ? 0 : effectsOf(engine.points, to, modalAboveExtent(engine)).dim;
-
-  engine.target = to;
-  panel.style.translate = translateValue(side, offsetOf(side, size, to));
-  if (typeof panel.animate !== "function") {
-    // No Web Animations API here (jsdom, older engines): the final state is set at once.
-    engine.panelMotion = undefined;
-    engine.backdropMotion = undefined;
-    engine.extent = to;
-    writeExtent(engine, to);
-    if (engine.backdrop !== null) {
-      engine.backdrop.style.opacity = String(dimTo);
-    }
-    if (!closing) {
-      applyThemeColor(engine, dimTo, false);
-    }
-    options.onDone?.();
-    return;
-  }
-  const panelAnimation = fade
-    ? panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCED_FADE_MS, easing: "linear", fill: "none" })
-    : panel.animate(
-        [
-          { translate: translateValue(side, offsetOf(side, size, from)) },
-          { translate: translateValue(side, offsetOf(side, size, to)) },
-        ],
-        { duration, easing: motion.easing, fill: "none" },
-      );
-  engine.panelMotion = panelAnimation;
-
-  const backdrop = engine.backdrop;
-  if (backdrop !== null) {
-    engine.backdropMotion = backdrop.animate(
-      [{ opacity: fade && !closing ? 0 : dimFrom }, { opacity: dimTo }],
-      { duration: fade ? REDUCED_FADE_MS : duration, easing: fade ? "linear" : motion.easing, fill: "none" },
-    );
-  }
-  if (!closing) {
-    applyThemeColor(engine, dimTo, false);
-  }
-
-  panelAnimation.finished
-    .then(() => {
-      if (token !== engine.token) {
-        return;
-      }
-      engine.panelMotion = undefined;
-      engine.backdropMotion = undefined;
-      engine.extent = to;
-      writeExtent(engine, to);
-      if (backdrop !== null) {
-        backdrop.style.opacity = String(dimTo);
-      }
-      options.onDone?.();
-    })
-    .catch(() => {
-      // Cancelled by a finger or a newer settle, which own the extent now.
-    });
-}
-
-/** What a settle is for: opening, closing, or moving between places. */
-type MotionKind = "open" | "close" | "settle";
-
-/** Sets the theme color to the page's own color darkened by the dim, or restores the original. */
-function applyThemeColor(engine: Engine, dim: number, restore: boolean): void {
+/** Sets the theme color to the page's own color darkened by the dim. */
+function paintTheme(engine: Engine, dim: number): void {
   if (engine.ctx.options().themeColor !== true) {
     return;
   }
-  const meta = themeMeta(engine.panel?.ownerDocument);
+  const meta = themeMetaOf(engine.panel?.ownerDocument);
   if (meta === null) {
     return;
   }
   if (engine.themeOriginal === undefined) {
     engine.themeOriginal = meta.content;
-  }
-  if (restore) {
-    meta.content = engine.themeOriginal;
-    engine.themeOriginal = undefined;
-    return;
   }
   const darkened = darkenColor(engine.themeOriginal, 0.2 * dim);
   if (darkened !== undefined) {
@@ -559,51 +375,126 @@ function applyThemeColor(engine: Engine, dim: number, restore: boolean): void {
   }
 }
 
-/** Opens the panel from closed to its resting place. */
-function openSheet(engine: Engine): void {
-  const panel = engine.panel;
-  if (panel === null) {
+/** Restores the theme color the document had before the drawer painted it. */
+function restoreTheme(engine: Engine): void {
+  if (engine.themeOriginal === undefined) {
     return;
   }
-  measure(engine);
-  const options = engine.ctx.options();
-  const pending = engine.ctx.api.pendingSnap();
-  const wanted = pending ?? options.snapPoint ?? options.defaultSnapPoint;
-  let index = wanted === undefined ? 0 : snapIndexOf(engine.points, String(wanted));
-  if (index < 0) {
-    index = 0;
+  const meta = themeMetaOf(engine.panel?.ownerDocument);
+  if (meta !== null) {
+    meta.content = engine.themeOriginal;
   }
-  engine.ctx.api.clearPendingSnap();
-  const place = engine.points[index];
-  if (place === undefined) {
-    return;
-  }
-  engine.wasOpen = true;
-  openSheets.push(engine);
-  engine.ctx.api.setSheet({
-    points: engine.points,
-    resting: index,
-    restingId: place.id,
-    interactive: isInteractive(engine, place.extent),
-  });
-  const side = sideOfEngine(engine);
-  // The panel is held at its closed place for the first frame, then springs open.
-  engine.extent = closedExtent(side);
-  writeExtent(engine, engine.extent);
-  animateExtent(engine, closedExtent(side), place.extent, 0, { kind: "open" });
-  refreshNested();
+  engine.themeOriginal = undefined;
 }
 
-/** Recomputes the nested marks of every open drawer. */
+/**
+ * Runs one motion from `from` to `to` extent. The panel's translate and every
+ * effect change together, on one timing. Resolves true when the motion reached
+ * its end, false when a stop or a newer motion cancelled it.
+ */
+function animate(engine: Engine, from: number, to: number, velocity: number, kind: "open" | "close" | "settle"): Promise<boolean> {
+  stopMotion(engine);
+  const panel = engine.panel;
+  if (panel === null) {
+    return Promise.resolve(false);
+  }
+  const side = sideOf(engine);
+  const closing = kind === "close";
+  const reduced = engine.ctx.options().reducedMotion ?? readReducedMotion(panel.ownerDocument);
+  // Open and close fade with no slide when the page asks for reduced motion.
+  const fade = reduced && kind !== "settle";
+  const span = to - from;
+  const normalised = span === 0 ? 0 : -velocity / span;
+  const spring = drawerSpring({ fast: Math.abs(velocity) > FAST_RELEASE, reduced });
+  const motion = springLinear(spring.stiffness, spring.damping, normalised);
+  const timing = fade
+    ? { duration: REDUCED_FADE_MS, easing: "linear" }
+    : { duration: reduced ? REDUCED_SETTLE_MS : motion.duration, easing: motion.easing };
+  const size = sizeOf(panel, side);
+  const token = engine.token;
+  const fromFrame = frameAt(engine, from);
+  const toFrame = frameAt(engine, to);
+  const targets = targetsOf(engine);
+
+  engine.extent = to;
+  // The end values are written first, so an animation that ends never jumps. A
+  // fade out keeps the panel where it is until it has faded.
+  panel.style.translate = translateValue(side, offsetOf(side, size, fade && closing ? from : to));
+  writeFrame(targets, toFrame);
+  if (typeof panel.animate !== "function") {
+    // No Web Animations API here (jsdom, older engines): the final state is set at once.
+    writeExtent(engine, to);
+    if (closing) {
+      restoreTheme(engine);
+    } else {
+      paintTheme(engine, toFrame.dim);
+    }
+    return Promise.resolve(true);
+  }
+
+  const panelMotion = fade
+    ? panel.animate(
+        [{ opacity: closing ? 1 : 0 }, { opacity: closing ? 0 : 1 }],
+        { duration: timing.duration, easing: timing.easing, fill: "none" },
+      )
+    : panel.animate(
+        [
+          { translate: translateValue(side, offsetOf(side, size, from)) },
+          { translate: translateValue(side, offsetOf(side, size, to)) },
+        ],
+        { duration: timing.duration, easing: timing.easing, fill: "none" },
+      );
+  const effects = animateTracks(trackFrames(targets, fromFrame, toFrame), timing);
+  engine.panelMotion = panelMotion;
+  engine.motions = [panelMotion, ...effects];
+  if (!closing) {
+    paintTheme(engine, toFrame.dim);
+  }
+
+  return new Promise<boolean>((resolve) => {
+    panelMotion.finished.then(
+      () => {
+        if (token !== engine.token) {
+          resolve(false);
+          return;
+        }
+        for (const running of engine.motions) {
+          running.cancel();
+        }
+        engine.motions = [];
+        engine.panelMotion = undefined;
+        engine.extent = to;
+        writeExtent(engine, to);
+        if (closing) {
+          restoreTheme(engine);
+        }
+        resolve(true);
+      },
+      () => resolve(false),
+    );
+  });
+}
+
+/** Starts the closing motion, from wherever the panel is. */
+function startClose(engine: Engine): void {
+  const from = liveExtent(engine);
+  const velocity = engine.closeVelocity;
+  engine.closeVelocity = 0;
+  engine.closing = animate(engine, from, closedExtent(sideOf(engine)), velocity, "close");
+}
+
+/** Recomputes the stack marks, and the depth each drawer beneath follows the top one by. */
 function refreshNested(): void {
   const last = openSheets.length - 1;
+  const top = openSheets[last];
+  const topProgress = top === undefined ? 0 : frameAt(top, liveExtent(top)).progress;
   openSheets.forEach((engine, index) => {
     engine.ctx.api.setSheet({
       nested: index === last && index > 0,
       nestedOpen: index < last,
       stack: last - index,
     });
-    engine.panel?.style.setProperty("--drawer-stack", String(last - index));
+    engine.panel?.style.setProperty("--drawer-stack", index === last ? "0" : String((last - index) * topProgress));
   });
 }
 
@@ -616,104 +507,345 @@ function leaveStack(engine: Engine): void {
   refreshNested();
 }
 
-/** Arrow key directions per side: the key that grows the drawer. */
-function growKey(side: SheetDirection): { key: string; direction: 1 | -1 } {
-  switch (side) {
-    case "bottom":
-      return { key: "ArrowUp", direction: 1 };
-    case "top":
-      return { key: "ArrowDown", direction: 1 };
-    case "left":
-      return { key: "ArrowRight", direction: 1 };
-    case "right":
-      return { key: "ArrowLeft", direction: 1 };
+/** The place a snap point names, or the first place when it names none. */
+function placeIndexOf(points: readonly ResolvedSnapPoint[], wanted: SnapPoint | undefined): number {
+  if (wanted === undefined) {
+    return 0;
   }
+  const index = snapIndexOf(points, String(wanted));
+  return index < 0 ? 0 : index;
+}
+
+/** The controlled place, as an id, or undefined while the host does not control it. */
+function controlledIdOf(engine: Engine): string | undefined {
+  const held = engine.ctx.options().snapPoint;
+  return held === undefined || held === null ? undefined : String(held);
+}
+
+/** Opens the panel from closed, or from wherever a closing motion has got to, to its resting place. */
+function openSheet(engine: Engine): void {
+  const panel = engine.panel;
+  if (panel === null) {
+    return;
+  }
+  measure(engine);
+  const options = engine.ctx.options();
+  const side = sideOf(engine);
+  const wanted = engine.ctx.api.pendingSnap() ?? options.snapPoint ?? options.defaultSnapPoint;
+  engine.ctx.api.clearPendingSnap();
+  engine.wasOpen = true;
+  engine.lastSize = sizeOf(panel, side);
+  if (!openSheets.includes(engine)) {
+    openSheets.push(engine);
+  }
+  if (engine.points.length === 0) {
+    // Nothing to rest on yet: the panel shows in full until it can be measured.
+    engine.pendingOpen = true;
+    engine.pendingPlace = wanted ?? undefined;
+    engine.ctx.api.setSheet({ points: [], resting: -1, restingId: "", interactive: false });
+    stopMotion(engine);
+    engine.extent = sizeOf(panel, side);
+    writeExtent(engine, engine.extent);
+    refreshNested();
+    awaitMeasure(engine);
+    return;
+  }
+  const index = placeIndexOf(engine.points, wanted);
+  const place = engine.points[index]!;
+  engine.ctx.api.setSheet({
+    points: engine.points,
+    resting: index,
+    restingId: place.id,
+    interactive: isInteractive(engine, place.extent),
+  });
+  refreshNested();
+  animate(engine, liveExtent(engine), place.extent, 0, "open");
+}
+
+/** Whether the drawer rests at or below its modal point, where it is interactive. */
+function isInteractive(engine: Engine, restingExtent: number): boolean {
+  const modalAbove = modalAboveExtent(engine);
+  return modalAbove !== undefined && restingExtent <= modalAbove + 0.5;
+}
+
+/** Resolves the points against the panel. */
+function measure(engine: Engine): void {
+  const panel = engine.panel;
+  if (panel === null) {
+    return;
+  }
+  const side = sideOf(engine);
+  engine.points = resolveSnapPoints(engine.ctx.options().snapPoints ?? ["content"], measureContext(panel, side));
+}
+
+/** Tries to resolve the points on the next frames, while an open waits for a place to rest on. */
+function awaitMeasure(engine: Engine): void {
+  const win = engine.panel?.ownerDocument.defaultView;
+  if (engine.measuring || win === null || win === undefined || typeof win.requestAnimationFrame !== "function") {
+    return;
+  }
+  engine.measuring = true;
+  win.requestAnimationFrame(() => {
+    engine.measuring = false;
+    if (!engine.pendingOpen || engine.panel === null || !engine.ctx.api.isOpen()) {
+      return;
+    }
+    remeasure(engine, true);
+    if (engine.pendingOpen) {
+      awaitMeasure(engine);
+    }
+  });
+}
+
+/** Settles the panel on a place, with the reason a host reports. */
+function settle(engine: Engine, index: number, reason: SnapReason | undefined, velocity: number): void {
+  const panel = engine.panel;
+  const point = engine.points[index];
+  if (panel === null || point === undefined) {
+    return;
+  }
+  const state = engine.ctx.get();
+  const from = liveExtent(engine);
+  let resting = index;
+  if (reason !== undefined && point.id !== state.restingId) {
+    const details = createDetails({ reason });
+    engine.ctx.emit("onSnapPointChange", point.value, details);
+    if (details.canceled) {
+      // The host refused the place: the panel settles back where it was.
+      resting = state.resting >= 0 ? state.resting : nearestSnapIndex(engine.points, from);
+    } else if (controlledIdOf(engine) !== undefined) {
+      confirmSnap(engine, point.id);
+    }
+  }
+  const restingPoint = engine.points[resting];
+  if (restingPoint === undefined) {
+    return;
+  }
+  engine.ctx.api.setSheet({
+    points: engine.points,
+    resting,
+    restingId: restingPoint.id,
+    interactive: isInteractive(engine, restingPoint.extent),
+  });
+  animate(engine, from, restingPoint.extent, velocity, "settle");
 }
 
 /**
- * Pushes a refused drawer a few px toward closing and back, so the refusal is
- * felt. The push is its own animation and does not touch the drawer's state.
+ * A host that controls the place is asked to confirm a release's place. If it has
+ * not taken it by the next frame, the panel returns to the place the host holds.
  */
-export function drawerNudge(api: object): void {
-  const engine = engines.get(api);
-  const panel = engine?.panel;
-  if (engine === undefined || panel === undefined || panel === null) {
+function confirmSnap(engine: Engine, id: string): void {
+  engine.awaiting = id;
+  const win = engine.panel?.ownerDocument.defaultView;
+  if (win === null || win === undefined || typeof win.requestAnimationFrame !== "function") {
     return;
   }
-  if (typeof panel.animate !== "function") {
-    // No Web Animations API here: a refused dismissal has no bounce to show.
-    return;
-  }
-  const side = sideOfEngine(engine);
-  const rest = engine.extent;
-  const pushed = offsetOf(side, sizeOf(panel, side), rest - 12);
-  const restOffset = offsetOf(side, sizeOf(panel, side), rest);
-  panel.animate(
-    [
-      { translate: translateValue(side, restOffset) },
-      { translate: translateValue(side, pushed) },
-      { translate: translateValue(side, restOffset) },
-    ],
-    { duration: 240, easing: "ease-out", fill: "none" },
-  );
+  win.requestAnimationFrame(() => {
+    if (engine.awaiting !== id) {
+      return;
+    }
+    engine.awaiting = undefined;
+    const held = controlledIdOf(engine);
+    if (held === undefined || engine.panel === null) {
+      return;
+    }
+    const index = snapIndexOf(engine.points, held);
+    if (index >= 0 && engine.ctx.get().restingId !== held) {
+      settle(engine, index, undefined, 0);
+    }
+  });
 }
 
-/** The handle's element inside the panel, if one is rendered. */
-function handleOf(panel: HTMLElement, target: EventTarget | null): HTMLElement | null {
-  if (!(target instanceof Element)) {
-    return null;
+/**
+ * A swipe asked to close. If the drawer is still open by the next frame, the
+ * host refused it, and the panel springs back to its resting place.
+ */
+function confirmClose(engine: Engine): void {
+  const win = engine.panel?.ownerDocument.defaultView;
+  if (win === null || win === undefined || typeof win.requestAnimationFrame !== "function") {
+    return;
   }
-  const handle = target.closest<HTMLElement>('[data-slot="drawer-handle"]');
-  return handle !== null && panel.contains(handle) ? handle : null;
+  win.requestAnimationFrame(() => {
+    engine.closeVelocity = 0;
+    if (engine.panel === null || !engine.ctx.api.isOpen() || engine.closing !== undefined) {
+      return;
+    }
+    const resting = engine.ctx.get().resting;
+    if (resting >= 0) {
+      settle(engine, resting, undefined, 0);
+    }
+  });
+}
+
+/**
+ * Re-resolves the points after the panel or the window changed, and keeps the
+ * same place: its extent moves the panel, a size change rewrites the translate.
+ * Reports a content resize only when the resting place itself moved.
+ */
+function remeasure(engine: Engine, silent: boolean): void {
+  const panel = engine.panel;
+  if (panel === null) {
+    return;
+  }
+  const side = sideOf(engine);
+  measure(engine);
+  const points = engine.points;
+  if (points.length === 0) {
+    return;
+  }
+  const size = sizeOf(panel, side);
+  if (engine.pendingOpen) {
+    engine.pendingOpen = false;
+    const wanted = engine.ctx.api.pendingSnap() ?? engine.pendingPlace;
+    engine.ctx.api.clearPendingSnap();
+    const index = placeIndexOf(points, wanted);
+    const place = points[index]!;
+    engine.lastSize = size;
+    engine.ctx.api.setSheet({ points, resting: index, restingId: place.id, interactive: isInteractive(engine, place.extent) });
+    refreshNested();
+    animate(engine, liveExtent(engine), place.extent, 0, "settle");
+    return;
+  }
+  const state = engine.ctx.get();
+  let index = snapIndexOf(points, state.restingId);
+  if (index < 0) {
+    index = nearestSnapIndex(points, liveExtent(engine));
+  }
+  const place = points[index]!;
+  const previous = state.points[state.resting]?.extent;
+  const moved = previous !== place.extent;
+  engine.ctx.api.setSheet({ points, resting: index, restingId: place.id, interactive: isInteractive(engine, place.extent) });
+  if (moved) {
+    if (!silent && previous !== undefined) {
+      engine.ctx.emit("onSnapPointChange", place.value, createDetails({ reason: "content-resize" }));
+    }
+    engine.lastSize = size;
+    animate(engine, liveExtent(engine), place.extent, 0, "settle");
+    return;
+  }
+  if (size !== engine.lastSize) {
+    engine.lastSize = size;
+    if (engine.panelMotion === undefined) {
+      writeExtent(engine, engine.extent);
+    }
+  }
+}
+
+/** The configuration the panel is laid out and driven by. A change of it is applied in place. */
+function configKeyOf(engine: Engine): string {
+  const options = engine.ctx.options();
+  return JSON.stringify([sideOf(engine), options.snapPoints ?? ["content"], options.driver ?? "auto"]);
+}
+
+/** Applies a change of side, places or driver made while the drawer is mounted. */
+function reconfigure(engine: Engine): void {
+  const key = configKeyOf(engine);
+  if (key === engine.configKey) {
+    return;
+  }
+  engine.configKey = key;
+  const side = sideOf(engine);
+  if (side !== engine.layoutSide) {
+    engine.layoutSide = side;
+    if (engine.viewport !== null) {
+      layoutViewport(engine.viewport, side);
+    }
+  }
+  const driver = engine.ctx.options().driver ?? "auto";
+  if (driver !== engine.driverKey && engine.panel !== null) {
+    engine.driverKey = driver;
+    engine.detachDriver?.();
+    engine.detachDriver = attachPointerDriver(engine.panel, driverHost(engine));
+  }
+  remeasure(engine, true);
+}
+
+/** Keeps the outlets the drawer drives in step with the ones it is given. */
+function syncOutlets(engine: Engine): void {
+  const list = outletsOf(engine);
+  const same = list.length === engine.outlets.length && list.every((entry, index) => entry.element === engine.outlets[index]?.element);
+  if (same) {
+    return;
+  }
+  engine.outlets = list;
+  if (engine.motions.length === 0) {
+    writeOutlets(list, frameAt(engine, engine.extent));
+  }
 }
 
 /** The driver's host: a press catches the panel, a drag moves it, a release settles or closes it. */
 function driverHost(engine: Engine): DrawerPointerHost {
-  const side = sideOfEngine(engine);
   return {
-    side,
-    accepts: () => engine.points.length > 0,
-    begin() {
-      stopMotion(engine);
-      engine.gestureFrom = liveExtent(engine);
+    get side() {
+      return sideOf(engine);
+    },
+    accepts: () => engine.points.length > 0 && engine.ctx.api.isOpen(),
+    begin(time) {
+      const caught = engine.motions.length > 0;
+      const from = liveExtent(engine);
+      if (caught) {
+        stopMotion(engine);
+      }
+      engine.gestureFrom = from;
       engine.travel = 0;
+      engine.flick = createVelocityTracker();
+      engine.flick({ phase: "press", x: 0, y: -from, t: time } as unknown as PointerSignal);
+      return caught;
     },
     started() {
       engine.dragLive = true;
       engine.ctx.api.setSheet({ dragging: true });
     },
-    move(delta, target) {
+    move(delta, target, time) {
       const panel = engine.panel;
       if (panel === null) {
         return;
       }
+      const side = sideOf(engine);
+      const vertical = isVertical(side);
       const options = engine.ctx.options();
-      const body = scrollAreaOf(target, panel, isVertical(side));
+      const body = scrollAreaOf(target, panel, vertical);
       if (body !== null) {
-        const maxRoom = Math.max(0, (engine.points[engine.points.length - 1]?.extent ?? 0) - liveExtent(engine));
+        const last = engine.points[engine.points.length - 1]?.extent ?? 0;
         const scroll = handoffScroll({
-          scrollTop: body.scrollTop,
-          scrollHeight: isVertical(side) ? body.scrollHeight : body.scrollWidth,
-          clientHeight: isVertical(side) ? body.clientHeight : body.clientWidth,
+          scrollTop: vertical ? body.scrollTop : body.scrollLeft,
+          scrollHeight: vertical ? body.scrollHeight : body.scrollWidth,
+          clientHeight: vertical ? body.clientHeight : body.clientWidth,
           delta,
-          room: maxRoom,
+          room: Math.max(0, last - engine.extent),
           expandOnScroll: options.expandOnScroll !== false,
         });
-        body.scrollTop += scroll.scrollDelta;
+        if (vertical) {
+          body.scrollTop += scroll.scrollDelta;
+        } else {
+          body.scrollLeft += scroll.scrollDelta;
+        }
         engine.travel -= scroll.extentDelta;
       } else {
         engine.travel += delta;
       }
       const extent = followExtent(engine);
+      if (extent !== engine.extent) {
+        engine.flick({ phase: "move", x: 0, y: -extent, t: time } as unknown as PointerSignal);
+      }
       engine.extent = extent;
       writeExtent(engine, extent);
     },
-    end(velocity) {
+    end(time) {
       const options = engine.ctx.options();
       const extent = liveExtent(engine);
+      const sample = engine.flick({ phase: "release", x: 0, y: -extent, t: time } as unknown as PointerSignal);
+      const velocity = Number.isFinite(sample.y) ? sample.y : 0;
       engine.extent = extent;
+      const dragged = engine.dragLive;
       engine.dragLive = false;
       engine.ctx.api.setSheet({ dragging: false });
+      if (!dragged) {
+        // A press that never became a drag (a tap, or one that caught a motion)
+        // is no dismissal: it settles to the nearest place.
+        settle(engine, nearestSnapIndex(engine.points, extent), "swipe", 0);
+        return;
+      }
       const release = decideDrawerRelease({
         points: engine.points,
         extent,
@@ -722,7 +854,9 @@ function driverHost(engine: Engine): DrawerPointerHost {
         ...(options.dismissThreshold === undefined ? {} : { dismissThreshold: options.dismissThreshold }),
       });
       if (release.action === "close") {
+        engine.closeVelocity = velocity;
         engine.ctx.api.dismiss("swipe");
+        confirmClose(engine);
         return;
       }
       if (release.refused && options.swipeToDismiss !== false) {
@@ -735,7 +869,7 @@ function driverHost(engine: Engine): DrawerPointerHost {
       engine.ctx.api.setSheet({ dragging: false });
       const state = engine.ctx.get();
       const back = state.resting >= 0 ? state.resting : nearestSnapIndex(engine.points, liveExtent(engine));
-      animateExtent(engine, liveExtent(engine), engine.points[back]?.extent ?? 0, 0, { kind: "settle" });
+      settle(engine, back, undefined, 0);
     },
   };
 }
@@ -772,15 +906,68 @@ function canDismissByDrag(engine: Engine): boolean {
   return options.dismissible !== false && options.swipeToDismiss !== false;
 }
 
-/** Binds the sheet's viewport: the layer's host, laid out to its side. */
-export function bindDrawerViewport(
-  viewport: HTMLElement,
-  ctx: DrawerEngineContext,
-): () => void {
-  const engine = engineFor(ctx);
-  engine.viewport = viewport;
-  const side = sideOfEngine(engine);
-  const saved = viewport.getAttribute("style");
+/** The handle's element inside the panel, if one is rendered. */
+function handleOf(panel: HTMLElement, target: EventTarget | null): HTMLElement | null {
+  if (!(target instanceof Element)) {
+    return null;
+  }
+  const handle = target.closest<HTMLElement>('[data-slot="drawer-handle"]');
+  return handle !== null && panel.contains(handle) ? handle : null;
+}
+
+/** Arrow key directions per side: the key that grows the drawer. */
+function growKey(side: SheetDirection): { key: string; direction: 1 | -1 } {
+  switch (side) {
+    case "bottom":
+      return { key: "ArrowUp", direction: 1 };
+    case "top":
+      return { key: "ArrowDown", direction: 1 };
+    case "left":
+      return { key: "ArrowRight", direction: 1 };
+    case "right":
+      return { key: "ArrowLeft", direction: 1 };
+  }
+}
+
+function reverseKey(key: string): string {
+  const pairs: Record<string, string> = {
+    ArrowUp: "ArrowDown",
+    ArrowDown: "ArrowUp",
+    ArrowLeft: "ArrowRight",
+    ArrowRight: "ArrowLeft",
+  };
+  return pairs[key] ?? "";
+}
+
+/**
+ * Pushes a refused drawer a few px toward closing and back, so the refusal is
+ * felt. The push is its own animation and does not touch the drawer's state.
+ */
+export function drawerNudge(api: object): void {
+  const engine = engines.get(api);
+  const panel = engine?.panel;
+  if (engine === undefined || panel === undefined || panel === null) {
+    return;
+  }
+  if (typeof panel.animate !== "function") {
+    // No Web Animations API here: a refused dismissal has no bounce to show.
+    return;
+  }
+  const side = sideOf(engine);
+  const size = sizeOf(panel, side);
+  const rest = engine.extent;
+  panel.animate(
+    [
+      { translate: translateValue(side, offsetOf(side, size, rest)) },
+      { translate: translateValue(side, offsetOf(side, size, rest - 12)) },
+      { translate: translateValue(side, offsetOf(side, size, rest)) },
+    ],
+    { duration: 240, easing: "ease-out", fill: "none" },
+  );
+}
+
+/** Lays the viewport out along its side: fixed, full screen, the panel aligned to its edge. */
+function layoutViewport(viewport: HTMLElement, side: SheetDirection): void {
   const vertical = isVertical(side);
   viewport.style.position = "fixed";
   viewport.style.inset = INSET[side];
@@ -793,6 +980,16 @@ export function bindDrawerViewport(
   viewport.style.height = vertical ? "auto" : "100%";
   viewport.style.overflow = "visible";
   viewport.style.zIndex = "auto";
+}
+
+/** Binds the sheet's viewport: the layer's host, laid out to its side. */
+export function bindDrawerViewport(viewport: HTMLElement, ctx: DrawerEngineContext): () => void {
+  const engine = engineFor(ctx);
+  engine.viewport = viewport;
+  const saved = viewport.getAttribute("style");
+  const side = sideOf(engine);
+  layoutViewport(viewport, side);
+  engine.layoutSide = side;
   viewport.dataset["sheet"] = "";
   return () => {
     if (saved === null) {
@@ -808,13 +1005,10 @@ export function bindDrawerViewport(
 }
 
 /**
- * Binds the sheet's panel: the dialog's layer, the drag, the handle, the
- * measurements, and the settles the state asks for.
+ * Binds the sheet's panel: the drag, the handle, the measurements, and the settles
+ * the state asks for.
  */
-export function bindDrawerSheetPanel(
-  panel: HTMLElement,
-  ctx: DrawerEngineContext,
-): () => void {
+export function bindDrawerSheetPanel(panel: HTMLElement, ctx: DrawerEngineContext): () => void {
   const engine = engineFor(ctx);
   engine.panel = panel;
   registerVariables(panel.ownerDocument);
@@ -823,6 +1017,8 @@ export function bindDrawerSheetPanel(
   panel.style.pointerEvents = "auto";
   panel.style.position = "relative";
   panel.style.setProperty("--drawer-stack", "0");
+  engine.configKey = configKeyOf(engine);
+  engine.driverKey = engine.ctx.options().driver ?? "auto";
   engine.detachDriver = attachPointerDriver(panel, driverHost(engine));
 
   const onClick = (event: Event): void => {
@@ -842,7 +1038,7 @@ export function bindDrawerSheetPanel(
       return;
     }
     const state = engine.ctx.get();
-    const grow = growKey(sideOfEngine(engine));
+    const grow = growKey(sideOf(engine));
     let next: number | undefined;
     if (event.key === grow.key) {
       next = stepSnapIndex(engine.points.length, state.resting, grow.direction, false);
@@ -871,7 +1067,7 @@ export function bindDrawerSheetPanel(
       if (!ctx.api.isOpen() || engine.panel === null || engine.dragLive) {
         return;
       }
-      remeasure(engine);
+      remeasure(engine, false);
     });
     engine.observer.observe(panel);
   }
@@ -883,6 +1079,11 @@ export function bindDrawerSheetPanel(
     engine.observer?.disconnect();
     engine.observer = undefined;
     stopMotion(engine);
+    engine.wasOpen = false;
+    engine.pendingOpen = false;
+    engine.driverKey = undefined;
+    leaveStack(engine);
+    restoreTheme(engine);
     if (saved === null) {
       panel.removeAttribute("style");
     } else {
@@ -894,49 +1095,23 @@ export function bindDrawerSheetPanel(
   };
 }
 
-function reverseKey(key: string): string {
-  const pairs: Record<string, string> = {
-    ArrowUp: "ArrowDown",
-    ArrowDown: "ArrowUp",
-    ArrowLeft: "ArrowRight",
-    ArrowRight: "ArrowLeft",
-  };
-  return pairs[key] ?? "";
-}
-
-/** Re-resolves the points after the content changed, and settles the same place on its new extent. */
-function remeasure(engine: Engine): void {
-  const before = engine.points;
-  measure(engine);
-  if (engine.points.length === 0) {
-    return;
-  }
-  const state = engine.ctx.get();
-  const index = snapIndexOf(engine.points, state.restingId);
-  const place = index >= 0 ? index : Math.min(Math.max(state.resting, 0), engine.points.length - 1);
-  const moved = before.length !== engine.points.length || before[place]?.extent !== engine.points[place]?.extent;
-  if (moved) {
-    engine.ctx.api.setSheet({ points: engine.points, resting: place, restingId: engine.points[place]!.id });
-    animateExtent(engine, liveExtent(engine), engine.points[place]!.extent, 0, { kind: "settle" });
-  }
-}
-
 /** Binds the sheet's backdrop: its opacity follows the drawer's dim. */
 export function bindDrawerBackdrop(backdrop: HTMLElement, ctx: DrawerEngineContext): () => void {
   const engine = engineFor(ctx);
   engine.backdrop = backdrop;
+  if (engine.motions.length === 0) {
+    backdrop.style.opacity = String(frameAt(engine, engine.extent).dim);
+  }
   return () => {
     if (engine.backdrop === backdrop) {
       engine.backdrop = null;
     }
-    engine.backdropMotion?.cancel();
-    engine.backdropMotion = undefined;
   };
 }
 
 /**
- * Reacts to a commit: an open starts the opening settle, and a resting change
- * or a controlled place settles the panel. Called after every commit.
+ * Reacts to a commit: an open starts the opening settle, and a change of the
+ * configuration, of the controlled place or of the outlets is applied in place.
  */
 export function syncDrawerSheet(ctx: DrawerEngineContext): void {
   const engine = engineFor(ctx);
@@ -945,24 +1120,31 @@ export function syncDrawerSheet(ctx: DrawerEngineContext): void {
     openSheet(engine);
     return;
   }
-  if (!open) {
+  if (!open || engine.panel === null) {
     return;
   }
+  reconfigure(engine);
   // A host that controls the place moves the panel when the value changes, not on every commit.
-  const controlled = ctx.options().snapPoint;
-  const id = controlled === undefined || controlled === null ? undefined : String(controlled);
+  const id = controlledIdOf(engine);
   if (id !== engine.controlledId) {
     engine.controlledId = id;
-    if (id !== undefined && engine.panel !== null && !engine.dragLive && id !== ctx.get().restingId) {
+    if (id !== undefined && !engine.dragLive) {
       const index = snapIndexOf(engine.points, id);
-      if (index >= 0) {
-        settle(engine, index, "imperative", 0);
+      if (index >= 0 && id !== ctx.get().restingId) {
+        settle(engine, index, undefined, 0);
       }
     }
   }
+  if (id !== undefined && engine.awaiting === id) {
+    engine.awaiting = undefined;
+  }
+  syncOutlets(engine);
 }
 
-/** Called when the drawer's exit starts. Animates the panel closed and reports when it has finished. */
+/**
+ * Called when the drawer's exit starts, for the panel and for the backdrop. Both
+ * share one closing motion, so they close together. `done` runs when it ends.
+ */
 export function exitDrawerSheet(
   ctx: DrawerEngineContext,
   element: HTMLElement,
@@ -975,50 +1157,53 @@ export function exitDrawerSheet(
   if (element !== engine.panel && element !== engine.backdrop) {
     return undefined;
   }
-  leaveStack(engine);
   engine.wasOpen = false;
-  if (element === engine.backdrop) {
-    if (typeof element.animate !== "function") {
-      // No Web Animations API here (jsdom, older engines): the fade is instant.
-      done();
-      return undefined;
-    }
-    const anim = element.animate([{ opacity: element.style.opacity || "0" }, { opacity: 0 }], {
-      duration: engine.ctx.options().reducedMotion ? REDUCED_FADE_MS : 200,
-      fill: "none",
-    });
-    anim.finished.then(done).catch(() => undefined);
-    return () => anim.cancel();
+  if (engine.closing === undefined) {
+    // The closing motion reads the stack, so it starts before the drawer leaves it.
+    startClose(engine);
   }
-  const from = liveExtent(engine);
-  const closed = closedExtent(sideOfEngine(engine));
-  animateExtent(engine, from, closed, 0, {
-    kind: "close",
-    onDone: () => {
-      applyThemeColor(engine, 0, true);
+  leaveStack(engine);
+  const run = engine.closing;
+  run?.then((ok) => {
+    if (ok) {
       done();
-    },
+    }
   });
   return () => {
-    engine.token += 1;
-    engine.panelMotion?.cancel();
-    engine.panelMotion = undefined;
+    if (engine.closing === run) {
+      stopMotion(engine);
+    }
   };
 }
 
-/** The viewport of the drawer whose api this is, for the layer to promote. */
-export function drawerLayerHost(api: object): HTMLElement | null {
-  return engines.get(api)?.viewport ?? null;
+/**
+ * The element the layer promotes for a sheet panel: the viewport the panel sits in.
+ * Read from the panel's own position, because the layer asks before the engine has
+ * bound either element. Any other panel promotes itself.
+ */
+export function drawerLayerHost(panel: HTMLElement): HTMLElement | null {
+  const parent = panel.parentElement;
+  return parent instanceof HTMLElement && parent.dataset["slot"] === "drawer-viewport" ? parent : null;
 }
 
 /** The exit of the drawer whose api this is, for the presence to wait on. */
-export function drawerExitMotion(
-  api: object,
-  element: HTMLElement,
-  done: () => void,
-): (() => void) | undefined {
+export function drawerExitMotion(api: object, element: HTMLElement, done: () => void): (() => void) | undefined {
   const engine = engines.get(api);
   return engine === undefined ? undefined : exitDrawerSheet(engine.ctx, element, done);
 }
 
-export { isInteractive as drawerIsInteractive, effectsOf as drawerEffects };
+/**
+ * Moves an open drawer to a place. Returns false when the drawer is not open and
+ * measured, so the caller keeps the place for the next open instead.
+ */
+export function drawerSnapTo(api: object, point: SnapPoint): boolean {
+  const engine = engines.get(api);
+  if (engine === undefined || engine.panel === null || !engine.ctx.api.isOpen() || engine.points.length === 0) {
+    return false;
+  }
+  const index = snapIndexOf(engine.points, String(point));
+  if (index >= 0) {
+    settle(engine, index, "imperative", 0);
+  }
+  return true;
+}

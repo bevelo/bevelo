@@ -71,7 +71,7 @@ interface LayerHooks {
   /** Whether the panel is modal right now; a drawer above its modal point is not. */
   modalNow?(): boolean;
   /** The element promoted to the top layer instead of the panel. */
-  layerHost?(): HTMLElement | null;
+  layerHost?(panel: HTMLElement): HTMLElement | null;
   /** Animates an element's exit; see the modal panel's `exitMotion`. */
   exitMotion?(element: HTMLElement, done: () => void): (() => void) | undefined;
 }
@@ -132,11 +132,9 @@ function controllerFor<Options extends DialogBindOptions, State, Api extends Dia
         // A drawer in sheet mode can stop being modal while it rests above its modal point.
         modal: opts.modal !== false && (hooks.modalNow?.() ?? true),
         initialFocus: opts.initialFocus ?? "first",
-        ...(opts.trigger === undefined ? {} : { trigger: opts.trigger as () => HTMLElement | null | undefined }),
-        ...(hooks.layerHost === undefined ? {} : { host: () => hooks.layerHost?.() ?? null }),
-        ...(hooks.exitMotion === undefined
-          ? {}
-          : { exitMotion: (element: HTMLElement, done: () => void) => hooks.exitMotion?.(element, done) }),
+        trigger: opts.trigger as () => HTMLElement | null | undefined,
+        host: (panel) => hooks.layerHost?.(panel) ?? null,
+        exitMotion: (element, done) => hooks.exitMotion?.(element, done),
         reducedMotion: () => opts.reducedMotion ?? readReducedMotion(doc),
       });
     },
@@ -194,8 +192,7 @@ export function bindDialogRoot<
   return () => {
     offCommit?.();
     offState?.();
-    const doc = panelEl.ownerDocument;
-    const focusInside = doc ? panelEl.contains(doc.activeElement) : undefined;
+    const focusInside = panelEl.contains(panelEl.ownerDocument.activeElement);
     if (ctrl.panelEl === panelEl) {
       ctrl.panelEl = null;
     }

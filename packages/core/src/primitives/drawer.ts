@@ -52,9 +52,11 @@ import {
   drawerExitMotion,
   drawerLayerHost,
   drawerNudge,
+  drawerSnapTo,
   syncDrawerSheet,
 } from "../bindings/drawer-engine";
 import type { DrawerEngineContext } from "../bindings/drawer-engine";
+export { clearOutlet as clearDrawerOutlet } from "../bindings/drawer-effects";
 import type { ChangeDetails } from "../kernel/details";
 import { createDismissAttempt } from "../kernel/details";
 import { inputPointer } from "../kernel/input";
@@ -156,10 +158,14 @@ export type PrimitiveDrawerApi = DialogFamilyApi<PrimitiveDrawerDismissReason> &
   /** Sheet mode: the place a controller chose while closed, if any. */
   pendingSnap(): SnapPoint | undefined;
   clearPendingSnap(): void;
+  /** Sheet mode: moves an open drawer to a place, or sets the place its next open starts on. */
+  snapTo(point: SnapPoint): void;
+  /** Sheet mode: the place the drawer is on, or the one it opens on. */
+  snapPointNow(): SnapPoint | undefined;
   /** Sheet mode: whether the drawer is modal right now. */
   modalNow(): boolean;
   /** Sheet mode: the element the layer promotes to the top layer, the viewport. */
-  layerHost(): HTMLElement | null;
+  layerHost(panel: HTMLElement): HTMLElement | null;
   /** Sheet mode: animates an element's exit; undefined leaves the exit to the stylesheet. */
   exitMotion(element: HTMLElement, done: () => void): (() => void) | undefined;
   /** Root listeners, as the primitive feeds them. */
@@ -502,7 +508,7 @@ export const drawerPrimitive = definePrimitive<
       // and the swipe itself.
       handle: {
         tag: "button",
-        when: () => options.swipeToDismiss !== false,
+        when: () => sheet || options.swipeToDismiss !== false,
         attrs: (): Record<string, AttrValue> => ({
           type: "button",
           "data-part": "handle",
@@ -724,8 +730,8 @@ function createDrawerApi(
     setSheet,
     // The dialog binding calls these on the bound api, which is the object the
     // engine is keyed by; `this` is that object, not this literal.
-    layerHost(this: object) {
-      return drawerLayerHost(this);
+    layerHost(panel: HTMLElement) {
+      return drawerLayerHost(panel);
     },
     exitMotion(this: object, element, done) {
       return drawerExitMotion(this, element, done);
@@ -735,6 +741,20 @@ function createDrawerApi(
       if (context.get().pendingSnap !== undefined) {
         context.set({ pendingSnap: undefined });
       }
+    },
+    snapTo: (point) => {
+      if (!drawerSnapTo(api, point)) {
+        context.set({ pendingSnap: point });
+      }
+    },
+    snapPointNow: () => {
+      const state = context.get();
+      const current = state.open && state.resting >= 0 ? state.points[state.resting] : undefined;
+      if (current !== undefined) {
+        return current.value;
+      }
+      const options = context.options();
+      return state.pendingSnap ?? options.snapPoint ?? options.defaultSnapPoint ?? options.snapPoints?.[0];
     },
     modalNow: () => !isSheetMode(context) || !context.get().interactive,
     pointerDown,

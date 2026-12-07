@@ -17,8 +17,7 @@
 //
 // Units: up to 1 is a fraction of the container, above 1 is px, `"<n>px"` is px,
 // `"<n>%"` is a percentage of the container and `"<n>rem"` is `n` times the root
-// font size. The rem base is a fixed 16px, so the answer does not depend on a
-// document read.
+// font size, which the caller reads and passes in.
 //
 // Internal module: not a public subpath.
 
@@ -30,12 +29,14 @@ import type { SheetDirection } from "./sheet-drag";
 /** A place a drawer can rest, as the host writes it. */
 export type SnapPoint = number | "content" | `${number}px` | `${number}rem` | `${number}%`;
 
-/** The two measurements a snap point resolves against. */
+/** The measurements a snap point resolves against. */
 export interface SnapContext {
   /** The space along the drawer's axis, px. */
   readonly container: number;
   /** The panel's own size along that axis, px. */
   readonly content: number;
+  /** The root element's font size, px: what one rem is. */
+  readonly rem: number;
 }
 
 /** A resolved place: its id for attributes, and its extent in px from the edge. */
@@ -47,9 +48,6 @@ export interface ResolvedSnapPoint {
   /** px from the attached edge, ascending across a resolved list. */
   readonly extent: number;
 }
-
-/** The root font size a rem point is measured with. */
-export const SNAP_REM_BASE = 16;
 
 /**
  * The extent of a closed panel, px from the attached edge.
@@ -79,7 +77,7 @@ export function snapExtent(point: SnapPoint, context: SnapContext): number {
     return amount;
   }
   if (unit === "rem") {
-    return amount * SNAP_REM_BASE;
+    return amount * context.rem;
   }
   return (amount / 100) * context.container;
 }

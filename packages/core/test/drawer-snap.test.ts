@@ -16,7 +16,7 @@ import {
 } from "../src/foundation/popups/drawer-snap";
 import type { ResolvedSnapPoint } from "../src/foundation/popups/drawer-snap";
 
-const context = { container: 800, content: 400 };
+const context = { container: 800, content: 400, rem: 16 };
 
 /** Builds resolved places from extents, the way the engine hands them to the release. */
 function places(...extents: number[]): ResolvedSnapPoint[] {
@@ -40,6 +40,10 @@ describe("snapExtent", () => {
     expect(snapExtent("25%", context)).toBe(200);
   });
 
+  it("reads rem against the root font size the host measured, not a fixed 16px", () => {
+    expect(snapExtent("2rem", { ...context, rem: 20 })).toBe(40);
+  });
+
   it("answers NaN for a string it does not read", () => {
     expect(snapExtent("half" as never, context)).toBeNaN();
   });
@@ -52,7 +56,7 @@ describe("resolveSnapPoints", () => {
   });
 
   it("merges places within a pixel, and the later one names the place", () => {
-    const resolved = resolveSnapPoints([0.25, 200.4], { container: 800, content: 800 });
+    const resolved = resolveSnapPoints([0.25, 200.4], { container: 800, content: 800, rem: 16 });
     expect(resolved).toHaveLength(1);
     expect(resolved[0]!.id).toBe("200.4");
   });
