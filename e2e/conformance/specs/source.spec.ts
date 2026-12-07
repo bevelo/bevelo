@@ -71,10 +71,6 @@ test.describe(
       open,
       browserName,
     }) => {
-      test.fixme(
-        true,
-        "A screen reader's tap and a finger's produce the same click, so telling them apart needs the page to remember the press behind it, which Bevelo's core does not keep."
-      )
       test.skip(
         browserName !== "chromium",
         "The tap is sent through the DevTools protocol."

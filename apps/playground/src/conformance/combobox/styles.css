@@ -116,6 +116,10 @@
     white-space: nowrap;
   }
 
+  :root[data-view="conformance"] :is(.chip, .chips-overflow)[hidden] {
+    display: none;
+  }
+
   /* A list short enough to scroll with a few items, for loading more on scroll. */
   :root[data-view="conformance"] .popup.list-popup.list-short {
     max-height: 96px;

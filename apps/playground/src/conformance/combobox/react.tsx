@@ -152,6 +152,7 @@ function Fixture() {
             emptyItems={recent ? f.recent : undefined}
             filter={async || pages ? false : undefined}
             status={async || pages ? remote.status : undefined}
+            onLoadMore={pages && remote.hasMore ? remote.loadMore : undefined}
             itemToLabel={labelsFromItems ? undefined : (value: string) => labels.get(value) ?? value}
             onChange={(value: string | string[] | null | undefined, details: { cancel(): void }) => {
               if (cancelsValue(value, cancel)) {
@@ -187,7 +188,7 @@ function Fixture() {
               <ComboboxContent className={pages ? "popup list-popup list-short" : "popup list-popup"}>
                 {!nostatus && (
                   <ComboboxStatus className="status">
-                    {(state) => (state.loading ? (pages ? "Loading more…" : "Loading…") : "")}
+                    {(state) => (state.loading && !pages ? "Loading…" : "")}
                   </ComboboxStatus>
                 )}
                 <ComboboxEmpty className="empty">{f.empty}</ComboboxEmpty>

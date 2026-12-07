@@ -39,10 +39,6 @@ test.describe(
         page,
         open,
       }) => {
-        test.fixme(
-          true,
-          "Bevelo's list fields have no screen-reader-tap mode: a tap keeps the field focused with aria-activedescendant, and real focus never moves into the list."
-        )
         await open("combobox", { value: "fr" })
         await screenReaderTap(page, trigger(page))
         await expect(option(page, "France")).toBeFocused()
@@ -53,10 +49,6 @@ test.describe(
         page,
         open,
       }) => {
-        test.fixme(
-          true,
-          "Bevelo's list fields have no screen-reader-tap mode: a tap keeps the field focused with aria-activedescendant, and real focus never moves into the list."
-        )
         await open("combobox")
         await screenReaderTap(page, trigger(page))
         await expect(option(page, "Argentina")).toBeFocused()
@@ -72,10 +64,6 @@ test.describe(
         page,
         open,
       }) => {
-        test.fixme(
-          true,
-          "Bevelo's list fields have no screen-reader-tap mode: a tap keeps the field focused with aria-activedescendant, and real focus never moves into the list."
-        )
         await open("combobox")
         await screenReaderTap(page, trigger(page))
         await expect(option(page, "Argentina")).toBeFocused()
@@ -89,10 +77,6 @@ test.describe(
       page,
       open,
     }) => {
-      test.fixme(
-        true,
-        "Bevelo's list fields have no screen-reader-tap mode: a tap keeps the field focused with aria-activedescendant, and real focus never moves into the list."
-      )
       await open("autocomplete")
       await screenReaderTap(
         page,
@@ -107,10 +91,6 @@ test.describe(
       page,
       open,
     }) => {
-      test.fixme(
-        true,
-        "Bevelo's list fields have no screen-reader-tap mode: a tap keeps the field focused with aria-activedescendant, and real focus never moves into the list."
-      )
       await open("select", { search: "", value: "cherry" })
       await screenReaderTap(page, page.getByRole("combobox", { name: "Fruit" }))
       await expect(option(page, "Cherry")).toBeFocused()
@@ -126,10 +106,6 @@ test.describe("announcements", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's list fields announce nothing of their own: no result count once typing pauses, and no message when a chip is removed."
-    )
     await open("combobox", { nostatus: "" })
     await page
       .getByRole("combobox", { name: "Country" })
@@ -148,10 +124,6 @@ test.describe("announcements", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's list fields announce nothing of their own: no result count once typing pauses, and no message when a chip is removed."
-    )
     await open("autocomplete", { nostatus: "" })
     await page
       .getByRole("combobox", { name: "Fruit" })
@@ -166,10 +138,6 @@ test.describe("announcements", { tag: "@enhancement" }, () => {
   })
 
   test("removing a chip announces which", async ({ page, open }) => {
-    test.fixme(
-      true,
-      "Bevelo's list fields announce nothing of their own: no result count once typing pauses, and no message when a chip is removed."
-    )
     await open("combobox", { multiple: "", value: "fr,cl" })
     await page.getByRole("button", { name: "Remove Chile" }).click()
     await expect(announced(page, "Chile removed")).toBeAttached()

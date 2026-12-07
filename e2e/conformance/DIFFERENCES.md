@@ -48,7 +48,8 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `onQueryChange` is `onInput`, which receives the typed text only.
 - `Combobox` takes no type parameters, so the fixture writes `<Combobox>` where UI SDK writes `<Combobox<string, boolean>>`.
 - The fixture imports `ListData` from `@bevelo/react/listbox`, where Bevelo exports it, and defines `serializeForm` itself instead of importing UI SDK's select contract.
-- The fixture leaves out `?pages` (`onLoadMore`), `?long`, `?overflow`, `?select-all`, `?summary`, `?modal` and `?presentation`: only the counts, kitchen-sink and virtual specs and the sheet projects read them, and those are not ported.
+- The fixture leaves out `?long`, `?modal` and `?presentation`: only the counts, kitchen-sink and virtual specs and the sheet projects read them, and those are not ported.
+- `onLoadMore` is honored by the composed Combobox (compound parts, or `items`). The `options` data path renders through the headless primitive, which has no next-page request, so it takes no `onLoadMore`.
 - The list popup styles UI SDK keeps in its shared stylesheet are in `apps/playground/src/conformance/combobox/styles.css`, which the combobox and autocomplete fixtures import.
 
 ## Autocomplete
@@ -405,11 +406,9 @@ The spec groups that belong to no single component: `position`, `react-transitio
   renders items of its own, so the fixture maps them to `TriggerMenuItem` parts.
 - `source.spec.ts` drops UI SDK's `-ssr` skips: the conformance project has no
   server-rendered framework to skip.
-- `test.fixme` in `source.spec.ts`: "a screen reader's tap reports virtual". Measured in
-  Chrome, a screen reader's tap and a finger's produce the same `click`
-  (`pointerType: "touch"`, `width` and `height` 1, `pressure` 0, `detail` 1); only their
-  `pointerdown` differs. Telling them apart needs the page to remember the press behind the
-  click, which Bevelo's core does not keep.
+- A screen reader's tap is told from a finger's by the `pointerdown` before the `click`:
+  a touch with `width` and `height` 1 and `pressure` 0. Core keeps the last press once per
+  document, and a `click` after such a press reports `source` `"virtual"`.
 - Not ported, by the rule that covers them: `controller-shortcuts.ssr.spec.ts` and
   `typed-before-hydration.ssr.spec.ts` (`.ssr`), `reopen.counts.spec.ts` and
   `rows.counts.spec.ts` (`.counts`).
@@ -444,10 +443,6 @@ The spec groups that belong to no single component: `position`, `react-transitio
 - `data-has-icon` and `data-has-icons` now mark the composed menu, tabs, toggle group, navigation link, command list and list fields, as the core listbox, select and combobox primitives already did. A list keeps `data-has-icons` while a search hides the rows that have icons.
 - Menu warns, in a development build, about an item whose content is only an icon and that has no `aria-label`, naming the menu and the item. The conformance build is a production build, so "an item with only an icon and no name warns" is `test.fixme` in `item-icon.enhancements.spec.ts`: the warning is not printed there.
 - A menu item's icon part is `aria-hidden`, carries `data-mirror` from the item rather than a hard-coded `scaleX(-1)`, and is rendered for an adapter's own markup through the item's `hasIcon`. An item whose content is only an icon is named by `aria-label` through the item's `name`, and the typeahead falls back to that name when a row has no label text.
-- Bevelo's `ComboboxChipsOverflow` only counts: nothing measures the chips row, so "chips past the line hide, and a count says how many" and "removing chips brings the hidden ones back, and the count goes" are `test.fixme`.
-- Bevelo's Combobox has no `onLoadMore`: reaching the last row or scrolling to the end asks for no next page, and there is no loading-more status row, so the three "loading more" specs are `test.fixme`.
-- Bevelo's list fields have no screen-reader-tap mode: a tap keeps the field focused with `aria-activedescendant` and real focus never moves into the list, so the five "a screen reader's tap moves real focus into the list" specs are `test.fixme`.
-- Bevelo's list fields announce nothing of their own, so the three "announcements" specs in `list.touch.spec.ts` are `test.fixme`.
 - `item-icon.ssr.spec.ts` is not ported, as in every batch.
 
 ## Form

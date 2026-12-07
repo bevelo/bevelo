@@ -142,10 +142,6 @@ test.describe("chips that collapse", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's ComboboxChipsOverflow only counts: nothing measures the chips row, so no chip past the line is hidden and the count never falls."
-    )
     await open("combobox", {
       multiple: "",
       overflow: "",
@@ -168,10 +164,6 @@ test.describe("chips that collapse", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's ComboboxChipsOverflow only counts: nothing measures the chips row, so no chip past the line is hidden and the count never falls."
-    )
     await open("combobox", { multiple: "", overflow: "", value: "ar,au,at,be" })
     await expect(page.getByText(/^\+\d more$/)).toBeVisible()
     const input = page.getByRole("combobox", { name: "Country" })
@@ -245,10 +237,6 @@ test.describe("loading more", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Combobox has no onLoadMore: reaching the last row or scrolling to the end asks for no next page, and there is no loading-more status row."
-    )
     await open("combobox", { pages: "" })
     await input(page).focus()
     await page.keyboard.press("ArrowDown")
@@ -265,10 +253,6 @@ test.describe("loading more", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Combobox has no onLoadMore: reaching the last row or scrolling to the end asks for no next page, and there is no loading-more status row."
-    )
     await open("combobox", { pages: "" })
     await input(page).click()
     await expect(listbox(page).getByRole("option")).toHaveCount(4)
@@ -279,10 +263,6 @@ test.describe("loading more", { tag: "@enhancement" }, () => {
   })
 
   test("the last page loads no more", async ({ page, open }) => {
-    test.fixme(
-      true,
-      "Bevelo's Combobox has no onLoadMore: reaching the last row or scrolling to the end asks for no next page, and there is no loading-more status row."
-    )
     await open("combobox", { pages: "" })
     await input(page).pressSequentially("r")
     await expect
