@@ -37,7 +37,7 @@ import { definePrimitive } from "../primitive";
 import type { ReadingDirectionProbe } from "../kernel/input";
 import type { AttrValue } from "../description";
 import { formValueCarrier } from "../foundation/forms";
-import { formOf, submitImplicitly } from "../bindings/form-carrier";
+import { bindFormCarrier, controlOf, formOf, registerControl, submitImplicitly } from "../bindings/form-carrier";
 import { createDetails } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
 import type { RadioItem } from "./radio-logic";
@@ -46,7 +46,7 @@ import type { RadioItem } from "./radio-logic";
 export type PrimitiveRadioItem = RadioItem;
 
 /** Why a radio group's selection changed. */
-export type RadioChangeReason = "press" | "keyboard" | "imperative";
+export type RadioChangeReason = "press" | "keyboard" | "reset" | "imperative";
 
 /** Which arrow pair moves between radios. */
 export type PrimitiveRadioOrientation = "horizontal" | "vertical";
@@ -67,6 +67,8 @@ export type PrimitiveRadioOptions = {
   readOnly?: boolean;
   /** Marks the group invalid for stylesheets and assistive technology. */
   invalid?: boolean;
+  /** Blocks a form submit until a radio is chosen. Needs `name`. */
+  required?: boolean;
   orientation?: PrimitiveRadioOrientation;
   /** Whether the arrows wrap at the ends or stop there. */
   loop?: boolean;
@@ -102,6 +104,7 @@ export type PrimitiveRadioState = {
   disabled: boolean;
   readOnly: boolean;
   invalid: boolean;
+  required: boolean;
   orientation: PrimitiveRadioOrientation;
   loop: boolean;
 };
@@ -117,6 +120,8 @@ export type PrimitiveRadioApi = {
   step(direction: 1 | -1, event?: unknown): void;
   /** Moves the tab stop to the first or last enabled radio, without selecting. */
   jump(to: "first" | "last"): void;
+  /** Returns to `defaultValue`, as a form reset does. */
+  reset(): void;
 };
 
 /** The radios that can still be chosen, in render order. */
@@ -168,6 +173,7 @@ export const radioPrimitive = definePrimitive<
     disabled: false,
     readOnly: false,
     invalid: false,
+    required: false,
     orientation: "vertical",
     loop: true,
     label: "",
@@ -182,6 +188,7 @@ export const radioPrimitive = definePrimitive<
     disabled: "boolean",
     readOnly: "boolean",
     invalid: "boolean",
+    required: "boolean",
     orientation: "string",
     loop: "boolean",
     label: "string",
@@ -199,6 +206,7 @@ export const radioPrimitive = definePrimitive<
     disabled: options.disabled === true,
     readOnly: options.readOnly === true,
     invalid: options.invalid === true,
+    required: options.required === true,
     orientation: options.orientation ?? "vertical",
     loop: options.loop !== false,
   }),
@@ -207,6 +215,7 @@ export const radioPrimitive = definePrimitive<
     disabled: options.disabled === true,
     readOnly: options.readOnly === true,
     invalid: options.invalid === true,
+    required: options.required === true,
     orientation: options.orientation ?? "vertical",
     loop: options.loop !== false,
   }),
@@ -301,6 +310,17 @@ export const radioPrimitive = definePrimitive<
       select,
       step,
       jump,
+      reset() {
+        const value = options().defaultValue ?? "";
+        if (get().value === value) {
+          return;
+        }
+        const details = createDetails<RadioChangeReason>({ reason: "reset" });
+        emit("onChange", value, details);
+        if (!details.canceled) {
+          set({ value, focus: undefined });
+        }
+      },
     };
   },
   slots: (_state, options) => {
@@ -339,6 +359,7 @@ export const radioPrimitive = definePrimitive<
           disabled: current.disabled,
           readOnly: current.readOnly,
           invalid: current.invalid,
+          required: current.required,
           orientation,
           loop: current.loop,
         }),
@@ -353,14 +374,22 @@ export const radioPrimitive = definePrimitive<
           "data-readonly": current.readOnly ? "" : undefined,
           "data-invalid": current.invalid ? "" : undefined,
           "aria-readonly": current.readOnly ? "true" : undefined,
+          "aria-required": current.required ? "true" : undefined,
+          "data-required": current.required ? "" : undefined,
           "aria-invalid": current.invalid ? "true" : undefined,
         }),
-        bind: (el, ctx) =>
-          bindRovingGroup(el, ctx, {
+        bind: (el, ctx) => {
+          const offRoving = bindRovingGroup(el, ctx, {
             role: "radio",
             targetValue: (_s, api) => api.focused(),
             focusRequest: (s) => s.focusRequest,
-          }),
+          });
+          const offControl = registerControl(ctx.api, el);
+          return () => {
+            offRoving();
+            offControl();
+          };
+        },
         on: (_current, _options, ctx) => ({
           keydown: (event: unknown) => {
             const input = event as RadioKeyInput;
@@ -588,7 +617,27 @@ export const radioPrimitive = definePrimitive<
             disabled: disabledOf(current, item),
             slot: "radio-input",
           });
-          return { ...(carrier ?? {}), "data-part": "input" };
+          return {
+            ...(carrier ?? {}),
+            required: current.required ? true : undefined,
+            "data-part": "input",
+          };
+        },
+        bind: (el, ctx) => {
+          const input = el as HTMLInputElement;
+          return bindFormCarrier(input, {
+            focus: () =>
+              controlOf(ctx.api)?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus(),
+            reset: () => {
+              // Every radio hears the reset, and one of them reports it.
+              const value = ctx.api.value();
+              if (input.value === value || (value === "" && input.value === ctx.options().defaultValue)) {
+                ctx.api.reset();
+              }
+              // The form returned the input to its markup, which a kept choice may not match.
+              input.checked = input.value === ctx.api.value();
+            },
+          });
         },
       },
     };

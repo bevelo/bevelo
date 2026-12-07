@@ -69,6 +69,8 @@ export type RadioProps = {
   readOnly?: boolean;
   /** Marks the group invalid for stylesheets and assistive technology. */
   invalid?: boolean;
+  /** Blocks a form submit until a radio is chosen. Needs `name`. */
+  required?: boolean;
   orientation?: "horizontal" | "vertical";
   /** Whether the arrows wrap at the ends or stop there. */
   loop?: boolean;
@@ -113,6 +115,7 @@ function radioOptions(props: RadioProps, indicator: boolean): Partial<PrimitiveR
     disabled: props.disabled === true,
     readOnly: props.readOnly === true,
     invalid: props.invalid === true,
+    required: props.required === true,
     orientation: props.orientation ?? "vertical",
     loop: props.loop !== false,
     label: props.label ?? "",
@@ -268,6 +271,7 @@ export function RadioGroup(props: RadioProps): ReactElement {
     disabled = false,
     readOnly: _readOnly,
     invalid: _invalid,
+    required: _required,
     orientation: _orientation,
     loop: _loop,
     label: _label,
@@ -305,6 +309,10 @@ export function RadioGroup(props: RadioProps): ReactElement {
   const [ownValue, setOwnValue] = useState(props.defaultValue ?? "");
   const isControlled = props.value !== undefined;
   const reportChange = (next: string, details: ChangeDetails<RadioChangeReason>): void => {
+    // A controlled group without a default has nothing to reset to.
+    if (details.reason === "reset" && isControlled && props.defaultValue === undefined) {
+      return;
+    }
     props.onChange?.(next, details);
     if (!isControlled && !details.canceled) {
       setOwnValue(next);

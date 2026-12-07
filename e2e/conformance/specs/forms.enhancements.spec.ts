@@ -9,7 +9,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(true, "After a failed submit, focus does not move to the first invalid control (the Plan radio group) in this fixture. See DIFFERENCES.md.")
     await open("forms")
     await checkbox(page, "Accept the terms").click()
     await save(page)

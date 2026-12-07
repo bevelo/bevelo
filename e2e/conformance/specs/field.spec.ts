@@ -247,7 +247,6 @@ test.describe("errors", () => {
     page,
     open,
   }) => {
-    test.fixme(true, "After a failed submit, focus stays off the first invalid control (the button-shaped checkbox) when the email field is also invalid. See DIFFERENCES.md.")
     await open("forms")
     await email(page).focus()
     await save(page)

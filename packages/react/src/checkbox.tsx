@@ -193,10 +193,8 @@ export function Checkbox(props: CheckboxProps): ReactNode {
       ...(!asButton && fieldDescribedBy !== undefined ? { "aria-describedby": fieldDescribedBy } : {}),
       ...(asButton && fieldId !== undefined
         ? {
-            onInvalid: (event: { preventDefault(): void }) => {
-              event.preventDefault();
-              document.getElementById(fieldId)?.focus();
-            },
+            // The field shows the problem, and the primitive focuses the button.
+            onInvalid: (event: { preventDefault(): void }) => event.preventDefault(),
           }
         : {}),
       // React's controlled-field contract: a `checked` prop with no change

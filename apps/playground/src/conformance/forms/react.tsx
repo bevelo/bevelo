@@ -111,6 +111,7 @@ function Fixture() {
           <RadioGroup
             className="form"
             name={f.plan.name}
+            required
             {...(options.plan === undefined ? {} : { defaultValue: options.plan })}
             readOnly={options.readOnly}
             disabled={options.disabled}

@@ -159,7 +159,6 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `onCheckedChange` is `onChange` on Checkbox and Switch, and `onValueChange` is `onChange` on CheckboxGroup and RadioGroup: Bevelo's name for the change event. Its arguments are the same, `(value, details)` with `details.reason`, `details.source` and `details.cancel()`.
 - The forms fixture passes `renderAsButton` to every Checkbox: UI SDK's checkbox is a `button[role=checkbox]` with its mark inside, which is Bevelo's button shape. Bevelo's default shape is a native input beside its mark.
 - The forms fixture imports `ChangeDetails` from `@bevelo/core` for its change handler.
-- The forms fixture leaves out `required` on RadioGroup: Bevelo's RadioGroup takes no `required`, and no ported spec tests it.
 - `fixtures/field.ts` keeps only the field-radios contract: the choice-card fixture is not ported.
 - The form control styles live in `apps/playground/src/conformance/forms/styles.css`, with the slider, number input, toggle and one-time code styles. They use `conformance-spin` where UI SDK uses `spin`.
 - Not yet supported, marked `test.fixme` in `checkbox.group.spec.ts`: "a required group blocks submission until one is checked". CheckboxGroup takes no `required`, so the fixture leaves out `?toppings-required`.
@@ -490,7 +489,6 @@ The spec groups that belong to no single component: `position`, `react-transitio
 ## Input and textarea
 
 - The filled state is `data-state="filled"` or `data-state="empty"` on the control and its wrapper, where UI SDK sets `data-filled`. The spec reads `data-state`.
-- An input's canceled change during an IME composition: the core keeps the IME's text until composition ends, but React restores a controlled `value` attribute after each input event, so the text goes back mid-composition. Marked `test.fixme` in `input.spec.ts`: "a canceled change waits for an IME to finish before the text goes back".
 - The textarea's auto-resize growth threshold in the spec is 15px, not 30px. The fixture's 14px/20px font adds 20px for three lines over the two-row empty box. The growth still has to be real: a single line must not grow the box.
 - The textarea's `className` lands on its wrapper, as for the other Bevelo parts. The fixture styles the control with a `.textarea textarea` rule so the rules reach the element the spec measures.
 
@@ -499,7 +497,6 @@ The spec groups that belong to no single component: `position`, `react-transitio
 - The web-component tests in UI SDK's `field.spec.ts` are not ported: the ones about `ui-field-error`, `ui-field-description` and `ui-radio-group`, and the ones that read `match` or `as-child` from an element's attributes. Bevelo has no web-component adapter for them, so each would always be skipped.
 - A `FieldLabel` outside any `Field` wraps the whole field and names the control inside it through a native `<label>`, as in UI SDK. Bevelo's Field does not warn in development when a label outside a field names nothing, so "warns in development only when a label outside a field labels nothing" is marked `test.fixme`.
 - A form-associated element other than the field's own control (a third-party element with `ElementInternals`) is not counted by the field's validity. Marked `test.fixme`: "count another library's form-associated element inside the field".
-- After a failed submit, focus does not move to the first invalid control. In `field.spec.ts`, focus stays off the button-shaped checkbox when the email field is also invalid; in `forms.enhancements.spec.ts`, focus does not reach the Plan radio group. Marked `test.fixme`: "errors in the page replace the browser's message, and the first invalid control takes focus" and "the first invalid control takes focus in document order".
 - Not ported: the `forms.kitchen-sink` spec (Bevelo has no kitchen-sink page), the `reopen.counts` spec (Bevelo has no frame-count perf harness or `popup.reopen` budget), and the SSR-only specs `typed-before-hydration.ssr` and `controller-shortcuts.ssr`.
 - Not ported: the web-component tests in `forms.enhancements.spec.ts` ("form-associated custom elements"), which read `ui-*` elements Bevelo does not render.
 - A `FieldSet` marks itself `data-disabled` when disabled, describes itself with its own `FieldDescription`, and disables the fields inside it. Bevelo's fieldset is a plain `fieldset`, not the core `set` part, so these are wired in the React layer.

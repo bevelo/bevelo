@@ -75,6 +75,36 @@ export function afterFormReset(el: Element, event: Event, settle: (edited: boole
   };
 }
 
+/** The `invalid` events of controls after the one that took focus. */
+const passedOver = new WeakSet<Event>();
+
+/**
+ * Keeps focus on a hidden input's control when that input is the first invalid
+ * one of its form. The browser cannot focus a hidden input, so it would move on
+ * to the next invalid control; the later `invalid` events of the same submit are
+ * cancelled, which stops that.
+ */
+function keepInvalidFocus(input: HTMLInputElement): void {
+  const form = input.form;
+  const first = Array.from(form?.elements ?? []).find((el) => {
+    const control = el as HTMLInputElement;
+    return control.willValidate && !control.validity.valid;
+  });
+  if (form === null || first !== input) {
+    return;
+  }
+  const root = input.ownerDocument;
+  const cancel = (event: Event): void => {
+    if (event.target !== input && (event.target as HTMLInputElement).form === form) {
+      passedOver.add(event);
+      event.preventDefault();
+    }
+  };
+  root.addEventListener("invalid", cancel, true);
+  // The browser fires every `invalid` event of a submit in one task.
+  setTimeout(() => root.removeEventListener("invalid", cancel, true));
+}
+
 /** What a carrier reports to its control. */
 export interface FormCarrierHooks {
   /** Moves focus to the visible control, for a submit the input blocked. */
@@ -87,7 +117,12 @@ export interface FormCarrierHooks {
 
 /** Binds a control's hidden form input. Returns the cleanup. */
 export function bindFormCarrier(input: HTMLInputElement, hooks: FormCarrierHooks): () => void {
-  const onInvalid = (): void => hooks.focus();
+  const onInvalid = (event: Event): void => {
+    if (!passedOver.has(event)) {
+      hooks.focus();
+      keepInvalidFocus(input);
+    }
+  };
   input.addEventListener("invalid", onInvalid);
 
   // The reset event fires before the form resets its controls.
