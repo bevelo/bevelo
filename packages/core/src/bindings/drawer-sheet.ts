@@ -2,6 +2,8 @@
 // drag and effects. An adapter passes `drawerSheet` as the drawer's `sheet`
 // option. The primitive knows only this interface, so a drawer without a sheet
 // does not ship the engine.
+//
+// @stable — follows semver.
 
 import {
   bindDrawerBackdrop,

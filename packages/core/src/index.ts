@@ -2715,6 +2715,8 @@ export type {
   SortableBoardBindingContext,
   SortableBoardInstance,
 } from "./bindings/sortable-board";
+export { clearDrawerOutlet, drawerSheet } from "./bindings/drawer-sheet";
+export type { DrawerSheet } from "./bindings/drawer-sheet";
 export { CARET_OFFSET, caretBoxAt, createCaretAnchor, mirrorCaret, placeCaretAnchor } from "./bindings/caret-mirror";
 export type { CaretBox, CaretPanel, CaretPanelApi, MentionFieldElement } from "./bindings/caret-mirror";
 export { createCaretPanel } from "./bindings/caret-mirror";
