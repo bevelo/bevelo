@@ -268,13 +268,13 @@ describe("drawer", () => {
     view.unmount();
   });
 
-  it("does not swipe when swipeToDismiss is false", async () => {
+  it("keeps the grabber, which moves between places, and does not close on a swipe when swipeToDismiss is false", async () => {
     const onOpenChange = vi.fn();
     const view = render(
       <Drawer open label="Filters" swipeToDismiss={false} onOpenChange={onOpenChange} />,
     );
     const root = panel();
-    expect(root.querySelector('[data-slot="drawer-handle"]')).toBeNull();
+    expect(root.querySelector('[data-slot="drawer-handle"]')).not.toBeNull();
     await swipe(root, 300, 420);
     expect(onOpenChange).not.toHaveBeenCalled();
     view.unmount();
@@ -320,6 +320,30 @@ describe("drawer", () => {
     expect(root.style.width).toBe(String(window.innerWidth / 2) + "px");
     expect(root.getAttribute("data-detent")).toBe("0.5");
     view.unmount();
+  });
+});
+
+describe("sheet controller", () => {
+  it("sets the open sheet's place through its controller and reads it back", async () => {
+    const controller = createDrawerController<unknown, string>();
+    render(
+      <Drawer controller={controller} snapPoints={[0.5, 1]}>
+        <DrawerContent>
+          <DrawerTitle>Filters</DrawerTitle>
+        </DrawerContent>
+      </Drawer>,
+    );
+    await act(async () => {
+      controller.open();
+    });
+    await settle();
+    expect(controller.getSnapPoint()).toBe(0.5);
+    await act(async () => {
+      controller.setSnapPoint(1);
+    });
+    await settle();
+    expect(controller.getSnapPoint()).toBe(1);
+    expect(panel().getAttribute("data-snap-point")).toBe("1");
   });
 });
 

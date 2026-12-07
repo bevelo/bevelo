@@ -54,7 +54,7 @@ import {
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type { Child, LayerPhase } from "@bevelo/core";
-import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
+import { clearDrawerOutlet, drawerPrimitive } from "@bevelo/core/primitives/drawer";
 import type {
   PrimitiveDrawerApi,
   PrimitiveDrawerDismissReason,
@@ -217,6 +217,47 @@ interface DrawerSnapHandlers {
 /** The snap handlers a mounted Drawer registered with its controller. */
 const drawerSnapHandlers = new WeakMap<object, DrawerSnapHandlers>();
 
+/**
+ * The outlets a drawer drives, and who hears when they change. A controller owns
+ * one channel, so an outlet connects to its drawer wherever it renders.
+ */
+interface DrawerChannel {
+  readonly outlets: Set<DrawerOutletEntry>;
+  readonly listeners: Set<() => void>;
+}
+
+function createChannel(): DrawerChannel {
+  return { outlets: new Set(), listeners: new Set() };
+}
+
+const drawerChannels = new WeakMap<object, DrawerChannel>();
+
+function channelOf(controller: object): DrawerChannel {
+  let channel = drawerChannels.get(controller);
+  if (channel === undefined) {
+    channel = createChannel();
+    drawerChannels.set(controller, channel);
+  }
+  return channel;
+}
+
+/** Adds an outlet to a channel, and returns the removal that also gives back its styles. */
+function addOutlet(channel: DrawerChannel, entry: DrawerOutletEntry): () => void {
+  channel.outlets.add(entry);
+  announce(channel);
+  return () => {
+    channel.outlets.delete(entry);
+    clearDrawerOutlet(entry);
+    announce(channel);
+  };
+}
+
+function announce(channel: DrawerChannel): void {
+  for (const listener of channel.listeners) {
+    listener();
+  }
+}
+
 /** Creates an imperative controller for a `<Drawer controller={...}>`. */
 export function createDrawerController<Payload = unknown, Result = string>(): DrawerController<
   Payload,
@@ -225,7 +266,9 @@ export function createDrawerController<Payload = unknown, Result = string>(): Dr
   const overlay = createOverlayController<Payload, Result>();
   const controller: DrawerController<Payload, Result> = Object.assign(overlay, {
     getSnapPoint: () => drawerSnapHandlers.get(controller)?.get(),
-    setSnapPoint: (point: SnapPoint) => drawerSnapHandlers.get(controller)?.set(point),
+    setSnapPoint: (point: SnapPoint) => {
+      drawerSnapHandlers.get(controller)?.set(point);
+    },
   });
   return controller;
 }
@@ -271,7 +314,9 @@ interface DrawerSheetOptions {
   readonly onSnapPointChange: ((point: SnapPoint, details: SnapChangeDetails) => void) | undefined;
   readonly onDismissAttempt: ((details: DismissAttemptDetails) => void) | undefined;
   readonly outlets: () => readonly DrawerOutletEntry[];
-  readonly registerOutlet: (entry: DrawerOutletEntry) => () => void;
+  readonly channel: DrawerChannel;
+  /** Hands the panel's api to the drawer, so a controller reaches the engine. */
+  readonly bindApi: (api: PrimitiveDrawerApi | null) => void;
 }
 const DrawerCompoundContext = createContext<DrawerCompoundScope | null>(null);
 
@@ -377,6 +422,12 @@ export function DrawerContent(props: {
     ...sheetPrimitiveOptions(ctx.sheet),
     onOpenChange: (next, reason) => ctx.setOpen(next, reason),
   });
+
+  const bindApi = ctx.sheet.bindApi;
+  useEffect(() => {
+    bindApi(handle.api);
+    return () => bindApi(null);
+  }, [bindApi, handle.api]);
 
   const backdrop = usePart(
     handle as never,
@@ -511,10 +562,9 @@ export function DrawerOutlet({
   const ref = useRef<HTMLDivElement>(null);
   const frames = useRef(keyframes ?? {});
   frames.current = keyframes ?? {};
-  const connected = ctx !== null && (controller === undefined || controller === ctx.controller);
-  const registerOutlet = ctx?.sheet.registerOutlet;
+  const channel = controller !== undefined ? channelOf(controller) : ctx?.sheet.channel;
   useEffect(() => {
-    if (!connected || ref.current === null || registerOutlet === undefined) {
+    if (channel === undefined || ref.current === null) {
       return;
     }
     const entry: DrawerOutletEntry = {
@@ -523,8 +573,8 @@ export function DrawerOutlet({
         return frames.current;
       },
     };
-    return registerOutlet(entry);
-  }, [connected, registerOutlet]);
+    return addOutlet(channel, entry);
+  }, [channel]);
   return createElement(
     "div",
     {
@@ -620,6 +670,12 @@ function DrawerWhole(
     onOpenChange,
   }) as Partial<PrimitiveDrawerOptions>);
 
+  const bindApi = sheet.bindApi;
+  useEffect(() => {
+    bindApi(handle.api);
+    return () => bindApi(null);
+  }, [bindApi, handle.api]);
+
   // Every part is read unconditionally: the hooks inside usePart cannot be
   // called conditionally, and a part the options exclude renders null.
   const backdropPart = usePart(handle as never, "backdrop", {}, undefined, {
@@ -709,10 +765,30 @@ export function Drawer(props: DrawerProps): ReactNode {
   const descriptionId = "ui-drawer-desc-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const labelling = usePanelLabelling();
   const [backdrop, setBackdrop] = useRegisteredSurface();
-  // A place a controller set. It is the controlled value while the host passes none.
-  const [imperativeSnap, setImperativeSnap] = useState<SnapPoint | undefined>(undefined);
-  const lastSnap = useRef<SnapPoint | undefined>(undefined);
-  const outlets = useRef(new Set<DrawerOutletEntry>());
+  const [, setOutletsVersion] = useState(0);
+  const localChannel = useRef<DrawerChannel | null>(null);
+  localChannel.current ??= createChannel();
+  const channel = controller !== undefined ? channelOf(controller) : localChannel.current;
+  // The panel's api, once it is mounted; and a place a controller chose before that.
+  const apiRef = useRef<PrimitiveDrawerApi | null>(null);
+  const pendingPlace = useRef<SnapPoint | undefined>(undefined);
+  const latestSnaps = useRef({ snapPoints, defaultSnapPoint });
+  latestSnaps.current = { snapPoints, defaultSnapPoint };
+  const bindApi = useCallback((api: PrimitiveDrawerApi | null) => {
+    apiRef.current = api;
+    if (api !== null && pendingPlace.current !== undefined) {
+      const place = pendingPlace.current;
+      pendingPlace.current = undefined;
+      api.snapTo(place);
+    }
+  }, []);
+  useEffect(() => {
+    const listener = (): void => setOutletsVersion((version) => version + 1);
+    channel.listeners.add(listener);
+    return () => {
+      channel.listeners.delete(listener);
+    };
+  }, [channel]);
 
   const report = (next: boolean, reason: string, returnValue?: unknown): void => {
     if (controlledOpen === undefined) setUncontrolledOpen(next);
@@ -744,39 +820,37 @@ export function Drawer(props: DrawerProps): ReactNode {
     });
   }, [controller]);
 
-  const snapOverride = snapPoint !== undefined ? snapPoint : imperativeSnap;
   const sheet: DrawerSheetOptions = {
     snapPoints,
     defaultSnapPoint,
-    snapPoint: snapOverride,
+    snapPoint,
     modalAbove,
     expandOnScroll,
     driver,
     themeColor,
-    onSnapPointChange: (point, details) => {
-      lastSnap.current = point;
-      onSnapPointChange?.(point, details);
-    },
+    onSnapPointChange,
     onDismissAttempt,
-    outlets: () => [...outlets.current],
-    registerOutlet: (entry) => {
-      outlets.current.add(entry);
-      return () => {
-        outlets.current.delete(entry);
-      };
-    },
+    outlets: () => [...channel.outlets],
+    channel,
+    bindApi,
   };
 
   useEffect(() => {
     if (!controller) return;
     drawerSnapHandlers.set(controller, {
-      get: () => lastSnap.current ?? snapOverride ?? defaultSnapPoint ?? snapPoints[0],
-      set: (point) => setImperativeSnap(point),
+      get: () => (apiRef.current !== null ? apiRef.current.snapPointNow() : pendingPlace.current ?? latestSnaps.current.defaultSnapPoint ?? latestSnaps.current.snapPoints[0]),
+      set: (point) => {
+        if (apiRef.current !== null) {
+          apiRef.current.snapTo(point);
+        } else {
+          pendingPlace.current = point;
+        }
+      },
     });
     return () => {
       drawerSnapHandlers.delete(controller);
     };
-  }, [controller, snapOverride, defaultSnapPoint, snapPoints]);
+  }, [controller]);
 
   return createElement(
     DrawerCompoundContext.Provider,
