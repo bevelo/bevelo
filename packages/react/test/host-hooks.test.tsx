@@ -84,16 +84,22 @@ describe("useAsyncOptions", () => {
     act(() => out.current?.setQuery("q"));
     await flush();
     expect(out.current?.items).toEqual(["q0"]);
-    act(() => out.current?.loadMore());
+    act(() => {
+      out.current?.loadMore();
+    });
     await flush();
     expect(out.current?.items).toEqual(["q0", "q1"]);
-    act(() => out.current?.loadMore());
+    act(() => {
+      out.current?.loadMore();
+    });
     await flush();
     expect(out.current?.items).toEqual(["q0", "q1", "q2"]);
     act(() => out.current?.reload());
     await flush();
     expect(out.current?.items).toEqual(["q0"]);
-    act(() => out.current?.loadMore());
+    act(() => {
+      out.current?.loadMore();
+    });
     await flush();
     expect(out.current?.items).toEqual(["q0", "q1"]);
   });

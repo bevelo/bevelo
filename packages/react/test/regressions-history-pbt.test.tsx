@@ -196,7 +196,9 @@ describe("historical fix regressions (property-based)", { timeout: 60_000 }, () 
       act(() => out.current?.setQuery("q"));
       await flush();
       for (let i = 0; i < extra; i += 1) {
-        act(() => out.current?.loadMore());
+        act(() => {
+      out.current?.loadMore();
+    });
         await flush();
       }
       expect(out.current?.items).toEqual(
