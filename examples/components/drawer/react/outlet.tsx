@@ -24,7 +24,7 @@ function Example() {
   return (
     <Drawer>
       <div>
-        <DrawerOutlet>
+        <DrawerOutlet keyframes={{ scale: [1, 0.94] }}>
           <div data-slot="row">
             <span>Inbox</span>
             <DrawerTrigger data-variant="solid">Compose</DrawerTrigger>
