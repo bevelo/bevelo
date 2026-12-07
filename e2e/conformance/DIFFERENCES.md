@@ -37,16 +37,10 @@ a Bevelo bug to fix. See [README.md](README.md).
 - `onValueChange` is `onChange` on MenuRadioGroup: Bevelo's name for the change event.
 - `sideOffset` is `offset` and `collisionPadding` is `padding` on MenuContent: Bevelo's positioning prop names.
 - `controller.open({ focus: "first" })` is `controller.open()`: Bevelo's controller focuses the first row when it opens.
-- The fixtures drop the `className` props on items, labels and separators: Bevelo's menu parts are markers the core menu renders, so the fixture styles them through `data-slot`.
+- The `menu`, `menu-cases` and `menu-groups` fixtures style their items, labels and separators through `data-slot` instead of `className`.
 - The fixture styles reset the playground's full-height `.fixture` box: the ported positioning specs place the trigger at the top and edges of the page.
-- `menuOptions()` reads `?modal`, `?presentation` and `?container` as in UI SDK, and the fixture spreads them onto Menu, which takes none of them: the specs that use them are marked fixme below.
+- `menuOptions()` reads `?container` as in UI SDK, and the fixture spreads it onto Menu. Bevelo takes `container` on MenuContent.
 - The sheet spec opens `?conformance=menu` instead of `?fixture=menu`, as in the harness section.
-- Not yet supported, marked `test.fixme` in `menu.enhancements.spec.ts`:
-  - "an outside press only closes the menu by default" and "with modal true…": Bevelo's Menu takes no `modal` prop.
-  - "press, drag and release…" and "Enter on the trigger opens the menu after a drag…": Bevelo's trigger opens on click, not on press.
-  - "moving the highlight changes only two elements": Bevelo keeps the highlight in menu state, so moving it re-renders the rows.
-  - "on small touch screens the menu becomes a sheet": Bevelo's Menu takes no `presentation` prop.
-- Not yet supported, marked `test.fixme` for all of `menu.render.spec.ts`: Bevelo's MenuItem takes no `render` or `className`, because the core menu renders its rows.
 
 ## Combobox
 
@@ -399,10 +393,7 @@ The spec groups that belong to no single component: `position`, `react-transitio
   and a repeating timer in a popup's lifetime is what this repo's fake-timer tests abort on.
 - `react-transitions` has no fixture contract in UI SDK either; the page reads `?group`
   itself. Bevelo's `ToggleGroup` and `CheckboxGroup` take `value` and `onChange` instead of
-  `onValueChange`, their items take no render function, and Bevelo's `Menu` has no `modal`
-  prop, so the fixture renders the suspending child from the group's own controlled value.
-- `test.fixme` in `react-transitions.spec.ts`: the menu group. Bevelo's `Menu` reads each
-  item's children as text, so an item cannot render a child that suspends.
+  `onValueChange`, and their items take no render function, so the fixture renders the suspending child from the group's own controlled value.
 - `test.fixme` in `react-transitions.spec.ts`: the checkbox group. Bevelo's `Checkbox` puts
   the role on a native input, which carries no text of its own, so the spec's
   `toContainText` cannot read the item's details. The fixture names the boxes with `label`,

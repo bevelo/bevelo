@@ -1,27 +1,63 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
-import { Menu, MenuCheckboxItem, MenuContent, MenuItem, MenuTrigger } from "@bevelo/react/menu";
-import * as React from "react";
-import { createRoot } from "react-dom/client";
-import "../menu/styles.css";
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+} from "@bevelo/react/menu"
+import * as React from "react"
+import { createRoot } from "react-dom/client"
+import "../menu/styles.css"
 
-// Bevelo's menu items take no `render` or `className`, so the items the specs
-// render as a link, through a render function or with a class function are
-// plain items here, and those specs are marked fixme.
-const renders = { watched: 0, plain: 0 };
-(window as unknown as { __renders: typeof renders }).__renders = renders;
+// Counts renders of each custom item, so specs can check what re-renders.
+const renders = { watched: 0, plain: 0 }
+;(window as unknown as { __renders: typeof renders }).__renders = renders
 
 function Fixture() {
-  const [action, setAction] = React.useState("");
+  const [action, setAction] = React.useState("")
   return (
     <div className="fixture">
       <button>Before</button>
       <Menu onAction={setAction}>
         <MenuTrigger>File</MenuTrigger>
         <MenuContent className="popup">
-          <MenuItem value="docs">Docs</MenuItem>
-          <MenuItem value="watched">Watched</MenuItem>
-          <MenuItem value="plain">Plain</MenuItem>
-          <MenuCheckboxItem value="pinned">Pinned</MenuCheckboxItem>
+          <MenuItem className="item" value="docs" render={<a href="#docs" />}>
+            Docs
+          </MenuItem>
+          <MenuItem
+            className="item"
+            value="watched"
+            render={(props, state) => {
+              renders.watched++
+              return (
+                <div {...props}>
+                  {state.highlighted ? "→ " : ""}
+                  {props.children}
+                </div>
+              )
+            }}
+          >
+            Watched
+          </MenuItem>
+          <MenuItem
+            className="item"
+            value="plain"
+            render={(props) => {
+              renders.plain++
+              return <div {...props} />
+            }}
+          >
+            Plain
+          </MenuItem>
+          <MenuCheckboxItem
+            value="pinned"
+            className={(state) =>
+              `item ${state.checked ? "is-checked" : "is-unchecked"}`
+            }
+          >
+            Pinned
+          </MenuCheckboxItem>
         </MenuContent>
       </Menu>
       <button>After</button>
@@ -29,11 +65,11 @@ function Fixture() {
         {action}
       </output>
     </div>
-  );
+  )
 }
 
 function mount(root: HTMLElement) {
-  createRoot(root).render(<Fixture />);
+  createRoot(root).render(<Fixture />)
 }
 
-export { mount };
+export { mount }

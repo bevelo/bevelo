@@ -68,10 +68,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Menu has no `modal`: an outside press closes it and reaches what it hits."
-    )
     await open("menu")
     await page.getByRole("button", { name: "File" }).click()
     await page.getByRole("button", { name: "After" }).click()
@@ -103,10 +99,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Menu has no `modal`: it never locks the page scroll or makes the page inert."
-    )
     await open("menu", { modal: "true" })
     const before = await page.evaluate(
       () => document.documentElement.style.cssText
@@ -137,10 +129,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's menu trigger opens on click, not on press, so a press can't drag to an item."
-    )
     await open("menu")
     const trigger = (await page
       .getByRole("button", { name: "File" })
@@ -164,10 +152,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's menu trigger opens on click, not on press, so a press can't drag to an item."
-    )
     await open("menu")
     const trigger = (await page
       .getByRole("button", { name: "File" })
@@ -215,10 +199,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     open,
     framework,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo keeps the highlight in the menu's state, so a move re-renders the menu, and its rows carry a roving tabindex."
-    )
     await open("menu")
     await page.getByRole("button", { name: "File" }).focus()
     await page.keyboard.press("Enter")
@@ -413,10 +393,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     framework,
     baseURL,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Menu has no `presentation`: it never presents as a sheet."
-    )
     const context = await browser.newContext({
       viewport: { width: 375, height: 700 },
       hasTouch: true,

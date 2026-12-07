@@ -4,13 +4,6 @@ import { expect, lastAction, menuNamed, test } from "../fixtures"
 // Parts render as any element, through `render` in React, the `render`
 // slot in Vue, and `as-child` on web components.
 test.describe("custom rendering", () => {
-  test.beforeEach(() => {
-    test.fixme(
-      true,
-      "Bevelo's MenuItem takes no `render` or `className`: the core menu renders its rows."
-    )
-  })
-
   test.beforeEach(async ({ open }) => {
     await open("menu-render")
   })

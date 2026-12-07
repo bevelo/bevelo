@@ -35,7 +35,7 @@ Menu
 
 Give items a `value` and handle `onAction` on the menu to run the selected command. A Group and GroupLabel can organize related actions; a Separator divides them without becoming a focus stop.
 
-Return a promise from `onAction` or an item’s `onSelect` to keep the item pending. It gets `data-pending`, `aria-busy` and `aria-disabled`, the menu stays open, and choosing it again does nothing until the promise settles. The menu closes once it resolves. A rejection keeps it open and puts the reason in the item’s `error` state until the next try.
+An item’s `onSelect` runs before `onAction`. Call `event.preventDefault()` in it to refuse the choice: the menu stays open and `onAction` is not called.
 
 ## Usage
 
@@ -112,8 +112,6 @@ Radio items choose one value in their group and stay open by default. Use `value
 
 A ContextTrigger opens at a right-click or long press. Give the area a tab stop so Shift+F10 and the context-menu key can open it from the keyboard. Right-clicking elsewhere in the same area repositions an open menu.
 
-Set `disabled` to leave that area’s native browser menu available. Context triggers can pass a payload too.
-
 <ComponentExample
   name="menu/context-menu"
   caption="Right-click or long-press the area, or focus it and press Shift+F10. Choose an action and the console logs it."
@@ -137,7 +135,7 @@ Set `disabled` to leave that area’s native browser menu available. Context tri
 
 ## Modal
 
-The default `modal="pointer"` consumes an outside press while closing the menu. `true` also locks scrolling and makes the page inert. `false` lets the outside press reach its target after closing.
+The default `modal="pointer"` keeps an outside press from the page: it only closes the menu. `true` also locks scrolling and makes the page inert. `false` lets the outside press reach its target after closing. In a [Menubar](./menubar) the default is `false`.
 
 ```tsx
 <Menu modal={false}>
@@ -146,19 +144,29 @@ The default `modal="pointer"` consumes an outside press while closing the menu. 
 </Menu>
 ```
 
-## Submenu Delay
+## Presentation
 
-`delay` is the hover wait in milliseconds, 100 by default. It applies to the submenus directly inside that menu. Set it on a Sub to change the delay for the next level.
+`presentation="auto"` shows the menu as a sheet across the bottom of the screen on small touch screens, and at its trigger everywhere else. `"sheet"` always shows a sheet. A sheet covers the page as `modal` does, its submenus are sheets too, and its panels carry `data-presentation="sheet"`.
 
 ```tsx
-<Menu delay={300}>
+<Menu presentation="auto">
+  <MenuTrigger>Actions</MenuTrigger>
+  <MenuContent />
+</Menu>
+```
+
+## Press and Drag
+
+A mouse press on the trigger opens the menu at once. Keep holding, move to an item and let go to choose it. A quick click opens the menu and chooses nothing.
+
+## Submenu Delay
+
+`hoverDelay` is how long the pointer rests on a submenu's item before the submenu opens, in milliseconds. It is 120 by default and applies to every submenu in the menu.
+
+```tsx
+<Menu hoverDelay={300}>
   <MenuTrigger>File</MenuTrigger>
-  <MenuContent>
-    <MenuSub delay={0}>
-      <MenuSubTrigger>Open recent</MenuSubTrigger>
-      <MenuSubContent />
-    </MenuSub>
-  </MenuContent>
+  <MenuContent />
 </Menu>
 ```
 
@@ -186,7 +194,7 @@ When the menu closes with focus inside it, focus returns to the trigger. See [po
 
 ## Disabled Items
 
-Disabled items remain focusable so people can discover them, but cannot run or open a submenu. A disabled Trigger is a native disabled button and cannot receive focus. Add `focusableWhenDisabled` to keep it in the tab order, so it can host a tooltip that says why; presses still do nothing.
+Disabled items remain focusable so people can discover them, but cannot run or open a submenu. A disabled trigger also stays in the tab order, and is announced as disabled.
 
 <ComponentExample
   name="menu/disabled"
@@ -208,7 +216,7 @@ Plain items close when selected; checkbox and radio items stay open. `closeOnSel
 
 ## Container
 
-Menus render in place and use the top layer. `container` moves the popup to another element; submenus remain inside their parent popup. Pass the actual element after it exists, as the [popup guide](../popups) explains.
+Menus render in the page’s top layer. `container` moves the menu and its submenus into another element. Pass the actual element after it exists, as the [popup guide](../popups) explains.
 
 ```tsx
 <MenuContent container={panel} />
@@ -275,15 +283,24 @@ const commands = [
 
 ## Links and Custom Rendering
 
-Render an item as a native link using the shared [composition API](../parts-and-composition). Enter follows the link like a click, preserving its target and modifier-key behavior.
+`render` takes an element or a function of the item’s props and state. An item rendered as a link is still a menu item: Enter, Space and a click choose it and follow the link.
 
 ```tsx
 <MenuItem render={<a href="#composition" />}>Composition</MenuItem>
 ```
 
-## Custom Rendering
+`className` can be a function of the same state: `kind`, `disabled`, `checked`, `expanded` and `highlighted`. Moving the highlight renders only the items whose functions read `highlighted`.
 
-See [Links and Custom Rendering](#links-and-custom-rendering) for a native link. The shared [composition guide](../parts-and-composition) covers element replacement and state-based rendering.
+```tsx
+<MenuCheckboxItem
+  value="pinned"
+  className={(state) => (state.checked ? "pinned" : undefined)}
+>
+  Pinned
+</MenuCheckboxItem>
+```
+
+The shared [composition guide](../parts-and-composition) covers element replacement and state-based rendering.
 
 ## Styling
 

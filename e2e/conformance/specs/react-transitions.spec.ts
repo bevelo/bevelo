@@ -15,7 +15,7 @@ const groups = [
     group: "menu",
     role: "menuitemradio",
     checked: "aria-checked",
-    gap: "Bevelo's Menu reads each item's children as text, so an item cannot render a child that suspends.",
+    gap: undefined,
   },
   { group: "toggle", role: "button", checked: "aria-pressed", gap: undefined },
   {
