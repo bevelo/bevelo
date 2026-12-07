@@ -227,6 +227,7 @@
    positioning engine or their own mount), so this file only paints. */
 :where([data-ui-layer-root] > [role="dialog"],
   [data-ui-layer-root] > [role="alertdialog"],
+  [data-ui-layer-root] > [data-slot="drawer-viewport"] > [role="dialog"],
   [data-menu-panel],
   [data-select-panel],
   [data-combobox-panel],
@@ -243,7 +244,8 @@
 }
 
 /* A dialog is the deepest step of the same scale. */
-:where([data-ui-layer-root] > [role="dialog"], [data-ui-layer-root] > [role="alertdialog"]) {
+:where([data-ui-layer-root] > [role="dialog"], [data-ui-layer-root] > [role="alertdialog"],
+  [data-ui-layer-root] > [data-slot="drawer-viewport"] > [role="dialog"]) {
   box-shadow: var(--ui-shadow-3);
 }
 
@@ -1985,6 +1987,28 @@ div:has(> [data-picker-toggle])>input {
   max-block-size: calc(100vh - var(--ui-space-6));
 }
 
+/* A sheet-mode drawer's panel sits in the drawer's viewport, which lays it out
+   and carries its position and motion. The panel keeps the surface and the size
+   above, without the insets, position, transform or transitions. */
+[data-ui-layer-root]>[data-slot="drawer-viewport"]>[role="dialog"][data-side] {
+  inline-size: auto;
+  max-inline-size: none;
+  block-size: auto;
+  max-block-size: 100vh;
+  padding: var(--ui-space-5);
+}
+
+[data-ui-layer-root]>[data-slot="drawer-viewport"]>[data-slot="drawer-content"][data-side="right"],
+[data-ui-layer-root]>[data-slot="drawer-viewport"]>[data-slot="drawer-content"][data-side="left"] {
+  inline-size: calc(var(--ui-space-1) * 80);
+  max-inline-size: calc(100vw - var(--ui-space-6));
+}
+
+[data-ui-layer-root]>[data-slot="drawer-viewport"]>[data-slot="drawer-content"][data-side="top"],
+[data-ui-layer-root]>[data-slot="drawer-viewport"]>[data-slot="drawer-content"][data-side="bottom"] {
+  max-block-size: calc(100vh - var(--ui-space-6));
+}
+
 /* ==========================================================================
    empty-state — a centred column: a decorative icon, the title, the content
    slot, a description and the action row. It is not a live region (an empty
@@ -2188,7 +2212,8 @@ div:has(> [data-picker-toggle])>input {
    data-placement. It is an anchored panel rather than a modal one, so it only
    gets the surface from the shared rule plus the anchored-panel sizing below.
    ========================================================================== */
-:where([data-ui-layer-root] > [role="dialog"]:not([data-role])) {
+:where([data-ui-layer-root] > [role="dialog"]:not([data-role]),
+  [data-ui-layer-root] > [data-slot="drawer-viewport"] > [role="dialog"]:not([data-role])) {
   max-inline-size: min(calc(100vw - var(--ui-space-8)), calc(var(--ui-space-1) * 90));
   padding: var(--ui-space-4);
   z-index: var(--ui-z-dropdown);
