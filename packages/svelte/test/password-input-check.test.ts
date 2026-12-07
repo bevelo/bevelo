@@ -66,11 +66,13 @@ describe("svelte password input", () => {
     expect(toggleOf(view).getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("keeps a controlled value", () => {
+  it("keeps a controlled value", async () => {
     const onChange = vi.fn();
     const view = mountPassword({ kind: "password-input", initial: "fixed", refuse: true, props: { onChange } }, BindHarness);
     type(controlOf(view), "changed");
     expect(onChange).toHaveBeenCalledWith("changed");
+    // The host had its turn to pass the text back; a refused change is undone right after.
+    await Promise.resolve();
     expect(controlOf(view).value).toBe("fixed");
   });
 

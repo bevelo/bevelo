@@ -35,6 +35,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { elementRef, hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
+import { useTextControlProps } from "./text-control";
 import type { PartElementProps, RenderProp } from "./primitive";
 
 /** The imperative surface a controller carries. */
@@ -225,6 +226,7 @@ export function Textarea(props: TextareaProps): ReactNode {
       control,
       (node): node is HTMLTextAreaElement => node instanceof HTMLTextAreaElement,
     ),
+    ...useTextControlProps(value),
   });
 
   return usePart<TextareaPartState>(

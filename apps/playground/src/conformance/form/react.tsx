@@ -22,6 +22,7 @@ function Fixture() {
   const [action, setAction] = React.useState("");
   const [submitted, setSubmitted] = React.useState("");
   const [username, setUsername] = React.useState("");
+  const [bio, setBio] = React.useState("");
   const [contactDisabled, setContactDisabled] = React.useState(false);
   const pending = React.useRef(false);
 
@@ -85,7 +86,12 @@ function Fixture() {
             error={messageOf(errors, f.bio.name)}
           >
             <FieldLabel className="label">{f.bio.label}</FieldLabel>
-            <Textarea className="textarea" autoResize submitShortcut={options.submitShortcut} />
+            <Textarea
+              className="textarea"
+              autoResize
+              submitShortcut={options.submitShortcut}
+              {...(options.controlled && { value: bio, onChange: setBio })}
+            />
             <FieldDescription>{f.bio.description}</FieldDescription>
             <FieldError className="field-error" />
           </Field>

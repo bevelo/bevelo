@@ -43,6 +43,7 @@
 //
 // @stable
 
+import { settleTypedText, trackComposition } from "../bindings/typed-text";
 import {
   bindTokenInputChips,
   bindTokenInputEditor,
@@ -630,14 +631,13 @@ export const tokenInputPrimitive = definePrimitive<
             const value = inputValue(event);
             if (value !== undefined) {
               ctx.api.setInput(value);
-              const target = (event as { target?: unknown } | null)?.target as
-                | { value?: unknown }
-                | null;
-              const live = ctx.api.inputValue();
-              if (target !== null && typeof target.value === "string" && target.value !== live) {
-                target.value = live;
-              }
+              settleTypedText(event.target as object, event, ctx.api.inputValue, options.inputValue !== undefined);
             }
+          },
+          compositionstart: trackComposition,
+          compositionend: (event) => {
+            trackComposition(event);
+            settleTypedText(event.target as object, event, ctx.api.inputValue, options.inputValue !== undefined);
           },
           focus: () => {
             // Focusing a field with matches opens the list. `open` is a no-op

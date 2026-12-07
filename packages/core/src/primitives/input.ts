@@ -31,6 +31,7 @@
 // @stable
 
 import { bindTextClear, bindTextControl } from "../bindings/text-field-behavior";
+import { settleTypedText, trackComposition } from "../bindings/typed-text";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import { inputKey, preventInputDefault } from "../kernel/input";
@@ -51,30 +52,8 @@ export type InputChangeRequest = {
   readonly event?: unknown;
 };
 
-/** Copies the primitive's value back into the control, keeping the caret where it was. */
-function restoreControl(
-  el: {
-    value: string;
-    selectionStart: number | null;
-    setSelectionRange?: (start: number, end: number) => void;
-  },
-  live: string,
-): void {
-  if (el.value === live) {
-    return;
-  }
-  const before = el.value;
-  const caret = el.selectionStart;
-  el.value = live;
-  // A date, time, email or number input has no selection, and setting one throws.
-  if (caret !== null && el.setSelectionRange !== undefined) {
-    const at = Math.max(0, caret - (before.length - live.length));
-    el.setSelectionRange(at, at);
-  }
-}
-
-/** The controls with an IME composition in progress. The IME owns their text until it ends. */
-const composing = new WeakSet<object>();
+/** The events whose change a host canceled, so the control goes back at once. */
+const refused = new WeakSet<object>();
 
 /** The input types the component accepts, in its documented order. */
 export const INPUT_TYPE_NAMES = [
@@ -276,6 +255,8 @@ export const inputPrimitive = definePrimitive<
       emit("onChange", next, details);
       if (!details.canceled) {
         set({ value: next });
+      } else if (typeof details.event === "object" && details.event !== null) {
+        refused.add(details.event);
       }
     };
     const detailsOf = (request: InputChangeRequest): ChangeDetails<InputChangeReason> =>
@@ -366,27 +347,19 @@ export const inputPrimitive = definePrimitive<
             return;
           }
           ctx.api.setValue(entry.text, { reason: "input-change", event });
-          // Mid-composition the IME owns the text; it goes back when composition ends.
-          if (!composing.has(entry.target) && (event as InputEvent).isComposing !== true) {
-            restoreControl(entry.target as never, ctx.api.value());
-          }
+          settleTypedText(entry.target, event, ctx.api.value, options.value !== undefined && !refused.has(event));
         },
-        compositionstart: (event) => {
-          const target = (event as { target?: unknown } | null)?.target;
-          if (typeof target === "object" && target !== null) {
-            composing.add(target);
-          }
-        },
+        compositionstart: trackComposition,
         compositionend: (event) => {
           const entry = targetStringValue(event);
           if (entry === undefined) {
             return;
           }
-          composing.delete(entry.target);
+          trackComposition(event);
           if (entry.text !== ctx.api.value()) {
             ctx.api.setValue(entry.text, { reason: "input-change", event });
           }
-          restoreControl(entry.target as never, ctx.api.value());
+          settleTypedText(entry.target, event, ctx.api.value, options.value !== undefined && !refused.has(event));
         },
         keydown: (event) => {
           // A key pressed during composition belongs to the IME, so Enter and Escape wait for it.

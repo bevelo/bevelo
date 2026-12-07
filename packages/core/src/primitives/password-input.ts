@@ -26,6 +26,7 @@
 //
 // @stable
 
+import { settleTypedText, trackComposition } from "../bindings/typed-text";
 import { bindPasswordControl, bindPasswordToggle } from "../bindings/text-field-behavior";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
@@ -283,10 +284,16 @@ export const passwordInputPrimitive = definePrimitive<
             return;
           }
           ctx.api.setValue(entry.text);
-          const live = ctx.api.value();
-          if (entry.target.value !== live) {
-            entry.target.value = live;
+          settleTypedText(entry.target, event, ctx.api.value, options.value !== undefined);
+        },
+        compositionstart: trackComposition,
+        compositionend: (event) => {
+          const entry = targetStringValue(event);
+          if (entry === undefined) {
+            return;
           }
+          trackComposition(event);
+          settleTypedText(entry.target, event, ctx.api.value, options.value !== undefined);
         },
       }),
     },

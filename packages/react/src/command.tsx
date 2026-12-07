@@ -48,6 +48,7 @@ import type {
 } from "@bevelo/core/primitives/command";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
+import { useTextControlProps } from "./text-control";
 import type { HeadlessHandle, PartOptions } from "./headless";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
@@ -915,7 +916,7 @@ export function Command(props: CommandProps): ReactNode {
   const countText =
     total === 0 ? "No commands" : total === 1 ? "1 command" : String(total) + " commands";
 
-  const input = usePart(handle as never, "input", { onChange: noop });
+  const input = usePart(handle as never, "input", { onChange: noop, ...useTextControlProps(query) });
   const status = usePart(handle as never, "status", {
     children: total > 0 ? countText : null,
   });

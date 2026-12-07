@@ -37,6 +37,7 @@
 //
 // @stable
 
+import { reportTypedText } from "../bindings/typed-text";
 import { definePrimitive } from "../primitive";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";
 import { bindCommandInput, bindCommandRoot } from "../bindings/list-popup-behavior";
@@ -564,7 +565,7 @@ export const commandPrimitive = definePrimitive<
             if (typeof next !== "string") {
               return;
             }
-            ctx.api.typeQuery(next);
+            reportTypedText(event, () => ctx.api.typeQuery(next), ctx.api.query, options.query !== undefined);
           },
         }),
         bind: (el, ctx) => bindCommandInput(el, ctx),

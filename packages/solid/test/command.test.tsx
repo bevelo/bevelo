@@ -231,7 +231,7 @@ describe("Solid Command", () => {
     expect(document.activeElement).toBe(input(view));
   });
 
-  it("drives filtering from a controlled query and puts the text back", () => {
+  it("drives filtering from a controlled query and puts the text back", async () => {
     const [query, setQuery] = createSignal("open");
     const onInput = vi.fn();
     const view = renderView(() => (
@@ -240,6 +240,8 @@ describe("Solid Command", () => {
     expect(labels(view)).toEqual(["Open file"]);
     type(view, "undo");
     expect(onInput).toHaveBeenCalledWith("undo");
+    // The host had its turn to pass the text back; a refused change is undone right after.
+    await Promise.resolve();
     expect(input(view).value).toBe("open");
     setQuery("undo");
     expect(input(view).value).toBe("undo");

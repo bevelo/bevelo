@@ -25,6 +25,7 @@
 // @stable
 
 import { bindTextClear, bindTextControl } from "../bindings/text-field-behavior";
+import { settleTypedText, trackComposition } from "../bindings/typed-text";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import { inputKey, preventInputDefault } from "../kernel/input";
@@ -357,10 +358,19 @@ export const textareaPrimitive = definePrimitive<
             return;
           }
           ctx.api.setValue(entry.text);
-          const live = ctx.api.value();
-          if (entry.target.value !== live) {
-            entry.target.value = live;
+          settleTypedText(entry.target, event, ctx.api.value, options.value !== undefined);
+        },
+        compositionstart: trackComposition,
+        compositionend: (event) => {
+          const entry = targetStringValue(event);
+          if (entry === undefined) {
+            return;
           }
+          trackComposition(event);
+          if (entry.text !== ctx.api.value()) {
+            ctx.api.setValue(entry.text);
+          }
+          settleTypedText(entry.target, event, ctx.api.value, options.value !== undefined);
         },
         keydown: (event) => {
           const key = inputKey(event);

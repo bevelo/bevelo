@@ -13,10 +13,11 @@ import type { AnchoredPanel } from "./anchored-panel";
 import { createCaretPanel } from "./caret-mirror";
 import type { CaretPanel, MentionFieldElement } from "./caret-mirror";
 import { createFocusLayer } from "./focus-layer";
+import { bindComposition, isTextHeld } from "./typed-text";
 import type { FocusLayer } from "./focus-layer";
 
 function syncInputValue(el: HTMLInputElement | null, expected: string): void {
-  if (el !== null && el.value !== expected) {
+  if (el !== null && el.value !== expected && !isTextHeld(el)) {
     el.value = expected;
   }
 }
@@ -208,7 +209,9 @@ export function bindComboboxInput<
   };
   const offSub = ctx.subscribe(onSync);
   const offCommit = ctx.onCommit?.(onSync);
+  const offComposition = bindComposition(el);
   return () => {
+    offComposition();
     offSub();
     offCommit?.();
     if (ctrl.inputEl === el) {
@@ -363,7 +366,9 @@ export function bindAutocompleteInput<
   const onSync = (): void => ctrl.syncFocus(typedCtx);
   const offSub = ctx.subscribe(onSync);
   const offCommit = ctx.onCommit?.(onSync);
+  const offComposition = bindComposition(el);
   return () => {
+    offComposition();
     offSub();
     offCommit?.();
     if (ctrl.inputEl === el) {
@@ -549,7 +554,9 @@ export function bindCommandInput<
   const onSync = (): void => ctrl.syncInput(typedCtx);
   const offSub = ctx.subscribe(onSync);
   const offCommit = ctx.onCommit?.(onSync);
+  const offComposition = bindComposition(el);
   return () => {
+    offComposition();
     offSub();
     offCommit?.();
     if (ctrl.inputEl === el) {

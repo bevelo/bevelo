@@ -90,10 +90,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     open,
     browserName,
   }) => {
-    test.fixme(
-      true,
-      "React restores a controlled input's value attribute after each input event, so the text goes back during composition. See DIFFERENCES.md."
-    )
     test.skip(
       browserName !== "chromium",
       "Composition is driven through the Chrome DevTools Protocol."

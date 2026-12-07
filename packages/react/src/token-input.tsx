@@ -44,6 +44,7 @@ import type {
   TokenValueChangeDetails,
 } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
+import { useTextControlProps } from "./text-control";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 import { TriggerEditorContext, TriggerTokenContext } from "./trigger-field-context";
@@ -569,7 +570,7 @@ export function TokenInput(props: TokenInputProps): ReactElement {
     ),
   });
 
-  const editor = usePart(handle as never, "input-editor", { ref: editorRef });
+  const editor = usePart(handle as never, "input-editor", { ref: editorRef, ...useTextControlProps(inputValue) });
   const visibleCount = handle.api.visibleOptions().length;
   const listbox = usePart(handle as never, "listbox", {
     children: Array.from({ length: visibleCount }, (_unused, index) =>

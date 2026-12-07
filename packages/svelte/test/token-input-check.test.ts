@@ -89,7 +89,7 @@ describe("svelte token input", () => {
     expect(onChange).toHaveBeenCalledWith([{ id: "red", label: "Red" }]);
   });
 
-  it("keeps a controlled editor value", () => {
+  it("keeps a controlled editor value", async () => {
     const onInput = vi.fn();
     const view = mountToken(
       { kind: "token-input", initial: "fixed", refuse: true, props: { tokens: [], onInput } },
@@ -97,6 +97,8 @@ describe("svelte token input", () => {
     );
     typeInto(editorOf(view), "changed");
     expect(onInput).toHaveBeenCalledWith("changed");
+    // The host had its turn to pass the text back; a refused change is undone right after.
+    await Promise.resolve();
     expect(editorOf(view).value).toBe("fixed");
   });
 

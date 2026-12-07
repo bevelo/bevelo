@@ -38,6 +38,7 @@ import type { Controller } from "./controller";
 import { useFieldBinding } from "./field-context";
 import { elementRef, hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
+import { useTextControlProps } from "./text-control";
 import { renderElement } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 
@@ -264,6 +265,7 @@ export function Input(props: InputProps): ReactNode {
   });
   const controlNode = usePart<InputPartState>(handle as never, "control", {
     ref: elementRef(control, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
+    ...useTextControlProps(value),
     ...(group === null ? {} : { onKeyDown: onGroupEscape }),
   });
 

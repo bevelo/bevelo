@@ -5,6 +5,7 @@
 //
 // @internal — shared across core primitive slots.
 
+import { isTextHeld } from "./typed-text";
 import type { PrimitiveBoundContext } from "../primitive";
 import type { PrimitiveFileInputApi, PrimitiveFileInputState } from "../primitives/file-input";
 import type { PrimitiveOtpInputApi, PrimitiveOtpInputState } from "../primitives/otp-input";
@@ -53,7 +54,7 @@ export function bindTextControl<
   const syncTextareaLayout = (): void => {
     if (isInput || isTextarea) {
       const current = ctx.get() as { readonly value?: unknown };
-      if (typeof current.value === "string" && el.value !== current.value) {
+      if (typeof current.value === "string" && el.value !== current.value && !isTextHeld(el)) {
         el.value = current.value;
       }
     }

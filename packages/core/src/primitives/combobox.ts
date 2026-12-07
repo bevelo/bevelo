@@ -37,6 +37,7 @@
 //
 // @stable
 
+import { reportTypedText } from "../bindings/typed-text";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
@@ -426,7 +427,7 @@ function inputHandler(
   if (value === undefined || options.disabled === true) {
     return;
   }
-  api.typeText(value, event);
+  reportTypedText(event, () => api.typeText(value, event), api.displayedText, options.inputValue !== undefined);
 }
 
 export const comboboxPrimitive = definePrimitive<

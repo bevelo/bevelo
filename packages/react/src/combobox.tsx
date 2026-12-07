@@ -22,6 +22,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
+import { useTextControlProps } from "./text-control";
 import { PortalTargetProvider } from "./portal-context";
 import type { PartElementProps, RenderProp } from "./primitive";
 import type { ListData } from "./listbox";
@@ -489,6 +490,7 @@ export function Combobox(props: ComboboxProps): ReactNode {
       // A controlled field with no onChange warns in React; the primitive's own
       // `input` listener does the work and still sees the DOM event first.
       onChange: noop,
+      ...useTextControlProps(inputValue),
       ref: (node: HTMLInputElement | null) => {
         inputRef.current = node;
       },

@@ -186,7 +186,7 @@ describe("Solid Combobox", () => {
     expect(document.activeElement).toBe(inputOf(view));
   });
 
-  it("shows a controlled inputValue and reasserts it after typing", () => {
+  it("shows a controlled inputValue and reasserts it after typing", async () => {
     const onInput = vi.fn();
     const view = renderView(() => (
       <Combobox options={fruit} value="apple" inputValue="Ap" onInput={onInput} />
@@ -195,6 +195,8 @@ describe("Solid Combobox", () => {
     expect(input.value).toBe("Ap");
     type(input, "App");
     expect(onInput).toHaveBeenLastCalledWith("App");
+    // The host had its turn to pass the text back; a refused change is undone right after.
+    await Promise.resolve();
     expect(input.value).toBe("Ap");
   });
 
