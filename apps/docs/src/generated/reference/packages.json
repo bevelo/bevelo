@@ -62,9 +62,9 @@
       "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
       "path": "packages/core",
       "description": null,
-      "entryPoints": 212,
-      "modules": 400,
-      "lines": 113067,
+      "entryPoints": 213,
+      "modules": 406,
+      "lines": 116065,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -146,7 +146,7 @@
       "description": null,
       "entryPoints": 173,
       "modules": 214,
-      "lines": 54144,
+      "lines": 54555,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -270,7 +270,7 @@
       "description": "Design tokens for the kit's attribute contract, plus an optional base layer.",
       "entryPoints": 3,
       "modules": 3,
-      "lines": 5758,
+      "lines": 5789,
       "dependsOn": []
     },
     {
@@ -337,8 +337,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 662,
-      "lines": 44539,
+      "modules": 663,
+      "lines": 44676,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

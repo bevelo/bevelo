@@ -15421,6 +15421,26 @@
       "members": []
     },
     {
+      "name": "DrawerOutletEntry",
+      "layer": "kernel",
+      "signature": "type DrawerOutletEntry",
+      "text": "An element a drawer drives, and the keyframes it follows from the first value to the last.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "element",
+          "type": "HTMLElement",
+          "text": ""
+        },
+        {
+          "name": "keyframes",
+          "type": "Readonly<Record<string, readonly number[]>>",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "DrawerSide",
       "layer": "kernel",
       "signature": "type DrawerSide",
@@ -19712,6 +19732,11 @@
           "name": "reducedMotion?",
           "type": "() => boolean",
           "text": "The host's reduced-motion answer; omitted, the document's media query decides."
+        },
+        {
+          "name": "settle?",
+          "type": "(done: () => void) => (() => void) | undefined",
+          "text": "Takes over the exit when the host animates it. Called once the phase is `exiting`; the host calls `done` when its own motion has finished and returns a cancel, or `undefined` when it has no motion to wait for and the default exit applies. The stylesheet's declared motion is then not read."
         }
       ]
     },
@@ -21242,6 +21267,16 @@
           "name": "trigger?",
           "type": "() => HTMLElement | null | undefined",
           "text": "The element that opens the panel. Focus returns to it on close when the element focused before the open is gone, and a non-modal panel sits right after it in the Tab order."
+        },
+        {
+          "name": "host?",
+          "type": "(panel: HTMLElement) => HTMLElement | null | undefined",
+          "text": "The element promoted to the top layer in the panel's place; the panel stays focus-bearing inside it."
+        },
+        {
+          "name": "exitMotion?",
+          "type": "(element: HTMLElement, done: () => void) => (() => void) | undefined",
+          "text": "Lets the host animate an element's exit. See `LayerPresenceOptions.settle`."
         }
       ]
     },
@@ -29195,7 +29230,7 @@
       "name": "PrimitiveDrawerDismissReason",
       "layer": "kernel",
       "signature": "type PrimitiveDrawerDismissReason",
-      "text": "Why a drawer opened or closed: the dialog family's reasons, plus a swipe and a press on its trigger.",
+      "text": "Why a drawer opened or closed: the dialog family's reasons, plus a swipe, a press on its trigger and the trigger's shortcut.",
       "type": true,
       "experimental": false,
       "members": []
@@ -29214,6 +29249,15 @@
       "layer": "kernel",
       "signature": "type PrimitiveDrawerSide",
       "text": "The edges a drawer can be anchored to.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PrimitiveDrawerSnapReason",
+      "layer": "kernel",
+      "signature": "type PrimitiveDrawerSnapReason",
+      "text": "Why a snap point was settled on: a swipe, the handle, its keys, a resize, or the host.",
       "type": true,
       "experimental": false,
       "members": []
@@ -44260,6 +44304,15 @@
       ]
     },
     {
+      "name": "SnapPoint",
+      "layer": "popups",
+      "signature": "type SnapPoint",
+      "text": "A place a drawer can rest, as the host writes it.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "SolvePositionInput",
       "layer": "popups",
       "signature": "type SolvePositionInput",
@@ -51782,6 +51835,13 @@
       "entry": "@bevelo/core/primitives/sortable-board-strict",
       "names": [
         "sortableBoardStrictPrimitive"
+      ]
+    },
+    {
+      "entry": "@bevelo/core/bindings/drawer-sheet",
+      "names": [
+        "clearDrawerOutlet",
+        "drawerSheet"
       ]
     },
     {
