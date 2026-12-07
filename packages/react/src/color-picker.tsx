@@ -6,13 +6,14 @@ import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type { ColorFormat } from "@bevelo/core";
 import { colorPickerPrimitive } from "@bevelo/core/primitives/color-picker";
 import type {
+  ColorPickerChannel,
+  ColorPickerSpace,
   PrimitiveColorPickerApi,
   PrimitiveColorPickerChangeDetails,
   PrimitiveColorPickerOptions,
   PrimitiveColorPickerState,
 } from "@bevelo/core/primitives/color-picker";
 import { definedProps } from "./compound-helpers";
-import { hexToRgb, parseColor, rgbToHsv } from "./color";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
@@ -59,6 +60,18 @@ export type ColorPickerApi = PrimitiveColorPickerApi & {
   focus(): void;
 };
 
+/** A colour space the area and the sliders can edit. */
+export type ColorPickerSpaceName = ColorPickerSpace;
+
+/** The gamut a value is held to: sRGB (a hex), Display P3, or none (`false`). */
+export type ColorPickerGamutName = "srgb" | "p3" | false;
+
+/** A channel a slider or an area can edit: any channel of the space, or the alpha. */
+export type ColorPickerChannelName = ColorPickerChannel["key"] | "alpha";
+
+/** The direction a slider runs. */
+export type ColorPickerOrientation = "horizontal" | "vertical";
+
 /** Props for `ColorPicker`. */
 export type ColorPickerProps = {
   /** Controlled hex colour. Left out, the picker keeps its own copy. */
@@ -74,6 +87,15 @@ export type ColorPickerProps = {
   presets?: readonly string[] | undefined;
   /** Form field name; with one, a hidden input carries the colour. */
   name?: string | undefined;
+  /** The colour space the area and the sliders edit: hsv (the default), hsl or oklch. */
+  space?: ColorPickerSpaceName | undefined;
+  /**
+   * The gamut the value is held to. `srgb` (the default) keeps a hex; `p3` and `false`
+   * keep `oklch()` text, because a hex cannot hold those colours.
+   */
+  gamut?: ColorPickerGamutName | undefined;
+  /** Keeps the parts focusable and the value submitted; drags, keys, text and presets change nothing. */
+  readOnly?: boolean | undefined;
   /**
    * The composition switch. Internal: the composition root sets it, and a host
    * writing its own adapter may too. Left out, the shape is inferred from the
@@ -136,6 +158,17 @@ const ColorPickerScopeContext = createContext<{
  */
 export type ColorPickerPartProps = PartHostProps<PrimitiveState>;
 
+/** The contextual scope an area's thumb and canvas read: "x/y", or undefined for the space's pair. */
+const AreaScopeContext = createContext<string | undefined>(undefined);
+
+/** The contextual scope a slider's thumb reads: "channel/orientation". */
+const SliderScopeContext = createContext<string | undefined>(undefined);
+
+/** A part's address for a scope, or none when the part has no scope to name. */
+function scopeOptions(scope: string | undefined): { scope: string } | undefined {
+  return scope === undefined ? undefined : { scope };
+}
+
 /**
  * The presets a composed tree names, read off the swatch-item parts.
  *
@@ -195,11 +228,7 @@ function buildColorPickerApi(api: PrimitiveColorPickerApi): ColorPickerApi {
   return {
     ...api,
     setValue: (next: string) => {
-      const parsed = parseColor(next);
-      const rgba = hexToRgb(parsed ?? next);
-      if (rgba) {
-        api.commit(rgbToHsv(rgba));
-      }
+      api.setValue(next);
     },
     focus: () => {},
   };
@@ -222,6 +251,9 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     label = "",
     presets,
     name,
+    space,
+    gamut,
+    readOnly,
     parts: _parts,
     children: _children,
     onChange,
@@ -242,6 +274,9 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     label,
     presets,
     name,
+    space,
+    gamut,
+    readOnly,
     onChange,
     onCommit,
   }));
@@ -367,6 +402,9 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
     format,
     disabled,
     label,
+    space,
+    gamut,
+    readOnly,
     ...element
   } = props;
   // The instance treats a new array identity as a change, so the derived list
@@ -389,8 +427,11 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
     presets: values,
     parts: true,
     name,
-    onChange,
+    space,
+    gamut,
+    readOnly,
     onCommit,
+    onChange,
   }));
 
   const api = handle.api;
@@ -460,17 +501,44 @@ function useColorPickerPart(
   );
 }
 
+/** The props an area takes: the part's own, and the two channels it edits. */
+export interface ColorPickerAreaProps extends ColorPickerPartProps {
+  /** The channel across the area, left to right. Left out, the space's first channel of its pair. */
+  readonly x?: ColorPickerChannelName | undefined;
+  /** The channel up the area, bottom to top. Left out, the space's second channel of its pair. */
+  readonly y?: ColorPickerChannelName | undefined;
+}
+
 /**
- * The saturation/brightness surface: the element a press and the arrow keys act
- * on. Its own real box is what the pointer is measured against.
+ * The area: the element a press and the arrow keys act on, which edits two channels
+ * of the space. Its own real box is what the pointer is measured against.
+ *
+ * The default pair is saturation and brightness in HSV, saturation and lightness in
+ * HSL, and chroma and lightness in OKLCH. `x` and `y` name another pair.
  */
-export function ColorPickerArea(props: ColorPickerPartProps): ReactNode {
-  return useColorPickerPart("area", useColorPickerHandle("ColorPickerArea"), props);
+export function ColorPickerArea(props: ColorPickerAreaProps): ReactNode {
+  const { x, y, children, ...rest } = props;
+  const scope = x === undefined && y === undefined ? undefined : `${x ?? ""}/${y ?? ""}`;
+  return useColorPickerPart(
+    "area",
+    useColorPickerHandle("ColorPickerArea"),
+    {
+      ...rest,
+      children: createElement(AreaScopeContext.Provider, { value: scope }, children as ReactNode),
+    },
+    scopeOptions(scope),
+  );
 }
 
 /** The mark on the surface, showing which saturation and brightness are picked. */
 export function ColorPickerAreaThumb(props: ColorPickerPartProps): ReactNode {
-  return useColorPickerPart("area-thumb", useColorPickerHandle("ColorPickerAreaThumb"), props);
+  const scope = useContext(AreaScopeContext);
+  return useColorPickerPart(
+    "area-thumb",
+    useColorPickerHandle("ColorPickerAreaThumb"),
+    props,
+    scopeOptions(scope),
+  );
 }
 
 /**
@@ -481,7 +549,13 @@ export function ColorPickerAreaThumb(props: ColorPickerPartProps): ReactNode {
  * element to paint into.
  */
 export function ColorPickerAreaCanvas(props: ColorPickerPartProps): ReactNode {
-  return useColorPickerPart("area-canvas", useColorPickerHandle("ColorPickerAreaCanvas"), props);
+  const scope = useContext(AreaScopeContext);
+  return useColorPickerPart(
+    "area-canvas",
+    useColorPickerHandle("ColorPickerAreaCanvas"),
+    props,
+    scopeOptions(scope),
+  );
 }
 
 /** The props a slider part takes. */
@@ -494,29 +568,46 @@ export interface ColorPickerSliderProps extends ColorPickerPartProps {
    * stylesheet paints differently — so a host places two of them and names
    * which is which.
    */
-  readonly channel?: "hue" | "alpha" | undefined;
+  readonly channel?: ColorPickerChannelName | undefined;
+  /** The direction the track runs. Left out, the track runs left to right. */
+  readonly orientation?: ColorPickerOrientation | undefined;
 }
 
 /**
- * A track for one colour channel: the hue strip or the alpha ramp.
+ * A track for one colour channel of the space, or for the alpha.
  *
- * They are distinguished at the call site rather than by two names because they
- * compose identically and the channel is the only thing that differs.
+ * The hue track and the alpha ramp are the two common cases; any other channel
+ * of the space (saturation, lightness, chroma, ...) works the same way. A channel the
+ * space does not have throws when the track renders.
  */
-export function ColorPickerSlider({ channel, ...props }: ColorPickerSliderProps): ReactNode {
+export function ColorPickerSlider({
+  channel,
+  orientation,
+  children,
+  ...props
+}: ColorPickerSliderProps): ReactNode {
+  const name = channel ?? "hue";
+  const direction = orientation ?? "horizontal";
+  const scope = `${name}/${direction}`;
   return useColorPickerPart(
-    channel === "alpha" ? "alpha-slider" : "slider",
+    name === "alpha" ? "alpha-slider" : "slider",
     useColorPickerHandle("ColorPickerSlider"),
-    props,
+    {
+      ...props,
+      children: createElement(SliderScopeContext.Provider, { value: scope }, children as ReactNode),
+    },
+    { scope },
   );
 }
 
-/** The mark on the hue track. */
+/** The mark on the track it sits in: the hue track's, or the alpha track's when it sits in that one. */
 export function ColorPickerSliderThumb(props: ColorPickerPartProps): ReactNode {
+  const scope = useContext(SliderScopeContext);
   return useColorPickerPart(
     "slider-thumb",
     useColorPickerHandle("ColorPickerSliderThumb"),
     props,
+    scopeOptions(scope),
   );
 }
 
