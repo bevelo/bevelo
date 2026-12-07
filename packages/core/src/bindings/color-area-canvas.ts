@@ -1,4 +1,4 @@
-// The painter for a colour picker's area canvas: each pixel is the colour at its
+// Internal to the colour picker: The painter for a colour picker's area canvas: each pixel is the colour at its
 // x and y on the area's two channels, with the third channel as the picker holds
 // it and alpha 1. A pixel outside the gamut is clear.
 //
@@ -6,8 +6,6 @@
 // the space, the gamut or the size. Moving the thumb alone does not repaint, and
 // a repaint runs at most once a frame. Cleanup releases the observer and the frame.
 // Without a 2d context (jsdom, a server) the binding does nothing.
-//
-// @stable
 
 import { colorChannels } from "../foundation/color";
 import type { ColorGamut } from "../foundation/color";

@@ -1595,7 +1595,7 @@ export const colorPickerPrimitive = definePrimitive<
       };
     }
 
-    /** The element a slider's pointer session measures: the legacy hook for the default channel. */
+    /** The element a slider's pointer session measures: the selector the default channel has always used. */
     function sliderSelector(scope: string | undefined, fallback: string, part: string): string {
       if (scope === undefined) {
         return fallback === "hue" ? "[data-hue]" : "[data-alpha]";

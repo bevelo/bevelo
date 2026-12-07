@@ -1,4 +1,4 @@
-// The channels a colour picker edits, one table per colour space.
+// Internal to the colour picker: The channels a colour picker edits, one table per colour space.
 //
 // Each entry says how to read and write one channel on a `Color` of its space,
 // the range and step the picker moves it by, and the English name a part gives
@@ -8,8 +8,6 @@
 // Channel values are in display units: saturation and brightness of HSV run
 // 0..100 although the `Color` stores them as 0..1, so a reader and a writer
 // convert at this one place.
-//
-// @stable
 
 import { convertColor } from "../foundation/color";
 import type { Color, Hsv } from "../foundation/color";

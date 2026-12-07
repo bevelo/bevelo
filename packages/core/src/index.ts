@@ -3118,12 +3118,26 @@ export type {
   ColorFormat,
 } from "./primitives/color-picker-logic";
 
-export { describeColor, formatColor, parseColor, COLOR_FORMATS } from "./foundation/color";
+export {
+  colorChannels,
+  colorHex,
+  describeColor,
+  formatColor,
+  parseColor,
+  COLOR_FORMATS,
+} from "./foundation/color";
 
 export type {
+  ColorGamut,
   Hsv,
   Rgba,
 } from "./foundation/color";
+
+export { COLOR_PICKER_SPACES } from "./primitives/color-picker-space";
+export type {
+  ColorPickerChannel,
+  ColorPickerSpace,
+} from "./primitives/color-picker-space";
 
 export {
   clampOffset,
