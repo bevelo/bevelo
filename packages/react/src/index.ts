@@ -358,7 +358,12 @@ export {
   HoverCardContent,
   HoverCardTrigger,
 } from "./hover-card";
-export type { HoverCardProps } from "./hover-card";
+export type {
+  HoverCardContentProps,
+  HoverCardContentState,
+  HoverCardProps,
+  HoverCardTriggerProps,
+} from "./hover-card";
 export {
   createImageCropperController,
   ImageCropper,
@@ -785,6 +790,7 @@ export {
 export type {
   TooltipArrowProps,
   TooltipContentProps,
+  TooltipContentState,
   TooltipController,
   TooltipOpenChangeReason,
   TooltipProps,

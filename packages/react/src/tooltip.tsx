@@ -77,6 +77,10 @@ import type {
   HoverPopupChangeReason,
 } from "@bevelo/core/primitives/tooltip";
 import { Tooltip as TooltipSurface, createTooltipController as createTooltipSurfaceController } from "./tooltip-surface";
+import { announce } from "@bevelo/dom";
+import { useShortcut, useShortcutHint } from "./shortcuts";
+import { resolveClassName } from "./state-class";
+import type { StateClassName } from "./state-class";
 import { reactAttributes } from "./describe";
 import { renderElement } from "./primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
@@ -154,22 +158,54 @@ export interface TooltipProps<TPayload = unknown> extends PopupPlacementProps {
     | undefined;
   /** The clock the delays run on. Defaults to setTimeout. */
   readonly schedule?: Schedule | undefined;
+  /** Refuses every open: none of its triggers opens it, and an open one closes. */
+  readonly disabled?: boolean | undefined;
+  /**
+   * A press opens the tooltip and a press closes it, and the pointer does not
+   * open or close it. Focus still opens it from the keyboard, an outside press
+   * closes it, and opening by press announces its text.
+   */
+  readonly toggleable?: boolean | undefined;
+  /**
+   * The keys that press every trigger, like `"mod+s"`. A trigger shows them as
+   * `aria-keyshortcuts`, and a TooltipShortcut shows them formatted.
+   */
+  readonly shortcut?: string | undefined;
+  /**
+   * Reported when an open tooltip moves to another trigger, with that trigger's
+   * `payload` and the event that moved it.
+   */
+  readonly onPayloadChange?:
+    | ((payload: TPayload | undefined, details: HoverPopupChangeDetails) => void)
+    | undefined;
 }
 
 /** Props of the trigger. */
 export interface TooltipTriggerProps<TPayload = unknown>
-  extends Omit<ComponentPropsWithoutRef<"button">, "type"> {
+  extends Omit<ComponentPropsWithoutRef<"button">, "type" | "className"> {
   readonly children?: ReactNode;
+  /** A class name, or one computed from the trigger's open state. */
+  readonly className?: StateClassName<PrimitiveState> | undefined;
   readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   readonly controller?: TooltipController<TPayload> | undefined;
+  /** The data the tooltip's content receives while this trigger is the one it is anchored to. */
   readonly payload?: TPayload | undefined;
+  /** Keys that press this trigger, overriding the tooltip's `shortcut`. */
+  readonly shortcut?: string | undefined;
+}
+
+/** The state a bubble's class name reads. */
+export interface TooltipContentState {
+  readonly open: boolean;
+  readonly state: "open" | "closed";
 }
 
 /** Props of the bubble's content marker. */
 export interface TooltipContentProps<TPayload = unknown> extends PopupPlacementProps {
   readonly children?: ReactNode | ((state: { payload: TPayload | undefined }) => ReactNode);
   readonly anchor?: Element | null | (() => Element | null | undefined) | undefined;
-  readonly className?: string | undefined;
+  /** A class name, or one computed from the bubble's open state. */
+  readonly className?: StateClassName<TooltipContentState> | undefined;
   readonly style?: CSSProperties | undefined;
   readonly placement?: Placement | undefined;
   readonly offset?: number | undefined;
@@ -227,10 +263,18 @@ function isDevelopment(): boolean {
 // The root's gestures: what the pointer, focus and presses on a trigger do
 // ---------------------------------------------------------------------------
 
+/** Why a press, focus or hover moved an open overlay to another trigger, for `onPayloadChange`. */
+function reasonOf(event: Event): HoverPopupChangeDetails["reason"] {
+  if (event.type === "focusin") return "trigger-focus";
+  if (event.type === "click") return "trigger-press";
+  return "trigger-hover";
+}
+
 interface GestureHost {
   readonly surface: PrimitiveTooltipApi;
   readonly closeOnPress: boolean;
-  readonly activate: (trigger: HTMLElement) => void;
+  readonly toggleable: boolean;
+  readonly activate: (trigger: HTMLElement, event: Event) => void;
 }
 
 /** How the open tooltip was opened, which decides what closes it. */
@@ -266,9 +310,9 @@ function createTooltipGestures(host: () => GestureHost): TooltipGestures {
     stopWatching();
     surface().hide({ reason: "trigger-hover", event });
   };
-  const take = (trigger: HTMLElement): void => {
+  const take = (trigger: HTMLElement, event: Event): void => {
     active = trigger;
-    host().activate(trigger);
+    host().activate(trigger, event);
   };
 
   return {
@@ -276,19 +320,20 @@ function createTooltipGestures(host: () => GestureHost): TooltipGestures {
       bubble = next;
     },
     enter(event, trigger) {
-      if (event.pointerType === "touch" || pressed) {
+      // A toggleable tooltip opens on a press, so the pointer arriving does nothing.
+      if (event.pointerType === "touch" || pressed || host().toggleable) {
         return;
       }
       stopWatching();
       if (!surface().isOpen()) {
         opener = "hover";
       }
-      take(trigger);
+      take(trigger, event);
       surface().show({ reason: "trigger-hover", event });
     },
     leave(event, trigger) {
       pressed = false;
-      if (event.pointerType === "touch") {
+      if (event.pointerType === "touch" || host().toggleable) {
         return;
       }
       if (!surface().isOpen()) {
@@ -340,7 +385,7 @@ function createTooltipGestures(host: () => GestureHost): TooltipGestures {
         return;
       }
       opener = "keyboard";
-      take(trigger);
+      take(trigger, event);
       surface().show({ reason: "trigger-focus", event });
     },
     blur(event) {
@@ -352,7 +397,23 @@ function createTooltipGestures(host: () => GestureHost): TooltipGestures {
     },
     press(event, trigger) {
       // An aria-disabled trigger keeps the tooltip that says why it is unavailable.
-      if (!host().closeOnPress || trigger.getAttribute("aria-disabled") === "true") {
+      if (trigger.getAttribute("aria-disabled") === "true") {
+        return;
+      }
+      if (host().toggleable) {
+        // A press opens a closed tooltip and closes an open one. Opening announces
+        // the text, and focus stays on the trigger.
+        stopWatching();
+        const wasOpen = surface().isOpen();
+        opener = "other";
+        take(trigger, event);
+        surface().toggle({ reason: "trigger-press", event });
+        if (!wasOpen && bubble !== null) {
+          announce(spokenText(bubble).trim());
+        }
+        return;
+      }
+      if (!host().closeOnPress) {
         return;
       }
       stopWatching();
@@ -393,6 +454,10 @@ interface TooltipRoot {
   readonly closeDelay: number;
   readonly schedule: Schedule | undefined;
   readonly type: TooltipProps["type"];
+  /** The keys that press the triggers, which a trigger without its own shortcut inherits. */
+  readonly shortcut: string | undefined;
+  readonly disabled: boolean;
+  readonly toggleable: boolean;
   /** The root's placement props; the content's own win over these. */
   readonly placement: Record<string, unknown>;
   readonly surfaceController: ReturnType<typeof createTooltipSurfaceController>;
@@ -402,9 +467,39 @@ interface TooltipRoot {
   readonly unregisterAnchor: (element: HTMLElement) => void;
   readonly registerArrow: (element: HTMLElement | null) => void;
   readonly arrow: () => HTMLElement | undefined;
+  readonly setTriggerPayload: (element: HTMLElement, payload: unknown) => void;
 }
 
 const TooltipContext = createContext<TooltipRoot | null>(null);
+/** The keys a Shortcut part shows: the enclosing trigger's, or the tooltip's. */
+const TooltipShortcutContext = createContext<string>("");
+
+/** A controller's shortcut, published by the tooltip it is connected to and read by its triggers. */
+interface ShortcutStore {
+  value: string | undefined;
+  readonly listeners: Set<() => void>;
+}
+const shortcutStores = new WeakMap<object, ShortcutStore>();
+
+function shortcutStoreOf(controller: object): ShortcutStore {
+  let store = shortcutStores.get(controller);
+  if (store === undefined) {
+    store = { value: undefined, listeners: new Set() };
+    shortcutStores.set(controller, store);
+  }
+  return store;
+}
+
+function publishShortcut(controller: object, value: string | undefined): void {
+  const store = shortcutStoreOf(controller);
+  if (store.value === value) {
+    return;
+  }
+  store.value = value;
+  for (const listener of store.listeners) {
+    listener();
+  }
+}
 
 function useTooltipRoot(part: string): TooltipRoot {
   return requireScope(useContext(TooltipContext), part, "Tooltip");
@@ -439,7 +534,7 @@ export function TooltipTrigger<TPayload = unknown>(
   props: TooltipTriggerProps<TPayload>,
 ): ReactElement {
   const root = useContext(TooltipContext);
-  const { render, children, controller, payload, className, style, ...rest } = props;
+  const { render, children, controller, payload, className, style, shortcut, ...rest } = props;
   if (root === null && controller === undefined) {
     throw new Error("<TooltipTrigger> must be rendered inside <Tooltip> or passed a controller.");
   }
@@ -460,6 +555,7 @@ export function TooltipTrigger<TPayload = unknown>(
   const hostRef = useRef<Ref<unknown> | undefined>(undefined);
   hostRef.current =
     cloneTarget === undefined ? undefined : (cloneTarget.props as { ref?: Ref<unknown> }).ref;
+  const elementRef = useRef<HTMLElement | null>(null);
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [unnamed, setUnnamed] = useState(false);
   const ctrlState = useSyncExternalStore(
@@ -467,6 +563,24 @@ export function TooltipTrigger<TPayload = unknown>(
     () => (controller ? controller._getState() : EMPTY_TOOLTIP_STATE),
     () => EMPTY_TOOLTIP_STATE,
   );
+  // A trigger connected through a controller shows the keys of the tooltip it is connected to.
+  const remoteShortcut = useSyncExternalStore(
+    (listener) => {
+      if (controller === undefined) return () => {};
+      const store = shortcutStoreOf(controller);
+      store.listeners.add(listener);
+      return () => {
+        store.listeners.delete(listener);
+      };
+    },
+    () => (controller === undefined ? undefined : shortcutStoreOf(controller).value),
+    () => undefined,
+  );
+  const keys = shortcut ?? root?.shortcut ?? remoteShortcut;
+  const hint = useShortcutHint(keys);
+  const keyshortcuts = hint.ariaKeyshortcuts === "" ? undefined : hint.ariaKeyshortcuts;
+  // The keys press this trigger, the same as a click on it.
+  useShortcut(keys, () => elementRef.current?.click(), { layer: elementRef });
   const isTriggerOpen = controller
     ? Boolean(ctrlState.open && (ctrlState.anchor === null || ctrlState.anchor === element))
     : Boolean(root?.open && (root.anchorElement === null || root.anchorElement === element));
@@ -474,15 +588,24 @@ export function TooltipTrigger<TPayload = unknown>(
   const labels = (root?.type ?? (unnamed ? "label" : "description")) === "label";
   const labelledBy = panelId !== undefined && labels ? panelId : undefined;
   const describedBy = panelId !== undefined && !labels && isTriggerOpen ? panelId : undefined;
+  const resolvedClassName = resolveClassName(className, triggerState(isTriggerOpen));
 
   const latest = useRef({ root, controller, payload });
   latest.current = { root, controller, payload };
 
   const setRef = useCallback((value: unknown) => {
     const resolved = asHTMLElement(value);
+    elementRef.current = resolved;
     setElement((prev) => (prev === resolved ? prev : resolved));
     assignRef(hostRef.current, value);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!element || root === null) {
+      return;
+    }
+    root.setTriggerPayload(element, payload);
+  });
 
   useLayoutEffect(() => {
     if (!element) {
@@ -525,6 +648,14 @@ export function TooltipTrigger<TPayload = unknown>(
       element.removeAttribute("data-open");
     };
   }, [element, isTriggerOpen, labelledBy, describedBy]);
+
+  useLayoutEffect(() => {
+    if (!element || keyshortcuts === undefined) {
+      return;
+    }
+    element.setAttribute("aria-keyshortcuts", keyshortcuts);
+    return () => element.removeAttribute("aria-keyshortcuts");
+  }, [element, keyshortcuts]);
 
   useLayoutEffect(() => {
     if (!element) {
@@ -610,10 +741,13 @@ export function TooltipTrigger<TPayload = unknown>(
     };
   }, [element]);
 
+  const withKeys = (node: ReactElement): ReactElement => (
+    <TooltipShortcutContext.Provider value={keys ?? ""}>{node}</TooltipShortcutContext.Provider>
+  );
   if (render !== undefined) {
     const part: PartElementProps<PrimitiveState> = {
       ...rest,
-      ...(className ? { className } : {}),
+      ...(resolvedClassName ? { className: resolvedClassName } : {}),
       ...(style ? { style } : {}),
       ...reactAttributes("button", {
         "aria-labelledby": labelledBy,
@@ -623,29 +757,26 @@ export function TooltipTrigger<TPayload = unknown>(
       ...(isValidElement(render) && children !== undefined ? { children } : {}),
       ref: setRef,
     };
-    return renderElement(
-      "button",
-      part as never,
-      render as never,
-      triggerState(isTriggerOpen),
-    ) as ReactElement;
+    return withKeys(
+      renderElement("button", part as never, render as never, triggerState(isTriggerOpen)) as ReactElement,
+    );
   }
   if (cloneTarget) {
-    return cloneElement(cloneTarget, {
+    return withKeys(cloneElement(cloneTarget, {
       ...rest,
-      ...(className
-        ? { className: joinClassNames(className, cloneTarget.props["className"] as string | undefined) }
+      ...(resolvedClassName
+        ? { className: joinClassNames(resolvedClassName, cloneTarget.props["className"] as string | undefined) }
         : {}),
       ...(style
         ? { style: { ...(cloneTarget.props["style"] as CSSProperties | undefined), ...style } }
         : {}),
       ref: setRef,
-    });
+    }));
   }
-  return (
-    <button {...rest} type="button" className={className} style={style} ref={setRef}>
+  return withKeys(
+    <button {...rest} type="button" className={resolvedClassName} style={style} ref={setRef}>
       {children}
-    </button>
+    </button>,
   );
 }
 TooltipTrigger.displayName = "TooltipTrigger";
@@ -701,6 +832,8 @@ function TooltipBubble(props: BubbleProps): ReactElement {
       controller={root.surfaceController}
       id={root.panelId}
       open={root.open}
+      disabled={root.disabled}
+      toggleable={root.toggleable}
       label={textual ? nodeText(content) : ""}
       delayDuration={root.delayDuration}
       closeDelay={root.closeDelay}
@@ -728,13 +861,14 @@ export function TooltipContent<TPayload = unknown>(
     typeof children === "function"
       ? children({ payload: root.payload as TPayload | undefined })
       : children;
+  const state: TooltipContentState = { open: root.open, state: root.open ? "open" : "closed" };
   return (
     <TooltipBubble
       {...pickPlacement(rest)}
       root={root}
       content={content}
       anchor={anchor}
-      className={className}
+      className={resolveClassName(className, state)}
       style={style}
       attrs={pickDOMAttrs(rest)}
     />
@@ -749,7 +883,14 @@ export function TooltipArrow(props: TooltipArrowProps): ReactElement {
 TooltipArrow.displayName = "TooltipArrow";
 
 export function TooltipShortcut(props: TooltipShortcutProps): ReactElement {
-  return <span aria-hidden="true" data-slot="shortcut" {...props} />;
+  const { children, ...rest } = props;
+  const keys = useContext(TooltipShortcutContext);
+  const { text } = useShortcutHint(keys);
+  return (
+    <span aria-hidden="true" data-slot="tooltip-shortcut" {...rest}>
+      {children ?? text}
+    </span>
+  );
 }
 TooltipShortcut.displayName = "TooltipShortcut";
 
@@ -785,10 +926,17 @@ export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): Reac
     anchor: explicitAnchor,
     controller: sharedController,
     onOpenChange,
+    onPayloadChange,
     schedule,
+    disabled = false,
+    toggleable = false,
+    shortcut,
   } = props;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const open = controlledOpen ?? uncontrolledOpen;
+  const requestedOpen = controlledOpen ?? uncontrolledOpen;
+  // A disabled tooltip is closed whatever its state says; the state is kept, so
+  // lifting `disabled` does not reopen it.
+  const open = requestedOpen && disabled !== true;
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null);
   const [ctrlAnchor, setCtrlAnchor] = useState<HTMLElement | null>(() =>
     asHTMLElement(sharedController?._getState().anchor),
@@ -800,6 +948,9 @@ export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): Reac
   const [surfaceController] = useState(createTooltipSurfaceController);
   const effectiveAnchor = ctrlAnchor ?? anchorElement;
   const arrowRef = useRef<HTMLElement | null>(null);
+  // Every trigger's payload, and the trigger the bubble is anchored to now.
+  const triggerPayloads = useRef(new WeakMap<HTMLElement, unknown>());
+  const activeTrigger = useRef<HTMLElement | null>(null);
 
   const request = (next: boolean, details: HoverPopupChangeDetails = IMPERATIVE): void => {
     let canceled = false;
@@ -821,6 +972,12 @@ export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): Reac
       sharedController?._resolve("dismiss");
     }
   };
+  // Disabling an open tooltip closes it, and reports the close once.
+  useEffect(() => {
+    if (disabled === true && requestedOpen) {
+      request(false);
+    }
+  }, [disabled]);
   // The first trigger anchors the bubble until another one opens it.
   const registerAnchor = useCallback((element: HTMLElement) => {
     setAnchorElement((previous) => previous ?? element);
@@ -832,18 +989,52 @@ export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): Reac
     arrowRef.current = element;
   }, []);
   const arrow = useCallback(() => arrowRef.current ?? undefined, []);
+  const setTriggerPayload = useCallback((element: HTMLElement, value: unknown) => {
+    if (triggerPayloads.current.get(element) === value) {
+      return;
+    }
+    triggerPayloads.current.set(element, value);
+    if (activeTrigger.current === element) {
+      setPayload(value as TPayload | undefined);
+    }
+  }, []);
+
+  const latestRef = useRef({ open, payload, effectiveAnchor });
+  latestRef.current = { open, payload, effectiveAnchor };
+  // A gesture moved the bubble to another trigger. An open bubble reports that
+  // trigger's payload, with the event that moved it.
+  const moveTo = (trigger: HTMLElement, event: Event): void => {
+    const previous = activeTrigger.current;
+    if (previous === trigger) {
+      return;
+    }
+    activeTrigger.current = trigger;
+    const next = triggerPayloads.current.get(trigger) as TPayload | undefined;
+    setPayload(next);
+    if (previous !== null && latestRef.current.open) {
+      onPayloadChange?.(next, { reason: reasonOf(event), event });
+    }
+  };
 
   const hostRef = useRef<GestureHost>(null as unknown as GestureHost);
   hostRef.current = {
     surface: surfaceController,
     closeOnPress,
-    activate: (trigger) => setAnchorElement((previous) => (previous === trigger ? previous : trigger)),
+    toggleable,
+    activate: (trigger, event) => {
+      setAnchorElement((previous) => (previous === trigger ? previous : trigger));
+      moveTo(trigger, event);
+    },
   };
   const [gestures] = useState(() => createTooltipGestures(() => hostRef.current));
   useEffect(() => () => gestures.dispose(), [gestures]);
 
-  const latestRef = useRef({ open, payload, effectiveAnchor });
-  latestRef.current = { open, payload, effectiveAnchor };
+  useLayoutEffect(() => {
+    if (sharedController) {
+      publishShortcut(sharedController, shortcut);
+    }
+  }, [sharedController, shortcut]);
+
   useEffect(() => {
     if (!sharedController) return;
     return sharedController._attach({
@@ -895,6 +1086,9 @@ export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): Reac
     closeDelay,
     schedule,
     type,
+    shortcut,
+    disabled,
+    toggleable,
     placement: pickPlacement(props),
     surfaceController,
     gestures,
@@ -903,12 +1097,15 @@ export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): Reac
     unregisterAnchor,
     registerArrow,
     arrow,
+    setTriggerPayload,
   };
 
   return (
     <TooltipContext.Provider value={root}>
-      {children}
-      {content === undefined ? null : <TooltipBubble root={root} content={content} />}
+      <TooltipShortcutContext.Provider value={shortcut ?? ""}>
+        {children}
+        {content === undefined ? null : <TooltipBubble root={root} content={content} />}
+      </TooltipShortcutContext.Provider>
     </TooltipContext.Provider>
   );
 }

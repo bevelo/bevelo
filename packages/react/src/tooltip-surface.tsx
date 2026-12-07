@@ -92,6 +92,10 @@ export type TooltipProps = PopupPlacementProps & {
   container?: HTMLElement | DocumentFragment | (() => HTMLElement | DocumentFragment | undefined) | undefined;
   /** The arrow element, positioned along the bubble's anchor-facing edge. */
   arrow?: (() => HTMLElement | undefined) | undefined;
+  /** Refuses every open, and closes an open tooltip. */
+  disabled?: boolean | undefined;
+  /** A press toggles the tooltip, so hovering and leaving do not open or close it. */
+  toggleable?: boolean | undefined;
   /** The bubble's id, for aria-describedby. Generated when empty. */
   id?: string | undefined;
   /** Reported whenever the open value changes. */
@@ -133,6 +137,8 @@ export function Tooltip(props: TooltipProps): ReactNode {
     arrowPadding,
     container,
     id,
+    disabled,
+    toggleable,
     onOpenChange,
     schedule,
     className,
@@ -159,6 +165,8 @@ export function Tooltip(props: TooltipProps): ReactNode {
     delayDuration,
     closeDelay,
     id,
+    disabled,
+    toggleable,
     onOpenChange,
     schedule,
     anchor,

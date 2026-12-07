@@ -6,10 +6,16 @@ import type {
   PopupPlacementProps,
 } from "@bevelo/core";
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
+import type { PrimitivePopoverApi, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
+import { hoverCapability } from "@bevelo/dom";
+import type { DismissAttemptDetails } from "@bevelo/core";
+import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
 import { definedProps } from "./compound-helpers";
 import { descriptionNodes } from "./describe";
 import { descriptionChannel } from "./slot-content";
 import { usePart, usePrimitive } from "./headless";
+import { useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { PortalTargetProvider } from "./portal-context";
 import type { PartElementProps, RenderProp } from "./primitive";
 
@@ -65,6 +71,20 @@ export type PopoverProps = PopupPlacementProps & {
   disabled?: boolean | undefined;
   /** Whether the page behind is inert and focus is trapped while open. */
   modal?: boolean | undefined;
+  /** Delay before a hover opens the panel, in milliseconds. */
+  openDelay?: number | undefined;
+  /** Delay before a hover that left closes the panel, in milliseconds. */
+  closeDelay?: number | undefined;
+  /** When false, Escape and an outside press are refused and reported instead. */
+  dismissible?: boolean | undefined;
+  /** Reports a dismissal `dismissible` refused. */
+  onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
+  /** What receives focus when the panel opens. */
+  initialFocus?: PrimitivePopoverInitialFocus | undefined;
+  /** Renders the panel where it is written: no portal and no positioning. */
+  inline?: boolean | undefined;
+  /** Receives `show()`, `hide()` and `cancel()` while the panel is mounted. */
+  controller?: Controller<PrimitivePopoverApi> | undefined;
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
   /** Gap between the anchor and the panel, in pixels. */
@@ -91,8 +111,8 @@ export type PopoverProps = PopupPlacementProps & {
    * open/close round trip. A `Child[]` description tree converts too.
    */
   children?: ReactNode | readonly Child[] | undefined;
-  /** Reported whenever the open value changes. */
-  onOpenChange?: ((open: boolean) => void) | undefined;
+  /** Reported whenever the open value changes, with the reason when the gesture is known. */
+  onOpenChange?: ((open: boolean, details?: HoverPopupChangeDetails) => void) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the panel's element. It receives the part's props and state. */
@@ -112,6 +132,13 @@ export function Popover(props: PopoverProps): ReactNode {
     defaultOpen,
     disabled = false,
     modal = false,
+    openDelay,
+    closeDelay,
+    dismissible,
+    onDismissAttempt,
+    initialFocus,
+    inline,
+    controller,
     placement: placementProp,
     offset: offsetProp,
     side,
@@ -140,6 +167,13 @@ export function Popover(props: PopoverProps): ReactNode {
     defaultOpen,
     disabled,
     modal,
+    openDelay,
+    closeDelay,
+    dismissible,
+    onDismissAttempt,
+    initialFocus,
+    inline,
+    canHover: hoverCapability,
     placement: placementProp,
     side,
     align,
@@ -154,6 +188,7 @@ export function Popover(props: PopoverProps): ReactNode {
     onOpenChange,
   }));
 
+  useControllerAttach(controller, handle.api);
   const state = handle.state as unknown as PopoverPartState;
 
   const containerElement =
@@ -167,7 +202,7 @@ export function Popover(props: PopoverProps): ReactNode {
         {
           ...element,
           className,
-          style: { ...BASE_STYLE, ...(style ?? {}) },
+          style: inline === true ? style : { ...BASE_STYLE, ...(style ?? {}) },
           ...(ref === undefined ? {} : { ref }),
           children: [
             // The content slot exists in both states, so React content keeps its
@@ -184,7 +219,7 @@ export function Popover(props: PopoverProps): ReactNode {
           ],
         },
         render as never,
-        { portal: true, portalTarget: containerElement },
+        { portal: inline !== true, portalTarget: containerElement },
       )}
     </PortalTargetProvider>
   );

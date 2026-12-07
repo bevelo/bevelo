@@ -6,7 +6,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -17,6 +16,7 @@ import {
   asHTMLElement,
   assignRef,
   definedProps,
+  idlePartState,
   joinClassNames,
   pickDOMAttrs,
   pickPlacement,
@@ -24,10 +24,9 @@ import {
   singleElementChild,
   useCompoundPart,
   useCompoundShape,
-  watchPointerBridge,
 } from "./compound-helpers";
 import { bindFocusFlow, hoverCapability } from "@bevelo/dom";
-import { isKeyboardFocus, pointerBridge, trackKeyboardFocus } from "@bevelo/core/primitives/tooltip";
+import { trackKeyboardFocus } from "@bevelo/core/primitives/tooltip";
 import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
 import type {
   Child,
@@ -37,13 +36,18 @@ import type {
   PrimitiveHoverCardApi,
   Schedule,
 } from "@bevelo/core";
-import { descriptionNodes } from "./describe";
+import { descriptionNodes, reactAttributes } from "./describe";
 import { descriptionChannel } from "./slot-content";
 import { usePart, usePrimitive } from "./headless";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { PortalTargetProvider } from "./portal-context";
-import type { PartElementProps, RenderProp } from "./primitive";
+import { renderElement } from "./primitive";
+import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
+import { resolveClassName } from "./state-class";
+import type { StateClassName } from "./state-class";
+import { createHoverIntent } from "./hover-intent";
+import type { HoverIntent, HoverIntentHost } from "./hover-intent";
 
 // The headless path for the hover card.
 //
@@ -55,12 +59,17 @@ import type { PartElementProps, RenderProp } from "./primitive";
 // through `api.setPhase` so the primitive stays the only writer of
 // data-starting-style / data-ending-style / inert / hidden.
 //
-// Two differences from the tooltip are the component's own:
+// Three differences from the tooltip are the component's own:
 //
 // - It has no role of its own (a `label` makes it a named group), and keyboard
 //   focus can enter it: Tab from the trigger moves into the card, Tab from its
 //   last stop moves on past the trigger and closes it, and Escape inside it
 //   closes it and hands focus back to the trigger.
+// - One card serves several triggers. The trigger that opened the card (or took
+//   keyboard focus last) is the anchor, and Tab or the pointer moving to another
+//   trigger moves the card to it, with that trigger's payload, rather than
+//   closing it. The pointer and focus rules are ./hover-intent's, shared with
+//   the popover.
 // - Its children are the card's content, so they are rendered directly inside
 //   the panel rather than into a content slot — and only while the card is
 //   showing, because unlike a tooltip's text they are not part of any
@@ -78,6 +87,21 @@ interface HoverCardPartState {
   readonly phase: LayerPhase;
   readonly showing: boolean;
   readonly state: "open" | "closed";
+}
+
+const TAB_STOP_SELECTOR =
+  'a[href],area[href],button,input:not([type="hidden"]),select,textarea,iframe,[contenteditable="true"],[tabindex]';
+
+function hasTabStop(card: HTMLElement): boolean {
+  return Array.from(card.querySelectorAll<HTMLElement>(TAB_STOP_SELECTOR)).some(
+    (el) => el.tabIndex >= 0 && !el.hasAttribute("disabled"),
+  );
+}
+
+/** The state a content's function child and class name read. */
+export interface HoverCardContentState<TPayload = unknown> {
+  readonly open: boolean;
+  readonly payload: TPayload | undefined;
 }
 
 export type HoverCardProps = PopupPlacementProps & {
@@ -113,9 +137,14 @@ export type HoverCardProps = PopupPlacementProps & {
   children?: ReactNode | readonly Child[] | undefined;
   /** Reported whenever the open value changes, with the reason and the event behind it. */
   onOpenChange?: ((open: boolean, details: HoverPopupChangeDetails) => void) | undefined;
+  /**
+   * Reported when an open card moves to another trigger, with that trigger's
+   * `payload` and the event that moved it.
+   */
+  onPayloadChange?: ((payload: unknown, details: HoverPopupChangeDetails) => void) | undefined;
   /** The clock the delays run on. Defaults to setTimeout. */
   schedule?: Schedule | undefined;
-  className?: string | undefined;
+  className?: StateClassName<HoverCardContentState> | undefined;
   style?: CSSProperties | undefined;
   /** Replace the panel's element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<HoverCardPartState>, HoverCardPartState> | undefined;
@@ -134,215 +163,154 @@ interface HoverCardCompoundScope {
   readonly props: HoverCardProps;
   readonly controller: Controller<PrimitiveHoverCardApi>;
   readonly anchorEl: HTMLElement | null;
-  readonly registerAnchor: (el: HTMLElement | null) => void;
+  readonly open: boolean;
+  readonly payload: unknown;
+  readonly intent: HoverIntent;
   readonly registerCard: (el: HTMLElement | null) => void;
+  readonly registerTrigger: (el: HTMLElement) => void;
+  readonly unregisterTrigger: (el: HTMLElement) => void;
+  readonly setTriggerPayload: (el: HTMLElement, payload: unknown) => void;
   readonly reportOpen: (open: boolean, details: HoverPopupChangeDetails) => void;
   readonly registerPart: () => () => void;
 }
 
-/** How the open card was opened, which decides what closes it. */
-type Opener = "hover" | "keyboard" | "other";
-
-interface HoverCardGestures {
-  enter(event: PointerEvent): void;
-  leave(event: PointerEvent): void;
-  enterCard(event: PointerEvent): void;
-  leaveCard(event: PointerEvent): void;
-  focus(event: FocusEvent): void;
-  blur(event: FocusEvent): void;
-  blurCard(event: FocusEvent): void;
-  escapeCard(event: KeyboardEvent): void;
-  dispose(): void;
-}
-
-function createHoverCardGestures(
-  api: () => PrimitiveHoverCardApi,
-  trigger: () => HTMLElement | null,
-  card: () => HTMLElement | null,
-): HoverCardGestures {
-  let opener: Opener = "other";
-  let stopBridge: (() => void) | undefined;
-
-  const stopWatching = (): void => {
-    stopBridge?.();
-    stopBridge = undefined;
-  };
-  const inside = (node: EventTarget | null, el: HTMLElement | null): boolean =>
-    node instanceof Node && el !== null && el.contains(node);
-  // Someone working inside the card keeps it open.
-  const focusInCard = (): boolean => {
-    const el = card();
-    return el !== null && el.contains(el.ownerDocument.activeElement);
-  };
-  const hoverOut = (event: PointerEvent): void => {
-    stopWatching();
-    if (!focusInCard()) {
-      api().hide({ reason: "trigger-hover", event });
-    }
-  };
-
-  return {
-    enter(event) {
-      if (event.pointerType === "touch") {
-        return;
-      }
-      stopWatching();
-      if (!api().isOpen()) {
-        opener = "hover";
-      }
-      api().show({ reason: "trigger-hover", event });
-    },
-    leave(event) {
-      if (event.pointerType === "touch") {
-        return;
-      }
-      if (!api().isOpen()) {
-        // Drops a pending open.
-        api().hide({ reason: "trigger-hover", event });
-        return;
-      }
-      if (opener !== "hover") {
-        return;
-      }
-      const from = trigger();
-      const to = card();
-      if (from !== null && to !== null) {
-        stopWatching();
-        stopBridge = watchPointerBridge(
-          from,
-          to,
-          event.clientX,
-          event.clientY,
-          pointerBridge,
-          hoverOut,
-        );
-        if (stopBridge !== undefined) {
-          return;
-        }
-      }
-      hoverOut(event);
-    },
-    enterCard(event) {
-      if (event.pointerType === "touch") {
-        return;
-      }
-      stopWatching();
-      if (api().isOpen()) {
-        // Cancels a pending close.
-        api().show({ reason: "trigger-hover", event });
-      }
-    },
-    leaveCard(event) {
-      if (event.pointerType === "touch" || opener !== "hover" || inside(event.relatedTarget, trigger())) {
-        return;
-      }
-      hoverOut(event);
-    },
-    focus(event) {
-      const from = trigger();
-      if (from === null || !isKeyboardFocus(from.ownerDocument)) {
-        return;
-      }
-      opener = "keyboard";
-      api().show({ reason: "trigger-focus", event });
-    },
-    blur(event) {
-      if (inside(event.relatedTarget, card()) || inside(event.relatedTarget, trigger())) {
-        return;
-      }
-      if (!api().isOpen()) {
-        // Drops a pending open, so focus that moved on cannot open it later.
-        api().hide({ reason: "focus-out", event });
-        return;
-      }
-      if (opener !== "hover") {
-        api().close({ reason: "focus-out", event });
-      }
-    },
-    blurCard(event) {
-      const to = event.relatedTarget;
-      if (inside(to, card()) || inside(to, trigger()) || (to === null && opener === "hover")) {
-        return;
-      }
-      api().close({ reason: "focus-out", event });
-    },
-    escapeCard(event) {
-      if (!api().isOpen()) {
-        return;
-      }
-      event.preventDefault();
-      trigger()?.focus();
-      api().close({ reason: "escape-key", event });
-    },
-    dispose() {
-      stopWatching();
-    },
-  };
-}
 const HoverCardCompoundContext = createContext<HoverCardCompoundScope | null>(null);
+
+/** A trigger's state, as its class name and render function read it. */
+function triggerState(open: boolean): PrimitiveState {
+  return idlePartState({ state: open ? "open" : "closed", open, expanded: open });
+}
+
+export type HoverCardTriggerProps = Omit<ComponentPropsWithoutRef<"span">, "className" | "children"> & {
+  readonly href?: string | undefined;
+  readonly children?: ReactNode | undefined;
+  /** A class name, or one computed from the trigger's open state. */
+  readonly className?: StateClassName<PrimitiveState> | undefined;
+  /** Replace the trigger's element. It receives the attributes and the state. */
+  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  /** The data the card shows while this trigger is the one it is anchored to. */
+  readonly payload?: unknown;
+};
 
 export function HoverCardTrigger({
   href,
   children,
   className,
   style,
+  payload,
+  render,
   ...rest
-}: ComponentPropsWithoutRef<"span"> & {
-  readonly href?: string | undefined;
-}): ReactElement {
+}: HoverCardTriggerProps): ReactElement {
   const ctx = useContext(HoverCardCompoundContext);
   useCompoundPart(ctx?.registerPart);
-  if (ctx === null) {
-    if (href !== undefined) {
-      return (
-        <a href={href} className={className} style={style} {...(rest as ComponentPropsWithoutRef<"a">)}>
-          {children}
-        </a>
-      );
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const single = render === undefined ? singleElementChild(children) : undefined;
+  const hostRef = useRef<Ref<unknown> | undefined>(undefined);
+  hostRef.current = single?.props["ref"] as Ref<unknown> | undefined;
+  const open = ctx !== null && ctx.open && ctx.anchorEl === element;
+  const state = triggerState(open);
+  const resolvedClassName = resolveClassName(className, state);
+
+  const intent = ctx?.intent;
+  const registerTrigger = ctx?.registerTrigger;
+  const unregisterTrigger = ctx?.unregisterTrigger;
+  const setTriggerPayload = ctx?.setTriggerPayload;
+
+  const setRef = useCallback((value: unknown) => {
+    setElement(asHTMLElement(value));
+    assignRef(hostRef.current, value);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (element !== null && setTriggerPayload !== undefined) {
+      setTriggerPayload(element, payload);
     }
-    return (
-      <span className={className} style={style} {...rest}>
-        {children}
-      </span>
-    );
+  });
+
+  useLayoutEffect(() => {
+    if (element === null || registerTrigger === undefined || unregisterTrigger === undefined) {
+      return;
+    }
+    registerTrigger(element);
+    return () => unregisterTrigger(element);
+  }, [element, registerTrigger, unregisterTrigger]);
+
+  useLayoutEffect(() => {
+    if (element === null || intent === undefined) {
+      return;
+    }
+    trackKeyboardFocus(element.ownerDocument);
+    const enter = (event: PointerEvent): void => intent.enter(event, element);
+    const leave = (event: PointerEvent): void => intent.leave(event, element);
+    const focus = (event: FocusEvent): void => intent.focus(event, element);
+    const blur = (event: FocusEvent): void => intent.blur(event);
+    element.addEventListener("pointerenter", enter);
+    element.addEventListener("pointerleave", leave);
+    element.addEventListener("focusin", focus);
+    element.addEventListener("focusout", blur);
+    return () => {
+      element.removeEventListener("pointerenter", enter);
+      element.removeEventListener("pointerleave", leave);
+      element.removeEventListener("focusin", focus);
+      element.removeEventListener("focusout", blur);
+    };
+  }, [element, intent]);
+
+  if (render !== undefined) {
+    const part: PartElementProps<PrimitiveState> = {
+      ...(rest as Record<string, unknown>),
+      ...(href === undefined ? {} : { href }),
+      ...(resolvedClassName === undefined ? {} : { className: resolvedClassName }),
+      ...(style === undefined ? {} : { style }),
+      ...reactAttributes(href === undefined ? "span" : "a", {
+        "data-state": open ? "open" : "closed",
+        ...(open ? { "data-open": "" } : {}),
+      }),
+      ref: setRef,
+    };
+    return renderElement(
+      href === undefined ? "span" : "a",
+      part as never,
+      render as never,
+      state,
+    ) as ReactElement;
   }
-  const single = singleElementChild(children);
   if (single) {
     return cloneElement(single, {
       ...rest,
       ...(href !== undefined ? { href } : {}),
-      ...(className ? { className: joinClassNames(className, single.props["className"] as string | undefined) } : {}),
-      ref: (el: unknown) => ctx.registerAnchor(asHTMLElement(el)),
+      ...(resolvedClassName
+        ? { className: joinClassNames(resolvedClassName, single.props["className"] as string | undefined) }
+        : {}),
+      ...(style ? { style: { ...(single.props["style"] as CSSProperties | undefined), ...style } } : {}),
+      ref: setRef,
     });
   }
   if (href !== undefined) {
     return (
-      <a
-        {...(rest as ComponentPropsWithoutRef<"a">)}
-        href={href}
-        className={className}
-        style={style}
-        ref={(el) => ctx.registerAnchor(el)}
-      >
+      <a {...(rest as ComponentPropsWithoutRef<"a">)} href={href} className={resolvedClassName} style={style} ref={setRef}>
         {children}
       </a>
     );
   }
   return (
-    <span
-      {...rest}
-      className={className}
-      style={style}
-      ref={(el) => ctx.registerAnchor(el)}
-    >
+    <span {...rest} className={resolvedClassName} style={style} ref={setRef}>
       {children}
     </span>
   );
 }
 HoverCardTrigger.displayName = "HoverCardTrigger";
 
+export type HoverCardContentProps = Omit<ComponentPropsWithoutRef<"div">, "children" | "className"> &
+  PopupPlacementProps & {
+    /** The card's content, or a function of its open state and the anchored trigger's payload. */
+    readonly children?: ReactNode | ((state: HoverCardContentState) => ReactNode) | undefined;
+    /** A class name, or one computed from the card's open state. */
+    readonly className?: StateClassName<HoverCardContentState> | undefined;
+  };
+
 /** The card: mounts the panel against the trigger. Placement props set here win over the root's. */
-export function HoverCardContent(props: ComponentPropsWithoutRef<"div"> & PopupPlacementProps): ReactNode {
+export function HoverCardContent(props: HoverCardContentProps): ReactNode {
   const ctx = requireScope(useContext(HoverCardCompoundContext), "HoverCardContent", "HoverCard");
   useCompoundPart(ctx.registerPart);
   const { children, className, style, ...rest } = props;
@@ -357,6 +325,8 @@ export function HoverCardContent(props: ComponentPropsWithoutRef<"div"> & PopupP
     },
     [registerCard, hostRef],
   );
+  const contentState: HoverCardContentState = { open: ctx.open, payload: ctx.payload };
+  const content = typeof children === "function" ? children(contentState) : children;
   return (
     <HoverCardSurface
       {...root}
@@ -364,11 +334,11 @@ export function HoverCardContent(props: ComponentPropsWithoutRef<"div"> & PopupP
       onOpenChange={ctx.reportOpen}
       controller={root.controller ?? ctx.controller}
       anchor={root.anchor ?? (() => anchorEl ?? undefined)}
-      className={className ?? root.className}
+      className={resolveClassName(className ?? root.className, contentState)}
       style={style ?? root.style}
       {...pickPlacement(rest)}
       {...pickDOMAttrs(rest)}
-      children={children ?? null}
+      children={content ?? null}
     />
   );
 }
@@ -392,56 +362,88 @@ export function HoverCard(props: HoverCardProps): ReactElement {
   const shape = useCompoundShape(props.children);
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [card, setCard] = useState<HTMLElement | null>(null);
+  const [payload, setPayload] = useState<unknown>(undefined);
   const [localOpen, setLocalOpen] = useState(props.defaultOpen === true);
   const open = props.open ?? localOpen;
-  const registerAnchor = useCallback((el: HTMLElement | null) => {
-    setAnchorEl((prev) => (prev === el ? prev : el));
-  }, []);
+  const controllerRef = useRef(createHoverCardController());
+  const live = useRef({ props, open, anchorEl, card });
+  live.current = { props, open, anchorEl, card };
+  // The trigger the card is anchored to, updated as soon as it changes, so two
+  // gestures in one tick see the same answer. Every trigger's payload is kept here.
+  const active = useRef<HTMLElement | null>(null);
+  const triggers = useRef(new Set<HTMLElement>());
+  const payloads = useRef(new WeakMap<HTMLElement, unknown>());
+
   const registerCard = useCallback((el: HTMLElement | null) => {
     setCard((prev) => (prev === el ? prev : el));
   }, []);
-  const controllerRef = useRef(createHoverCardController());
-  const live = useRef({ props, anchorEl, card });
-  live.current = { props, anchorEl, card };
   const reportOpen = useCallback((next: boolean, details: HoverPopupChangeDetails) => {
     setLocalOpen(next);
     live.current.props.onOpenChange?.(next, details);
   }, []);
-  const [gestures] = useState(() =>
-    createHoverCardGestures(
-      () => live.current.props.controller ?? controllerRef.current,
-      () => live.current.anchorEl,
-      () => live.current.card,
-    ),
-  );
-  useEffect(() => () => gestures.dispose(), [gestures]);
+  const registerTrigger = useCallback((el: HTMLElement) => {
+    triggers.current.add(el);
+    if (active.current === null) {
+      active.current = el;
+      setAnchorEl(el);
+      setPayload(payloads.current.get(el));
+    }
+  }, []);
+  const unregisterTrigger = useCallback((el: HTMLElement) => {
+    triggers.current.delete(el);
+    if (active.current !== el) {
+      return;
+    }
+    const next = [...triggers.current][0] ?? null;
+    active.current = next;
+    setAnchorEl(next);
+    setPayload(next === null ? undefined : payloads.current.get(next));
+  }, []);
+  const setTriggerPayload = useCallback((el: HTMLElement, value: unknown) => {
+    payloads.current.set(el, value);
+    if (active.current === el) {
+      setPayload(value);
+    }
+  }, []);
+  // The trigger a pointer or focus moved to becomes the anchor. An open card that
+  // moves is reported with the new trigger's payload and the event that moved it.
+  const activate = useCallback((trigger: HTMLElement, event: Event) => {
+    const previous = active.current;
+    if (previous === trigger) {
+      return;
+    }
+    active.current = trigger;
+    const next = payloads.current.get(trigger);
+    setAnchorEl(trigger);
+    setPayload(next);
+    if (previous !== null && live.current.open) {
+      const reason = event.type === "focusin" ? "trigger-focus" : "trigger-hover";
+      live.current.props.onPayloadChange?.(next, { reason, event });
+    }
+  }, []);
 
-  useLayoutEffect(() => {
-    if (!anchorEl) return;
-    trackKeyboardFocus(anchorEl.ownerDocument);
-    const enter = (event: PointerEvent): void => gestures.enter(event);
-    const leave = (event: PointerEvent): void => gestures.leave(event);
-    const focus = (event: FocusEvent): void => gestures.focus(event);
-    const blur = (event: FocusEvent): void => gestures.blur(event);
-    anchorEl.addEventListener("pointerenter", enter);
-    anchorEl.addEventListener("pointerleave", leave);
-    anchorEl.addEventListener("focusin", focus);
-    anchorEl.addEventListener("focusout", blur);
-    return () => {
-      anchorEl.removeEventListener("pointerenter", enter);
-      anchorEl.removeEventListener("pointerleave", leave);
-      anchorEl.removeEventListener("focusin", focus);
-      anchorEl.removeEventListener("focusout", blur);
-    };
-  }, [anchorEl, gestures]);
+  const hostRef = useRef<HoverIntentHost>(null as unknown as HoverIntentHost);
+  hostRef.current = {
+    api: () => live.current.props.controller ?? controllerRef.current,
+    panel: () => live.current.card,
+    isTrigger: (node) => node instanceof Node && [...triggers.current].some((el) => el.contains(node)),
+    activate,
+  };
+  const [intent] = useState(() => createHoverIntent(() => hostRef.current));
+  useLayoutEffect(() => () => intent.dispose(), [intent]);
 
   useLayoutEffect(() => {
     if (!card) return;
-    const enter = (event: PointerEvent): void => gestures.enterCard(event);
-    const leave = (event: PointerEvent): void => gestures.leaveCard(event);
-    const blur = (event: FocusEvent): void => gestures.blurCard(event);
+    const enter = (event: PointerEvent): void => intent.enterPanel(event);
+    const leave = (event: PointerEvent): void => intent.leavePanel(event);
+    const blur = (event: FocusEvent): void => intent.blurPanel(event);
     const keydown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") gestures.escapeCard(event);
+      if (event.key !== "Escape") return;
+      const api = live.current.props.controller ?? controllerRef.current;
+      if (!api.isOpen()) return;
+      event.preventDefault();
+      live.current.anchorEl?.focus();
+      api.close({ reason: "escape-key", event });
     };
     card.addEventListener("pointerenter", enter);
     card.addEventListener("pointerleave", leave);
@@ -453,12 +455,13 @@ export function HoverCard(props: HoverCardProps): ReactElement {
       card.removeEventListener("focusout", blur);
       card.removeEventListener("keydown", keydown);
     };
-  }, [card, gestures]);
+  }, [card, intent]);
 
-  // The card is portalled away from its trigger; while it is open, Tab moves
-  // between them as if the card sat right after the trigger.
+  // The card is portalled away from its trigger; while it is open with something
+  // to tab to, Tab moves between them as if the card sat right after the trigger.
+  // A card with no tab stop is skipped by Tab, so Tab goes on to the next trigger.
   useLayoutEffect(() => {
-    if (!open || !card || !anchorEl) return;
+    if (!open || !card || !anchorEl || !hasTabStop(card)) return;
     return bindFocusFlow(card, () => live.current.anchorEl);
   }, [open, card, anchorEl]);
 
@@ -468,8 +471,13 @@ export function HoverCard(props: HoverCardProps): ReactElement {
         props,
         controller: controllerRef.current,
         anchorEl,
-        registerAnchor,
+        open,
+        payload,
+        intent,
         registerCard,
+        registerTrigger,
+        unregisterTrigger,
+        setTriggerPayload,
         reportOpen,
         registerPart: shape.register,
       }}
@@ -499,6 +507,7 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
     container,
     children,
     onOpenChange,
+    onPayloadChange,
     schedule,
     className,
     style,
