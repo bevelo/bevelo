@@ -60,10 +60,14 @@ interface DialogBindApi {
 
 interface DialogBindOptions extends PrimitiveOptions {
   modal?: boolean | undefined;
-  initialFocus?: "first" | "panel" | "none" | undefined;
+  initialFocus?: "first" | "panel" | "none" | ((panel: HTMLElement) => HTMLElement | null | undefined) | undefined;
   trigger?: (() => object | null | undefined) | undefined;
   reducedMotion?: boolean | undefined;
   side?: "top" | "right" | "bottom" | "left" | undefined;
+  /** Whether the panel stays where it is written instead of the top layer. */
+  inline?: boolean | undefined;
+  /** Elements that stay usable while the modal panel is open. */
+  persistentElements?: (() => readonly (HTMLElement | null | undefined)[]) | undefined;
 }
 
 /** Optional hooks a primitive's api offers the panel binding, for a drawer in sheet mode. */
@@ -132,6 +136,8 @@ function controllerFor<Options extends DialogBindOptions, State, Api extends Dia
         // A drawer in sheet mode can stop being modal while it rests above its modal point.
         modal: opts.modal !== false && (hooks.modalNow?.() ?? true),
         initialFocus: opts.initialFocus ?? "first",
+        topLayer: opts.inline !== true,
+        ...(opts.persistentElements === undefined ? {} : { persistentElements: opts.persistentElements }),
         trigger: opts.trigger as () => HTMLElement | null | undefined,
         host: (panel) => hooks.layerHost?.(panel) ?? null,
         exitMotion: (element, done) => hooks.exitMotion?.(element, done),

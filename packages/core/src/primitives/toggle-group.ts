@@ -72,7 +72,8 @@ export type PrimitiveToggleGroupType = "single" | "multiple";
 export type PrimitiveToggleGroupOrientation = "horizontal" | "vertical";
 
 /** Why a toggle group's pressed list changes. */
-export type ToggleGroupChangeReason = "item-press";
+/** Why the pressed values changed: a press on a button, or the host's `setValue`. */
+export type ToggleGroupChangeReason = "item-press" | "controller";
 
 export type PrimitiveToggleGroupOptions = {
   /** The host's pressed values. A present value makes the group controlled. */
@@ -127,6 +128,12 @@ export type PrimitiveToggleGroupApi = {
   values(): string[];
   /** Presses or releases one button, exactly as a click on it would. */
   toggle(value: string, event?: unknown): void;
+  /**
+   * Replaces the pressed values from outside the group. The change is reported
+   * to `onChange` like a press, with reason "controller", and a controlled group
+   * keeps its host's value until the host answers.
+   */
+  setValue(values: readonly string[]): void;
   /** Makes one button the tab stop without pressing it. */
   setFocus(value: string): void;
   /** Moves the tab stop one button forward or back; wraps unless `loop` is off. */
@@ -288,6 +295,15 @@ export const toggleGroupPrimitive = definePrimitive<
         const item = (options().items ?? []).find((entry) => entry.value === value);
         if (item !== undefined) {
           toggleItem(item, event);
+        }
+      },
+      setValue(values) {
+        const current = options();
+        const next = inItemOrder(current.items ?? [], normalizeValues(values, current.type ?? "single"));
+        const details = createDetails<ToggleGroupChangeReason>({ reason: "controller" });
+        emit("onChange", next, details);
+        if (!details.canceled && get().value === undefined) {
+          set({ pressed: next });
         }
       },
       setFocus,

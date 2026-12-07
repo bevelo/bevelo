@@ -38,7 +38,7 @@ import type { AttrValue } from "../description";
 /**
  * The reasons every configuration of the family can report.
  */
-export type DialogFamilyReason = DismissReason | "close-press" | "imperative";
+export type DialogFamilyReason = DismissReason | "close-press" | "imperative" | "back";
 
 /** The options every configuration of the family takes. */
 export type DialogFamilyOptions<Reason extends string = DialogFamilyReason> = {

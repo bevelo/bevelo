@@ -80,8 +80,15 @@ export interface PrimitiveDialogInput {
   readonly source?: ChangeSource;
 }
 
-/** Where focus lands when the panel opens. */
-export type PrimitiveDialogInitialFocus = "first" | "panel" | "none";
+/**
+ * Where focus lands when the panel opens: the first tabbable, the panel, nothing,
+ * or the element a resolver picks inside the panel (none found falls back to the first).
+ */
+export type PrimitiveDialogInitialFocus =
+  | "first"
+  | "panel"
+  | "none"
+  | ((panel: HTMLElement) => HTMLElement | null | undefined);
 
 export type PrimitiveDialogOptions = {
   /** The host's value. A present value makes the dialog controlled. */
@@ -126,6 +133,13 @@ export type PrimitiveDialogOptions = {
   onDismissAttempt?: (details: PrimitiveDialogDismissAttemptDetails) => void;
   /** The adapter's stable per-instance seed for generated ids. */
   idSeed?: string;
+  /** Whether the panel and backdrop stay where they are written, not in the top layer. */
+  inline?: boolean;
+  /**
+   * Elements that stay usable while a modal panel is open: not inert, reachable by
+   * the focus trap, and a press on them is not an outside press.
+   */
+  persistentElements?: () => readonly (HTMLElement | null | undefined)[];
   // Alert-dialog's own options. A dialog ignores them; they are optional so the
   // family can share one definition body without a second option type.
   confirmLabel?: string;
@@ -530,6 +544,8 @@ const FAMILY_OPTION_SCHEMA: PropSchema<PrimitiveDialogOptions> = {
   onOpenChange: "callback",
   onDismissAttempt: "callback",
   idSeed: "id",
+  inline: "boolean",
+  persistentElements: "callback",
   confirmLabel: "string",
   cancelLabel: "string",
   onConfirm: "callback",

@@ -11,7 +11,7 @@
 //
 // @stable
 
-import { bindDismissals, bindFocusFlow, bindLayerPresence, focusFirst, promoteTopLayer, pushLayer, rememberFocus, trackFocusHeld, trapFocus } from "@bevelo/dom";
+import { bindBackGesture, bindDismissals, bindFocusFlow, bindLayerPresence, bindPersistentLayer, focusFirst, promoteTopLayer, pushLayer, rememberFocus, trackFocusHeld, trapFocus } from "@bevelo/dom";
 import type { DismissReason, Layer, LayerPhase, LayerPresence } from "@bevelo/dom";
 
 /** What the panel's primitive offers the binding. */
@@ -19,14 +19,26 @@ export interface ModalPanelApi {
   isOpen(): boolean;
   setPanelPhase(phase: LayerPhase): void;
   setBackdropPhase(phase: LayerPhase): void;
-  /** Answers false to defer the dismissal: Escape stays unprevented and the press reaches the page. */
-  dismiss(reason: DismissReason, event: Event): boolean | void;
+  /**
+   * Answers false to defer the dismissal: Escape stays unprevented and the press
+   * reaches the page. `back` is the platform's back gesture.
+   */
+  dismiss(reason: DismissReason | "back", event: Event): boolean | void;
 }
+
+/**
+ * Picks the element focus goes to on open. It is looked up with the panel
+ * already in the page; answering nothing falls back to the first tabbable.
+ */
+type InitialFocusResolver = (panel: HTMLElement) => HTMLElement | null | undefined;
 
 export interface ModalPanelOptions {
   readonly modal: boolean;
-  /** Where focus goes on open: the first tabbable (the panel is the fallback), the panel, or nowhere. */
-  readonly initialFocus: "first" | "panel" | "none";
+  /**
+   * Where focus goes on open: the first tabbable (the panel is the fallback), the panel,
+   * nowhere, or the element a resolver picks inside the panel.
+   */
+  readonly initialFocus: "first" | "panel" | "none" | InitialFocusResolver;
   /** The host's reduced-motion answer; omitted, the document's media query decides. */
   readonly reducedMotion?: () => boolean;
   /**
@@ -39,6 +51,18 @@ export interface ModalPanelOptions {
   readonly host?: (panel: HTMLElement) => HTMLElement | null | undefined;
   /** Lets the host animate an element's exit. See `LayerPresenceOptions.settle`. */
   readonly exitMotion?: (element: HTMLElement, done: () => void) => (() => void) | undefined;
+  /**
+   * Whether an open panel and its backdrop are promoted to the browser's top
+   * layer. An inline panel stays where it is written, so it is not.
+   * @defaultValue true
+   */
+  readonly topLayer?: boolean;
+  /**
+   * Elements that stay usable while a modal panel is open: they are left out
+   * of the inert pass, the focus trap lets focus into them, and a press on
+   * them is not an outside press. Read when the layer opens.
+   */
+  readonly persistentElements?: () => readonly (HTMLElement | null | undefined)[];
 }
 
 export interface ModalPanel {
@@ -78,10 +102,18 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
   let host: ((panel: HTMLElement) => HTMLElement | null | undefined) | undefined;
   let exitMotion: ModalPanelOptions["exitMotion"];
   let releaseFlow: (() => void) | undefined;
+  let releaseBackGesture: (() => void) | undefined;
+  let releasePersistent: (() => void) | undefined;
+  let topLayer = true;
+  let persistentElements: ModalPanelOptions["persistentElements"];
   const currentTrigger = (): HTMLElement | null | undefined => trigger?.();
 
   // What holding the layer binds, released in the order it was bound.
   const releaseBindings = (): void => {
+    releaseBackGesture?.();
+    releaseBackGesture = undefined;
+    releasePersistent?.();
+    releasePersistent = undefined;
     releaseTrap?.();
     releaseTrap = undefined;
     releaseDismissals?.();
@@ -118,10 +150,19 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
 
   const holdLayer = (node: HTMLElement, modal: boolean): void => {
     // Promote backdrop before panel so the panel sits above its backdrop inside the native Top Layer.
-    if (modal && backdrop !== null) {
+    if (topLayer && modal && backdrop !== null) {
       releaseBackdropTopLayer = promoteTopLayer(backdrop);
     }
-    releasePanelTopLayer = promoteTopLayer(host?.(node) ?? node);
+    if (topLayer) {
+      releasePanelTopLayer = promoteTopLayer(host?.(node) ?? node);
+    }
+    // Persistent elements are bound before the layer makes the page inert, so
+    // the inert pass leaves them usable.
+    const persistent = (persistentElements?.() ?? []).filter((el): el is HTMLElement => el instanceof HTMLElement);
+    const unbinds = persistent.map((el) => bindPersistentLayer(el));
+    releasePersistent = () => {
+      for (const unbind of unbinds) unbind();
+    };
     layer = pushLayer(node, { modal });
     layerModal = modal;
     releaseDismissals = bindDismissals(node, (reason, event) => api.dismiss(reason, event), {
@@ -133,6 +174,9 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
       // A non-modal panel is part of the page: Escape is its own only while
       // focus is inside it.
       takesEscape: () => modal || node.contains(node.ownerDocument.activeElement),
+    });
+    releaseBackGesture = bindBackGesture(node.ownerDocument, (event) => {
+      api.dismiss("back", event);
     });
     if (modal) releaseTrap = trapFocus(node);
     else releaseFlow = bindFocusFlow(node, currentTrigger);
@@ -152,6 +196,8 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
       trigger = options.trigger;
       host = options.host;
       exitMotion = options.exitMotion;
+      topLayer = options.topLayer ?? true;
+      persistentElements = options.persistentElements;
       if (panel !== element) {
         presence?.stop();
         backdropPresence?.stop();
@@ -203,6 +249,11 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
         // The panel itself is the fallback: it opts into focus with tabindex -1
         // when nothing inside is tabbable.
         else if (options.initialFocus === "first") focusFirst(panel);
+        else if (typeof options.initialFocus === "function") {
+          const target = options.initialFocus(panel);
+          if (target && panel.contains(target)) target.focus();
+          else focusFirst(panel);
+        }
       }
     },
     advance() {
