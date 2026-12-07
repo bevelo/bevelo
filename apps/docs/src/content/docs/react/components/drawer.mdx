@@ -84,7 +84,7 @@ Inputs, selects, textareas and contenteditable elements keep their own drags. Fo
 
 ## Sides
 
-`side` chooses bottom, top, left, or right. `start` and `end` are accepted as left and right. The content’s `data-side` tells you which physical edge to style.
+`side` chooses bottom, top, left, or right. Logical `start` and `end` follow the text direction of the trigger, or of the page when the drawer has no trigger. The content’s `data-side` tells you which physical edge to style.
 
 <ComponentExample
   name="drawer/sides"

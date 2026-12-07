@@ -6,6 +6,7 @@ import {
   DrawerHandle,
   DrawerOutlet,
   DrawerTitle,
+  DrawerTrigger,
 } from "@bevelo/react/drawer";
 import type { DrawerProps } from "@bevelo/react/drawer";
 import * as React from "react";
@@ -19,6 +20,8 @@ import "../drawer/styles.css";
 interface HostState {
   readonly mounted: boolean;
   readonly second: boolean;
+  /** Renders a third drawer inside a right to left part of the page. */
+  readonly rtlSide: "start" | "end" | "";
   readonly outlet: boolean;
   readonly refuseClose: boolean;
   readonly refuseSnap: boolean;
@@ -35,6 +38,7 @@ function Fixture() {
   const [state, setState] = React.useState<HostState>({
     mounted: true,
     second: false,
+    rtlSide: "",
     outlet: true,
     refuseClose: false,
     refuseSnap: false,
@@ -96,6 +100,19 @@ function Fixture() {
             {state.field && <input aria-label="Note" />}
           </DrawerContent>
         </Drawer>
+      )}
+      {state.rtlSide !== "" && (
+        <div dir="rtl">
+          <Drawer
+            side={state.rtlSide}
+            onOpenChange={(next, reason) => log.push(`rtl:${next}:${reason}`)}
+          >
+            <DrawerTrigger>Open rtl</DrawerTrigger>
+            <DrawerContent className="drawer" style={{ width: 300 }}>
+              <DrawerTitle className="title">Rtl</DrawerTitle>
+            </DrawerContent>
+          </Drawer>
+        </div>
       )}
       {state.second && (
         <Drawer defaultOpen>

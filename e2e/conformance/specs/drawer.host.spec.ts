@@ -391,3 +391,31 @@ for (const driver of ["pointer", "scroll-snap"] as const) {
     })
   })
 }
+
+for (const [side, edge] of [["start", "right"], ["end", "left"]] as const) {
+  test(`side="${side}" under a right to left trigger opens on the ${edge} and swipes back to it`, async ({ page, open }) => {
+    await open("drawer-host")
+    await set(page, { rtlSide: side })
+    await page.getByRole("button", { name: "Open rtl" }).click()
+    const panel = page.getByRole("dialog", { name: "Rtl" })
+    await expect(panel).toHaveAttribute("data-side", edge)
+    expect(await panel.evaluate((el) => getComputedStyle(el).direction)).toBe("rtl")
+    const width = page.viewportSize()!.width
+    await expect.poll(async () => (await sheetRect(page, "Rtl"))[edge]).toBe(edge === "right" ? width : 0)
+    const x = edge === "right" ? width - 250 : 250
+    await page.mouse.move(x, 300)
+    await page.mouse.down()
+    await page.mouse.move(x + (edge === "right" ? 220 : -220), 300, { steps: 8 })
+    await page.mouse.up()
+    await expect(panel).toBeHidden()
+    expect(await page.evaluate(() => (window as any).host.log)).toContain("rtl:false:swipe")
+  })
+
+  test(`side="${side}" on a right to left page without a trigger opens on the ${edge}`, async ({ page, open }) => {
+    await open("drawer-host")
+    await page.evaluate(() => (document.documentElement.dir = "rtl"))
+    await set(page, { props: { side } })
+    await page.evaluate(() => (window as any).host.open())
+    await expect(page.getByRole("dialog", { name: "First" })).toHaveAttribute("data-side", edge)
+  })
+}

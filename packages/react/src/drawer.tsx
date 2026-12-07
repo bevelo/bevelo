@@ -329,6 +329,10 @@ interface DrawerSheetOptions {
   readonly channel: DrawerChannel;
   /** The trigger that opened the drawer. */
   readonly trigger: () => HTMLElement | null;
+  /** The trigger rendered inside the drawer, whether or not it opened it. */
+  readonly ownTrigger: { current: HTMLElement | null };
+  /** Whether the drawer reads right to left. */
+  readonly rtl: boolean;
   /** Hands the panel's api to the drawer, so a controller reaches the engine. */
   readonly bindApi: (api: PrimitiveDrawerApi | null) => void;
 }
@@ -342,8 +346,35 @@ function useDrawerScope(part: string): DrawerCompoundScope {
   return requireScope(useContext(DrawerCompoundContext), part, "Drawer");
 }
 
-function sideOf(side: DrawerSide): PrimitiveDrawerSide {
-  return side === "start" ? "left" : side === "end" ? "right" : side;
+/** The physical edge: `start` and `end` follow the text direction. */
+function sideOf(side: DrawerSide, rtl: boolean): PrimitiveDrawerSide {
+  if (side === "start") return rtl ? "right" : "left";
+  if (side === "end") return rtl ? "left" : "right";
+  return side;
+}
+
+function isRtl(element: Element): boolean {
+  return getComputedStyle(element).direction === "rtl";
+}
+
+const noSubscription = (): (() => void) => () => {};
+const ltr = (): boolean => false;
+
+/**
+ * Whether the drawer reads right to left. The panel is portalled out of the
+ * host's subtree, so the direction comes from the trigger, and from the page when
+ * there is none. A closing drawer keeps the direction it opened with.
+ */
+function useDrawerRtl(open: boolean, trigger: () => HTMLElement | null): boolean {
+  const held = useRef(false);
+  return useSyncExternalStore(
+    noSubscription,
+    () => {
+      if (open) held.current = isRtl(trigger() ?? document.documentElement);
+      return held.current;
+    },
+    ltr,
+  );
 }
 
 function focusOf(initialFocus: DrawerProps["initialFocus"]): "first" | "panel" | "none" {
@@ -390,10 +421,12 @@ export function DrawerTrigger<Payload = unknown>(props: DrawerTriggerProps<Paylo
       : undefined;
   const hostRefs = useRef<readonly unknown[]>([]);
   hostRefs.current = [ref, single?.props["ref"]];
+  const ownTrigger = controller === undefined ? ctx?.sheet.ownTrigger : undefined;
   const setRef = useCallback((node: HTMLElement | null): void => {
     element.current = node;
+    if (ownTrigger !== undefined) ownTrigger.current = node;
     for (const host of hostRefs.current) assignRef(host as Ref<unknown> | undefined, node);
-  }, []);
+  }, [ownTrigger]);
   const channel = controller === undefined ? ctx?.sheet.channel : channelOf(controller);
   const press = (reason: "trigger-press" | "shortcut"): void => {
     channel?.press?.({ anchor: element.current, ...("payload" in props ? { payload } : {}) }, reason);
@@ -497,7 +530,7 @@ export function DrawerContent(props: {
     initialFocus: ctx.initialFocus,
     label: label ?? ctx.label ?? "Drawer",
     description: "",
-    side: sideOf(side ?? ctx.side),
+    side: sideOf(side ?? ctx.side, ctx.sheet.rtl),
     size: size ?? ctx.size,
     swipeToDismiss: ctx.swipeToDismiss,
     handleLabel: ctx.handleLabel,
@@ -544,7 +577,7 @@ export function DrawerContent(props: {
     undefined,
     { portal: false },
   );
-  return createElement(Fragment, null, backdrop, wrapInViewport(handle, panel));
+  return createElement(Fragment, null, backdrop, wrapInViewport(handle, panel, ctx.sheet.rtl));
 }
 DrawerContent.displayName = "DrawerContent";
 
@@ -553,8 +586,8 @@ DrawerContent.displayName = "DrawerContent";
  * promotes to the top layer. Without a viewport part, the panel is rendered as it
  * is, which is what a drawer without sheet mode is.
  */
-function wrapInViewport(handle: DrawerPanelInstance, panel: ReactNode): ReactNode {
-  const viewport = usePart(handle as never, "viewport", { children: panel }, undefined, {
+function wrapInViewport(handle: DrawerPanelInstance, panel: ReactNode, rtl: boolean): ReactNode {
+  const viewport = usePart(handle as never, "viewport", { ...(rtl ? { dir: "rtl" } : {}), children: panel }, undefined, {
     portal: true,
   });
   return viewport ?? panel;
@@ -746,7 +779,7 @@ function DrawerWhole(
     label,
     id,
     description,
-    side: sideOf(side),
+    side: sideOf(side, sheet.rtl),
     size,
     swipeToDismiss,
     handleLabel,
@@ -803,7 +836,7 @@ function DrawerWhole(
     { portal: false },
   );
 
-  return createElement(Fragment, null, backdropPart, wrapInViewport(handle, panel));
+  return createElement(Fragment, null, backdropPart, wrapInViewport(handle, panel, sheet.rtl));
 }
 
 /**
@@ -900,6 +933,8 @@ export function Drawer(props: DrawerProps): ReactNode {
   const overlay = useControllerState(controller);
   const triggerRef = useRef<HTMLElement | null>(null);
   const currentTrigger = useCallback(() => triggerRef.current, []);
+  const ownTrigger = useRef<HTMLElement | null>(null);
+  const rtl = useDrawerRtl(open, () => triggerRef.current ?? ownTrigger.current);
 
   useLayoutEffect(() => {
     // Takes the anchor and payload of an open, for the content and for the focus to return to.
@@ -953,6 +988,8 @@ export function Drawer(props: DrawerProps): ReactNode {
     outlets: () => [...channel.outlets],
     channel,
     trigger: currentTrigger,
+    ownTrigger,
+    rtl,
     bindApi,
   };
 
