@@ -115,6 +115,9 @@ export type PrimitiveColorPickerPadPhase = "press" | "move" | "end" | "cancel";
 
 const LARGE_MULTIPLIER = 10;
 
+/** The lightness and chroma an OKLCH hue track is drawn with; the hue is replaced along it. */
+const HUE_TRACK_OKLCH: readonly [number, number, number] = [0.7, 0.15, 0];
+
 /** The sample count of a slider's background gradient. */
 const GRADIENT_SAMPLES = 13;
 
@@ -299,13 +302,15 @@ export type PrimitiveColorPickerState = {
   hsv: Hsv;
   /** The edited coordinates in the picker's space, exact and not rounded through the value. */
   point: Color;
+  /** The gamut `value` is written in. */
+  gamut: ColorGamut | false;
   /** Whether a drag has taken the point outside the gamut; the value is the closest colour inside. */
   outOfGamut: boolean;
   open: boolean;
   /** The colour a form reset returns to. */
   initial: string;
-  /** The preset that holds the swatch list's tab stop. */
-  presetFocus: number;
+  /** The preset the arrow keys moved to since the colour last changed; absent, the chosen one holds the tab stop. */
+  presetFocus: number | undefined;
   /** Bumped whenever focus has to move to `presetFocus`. */
   presetFocusRequest: number;
   /** What the text field is showing while it is being typed into; absent when
@@ -425,10 +430,11 @@ export const colorPickerPrimitive = definePrimitive<
       value: valueOfPoint(point, gamut),
       hsv: hsvOfPoint(point),
       point,
+      gamut,
       outOfGamut: false,
       open: false,
       initial: start,
-      presetFocus: 0,
+      presetFocus: undefined,
       presetFocusRequest: 0,
       text: undefined,
     };
@@ -442,14 +448,26 @@ export const colorPickerPrimitive = definePrimitive<
     if (start !== state.initial) {
       partial.initial = start;
     }
+    // A new space or gamut keeps the colour and writes it the new way.
+    let held = state.value;
+    if (state.point.space !== space || state.gamut !== gamut) {
+      const point = settledPoint(pointOf(state.point, space), gamut);
+      held = valueOfPoint(point, gamut);
+      partial.gamut = gamut;
+      partial.point = point;
+      partial.hsv = hsvOfPoint(point);
+      partial.value = held;
+      partial.outOfGamut = false;
+    }
     // The host's value is the source of truth whenever it is present, but a value
     // equal to the one in effect (the echo of a change just reported) keeps the
     // point, so a hue and an exact coordinate survive the round trip.
-    if (options.value !== undefined) {
+    if (options.value !== undefined && options.value !== held) {
       const next = valueOfText(options.value, space, gamut);
-      if (next !== undefined && next !== state.value) {
+      if (next !== undefined && next !== held) {
         const point = settledPoint(pointOfText(options.value, space) ?? state.point, gamut);
         partial.value = next;
+        partial.presetFocus = undefined;
         partial.point = point;
         partial.hsv = hsvOfPoint(point);
         partial.outOfGamut = false;
@@ -503,7 +521,14 @@ export const colorPickerPrimitive = definePrimitive<
       if (details.canceled) {
         return false;
       }
-      set({ point: next, hsv: hsvOfPoint(next), value: hex, outOfGamut, text: undefined });
+      set({
+        point: next,
+        hsv: hsvOfPoint(next),
+        value: hex,
+        outOfGamut,
+        text: undefined,
+        presetFocus: undefined,
+      });
       return true;
     };
 
@@ -627,7 +652,7 @@ export const colorPickerPrimitive = definePrimitive<
       const chosen = presets.findIndex(
         (preset) => (valueOfText(preset, space(), gamut()) ?? preset).toLowerCase() === current.toLowerCase(),
       );
-      return chosen >= 0 ? chosen : clampNumber(get().presetFocus, 0, Math.max(0, presets.length - 1));
+      return clampNumber(get().presetFocus ?? chosen, 0, Math.max(0, presets.length - 1));
     };
 
     return {
@@ -717,7 +742,7 @@ export const colorPickerPrimitive = definePrimitive<
       focusedPreset,
       movePreset(delta) {
         const count = presetCount();
-        if (count === 0 || !isEditable()) {
+        if (count === 0 || !isEnabled()) {
           return;
         }
         const from = focusedPreset();
@@ -779,12 +804,13 @@ export const colorPickerPrimitive = definePrimitive<
     /** Whether a preset is the colour in effect; a preset is written in any format. */
     const isPreset = (preset: string): boolean =>
       preset !== "" && (valueOfText(preset, space, gamut) ?? preset).toLowerCase() === hex.toLowerCase();
-    // The chosen preset holds the list's tab stop, or the one last moved to.
+    // The preset last moved to holds the list's tab stop, or the chosen one.
     const chosenPreset = presets.findIndex((preset) => isPreset(preset));
-    const rovingPreset =
-      chosenPreset >= 0
-        ? chosenPreset
-        : clampNumber(state.presetFocus, 0, Math.max(0, presets.length - 1));
+    const rovingPreset = clampNumber(
+      state.presetFocus ?? chosenPreset,
+      0,
+      Math.max(0, presets.length - 1),
+    );
 
     /** A style declaration only the composed form writes. */
     const inline = (declarations: string): string | undefined =>
@@ -1088,8 +1114,8 @@ export const colorPickerPrimitive = definePrimitive<
             "data-slot": "color-picker-area",
             ...(space === "hsv"
               ? {
-                  "data-saturation": percentOf(axes.x, point),
-                  "data-brightness": percentOf(axes.y, point),
+                  "data-saturation": percentageOf(state.hsv.s),
+                  "data-brightness": percentageOf(state.hsv.v),
                 }
               : {}),
             style: `position: relative;${background === undefined ? "" : ` --color-area-background: ${background};`}`,
@@ -1127,8 +1153,8 @@ export const colorPickerPrimitive = definePrimitive<
             "data-slot": "color-picker-area-thumb",
             ...(space === "hsv"
               ? {
-                  "data-saturation": percentOf(axes.x, point),
-                  "data-brightness": percentOf(axes.y, point),
+                  "data-saturation": percentageOf(state.hsv.s),
+                  "data-brightness": percentageOf(state.hsv.v),
                 }
               : {}),
             style: `position: absolute; left: ${String(percentOf(axes.x, point))}%; top: ${String(100 - percentOf(axes.y, point))}%; --color-picker-color: ${paint};`,
@@ -1594,15 +1620,22 @@ export const colorPickerPrimitive = definePrimitive<
       const share = shareOf(channel.read(point) - channel.min, channel.max - channel.min);
       const valueNow = roundNumber(channel.read(point), digitsOf(channel));
       const isHue = channel.key === "hue";
-      const legacy = scope === undefined && (isHue || channel.key === "alpha");
-      const background = legacy
-        ? isHue
-          ? `linear-gradient(to right, ${Array.from(
-              { length: 13 },
-              (_, at) => `hsl(${String(Math.round((360 * at) / 12))} 100% 50%)`,
+      // A hue track shows every hue at full strength, so it stays readable while
+      // the colour is grey or black.
+      const background =
+        isHue && space !== "oklch"
+          ? `linear-gradient(${vertical ? "to top" : "to right"}, ${Array.from(
+              { length: GRADIENT_SAMPLES },
+              (_, at) => `hsl(${String(Math.round((360 * at) / (GRADIENT_SAMPLES - 1)))} 100% 50%)`,
             ).join(", ")})`
-          : `linear-gradient(to right, transparent, ${paint})`
-        : sliderGradient(channel, point, gamut, vertical);
+          : channel.key === "alpha"
+            ? `linear-gradient(${vertical ? "to top" : "to right"}, transparent, ${valueOfPoint({ ...point, alpha: 1 }, gamut)})`
+            : sliderGradient(
+                channel,
+                isHue ? { space: "oklch", coords: HUE_TRACK_OKLCH, alpha: 1 } : { ...point, alpha: 1 },
+                gamut,
+                vertical,
+              );
       return {
         role: "slider",
         tabindex: disabled ? -1 : 0,

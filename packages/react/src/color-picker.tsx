@@ -238,7 +238,7 @@ export function createColorPickerController(): Controller<ColorPickerApi> {
   return createController<ColorPickerApi>();
 }
 
-/** Where the panel sits before the engine writes a transform. */
+/** Where the panel sits before the engine places it. */
 const BASE_STYLE: CSSProperties = { position: "fixed", left: "0", top: "0" };
 
 /** The whole component: the trigger row and the portalled panel. */

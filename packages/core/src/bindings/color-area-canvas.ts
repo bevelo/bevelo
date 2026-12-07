@@ -48,19 +48,15 @@ function imageFor(
   return context.createImageData(width, height);
 }
 
-/** The channel that is neither axis nor alpha: the one the picker holds while the area moves. */
-function thirdChannel(
+/** The channels the picker holds while the area moves: neither axis, nor the alpha. */
+function heldChannels(
   space: ColorPickerSpace,
   x: ColorPickerChannel,
   y: ColorPickerChannel,
-): ColorPickerChannel {
-  const third = channelsOf(space).find(
+): readonly ColorPickerChannel[] {
+  return channelsOf(space).filter(
     (channel) => channel.key !== x.key && channel.key !== y.key && channel.key !== "alpha",
   );
-  if (third === undefined) {
-    throw new Error(`Color space "${space}" has no third channel for the area.`);
-  }
-  return third;
 }
 
 /**
@@ -92,7 +88,11 @@ export function bindColorAreaCanvas<Options extends PrimitiveOptions>(
     const space = options.space ?? "hsv";
     const gamut = options.gamut ?? "srgb";
     if (coveredByGradient(space, ctx.address().scope)) {
-      painted = "gradient";
+      // Clears what another pair of channels painted before.
+      if (painted !== "") {
+        canvas.getContext?.("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+        painted = "";
+      }
       return;
     }
     const context = canvas.getContext?.("2d");
@@ -103,9 +103,9 @@ export function bindColorAreaCanvas<Options extends PrimitiveOptions>(
     const width = Math.max(1, Math.min(MAX_SIDE, Math.round(rect.width)));
     const height = Math.max(1, Math.min(MAX_SIDE, Math.round(rect.height)));
     const axes = axesOf(space, ctx.address().scope);
-    const third = thirdChannel(space, axes.x, axes.y);
     const point = ctx.get().point;
-    const key = [space, gamut, axes.x.key, axes.y.key, third.read(point), width, height].join("|");
+    const held = heldChannels(space, axes.x, axes.y).map((channel) => channel.read(point));
+    const key = [space, gamut, axes.x.key, axes.y.key, ...held, width, height].join("|");
     if (key === painted) {
       return;
     }
@@ -123,7 +123,7 @@ export function bindColorAreaCanvas<Options extends PrimitiveOptions>(
       // The row's y is the same for every column, so the point is written once per row.
       const rowPoint = axes.y.write(point, y);
       for (let column = 0; column < width; column += 1) {
-        const x = valueAt(axes.x, height === 1 && width === 1 ? 0 : column / (width - 1));
+        const x = valueAt(axes.x, width === 1 ? 0 : column / (width - 1));
         const at = (row * width + column) * 4;
         const colour = axes.x.write(rowPoint, x);
         // One conversion serves both the gamut test and the pixel: a channel past

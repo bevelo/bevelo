@@ -101,3 +101,27 @@ test.describe("gamut", () => {
     await expect(picker(page)).not.toHaveAttribute("data-out-of-gamut")
   })
 })
+
+test("the canvas paints an area no gradient can, and leaves what the gamut lacks clear", async ({
+  page,
+  open,
+}) => {
+  await open("color-picker", { space: "oklch" })
+  const corners = () =>
+    page.locator("canvas").first().evaluate((el) => {
+      const canvas = el as HTMLCanvasElement
+      const context = canvas.getContext("2d")!
+      const alpha = (x: number, y: number) => context.getImageData(x, y, 1, 1).data[3]
+      return [alpha(1, canvas.height >> 1), alpha(canvas.width - 2, canvas.height >> 1)]
+    })
+  await expect.poll(corners).toEqual([255, 0])
+})
+
+test("arrow keys move on from the chosen preset", async ({ page, open }) => {
+  await open("color-picker")
+  const presets = page.getByRole("option")
+  await presets.first().click()
+  await expect(presets.first()).toHaveAttribute("aria-selected", "true")
+  await page.keyboard.press("ArrowRight")
+  await expect(presets.nth(1)).toBeFocused()
+})
