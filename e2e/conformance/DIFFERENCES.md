@@ -138,21 +138,13 @@ a Bevelo bug to fix. See [README.md](README.md).
 ## Drawer
 
 - `onOpenChange(open, details)` is `onOpenChange(open, reason)` on Drawer: Bevelo passes the reason, not a details object. The fixture records `drawer:${open}:${reason}`.
-- The fixture imports from `@bevelo/react/drawer` and leaves out `DrawerShortcut`, the `?shortcut` trigger and the `?outlet` DrawerOutlet: Bevelo has no Shortcut part, its DrawerTrigger must be inside a Drawer, and its DrawerOutlet takes no `controller` or `keyframes`.
-- `drawerOptions()` reads every UI SDK option; the fixture passes Drawer only `defaultOpen`, `side`, `dismissible` and a boolean `modal`. Bevelo has no `snapPoints`, `defaultSnapPoint`, `modalAbove`, `expandOnScroll`, `driver`, `container`, `themeColor` or `modal="trap-focus"`.
-- The fixture styles live in `drawer/styles.css`. They add `:is(.drawer, .drawer-backdrop)[hidden] { display: none }`, because Bevelo keeps a closed drawer in the page with `hidden`, and place the drawer by `data-side`, because Bevelo's drawer leaves its position to the stylesheet.
+- The fixture imports from `@bevelo/react/drawer` and leaves out `DrawerShortcut` and the `?shortcut` trigger: Bevelo has no Shortcut part, and its `DrawerTrigger` takes no `controller` or `shortcut` yet.
+- `drawerOptions()` reads `container` and `modal="trap-focus"`, which Bevelo has no prop for. The fixture passes every other option it reads.
+- The fixture's styles live in `drawer/styles.css`. They add `:is(.drawer, .drawer-backdrop)[hidden] { display: none }`, because Bevelo keeps a closed drawer in the page with `hidden`. The viewport positions the panel by its side.
 - Not yet supported, marked `test.fixme`:
-  - Snap points: "it opens at the first snap point", "a slow drag settles on the nearest snap point", "a fling up from the smallest snap point…", the "handle" group, the snap-point state-attribute tests, "content that grows…" and the "opening" motion tests.
-  - The "not dismissible" group: no `onDismissAttempt`.
-  - The "modal above a snap point" group: no `modalAbove`.
-  - "shortcuts": no Shortcut part or `shortcut` prop.
-  - The nested `--drawer-stack` test: no `data-nested`, `data-nested-open` or `--drawer-stack`.
-  - "physics", "a settle runs as a spring…", "with reduced motion it fades…", "Escape on a drawer that can't be dismissed nudges it…", "the backdrop and the drawer start their open on the same frame" and "its variables are registered…": Bevelo's drawer has no motion of its own and no `--drawer-progress`.
-  - The two touch scroll hand-off tests: no hand-off between content scrolling and the drawer's drag.
-  - The outlet test: DrawerOutlet takes no `controller` or `keyframes`.
-  - "theme color": no `themeColor`.
-  - "`auto` picks the pointer driver", the "scroll-snap driver" group and "a touch while a scroll-snap drawer rises…": no `driver`.
+  - The scroll-snap driver: `driver: "scroll-snap"`, `auto` picking it on a touch screen, its "opens at its first snap point with the browser's scrolling", swipe and rest tests, and "a touch while a scroll-snap drawer rises…". Bevelo has only the pointer driver, which reports `data-driver="pointer"`.
   - The two keyboard slide tests and "a pan of the visual viewport…": the drawer doesn't follow `visualViewport`.
+  - The "shortcuts" group: no Shortcut part and no `shortcut` prop.
 
 ## Checkbox, radio and switch
 
