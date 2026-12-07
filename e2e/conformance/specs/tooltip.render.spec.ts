@@ -42,10 +42,6 @@ test.describe("custom rendering", () => {
   })
 
   test("class names follow the part's state", async ({ page, framework }) => {
-    test.fixme(
-      true,
-      "Bevelo's TooltipTrigger and TooltipContent take a string `className`, not a function of the part's state."
-    )
     test.skip(
       framework.startsWith("web"),
       "Web components style state through attributes."

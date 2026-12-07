@@ -105,10 +105,6 @@ test.describe("shortcuts", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Tooltip has no `shortcut` prop: TooltipShortcut renders an empty span and no trigger gets `aria-keyshortcuts`."
-    )
     await open("tooltip", { shortcut: "" })
     const copy = page.getByRole("button", {
       name: tooltipFixture.shortcut.trigger,
@@ -124,10 +120,6 @@ test.describe("shortcuts", { tag: "@enhancement" }, () => {
 
 test.describe("toggleable", { tag: "@enhancement" }, () => {
   test.beforeEach(async ({ page, open }) => {
-    test.fixme(
-      true,
-      "Bevelo's Tooltip has no `toggleable` prop: a press never opens it, and nothing announces its text."
-    )
     await page.clock.install()
     await open("tooltip")
   })

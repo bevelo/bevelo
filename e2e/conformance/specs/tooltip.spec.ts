@@ -443,10 +443,6 @@ test.describe("options and dismissal", () => {
   })
 
   test("disabled tooltips never open", async ({ page, open, tab }) => {
-    test.fixme(
-      true,
-      "Bevelo's Tooltip has no `disabled` prop: it can't turn its tooltips off."
-    )
     await open("tooltip", { "disabled-tooltips": "" })
     await save(page).hover()
     await page.getByRole("button", { name: "Before" }).focus()

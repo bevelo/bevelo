@@ -88,41 +88,22 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The specs select an exiting popover with `[data-state="closed"]` where UI SDK uses `[data-closed]`: Bevelo's closed-state attribute.
 - The fixture spreads `container` onto Menu through a plain object: Menu takes no `container`.
 - The fixture drops `className="item"` on the menu's items, as the menu port does.
-- `popoverOptions()` still reads `?hover`, `?delay`, `?closeDelay`, `?dismissible`, `?presentation`, `?initialFocus` and `?inline`, and the fixture spreads them onto Popover and PopoverContent, which take none of them.
 - The popover fixtures keep their styles in `popover/styles.css` and import `menu/styles.css` for `.fixture`, `.popup` and the menu inside the popover.
-- Not yet supported, marked `test.fixme`:
-  - The "hover" describe and "Tab from the trigger of a popover opened by hover moves into it": Popover has no `openOnHover`, `delay` or `closeDelay`.
-  - The "not dismissible" describe: Popover has no `dismissible` or `onDismissAttempt`.
-  - "with initial focus none, opening leaves focus on the trigger": PopoverContent has no `initialFocus`.
-  - "inline content stays where it renders, and the page places it": PopoverContent has no `inline`.
 
 ## Tooltip
 
 - `delay` is `delayDuration` on Tooltip: Bevelo's name for the open delay.
 - `createTooltipController` is imported from `@bevelo/react/tooltip`, not `@ui-sdk/core/tooltip`. `sideOffset` is `offset` on PopoverContent.
-- The fixture still passes `toggleable`, `disabled` and `shortcut` to Tooltip for the specs marked fixme below; `closeOnPress` and `type` are Tooltip props as in UI SDK. `container` goes to Popover only: Tooltip takes no container.
-- The `tooltip-render` fixture leaves out the `className` functions: Bevelo's tooltip parts take a string `className`.
+- `container` goes to Popover only: Tooltip takes no container.
 - The fixtures keep their styles in `tooltip/styles.css`, which the hover card and hover popups fixtures import.
 - The touch-screen specs open `?conformance=tooltip` instead of `?fixture=tooltip`, as in the harness section.
 - "a trigger that's a disabled button warns in development" is skipped unless `E2E_CONFORMANCE_DEV=1`: the project runs against the production preview build, which strips development warnings, while UI SDK runs its specs against a dev server.
-- Not yet supported, marked `test.fixme`:
-  - "disabled tooltips never open": Tooltip takes no `disabled` prop.
-  - "a trigger connected through a controller shows its tooltip's shortcut…" and the `tooltip.sr` announcement test: Tooltip takes no `shortcut` prop.
-  - The five `toggleable` tests: Tooltip takes no `toggleable` prop.
-  - `tooltip.render` "class names follow the part's state": the parts take a string `className`.
 
 ## Hover card
 
 - `delay` is `openDelay` on HoverCard: Bevelo's name for the open delay.
 - The `hover-card-render` link reads `bevelo` where UI SDK's reads `ui-sdk`, and `tooltip.enhancements.spec.ts` finds the announcer by `[data-bevelo-announcer]`: the repo's hygiene gate rejects the other names, and the attribute is Bevelo's.
 - In `hover-card-render`, `render` goes on HoverCard: HoverCardContent reads its `render` from the root.
-- Not yet supported, marked `test.fixme` in `hover-card.render.spec.ts`: "render functions receive the part's state" and "class names follow the part's state". HoverCardTrigger takes no `render` and only a string `className`.
-
-## Hover popups
-
-- Not yet supported, marked `test.fixme`:
-  - The three payload tests: Tooltip and HoverCard take no `onPayloadChange`, HoverCardTrigger takes no `payload`, and HoverCardContent takes no function child.
-  - "a popover that opens on hover…": Popover takes no `openOnHover`, `delay` or `closeDelay`.
 
 ## Drawer
 

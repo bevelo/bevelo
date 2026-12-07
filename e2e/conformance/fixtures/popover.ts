@@ -96,7 +96,7 @@ function popoverContentOptions() {
   return {
     ...(side && { side }),
     ...(align && { align }),
-    ...(focus && { initialFocus: focus as "content" | "none" }),
+    ...(focus && { initialFocus: focus as "first" | "panel" | "none" }),
     ...(params.has("inline") && { inline: true }),
   }
 }

@@ -222,10 +222,6 @@ test.describe("focus", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's PopoverContent has no `initialFocus`: opening always moves focus in."
-    )
     await open("popover", { initialFocus: "none" })
     await trigger(page).focus()
     await page.keyboard.press("Enter")
@@ -401,10 +397,6 @@ test.describe("dismissal", () => {
 })
 
 test.describe("not dismissible", { tag: "@enhancement" }, () => {
-  test.fixme(
-    true,
-    "Bevelo's Popover has no `dismissible` or `onDismissAttempt`: Escape and an outside press always close it."
-  )
 
   const log = (page: Page) =>
     page.evaluate(
@@ -505,7 +497,6 @@ test.describe("modal", () => {
 })
 
 test.describe("hover", () => {
-  test.fixme(true, "Bevelo's Popover has no `openOnHover`, `delay` or `closeDelay`: it opens on press only.")
 
   test.beforeEach(async ({ open }) => {
     await open("popover", { hover: "", delay: "50", closeDelay: "50" })
@@ -1049,10 +1040,6 @@ test("inline content stays where it renders, and the page places it", async ({
   page,
   open,
 }) => {
-  test.fixme(
-    true,
-    "Bevelo's PopoverContent has no `inline`: the panel always portals and is positioned."
-  )
   await open("popover", { inline: "" })
   await trigger(page).click()
   await expect(dialog(page)).toBeVisible()

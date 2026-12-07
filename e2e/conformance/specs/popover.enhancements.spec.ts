@@ -53,7 +53,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     open,
     tab,
   }) => {
-    test.fixme(true, "Bevelo's Popover has no `openOnHover`, `delay` or `closeDelay`: it opens on press only.")
     await open("popover", { hover: "", delay: "50" })
     await trigger(page).focus()
     await trigger(page).hover()

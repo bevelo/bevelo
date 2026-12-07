@@ -32,10 +32,6 @@ test(
   "announcements while tabbing through triggers with tooltips",
   { tag: "@enhancement" },
   async ({ page, open, tab }) => {
-    test.fixme(
-      true,
-      "Bevelo's Tooltip has no `shortcut` prop, so the Save trigger announces no key shortcuts."
-    )
     await open("tooltip", { sr: "" })
     const log = await record(page, async () => {
       await page.getByRole("button", { name: "Before" }).focus()

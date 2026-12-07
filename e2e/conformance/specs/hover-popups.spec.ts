@@ -25,10 +25,6 @@ test("a tooltip opens with the event at its trigger, not at the element the poin
 test("moving to another trigger of an open tooltip reports its payload, with the event at that trigger", async ({
   page,
 }) => {
-  test.fixme(
-    true,
-    "Bevelo's Tooltip has no `onPayloadChange`, and a trigger's `payload` only reaches the content through a controller."
-  )
   await page.getByRole("button", { name: "Mon" }).hover()
   await expect(lastChange(page)).toHaveText("tooltip open: Mon")
   await page.getByRole("button", { name: "Tue" }).hover()
@@ -39,10 +35,6 @@ test("moving to another trigger of an open tooltip reports its payload, with the
 test("a hover card opens with the event at its link, and reports the payload of the next link", async ({
   page,
 }) => {
-  test.fixme(
-    true,
-    "Bevelo's HoverCard has no `onPayloadChange`, HoverCardTrigger no `payload` and HoverCardContent no function child."
-  )
   await page.getByRole("button", { name: "Before" }).hover()
   await page.getByRole("link", { name: "Ada" }).hover()
   await expect(lastChange(page)).toHaveText("hover card open: Ada")
@@ -55,10 +47,6 @@ test("Tab from one link of an open hover card to the next moves the card without
   page,
   tab,
 }) => {
-  test.fixme(
-    true,
-    "Bevelo's HoverCard has no `onPayloadChange`, HoverCardTrigger no `payload` and HoverCardContent no function child."
-  )
   await page.getByRole("link", { name: "Ada" }).focus()
   await tab({ shift: true })
   await tab()
@@ -75,10 +63,6 @@ test("Tab from one link of an open hover card to the next moves the card without
 test("a popover that opens on hover opens with the event at its trigger", async ({
   page,
 }) => {
-  test.fixme(
-    true,
-    "Bevelo's Popover has no `openOnHover`, `delay` or `closeDelay`: it opens on click only."
-  )
   await page.getByRole("button", { name: "Before" }).hover()
   await page.getByRole("button", { name: "Settings" }).hover()
   await expect(lastChange(page)).toHaveText("popover open: Settings")
