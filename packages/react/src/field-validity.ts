@@ -1,7 +1,8 @@
 // The validity a `<Field>` reads from the control it holds: whether the browser's
 // own validation found a problem, which of its flags is set, and its message.
 // A submit that the browser blocks reveals the problem, and the control's
-// later input keeps it current.
+// later input keeps it current. A form-associated custom element inside the
+// field, from any library, counts too.
 //
 // Internal: not exported from any public subpath.
 
@@ -57,6 +58,31 @@ function controlOf(id: string | undefined): HTMLElement | null {
   // A button-shaped checkbox holds its form control beside the button, inside the same field.
   const inField = element.closest<HTMLElement>('[data-slot="field"]')?.querySelector<HTMLElement>("input, select, textarea");
   return inField ?? null;
+}
+
+/** Whether an element is a form-associated custom element that validates. */
+function isCustomControl(element: Element): element is HTMLElement {
+  return element.localName.includes("-") && "validity" in element && (element as { willValidate?: boolean }).willValidate === true;
+}
+
+/**
+ * The element whose validity is the field's: its own control, unless that one
+ * passes and a custom element in the same field does not.
+ */
+function problemOf(control: HTMLElement | null, field: HTMLElement | null): HTMLElement | null {
+  const passes = (element: HTMLElement): boolean => {
+    const { willValidate, validity } = element as HTMLInputElement;
+    return !willValidate || validity.valid;
+  };
+  if (field === null || (control !== null && !passes(control))) {
+    return control;
+  }
+  for (const element of field.getElementsByTagName("*")) {
+    if (isCustomControl(element) && !passes(element) && element.closest('[data-slot="field"]') === field) {
+      return element;
+    }
+  }
+  return control;
 }
 
 /** The validity the control reports now, keeping whether it was revealed. */
@@ -128,12 +154,16 @@ export function errorShown(match: boolean | ValidityKey | undefined, validity: F
  *
  * The control is found by the id the field gives it, which is read from `idRef`
  * after the field renders, so the listeners always name the current control.
+ * `fieldRef` is the field's element, searched for custom elements.
  */
-export function useControlValidity(idRef: MutableRefObject<string | undefined>): ControlValidity {
+export function useControlValidity(
+  idRef: MutableRefObject<string | undefined>,
+  fieldRef: MutableRefObject<HTMLElement | null>,
+): ControlValidity {
   const [state, setState] = useState<ControlValidity>(PASSING);
 
   const update = (reveal: boolean) => {
-    const element = controlOf(idRef.current);
+    const element = problemOf(controlOf(idRef.current), fieldRef.current);
     setState((previous) => {
       const next = readControl(element, previous.revealed || reveal);
       return same(previous, next) ? previous : next;
@@ -147,8 +177,14 @@ export function useControlValidity(idRef: MutableRefObject<string | undefined>):
 
   useEffect(() => {
     const onEvent = (event: Event) => {
-      const id = idRef.current;
-      if (id === undefined || controlOf(id) !== event.target) {
+      const target = event.target;
+      const own = target !== null && controlOf(idRef.current) === target;
+      const custom =
+        target instanceof Element &&
+        isCustomControl(target) &&
+        fieldRef.current !== null &&
+        target.closest('[data-slot="field"]') === fieldRef.current;
+      if (!own && !custom) {
         return;
       }
       update(event.type === "invalid");
@@ -159,7 +195,8 @@ export function useControlValidity(idRef: MutableRefObject<string | undefined>):
     // A form reset hides a revealed problem, and the control reads its cleared value after the reset.
     const onReset = (event: Event) => {
       const element = controlOf(idRef.current) as HTMLInputElement | null;
-      if (element === null || element.form !== event.target) {
+      const form = element === null ? fieldRef.current?.closest("form") : element.form;
+      if (form !== event.target) {
         return;
       }
       setState((previous) => (previous.revealed ? { ...previous, revealed: false } : previous));

@@ -35,7 +35,7 @@ import {
 } from "./field-validity";
 import { hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
-import { renderElement } from "./primitive";
+import { mergeRefs, renderElement } from "./primitive";
 import type { RenderProp } from "./primitive";
 
 /**
@@ -338,12 +338,14 @@ function WholeField(props: FieldProps): ReactElement {
   const { children, items, render, ref, controller } = props;
   refuseComponents(children);
   const controlId = useRef<string | undefined>(undefined);
-  const validity = useControlValidity(controlId);
+  const element = useRef<HTMLElement | null>(null);
+  const validity = useControlValidity(controlId, element);
   const handle = usePrimitive(fieldPrimitive, {
     ...optionsOf(props),
     ...validityOptionsOf(props, validity),
   } as never);
   controlId.current = handle.api.controlId();
+  const fieldRef = useMemo(() => mergeRefs<HTMLElement>(element, ref), [ref]);
   useControllerAttach(controller, handle.api);
   const state = stateOf(handle);
   const channels = hostChannelProps(props as unknown as Record<string, unknown>);
@@ -382,7 +384,7 @@ function WholeField(props: FieldProps): ReactElement {
   return usePart(
     handle as never,
     "root",
-    { ...channels, ref, children: content },
+    { ...channels, ref: fieldRef, children: content },
     render as never,
   ) as ReactElement;
 }
@@ -391,13 +393,15 @@ function WholeField(props: FieldProps): ReactElement {
 function FieldComposition(props: FieldProps): ReactElement {
   const { children, dir, ref, controller } = props;
   const controlId = useRef<string | undefined>(undefined);
-  const validity = useControlValidity(controlId);
+  const element = useRef<HTMLElement | null>(null);
+  const validity = useControlValidity(controlId, element);
   const handle = usePrimitive(fieldPrimitive, {
     ...optionsOf(props),
     ...validityOptionsOf(props, validity),
     parts: true,
   } as never);
   controlId.current = handle.api.controlId();
+  const fieldRef = useMemo(() => mergeRefs<HTMLElement>(element, ref), [ref]);
   useControllerAttach(controller, handle.api);
   const channels = hostChannelProps(props as unknown as Record<string, unknown>);
   const published = fieldValidityOf(props, validity, stateOf(handle).disabled);
@@ -410,7 +414,7 @@ function FieldComposition(props: FieldProps): ReactElement {
       createElement(
         FieldValidityContext.Provider,
         { value: published },
-        usePart(handle as never, "root", { ...channels, ...(dir === undefined ? {} : { dir }), ref, children }) as ReactNode,
+        usePart(handle as never, "root", { ...channels, ...(dir === undefined ? {} : { dir }), ref: fieldRef, children }) as ReactNode,
       ),
     ),
   ) as ReactElement;

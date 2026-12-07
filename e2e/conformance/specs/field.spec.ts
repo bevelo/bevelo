@@ -144,7 +144,6 @@ test.describe("errors", () => {
     page,
     open,
   }) => {
-    test.fixme(true, "Bevelo's Field validates only its own control, so another library's form-associated element inside the field is not counted. See DIFFERENCES.md.")
     await open("forms")
     await email(page).fill("ada@example.com")
     // A form-associated custom element with its own ElementInternals, the way
