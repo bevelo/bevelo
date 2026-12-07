@@ -63,8 +63,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 212,
-      "modules": 399,
-      "lines": 112859,
+      "modules": 400,
+      "lines": 113067,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -145,8 +145,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 173,
-      "modules": 213,
-      "lines": 54103,
+      "modules": 214,
+      "lines": 54144,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -168,7 +168,7 @@
       "description": null,
       "entryPoints": 94,
       "modules": 182,
-      "lines": 28904,
+      "lines": 28812,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -295,7 +295,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 124,
-      "lines": 19732,
+      "lines": 19731,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/examples",
@@ -337,8 +337,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 661,
-      "lines": 44458,
+      "modules": 662,
+      "lines": 44539,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

@@ -35001,6 +35001,11 @@
           "name": "jump",
           "type": "(to: \"first\" | \"last\") => void",
           "text": "Moves the tab stop to the first or last enabled radio, without selecting."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "text": "Returns to `defaultValue`, as a form reset does."
         }
       ]
     },
@@ -35071,6 +35076,11 @@
           "name": "invalid?",
           "type": "boolean",
           "text": "Marks the group invalid for stylesheets and assistive technology."
+        },
+        {
+          "name": "required?",
+          "type": "boolean",
+          "text": "Blocks a form submit until a radio is chosen. Needs `name`."
         },
         {
           "name": "orientation?",
@@ -35158,6 +35168,11 @@
         },
         {
           "name": "invalid",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "required",
           "type": "boolean",
           "text": ""
         },
