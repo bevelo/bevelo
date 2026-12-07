@@ -135,11 +135,12 @@ test.describe("catching it", { tag: "@enhancement" }, () => {
           }
           check()
         }),
-      Math.round(height * 0.75)
+      height
     )
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
-      touchPoints: [{ x: 200, y: caught + 5 }],
+      // A panel that has only just appeared has no 20px on the screen yet.
+      touchPoints: [{ x: 200, y: Math.min(caught + 20, height - 2) }],
     })
     const held = (await sheetRect(page)).top
     expect(held).toBeGreaterThan(Math.round(height * 0.5) + 5)

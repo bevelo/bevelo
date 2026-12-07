@@ -141,9 +141,8 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The fixture imports from `@bevelo/react/drawer` and leaves out `DrawerShortcut` and the `?shortcut` trigger: Bevelo has no Shortcut part, and its `DrawerTrigger` takes no `controller` or `shortcut` yet.
 - `drawerOptions()` reads `container` and `modal="trap-focus"`, which Bevelo has no prop for. The fixture passes every other option it reads.
 - The fixture's styles live in `drawer/styles.css`. They add `:is(.drawer, .drawer-backdrop)[hidden] { display: none }`, because Bevelo keeps a closed drawer in the page with `hidden`. The viewport positions the panel by its side.
+- In "a touch while a scroll-snap drawer rises…" the touch point is kept on the screen: a panel that has only just appeared may not show the 20px the test presses below its edge.
 - Not yet supported, marked `test.fixme`:
-  - The scroll-snap driver: `driver: "scroll-snap"`, `auto` picking it on a touch screen, its "opens at its first snap point with the browser's scrolling", swipe and rest tests, and "a touch while a scroll-snap drawer rises…". Bevelo has only the pointer driver, which reports `data-driver="pointer"`.
-  - The two keyboard slide tests and "a pan of the visual viewport…": the drawer doesn't follow `visualViewport`.
   - The "shortcuts" group: no Shortcut part and no `shortcut` prop.
 
 ## Checkbox, radio and switch
