@@ -37,11 +37,12 @@
 //
 // Internal: not exported from any public subpath.
 
-import { createElement, Fragment, useContext, useSyncExternalStore } from "react";
+import { createElement, Fragment, useContext, useRef, useSyncExternalStore } from "react";
 import { formatShortcut } from "@bevelo/shortcuts";
 import type { ShortcutPlatform } from "@bevelo/shortcuts";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import { MenuCustomIconContext } from "./menu-custom-icons";
+import { MenuHostsContext } from "./menu-rows";
+import type { MenuItemState, MenuRowHost } from "./menu-rows";
 import { resolvePlacement } from "@bevelo/core";
 import type {
   ChangeDetails,
@@ -69,6 +70,7 @@ import type { HeadlessHandle } from "./headless";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { PortalTargetProvider } from "./portal-context";
+import { renderElement } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 
 /** The root part's state, as a render function sees it. */
@@ -123,6 +125,13 @@ export type MenuProps = PopupPlacementProps & {
   /** Which row the next open focuses: the first, the last, or `panel` for the
    * panel itself with no row highlighted. */
   focusOnOpen?: "first" | "last" | "panel" | undefined;
+  /** Whether the root panel's arrows wrap at the ends. */
+  loop?: boolean | undefined;
+  /** What the open menu keeps from the page: nothing, a press outside it
+   * (`"pointer"`), or everything (`true`). */
+  modal?: boolean | "pointer" | undefined;
+  /** Panels against their anchor, or as sheets at the bottom of the screen. */
+  presentation?: "popover" | "sheet" | undefined;
   /** How long a hover waits before a submenu opens, in milliseconds. */
   hoverDelay?: number | undefined;
   /** The clock hover intent and the typeahead expiry run on. */
@@ -141,9 +150,20 @@ export type MenuProps = PopupPlacementProps & {
 
 type MenuHandleInternals = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 
-/** Every element the current tree rendered, so a panel can find its row. */
 /** Where the panel sits before the engine writes a transform. */
 const BASE_STYLE: CSSProperties = { position: "fixed", left: "0", top: "0" };
+
+/** A panel presented as a sheet: the full width of the screen, at its bottom. */
+const SHEET_STYLE: CSSProperties = {
+  position: "fixed",
+  inset: "auto 0 0 0",
+  boxSizing: "border-box",
+  width: "100%",
+  maxWidth: "none",
+  maxHeight: "85dvh",
+  margin: 0,
+  overflowY: "auto",
+};
 
 interface NodeProps {
   readonly handle: MenuHandleInternals;
@@ -165,11 +185,65 @@ function MenuPart(props: {
   );
 }
 
+/** A part's attributes, class and style, as `usePart` takes them. */
+function hostProps(host: MenuRowHost | undefined): Record<string, unknown> {
+  if (host === undefined) return {};
+  return {
+    ...host.attrs,
+    ...(host.className === undefined ? {} : { className: host.className }),
+    ...(host.style === undefined ? {} : { style: host.style }),
+  };
+}
+
+/**
+ * A row's render and class functions, and the subscription behind them. The
+ * highlight moves without a render, so only a row whose functions have read
+ * `state.highlighted` renders again when it changes.
+ */
+function useRowHost(
+  handle: MenuHandleInternals,
+  index: number,
+  host: MenuRowHost | undefined,
+): { readonly props: Record<string, unknown>; readonly render: unknown } {
+  const reads = useRef(false);
+  const highlighted = (): boolean => handle.part("item", { index })?.state["highlighted"] === true;
+  useSyncExternalStore(
+    handle.instance.subscribeLive,
+    () => reads.current && highlighted(),
+    () => false,
+  );
+  const tracked = (state: MenuItemState): MenuItemState => ({
+    kind: state.kind,
+    disabled: state.disabled,
+    checked: state.checked,
+    expanded: state.expanded,
+    get highlighted() {
+      reads.current = true;
+      return highlighted();
+    },
+  });
+  const props = hostProps(host);
+  const className = host?.className;
+  if (typeof className === "function") {
+    props["className"] = (state: MenuItemState) => className(tracked(state));
+  }
+  const render = host?.render;
+  return {
+    props,
+    render:
+      render === undefined
+        ? undefined
+        : (element: PartElementProps<MenuItemState>, state: MenuItemState) =>
+            renderElement("div", element, render, tracked(state)),
+  };
+}
+
 function MenuSeparatorNode(props: NodeProps & { readonly node: PrimitiveMenuSeparatorNode }): ReactNode {
+  const host = useContext(MenuHostsContext)?.rows.get(props.node.path.at(-1) ?? "");
   return usePart(
     props.handle,
     "separator",
-    {},
+    hostProps(host),
     undefined,
     { index: props.node.index },
   );
@@ -190,7 +264,8 @@ function MenuGroupNode(props: NodeProps & { readonly node: PrimitiveMenuGroupNod
   children.push(
     createElement(MenuNodes, { key: "children", handle, nodes: node.children }),
   );
-  return usePart(handle, "group", { children }, undefined, { index: node.index });
+  const host = useContext(MenuHostsContext)?.rows.get(node.item.id);
+  return usePart(handle, "group", { ...hostProps(host), children }, undefined, { index: node.index });
 }
 
 const noSubscription = (): (() => void) => () => {};
@@ -219,7 +294,9 @@ function MenuItemNode(props: NodeProps & { readonly node: PrimitiveMenuCommandNo
       ),
     );
   }
-  const customIcon = useContext(MenuCustomIconContext)?.get(node.item.id);
+  const host = useContext(MenuHostsContext)?.rows.get(node.item.id);
+  const row = useRowHost(handle, node.index, host);
+  const customIcon = host?.icon;
   const icon = node.item.icon;
   if (customIcon !== undefined) {
     children.push(
@@ -238,7 +315,7 @@ function MenuItemNode(props: NodeProps & { readonly node: PrimitiveMenuCommandNo
       ),
     );
   }
-  children.push(createElement("span", { key: "label", "data-menu-label": "" }, node.item.label));
+  children.push(createElement("span", { key: "label", "data-menu-label": "" }, host?.content ?? node.item.label));
   if ((node.item.shortcut ?? "") !== "") {
     children.push(
       createElement(
@@ -266,7 +343,7 @@ function MenuItemNode(props: NodeProps & { readonly node: PrimitiveMenuCommandNo
       );
     }
   }
-  return usePart(handle, "item", { children }, undefined, { index: node.index });
+  return usePart(handle, "item", { ...row.props, children }, row.render as never, { index: node.index });
 }
 
 function MenuNodes(
@@ -302,10 +379,14 @@ interface SubmenuPanelProps extends NodeProps {
  */
 function SubmenuPanelNode(props: SubmenuPanelProps): ReactNode {
   const { handle, panel } = props;
+  const host = useContext(MenuHostsContext)?.panels.get(panel.path.at(-1) ?? "");
+  const sheet = (handle.instance.options() as PrimitiveMenuOptions).presentation === "sheet";
   return usePart(
     handle,
     "submenu",
     {
+      ...hostProps(host),
+      ...(sheet ? { style: { ...SHEET_STYLE, ...host?.style } } : {}),
       children: createElement(MenuNodes, {
         handle,
         nodes: panel.children,
@@ -335,6 +416,9 @@ function menuOptions(props: MenuProps, placement: Placement, position: () => Pan
   if (props.contextTrigger !== undefined) options["contextTrigger"] = props.contextTrigger;
   if (props.closeOnSelect !== undefined) options["closeOnSelect"] = props.closeOnSelect;
   if (props.focusOnOpen !== undefined) options["focusOnOpen"] = props.focusOnOpen;
+  if (props.loop !== undefined) options["loop"] = props.loop;
+  if (props.modal !== undefined) options["modal"] = props.modal;
+  if (props.presentation !== undefined) options["presentation"] = props.presentation;
   if (props.hoverDelay !== undefined) options["hoverDelay"] = props.hoverDelay;
   if (props.schedule !== undefined) options["schedule"] = props.schedule;
   return options as Partial<PrimitiveMenuOptions>;
@@ -363,6 +447,9 @@ export function Menu(props: MenuProps): ReactElement {
     contextTrigger,
     closeOnSelect: _closeOnSelect,
     focusOnOpen: _focusOnOpen,
+    loop: _loop,
+    modal: _modal,
+    presentation,
     hoverDelay: _hoverDelay,
     schedule: _schedule,
     className,
@@ -419,7 +506,7 @@ export function Menu(props: MenuProps): ReactElement {
       {
         ...element,
         className,
-        style: { ...BASE_STYLE, ...(style ?? {}) },
+        style: { ...(presentation === "sheet" ? SHEET_STYLE : BASE_STYLE), ...style },
         ...(hostRef === undefined ? {} : { ref: hostRef }),
         children,
       },

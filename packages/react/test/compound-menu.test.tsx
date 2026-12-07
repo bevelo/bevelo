@@ -27,7 +27,7 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "../src/menu";
-import type { MenuProps, MenuSubTriggerProps } from "../src/menu";
+import type { MenuProps } from "../src/menu";
 import type { Schedule } from "@bevelo/core";
 import { ButtonGroup } from "../src/button-group";
 import { Popover, PopoverContent, PopoverTrigger } from "../src/popover";
@@ -365,9 +365,9 @@ describe("actions", () => {
     const onOpenChange = vi.fn();
     const view = render(<Sample onOpenChange={onOpenChange} />);
     await press(trigger());
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     await press(trigger());
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: expect.any(String) }));
     expect(panelOpen()).toBe(false);
     view.unmount();
   });
@@ -379,7 +379,7 @@ describe("controlled open", () => {
     const view = render(<Sample open={false} onOpenChange={onOpenChange} />);
     expect(panelOpen()).toBe(false);
     await press(trigger());
-    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: expect.any(String) }));
     // Controlled: the request alone must not change what is on screen.
     expect(panelOpen()).toBe(false);
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
@@ -514,13 +514,6 @@ describe("no DOM from the parts", () => {
 
 /** What a render function saw, captured for assertions. */
 type Seen = { props: PartElementProps<PrimitiveState>; state: PrimitiveState };
-
-// The type is the documentation for the parts that own no element: render is not
-// accepted where core builds the DOM (a submenu's trigger row, the panels), so a
-// host cannot write a function nothing would call.
-// @ts-expect-error MenuSubTrigger is a model entry; core renders its element.
-const submenuTriggerRender: MenuSubTriggerProps = { value: "help", render: () => null };
-void submenuTriggerRender;
 
 /** The bubble a tooltip renders, found by role. */
 function tooltipBubble(): HTMLElement {
