@@ -118,6 +118,13 @@ export type PrimitiveTooltipOptions = {
   delayDuration?: number;
   /** How long hide() waits before closing, in milliseconds. */
   closeDelay?: number;
+  /** Refuses every open, and closes an open tooltip. */
+  disabled?: boolean;
+  /**
+   * A press toggles the tooltip, and a hover or focus leaving it does not close it.
+   * Outside presses close it, like a popover's.
+   */
+  toggleable?: boolean;
   /** The bubble's id, for aria-describedby. Generated when empty. */
   id?: string;
   /**
@@ -172,6 +179,11 @@ export type PrimitiveTooltipApi = {
   show(details?: HoverPopupChangeDetails): void;
   /** Closes after closeDelay; a pending open is cancelled. */
   hide(details?: HoverPopupChangeDetails): void;
+  /**
+   * Opens or closes now, without a delay or the hover gate: the press of a
+   * toggleable tooltip, which is a deliberate gesture rather than a hover.
+   */
+  toggle(details?: HoverPopupChangeDetails): void;
   /**
    * Closes now, without a delay. This is the dismissal the adapter binds to the
    * document (Escape), and a press on the trigger: the gesture is the user's,
@@ -434,6 +446,8 @@ export const tooltipPrimitive = definePrimitive<
     defaultOpen: "boolean",
     delayDuration: "number",
     closeDelay: "number",
+    disabled: "boolean",
+    toggleable: "boolean",
     id: "string",
     idSeed: "value",
     onOpenChange: "callback",
@@ -485,7 +499,7 @@ export const tooltipPrimitive = definePrimitive<
     // The host's value is the truth: a controlled tooltip's local state follows
     // `open`, and the kernel refuses a local write to a controlled field. The
     // callback still fires, so the host learns what the gesture asked for.
-    const isOpen = (): boolean => options().open ?? get().open;
+    const isOpen = (): boolean => options().disabled !== true && (options().open ?? get().open);
 
     const owner: WarmOwner = {
       isOpen,
@@ -494,7 +508,7 @@ export const tooltipPrimitive = definePrimitive<
     onDestroy(() => dropWarm(owner));
 
     const open = (details: HoverPopupChangeDetails): void => {
-      if (isOpen()) {
+      if (options().disabled === true || isOpen()) {
         return;
       }
       const instant = isWarm();
@@ -516,6 +530,9 @@ export const tooltipPrimitive = definePrimitive<
       show(details = IMPERATIVE) {
         // The hover entry point, and the only place the device can be consulted
         // without overruling a host that controls `open`.
+        if (options().disabled === true) {
+          return;
+        }
         if (details.reason !== "trigger-focus" && !hoverAvailable(options().canHover)) {
           return;
         }
@@ -542,6 +559,17 @@ export const tooltipPrimitive = definePrimitive<
           shut(details);
         }, options().closeDelay);
       },
+      toggle(details = IMPERATIVE) {
+        if (options().disabled === true) {
+          return;
+        }
+        cancel();
+        if (isOpen()) {
+          shut(details);
+          return;
+        }
+        open(details);
+      },
       close(details = ESCAPE) {
         // The dismissal ignores both delays: Escape or a press is the gesture itself.
         cancel();
@@ -558,7 +586,8 @@ export const tooltipPrimitive = definePrimitive<
     };
   },
   slots: (state, options) => {
-    const open = state.open;
+    // A disabled tooltip is closed on screen whatever its state says.
+    const open = options.disabled === true ? false : state.open;
     const phase = state.phase;
     const exiting = phase === "exiting";
     const id = (options.id ?? "") === "" ? state.autoId : (options.id as string);
@@ -585,6 +614,8 @@ export const tooltipPrimitive = definePrimitive<
           o.arrow,
           o.arrowPadding,
           s.instant,
+          o.disabled,
+          o.toggleable,
         ],
         state: () => ({ open, phase, state: open ? "open" : "closed" }),
         attrs: (): Record<string, AttrValue> => ({

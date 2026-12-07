@@ -48,6 +48,13 @@ export interface AnchoredPanelOptions extends PositionElementOptions {
    * appears) and hands it back to the element that had it on close.
    */
   readonly focusOnOpen?: boolean;
+  /**
+   * Where focus goes when the panel opens with `focusOnOpen`: the first tabbable
+   * (the default), the panel itself, or nowhere, which keeps focus where it was.
+   */
+  readonly initialFocus?: "first" | "panel" | "none";
+  /** Lifts the panel into the top layer while open (the default). An inline panel stays in its place in the page. */
+  readonly topLayer?: boolean;
   readonly reducedMotion?: () => boolean;
   /** How much of an outside press the panel keeps to itself, read when it opens. */
   readonly press?: Pick<DismissalOptions, "consume" | "shield"> | undefined;
@@ -129,7 +136,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
 
   const activate = (panel: HTMLElement, options: AnchoredPanelOptions): void => {
     active = true;
-    releaseTopLayer = promoteTopLayer(panel);
+    releaseTopLayer = options.topLayer === false ? undefined : promoteTopLayer(panel);
     const dismiss = api.dismiss;
     const modal = options.modal === true;
     // A non-modal panel that takes focus sits in the page's Tab order right
@@ -164,8 +171,8 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
       releaseInert = setInertOuter(true, [panel]);
       releaseScroll = lockScroll(panel.ownerDocument);
     }
-    if (options.focusOnOpen === true && (seenClosed || modal)) {
-      if (openedByTouch(panel.ownerDocument)) panel.focus({ preventScroll: true });
+    if (options.focusOnOpen === true && (seenClosed || modal) && options.initialFocus !== "none") {
+      if (options.initialFocus === "panel" || openedByTouch(panel.ownerDocument)) panel.focus({ preventScroll: true });
       else focusFirst(panel, { fallback: panel });
     }
   };

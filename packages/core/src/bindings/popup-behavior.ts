@@ -6,6 +6,8 @@
 // Internal module: not a public subpath.
 
 import { resolvePlacement } from "../engines/placement-props";
+import { resolveSource } from "../kernel/details";
+import type { DismissAttemptDetails } from "../kernel/details";
 import type { Placement } from "../engines/positioning";
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
@@ -22,6 +24,15 @@ interface PopupBindApi {
 
 interface PopupBindOptions extends PrimitiveOptions {
   modal?: boolean | undefined;
+  /** When false, a dismissal is refused and reported through `onDismissAttempt`. Popover only. */
+  dismissible?: boolean | undefined;
+  onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
+  /** What receives focus when the panel opens. Popover only; tooltips never take focus. */
+  initialFocus?: "first" | "panel" | "none" | undefined;
+  /** Renders the panel where it is written, so it has no anchor to position against. Popover only. */
+  inline?: boolean | undefined;
+  /** A press toggles the panel, so an outside press closes it and the anchor's press is the host's. Tooltip only. */
+  toggleable?: boolean | undefined;
   placement?: Placement | undefined;
   side?: unknown;
   align?: unknown;
@@ -80,14 +91,25 @@ function controllerFor(
     isOpen: () => controller.lastCtx.api.isOpen(),
     setPhase: (next) => controller.lastCtx.api.setPhase(next),
     dismiss: (reason, event) => {
-      if (config.dismissOnEscapeOnly && reason !== "escape-key") {
+      const opts = controller.lastCtx.options();
+      const toggleable = opts.toggleable === true;
+      if (config.dismissOnEscapeOnly && reason !== "escape-key" && !toggleable) {
         return false;
       }
-      if (config.ignoreAnchorOutsidePress && reason === "outside-press") {
-        const anchorEl = resolveAnchorElement(controller.lastCtx.options().anchor);
+      if ((config.ignoreAnchorOutsidePress || toggleable) && reason === "outside-press") {
+        const anchorEl = resolveAnchorElement(opts.anchor);
         if (anchorEl !== undefined && event.target instanceof Node && anchorEl.contains(event.target)) {
           return false;
         }
+      }
+      if (opts.dismissible === false) {
+        // A refused Escape is still the popover's key: marking it handled stops
+        // the document-level listener from delivering the same press again.
+        if (reason === "escape-key" && event.cancelable) {
+          event.preventDefault();
+        }
+        opts.onDismissAttempt?.({ reason, event, source: resolveSource(event) });
+        return false;
       }
       controller.lastCtx.api.close();
       return true;
@@ -112,6 +134,8 @@ function controllerFor(
         return;
       }
       const opts = currentCtx.options();
+      // An inline panel stays where it is written, so there is nothing to position against.
+      const anchor = opts.inline === true ? undefined : resolveAnchorElement(opts.anchor);
       const resolved = resolvePlacement({
         placement: opts.placement,
         side: opts.side as never,
@@ -124,9 +148,10 @@ function controllerFor(
         defaultOffset: config.defaultOffset,
       });
       binding.sync(node, {
-        anchor: resolveAnchorElement(opts.anchor),
+        anchor,
         ...(config.modalFromOptions ? { modal: opts.modal === true } : {}),
-        ...(config.focusOnOpen ? { focusOnOpen: true } : {}),
+        ...(config.focusOnOpen ? { focusOnOpen: true, initialFocus: opts.initialFocus ?? "first" } : {}),
+        ...(opts.inline === true ? { topLayer: false } : {}),
         placement: resolved.placement,
         offset: resolved.offset ?? config.defaultOffset,
         alignOffset: opts.alignOffset,
@@ -185,7 +210,7 @@ const POPOVER_CONFIG: PopupBehaviorConfig = {
   dismissOnEscapeOnly: false,
   ignoreAnchorOutsidePress: true,
   reconcileOnCommit: true,
-  cancelOnDispose: false,
+  cancelOnDispose: true,
   closeOnAnchorHidden: true,
   closeOnFocusOut: true,
 };

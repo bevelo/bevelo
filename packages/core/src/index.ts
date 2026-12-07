@@ -2580,6 +2580,7 @@ export {
   passwordFieldPrimitive,
 } from "./primitives/password-field";
 export {
+  type PrimitivePopoverInitialFocus,
   type PrimitivePopoverOptions,
   type PrimitivePopoverState,
   type PrimitivePopoverPartState,

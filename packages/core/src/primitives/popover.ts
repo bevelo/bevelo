@@ -38,6 +38,13 @@ import type { Placement } from "../engines/positioning";
 import { bindPopoverRoot } from "../bindings/popup-behavior";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
 import type { LayerPhase } from "@bevelo/runtime";
+import { HOVER_CARD_CLOSE_DELAY, HOVER_CARD_OPEN_DELAY } from "./hover-card";
+import { delayOf, hoverAvailable, resolveSchedule } from "./tooltip";
+import type { HoverPopupChangeDetails, Schedule, ScheduleHandle } from "./tooltip";
+import type { DismissAttemptDetails } from "../kernel/details";
+
+/** Where the panel receives focus when it opens. Dialog's values. */
+export type PrimitivePopoverInitialFocus = "first" | "panel" | "none";
 
 export type PrimitivePopoverOptions = {
   /** The host's value. A present value makes the panel controlled. */
@@ -46,6 +53,25 @@ export type PrimitivePopoverOptions = {
   defaultOpen?: boolean;
   /** Refuses every open the primitive itself can perform. */
   disabled?: boolean;
+  /** How long show() waits before opening, in milliseconds. */
+  openDelay?: number;
+  /** How long hide() waits before closing, in milliseconds. */
+  closeDelay?: number;
+  /** The clock the hover delays run on. Defaults to setTimeout. */
+  schedule?: Schedule;
+  /** Platform fact supplied by the adapter: whether this device can hover. */
+  canHover?: () => boolean;
+  /**
+   * When false, Escape and an outside press are refused and reported through
+   * `onDismissAttempt`, and the panel stays open.
+   */
+  dismissible?: boolean;
+  /** Reported when `dismissible` refused a dismissal. */
+  onDismissAttempt?: (details: DismissAttemptDetails<string>) => void;
+  /** What receives focus when the panel opens. */
+  initialFocus?: PrimitivePopoverInitialFocus;
+  /** Renders the panel where it is written: no portal and no positioning. */
+  inline?: boolean;
   /** Whether the panel claims `aria-modal`; the page's inertness is the adapter's. */
   modal?: boolean;
   /** Preferred side; the adapter's engine flips it when there is no room. */
@@ -76,8 +102,8 @@ export type PrimitivePopoverOptions = {
    * in the panel.
    */
   children?: unknown;
-  /** Reported whenever the open value changes, whoever changed it. */
-  onOpenChange?: (open: boolean) => void;
+  /** Reported whenever the open value changes, whoever changed it, with why when known. */
+  onOpenChange?: (open: boolean, details?: HoverPopupChangeDetails) => void;
 };
 
 export type PrimitivePopoverState = {
@@ -101,9 +127,15 @@ export type PrimitivePopoverApi = {
   /** Opens the panel, unless disabled. */
   open(): void;
   /** Closes the panel; always allowed, because a stuck panel is worse. */
-  close(): void;
+  close(details?: HoverPopupChangeDetails): void;
   /** Flips the panel, unless disabled. */
   toggle(): void;
+  /** Opens after openDelay; a pending close is cancelled. The hover entry point. */
+  show(details?: HoverPopupChangeDetails): void;
+  /** Closes after closeDelay; a pending open is cancelled. */
+  hide(details?: HoverPopupChangeDetails): void;
+  /** Calls off a pending delay. The adapter calls this when it unmounts. */
+  cancel(): void;
   /** What is on screen right now: the disabled veto included. */
   isOpen(): boolean;
   /** Records the entry/exit phase the adapter's presence observer reports. */
@@ -116,6 +148,8 @@ export type PrimitivePopoverApi = {
   reconcile(): void;
 };
 
+const IMPERATIVE: HoverPopupChangeDetails = { reason: "imperative" };
+
 export const popoverPrimitive = definePrimitive<
   PrimitivePopoverOptions,
   PrimitivePopoverState,
@@ -127,6 +161,9 @@ export const popoverPrimitive = definePrimitive<
     disabled: false,
     modal: false,
     offset: 8,
+    openDelay: HOVER_CARD_OPEN_DELAY,
+    closeDelay: HOVER_CARD_CLOSE_DELAY,
+    initialFocus: "first",
     label: "",
     children: [],
   },
@@ -135,6 +172,14 @@ export const popoverPrimitive = definePrimitive<
     defaultOpen: "boolean",
     disabled: "boolean",
     modal: "boolean",
+    openDelay: "number",
+    closeDelay: "number",
+    schedule: "value",
+    canHover: "callback",
+    dismissible: "boolean",
+    onDismissAttempt: "callback",
+    initialFocus: "value",
+    inline: "boolean",
     placement: "string",
     side: "value",
     align: "value",
@@ -166,39 +211,101 @@ export const popoverPrimitive = definePrimitive<
     // `open` stays true while the veto holds, and the fold refuses the write, so
     // without this latch every commit would report the same close again.
     let vetoReported = false;
+    // One pending hover delay at a time: show() replaces a pending close and
+    // hide() replaces a pending open, the rule the tooltip and hover card follow.
+    let timer: ScheduleHandle | undefined;
+    // A cancelled delay must not act even if a host clock runs it anyway.
+    let generation = 0;
 
-    const open = (): void => {
-      if (options().disabled === true) {
-        return;
-      }
-      if (get().open) {
+    const cancel = (): void => {
+      generation += 1;
+      timer?.cancel();
+      timer = undefined;
+    };
+
+    const later = (run: () => void, delayMs: number | undefined): ScheduleHandle => {
+      const mine = ++generation;
+      return resolveSchedule(options().schedule)(() => {
+        if (mine !== generation) {
+          return;
+        }
+        run();
+      }, delayOf(delayMs));
+    };
+
+    const openNow = (details?: HoverPopupChangeDetails): void => {
+      if (options().disabled === true || get().open) {
         return;
       }
       set({ open: true });
-      emit("onOpenChange", true);
+      if (details === undefined) {
+        emit("onOpenChange", true);
+      } else {
+        emit("onOpenChange", true, details);
+      }
     };
 
-    const close = (): void => {
+    const closeNow = (details?: HoverPopupChangeDetails): void => {
       if (!get().open) {
         return;
       }
       set({ open: false });
-      emit("onOpenChange", false);
+      if (details === undefined) {
+        emit("onOpenChange", false);
+      } else {
+        emit("onOpenChange", false, details);
+      }
     };
 
     return {
-      open,
-      close,
+      open() {
+        cancel();
+        openNow();
+      },
+      close(details) {
+        cancel();
+        closeNow(details);
+      },
       toggle() {
         if (options().disabled === true) {
           return;
         }
+        cancel();
         if (get().open) {
-          close();
+          closeNow();
           return;
         }
-        open();
+        openNow();
       },
+      show(details = IMPERATIVE) {
+        // A hover opens a panel only where a device can be hovered. Keyboard
+        // focus is not a hover, so it never goes through this entry point.
+        if (options().disabled === true) {
+          return;
+        }
+        if (details.reason !== "trigger-focus" && !hoverAvailable(options().canHover)) {
+          return;
+        }
+        cancel();
+        if (isOpen()) {
+          return;
+        }
+        timer = later(() => {
+          timer = undefined;
+          openNow(details);
+        }, options().openDelay);
+      },
+      hide(details = IMPERATIVE) {
+        cancel();
+        if (!isOpen()) {
+          return;
+        }
+        timer = later(() => {
+          timer = undefined;
+          closeNow(details);
+        }, options().closeDelay);
+      },
+      cancel,
       isOpen,
       setPhase(phase) {
         set({ phase });
