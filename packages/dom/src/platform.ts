@@ -670,20 +670,16 @@ export function supportsTopLayer(): boolean {
 
 const POPOVER_RESET_ID = "bevelo-popover-reset";
 const POPOVER_RESET_CSS =
-  "@layer bevelo { :where([popover][data-bevelo-top-layer]) { inset: auto; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: visible; color: inherit; background: none; } }";
+  "@layer bevelo{:where([popover][data-bevelo-top-layer]){inset:auto;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:visible;color:inherit;background:none}}";
 
 function ensurePopoverReset(doc: Document): void {
   if (doc.getElementById(POPOVER_RESET_ID) !== null) {
     return;
   }
-  const container = doc.head ?? doc.documentElement;
-  if (container === null) {
-    return;
-  }
   const style = doc.createElement("style");
   style.id = POPOVER_RESET_ID;
   style.textContent = POPOVER_RESET_CSS;
-  container.prepend(style);
+  (doc.head ?? doc.documentElement)?.prepend(style);
 }
 
 /**
@@ -697,7 +693,6 @@ export function promoteTopLayer(element: HTMLElement): () => void {
   }
   ensurePopoverReset(element.ownerDocument);
   const el = element as HTMLElement & { showPopover(): void; hidePopover(): void };
-  const hadPopover = element.hasAttribute("popover");
   const previousPopover = element.getAttribute("popover");
   element.setAttribute("data-bevelo-top-layer", "");
   if (previousPopover !== "manual") {
@@ -712,16 +707,15 @@ export function promoteTopLayer(element: HTMLElement): () => void {
   }
   return () => {
     try {
-      if (element.matches(":popover-open")) {
-        el.hidePopover();
-      }
+      // Hiding a popover that is not showing does nothing.
+      el.hidePopover();
     } catch {
       // Ignore when already detached.
     }
     element.removeAttribute("data-bevelo-top-layer");
-    if (!hadPopover) {
+    if (previousPopover === null) {
       element.removeAttribute("popover");
-    } else if (previousPopover !== null && previousPopover !== "manual") {
+    } else if (previousPopover !== "manual") {
       element.setAttribute("popover", previousPopover);
     }
   };
@@ -1026,20 +1020,18 @@ export function whenSettled(
   let finished = false;
   let cancelWait: Cleanup | undefined;
 
-  const finish = (): void => {
-    if (finished) {
-      return;
-    }
-    finished = true;
-    cancelWait?.();
-    cancelWait = undefined;
-    done();
-  };
-
   const cleanup = (): void => {
     finished = true;
     cancelWait?.();
     cancelWait = undefined;
+  };
+
+  const finish = (): void => {
+    if (finished) {
+      return;
+    }
+    cleanup();
+    done();
   };
 
   if (options.reducedMotion ?? prefersReducedMotion(doc)) {
@@ -1073,10 +1065,7 @@ export function whenSettled(
     // animation reports finished never, and a layer must not stay up forever.
     const timer = setTimeout(finish, waitFor(element, timeout));
     cancelWait = () => clearTimeout(timer);
-    void Promise.allSettled(animations.map((animation) => animation.finished)).then(
-      finish,
-      finish,
-    );
+    void Promise.allSettled(animations.map((animation) => animation.finished)).then(finish);
   });
   return cleanup;
 }
@@ -1169,36 +1158,28 @@ export function bindLayerPresence(
     cancel = undefined;
   };
 
+  const done = (): void => {
+    cancel = undefined;
+    options.phase("idle");
+  };
+
   const enter = (): void => {
     clear();
     options.phase("entering");
-    cancel = afterPaint(doc, () => {
-      cancel = undefined;
-      options.phase("idle");
-    });
+    cancel = afterPaint(doc, done);
   };
 
   const exit = (): void => {
     clear();
     const reduced = options.reducedMotion?.() ?? prefersReducedMotion(doc);
     options.phase("exiting");
-    const hooked = options.settle?.(() => {
-      cancel = undefined;
-      options.phase("idle");
-    });
+    const hooked = options.settle?.(done);
     if (hooked !== undefined) {
       cancel = hooked;
       return;
     }
     const settle = (): void => {
-      cancel = whenSettled(
-        element,
-        () => {
-          cancel = undefined;
-          options.phase("idle");
-        },
-        { ...(timeout === undefined ? {} : { timeout }), reducedMotion: reduced },
-      );
+      cancel = whenSettled(element, done, { ...(timeout === undefined ? {} : { timeout }), reducedMotion: reduced });
     };
     if (declaredMotion(element) === undefined) {
       // The environment cannot say what animates; the settle's timeout decides.
@@ -1212,7 +1193,7 @@ export function bindLayerPresence(
       cancel = undefined;
       if (declaredMotion(element) === 0) {
         // Nothing animates the closed element: there is no exit to wait for.
-        options.phase("idle");
+        done();
         return;
       }
       settle();
