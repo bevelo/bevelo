@@ -23,6 +23,7 @@ interface HostState {
   readonly refuseClose: boolean;
   readonly refuseSnap: boolean;
   readonly lines: number;
+  readonly field: boolean;
   readonly height: string;
   readonly props: Partial<DrawerProps>;
 }
@@ -38,6 +39,7 @@ function Fixture() {
     refuseClose: false,
     refuseSnap: false,
     lines: 3,
+    field: false,
     height: "",
     props: {},
   });
@@ -75,6 +77,7 @@ function Fixture() {
             log.push(`open:${next}:${reason}`);
             if (next || !state.refuseClose) setOpen(next);
           }}
+          onDismissAttempt={(details) => log.push(`attempt:${details.reason}`)}
           onSnapPointChange={(point, details) => {
             log.push(`snap:${point}:${details.reason}`);
             if (state.refuseSnap) details.cancel();
@@ -90,6 +93,7 @@ function Fixture() {
             {Array.from({ length: state.lines }, (_, index) => (
               <p key={index}>Line {index + 1}</p>
             ))}
+            {state.field && <input aria-label="Note" />}
           </DrawerContent>
         </Drawer>
       )}

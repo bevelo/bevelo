@@ -48,10 +48,6 @@ test.describe("opening", { tag: "@enhancement" }, () => {
       page,
       open,
     }) => {
-      test.fixme(
-        driver === "scroll-snap",
-        "Bevelo's Drawer has no snap points or `driver` and runs no animation of its own."
-      )
       await open("drawer", { snap: "0.5,1", scroll: "", driver })
       const tops = await recordTops(page, async () => {
         await drawerTrigger(page).click()
@@ -122,10 +118,6 @@ test.describe("catching it", { tag: "@enhancement" }, () => {
     open,
     context,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no `driver`: it has only its pointer drag, and sets no `data-driver`."
-    )
     await open("drawer", { snap: "0.5,1", scroll: "", driver: "scroll-snap" })
     const height = page.viewportSize()!.height
     const cdp = await context.newCDPSession(page)
@@ -143,11 +135,11 @@ test.describe("catching it", { tag: "@enhancement" }, () => {
           }
           check()
         }),
-      height
+      Math.round(height * 0.75)
     )
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
-      touchPoints: [{ x: 200, y: caught + 20 }],
+      touchPoints: [{ x: 200, y: caught + 5 }],
     })
     const held = (await sheetRect(page)).top
     expect(held).toBeGreaterThan(Math.round(height * 0.5) + 5)
@@ -297,10 +289,6 @@ test.describe("keyboard", { tag: "@enhancement" }, () => {
       page,
       open,
     }) => {
-      test.fixme(
-        true,
-        "Bevelo's Drawer doesn't follow the visual viewport, so it doesn't move with an on-screen keyboard."
-      )
       await open("drawer", { field: "", driver })
       await openDrawer(page)
       const before = (await sheetRect(page)).top
@@ -322,10 +310,6 @@ test.describe("keyboard", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer doesn't follow the visual viewport, so it doesn't move with an on-screen keyboard."
-    )
     await open("drawer", { field: "", driver: "pointer" })
     await openDrawer(page)
     await showKeyboard(page, 300)

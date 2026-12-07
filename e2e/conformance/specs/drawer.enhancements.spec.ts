@@ -465,10 +465,6 @@ test(
 test.describe("scroll-snap driver", { tag: "@enhancement" }, () => {
   test.use({ hasTouch: true })
   test.beforeEach(async ({ browserName, open, page }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no `driver`: it has only its pointer drag, and sets no `data-driver`."
-    )
     test.skip(
       browserName !== "chromium",
       "Scroll gestures go through Chromium's DevTools protocol."
