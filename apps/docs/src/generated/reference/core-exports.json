@@ -1288,6 +1288,15 @@
       "members": []
     },
     {
+      "name": "clearDrawerOutlet",
+      "layer": "kernel",
+      "signature": "clearDrawerOutlet(outlet)",
+      "text": "Removes the styles an outlet was given.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "clickNumberInputButton",
       "layer": "kernel",
       "signature": "clickNumberInputButton(api, event, direction)",
@@ -2740,6 +2749,15 @@
       "name": "drawerPrimitive",
       "layer": "kernel",
       "signature": "drawerPrimitive(options?)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "drawerSheet",
+      "layer": "kernel",
+      "signature": "drawerSheet",
       "text": "",
       "type": false,
       "experimental": false,
@@ -15436,6 +15454,56 @@
         {
           "name": "keyframes",
           "type": "Readonly<Record<string, readonly number[]>>",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "DrawerSheet",
+      "layer": "kernel",
+      "signature": "type DrawerSheet",
+      "text": "The engine of a drawer in sheet mode, as the primitive calls it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "bindBackdrop",
+          "type": "(backdrop: HTMLElement, ctx: DrawerEngineContext) => () => void",
+          "text": ""
+        },
+        {
+          "name": "bindPanel",
+          "type": "(panel: HTMLElement, ctx: DrawerEngineContext) => () => void",
+          "text": ""
+        },
+        {
+          "name": "bindViewport",
+          "type": "(viewport: HTMLElement, ctx: DrawerEngineContext) => () => void",
+          "text": ""
+        },
+        {
+          "name": "sync",
+          "type": "(ctx: DrawerEngineContext) => void",
+          "text": "Reacts to a commit."
+        },
+        {
+          "name": "exitMotion",
+          "type": "(api: object, element: HTMLElement, done: () => void) => (() => void) | undefined",
+          "text": ""
+        },
+        {
+          "name": "layerHost",
+          "type": "(panel: HTMLElement) => HTMLElement | null",
+          "text": ""
+        },
+        {
+          "name": "nudge",
+          "type": "(api: object) => void",
+          "text": ""
+        },
+        {
+          "name": "snapTo",
+          "type": "(api: object, point: SnapPoint) => boolean",
           "text": ""
         }
       ]
