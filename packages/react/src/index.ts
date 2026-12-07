@@ -304,7 +304,14 @@ export {
   DrawerTrigger,
   SheetDrawer,
 } from "./drawer";
-export type { DrawerController, DrawerProps, DrawerSide, SheetDrawerProps } from "./drawer";
+export type {
+  DismissAttemptDetails,
+  DrawerController,
+  DrawerProps,
+  DrawerSide,
+  SheetDrawerProps,
+  SnapChangeDetails,
+} from "./drawer";
 // The sheet family: a bottom/side sheet that rests on detents, rubber-bands past
 // them and hands a pull to its scroll body. `Sheet` is the general component and
 // `SheetDrawer` its one-side, one-place configuration (see ./drawer).
