@@ -201,7 +201,8 @@ export function mergeProps<const Sources extends readonly (object | null | undef
     if (source === null || source === undefined) {
       continue;
     }
-    for (const [name, value] of Object.entries(source)) {
+    for (const name in source) {
+      const value = (source as Record<string, unknown>)[name];
       if (value === undefined) {
         continue;
       }

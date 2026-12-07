@@ -19,9 +19,11 @@ import type { AgentActionSpecs, AgentContract } from "./kernel/agent-hooks";
 import type { AttrValue } from "./description";
 import {
   destroyInstance,
+  isUnwatched,
   keepInstance,
   onLifecycleDestroy,
   releaseInstance,
+  unwatched,
   whenKept,
   withLifecycle,
 } from "./kernel/keep";
@@ -34,6 +36,8 @@ export type { PropKind, PropSchema, PropSpec, PropSpecObject } from "./kernel/sc
 export type OptionKind = PropKind;
 export type OptionSpec = Record<string, PropSpec>;
 export type PrimitiveOptions = Record<string, unknown>;
+
+const EMPTY: Record<string, any> = {};
 
 /**
  * The options a caller may pass to a factory or an update.
@@ -316,33 +320,41 @@ export function definePrimitive<
   const liveKeys = new Set<string>(definition.live ?? []);
 
   const create = (given: PrimitiveInput<Options> = {}): PrimitiveInstance<Options, State, Api> => {
-    const definedInitialInput = Object.fromEntries(
-      Object.entries(given).filter(([, value]) => value !== undefined),
-    ) as PrimitiveInput<Options>;
-    let options = { ...definition.defaults, ...definedInitialInput } as Options;
+    const initialOptions: Record<string, unknown> = { ...definition.defaults };
+    for (const key in given) {
+      const value = given[key];
+      if (value !== undefined) {
+        initialOptions[key] = value;
+      }
+    }
+    let options = initialOptions as Options;
     let state = definition.state(options);
     let revision = 0;
     let awake = definition.asleep === undefined ? true : !definition.asleep(options);
-    let kept = false;
+    // An asleep primitive constructed outside `unwatched()` in a DOM context is
+    // logically kept once it wakes, but its `whenKept` hooks must stay deferred
+    // until `wake()` fires (invariant: HooksActiveIffKeptAndAwake).
+    let kept = !awake && !isUnwatched() && typeof document !== "undefined";
     const firstListeners = new Set<() => void>();
     const listeners = new Set<() => void>();
     const liveListeners = new Set<() => void>();
-    const keptHooks: (() => (() => void) | void)[] = [];
+
+    const runAll = (set: Set<() => void>): void => {
+      if (set.size > 0) {
+        for (const listener of Array.from(set)) {
+          listener();
+        }
+      }
+    };
 
     const notifyLive = (): void => {
-      for (const listener of Array.from(liveListeners)) {
-        listener();
-      }
+      runAll(liveListeners);
     };
 
     const notify = (): void => {
       revision += 1;
-      for (const listener of Array.from(firstListeners)) {
-        listener();
-      }
-      for (const listener of Array.from(listeners)) {
-        listener();
-      }
+      runAll(firstListeners);
+      runAll(listeners);
       notifyLive();
     };
 
@@ -394,7 +406,7 @@ export function definePrimitive<
       return true;
     }) as PrimitiveEmit<Options>;
 
-    const instance = withLifecycle(() => {
+    const buildInstance = (): PrimitiveInstance<Options, State, Api> => withLifecycle(() => {
       const wake = (): void => {
         if (awake) {
           return;
@@ -404,11 +416,6 @@ export function definePrimitive<
           keepInstance(instanceRef);
         }
         notifyLive();
-      };
-
-      const registerKept = (start: () => (() => void) | void): void => {
-        keptHooks.push(start);
-        whenKept(start);
       };
 
       const api = definition.api === undefined
@@ -425,12 +432,13 @@ export function definePrimitive<
                 listeners.delete(listener);
               };
             },
-            whenKept: registerKept,
+            whenKept,
             onDestroy: onLifecycleDestroy,
           });
 
       const resolveAddress = (address?: number | PartAddress, name?: string): PartAddress => {
-        const at: PartAddress = typeof address === "number" ? { index: address } : address ?? {};
+        if (address === undefined) return EMPTY;
+        const at: PartAddress = typeof address === "number" ? { index: address } : address;
         if (at.index !== undefined && (!Number.isInteger(at.index) || at.index < 0)) {
           throw new Error(
             `${definition.name}: part("${name ?? ""}") index must be a non-negative integer, ` +
@@ -463,8 +471,14 @@ export function definePrimitive<
         slot: SlotDefinition<Options, State, Api, any, any>,
         at: PartAddress,
       ): Record<string, (event: Event) => void> => {
+        if (slot.on === undefined && slot.press === undefined) {
+          return EMPTY;
+        }
         const ctx: PrimitivePartContext<Options, State, Api> = { api, state, options, emit };
         const rawOn = slot.on?.(state, options, ctx, at);
+        if (awake && slot.press === undefined) {
+          return rawOn ?? EMPTY;
+        }
         const composed: Record<string, (event: Event) => void> = {};
         if (rawOn !== undefined) {
           for (const type in rawOn) {
@@ -514,26 +528,22 @@ export function definePrimitive<
         if (slot.when !== undefined && !slot.when(state, options, at)) {
           return undefined;
         }
-        const slotAttrs = slot.attrs?.(state, options, at) ?? {};
+        const slotAttrs = slot.attrs?.(state, options, at) ?? EMPTY;
         const liveAttrs = slot.live?.(state, options, at);
         const mergedAttrs: Record<string, AttrValue> =
           slot.role === undefined && liveAttrs === undefined
             ? slotAttrs
-            : {
-                ...(slot.role === undefined ? {} : { role: slot.role }),
-                ...slotAttrs,
-                ...(liveAttrs ?? {}),
-              };
+            : Object.assign(slot.role === undefined ? {} : { role: slot.role }, slotAttrs, liveAttrs);
         return {
           tag: slot.tag ?? "div",
-          ...(slot.role === undefined ? {} : { role: slot.role }),
-          ...(slot.portal === undefined ? {} : { portal: slot.portal }),
+          ...(slot.role === undefined ? EMPTY : { role: slot.role }),
+          ...(slot.portal === undefined ? EMPTY : { portal: slot.portal }),
           attrs: mergedAttrs,
-          ...(liveAttrs === undefined ? {} : { liveAttrs }),
+          ...(liveAttrs === undefined ? EMPTY : { liveAttrs }),
           on: buildOn(slot, at),
           state: slot.state?.(state, options, at) ?? (state as unknown as Record<string, unknown>),
-          ...(at.index === undefined ? {} : { index: at.index }),
-          ...(at.scope === undefined ? {} : { scope: at.scope }),
+          ...(at.index === undefined ? EMPTY : { index: at.index }),
+          ...(at.scope === undefined ? EMPTY : { scope: at.scope }),
         };
       };
 
@@ -682,6 +692,7 @@ export function definePrimitive<
         isAwake: () => awake,
         dispose() {
           kept = false;
+          firstListeners.clear();
           listeners.clear();
           liveListeners.clear();
           destroyInstance(instanceRef);
@@ -689,6 +700,8 @@ export function definePrimitive<
       };
       return instanceRef;
     });
+
+    const instance = awake ? buildInstance() : unwatched(buildInstance);
 
     return instance;
   };

@@ -180,35 +180,25 @@ function styleObject(style: string): Record<string, string> {
 
 type ReactAttributes = Record<string, unknown>;
 
-/**
- * Attributes that make a form field *controlled* in React's eyes.
- *
- * The description carries the value the element starts with, and nothing here
- * hands React an `onChange` — so a `value` prop would make React warn about a
- * field with no change handler and treat it as read-only. The value is initial
- * state, which is exactly what `defaultValue` means.
- */
-const INITIAL_VALUE_ATTRIBUTES = new Set(["value", "checked", "selected"]);
+const INITIAL_VALUE_TAG_RE = /^(input|textarea|select|option)$/iu;
 
-/**
- * The React props for a description's attributes.
- *
- * Exported because the primitive layer hands a part's attributes to a host's own
- * element, which needs the same translation as a rendered description, or the
- * two paths would spell the same component differently.
- */
 export function reactAttributes(
   tag: string,
   attrs: Record<string, AttrValue> | undefined,
 ): ReactAttributes {
   const out: ReactAttributes = {};
-  for (const [name, value] of Object.entries(attrs ?? {})) {
+  if (attrs === undefined) {
+    return out;
+  }
+  const isInitialTag = INITIAL_VALUE_TAG_RE.test(tag);
+  for (const name in attrs) {
+    const value = attrs[name];
     if (value === undefined || value === null || value === false) {
       continue;
     }
     // Initial state before boolean attributes: `checked` is both, and React wants
     // `defaultChecked` (a boolean) rather than a bare `checked`.
-    if (INITIAL_VALUE_ATTRIBUTES.has(name) && /^(input|textarea|select|option)$/iu.test(tag)) {
+    if (isInitialTag && (name === "value" || name === "checked" || name === "selected")) {
       out[name === "value" ? "defaultValue" : name === "checked" ? "defaultChecked" : "defaultSelected"] =
         value === true ? true : String(value);
       continue;
@@ -232,16 +222,6 @@ export function reactAttributes(
     out[REACT_ATTRIBUTES[name] ?? name] = value;
   }
   return out;
-}
-
-function childNode(child: Child, index: number): ReactNode {
-  if (child === null || child === undefined || child === false) {
-    return null;
-  }
-  if (typeof child === "string" || typeof child === "number") {
-    return child;
-  }
-  return descriptionNode(child, index);
 }
 
 /**
@@ -276,7 +256,7 @@ export function descriptionNode(description: Child, key?: number | string): Reac
   return createElement(
     description.tag,
     props,
-    children.map((child, index) => childNode(child, index)),
+    children.map((child, index) => descriptionNode(child, index)),
   );
 }
 
@@ -288,7 +268,7 @@ export function descriptionNode(description: Child, key?: number | string): Reac
  * React one node.
  */
 export function descriptionNodes(children: readonly Child[] | undefined): ReactNode {
-  const nodes = (children ?? []).map((child, index) => childNode(child, index));
+  const nodes = (children ?? []).map((child, index) => descriptionNode(child, index));
   if (nodes.length === 1) {
     return nodes[0];
   }

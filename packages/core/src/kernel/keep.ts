@@ -65,6 +65,11 @@ export function withLifecycle<T extends object>(make: () => T): T {
   return instance;
 }
 
+/** Whether execution is currently inside an `unwatched` block. */
+export function isUnwatched(): boolean {
+  return deferring;
+}
+
 /**
  * Execute `make` without automatically calling `keepInstance` in the browser.
  * Used by adapters like React where render may discard throwaway instances

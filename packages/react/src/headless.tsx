@@ -118,12 +118,6 @@ export interface HeadlessHandle<
 interface Entry<Options extends PrimitiveOptions, State, Api> {
   readonly instance: PrimitiveInstance<Options, State, Api>;
   readonly handle: HeadlessHandle<Options, State, Api>;
-  /** Set by the effect setup, cleared by its cleanup: a deferred dispose only
-   * runs when nothing re-armed the entry in between. */
-  mounted: boolean;
-  /** True once dispose ran, so a later render rebuilds rather than patching a
-   * dead instance. */
-  disposed: boolean;
 }
 
 /** React's useId without the characters an HTML id may not carry. */
@@ -154,16 +148,14 @@ function usePrimitiveCore<
   // that is absent from the current props is sent as undefined, so removing a
   // prop reaches the primitive instead of leaving its old value behind.
   const seen = useRef<Set<string> | null>(null);
-  if (seen.current === null) {
-    seen.current = new Set();
-  }
+  const seenKeys = (seen.current ??= new Set());
   for (const key in supplied) {
     if (supplied[key] !== undefined) {
-      seen.current.add(key);
+      seenKeys.add(key);
     }
   }
   const payload: Record<string, unknown> = { ...supplied };
-  for (const key of seen.current) {
+  for (const key of seenKeys) {
     if (!(key in payload)) {
       payload[key] = undefined;
     }
@@ -178,7 +170,7 @@ function usePrimitiveCore<
 
   const holder = useRef<Entry<Options, State, Api> | null>(null);
   let entry = holder.current;
-  if (entry === null || entry.disposed) {
+  if (entry === null) {
     // The initial options are the current props, not `payload`: a prop that
     // was never passed must not override a default with undefined. An explicit
     // undefined is treated the same way here, because React reads `prop={undefined}`
@@ -209,8 +201,6 @@ function usePrimitiveCore<
     entry = {
       instance,
       handle,
-      mounted: false,
-      disposed: false,
     };
     holder.current = entry;
   } else {
@@ -224,10 +214,8 @@ function usePrimitiveCore<
     instance.update(payload as Partial<Options>);
   });
   useIsomorphicLayoutEffect(() => {
-    entry.mounted = true;
     entry.instance.keep();
     return () => {
-      entry.mounted = false;
       // Release browser-only hooks (`whenKept`) without destroying primitive
       // state so `<Activity mode="hidden">` and StrictMode preserve state across
       // hide/show and remount cycles.
@@ -363,6 +351,8 @@ const noop = (): void => {};
  * is a real React element the primitive keeps re-rendering, so the value has to
  * stay live, or a field would keep showing stale text.
  */
+const LIVE_VALUE_TAG_RE = /^(input|textarea|select)$/u;
+
 function reactPartProps(
   part: PrimitivePart,
   nativeOut?: NativeListeners,
@@ -373,7 +363,7 @@ function reactPartProps(
     value !== undefined &&
     value !== null &&
     value !== false &&
-    /^(input|textarea|select)$/u.test(part.tag) &&
+    LIVE_VALUE_TAG_RE.test(part.tag) &&
     "defaultValue" in props
   ) {
     props["value"] = value === true ? "" : String(value);
@@ -386,7 +376,9 @@ function reactPartProps(
       props["onChange"] = noop;
     }
   }
-  for (const [type, handler] of Object.entries(part.on)) {
+  const on = part.on;
+  for (const type in on) {
+    const handler = on[type]!;
     const wrapped = (event: ReactLikeEvent) => {
       handler(event.nativeEvent ?? (event as unknown as Event));
     };
@@ -439,6 +431,8 @@ export interface PartOptions {
   readonly portalTarget?: HTMLElement | DocumentFragment | undefined;
 }
 
+const EMPTY: Record<string, never> = {};
+
 function resolvePartOptions(
   tagOrOptions?: string | PartOptions,
   extra?: PartOptions,
@@ -448,21 +442,24 @@ function resolvePartOptions(
   portalTarget?: HTMLElement | DocumentFragment | undefined;
   address?: PartAddress;
 } {
-  const merged: PartOptions = typeof tagOrOptions === "string"
-    ? { ...(extra ?? {}), tag: tagOrOptions }
-    : { ...tagOrOptions, ...(extra ?? {}) };
-  const address: { index?: number; scope?: string } = {};
-  if (merged.index !== undefined) {
-    address.index = merged.index;
-  }
-  if (merged.scope !== undefined) {
-    address.scope = merged.scope;
-  }
+  if (tagOrOptions === undefined && extra === undefined) return EMPTY;
+  const merged: PartOptions =
+    typeof tagOrOptions === "string"
+      ? { ...extra, tag: tagOrOptions }
+      : { ...tagOrOptions, ...extra };
   return {
-    ...(merged.tag === undefined ? {} : { tag: merged.tag }),
-    ...(merged.portal === undefined ? {} : { portal: merged.portal }),
-    ...(merged.portalTarget === undefined ? {} : { portalTarget: merged.portalTarget }),
-    ...(address.index === undefined && address.scope === undefined ? {} : { address }),
+    tag: merged.tag,
+    portal: merged.portal,
+    portalTarget: merged.portalTarget,
+    address:
+      merged.index !== undefined || merged.scope !== undefined
+        ? ({ index: merged.index, scope: merged.scope } as PartAddress)
+        : undefined,
+  } as {
+    tag?: string;
+    portal?: boolean;
+    portalTarget?: HTMLElement | DocumentFragment | undefined;
+    address?: PartAddress;
   };
 }
 
@@ -588,20 +585,16 @@ export function usePart<State = Record<string, unknown>>(
   native.current = nativeOut;
   // Chain host listeners BEFORE kit listeners so host `preventDefault()` vetoes kit behavior.
   const hostForMerge: Record<string, unknown> = { ...props };
-  // A class name or style given as a function of the part's state follows it.
   for (const key of ["className", "style"]) {
     const given = hostForMerge[key];
     if (typeof given === "function") {
       hostForMerge[key] = (given as (state: unknown) => unknown)(part.state);
     }
   }
-  for (const [key, baseVal] of Object.entries(base)) {
+  for (const key in base) {
+    const baseVal = base[key];
     const hostVal = hostForMerge[key];
-    if (
-      /^on[A-Z]/u.test(key) &&
-      typeof baseVal === "function" &&
-      typeof hostVal === "function"
-    ) {
+    if (typeof baseVal === "function" && typeof hostVal === "function") {
       const kitHandler = baseVal as (event: Event) => unknown;
       const hostHandler = hostVal as (event: Event) => unknown;
       delete base[key];
@@ -617,8 +610,6 @@ export function usePart<State = Record<string, unknown>>(
       };
     }
   }
-  // Merged before the host's props, so a host ref is chained rather than
-  // overwritten (mergeProps sends both through mergeRefs).
   base["ref"] = internalRef;
   const merged = mergeProps(base, hostForMerge) as Record<string, unknown>;
   // A control inside a `Field` with no name of its own is named and described by it.
@@ -764,7 +755,8 @@ export function createParts<
     } = props;
     const options: Record<string, unknown> = {};
     const elementProps: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(rest)) {
+    for (const key in rest) {
+      const value = rest[key];
       if (optionNames.has(key)) {
         options[key] = value;
       } else {
@@ -777,14 +769,18 @@ export function createParts<
     const definition = definitions["root"];
     const rootTag = typeof tag === "string" ? tag : definitionTag(definition);
     const rootPortal = typeof portal === "boolean" ? portal : definitionPortal(definition);
-    const partOptions: PartOptions = {
-      ...(rootTag === undefined ? {} : { tag: rootTag }),
-      ...(rootPortal === undefined ? {} : { portal: rootPortal }),
-    };
+    const partOptions: { tag?: string; portal?: boolean } = {};
+    if (rootTag !== undefined) partOptions.tag = rootTag;
+    if (rootPortal !== undefined) partOptions.portal = rootPortal;
+    const rootProps =
+      bindingRef === undefined ? elementProps : (mergeProps({ ref: bindingRef }, elementProps) as Record<string, unknown>);
+    if (children !== undefined) {
+      rootProps["children"] = children;
+    }
     const content = usePart(
       handle as unknown as HeadlessHandle<PrimitiveOptions, unknown, unknown>,
       "root",
-      { ...mergeProps(bindingRef === undefined ? {} : { ref: bindingRef }, elementProps), children },
+      rootProps,
       render as
         | RenderProp<PartElementProps<Record<string, unknown>>, Record<string, unknown>>
         | undefined,
@@ -821,18 +817,21 @@ export function createParts<
       }
       const definitionTagName = definitionTag(definition);
       const definitionPortalFlag = definitionPortal(definition);
-      const partOptions: PartOptions = {
-        ...(definitionTagName === undefined ? {} : { tag: definitionTagName }),
-        ...(definitionPortalFlag === undefined ? {} : { portal: definitionPortalFlag }),
-        ...(typeof tag === "string" ? { tag } : {}),
-        ...(typeof portal === "boolean" ? { portal } : {}),
-        ...(typeof index === "number" ? { index } : {}),
-        ...(typeof scope === "string" ? { scope } : {}),
-      };
+      const finalTag = typeof tag === "string" ? tag : definitionTagName;
+      const finalPortal = typeof portal === "boolean" ? portal : definitionPortalFlag;
+      const partOptions: { tag?: string; portal?: boolean; index?: number; scope?: string } = {};
+      if (finalTag !== undefined) partOptions.tag = finalTag;
+      if (finalPortal !== undefined) partOptions.portal = finalPortal;
+      if (typeof index === "number") partOptions.index = index;
+      if (typeof scope === "string") partOptions.scope = scope;
+      const partProps = rest as Record<string, unknown>;
+      if (children !== undefined) {
+        partProps["children"] = children;
+      }
       return usePart(
         handle,
         name,
-        { ...rest, children },
+        partProps,
         render as
           | RenderProp<PartElementProps<Record<string, unknown>>, Record<string, unknown>>
           | undefined,
