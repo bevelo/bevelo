@@ -9,7 +9,7 @@
 //
 // @stable
 
-import { colorChannels, isInGamut } from "../foundation/color";
+import { colorChannels } from "../foundation/color";
 import type { ColorGamut } from "../foundation/color";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { axesOf, channelsOf, DEFAULT_AREA, valueAt } from "../primitives/color-picker-space";
@@ -22,6 +22,9 @@ import type {
 
 /** The largest backing size a side of the canvas is painted at. */
 const MAX_SIDE = 256;
+
+/** How far past 0..1 a channel may be and still be inside the gamut; the foundation's own tolerance. */
+const GAMUT_SLACK = 0.0001;
 
 /** Whether a canvas is painted with the Display P3 colour space. */
 function paintsP3(gamut: ColorGamut | false): boolean {
@@ -117,15 +120,23 @@ export function bindColorAreaCanvas<Options extends PrimitiveOptions>(
     const data = image.data;
     for (let row = 0; row < height; row += 1) {
       const y = valueAt(axes.y, 1 - (height === 1 ? 0 : row / (height - 1)));
+      // The row's y is the same for every column, so the point is written once per row.
+      const rowPoint = axes.y.write(point, y);
       for (let column = 0; column < width; column += 1) {
         const x = valueAt(axes.x, height === 1 && width === 1 ? 0 : column / (width - 1));
         const at = (row * width + column) * 4;
-        const colour = axes.y.write(axes.x.write(point, x), y);
-        if (gamut !== false && !isInGamut(colour, gamut)) {
+        const colour = axes.x.write(rowPoint, x);
+        // One conversion serves both the gamut test and the pixel: a channel past
+        // 0..1 (with the same tolerance isInGamut allows) is outside the gamut.
+        const [r, g, b] = colorChannels(colour, gamut === false ? "p3" : gamut);
+        if (
+          gamut !== false &&
+          (r < -GAMUT_SLACK || r > 1 + GAMUT_SLACK || g < -GAMUT_SLACK || g > 1 + GAMUT_SLACK ||
+            b < -GAMUT_SLACK || b > 1 + GAMUT_SLACK)
+        ) {
           data[at + 3] = 0;
           continue;
         }
-        const [r, g, b] = colorChannels(colour, gamut === false ? "p3" : gamut);
         data[at] = Math.round(Math.min(1, Math.max(0, r)) * 255);
         data[at + 1] = Math.round(Math.min(1, Math.max(0, g)) * 255);
         data[at + 2] = Math.round(Math.min(1, Math.max(0, b)) * 255);
