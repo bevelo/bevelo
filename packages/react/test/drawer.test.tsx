@@ -40,6 +40,20 @@ if (typeof globalThis.PointerEvent === "undefined") {
   }
   globalThis.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
 }
+// jsdom has no layout, and a sheet measures its panel to place its snap points.
+// Only the panel is given a size, so every other element keeps jsdom's zero.
+const panelSize = {
+  configurable: true,
+  get(this: HTMLElement) {
+    return this.dataset["slot"] === "drawer-content" ? 400 : 0;
+  },
+};
+Object.defineProperties(HTMLElement.prototype, {
+  offsetWidth: panelSize,
+  offsetHeight: panelSize,
+  scrollWidth: panelSize,
+  scrollHeight: panelSize,
+});
 if (typeof Element !== "undefined" && !Element.prototype.setPointerCapture) {
   Element.prototype.setPointerCapture = () => {};
   Element.prototype.releasePointerCapture = () => {};
@@ -196,12 +210,13 @@ describe("drawer", () => {
   it("portals the panel and its backdrop into the layer root, backdrop first", () => {
     const view = render(<Drawer open label="Filters" />);
     const root = panel();
-    const parent = root.parentElement;
-    expect(parent?.hasAttribute("data-ui-layer-root")).toBe(true);
-    const backdrop = parent?.querySelector('[data-dialog-backdrop]');
+    // The panel sits in the sheet's viewport, which the layer root holds beside the backdrop.
+    const layer = root.closest("[data-ui-layer-root]");
+    expect(layer).not.toBeNull();
+    const backdrop = layer?.querySelector('[data-dialog-backdrop]');
     expect(backdrop).not.toBeNull();
-    // Layer stacking is document order, so the backdrop must sit before the panel.
-    expect(backdrop?.nextSibling).toBe(root);
+    // Layer stacking is document order, so the backdrop must come before the panel.
+    expect(backdrop?.compareDocumentPosition(root) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     view.unmount();
   });
 
@@ -239,16 +254,17 @@ describe("drawer", () => {
       grabber(root).dispatchEvent(pointer("pointerdown", { x: 300, time: 0 }));
     });
     await act(async () => {
-      grabber(root).dispatchEvent(pointer("pointermove", { x: 340, time: 16 }));
+      // A slow drag: a fast flick toward the edge is a dismissal request, not a drag.
+      grabber(root).dispatchEvent(pointer("pointermove", { x: 340, time: 300 }));
     });
     // 40px toward a right-hand edge: the panel translates with the pointer.
-    expect(root.style.transform).toBe("translate(40px, 0px)");
+    expect(root.style.translate).toBe("40px 0px");
     await act(async () => {
-      grabber(root).dispatchEvent(pointer("pointerup", { x: 340, time: 32 }));
+      grabber(root).dispatchEvent(pointer("pointerup", { x: 340, time: 320 }));
     });
     await settle();
-    // A release short of the threshold snaps back: no inline transform left.
-    expect(root.style.transform).toBe("");
+    // A slow release short of the threshold snaps back to the content place: zero offset.
+    expect(root.style.translate).toBe("0px 0px");
     view.unmount();
   });
 
