@@ -85,13 +85,6 @@ export function bindColorAreaCanvas<Options extends PrimitiveOptions>(
 
   const paint = (): void => {
     frame = undefined;
-    const context = canvas.getContext?.("2d");
-    if (context === null || context === undefined) {
-      return;
-    }
-    const rect = canvas.getBoundingClientRect();
-    const width = Math.max(1, Math.min(MAX_SIDE, Math.round(rect.width)));
-    const height = Math.max(1, Math.min(MAX_SIDE, Math.round(rect.height)));
     const options = ctx.options() as PrimitiveColorPickerOptions;
     const space = options.space ?? "hsv";
     const gamut = options.gamut ?? "srgb";
@@ -99,6 +92,13 @@ export function bindColorAreaCanvas<Options extends PrimitiveOptions>(
       painted = "gradient";
       return;
     }
+    const context = canvas.getContext?.("2d");
+    if (context === null || context === undefined) {
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(1, Math.min(MAX_SIDE, Math.round(rect.width)));
+    const height = Math.max(1, Math.min(MAX_SIDE, Math.round(rect.height)));
     const axes = axesOf(space, ctx.address().scope);
     const third = thirdChannel(space, axes.x, axes.y);
     const point = ctx.get().point;
