@@ -888,6 +888,10 @@ export const colorPickerPrimitive = definePrimitive<
         value = current - step;
       } else if (stroke.key === "ArrowRight" || stroke.key === "ArrowUp") {
         value = current + step;
+      } else if (stroke.key === "PageUp") {
+        value = current + (channel.max - channel.min) / 10;
+      } else if (stroke.key === "PageDown") {
+        value = current - (channel.max - channel.min) / 10;
       } else if (stroke.key === "Home") {
         value = channel.min;
       } else if (stroke.key === "End") {
@@ -1553,13 +1557,17 @@ export const colorPickerPrimitive = definePrimitive<
       return { axes: [axes.x.key, axes.y.key] };
     }
 
-    /** A slider's read-out for its scope and default channel. */
+    /** A slider's read-out for its scope and default channel: the channel, its value and its orientation. */
     function sliderReadout(
       scope: string | undefined,
       fallback: string,
-    ): { channel: string; vertical: boolean } {
+    ): { channel: string; channelValue: number; vertical: boolean } {
       const { channel, vertical } = sliderOf(space, fallback, scope);
-      return { channel: channel.key, vertical };
+      return {
+        channel: channel.key,
+        channelValue: roundNumber(channel.read(point), digitsOf(channel)),
+        vertical,
+      };
     }
 
     /** The element a slider's pointer session measures: the legacy hook for the default channel. */
