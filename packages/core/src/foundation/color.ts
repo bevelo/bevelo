@@ -594,6 +594,17 @@ export function parseColor(input: string): string | undefined {
 }
 
 /**
+ * The hex a colour paints as in sRGB, with the full-precision alpha it carries.
+ *
+ * `parseColor` is this for a string; a host that already holds a `Color` (a
+ * picker's point, for one) calls this instead of formatting and parsing again. A
+ * colour outside sRGB is mapped in, as `parseColor` maps it.
+ */
+export function colorHex(color: Color): string {
+  return hexOf(color);
+}
+
+/**
  * The display string for a colour in one of the kit's formats.
  *
  * Rounded to whole rgb/hsl channels, a two-decimal alpha and three-decimal oklch
@@ -769,24 +780,48 @@ export function rgbaToColor(rgba: Rgba, space: ColorSpace = "srgb"): Color {
 const GAMUT_TOLERANCE = 0.0001;
 
 /**
- * Whether a screen showing sRGB can paint the colour.
+ * The screen gamut a colour is checked against: sRGB, the one every browser paints,
+ * or Display P3, the wider gamut most current screens also show.
+ */
+export type ColorGamut = "srgb" | "p3";
+
+// Linear sRGB to XYZ (D65) and back, then XYZ to linear Display P3 (D65). The
+// Display P3 matrix is the one CSS Color 4 publishes, derived from the primaries
+// and white point of the P3 spec.
+const XYZ_TO_LINEAR_P3: Matrix = [
+  [2.493496911941425, -0.9313836179191239, -0.40271078445071684],
+  [-0.8294889695615747, 1.7626640603183463, 0.023624685841943577],
+  [0.03584583024378447, -0.07617238926804182, 0.9568845240076872],
+];
+
+/** The channels of a colour in a gamut's own unit: sRGB 0..1 or linear Display P3. */
+function gamutChannels(color: Color, gamut: ColorGamut): Vector {
+  const srgb = toSrgbUnit(color.space, color.coords);
+  if (gamut === "srgb") {
+    return srgb;
+  }
+  const linear: Vector = [linearise(srgb[0]), linearise(srgb[1]), linearise(srgb[2])];
+  return multiply(XYZ_TO_LINEAR_P3, multiply(LINEAR_SRGB_TO_XYZ, linear));
+}
+
+/**
+ * Whether a screen can paint the colour, in the gamut asked for (sRGB by default).
  *
  * Every space here but Oklch lands inside sRGB by construction — an hue and a
  * saturation always name a colour a screen has. Oklch does not: its lightness and
  * chroma are a perceptual description, and a vivid one ("a strong green", chroma
- * 0.3) is outside what sRGB can show. Alpha is ignored: a gamut is about colour,
- * not opacity.
+ * 0.3) is outside what sRGB can show, though it can still be inside Display P3.
+ * Alpha is ignored: a gamut is about colour, not opacity.
  */
-export function isInGamut(color: Color): boolean {
-  const srgb = toSrgbUnit(color.space, color.coords);
-  return srgb.every(
+export function isInGamut(color: Color, gamut: ColorGamut = "srgb"): boolean {
+  return gamutChannels(color, gamut).every(
     (channel) => channel >= -GAMUT_TOLERANCE && channel <= 1 + GAMUT_TOLERANCE,
   );
 }
 
 /**
- * The closest colour sRGB can show, keeping the lightness and hue the colour asked
- * for and lowering its chroma until it fits.
+ * The closest colour the gamut can show (sRGB by default), keeping the lightness
+ * and hue the colour asked for and lowering its chroma until it fits.
  *
  * The alternative is clipping each channel into 0..1, which every browser does to
  * an out-of-gamut colour and which changes the hue: a vivid green clipped to sRGB
@@ -795,8 +830,8 @@ export function isInGamut(color: Color): boolean {
  * land inside the tolerance and deterministic, unlike a step count driven by
  * "while it does not fit".
  */
-export function toGamut(color: Color): Color {
-  if (isInGamut(color)) {
+export function toGamut(color: Color, gamut: ColorGamut = "srgb"): Color {
+  if (isInGamut(color, gamut)) {
     return color;
   }
   const origin = convertColor(color, "oklch");
@@ -811,7 +846,7 @@ export function toGamut(color: Color): Color {
       coords: [lightness, middle, hue],
       alpha: color.alpha,
     };
-    if (isInGamut(candidate)) {
+    if (isInGamut(candidate, gamut)) {
       low = middle;
     } else {
       high = middle;
