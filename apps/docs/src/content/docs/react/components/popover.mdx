@@ -159,7 +159,7 @@ Connect the triggers and popover to one `createPopoverController<Member>()`. Eac
 
 ## Hover
 
-`openOnHover` opens the popover while the pointer rests on its trigger, and closes it once the pointer has left both the trigger and the panel. `delay` and `closeDelay` set how long each change takes, in milliseconds. A touch never counts as a hover, and keyboard focus does not open the popover. A hover opens it without moving focus, and a press on the trigger keeps it open.
+`openOnHover` opens the popover while the pointer rests on its trigger, and closes it once the pointer has left both the trigger and the panel. `delay` and `closeDelay` set how long each change takes, in milliseconds. A touch never counts as a hover, and keyboard focus does not open the popover. A hover opens it without moving focus, and a press on the trigger keeps it open. With several triggers, a popover a hover opened moves to the next trigger the pointer reaches, and one a press opened stays where it is.
 
 ```tsx
 <Popover openOnHover delay={300} closeDelay={150}>
