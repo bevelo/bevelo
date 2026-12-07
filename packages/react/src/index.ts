@@ -282,10 +282,14 @@ export type {
   DialogActionsProps,
   DialogBackdropProps,
   DialogChangeDetails,
+  DialogClassName,
+  DialogClassState,
   DialogCloseProps,
   DialogContentProps,
   DialogController,
   DialogDescriptionProps,
+  DialogInitialFocusTarget,
+  DialogPersistentElements,
   DialogProps,
   DialogShortcutProps,
   DialogTitleProps,
@@ -728,8 +732,8 @@ export type {
 } from "./toast";
 export { Toggle, ToggleIcon } from "./toggle";
 export type { ToggleProps } from "./toggle";
-export { ToggleGroup } from "./toggle-group";
-export type { ToggleGroupProps } from "./toggle-group";
+export { createToggleGroupController, ToggleGroup } from "./toggle-group";
+export type { ToggleGroupApi, ToggleGroupProps } from "./toggle-group";
 export {
   createTokenInputController,
   fromText,

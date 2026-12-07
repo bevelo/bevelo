@@ -132,6 +132,10 @@ export function Checkbox(props: CheckboxProps): ReactNode {
   // A checkbox that is a field's control is described by the field's description and errors.
   const fieldDescribedBy = groupScope === null && field !== null ? field.api.describedBy() || undefined : undefined;
   const inGroup = groupScope !== null && (parent || value !== "");
+  // A required group needs one box checked: each box that submits is required
+  // until one is, so the browser blocks the submit and focuses the first one.
+  // The parent box submits nothing, so it never blocks.
+  const groupRequired = groupScope !== null && groupScope.required && !groupScope.hasChecked && !parent && value !== "";
   const effectiveChecked = inGroup
     ? parent
       ? groupScope.isParentChecked()
@@ -157,7 +161,7 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     disabled: effectiveDisabled,
     readOnly,
     invalid: invalid || fieldInvalid,
-    required,
+    required: required || groupRequired,
     // The parent box stands for the others and submits nothing itself.
     name: name ?? (inGroup && !parent ? groupScope.name : undefined) ?? "",
     value,

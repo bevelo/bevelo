@@ -13,6 +13,10 @@ export interface CheckboxGroupScope {
   readonly toggleAll: (details: ChangeDetails) => void;
   readonly disabled: boolean;
   readonly name: string | undefined;
+  /** The group needs one box checked before its form submits. */
+  readonly required: boolean;
+  /** Whether any box in the group is checked. */
+  readonly hasChecked: boolean;
 }
 
 export const CheckboxGroupScopeContext = createContext<CheckboxGroupScope | null>(null);

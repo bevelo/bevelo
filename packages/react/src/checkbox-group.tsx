@@ -49,6 +49,12 @@ export type CheckboxGroupProps = {
   name?: string;
   orientation?: "horizontal" | "vertical";
   disabled?: boolean;
+  /**
+   * The form does not submit until one box is checked. The browser's validation
+   * message shows, focus goes to the first enabled box, and the rule clears once
+   * any box is checked. Form reset applies it again.
+   */
+  required?: boolean;
   /** Reports the next chosen list and why. `details.cancel()` keeps the current one. */
   onChange?: (ids: string[], details: ChangeDetails<CheckboxGroupChangeReason>) => void;
   children?: ReactNode;
@@ -114,6 +120,7 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
     name,
     orientation = "vertical",
     disabled = false,
+    required = false,
     onChange,
     children,
     className,
@@ -178,8 +185,10 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
       },
       disabled,
       name,
+      required,
+      hasChecked: currentIds.length > 0,
     }),
-    [currentIds, knownAll, disabled, name],
+    [currentIds, knownAll, disabled, name, required],
   );
 
   const handle = usePrimitive(checkboxGroupPrimitive, {

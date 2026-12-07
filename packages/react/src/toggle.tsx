@@ -255,7 +255,12 @@ export function Toggle(props: ToggleProps): ReactNode {
 }
 Toggle.displayName = "toggle";
 
-export { ToggleGroup, type ToggleGroupProps } from "./toggle-group";
+export {
+  createToggleGroupController,
+  ToggleGroup,
+  type ToggleGroupApi,
+  type ToggleGroupProps,
+} from "./toggle-group";
 
 // Decoration, kept out of an item's label: see `asDecoration`.
 asItemIcon(ToggleIcon);

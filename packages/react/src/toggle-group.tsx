@@ -11,6 +11,7 @@ import type {
   PrimitiveToggleGroupState,
 } from "@bevelo/core/primitives/toggle-group";
 import { hasItemIcon, toggleGroupEntry, ToggleGroupScopeContext } from "./compound-helpers";
+import { createController, useControllerAttach, type Controller } from "./controller";
 import { useCollection } from "./compound-registry";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
@@ -29,6 +30,19 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 // The primitive reads the horizontal arrows left to right. The component this
 // replaces swapped them under dir=rtl, so the wrapper keeps that swap: it handles the
 // key in the capture phase, before the button's own handler runs.
+
+/** The imperative api a ToggleGroup controller reads and writes. */
+export interface ToggleGroupApi {
+  /** The pressed values, in the order the toggles appear. */
+  readonly value: readonly string[];
+  /** Replaces the pressed values. `onChange` hears it with reason "controller". */
+  setValue(values: readonly string[]): void;
+}
+
+/** Creates an imperative controller for a `ToggleGroup` instance. */
+export function createToggleGroupController(): Controller<ToggleGroupApi> {
+  return createController<ToggleGroupApi>();
+}
 
 /** Props for `ToggleGroup`. */
 export type ToggleGroupProps = {
@@ -54,6 +68,8 @@ export type ToggleGroupProps = {
   items?: readonly ToggleGroupItem[] | undefined;
   /** Compound `<Toggle value="...">` children. */
   children?: ReactNode;
+  /** Imperative controller handle: reads the pressed values and sets them. */
+  controller?: Controller<ToggleGroupApi> | undefined;
   /** Reports the next pressed list; `details.cancel()` keeps the current one. */
   onChange?:
     | ((values: string[], details: ChangeDetails<ToggleGroupChangeReason>) => void)
@@ -141,6 +157,7 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
     items: itemsProp,
     children,
     onChange,
+    controller,
     className,
     style,
     render,
@@ -180,6 +197,17 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
     ...(id === undefined ? {} : { id }),
     ...(onChange === undefined ? {} : { onChange }),
   });
+
+  const api = useMemo<ToggleGroupApi>(
+    () => ({
+      get value() {
+        return handle.api.values();
+      },
+      setValue: (values) => handle.api.setValue(values),
+    }),
+    [handle.api],
+  );
+  useControllerAttach(controller, api);
 
   if (isCompound) {
     return createElement(
