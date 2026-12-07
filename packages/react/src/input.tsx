@@ -25,7 +25,7 @@
 import { createElement, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { InputGroupInputContext, InputGroupScopeContext, NO_INPUT_STATE } from "./input-group-scope";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from "react";
-import { inputPrimitive } from "@bevelo/core";
+import { afterFormReset, inputPrimitive } from "@bevelo/core";
 import type {
   ChangeDetails,
   InputChangeReason,
@@ -191,17 +191,13 @@ export function Input(props: InputProps): ReactNode {
     if (value !== undefined || !form) {
       return;
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const el = control.current!;
+    let cancel: (() => void) | undefined;
     const onReset = (event: Event) => {
-      const before = kernel.value();
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        // Text typed since the reset stays, and so does the value of a cancelled reset.
-        if (event.defaultPrevented || kernel.value() !== before) {
-          return;
-        }
-        // A reset that leaves the value as it was is not a change to report.
-        if (before !== defaultValue) {
+      cancel?.();
+      cancel = afterFormReset(el, event, (edited) => {
+        // Text typed since the reset stays, and a value already at its default is not a change to report.
+        if (!edited && kernel.value() !== defaultValue) {
           kernel.setValue(defaultValue, { reason: "reset" });
         }
       });
@@ -209,7 +205,7 @@ export function Input(props: InputProps): ReactNode {
     form.addEventListener("reset", onReset);
     return () => {
       form.removeEventListener("reset", onReset);
-      clearTimeout(timer);
+      cancel?.();
     };
   }, [kernel, value, defaultValue]);
 

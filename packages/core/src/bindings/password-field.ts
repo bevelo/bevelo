@@ -13,7 +13,7 @@ import type {
   PrimitivePasswordFieldOptions,
   PrimitivePasswordFieldState,
 } from "../primitives/password-field";
-import { inDisabledFieldset } from "./form-carrier";
+import { afterFormReset, inDisabledFieldset } from "./form-carrier";
 
 type Context = PrimitiveBoundContext<PrimitivePasswordFieldOptions, PrimitivePasswordFieldState, PrimitivePasswordFieldApi>;
 
@@ -135,16 +135,17 @@ export function bindPasswordFieldControl(el: Element, ctx: Context): () => void 
       hide("form-submit", event);
     }
   };
-  // The reset event fires before the form resets its controls.
+  // A password typed since the reset stays, hidden like the one before it.
+  let cancelReset: (() => void) | undefined;
   const onReset = (event: Event): void => {
     if (event.target !== el.form) {
       return;
     }
-    later(() => {
-      if (event.defaultPrevented) {
-        return;
+    cancelReset?.();
+    cancelReset = afterFormReset(el, event, (edited) => {
+      if (!edited) {
+        api.setValue(ctx.get().initial);
       }
-      api.setValue(ctx.get().initial);
       hide("reset");
     });
   };
@@ -178,6 +179,7 @@ export function bindPasswordFieldControl(el: Element, ctx: Context): () => void 
     view?.removeEventListener("pagehide", onPageHide);
     el.removeEventListener("focusout", onFocusOut);
     observer.disconnect();
+    cancelReset?.();
     for (const timer of timers) {
       clearTimeout(timer);
     }

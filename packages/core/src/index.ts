@@ -2804,6 +2804,7 @@ export { createVirtualListBinding } from "./bindings/virtual-list";
 export type { VirtualListBinding } from "./bindings/virtual-list";
 export { createRovingFocusRegistry } from "./bindings/roving-focus";
 export { bindControl, bindFormCarrier } from "./bindings/control";
+export { afterFormReset } from "./bindings/form-carrier";
 export { bindListField } from "./bindings/list-field";
 export type { ListFieldBinding, ListFieldBindingOptions, ListFieldState, ListFieldValidationTiming } from "./bindings/list-field";
 export { bindForm } from "./bindings/form";

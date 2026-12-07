@@ -16,6 +16,7 @@ import type {
 } from "../primitives/otp-field";
 import { OTP_BADGE_SPACE, caretRange, fitsOtp, focusRange, insertOtp, insertedOtp, keyRange, pressRange } from "../primitives/otp-field-logic";
 import type { OtpRange } from "../primitives/otp-field-logic";
+import { afterFormReset } from "./form-carrier";
 import { readDirection } from "./roving-dom";
 
 type Context = PrimitiveBoundContext<PrimitiveOtpFieldOptions, PrimitiveOtpFieldState, PrimitiveOtpFieldApi>;
@@ -312,19 +313,19 @@ export function bindOtpFieldControl(el: HTMLInputElement, ctx: Context): () => v
     }
   };
 
-  // The reset event comes before the form resets its fields.
-  let resetTimer: ReturnType<typeof setTimeout> | undefined;
+  // A code typed since the reset stays.
+  let cancelReset: (() => void) | undefined;
   const onReset = (event: Event): void => {
     if (event.target !== el.form || controlled()) {
       return;
     }
-    clearTimeout(resetTimer);
-    resetTimer = setTimeout(() => {
-      if (!event.defaultPrevented) {
+    cancelReset?.();
+    cancelReset = afterFormReset(el, event, (edited) => {
+      if (!edited) {
         api.reset(event);
         show();
       }
-    }, 0);
+    });
   };
 
   // Going back to a page, the browser puts back what was typed.
@@ -357,7 +358,7 @@ export function bindOtpFieldControl(el: HTMLInputElement, ctx: Context): () => v
   doc.addEventListener("reset", onReset, true);
   return () => {
     stop();
-    clearTimeout(resetTimer);
+    cancelReset?.();
     if (fields.get(api) === el) {
       fields.delete(api);
     }

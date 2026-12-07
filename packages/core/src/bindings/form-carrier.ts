@@ -51,6 +51,30 @@ export function submitImplicitly(form: HTMLFormElement | null): void {
   form.requestSubmit();
 }
 
+/**
+ * Runs `settle` once the form has reset its controls, which it does after the
+ * `reset` event. `edited` says whether `el` had an `input` event in between, so
+ * a control can keep what was typed. A cancelled reset runs nothing. Returns a
+ * cancel.
+ */
+export function afterFormReset(el: Element, event: Event, settle: (edited: boolean) => void): () => void {
+  let edited = false;
+  const onInput = (): void => {
+    edited = true;
+  };
+  el.addEventListener("input", onInput, true);
+  const timer = setTimeout(() => {
+    el.removeEventListener("input", onInput, true);
+    if (!event.defaultPrevented) {
+      settle(edited);
+    }
+  }, 0);
+  return () => {
+    clearTimeout(timer);
+    el.removeEventListener("input", onInput, true);
+  };
+}
+
 /** What a carrier reports to its control. */
 export interface FormCarrierHooks {
   /** Moves focus to the visible control, for a submit the input blocked. */

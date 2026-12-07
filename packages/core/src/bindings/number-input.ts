@@ -13,7 +13,7 @@ import type {
   PrimitiveNumberInputOptions,
   PrimitiveNumberInputState,
 } from "../primitives/number-input";
-import { formOf } from "./form-carrier";
+import { afterFormReset, formOf } from "./form-carrier";
 
 type Context = PrimitiveBoundContext<PrimitiveNumberInputOptions, PrimitiveNumberInputState, PrimitiveNumberInputApi>;
 
@@ -63,13 +63,13 @@ export function bindNumberInputRoot(element: HTMLElement, ctx: Context): () => v
     target.dispatchEvent(new Event(notice, { bubbles: true }));
   });
 
-  // The reset event fires before the form resets its controls.
+  // A value typed or stepped to since the reset stays.
   const form = formOf(element, ctx.options().form);
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancelReset: (() => void) | undefined;
   const onReset = (event: Event): void => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (event.defaultPrevented) {
+    cancelReset?.();
+    cancelReset = afterFormReset(element, event, (edited) => {
+      if (edited) {
         return;
       }
       ctx.api.reset();
@@ -77,11 +77,11 @@ export function bindNumberInputRoot(element: HTMLElement, ctx: Context): () => v
       if (parts.control !== null) {
         parts.control.value = ctx.api.text();
       }
-    }, 0);
+    });
   };
   form?.addEventListener("reset", onReset);
   return () => {
-    clearTimeout(timer);
+    cancelReset?.();
     stopWatching();
     form?.removeEventListener("reset", onReset);
     if (parts.root === element) {
