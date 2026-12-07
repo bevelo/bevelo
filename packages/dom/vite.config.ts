@@ -13,4 +13,14 @@ export default defineConfig({
   // condition, so tests never run against a stale dist build.
   resolve: { conditions: ["dev", ...defaultClientConditions] },
   ssr: { resolve: { conditions: ["dev", ...defaultServerConditions], externalConditions: ["dev"] } },
+  test: {
+    environment: "jsdom",
+    include: ["test/**/*.test.ts"],
+    setupFiles: ["test/setup.ts"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json-summary"],
+      include: ["src/**/*.ts"],
+    },
+  },
 });

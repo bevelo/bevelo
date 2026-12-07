@@ -346,4 +346,48 @@ describe("canvas edge cases", () => {
     expect(leaked).toEqual([]);
     editor.destroy();
   });
+
+  it("eraserTool cancels, deactivates, finishes on pointerUp, and skips containers with locked descendants", () => {
+    const doc = memoryDocument<MemoryElement>({
+      elements: [
+        { id: "f1", order: "1", bounds: box(0, 0, 50, 50), kind: "frame" },
+        { id: "child-locked", order: "2", bounds: box(10, 10, 20, 20), parent: "f1", locked: true },
+        { id: "free", order: "3", bounds: box(100, 10, 20, 20) },
+      ],
+    });
+    const { canvas } = fakeCanvas();
+    const session = createCanvasSession<MemoryElement>({
+      document: doc,
+      canvas,
+      renderer: { draw: () => {} },
+      newId: () => "n",
+      shape: (intent, id, order): MemoryElement => ({ id, order, bounds: intent.bounds }),
+      parentField: "parent",
+      traits: (el) => ({
+        locked: el.locked === true,
+        editable: false,
+        linkable: true,
+        ...(el.kind === "frame" ? { container: "frame" as const } : {}),
+      }),
+    });
+    session.tools.use("eraser");
+
+    // Drag across frame with locked descendant: neither frame nor locked child is deleted.
+    session.pointer("down", pointer(5, 5, 1), SURFACE);
+    session.pointer("move", pointer(15, 15, 1), SURFACE);
+    expect(doc.has("f1")).toBe(true);
+    expect(doc.has("child-locked")).toBe(true);
+
+    // Cancel while erasing clears last position; a second cancel is a safe no-op.
+    session.pointer("cancel", pointer(15, 15, 1), SURFACE);
+    session.pointer("cancel", pointer(15, 15, 1), SURFACE);
+
+    // Normal press + pointerUp erases unlocked element and cleans up state; tool switch deactivates cleanly.
+    session.pointer("down", pointer(110, 20, 1), SURFACE);
+    session.pointer("up", pointer(110, 20, 1), SURFACE);
+    expect(doc.has("free")).toBe(false);
+    session.tools.use("select");
+
+    session.destroy();
+  });
 });

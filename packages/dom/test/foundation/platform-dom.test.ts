@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { observationPlan } from "../../../dom/src/foundation/platform/observation";
+import { observationPlan } from "../../src/foundation/platform/observation";
 import {
   applyInertRegions,
   bindMediaQueries,
@@ -12,8 +12,8 @@ import {
   readPlatform,
   readViewportMetrics,
   trackPointer,
-} from "../../../dom/src/foundation/platform/dom";
-import type { ObservationReport } from "../../../dom/src/foundation/platform/index";
+} from "../../src/foundation/platform/dom";
+import type { ObservationReport } from "../../src/foundation/platform/index";
 
 /** A window property this suite overrode, put back after the test. The browser's
  * own properties live on the prototype, so deleting the own one restores them. */

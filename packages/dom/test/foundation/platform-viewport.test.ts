@@ -6,8 +6,8 @@ import {
   sameViewport,
   viewportMetrics,
   visibleRect,
-} from "../../../dom/src/foundation/platform/viewport";
-import type { ViewportMetrics } from "../../../dom/src/foundation/platform/index";
+} from "../../src/foundation/platform/viewport";
+import type { ViewportMetrics } from "../../src/foundation/platform/index";
 
 const desk: ViewportMetrics = viewportMetrics({
   layoutWidth: 1024,

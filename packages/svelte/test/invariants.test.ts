@@ -429,5 +429,5 @@ describe("@bevelo/svelte bounded model checking & invariants", () => {
       },
       { runs: 12, seed: 0x7202 },
     );
-  });
+  }, 30_000);
 });

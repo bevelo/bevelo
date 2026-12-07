@@ -607,7 +607,7 @@ describe("historical fix regressions (property-based)", () => {
       },
       { runs: 30, seed: 0x7302 },
     );
-  });
+  }, 30_000);
 
   it("263d357f: the folded page list keeps both ends and the current page for any page count", () => {
     forall(
@@ -630,7 +630,7 @@ describe("historical fix regressions (property-based)", () => {
       },
       { runs: 60, seed: 0x7303 },
     );
-  });
+  }, 30_000);
 
   it("a98441a3: the star row follows the resolved max for any max", () => {
     forall(

@@ -694,9 +694,20 @@ describe("gpu backend selection and rendering", () => {
     session.destroy();
   });
 
-  it("throws when explicit gpu preference cannot be satisfied", async () => {
+  it("throws when explicit gpu preference cannot be satisfied or all auto backends fail", async () => {
     delete (navigator as unknown as { gpu?: unknown }).gpu;
     await expect(createCanvasBackend(makeFakeCanvas(), sampleEncoder, { preferred: "webgpu" })).rejects.toThrow("webgpu unavailable");
     await expect(createCanvasBackend(makeFakeCanvas(), sampleEncoder, { preferred: "webgl2" })).rejects.toThrow("webgl2 unavailable");
+
+    const mock = makeMockWebGpu();
+    Object.defineProperty(navigator, "gpu", { configurable: true, value: mock.gpu });
+    const throwingCanvas = makeFakeCanvas();
+    throwingCanvas.getContext.mockImplementation((kind: string) => {
+      if (kind === "webgl2") throw new Error("webgl disabled");
+      return null;
+    });
+    await expect(createCanvasBackend(throwingCanvas, sampleEncoder)).rejects.toThrow(
+      /no rendering backend available.*webgpu:context-or-pipeline-failed.*webgl2:context-or-shader-failed.*2d:context-unavailable/,
+    );
   });
 });

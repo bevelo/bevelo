@@ -5,6 +5,7 @@ import {
   applyPresenceTransform,
   createPresenceLayer,
   pendingToTransform,
+  withPresence,
 } from "../src/presence";
 import type { PresencePeer } from "../src/presence";
 
@@ -136,5 +137,57 @@ describe("presence transform and page filtering", () => {
     // Both selection outline and transform ghost collapse to 1 union box each (2 calls total vs 10,001).
     expect(strokeRectSpy).toHaveBeenCalledTimes(2);
     expect(layer.area().width).toBeGreaterThanOrEqual(2030);
+  });
+
+  it("draws per-item transform ghosts when selection <= maxGhostBoxes and composes withPresence overlays", () => {
+    const doc = memoryDocument<MemoryElement>({
+      elements: [
+        { id: "a", order: "a", bounds: { x: 10, y: 10, width: 20, height: 20 } },
+        { id: "b", order: "b", bounds: { x: 50, y: 10, width: 20, height: 20 } },
+      ],
+    });
+    const peers: PresencePeer[] = [
+      {
+        id: "p1",
+        name: "Sam",
+        colour: "#2563eb",
+        selection: ["a", "b"],
+        transform: { dx: 15, dy: 5 },
+        seen: 1000,
+      },
+    ];
+    const layer = createPresenceLayer({
+      peers: () => peers,
+      document: () => doc,
+      camera: () => ({ scale: 1, offset: { x: 0, y: 0 } }),
+      now: () => 1000,
+    });
+    const hostDraw = vi.fn();
+    const hostOverlay = vi.fn();
+    const wrapped = withPresence(
+      {
+        draw: hostDraw,
+        drawOverlay: hostOverlay,
+        overlayBounds: () => ({ x: 0, y: 0, width: 5, height: 5 }),
+      },
+      layer,
+    );
+    const ctx = fakeCtx();
+    wrapped.draw(ctx, doc.get("a")!, { scale: 1, offset: { x: 0, y: 0 } });
+    expect(hostDraw).toHaveBeenCalledTimes(1);
+    wrapped.drawOverlay?.(ctx, { scale: 1, offset: { x: 0, y: 0 } });
+    expect(hostOverlay).toHaveBeenCalledTimes(1);
+    const bounds = wrapped.overlayBounds?.();
+    expect(bounds).toBeDefined();
+    expect(bounds!.width).toBeGreaterThan(20);
+
+    const unbounded = withPresence(
+      {
+        draw: hostDraw,
+        drawOverlay: hostOverlay,
+      },
+      layer,
+    );
+    expect(unbounded.overlayBounds?.()).toBeUndefined();
   });
 });

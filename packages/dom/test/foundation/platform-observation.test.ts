@@ -4,8 +4,8 @@ import {
   applyResizeBatch,
   observationPlan,
   scrollEdges,
-} from "../../../dom/src/foundation/platform/observation";
-import type { ResizeState } from "../../../dom/src/foundation/platform/index";
+} from "../../src/foundation/platform/observation";
+import type { ResizeState } from "../../src/foundation/platform/index";
 
 const plan = observationPlan([
   { key: "trigger", role: "trigger" },

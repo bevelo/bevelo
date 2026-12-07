@@ -3,7 +3,7 @@ import {
   crossedVisibility,
   visibilityPolicy,
   visibilityState,
-} from "../../../dom/src/foundation/platform/visibility";
+} from "../../src/foundation/platform/visibility";
 
 describe("visibilityState", () => {
   it("is visible with no signals, which is the default a page starts in", () => {

@@ -18,7 +18,7 @@ import {
   setLayerRoot,
   trackFocusHeld,
   trapFocus,
-} from "../src/platform";
+} from "../src/index";
 
 const cleanups: (() => void)[] = [];
 

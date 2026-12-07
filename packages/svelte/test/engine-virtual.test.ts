@@ -58,6 +58,8 @@ describe("useVirtualizer on Svelte", () => {
   it("renders the rows in view and follows the scroller", () => {
     const { list, rendered, scrollTo } = setup(range("k", 1000));
     expect(list.total).toBe(20_000);
+    expect(typeof list.scrolling).toBe("boolean");
+    expect(list.atEnd).toBe(false);
     expect(rendered()).toEqual(range("k", 5));
     scrollTo(500);
     expect(list.range).toMatchObject({ start: 25, end: 30 });

@@ -5,7 +5,7 @@ import {
   pointerActivity,
   pointerIdle,
   pointerState,
-} from "../../../dom/src/foundation/platform/pointer";
+} from "../../src/foundation/platform/pointer";
 
 const move = { type: "pointermove", pointerType: "mouse" };
 

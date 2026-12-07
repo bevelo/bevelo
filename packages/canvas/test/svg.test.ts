@@ -558,4 +558,49 @@ describe("canvas: createSvgContext under the draw helpers", () => {
     expect(ink?.getAttribute("stroke-linecap")).toBe("round");
     expect(ink?.getAttribute("d")).toContain("Q");
   });
+
+  it("handles rotate, roundRect corner cases, negative widths, and invalid inputs", () => {
+    const svg = target(100, 100);
+    const ctx = svg.context;
+    ctx.save();
+    ctx.rotate(Math.PI / 2);
+    ctx.fillRect(0, -10, 10, 10);
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.roundRect(10, 10, 20, 20, [0]);
+    ctx.roundRect(10, 10, -20, 20, 4);
+    ctx.roundRect(10, 10, 20, -20, 4);
+    ctx.roundRect(10, 10, 20, 20, 0);
+    ctx.fill();
+
+    expect(() => ctx.roundRect(0, 0, 10, 10, [2, 4])).toThrow(/per-corner radii/);
+    expect(() => ctx.roundRect(0, 0, 10, 10, -1)).toThrow(/roundRect radius is negative/);
+    expect(() => ctx.arc(0, 0, -1, 0, Math.PI)).toThrow(/arc radius is negative/);
+    expect(() => ctx.ellipse(0, 0, -1, 2, 0, 0, Math.PI)).toThrow(/ellipse radius is negative/);
+    expect(() => ctx.ellipse(0, 0, 2, -1, 0, 0, Math.PI)).toThrow(/ellipse radius is negative/);
+
+    // Non-finite arguments are ignored cleanly or guard against NaN paths.
+    ctx.translate(Number.NaN, 0);
+    ctx.scale(Number.POSITIVE_INFINITY, 1);
+    ctx.rotate(Number.NaN);
+    ctx.beginPath();
+    ctx.moveTo(Number.NaN, 0);
+    ctx.lineTo(0, Number.NaN);
+    ctx.quadraticCurveTo(Number.NaN, 0, 10, 10);
+    ctx.bezierCurveTo(0, 0, Number.NaN, 0, 10, 10);
+    ctx.arc(Number.NaN, 0, 5, 0, Math.PI);
+    ctx.ellipse(0, 0, Number.NaN, 5, 0, 0, Math.PI);
+    ctx.roundRect(Number.NaN, 0, 10, 10, 2);
+    ctx.fill();
+
+    expect(() => ctx.fill({} as Path2D)).toThrow(/fill\/clip with a Path2D/);
+    expect(() => ctx.fillText("hi", 0, 0, 20)).toThrow(/maxWidth/);
+    expect(() => (ctx.drawImage as (...a: unknown[]) => void)({}, 0)).toThrow(/3, 5 or 9/);
+    ctx.fillText("", 0, 0);
+    ctx.drawImage({ width: 10, height: 10 } as CanvasImageSource, 0, 0, 0, 10);
+    ctx.globalAlpha = 0;
+    ctx.drawImage({ width: 10, height: 10 } as CanvasImageSource, 0, 0, 10, 10);
+    expect(all(svg, "path").length).toBeGreaterThanOrEqual(1);
+  });
 });

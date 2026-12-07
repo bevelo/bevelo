@@ -3,8 +3,8 @@ import {
   canReadClipboard,
   clipboardFailure,
   clipboardStrategy,
-} from "../../../dom/src/foundation/platform/clipboard";
-import type { ClipboardEnvironment } from "../../../dom/src/foundation/platform/index";
+} from "../../src/foundation/platform/clipboard";
+import type { ClipboardEnvironment } from "../../src/foundation/platform/index";
 
 const env = (overrides: Partial<ClipboardEnvironment> = {}): ClipboardEnvironment => ({
   api: true,
