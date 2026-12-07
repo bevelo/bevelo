@@ -15,7 +15,9 @@ import {
   Drawer,
   DrawerClose,
   DrawerContent,
+  DrawerShortcut,
   DrawerTitle,
+  DrawerTrigger,
   SheetDrawer,
   createDrawerController,
 } from "../src/drawer";
@@ -398,5 +400,86 @@ describe("composition surfaces", () => {
       copy?.click();
     });
     await expect(pending).resolves.toMatchObject({ reason: "close-press", returnValue: "copy" });
+  });
+});
+
+describe("drawer triggers", () => {
+  const content = (
+    <DrawerContent>
+      {({ payload }) => (
+        <>
+          <DrawerTitle>Share</DrawerTitle>
+          <output>{String(payload)}</output>
+          <button type="button">Inside</button>
+        </>
+      )}
+    </DrawerContent>
+  );
+
+  it("opens from a trigger elsewhere on the page with that trigger's payload, and returns focus to it", async () => {
+    const controller = createDrawerController<string, string>();
+    const onOpenChange = vi.fn();
+    const view = render(
+      <>
+        <DrawerTrigger controller={controller} payload="a">
+          First
+        </DrawerTrigger>
+        <DrawerTrigger controller={controller} payload="b">
+          Second
+        </DrawerTrigger>
+        <Drawer controller={controller} onOpenChange={onOpenChange}>
+          {content}
+        </Drawer>
+      </>,
+    );
+    const [first, second] = [...document.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]')];
+    expect(second!.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => second!.click());
+    await settle();
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, "trigger-press");
+    expect(panel().querySelector("output")!.textContent).toBe("b");
+    expect(second!.getAttribute("aria-expanded")).toBe("true");
+    expect(first!.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => controller.close());
+    await settle();
+    expect(document.activeElement).toBe(second);
+    view.unmount();
+  });
+
+  it("hands the content the payload a controller opens it with", async () => {
+    const controller = createDrawerController<string, string>();
+    const view = render(<Drawer controller={controller}>{content}</Drawer>);
+    await act(async () => void controller.open({ payload: "roadmap" }));
+    await settle();
+    expect(panel().querySelector("output")!.textContent).toBe("roadmap");
+    view.unmount();
+  });
+
+  it("presses the trigger with its shortcut, and reports it", async () => {
+    const onOpenChange = vi.fn();
+    const view = render(
+      <Drawer onOpenChange={onOpenChange}>
+        <DrawerTrigger shortcut="alt+g">
+          Goal <DrawerShortcut />
+        </DrawerTrigger>
+        {content}
+      </Drawer>,
+    );
+    const trigger = document.querySelector<HTMLElement>('button[aria-haspopup="dialog"]')!;
+    expect(trigger.getAttribute("aria-keyshortcuts")).toBe("Alt+G");
+    expect(trigger.querySelector('[data-slot="drawer-shortcut"]')!.textContent).not.toBe("");
+    await act(async () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "g", code: "KeyG", altKey: true, bubbles: true, cancelable: true }),
+      );
+    });
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, "shortcut");
+    view.unmount();
+  });
+
+  it("needs a drawer around it or a controller", () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<DrawerTrigger>Open</DrawerTrigger>)).toThrow("passed a controller");
+    quiet.mockRestore();
   });
 });

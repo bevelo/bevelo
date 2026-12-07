@@ -66,8 +66,8 @@ import type { AttrValue } from "../description";
 /** The edges a drawer can be anchored to. */
 export type PrimitiveDrawerSide = "top" | "right" | "bottom" | "left";
 
-/** Why a drawer opened or closed: the dialog family's reasons, plus a swipe and a press on its trigger. */
-export type PrimitiveDrawerDismissReason = DialogFamilyReason | "swipe" | "trigger-press";
+/** Why a drawer opened or closed: the dialog family's reasons, plus a swipe, a press on its trigger and the trigger's shortcut. */
+export type PrimitiveDrawerDismissReason = DialogFamilyReason | "swipe" | "trigger-press" | "shortcut";
 
 /** An element a drawer drives, and the keyframes it follows from the first value to the last. */
 export interface DrawerOutletEntry {
@@ -79,6 +79,8 @@ export interface DrawerOutletEntry {
 export type PrimitiveDrawerSnapReason = "swipe" | "handle-press" | "handle-key" | "content-resize" | "imperative";
 
 export type PrimitiveDrawerOptions = DialogFamilyOptions<PrimitiveDrawerDismissReason> & {
+  /** The element that opened the drawer: it takes focus back when nothing else had it. */
+  trigger?: () => HTMLElement | null | undefined;
   /**
    * The engine of sheet mode, `drawerSheet` from `bindings/drawer-sheet`. Left
    * out, the drawer is the plain drawer: its own pointer, transform and size.
@@ -335,6 +337,7 @@ export const drawerPrimitive = definePrimitive<
     closeLabel: "string",
     dismissThreshold: "number",
     reducedMotion: "boolean",
+    trigger: "value",
     sheet: "value",
     snapPoints: "value",
     defaultSnapPoint: "value",
@@ -461,7 +464,8 @@ export const drawerPrimitive = definePrimitive<
           phase: current.phase,
           side: options.side ?? "bottom",
           size,
-          dragging: current.dragOffset > 0,
+          dragging: current.dragging || current.dragOffset > 0,
+          interactive: current.interactive,
           dragOffset: current.dragOffset,
         }),
         attrs: (current): Record<string, AttrValue> => {

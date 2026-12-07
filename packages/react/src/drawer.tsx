@@ -49,11 +49,13 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import type { Child, LayerPhase } from "@bevelo/core";
+import type { Child, LayerPhase, OverlayControllerState, OverlayOpenOptions } from "@bevelo/core";
 import { clearDrawerOutlet, drawerSheet } from "@bevelo/core/bindings/drawer-sheet";
 import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
 import type {
@@ -74,12 +76,14 @@ interface DrawerOutletEntry {
 import { descriptionNodes } from "./describe";
 import { descriptionChannel } from "./slot-content";
 import { Sheet } from "./sheet";
+import { useShortcut, useShortcutHint } from "./shortcuts";
 import type { SheetProps } from "./sheet";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
 import * as DrawerParts from "./drawer-parts";
 import {
+  assignRef,
   createOverlayController,
   definedProps,
   panelLabelAttrs,
@@ -225,16 +229,18 @@ interface DrawerSnapHandlers {
 const drawerSnapHandlers = new WeakMap<object, DrawerSnapHandlers>();
 
 /**
- * The outlets a drawer drives, and who hears when they change. A controller owns
- * one channel, so an outlet connects to its drawer wherever it renders.
+ * What connects a drawer to its triggers and outlets. A controller owns one
+ * channel, so a part that is given it connects wherever it renders.
  */
 interface DrawerChannel {
   readonly outlets: Set<DrawerOutletEntry>;
   readonly listeners: Set<() => void>;
+  /** A press on a trigger of the mounted drawer; undefined while there is none. */
+  press: ((options: OverlayOpenOptions<any>, reason: "trigger-press" | "shortcut") => void) | undefined;
 }
 
 function createChannel(): DrawerChannel {
-  return { outlets: new Set(), listeners: new Set() };
+  return { outlets: new Set(), listeners: new Set(), press: undefined };
 }
 
 const drawerChannels = new WeakMap<object, DrawerChannel>();
@@ -301,11 +307,10 @@ interface DrawerCompoundScope {
   readonly setBackdrop: (next: SurfaceProps | undefined) => void;
   readonly registerPart: () => () => void;
   readonly setOpen: (next: boolean, reason?: PrimitiveDrawerDismissReason) => void;
-  readonly toggle: () => void;
   readonly close: (returnValue?: string) => void;
   readonly titleId: string;
   readonly descriptionId: string;
-  readonly controller: DrawerController<any, any> | undefined;
+  readonly payload: unknown;
   readonly sheet: DrawerSheetOptions;
 }
 
@@ -322,6 +327,8 @@ interface DrawerSheetOptions {
   readonly onDismissAttempt: ((details: DismissAttemptDetails) => void) | undefined;
   readonly outlets: () => readonly DrawerOutletEntry[];
   readonly channel: DrawerChannel;
+  /** The trigger that opened the drawer. */
+  readonly trigger: () => HTMLElement | null;
   /** Hands the panel's api to the drawer, so a controller reaches the engine. */
   readonly bindApi: (api: PrimitiveDrawerApi | null) => void;
 }
@@ -343,44 +350,109 @@ function focusOf(initialFocus: DrawerProps["initialFocus"]): "first" | "panel" |
   return initialFocus === "panel" || initialFocus === "none" ? initialFocus : "first";
 }
 
-export function DrawerTrigger({
-  children,
-  onClick,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactElement {
-  const ctx = useDrawerScope("DrawerTrigger");
-  useCompoundPart(ctx.registerPart);
+const CLOSED_OVERLAY: OverlayControllerState<unknown> = { open: false, payload: undefined, anchor: null };
+
+/** A controller's state, as a render reads it; the closed state without one. */
+function useControllerState(controller: DrawerController<any, any> | undefined): OverlayControllerState<unknown> {
+  return useSyncExternalStore(
+    (listener) => (controller === undefined ? () => {} : controller._subscribe(listener)),
+    () => (controller === undefined ? CLOSED_OVERLAY : controller._getState()),
+    () => CLOSED_OVERLAY,
+  );
+}
+
+/** The keys of the trigger a DrawerShortcut sits in. */
+const DrawerShortcutContext = createContext<string>("");
+
+export type DrawerTriggerProps<Payload = unknown> = Omit<ComponentPropsWithoutRef<"button">, "type"> & {
+  readonly ref?: Ref<HTMLElement> | undefined;
+  /** Connects the trigger to the drawer with this controller, from anywhere on the page. */
+  readonly controller?: DrawerController<Payload, any> | undefined;
+  /** Data for the content's render function. It needs a controller. */
+  readonly payload?: Payload | undefined;
+  /** A keyboard shortcut that presses the trigger, like "mod+g"; a DrawerShortcut inside shows it. */
+  readonly shortcut?: string | undefined;
+};
+
+/** Opens the drawer, or closes one that is open: the enclosing drawer, or the `controller`'s. */
+export function DrawerTrigger<Payload = unknown>(props: DrawerTriggerProps<Payload>): ReactElement {
+  const { children, onClick, controller, payload, shortcut, ref, ...rest } = props;
+  const ctx = useContext(DrawerCompoundContext);
+  if (ctx === null && controller === undefined) {
+    throw new Error("<DrawerTrigger> must be rendered inside <Drawer> or passed a controller.");
+  }
+  useCompoundPart(ctx?.registerPart ?? noRegistration);
+  const element = useRef<HTMLElement | null>(null);
+  const remote = useControllerState(controller);
   const single =
     isValidElement(children) && children.type !== Fragment
       ? (children as ReactElement<Record<string, unknown>>)
       : undefined;
-  if (single) {
-    return cloneElement(single, {
+  const hostRefs = useRef<readonly unknown[]>([]);
+  hostRefs.current = [ref, single?.props["ref"]];
+  const setRef = useCallback((node: HTMLElement | null): void => {
+    element.current = node;
+    for (const host of hostRefs.current) assignRef(host as Ref<unknown> | undefined, node);
+  }, []);
+  const channel = controller === undefined ? ctx?.sheet.channel : channelOf(controller);
+  const press = (reason: "trigger-press" | "shortcut"): void => {
+    channel?.press?.({ anchor: element.current, ...("payload" in props ? { payload } : {}) }, reason);
+  };
+  useShortcut(shortcut, () => press("shortcut"), { layer: element });
+  const hint = useShortcutHint(shortcut);
+  // Several triggers can share a controller: the one that opened the drawer is expanded.
+  const open =
+    controller === undefined ? ctx?.open === true : remote.open && (remote.anchor === null || remote.anchor === element.current);
+  const attrs = {
+    "aria-haspopup": "dialog",
+    "aria-expanded": open ? "true" : "false",
+    "data-state": open ? "open" : "closed",
+    ...(hint.ariaKeyshortcuts === "" ? {} : { "aria-keyshortcuts": hint.ariaKeyshortcuts }),
+  } as const;
+  const trigger = single ? (
+    cloneElement(single, {
       ...rest,
-      "aria-haspopup": "dialog",
-      "aria-expanded": ctx.open ? "true" : "false",
-      onClick: (e: unknown) => {
-        ctx.toggle();
-        (single.props["onClick"] as ((ev: unknown) => void) | undefined)?.(e);
+      ...attrs,
+      ref: setRef,
+      onClick: (event: unknown) => {
+        press("trigger-press");
+        (single.props["onClick"] as ((event: unknown) => void) | undefined)?.(event);
       },
-    });
-  }
-  return (
+    })
+  ) : (
     <button
       {...rest}
+      {...attrs}
+      ref={setRef}
       type="button"
-      aria-haspopup="dialog"
-      aria-expanded={ctx.open ? "true" : "false"}
-      onClick={(e) => {
-        ctx.toggle();
-        onClick?.(e);
+      onClick={(event) => {
+        press("trigger-press");
+        onClick?.(event);
       }}
     >
       {children}
     </button>
   );
+  return shortcut === undefined ? (
+    trigger
+  ) : (
+    <DrawerShortcutContext.Provider value={shortcut}>{trigger}</DrawerShortcutContext.Provider>
+  );
 }
 DrawerTrigger.displayName = "DrawerTrigger";
+
+const noRegistration = (): (() => void) => () => {};
+
+/** The keys of the trigger it sits in, formatted for the platform and hidden from assistive technology. */
+export function DrawerShortcut({ children, ...rest }: ComponentPropsWithoutRef<"kbd">): ReactElement {
+  const { text } = useShortcutHint(useContext(DrawerShortcutContext));
+  return (
+    <kbd aria-hidden="true" data-slot="drawer-shortcut" {...rest}>
+      {children ?? text}
+    </kbd>
+  );
+}
+DrawerShortcut.displayName = "DrawerShortcut";
 
 /** The backdrop's className, style and data attributes, handed to the drawer's backdrop. */
 export function DrawerBackdrop(props: {
@@ -399,7 +471,13 @@ DrawerBackdrop.displayName = "DrawerBackdrop";
 export function DrawerContent(props: {
   readonly children?:
     | ReactNode
-    | ((state: { readonly open: boolean; readonly interactive: boolean }) => ReactNode);
+    | ((state: {
+        readonly open: boolean;
+        /** The page stays usable: the drawer is not modal, or rests at or below `modalAbove`. */
+        readonly interactive: boolean;
+        /** What the controller or the trigger opened the drawer with. */
+        readonly payload: any;
+      }) => ReactNode);
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly side?: DrawerSide | undefined;
@@ -459,7 +537,7 @@ export function DrawerContent(props: {
         DrawerPanelContext.Provider,
         { value: handle },
         typeof children === "function"
-          ? children({ open: ctx.open, interactive: !ctx.modal })
+          ? children({ open: ctx.open, interactive: !ctx.modal || handle.state["interactive"] === true, payload: ctx.payload })
           : (children ?? null),
       ),
     },
@@ -485,6 +563,7 @@ function wrapInViewport(handle: DrawerPanelInstance, panel: ReactNode): ReactNod
 /** The primitive options a sheet drawer passes: the places, the callbacks, the outlets. */
 function sheetPrimitiveOptions(sheet: DrawerSheetOptions): Partial<PrimitiveDrawerOptions> {
   return {
+    trigger: sheet.trigger,
     sheet: drawerSheet,
     snapPoints: sheet.snapPoints,
     ...(sheet.defaultSnapPoint === undefined ? {} : { defaultSnapPoint: sheet.defaultSnapPoint }),
@@ -818,15 +897,48 @@ export function Drawer(props: DrawerProps): ReactNode {
     latest.current.report(false, "close-press", returnValue);
   }, []);
 
-  useEffect(() => {
-    if (!controller) return;
-    return controller._attach({
-      open: () => latest.current.report(true, "imperative"),
+  const overlay = useControllerState(controller);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const currentTrigger = useCallback(() => triggerRef.current, []);
+
+  useLayoutEffect(() => {
+    // Takes the anchor and payload of an open, for the content and for the focus to return to.
+    const take = (options: OverlayOpenOptions<any> | undefined): void => {
+      triggerRef.current = options?.anchor instanceof HTMLElement ? options.anchor : null;
+      if (controller === undefined) return;
+      const state = controller._getState();
+      controller._setState({
+        open: state.open,
+        payload: options !== undefined && "payload" in options ? options.payload : state.payload,
+        anchor: triggerRef.current,
+      });
+    };
+    const request = (options: OverlayOpenOptions<any> | undefined, reason: string): void => {
+      const { open: isOpen, report } = latest.current;
+      const anchor = options?.anchor ?? null;
+      if (isOpen && (anchor === null || triggerRef.current === null || anchor === triggerRef.current)) {
+        report(false, reason);
+        return;
+      }
+      // Another trigger of an open drawer hands it its own payload and keeps it open.
+      take(options);
+      if (!isOpen) report(true, reason);
+    };
+    channel.press = request;
+    const detach = controller?._attach({
+      open: (options) => {
+        take(options);
+        latest.current.report(true, "imperative");
+      },
       close: (returnValue, reason = "imperative") =>
         latest.current.report(false, reason, returnValue),
-      toggle: () => latest.current.report(!latest.current.open, "imperative"),
+      toggle: (options) => request(options, "imperative"),
     });
-  }, [controller]);
+    return () => {
+      if (channel.press === request) channel.press = undefined;
+      detach?.();
+    };
+  }, [controller, channel]);
 
   const sheet: DrawerSheetOptions = {
     snapPoints,
@@ -840,6 +952,7 @@ export function Drawer(props: DrawerProps): ReactNode {
     onDismissAttempt,
     outlets: () => [...channel.outlets],
     channel,
+    trigger: currentTrigger,
     bindApi,
   };
 
@@ -881,11 +994,10 @@ export function Drawer(props: DrawerProps): ReactNode {
         setBackdrop,
         registerPart: shape.register,
         setOpen,
-        toggle: () => setOpen(!open, "trigger-press"),
         close: closeWithResult,
         titleId,
         descriptionId,
-        controller,
+        payload: overlay.payload,
         sheet,
       },
     },

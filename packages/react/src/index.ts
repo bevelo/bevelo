@@ -300,6 +300,7 @@ export {
   DrawerDescription,
   DrawerHandle,
   DrawerOutlet,
+  DrawerShortcut,
   DrawerTitle,
   DrawerTrigger,
   SheetDrawer,
@@ -309,6 +310,7 @@ export type {
   DrawerController,
   DrawerProps,
   DrawerSide,
+  DrawerTriggerProps,
   SheetDrawerProps,
   SnapChangeDetails,
 } from "./drawer";
