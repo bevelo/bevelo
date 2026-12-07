@@ -26,6 +26,8 @@ import type { ChangeSource, ToggleGroupItem } from "@bevelo/core";
 export interface OverlayOpenOptions<TPayload = unknown> {
   readonly payload?: TPayload | undefined;
   readonly anchor?: Element | null | undefined;
+  /** Closes the overlay when aborted, and resolves the open promise. An already aborted signal opens nothing. */
+  readonly signal?: AbortSignal | undefined;
 }
 
 /** Resolution returned by `controller.open(...)` when the overlay closes. */
@@ -88,6 +90,8 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
     reason?: string | undefined;
   } | null = null;
   let pendingResolve: ((result: OverlayResult<TReturn>) => void) | null = null;
+  // Removes the abort listener of the open that is still pending.
+  let pendingAbort: (() => void) | null = null;
   let state: OverlayControllerState<TPayload> = {
     open: false,
     payload: undefined,
@@ -107,11 +111,27 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
     const fn = pendingResolve;
     if (!fn) return;
     pendingResolve = null;
+    const detach = pendingAbort;
+    pendingAbort = null;
+    detach?.();
     fn(returnValue === undefined ? { reason, source } : { reason, source, returnValue });
+  };
+
+  const close = (returnValue?: TReturn, reason = "imperative") => {
+    if (api) api.close(returnValue, reason);
+    else {
+      pending = { action: "close", returnValue, reason };
+      resolvePending(reason, returnValue);
+    }
   };
 
   return {
     open(options) {
+      const signal = options?.signal;
+      if (signal?.aborted) {
+        // Opens nothing: the caller's signal was already aborted when it asked.
+        return Promise.resolve({ reason: "imperative", source: "programmatic" } as OverlayResult<TReturn>);
+      }
       resolvePending("replaced");
       const nextAnchor = asHTMLElement(options?.anchor);
       const anchor = nextAnchor ?? state.anchor;
@@ -124,17 +144,16 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
       const promise = new Promise<OverlayResult<TReturn>>((resolve) => {
         pendingResolve = resolve;
       });
+      if (signal !== undefined) {
+        const onAbort = () => close(undefined, "imperative");
+        signal.addEventListener("abort", onAbort, { once: true });
+        pendingAbort = () => signal.removeEventListener("abort", onAbort);
+      }
       if (api) api.open(options);
       else pending = { action: "open", options };
       return promise;
     },
-    close(returnValue, reason = "imperative") {
-      if (api) api.close(returnValue, reason);
-      else {
-        pending = { action: "close", returnValue, reason };
-        resolvePending(reason, returnValue);
-      }
-    },
+    close,
     toggle(options) {
       if (api) api.toggle(options);
     },

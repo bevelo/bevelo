@@ -39,6 +39,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -49,9 +50,11 @@ import type {
   ReactElement,
   ReactNode,
   Ref,
+  RefObject,
 } from "react";
 import { createDetails } from "@bevelo/core";
-import type { ChangeDetails, DialogInitialFocus, DismissAttemptDetails } from "@bevelo/core";
+import type { ChangeDetails, DismissAttemptDetails } from "@bevelo/core";
+import type { PrimitiveDialogInitialFocus } from "@bevelo/core/primitives/dialog";
 import { Dialog as DialogSurface } from "./dialog-surface";
 import { reactAttributes } from "./describe";
 import { renderElement } from "./primitive";
@@ -72,19 +75,50 @@ import {
   usePanelLabel,
   usePanelLabelling,
   usePanelLabelsSettled,
-  useRegisteredSurface,
-  useSurfaceRegistration,
   type OverlayController,
   type OverlayOpenOptions,
   type OverlayPressDetails,
   type PanelLabelling,
-  type SurfaceProps,
 } from "./compound-helpers";
+import { resolveClassName, type StateClassName } from "./state-class";
 
 export type DialogController<TPayload = unknown, TReturn = unknown> = OverlayController<
   TPayload,
   TReturn
 >;
+
+/**
+ * Where focus goes when the panel opens: "first" tabbable, the "panel", or "none".
+ * A string is a selector looked up inside the panel, and a ref names an element
+ * inside it. When nothing matches, focus goes to the first tabbable.
+ */
+export type DialogInitialFocusTarget =
+  | "first"
+  | "panel"
+  | "none"
+  | (string & {})
+  | RefObject<Element | null>;
+
+/** Elements that stay usable while a modal dialog is open: a list, one element, or a function returning either. */
+export type DialogPersistentElements =
+  | HTMLElement
+  | null
+  | undefined
+  | readonly (HTMLElement | null | undefined)[]
+  | (() => HTMLElement | null | undefined | readonly (HTMLElement | null | undefined)[]);
+
+/** The state a part's className function receives: whether the dialog is open. */
+export interface DialogClassState {
+  readonly open: boolean;
+  readonly state: "open" | "closed";
+}
+
+/** A dialog part's className: a string, or a function of the dialog's open state. */
+export type DialogClassName = StateClassName<DialogClassState>;
+
+function dialogClassState(open: boolean): DialogClassState {
+  return { open, state: open ? "open" : "closed" };
+}
 
 /** Creates an imperative controller for a compound `<Dialog controller={...}>`. */
 export const createDialogController = createOverlayController;
@@ -112,8 +146,14 @@ export interface DialogProps<TPayload = unknown, TReturn = unknown> {
   readonly dismissible?: boolean | undefined;
   /** Whether an outside press closes the dialog. Defaults to true for a modal dialog, false otherwise. */
   readonly closeOnOutsidePress?: boolean | undefined;
-  /** What receives focus when the panel opens. */
-  readonly initialFocus?: DialogInitialFocus | undefined;
+  /** What receives focus when the panel opens: "first", "panel", "none", or a selector or ref inside the panel. */
+  readonly initialFocus?: DialogInitialFocusTarget | undefined;
+  /**
+   * Elements outside the panel that stay usable while a modal dialog is open:
+   * they are not inert, focus may move into them, and a press on them does not
+   * close the dialog. A function is read each time the dialog opens.
+   */
+  readonly persistentElements?: DialogPersistentElements | undefined;
   /** Optional imperative controller handle. */
   readonly controller?: DialogController<TPayload, TReturn> | undefined;
   /** Reported whenever the open value changes. `details.reason` names the cause
@@ -125,17 +165,21 @@ export interface DialogProps<TPayload = unknown, TReturn = unknown> {
 
 /** Props of the trigger: either one child element to clone, or button props + children. */
 export interface DialogTriggerProps<TPayload = unknown>
-  extends Omit<ComponentPropsWithoutRef<"button">, "type"> {
+  extends Omit<ComponentPropsWithoutRef<"button">, "type" | "className"> {
   readonly children?: ReactNode;
+  /** The class name, or a function of the dialog's open state. */
+  readonly className?: DialogClassName | undefined;
   readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
   readonly shortcut?: string | undefined;
   readonly controller?: DialogController<TPayload, any> | undefined;
   readonly payload?: TPayload | undefined;
 }
 
-/** Props of the backdrop: the className, style and data attributes it carries. */
+/** Props of the backdrop: the element it renders as, className, style and data attributes. */
 export interface DialogBackdropProps {
-  readonly className?: string | undefined;
+  /** The element the backdrop renders as, instead of a `div`. */
+  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | ReactElement | undefined;
+  readonly className?: DialogClassName | undefined;
   readonly style?: CSSProperties | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
@@ -147,15 +191,21 @@ export interface DialogContentProps<TPayload = unknown> {
     | ((state: { readonly payload: TPayload | undefined; readonly nested: boolean }) => ReactNode);
   /** Accessible name of the panel when there is no DialogTitle. */
   readonly label?: string | undefined;
-  readonly className?: string | undefined;
+  readonly className?: DialogClassName | undefined;
   readonly style?: CSSProperties | undefined;
   /** Marks the panel `data-instant`, for a stylesheet that skips its transitions. */
   readonly instant?: boolean | undefined;
+  /**
+   * Renders the panel and its backdrop where they are written, with no portal and
+   * no top layer, instead of in the layer root.
+   */
+  readonly inline?: boolean | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
 
 /** Props of the visible title. */
-export type DialogTitleProps = ComponentPropsWithoutRef<"h2"> & {
+export type DialogTitleProps = Omit<ComponentPropsWithoutRef<"h2">, "className"> & {
+  readonly className?: DialogClassName | undefined;
   readonly render?:
     | RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>
     | ReactElement
@@ -163,7 +213,10 @@ export type DialogTitleProps = ComponentPropsWithoutRef<"h2"> & {
 };
 
 /** Props of the supporting text. */
-export type DialogDescriptionProps = ComponentPropsWithoutRef<"p">;
+export type DialogDescriptionProps = Omit<ComponentPropsWithoutRef<"p">, "className"> & {
+  readonly className?: DialogClassName | undefined;
+  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | ReactElement | undefined;
+};
 
 /** Props of the action row at the end of the content. */
 export type DialogActionsProps = ComponentPropsWithoutRef<"div">;
@@ -176,8 +229,9 @@ export type DialogShortcutProps = Omit<ComponentPropsWithoutRef<"span">, "childr
 };
 
 /** Props of the close control: a button's own props. */
-export interface DialogCloseProps extends Omit<ComponentPropsWithoutRef<"button">, "type"> {
+export interface DialogCloseProps extends Omit<ComponentPropsWithoutRef<"button">, "type" | "className"> {
   readonly children?: ReactNode;
+  readonly className?: DialogClassName | undefined;
   readonly value?: string | undefined;
   readonly render?:
     | RenderProp<PartElementProps<PrimitiveState>, PrimitiveState>
@@ -197,7 +251,7 @@ interface DialogRoot {
   readonly modal: boolean | "trap-focus";
   readonly dismissible: boolean;
   readonly closeOnOutsidePress: boolean | undefined;
-  readonly initialFocus: DialogInitialFocus;
+  readonly initialFocus: DialogInitialFocusTarget;
   /** The trigger that opened the dialog, or the one rendered for it. */
   readonly trigger: () => HTMLElement | null;
   readonly setTrigger: (element: HTMLElement, change: "press" | "mount" | "unmount") => void;
@@ -214,11 +268,92 @@ interface DialogRoot {
   readonly addNested: (nested: NestedDialog) => () => void;
   readonly restack: () => void;
   readonly labelling: PanelLabelling;
-  readonly backdrop: SurfaceProps | undefined;
-  readonly setBackdrop: (next: SurfaceProps | undefined) => void;
+  readonly backdrop: DialogBackdropSurface | undefined;
+  readonly setBackdrop: (next: DialogBackdropSurface | undefined) => void;
+  readonly persistentElements: DialogPersistentElements;
   readonly request: (next: boolean, details: DialogChangeDetails<unknown>) => void;
   readonly close: (returnValue?: unknown, event?: Event) => void;
   readonly onDismissAttempt: ((details: DismissAttemptDetails<string>) => void) | undefined;
+}
+
+/** The backdrop's registered props: its className (possibly a function), render element, style and attributes. */
+interface DialogBackdropSurface {
+  readonly className: DialogClassName;
+  readonly render: DialogBackdropProps["render"];
+  readonly style: CSSProperties | undefined;
+  readonly attrs: Record<string, unknown>;
+}
+
+function sameRecord(a: object | undefined, b: object | undefined): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]))
+  );
+}
+
+function sameBackdropSurface(a: DialogBackdropSurface | undefined, b: DialogBackdropSurface | undefined): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  return (
+    a.className === b.className &&
+    a.render === b.render &&
+    sameRecord(a.style, b.style) &&
+    sameRecord(a.attrs, b.attrs)
+  );
+}
+
+/** Holds the backdrop's registered props, which the panel hands to the core's backdrop. */
+function useBackdropSurface(): readonly [
+  DialogBackdropSurface | undefined,
+  (next: DialogBackdropSurface | undefined) => void,
+] {
+  const [surface, setSurface] = useState<DialogBackdropSurface | undefined>(undefined);
+  const update = useCallback((next: DialogBackdropSurface | undefined) => {
+    setSurface((prev) => (sameBackdropSurface(prev, next) ? prev : next));
+  }, []);
+  return [surface, update] as const;
+}
+
+/** Converts the root's initial-focus option into the core's: a selector or a ref is looked up inside the panel. */
+function toCoreInitialFocus(target: DialogInitialFocusTarget): PrimitiveDialogInitialFocus {
+  if (typeof target === "string") {
+    if (target === "first") return "first";
+    if (target === "panel") return "panel";
+    if (target === "none") return "none";
+    return (panel) => {
+      try {
+        return panel.querySelector<HTMLElement>(target);
+      } catch {
+        return null;
+      }
+    };
+  }
+  return (panel) => {
+    const element = target.current as HTMLElement | null;
+    return element !== null && panel.contains(element) ? element : null;
+  };
+}
+
+/** Converts the root's persistent elements into a function the core reads when the panel opens. */
+function toPersistentResolver(
+  value: DialogPersistentElements,
+): (() => readonly (HTMLElement | null | undefined)[]) | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "function") {
+    return () => {
+      const next = value();
+      return Array.isArray(next) ? next : [next as HTMLElement | null | undefined];
+    };
+  }
+  if (Array.isArray(value)) {
+    const list = value as readonly (HTMLElement | null | undefined)[];
+    return () => list;
+  }
+  const single = value as HTMLElement;
+  return () => [single];
 }
 
 /** What a dialog nested inside another tells its parent. */
@@ -301,6 +436,7 @@ export function DialogTrigger<TPayload = unknown>(
   const hint = useShortcutHint(shortcut);
 
   const open = ctx?.open ?? false;
+  const classNameValue = resolveClassName(className, dialogClassState(open));
   // A modal dialog's trigger is inert while it is open, and "collapsed" once it
   // closes says nothing useful, so only a non-modal one reports aria-expanded.
   const expanded = ctx !== null && ctx.modal !== true ? (open ? "true" : "false") : undefined;
@@ -347,7 +483,7 @@ export function DialogTrigger<TPayload = unknown>(
     });
     const part: PartElementProps<PrimitiveState> = {
       ...rest,
-      ...(className ? { className } : {}),
+      ...(classNameValue ? { className: classNameValue } : {}),
       ...(style ? { style } : {}),
       ...reactAttributes("button", {
         "aria-haspopup": "dialog",
@@ -362,21 +498,21 @@ export function DialogTrigger<TPayload = unknown>(
     );
   }
 
-  if (singleChild && !className && !style && Object.keys(rest).length === 0) {
+  if (singleChild && !classNameValue && !style && Object.keys(rest).length === 0) {
     return withShortcut(cloneElement(singleChild, { ref: setRef }));
   }
   if (singleChild) {
     return withShortcut(
       cloneElement(singleChild, {
         ...rest,
-        ...(className ? { className: joinClassNames(className, singleChild.props["className"] as string | undefined) } : {}),
+        ...(classNameValue ? { className: joinClassNames(classNameValue, singleChild.props["className"] as string | undefined) } : {}),
         ...(style ? { style: { ...(singleChild.props["style"] as CSSProperties | undefined), ...style } } : {}),
         ref: setRef,
       }),
     );
   }
   return withShortcut(
-    <button {...rest} type="button" className={className} style={style} ref={setRef} onClick={hostOnClick}>
+    <button {...rest} type="button" className={classNameValue} style={style} ref={setRef} onClick={hostOnClick}>
       {children}
     </button>,
   );
@@ -386,7 +522,18 @@ DialogTrigger.displayName = "DialogTrigger";
 /** The backdrop's className, style and data attributes, handed to the core's backdrop. */
 export function DialogBackdrop(props: DialogBackdropProps): ReactNode {
   const root = useDialogRoot("DialogBackdrop");
-  useSurfaceRegistration(root.setBackdrop, props);
+  const { className, style, render } = props;
+  const surface: DialogBackdropSurface = {
+    className,
+    style,
+    render,
+    attrs: pickDOMAttrs(props as unknown as Record<string, unknown>),
+  };
+  const update = root.setBackdrop;
+  useLayoutEffect(() => {
+    update(surface);
+  });
+  useLayoutEffect(() => () => update(undefined), [update]);
   return null;
 }
 DialogBackdrop.displayName = "DialogBackdrop";
@@ -394,7 +541,10 @@ DialogBackdrop.displayName = "DialogBackdrop";
 /** The panel: mounts the core dialog with the host's content inside it. */
 export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPayload>): ReactNode {
   const root = useDialogRoot("DialogContent");
-  const { children, label, className, style, instant, ...rest } = props;
+  const { children, label, className, style, instant, inline, ...rest } = props;
+  const classState = dialogClassState(root.open);
+  const coreFocus = useMemo(() => toCoreInitialFocus(root.initialFocus), [root.initialFocus]);
+  const persistent = useMemo(() => toPersistentResolver(root.persistentElements), [root.persistentElements]);
   const body =
     typeof children === "function"
       ? children({ payload: root.payload as TPayload | undefined, nested: root.nested })
@@ -427,14 +577,17 @@ export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPay
       modal={root.modal !== false}
       dismissible={root.dismissible}
       {...(root.closeOnOutsidePress === undefined ? {} : { closeOnOutsidePress: root.closeOnOutsidePress })}
-      initialFocus={root.touchOpened && root.initialFocus === "first" ? "panel" : root.initialFocus}
+      initialFocus={root.touchOpened && root.initialFocus === "first" ? "panel" : coreFocus}
+      {...(persistent === undefined ? {} : { persistentElements: persistent })}
+      inline={inline === true}
       trigger={root.trigger}
       label={name}
       onOpenChange={root.request}
       onSubmit={onSubmit}
-      className={className}
+      className={resolveClassName(className, classState)}
       style={{ ...style, "--dialog-stack": String(root.stack) } as CSSProperties}
-      backdropClassName={root.backdrop?.className}
+      backdropClassName={resolveClassName(root.backdrop?.className, classState)}
+      backdropRender={root.backdrop?.render}
       backdropStyle={
         // While it animates out, the backdrop lets presses reach the page,
         // unless a press on it closed the dialog: that press's follow-ups stay off the page.
@@ -464,13 +617,14 @@ function PanelLabelsSettled({ labelling }: { readonly labelling: PanelLabelling 
 /** The visible title: an h2 whose id names the panel. */
 export function DialogTitle(props: DialogTitleProps): ReactNode {
   const root = useContext(DialogContext);
-  const { children, render, ...rest } = props;
+  const { children, render, className, ...rest } = props;
   const id = rest.id ?? root?.titleId;
   usePanelLabel(root?.labelling, "title", id);
   return renderElement(
     "h2",
     {
       ...rest,
+      className: resolveClassName(className, dialogClassState(root?.open ?? false)),
       id,
       "data-part": "title",
       ...(children !== undefined ? { children } : {}),
@@ -483,13 +637,19 @@ DialogTitle.displayName = "DialogTitle";
 /** The supporting text: a paragraph whose id describes the panel. */
 export function DialogDescription(props: DialogDescriptionProps): ReactNode {
   const root = useContext(DialogContext);
-  const { children, ...rest } = props;
+  const { children, render, className, ...rest } = props;
   const id = rest.id ?? root?.descriptionId;
   usePanelLabel(root?.labelling, "description", id);
-  return (
-    <p {...rest} id={id} data-part="description">
-      {children}
-    </p>
+  return renderElement(
+    "p",
+    {
+      ...rest,
+      className: resolveClassName(className, dialogClassState(root?.open ?? false)),
+      id,
+      "data-part": "description",
+      ...(children !== undefined ? { children } : {}),
+    } as never,
+    render as never,
   );
 }
 DialogDescription.displayName = "DialogDescription";
@@ -527,11 +687,12 @@ DialogShortcut.displayName = "DialogShortcut";
  */
 export function DialogClose(props: DialogCloseProps): ReactElement {
   const root = useDialogRoot("DialogClose");
-  const { children, value, render, onClick, ...rest } = props;
+  const { children, value, render, onClick, className, ...rest } = props;
   return renderElement(
     "button",
     {
       ...rest,
+      className: resolveClassName(className, dialogClassState(root.open)),
       ...(render === undefined ? { type: "button" } : {}),
       "data-part": "close",
       onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -568,6 +729,7 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
     dismissible = true,
     closeOnOutsidePress,
     initialFocus = "first",
+    persistentElements,
     controller,
     onOpenChange,
     onDismissAttempt,
@@ -583,7 +745,7 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
   const titleId = "ui-dialog-title-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const descriptionId = "ui-dialog-description-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const labelling = usePanelLabelling({ settleOnMount: false });
-  const [backdrop, setBackdrop] = useRegisteredSurface();
+  const [backdrop, setBackdrop] = useBackdropSurface();
   const nestedDialogs = useRef(new Set<NestedDialog>());
   const triggerRef = useRef<HTMLElement | null>(null);
   const trigger = useCallback(() => triggerRef.current, []);
@@ -719,6 +881,7 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
         labelling,
         backdrop,
         setBackdrop,
+        persistentElements,
         request: request as (next: boolean, details: DialogChangeDetails<unknown>) => void,
         close,
         onDismissAttempt,

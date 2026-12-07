@@ -2,14 +2,15 @@
  * Internal: not exported from any public subpath.
  */
 import { createElement, Fragment, useLayoutEffect, useRef } from "react";
-import type { Context, CSSProperties, ReactNode, Ref } from "react";
+import type { Context, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { STARTING_STYLE_ATTRIBUTE } from "@bevelo/core";
-import type { Child, DialogInitialFocus, PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
+import type { Child, PrimitiveFactory, PrimitiveOptions } from "@bevelo/core";
 import { alertDialogPrimitive, dialogPrimitive } from "@bevelo/core/primitives/dialog";
 import type {
   PrimitiveDialogApi,
   PrimitiveDialogChangeDetails,
   PrimitiveDialogDismissAttemptDetails,
+  PrimitiveDialogInitialFocus,
   PrimitiveDialogOptions,
   PrimitiveDialogPartState,
   PrimitiveDialogState,
@@ -30,7 +31,9 @@ export interface DialogSurfaceOptions {
   modal: boolean;
   dismissible: boolean;
   closeOnOutsidePress?: boolean | undefined;
-  initialFocus: DialogInitialFocus;
+  initialFocus: PrimitiveDialogInitialFocus;
+  inline?: boolean | undefined;
+  persistentElements?: (() => readonly (HTMLElement | null | undefined)[]) | undefined;
   trigger?: (() => HTMLElement | null | undefined) | undefined;
   label: string;
   id: string;
@@ -53,6 +56,7 @@ export interface DialogSurfaceProps {
   readonly backdropClassName?: string | undefined;
   readonly backdropStyle?: CSSProperties | undefined;
   readonly backdropElement?: Record<string, unknown> | undefined;
+  readonly backdropRender?: RenderProp<never, never> | ReactElement | undefined;
   readonly render?: RenderProp<PartElementProps<DialogRenderState>, DialogRenderState> | undefined;
   readonly ref?: Ref<HTMLElement> | undefined;
   /** The host places its own title, description and actions in the content. */
@@ -118,6 +122,8 @@ export function DialogSurface(props: DialogSurfaceProps): ReactNode {
     dismissible: options.dismissible,
     closeOnOutsidePress: options.closeOnOutsidePress,
     initialFocus: options.initialFocus,
+    inline: options.inline,
+    persistentElements: options.persistentElements,
     trigger: options.trigger,
     label: options.label,
     id: options.id,
@@ -143,11 +149,13 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
     backdropClassName,
     backdropStyle,
     backdropElement = {},
+    backdropRender,
     render,
     ref,
     composed = false,
     after = null,
   } = props;
+  const portal = options.inline !== true;
   const handle = props.handle;
 
   // A closed panel and its backdrop leave the page once their exit settles, so
@@ -196,8 +204,8 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
       ...(backdropClassName === undefined ? {} : { className: backdropClassName }),
       ...(backdropStyle === undefined ? {} : { style: backdropStyle }),
     },
-    undefined,
-    { portal: true },
+    backdropRender as never,
+    { portal },
   );
 
   const body = composed
@@ -226,7 +234,7 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
       children: body,
     },
     render as never,
-    { portal: true },
+    { portal },
   );
 
   return createElement(Fragment, null, backdropShowing ? backdrop : null, showing ? root : null);

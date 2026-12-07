@@ -1,11 +1,12 @@
 // The element layer under the compound `Dialog` in ./dialog.
 //
 // Internal: not exported from any public subpath.
-import type { CSSProperties, FormEvent, ReactNode, Ref } from "react";
-import type { Child, DialogInitialFocus } from "@bevelo/core";
+import type { CSSProperties, FormEvent, ReactElement, ReactNode, Ref } from "react";
+import type { Child } from "@bevelo/core";
 import type {
   PrimitiveDialogChangeDetails,
   PrimitiveDialogDismissAttemptDetails,
+  PrimitiveDialogInitialFocus,
 } from "@bevelo/core/primitives/dialog";
 import { DialogSurface } from "./dialog-view";
 import type { DialogRenderState } from "./dialog-view";
@@ -17,7 +18,11 @@ export type DialogProps = {
   modal?: boolean | undefined;
   dismissible?: boolean | undefined;
   closeOnOutsidePress?: boolean | undefined;
-  initialFocus?: DialogInitialFocus | undefined;
+  initialFocus?: PrimitiveDialogInitialFocus | undefined;
+  /** Renders the panel and its backdrop where they are written, not in the layer root. */
+  inline?: boolean | undefined;
+  /** Elements that stay usable while the modal dialog is open. */
+  persistentElements?: (() => readonly (HTMLElement | null | undefined)[]) | undefined;
   /** The element that opens the dialog: focus returns to it when the opener is gone. */
   trigger?: (() => HTMLElement | null | undefined) | undefined;
   label?: string | undefined;
@@ -32,6 +37,8 @@ export type DialogProps = {
   backdropClassName?: string | undefined;
   backdropStyle?: CSSProperties | undefined;
   backdropElement?: Record<string, unknown> | undefined;
+  /** The element the backdrop renders as, instead of its default. */
+  backdropRender?: RenderProp<never, never> | ReactElement | undefined;
   ref?: Ref<HTMLElement> | undefined;
   onSubmit?: ((event: FormEvent<HTMLElement>) => void) | undefined;
   /** Rendered last inside the panel, after every part of the content. */
@@ -65,6 +72,9 @@ export function Dialog(props: DialogProps): ReactNode {
     backdropClassName,
     backdropStyle,
     backdropElement,
+    backdropRender,
+    inline,
+    persistentElements,
     ref,
     after,
     ...element
@@ -80,6 +90,8 @@ export function Dialog(props: DialogProps): ReactNode {
         dismissible,
         closeOnOutsidePress,
         initialFocus,
+        inline,
+        persistentElements,
         trigger,
         label,
         id,
@@ -94,6 +106,7 @@ export function Dialog(props: DialogProps): ReactNode {
       backdropClassName={backdropClassName}
       backdropStyle={backdropStyle}
       backdropElement={backdropElement}
+      backdropRender={backdropRender}
       render={render}
       ref={ref}
       after={after}
