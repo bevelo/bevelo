@@ -13,7 +13,8 @@
     "DrawerTitle": "renders the panel's h2; the other adapters render the title part from `label`",
     "DrawerDescription": "renders the panel's description; the other adapters render the description part from `description`",
     "DrawerHandle": "the grabber part; every adapter renders the primitive's handle part with its swipe wiring",
-    "DrawerOutlet": "a div mirroring the open state as data-state; the other adapters' hosts hold the open value (v-model, bind:open, a signal, the open attribute) and render it themselves",
+    "DrawerOutlet": "a div carrying data-open and data-state, plus keyframes and a controller connection that move it with the drawer's progress; the other adapters' hosts hold the open value (v-model, bind:open, a signal, the open attribute) and render it themselves",
+    "DrawerShortcut": "renders the trigger's `shortcut` string in an aria-hidden kbd and binds no key; the DrawerTrigger `shortcut` prop binds it, and host markup in the trigger produces the same element",
     "SheetDrawer": "a Sheet preset (side left/right, one detent); every adapter's Sheet takes the same `side` and `detents`"
   }
 }
