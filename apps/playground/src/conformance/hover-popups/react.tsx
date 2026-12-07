@@ -12,9 +12,8 @@ import "../tooltip/styles.css";
 
 type Change = (payload: unknown, details: { event?: Event }) => void;
 
-// Bevelo has no `onPayloadChange` on Tooltip or HoverCard, no `payload` on
-// HoverCardTrigger, no function child on HoverCardContent and no `openOnHover`
-// on Popover; those props are passed through for the specs marked fixme.
+// The payload and hover props are passed through spreads, so the page reads the
+// same in every implementation: each popup reports its change through the callbacks.
 function Fixture() {
   const [change, setChange] = React.useState("");
   const tooltipPayload = {

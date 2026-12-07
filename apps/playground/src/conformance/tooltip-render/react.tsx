@@ -3,8 +3,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@bevelo/react/tooltip";
 import { createRoot } from "react-dom/client";
 import "../tooltip/styles.css";
 
-// Bevelo's TooltipTrigger and TooltipContent take a string className, not a
-// function of the part's state; the specs that read it are marked fixme.
+// The trigger's and the bubble's class names follow the part's open state.
 function Fixture() {
   return (
     <div className="fixture tooltip-page">
@@ -15,13 +14,18 @@ function Fixture() {
       </Tooltip>
       <Tooltip delayDuration={100}>
         <TooltipTrigger
+          className={(state) => (state.open ? "is-open" : "is-closed")}
           render={(props, state) => (
             <button {...props}>
               Status <span aria-hidden="true">{state.open ? "●" : "○"}</span>
             </button>
           )}
         />
-        <TooltipContent className="tooltip">All systems normal</TooltipContent>
+        <TooltipContent
+          className={(state) => (state.open ? "tooltip is-open" : "tooltip is-closed")}
+        >
+          All systems normal
+        </TooltipContent>
       </Tooltip>
       <button>After</button>
     </div>

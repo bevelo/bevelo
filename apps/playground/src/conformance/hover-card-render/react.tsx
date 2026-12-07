@@ -1,18 +1,23 @@
-// Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@bevelo/react/hover-card";
 import { createRoot } from "react-dom/client";
 import "../tooltip/styles.css";
 
-// Bevelo's HoverCardTrigger takes no `render` and a string className, and the
-// card's `render` is a prop of the root, which the content reads.
+// The trigger renders as a link through `render`, which receives the part's state,
+// and its class name follows the same state. The card's `render` replaces its panel.
 function Fixture() {
   return (
     <div className="fixture">
       <button>Before</button>
       <HoverCard openDelay={100} closeDelay={100} render={<section aria-label="Repository" />}>
-        <HoverCardTrigger href="#repo">
-          bevelo <span aria-hidden="true">▼</span>
-        </HoverCardTrigger>
+        <HoverCardTrigger
+          href="#repo"
+          className={(state) => (state.open ? "is-open" : "is-closed")}
+          render={(props, state) => (
+            <a {...props}>
+              bevelo <span aria-hidden="true">{state.open ? "▲" : "▼"}</span>
+            </a>
+          )}
+        />
         <HoverCardContent className="hover-card">A headless UI kit.</HoverCardContent>
       </HoverCard>
       <button>After</button>

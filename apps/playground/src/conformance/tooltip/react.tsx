@@ -29,8 +29,7 @@ const controller = createTooltipController();
 const parts = tooltipParts();
 
 // The fixture's tooltip options under Tooltip's names: `delay` is `delayDuration`.
-// `closeOnPress` and `type` are Bevelo props too; `toggleable`, `disabled` and
-// `container` have none, so they are passed through for the specs that read them.
+// `toggleable` and `disabled` are passed through from the URL like the rest.
 function beveloOptions() {
   const { delay, ...rest } = tooltipOptions();
   return { delayDuration: delay, ...rest } as { delayDuration: number; closeDelay?: number };
