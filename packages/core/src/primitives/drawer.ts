@@ -45,18 +45,8 @@ import type { GestureRecognizer } from "@bevelo/dnd";
 import { axisOf } from "../foundation/popups";
 import type { ResolvedSnapPoint, SnapPoint } from "../foundation/popups/drawer-snap";
 import { bindDialogBackdrop, bindDialogRoot } from "../bindings/dialog-behavior";
-import {
-  bindDrawerBackdrop,
-  bindDrawerSheetPanel,
-  bindDrawerViewport,
-  drawerExitMotion,
-  drawerLayerHost,
-  drawerNudge,
-  drawerSnapTo,
-  syncDrawerSheet,
-} from "../bindings/drawer-engine";
+import type { DrawerSheet } from "../bindings/drawer-sheet";
 import type { DrawerEngineContext } from "../bindings/drawer-engine";
-export { clearOutlet as clearDrawerOutlet } from "../bindings/drawer-effects";
 import type { ChangeDetails } from "../kernel/details";
 import { createDismissAttempt } from "../kernel/details";
 import { inputPointer } from "../kernel/input";
@@ -90,10 +80,11 @@ export type PrimitiveDrawerSnapReason = "swipe" | "handle-press" | "handle-key" 
 
 export type PrimitiveDrawerOptions = DialogFamilyOptions<PrimitiveDrawerDismissReason> & {
   /**
-   * Sheet mode: the places the panel rests on, as the foundation resolves them.
-   * Left out, the drawer is the plain drawer: its own pointer, transform and
-   * size, which other adapters keep.
+   * The engine of sheet mode, `drawerSheet` from `bindings/drawer-sheet`. Left
+   * out, the drawer is the plain drawer: its own pointer, transform and size.
    */
+  sheet?: DrawerSheet;
+  /** Sheet mode: the places the panel rests on. Defaults to the panel's own size. */
   snapPoints?: readonly SnapPoint[];
   /** The place a drawer opens on. Defaults to the first of `snapPoints`. */
   defaultSnapPoint?: SnapPoint;
@@ -284,14 +275,15 @@ function engineContextOf(
  * mounts open.
  */
 function bindDrawerSheetRoot(
+  sheet: DrawerSheet,
   element: HTMLElement,
   ctx: PrimitiveBoundContext<PrimitiveDrawerOptions, PrimitiveDrawerState, PrimitiveDrawerApi>,
 ): () => void {
   const engineCtx = engineContextOf(ctx);
   const offRoot = bindDialogRoot(element, ctx as never);
-  const offPanel = bindDrawerSheetPanel(element, engineCtx);
-  const offCommit = ctx.onCommit?.(() => syncDrawerSheet(engineCtx));
-  syncDrawerSheet(engineCtx);
+  const offPanel = sheet.bindPanel(element, engineCtx);
+  const offCommit = ctx.onCommit?.(() => sheet.sync(engineCtx));
+  sheet.sync(engineCtx);
   return () => {
     offCommit?.();
     offPanel();
@@ -343,6 +335,7 @@ export const drawerPrimitive = definePrimitive<
     closeLabel: "string",
     dismissThreshold: "number",
     reducedMotion: "boolean",
+    sheet: "value",
     snapPoints: "value",
     defaultSnapPoint: "value",
     snapPoint: "value",
@@ -386,7 +379,7 @@ export const drawerPrimitive = definePrimitive<
   slots: (state, options) => {
     const size = Number.isFinite(options.size) ? Math.max(0, options.size ?? 0) : 0;
     const swipeable = options.swipeToDismiss !== false && options.dismissible !== false;
-    const sheet = options.snapPoints !== undefined;
+    const sheet = options.sheet;
     const style = sheet
       ? sheetPanelStyle(options.side ?? "bottom", size)
       : panelStyle(options.side ?? "bottom", size, state.dragOffset, swipeable);
@@ -410,7 +403,7 @@ export const drawerPrimitive = definePrimitive<
               }),
               bind: (element: HTMLElement, ctx: PrimitiveBoundContext<PrimitiveDrawerOptions, PrimitiveDrawerState, PrimitiveDrawerApi>) => {
                 const offDialog = bindDialogBackdrop(element, ctx);
-                const offEngine = bindDrawerBackdrop(element, engineContextOf(ctx));
+                const offEngine = sheet.bindBackdrop(element, engineContextOf(ctx));
                 return () => {
                   offEngine();
                   offDialog?.();
@@ -426,7 +419,7 @@ export const drawerPrimitive = definePrimitive<
               portal: true,
               attrs: (): Record<string, AttrValue> => ({ "data-slot": "drawer-viewport" }),
               bind: (element: HTMLElement, ctx: PrimitiveBoundContext<PrimitiveDrawerOptions, PrimitiveDrawerState, PrimitiveDrawerApi>) =>
-                bindDrawerViewport(element, engineContextOf(ctx)),
+                sheet.bindViewport(element, engineContextOf(ctx)),
             },
           }
         : {}),
@@ -506,7 +499,7 @@ export const drawerPrimitive = definePrimitive<
           pointercancel: (event) => ctx.api.pointerCancel(event),
         }),
         bind: (element: HTMLElement, ctx: PrimitiveBoundContext<PrimitiveDrawerOptions, PrimitiveDrawerState, PrimitiveDrawerApi>) =>
-          sheet ? bindDrawerSheetRoot(element, ctx) : bindDrawerRoot(element, ctx),
+          sheet ? bindDrawerSheetRoot(sheet, element, ctx) : bindDrawerRoot(element, ctx),
       },
       // The grabber: the pointer's affordance for the swipe, so it exists only
       // while swiping is allowed. A real button in the tab order; a press on it
@@ -514,7 +507,7 @@ export const drawerPrimitive = definePrimitive<
       // and the swipe itself.
       handle: {
         tag: "button",
-        when: () => sheet || options.swipeToDismiss !== false,
+        when: () => sheet !== undefined || options.swipeToDismiss !== false,
         attrs: (): Record<string, AttrValue> => ({
           type: "button",
           "data-part": "handle",
@@ -721,7 +714,7 @@ function createDrawerApi(
   // A refused Escape or outside press pushes the drawer toward closing and back.
   const refuse = function (this: object, reason: PrimitiveDrawerDismissReason): boolean {
     if (isSheetMode(context) && context.options().dismissible === false && (reason === "escape-key" || reason === "outside-press")) {
-      drawerNudge(this);
+      context.options().sheet?.nudge(this);
     }
     return dismiss(reason);
   };
@@ -737,10 +730,10 @@ function createDrawerApi(
     // The dialog binding calls these on the bound api, which is the object the
     // engine is keyed by; `this` is that object, not this literal.
     layerHost(panel: HTMLElement) {
-      return drawerLayerHost(panel);
+      return context.options().sheet?.layerHost(panel) ?? null;
     },
     exitMotion(this: object, element, done) {
-      return drawerExitMotion(this, element, done);
+      return context.options().sheet?.exitMotion(this, element, done);
     },
     pendingSnap: () => context.get().pendingSnap,
     clearPendingSnap: () => {
@@ -749,7 +742,7 @@ function createDrawerApi(
       }
     },
     snapTo: (point) => {
-      if (!drawerSnapTo(api, point)) {
+      if (context.options().sheet?.snapTo(api, point) !== true) {
         context.set({ pendingSnap: point });
       }
     },
@@ -771,7 +764,7 @@ function createDrawerApi(
   return api;
 }
 
-/** Whether the drawer runs in sheet mode: a snap point list was given. */
+/** Whether the drawer runs in sheet mode: it was given the engine. */
 function isSheetMode(context: PrimitiveApiContext<PrimitiveDrawerOptions, PrimitiveDrawerState>): boolean {
-  return context.options().snapPoints !== undefined;
+  return context.options().sheet !== undefined;
 }

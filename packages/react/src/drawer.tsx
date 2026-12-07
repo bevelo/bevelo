@@ -54,7 +54,8 @@ import {
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type { Child, LayerPhase } from "@bevelo/core";
-import { clearDrawerOutlet, drawerPrimitive } from "@bevelo/core/primitives/drawer";
+import { clearDrawerOutlet, drawerSheet } from "@bevelo/core/bindings/drawer-sheet";
+import { drawerPrimitive } from "@bevelo/core/primitives/drawer";
 import type {
   PrimitiveDrawerApi,
   PrimitiveDrawerDismissReason,
@@ -484,6 +485,7 @@ function wrapInViewport(handle: DrawerPanelInstance, panel: ReactNode): ReactNod
 /** The primitive options a sheet drawer passes: the places, the callbacks, the outlets. */
 function sheetPrimitiveOptions(sheet: DrawerSheetOptions): Partial<PrimitiveDrawerOptions> {
   return {
+    sheet: drawerSheet,
     snapPoints: sheet.snapPoints,
     ...(sheet.defaultSnapPoint === undefined ? {} : { defaultSnapPoint: sheet.defaultSnapPoint }),
     ...(sheet.snapPoint === undefined ? {} : { snapPoint: sheet.snapPoint }),

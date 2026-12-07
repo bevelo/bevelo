@@ -739,14 +739,14 @@ function measure(engine: Engine): void {
   syncMarkers(engine);
 }
 
-/** The scroll markers: one per place, and the closed place while the drawer may be dismissed. */
+/** The scroll markers: one per place, and the closed place while a swipe may dismiss the drawer. */
 function syncMarkers(engine: Engine): void {
   const viewport = engine.viewport;
   if (!isScroll(engine) || viewport === null) {
     return;
   }
   const extents: number[] = [];
-  if (engine.ctx.options().dismissible !== false) {
+  if (canDismissByDrag(engine)) {
     extents.push(SNAP_CLOSED_EXTENT);
   }
   for (const point of engine.points) {
@@ -1125,6 +1125,10 @@ function scrollHost(engine: Engine): ScrollSnapHost {
     moving: () => engine.motions.length > 0 && engine.closing === undefined,
     hold: () => stopMotion(engine),
     scrolled(extent, touching) {
+      // The position the engine itself wrote reports back as a scroll.
+      if (Math.abs(extent - engine.extent) < 1 && !engine.dragLive) {
+        return;
+      }
       if (touching) {
         if (Number.isNaN(engine.scrollFrom)) {
           engine.scrollFrom = extent;
@@ -1144,7 +1148,7 @@ function scrollHost(engine: Engine): ScrollSnapHost {
       writeFrame(targetsOf(engine), frameAt(engine, extent));
       syncLock(engine, extent);
     },
-    released: () => releaseScroll(engine),
+    released: (dragged) => releaseScroll(engine, dragged),
   };
 }
 
@@ -1153,7 +1157,7 @@ function scrollHost(engine: Engine): ScrollSnapHost {
  * on, a closed place dismisses, and a finger that went past the smallest place is
  * a refused dismissal or a threshold's dismissal.
  */
-function releaseScroll(engine: Engine): void {
+function releaseScroll(engine: Engine, dragged: boolean): void {
   const from = engine.scrollFrom;
   const lowest = engine.scrollLowest;
   engine.scrollFrom = Number.NaN;
@@ -1167,6 +1171,12 @@ function releaseScroll(engine: Engine): void {
   }
   const options = engine.ctx.options();
   const points = engine.points;
+  const resting = engine.ctx.get().resting;
+  if (!dragged) {
+    // A finger that held a motion and lifted: the motion goes on.
+    settle(engine, resting, undefined, 0);
+    return;
+  }
   const smallest = points[0]!.extent;
   const dismissible = options.dismissible !== false;
   const swipe = options.swipeToDismiss !== false;
@@ -1194,7 +1204,7 @@ function releaseScroll(engine: Engine): void {
     confirmClose(engine);
     return;
   }
-  if (nearest < 0 || nearest === engine.ctx.get().resting) {
+  if (nearest < 0 || (nearest === resting && nearestDistance < 1)) {
     return;
   }
   settle(engine, nearest, "swipe", 0);
@@ -1581,11 +1591,12 @@ export function exitDrawerSheet(
     // The closing motion reads the stack, so it starts before the drawer leaves it.
     startClose(engine);
   }
-  releaseKeyboard(engine);
   leaveStack(engine);
   const run = engine.closing;
   run?.then((ok) => {
     if (ok) {
+      // The panel stays above the keyboard until it has left.
+      releaseKeyboard(engine);
       done();
     }
   });

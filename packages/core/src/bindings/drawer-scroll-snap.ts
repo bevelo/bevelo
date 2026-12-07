@@ -58,8 +58,8 @@ export interface ScrollSnapHost {
   hold(): void;
   /** The scroll moved to this extent. `touching` tells whether a finger drives it. */
   scrolled(extent: number, touching: boolean): void;
-  /** The scroll that a finger began has ended, or the finger lifted without scrolling. */
-  released(): void;
+  /** The scroll has ended, or a finger that held the panel lifted. `dragged` is false for a hold that never scrolled. */
+  released(dragged: boolean): void;
 }
 
 /** Lays out the runway and one marker per extent, ascending, on the viewport. */
@@ -100,6 +100,7 @@ export function attachScrollSnapDriver(viewport: HTMLElement, host: ScrollSnapHo
   let scrolling = false;
   let moved = false;
   let held = false;
+  let heldTop = 0;
   let fallback: ReturnType<typeof setTimeout> | undefined;
 
   const restoreSnap = (): void => {
@@ -111,7 +112,7 @@ export function attachScrollSnapDriver(viewport: HTMLElement, host: ScrollSnapHo
     const acted = moved || held;
     moved = false;
     if (acted) {
-      host.released();
+      host.released(!held || Math.abs(viewport.scrollTop - heldTop) > 1);
     }
     if (held) {
       held = false;
@@ -152,6 +153,7 @@ export function attachScrollSnapDriver(viewport: HTMLElement, host: ScrollSnapHo
       held = true;
       viewport.style.scrollSnapType = "none";
       host.hold();
+      heldTop = viewport.scrollTop;
     }
   };
 

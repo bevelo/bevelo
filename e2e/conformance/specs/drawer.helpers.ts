@@ -144,18 +144,10 @@ async function pointerDrag(
 async function touchDrag(
   page: Page,
   context: BrowserContext,
-  options: {
-    x: number
-    y: number
-    dy: number
-    steps?: number
-    hold?: number
-    /** Milliseconds between moves, so a slow drag has a low release velocity. */
-    interval?: number
-  }
+  options: { x: number; y: number; dy: number; steps?: number; hold?: number }
 ) {
   const cdp = await context.newCDPSession(page)
-  const { x, y, dy, steps = 12, hold = 0, interval = 0 } = options
+  const { x, y, dy, steps = 12, hold = 0 } = options
   const move = (to: number) =>
     cdp.send("Input.dispatchTouchEvent", {
       type: "touchMove",
@@ -166,9 +158,6 @@ async function touchDrag(
     touchPoints: [{ x, y }],
   })
   for (let step = 1; step <= steps; step++) {
-    if (interval) {
-      await page.waitForTimeout(interval)
-    }
     await move(y + (dy * step) / steps)
   }
   if (hold) {
