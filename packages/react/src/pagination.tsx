@@ -14,6 +14,8 @@ import type {
 import { definedProps } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
+import { resolveClassName } from "./state-class";
+import type { StateClassName } from "./state-class";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { mergeRefs, renderElement, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
@@ -382,12 +384,6 @@ function partAttrs(ctx: PaginationCompoundScope | null, page: number, disabled: 
   if (!ctx?.getHref) return { type: "button", ...disabledAttrs };
   if (disabled) return { role: "link", tabIndex: -1, ...disabledAttrs };
   return { href: ctx.getHref(page) };
-}
-
-type StateClassName<State> = string | ((state: State) => string | undefined) | undefined;
-
-function resolveClassName<State>(className: StateClassName<State>, state: State): string | undefined {
-  return typeof className === "function" ? className(state) : className;
 }
 
 export function PaginationLink({
