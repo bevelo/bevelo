@@ -127,3 +127,23 @@ export type {
   SheetScrollInput,
   SheetScrollHandoff,
 } from "./sheet-scroll";
+
+export {
+  SNAP_REM_BASE,
+  closedExtent,
+  decideDrawerRelease,
+  drawerSpring,
+  nearestSnapIndex,
+  projectFling,
+  resolveSnapPoints,
+  snapExtent,
+  snapIndexOf,
+  stepSnapIndex,
+} from "./drawer-snap";
+export type {
+  DrawerRelease,
+  DrawerReleaseInput,
+  ResolvedSnapPoint,
+  SnapContext,
+  SnapPoint,
+} from "./drawer-snap";

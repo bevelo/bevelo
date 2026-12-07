@@ -1128,6 +1128,13 @@ export interface LayerPresenceOptions {
   timeout?: number;
   /** The host's reduced-motion answer; omitted, the document's media query decides. */
   reducedMotion?: () => boolean;
+  /**
+   * Takes over the exit when the host animates it. Called once the phase is
+   * `exiting`; the host calls `done` when its own motion has finished and returns
+   * a cancel, or `undefined` when it has no motion to wait for and the default
+   * exit applies. The stylesheet's declared motion is then not read.
+   */
+  settle?: (done: () => void) => (() => void) | undefined;
 }
 
 /**
@@ -1175,6 +1182,14 @@ export function bindLayerPresence(
     clear();
     const reduced = options.reducedMotion?.() ?? prefersReducedMotion(doc);
     options.phase("exiting");
+    const hooked = options.settle?.(() => {
+      cancel = undefined;
+      options.phase("idle");
+    });
+    if (hooked !== undefined) {
+      cancel = hooked;
+      return;
+    }
     const settle = (): void => {
       cancel = whenSettled(
         element,

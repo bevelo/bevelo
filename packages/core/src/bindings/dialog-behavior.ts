@@ -66,6 +66,16 @@ interface DialogBindOptions extends PrimitiveOptions {
   side?: "top" | "right" | "bottom" | "left" | undefined;
 }
 
+/** Optional hooks a primitive's api offers the panel binding, for a drawer in sheet mode. */
+interface LayerHooks {
+  /** Whether the panel is modal right now; a drawer above its modal point is not. */
+  modalNow?(): boolean;
+  /** The element promoted to the top layer instead of the panel. */
+  layerHost?(): HTMLElement | null;
+  /** Animates an element's exit; see the modal panel's `exitMotion`. */
+  exitMotion?(element: HTMLElement, done: () => void): (() => void) | undefined;
+}
+
 interface DialogBindController {
   panelEl: HTMLElement | null;
   backdropEl: HTMLElement | null;
@@ -117,10 +127,16 @@ function controllerFor<Options extends DialogBindOptions, State, Api extends Dia
       }
       const opts = controller.lastCtx.options();
       const doc = controller.panelEl.ownerDocument;
+      const hooks = controller.lastCtx.api as unknown as LayerHooks;
       panelBinding.sync(controller.panelEl, controller.backdropEl, {
-        modal: opts.modal !== false,
+        // A drawer in sheet mode can stop being modal while it rests above its modal point.
+        modal: opts.modal !== false && (hooks.modalNow?.() ?? true),
         initialFocus: opts.initialFocus ?? "first",
         ...(opts.trigger === undefined ? {} : { trigger: opts.trigger as () => HTMLElement | null | undefined }),
+        ...(hooks.layerHost === undefined ? {} : { host: () => hooks.layerHost?.() ?? null }),
+        ...(hooks.exitMotion === undefined
+          ? {}
+          : { exitMotion: (element: HTMLElement, done: () => void) => hooks.exitMotion?.(element, done) }),
         reducedMotion: () => opts.reducedMotion ?? readReducedMotion(doc),
       });
     },

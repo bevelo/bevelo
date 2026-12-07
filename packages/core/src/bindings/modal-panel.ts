@@ -35,6 +35,10 @@ export interface ModalPanelOptions {
    * after it in the Tab order.
    */
   readonly trigger?: () => HTMLElement | null | undefined;
+  /** The element promoted to the top layer in the panel's place; the panel stays focus-bearing inside it. */
+  readonly host?: () => HTMLElement | null | undefined;
+  /** Lets the host animate an element's exit. See `LayerPresenceOptions.settle`. */
+  readonly exitMotion?: (element: HTMLElement, done: () => void) => (() => void) | undefined;
 }
 
 export interface ModalPanel {
@@ -71,6 +75,8 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
   let focusTracker: ReturnType<typeof trackFocusHeld> | undefined;
   let reduced: (() => boolean) | undefined;
   let trigger: (() => HTMLElement | null | undefined) | undefined;
+  let host: (() => HTMLElement | null | undefined) | undefined;
+  let exitMotion: ModalPanelOptions["exitMotion"];
   let releaseFlow: (() => void) | undefined;
   const currentTrigger = (): HTMLElement | null | undefined => trigger?.();
 
@@ -114,7 +120,7 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
     if (modal && backdrop !== null) {
       releaseBackdropTopLayer = promoteTopLayer(backdrop);
     }
-    releasePanelTopLayer = promoteTopLayer(node);
+    releasePanelTopLayer = promoteTopLayer(host?.() ?? node);
     layer = pushLayer(node, { modal });
     layerModal = modal;
     releaseDismissals = bindDismissals(node, (reason, event) => api.dismiss(reason, event), {
@@ -131,10 +137,11 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
     else releaseFlow = bindFocusFlow(node, currentTrigger);
   };
 
-  const presenceOptions = (phase: (next: LayerPhase) => void) => ({
+  const presenceOptions = (element: HTMLElement, phase: (next: LayerPhase) => void) => ({
     isOpen: () => api.isOpen(),
     phase,
     ...(reduced === undefined ? {} : { reducedMotion: () => reduced?.() ?? false }),
+    settle: (done: () => void) => exitMotion?.(element, done),
   });
 
   return {
@@ -142,6 +149,8 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
       if (panel === null) return;
       reduced = options.reducedMotion;
       trigger = options.trigger;
+      host = options.host;
+      exitMotion = options.exitMotion;
       if (panel !== element) {
         presence?.stop();
         backdropPresence?.stop();
@@ -149,7 +158,7 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
         backdrop = null;
         if (element !== null) releaseLayer(false);
         element = panel;
-        presence = bindLayerPresence(panel, presenceOptions((next) => api.setPanelPhase(next)));
+        presence = bindLayerPresence(panel, presenceOptions(panel, (next) => api.setPanelPhase(next)));
       }
       presence?.update();
 
@@ -159,7 +168,7 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
         if (backdrop !== null && nextBackdrop === null) api.setBackdropPhase("idle");
         backdrop = nextBackdrop;
         if (nextBackdrop !== null) {
-          backdropPresence = bindLayerPresence(nextBackdrop, presenceOptions((next) => api.setBackdropPhase(next)));
+          backdropPresence = bindLayerPresence(nextBackdrop, presenceOptions(nextBackdrop, (next) => api.setBackdropPhase(next)));
         }
       }
       backdropPresence?.update();
