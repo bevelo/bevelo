@@ -30,7 +30,10 @@ export interface ModalPanelApi {
  * Picks the element focus goes to on open. It is looked up with the panel
  * already in the page; answering nothing falls back to the first tabbable.
  */
-type InitialFocusResolver = (panel: HTMLElement) => HTMLElement | null | undefined;
+export type InitialFocusResolver = (panel: HTMLElement) => HTMLElement | null | undefined;
+
+/** Reads the elements outside a modal panel that stay usable while it is open. */
+export type PersistentElements = () => readonly (HTMLElement | null | undefined)[];
 
 export interface ModalPanelOptions {
   readonly modal: boolean;

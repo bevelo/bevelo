@@ -19,6 +19,8 @@
     "PopoverArrow": "registers the arrow element for the core `arrow` probe; every adapter accepts that schema option directly",
     "PopoverTitle": "a plain h2 inside the content; the other adapters' content slot/snippet/children renders the same markup",
     "PopoverDescription": "a plain p inside the content; the other adapters' content renders the same markup",
-    "PopoverShortcut": "renders the trigger's `shortcut` string in an aria-hidden kbd and binds no key; host markup produces the same element"
+    "PopoverShortcut": "renders the trigger's `shortcut` string in an aria-hidden kbd and binds no key; host markup produces the same element",
+    "openOnHover": "React's trigger binds the hover gestures; the other adapters reach the same delays through the core api's show() and hide()",
+    "delay": "React's name for the core `openDelay` option, which every adapter accepts"
   }
 }

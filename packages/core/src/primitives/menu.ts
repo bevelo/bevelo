@@ -61,7 +61,7 @@ import type { Placement } from "../engines/positioning";
 import { createDetails } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
 import { delayOf, resolveSchedule } from "./tooltip";
-import { isLink } from "../bindings/menu-panel";
+import { isLinkRow } from "../bindings/menu-panel";
 import { bindMenuContextSurface, bindMenuItem, bindMenuRootPanel, bindMenuSubmenuPanel } from "../bindings/menu-runtime";
 import type { Schedule, ScheduleHandle } from "./tooltip";
 import { ariaFlag, ariaTrue, attrFlag } from "./internal-attrs";
@@ -1319,7 +1319,7 @@ export const menuPrimitive = definePrimitive<
               // was rendered under, which did not receive it.
               const key = row?.getAttribute("data-menu-key") ?? node.key;
               if (key !== node.key) return;
-              if (node.disabled || row === null || !isLink(row)) event.preventDefault();
+              if (node.disabled || row === null || !isLinkRow(row)) event.preventDefault();
               ctx.api.activateItem(node.key);
             },
             pointerleave: () => {

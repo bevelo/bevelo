@@ -70,6 +70,10 @@
     "controller": { "react": ["controller"], "vue": true, "svelte": true, "solid": true, "web": true }
   },
   "reactOnly": {
-    "autoHighlight": "React's list field highlights the first match as the query changes; the combobox primitive the other adapters drive has no such option"
+    "autoHighlight": "React's list field highlights the first match as the query changes; the combobox primitive the other adapters drive has no such option",
+    "onLoadMore": "React's list watches its end and asks for the next page; the other adapters have no paged list yet",
+    "loadingMoreLabel": "names the row React shows while a page loads (see onLoadMore)",
+    "getCountLabel": "words React's list field announces with the number of matches; the other adapters announce no count",
+    "getRemovedLabel": "words React announces when a chip is removed; the other adapters do not announce a removal yet"
   }
 }

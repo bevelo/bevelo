@@ -31,6 +31,8 @@
   },
   "reactOnly": {
     "TooltipArrow": "registers the arrow element for the core `arrow` probe; every adapter accepts that schema option directly",
-    "TooltipShortcut": "renders a shortcut hint span inside the bubble and binds no key; the bubble's content renders the same markup"
+    "TooltipShortcut": "renders a shortcut hint span inside the bubble and binds no key; the bubble's content renders the same markup",
+    "shortcut": "keys that press React's triggers from anywhere on the page, named in their aria-keyshortcuts; the other adapters' tooltips bind no key yet",
+    "onPayloadChange": "reports an open tooltip moving between React's triggers with that trigger's payload; the other adapters do not report the move yet"
   }
 }

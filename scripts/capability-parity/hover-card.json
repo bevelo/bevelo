@@ -18,6 +18,7 @@
   "reactOnly": {
     "HoverCardTrigger": "registers the host element as the anchor; the other adapters take the core `anchor` option, and the primitive binds hover and focus on it",
     "HoverCardContent": "the card's content; the other adapters' default slot/snippet/children fills the same panel",
-    "HoverCardArrow": "registers the arrow element for the core `arrow` probe; every adapter accepts that schema option directly"
+    "HoverCardArrow": "registers the arrow element for the core `arrow` probe; every adapter accepts that schema option directly",
+    "onPayloadChange": "reports an open card moving between React's HoverCardTriggers; the other adapters have one `anchor` and no trigger payloads"
   }
 }

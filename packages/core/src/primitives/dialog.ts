@@ -53,6 +53,7 @@ import { createDetails, createDismissAttempt } from "../kernel/details";
 import type { ChangeDetails, ChangeSource, DismissAttemptDetails } from "../kernel/details";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "../layer";
 import type { LayerPhase } from "../layer";
+import type { InitialFocusResolver, PersistentElements } from "../bindings/modal-panel";
 
 /** Why a dialog-family overlay opened or closed. */
 export type PrimitiveDialogReason =
@@ -88,7 +89,7 @@ export type PrimitiveDialogInitialFocus =
   | "first"
   | "panel"
   | "none"
-  | ((panel: HTMLElement) => HTMLElement | null | undefined);
+  | InitialFocusResolver;
 
 export type PrimitiveDialogOptions = {
   /** The host's value. A present value makes the dialog controlled. */
@@ -139,7 +140,7 @@ export type PrimitiveDialogOptions = {
    * Elements that stay usable while a modal panel is open: not inert, reachable by
    * the focus trap, and a press on them is not an outside press.
    */
-  persistentElements?: () => readonly (HTMLElement | null | undefined)[];
+  persistentElements?: PersistentElements;
   // Alert-dialog's own options. A dialog ignores them; they are optional so the
   // family can share one definition body without a second option type.
   confirmLabel?: string;

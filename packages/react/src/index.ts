@@ -429,6 +429,7 @@ export type {
   MenuGroupProps,
   MenuItemProps,
   MenuItemSlotProps,
+  MenuItemState,
   MenuProps,
   MenuRadioGroupProps,
   MenuRadioItemProps,

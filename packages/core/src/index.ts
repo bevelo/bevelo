@@ -2724,7 +2724,7 @@ export { createCaretPanel } from "./bindings/caret-mirror";
 export { bindSliderControl, bindSliderRoot, bindSliderThumbInput, sliderThumbInputListeners } from "./bindings/slider";
 export { bindSortableList } from "./bindings/sortable-list";
 export { createModalPanel } from "./bindings/modal-panel";
-export type { ModalPanel, ModalPanelApi, ModalPanelOptions } from "./bindings/modal-panel";
+export type { InitialFocusResolver, ModalPanel, ModalPanelApi, ModalPanelOptions, PersistentElements } from "./bindings/modal-panel";
 export { bindAnchoredPanel, bindAnchoredTrigger, createAnchoredPanel } from "./bindings/anchored-panel";
 export type { AnchoredPanelSlotConfig } from "./bindings/anchored-panel";
 export { createFocusLayer } from "./bindings/focus-layer";
@@ -2788,6 +2788,7 @@ export {
   handlePanelKeyDown,
   isInsideMenu,
   isItemDisabled,
+  isLinkRow,
   labelOf,
   lastEnabledIndex,
   pointAnchor,

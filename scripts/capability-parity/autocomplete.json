@@ -61,6 +61,10 @@
     "AutocompleteInput": "places the field; the other adapters render the input part and expose AutocompleteInputPart",
     "AutocompleteTrigger": "places the trigger; the other adapters render it with the core `trigger` option and take its glyph through a slot, snippet or prop",
     "AutocompleteClear": "places the clear button; the other adapters render the clear part and take its glyph through a slot, snippet or prop",
-    "AutocompleteLabel": "places the label; the other adapters render it with the core `label` and `showLabel` options"
+    "AutocompleteLabel": "places the label; the other adapters render it with the core `label` and `showLabel` options",
+    "onLoadMore": "React's list watches its end and asks for the next page; the other adapters have no paged list yet",
+    "loadingMoreLabel": "names the row React shows while a page loads (see onLoadMore)",
+    "getCountLabel": "words React's list field announces with the number of matches; the other adapters announce no count",
+    "getRemovedLabel": "words React's shared list field announces when a chip is removed; an autocomplete has no chips in any adapter"
   }
 }

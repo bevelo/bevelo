@@ -43,7 +43,7 @@ export function labelOf(element: HTMLElement): string {
 }
 
 /** Whether a row is rendered as a link, which keeps its own click. */
-export function isLink(element: Element): boolean {
+export function isLinkRow(element: Element): boolean {
   return element.matches("a[href], area[href]");
 }
 
@@ -119,7 +119,7 @@ export function handlePanelKeyDown(context: KeyboardContext, event: Event): void
     disabled: isItemDisabled(candidate),
   }));
   const active = row === null ? -1 : rows.indexOf(row);
-  if (row !== null && isLink(row) && (event.key === "Enter" || event.key === " ")) {
+  if (row !== null && isLinkRow(row) && (event.key === "Enter" || event.key === " ")) {
     // The link's own click both chooses the row and follows the link.
     event.preventDefault();
     row.click();
