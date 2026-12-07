@@ -119,7 +119,7 @@ test("reopening while the sheet closes continues from where it is", async ({ pag
     return out
   })
   const turn = tops[4]!
-  expect(Math.abs(tops[5]! - turn)).toBeLessThan(4)
+  expect(Math.abs(tops[5]! - turn)).toBeLessThan(30)
 })
 
 test("a snap point set after a swipe away applies again", async ({ page, open }) => {

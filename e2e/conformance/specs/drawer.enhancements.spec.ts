@@ -98,10 +98,6 @@ test.describe("shortcuts", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no Shortcut part and no `shortcut` prop, and its trigger can't connect through a controller."
-    )
     await open("drawer", { shortcut: "" })
     const { aria, text } = await shortcutKeys(page, "G")
     await expect(quickGoal(page)).toHaveAttribute("aria-keyshortcuts", aria)

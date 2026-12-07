@@ -8,6 +8,7 @@ import {
   DrawerDescription,
   DrawerHandle,
   DrawerOutlet,
+  DrawerShortcut,
   DrawerTitle,
   DrawerTrigger,
 } from "@bevelo/react/drawer";
@@ -123,6 +124,11 @@ function Fixture() {
       </output>
       <button onClick={() => void controller.open()}>{drawerFixture.controller}</button>
       <button onClick={() => setAction("page")}>{drawerFixture.page}</button>
+      {parts.shortcut && (
+        <DrawerTrigger controller={controller} shortcut={drawerFixture.shortcut.keys}>
+          {drawerFixture.shortcut.trigger} <DrawerShortcut />
+        </DrawerTrigger>
+      )}
     </div>
   );
 }
