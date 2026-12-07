@@ -48,10 +48,6 @@ test.describe("custom rendering", () => {
   test("a backdrop rendered as another element still closes the dialog when pressed", async ({
     page,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's DialogBackdrop takes no `render`, and DialogContent takes a string `className` only, so the fixture's panel is unstyled and covers the press."
-    )
     await trigger(page).click()
     await expect(dialog(page)).toBeVisible()
     await page.mouse.click(5, 5)
@@ -72,10 +68,6 @@ test.describe("custom rendering", () => {
   })
 
   test("class names follow the part's state", async ({ page, framework }) => {
-    test.fixme(
-      true,
-      "Bevelo's parts take a string `className`, not a function of the part's state."
-    )
     test.skip(
       framework.startsWith("web"),
       "Web components style state through attributes."

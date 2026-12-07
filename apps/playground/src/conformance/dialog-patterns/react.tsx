@@ -30,8 +30,8 @@ import "../dialog/styles.css";
 
 const rename = createDialogController();
 
-// Dialog takes no `persistentElements`; it is passed through for the spec marked fixme.
-const persistent = { persistentElements: ["#chat"] } as object;
+// The Chat button stays usable while the rename dialog is open.
+const persistent = { persistentElements: () => document.querySelector<HTMLElement>("#chat") } as object;
 
 function Fixture() {
   const [action, setAction] = React.useState("");

@@ -40,12 +40,12 @@ exposeDialogFixture(controller, confirm);
 
 const parts = dialogParts();
 
-// Bevelo's Dialog takes `initialFocus` on the root, names "content" "panel",
-// and takes no selector.
+// Bevelo's Dialog takes `initialFocus` on the root. The fixture's "content" is its "panel";
+// any other value is a selector looked up inside the panel.
 const { initialFocus, ...contentOptions } = dialogContentOptions() as ReturnType<
   typeof dialogContentOptions
 > & { initialFocus?: string };
-const rootFocus = initialFocus === "content" ? "panel" : initialFocus === "none" ? "none" : undefined;
+const rootFocus = initialFocus === "content" ? "panel" : initialFocus;
 
 function Fixture() {
   const [action, setAction] = React.useState("");
@@ -56,7 +56,7 @@ function Fixture() {
       <Dialog
         controller={controller}
         {...(dialogOptions() as object)}
-        {...(rootFocus === undefined ? {} : { initialFocus: rootFocus as "panel" })}
+        {...(rootFocus === undefined ? {} : { initialFocus: rootFocus })}
         onOpenChange={(open, details) => {
           recordOpenChange("dialog", open, details);
           if (!open && details.returnValue) {

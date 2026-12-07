@@ -303,10 +303,6 @@ test.describe("opening from anywhere", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's dialog controller takes no `signal`, and its open() resolves no close result."
-    )
     await open("dialog")
     const result = await page.evaluate(async () => {
       const dialog = (

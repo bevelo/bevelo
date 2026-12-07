@@ -243,10 +243,6 @@ test.describe("persistent elements", { tag: "@enhancement" }, () => {
   test("stay usable while a modal dialog is open, and pressing them keeps it open", async ({
     page,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Dialog has no `persistentElements`: a modal dialog makes everything outside it inert."
-    )
     await renameTrigger(page).click()
     await expect(nameField(page)).toBeFocused()
     await expect.poll(() => inert(page, "button[aria-haspopup=menu]")).toBe(true)
@@ -358,10 +354,6 @@ test.describe("Android's back gesture", { tag: "@enhancement" }, () => {
     browserName,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's layer stack does not use CloseWatcher, so Android's back gesture does not close a dialog."
-    )
     test.skip(browserName !== "chromium", "CloseWatcher is in Chromium only.")
     // Keep each close watcher the dialog creates, to send it a close request.
     await page.addInitScript(() => {

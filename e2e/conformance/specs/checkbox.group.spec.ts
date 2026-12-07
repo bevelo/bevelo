@@ -110,10 +110,6 @@ test(
   "a required group blocks submission until one is checked",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-    test.fixme(
-      true,
-      "Bevelo's CheckboxGroup takes no `required`: only a single checkbox can block a submit."
-    )
     await open("forms", { "toppings-required": "" })
     await fillRequired(page)
     await checkbox(page, "Cheese").click()

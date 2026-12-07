@@ -82,10 +82,6 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     test("a controller sets the pressed toggles from anywhere", async ({
       page,
     }) => {
-      test.fixme(
-        true,
-        "Bevelo's ToggleGroup has no controller: the host sets the pressed toggles through the controlled `value`, which reports no change."
-      )
       await page.getByRole("button", { name: "Clear formatting" }).click()
       await expect(buttonNamed(page, "Bold")).toHaveAttribute(
         "aria-pressed",

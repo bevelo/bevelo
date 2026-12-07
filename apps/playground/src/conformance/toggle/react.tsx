@@ -1,7 +1,7 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
 import { Button } from "@bevelo/react/button";
 import { Separator } from "@bevelo/react/separator";
-import { Toggle, ToggleGroup } from "@bevelo/react/toggle";
+import { createToggleGroupController, Toggle, ToggleGroup } from "@bevelo/react/toggle";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -12,6 +12,9 @@ import {
   type ToggleFixtureItem,
 } from "../../../../../e2e/conformance/fixtures/toggle";
 import "../forms/styles.css";
+
+// Drives the formatting group from outside it.
+const formatting = createToggleGroupController();
 
 // A Promise and the buttons that settle it.
 function useGate() {
@@ -41,7 +44,7 @@ function Fixture() {
 
   const group = (
     { name, label, items }: typeof toggleFixture.alignment,
-    props: { type?: "single" | "multiple"; disabled?: boolean },
+    props: { type?: "single" | "multiple"; disabled?: boolean; controller?: typeof formatting },
   ) => (
     <ToggleGroup
       className="toggle-group"
@@ -85,6 +88,7 @@ function Fixture() {
       {group(toggleFixture.formatting, {
         type: "multiple",
         disabled,
+        controller: formatting,
       })}
       <form
         aria-label={toggleFixture.form.label}
@@ -128,7 +132,7 @@ function Fixture() {
       >
         Publish
       </Button>
-      <button>Clear formatting</button>
+      <button onClick={() => formatting.setValue([])}>Clear formatting</button>
       <button onClick={saving.resolve}>Finish saving</button>
       <button onClick={publishing.resolve}>Finish publishing</button>
       <button onClick={publishing.reject}>Fail publishing</button>

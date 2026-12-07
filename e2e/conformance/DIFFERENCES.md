@@ -70,22 +70,16 @@ a Bevelo bug to fix. See [README.md](README.md).
 
 ## Dialog
 
-- Bevelo takes `initialFocus` on `Dialog`, not on `DialogContent`, and calls UI SDK's `"content"` `"panel"`. The fixture maps `?initialFocus=content|none` onto the root, and drops a selector value, which Bevelo's `initialFocus` does not take.
-- `dialogOptions()` reads `container` and `presentation`, and `dialogContentOptions()` reads `finalFocus` and `inline`. The fixture spreads them onto Dialog and DialogContent, which take none of them; the specs that use them are marked fixme below.
-- The patterns fixture passes `persistentElements` to Dialog through a cast: Bevelo's Dialog does not take it.
+- Bevelo takes `initialFocus` on `Dialog`, not on `DialogContent`, and calls UI SDK's `"content"` `"panel"`. The fixture maps `?initialFocus=content` onto `"panel"` and passes any other value to the root as a selector, looked up inside the panel.
+- `dialogOptions()` reads `container` and `presentation`, and `dialogContentOptions()` reads `finalFocus`. Bevelo's parts take none of them, so the fixture spreads them onto Dialog and DialogContent unread.
+- The patterns fixture passes `persistentElements` to Dialog as a function returning the Chat button. UI SDK's fixture passes a list of selectors, which Bevelo does not take.
 - DialogShortcut's `data-slot` is `shortcut`, so the specs find the hint by `[data-slot=shortcut]` instead of `[data-slot=dialog-shortcut]`.
 - Bevelo's MenuTrigger has no `data-slot`, so the patterns spec finds it by `button[aria-haspopup=menu]` instead of `[data-slot=menu-trigger]`.
 - `[data-closed]` is `[data-state="closed"]` in the exit-keyframes test: Bevelo's name for the closed state.
 - The fixture's `onOpenChange` wraps `details.returnValue` in `String()`, because Bevelo types it as unknown.
-- The dialog-render fixture passes a function `className` to DialogTrigger and DialogContent, and `render` to DialogBackdrop and DialogDescription, through casts. Bevelo's parts take neither, and DialogDescription always renders a `p`.
+- The dialog-render fixture's function `className`s receive `{ open, state }`: the part state Bevelo's dialog parts expose to a class name function. DialogDescription renders a `p` unless `render` replaces it.
 - The dialog styles live in `apps/playground/src/conformance/dialog/styles.css`, and use `conformance-spin` from the menu stylesheet where UI SDK uses `spin`.
-- Not yet supported, marked `test.fixme`:
-  - "inline content and its backdrop stay where they render": DialogContent has no `inline`.
-  - "a touch press focuses the element initialFocus names": `initialFocus` takes no selector.
-  - "aborting the signal closes the dialog, and the promise resolves once": the controller's `open()` takes no `signal`.
-  - "persistent elements › stay usable while a modal dialog is open…": Dialog has no `persistentElements`.
-  - "Android's back gesture › closes the topmost dialog with reason back": the layer stack does not use CloseWatcher.
-  - `dialog.render.spec.ts` "a backdrop rendered as another element still closes the dialog when pressed" and "class names follow the part's state": DialogBackdrop takes no `render`, and parts take a string `className`, not a function of state.
+- The back gesture is a CloseWatcher only where the browser has one. Escape still closes through its own key handling, and a close request sent by a held Escape is left to that handling.
 
 ## Popover
 
@@ -144,14 +138,12 @@ a Bevelo bug to fix. See [README.md](README.md).
 - The forms fixture imports `ChangeDetails` from `@bevelo/core` for its change handler.
 - `fixtures/field.ts` keeps only the field-radios contract: the choice-card fixture is not ported.
 - The form control styles live in `apps/playground/src/conformance/forms/styles.css`, with the slider, number input, toggle and one-time code styles. They use `conformance-spin` where UI SDK uses `spin`.
-- Not yet supported, marked `test.fixme` in `checkbox.group.spec.ts`: "a required group blocks submission until one is checked". CheckboxGroup takes no `required`, so the fixture leaves out `?toppings-required`.
 
 ## Toggle, toggle group, button and separator
 
 - `onPressedChange` is `onChange` on Toggle, and `onValueChange` is `onChange` on ToggleGroup, with the same `(value, details)` arguments.
 - `multiple` on ToggleGroup is `type="multiple"`.
 - The toggle-render fixture's Star toggle uses a `render` function of `(props, state)` for its state-driven content and class name. UI SDK uses a function child and a function `className`; Bevelo's Toggle takes a string `className` and node children.
-- "Clear formatting" in the toggle fixture is a plain button. Bevelo's ToggleGroup has no controller, so `toggle.enhancements.spec.ts` marks "a controller sets the pressed toggles from anywhere" as `test.fixme`.
 
 ## Slider, number input and one-time code
 

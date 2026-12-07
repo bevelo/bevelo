@@ -520,10 +520,6 @@ test.describe("focus", () => {
     framework,
     baseURL,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Dialog `initialFocus` is \"first\", \"panel\" or \"none\": it takes no selector to name an element."
-    )
     const context = await browser.newContext({
       hasTouch: true,
       isMobile: true,
@@ -1157,10 +1153,6 @@ test("inline content and its backdrop stay where they render", async ({
   page,
   open,
 }) => {
-  test.fixme(
-    true,
-    "Bevelo's DialogContent has no `inline`: the panel always renders into the layer root."
-  )
   await open("dialog", { inline: "", modal: "trap-focus" })
   await trigger(page).click()
   await expect(dialog(page)).toBeVisible()

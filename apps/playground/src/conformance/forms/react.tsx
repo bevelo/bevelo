@@ -71,6 +71,7 @@ function Fixture() {
             className="form"
             aria-labelledby={f.toppings.legendId}
             name={f.toppings.name}
+            required={options.toppingsRequired}
             defaultValue={f.toppings.defaultValue}
             allValues={all}
             onChange={(value, details) => report(f.toppings.name, value.join(","), details)}
