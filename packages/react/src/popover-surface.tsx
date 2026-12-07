@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode, Ref } from "react";
+import type { CSSProperties, PointerEventHandler, ReactNode, Ref } from "react";
 import type {
   Child,
   LayerPhase,
@@ -117,13 +117,15 @@ export type PopoverProps = PopupPlacementProps & {
   style?: CSSProperties | undefined;
   /** Replace the panel's element. It receives the part's props and state. */
   render?: RenderProp<PartElementProps<PopoverPartState>, PopoverPartState> | undefined;
+  onPointerEnter?: PointerEventHandler<HTMLElement> | undefined;
+  onPointerLeave?: PointerEventHandler<HTMLElement> | undefined;
   /** The portalled panel element. */
   ref?: Ref<HTMLElement> | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
-/** Where the panel sits before the engine writes a transform. */
+/** Where the panel sits before the engine places it. */
 const BASE_STYLE: CSSProperties = { position: "fixed", left: "0", top: "0" };
 
 export function Popover(props: PopoverProps): ReactNode {

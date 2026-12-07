@@ -1798,8 +1798,16 @@ export function trapFocus(root: HTMLElement): () => void {
  * trigger in document order. With nothing after the trigger, Tab is left to the
  * browser, which moves focus out of the page. Call it while the panel is open
  * and non-modal; the returned cleanup removes the listeners.
+ *
+ * A panel with nothing to tab to takes focus itself, unless `skipEmpty` is set:
+ * then Tab from the trigger is left to the browser. Each Tab reads the panel
+ * again, so content that arrives while it is open counts.
  */
-export function bindFocusFlow(panel: HTMLElement, trigger: () => HTMLElement | null | undefined): () => void {
+export function bindFocusFlow(
+  panel: HTMLElement,
+  trigger: () => HTMLElement | null | undefined,
+  options: { readonly skipEmpty?: boolean } = {},
+): () => void {
   const doc = panel.ownerDocument;
   const onTriggerKeyDown = (event: KeyboardEvent): void => {
     const from = trigger();
@@ -1810,8 +1818,12 @@ export function bindFocusFlow(panel: HTMLElement, trigger: () => HTMLElement | n
     if (!(target instanceof Node) || !composedContains(from, target)) {
       return;
     }
+    const first = tabOrder(panel)[0];
+    if (first === undefined && options.skipEmpty === true) {
+      return;
+    }
     event.preventDefault();
-    (tabOrder(panel)[0] ?? panel).focus();
+    (first ?? panel).focus();
   };
   const onPanelKeyDown = (event: KeyboardEvent): void => {
     const from = trigger();

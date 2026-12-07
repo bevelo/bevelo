@@ -300,6 +300,7 @@ function createTooltipGestures(host: () => GestureHost): TooltipGestures {
   let bubble: HTMLElement | null = null;
   let active: HTMLElement | null = null;
   let stopBridge: (() => void) | undefined;
+  let speaking: ReturnType<typeof setTimeout> | undefined;
 
   const surface = (): PrimitiveTooltipApi => host().surface;
   const stopWatching = (): void => {
@@ -408,8 +409,14 @@ function createTooltipGestures(host: () => GestureHost): TooltipGestures {
         opener = "other";
         take(trigger, event);
         surface().toggle({ reason: "trigger-press", event });
-        if (!wasOpen && bubble !== null) {
-          announce(spokenText(bubble).trim());
+        clearTimeout(speaking);
+        if (!wasOpen) {
+          // Once the host has answered: a tooltip it kept closed says nothing.
+          speaking = setTimeout(() => {
+            if (bubble !== null && surface().isOpen()) {
+              announce(spokenText(bubble).trim());
+            }
+          });
         }
         return;
       }
@@ -434,6 +441,7 @@ function createTooltipGestures(host: () => GestureHost): TooltipGestures {
     },
     dispose() {
       stopWatching();
+      clearTimeout(speaking);
     },
   };
 }

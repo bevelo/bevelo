@@ -42,13 +42,14 @@ test("a popup follows a trigger that content above it pushes down", async ({ pag
   await expect(popup).toBeVisible()
   const gap = async () => {
     const [from, to] = [(await trigger.boundingBox())!, (await popup.boundingBox())!]
-    return Math.round(to.y - from.y)
+    return to.y - from.y
   }
+  await popup.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)))
   const before = await gap()
   await page.evaluate(() => {
     const block = document.createElement("div")
     block.style.height = "60px"
     document.querySelector(".fixture")!.prepend(block)
   })
-  await expect.poll(gap).toBe(before)
+  await expect.poll(async () => Math.abs((await gap()) - before)).toBeLessThan(1)
 })

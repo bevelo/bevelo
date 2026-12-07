@@ -57,14 +57,15 @@ import {
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { useSyncExternalStore } from "react";
-import { createDetails } from "@bevelo/core";
+import { createDetails, HOVER_CARD_OPEN_DELAY } from "@bevelo/core";
+import { hoverCapability } from "@bevelo/dom";
 import type { ChangeDetails, DismissAttemptDetails, Placement, PopupPlacementProps } from "@bevelo/core";
 import type { PrimitivePopoverApi, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
 import { Popover as PopoverSurface } from "./popover-surface";
 import { createController } from "./controller";
 import type { Controller } from "./controller";
 import { createHoverIntent } from "./hover-intent";
-import type { HoverIntent, HoverIntentHost } from "./hover-intent";
+import type { HoverIntent, HoverIntentApi, HoverIntentHost } from "./hover-intent";
 import { reactAttributes } from "./describe";
 import { renderElement } from "./primitive";
 import { registerShortcut, useShortcutHint } from "./shortcuts";
@@ -226,16 +227,20 @@ interface PopoverRoot {
   readonly container: HTMLElement | DocumentFragment | null | undefined;
   readonly arrow: () => HTMLElement | undefined;
   /** Opens or closes from a trigger's press or shortcut. */
-  readonly press: (details: OverlayPressDetails) => void;
+  readonly press: (details: OverlayPressDetails, trigger: HTMLElement | null) => void;
+  /** The pointer entered or left a trigger. */
+  readonly hover: (event: PointerEvent, trigger: HTMLElement) => void;
+  /** The root's own trigger the panel belongs to: the last one used, or the first one mounted. */
+  readonly activeTrigger: HTMLElement | null;
   readonly close: (event?: Event) => void;
   readonly request: (next: boolean, details: PopoverChangeDetails) => void;
-  readonly registerAnchor: (element: HTMLElement | null) => void;
+  readonly registerTrigger: (element: HTMLElement) => void;
+  readonly unregisterTrigger: (element: HTMLElement) => void;
   readonly registerArrow: (element: HTMLElement | null) => void;
   /** The title and description the panel renders, which name and describe it. */
   readonly labelling: PanelLabelling;
   readonly titleId: string;
   readonly descriptionId: string;
-  readonly openOnHover: boolean;
   readonly openDelay: number | undefined;
   readonly closeDelay: number | undefined;
   readonly dismissible: boolean;
@@ -327,7 +332,7 @@ export function PopoverTrigger<TPayload = unknown>(
 
   const isTriggerOpen = controller
     ? Boolean(ctrlState.open && (ctrlState.anchor === null || ctrlState.anchor === element))
-    : Boolean(root?.open);
+    : Boolean(root?.open && (root.activeTrigger === null || root.activeTrigger === element));
   const panelId = root?.panelId;
   const resolvedClassName =
     typeof className === "function" ? className(triggerState(isTriggerOpen)) : className;
@@ -338,10 +343,12 @@ export function PopoverTrigger<TPayload = unknown>(
 
   const setRef = useCallback((value: unknown) => {
     const resolved = asHTMLElement(value);
+    const previous = elementRef.current;
     elementRef.current = resolved;
     setElement((prev) => (prev === resolved ? prev : resolved));
-    if (!latest.current.controller) {
-      latest.current.root?.registerAnchor(resolved);
+    if (!latest.current.controller && previous !== resolved) {
+      if (previous !== null) latest.current.root?.unregisterTrigger(previous);
+      if (resolved !== null) latest.current.root?.registerTrigger(resolved);
     }
     assignRef(hostRef.current.child, value);
     assignRef(hostRef.current.own, value);
@@ -393,7 +400,7 @@ export function PopoverTrigger<TPayload = unknown>(
         event,
       });
     } else {
-      cur.root?.press({ reason, event });
+      cur.root?.press({ reason, event }, elementRef.current);
     }
   }, []);
 
@@ -419,22 +426,27 @@ export function PopoverTrigger<TPayload = unknown>(
     return () => element.removeAttribute("aria-keyshortcuts");
   }, [element, keyshortcuts]);
 
-  // A hover opens the panel only when the root asks for it. The rules live in
-  // ./hover-intent, which the hover card uses too.
-  const hover = root?.openOnHover === true ? root.intent : undefined;
+  // The root decides whether a hover opens the panel, so a trigger connected
+  // only through a controller reports its hovers too.
   useLayoutEffect(() => {
-    if (!element || hover === undefined) {
+    if (!element) {
       return;
     }
-    const enter = (event: PointerEvent): void => hover.enter(event, element);
-    const leave = (event: PointerEvent): void => hover.leave(event, element);
-    element.addEventListener("pointerenter", enter);
-    element.addEventListener("pointerleave", leave);
-    return () => {
-      element.removeEventListener("pointerenter", enter);
-      element.removeEventListener("pointerleave", leave);
+    const hover = (event: PointerEvent): void => {
+      const cur = latest.current;
+      if (cur.controller) {
+        cur.controller._hover(event, element, cur.hasPayload ? { payload: cur.payload as TPayload } : {});
+      } else {
+        cur.root?.hover(event, element);
+      }
     };
-  }, [element, hover]);
+    element.addEventListener("pointerenter", hover);
+    element.addEventListener("pointerleave", hover);
+    return () => {
+      element.removeEventListener("pointerenter", hover);
+      element.removeEventListener("pointerleave", hover);
+    };
+  }, [element]);
 
   useLayoutEffect(() => {
     if (!element) {
@@ -575,6 +587,9 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       className={className}
       style={style}
       {...pickDOMAttrs(rest)}
+      // React's own events, so a popup rendered inside the panel counts as part of it.
+      onPointerEnter={(event) => root.intent.enterPanel(event.nativeEvent)}
+      onPointerLeave={(event) => root.intent.leavePanel(event.nativeEvent)}
       {...panelLabelAttrs(label !== undefined && label !== "" ? { ...ids, title: null } : ids)}
       {...naming}
       label={label ?? ""}
@@ -740,8 +755,14 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
       controller?._resolve(details.reason, details.returnValue, details.source);
     }
   };
-  const registerAnchor = useCallback((element: HTMLElement | null) => {
-    setAnchor((previous) => (previous === element ? previous : element));
+  const triggers = useRef(new Set<HTMLElement>());
+  const registerTrigger = useCallback((element: HTMLElement) => {
+    triggers.current.add(element);
+    setAnchor((previous) => previous ?? element);
+  }, []);
+  const unregisterTrigger = useCallback((element: HTMLElement) => {
+    triggers.current.delete(element);
+    setAnchor((previous) => (previous === element ? ([...triggers.current][0] ?? null) : previous));
   }, []);
   const registerArrow = useCallback((element: HTMLElement | null) => {
     arrowRef.current = element;
@@ -750,18 +771,72 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
 
   const latestRef = useRef({ open, payload, effectiveAnchor, request, updatePayload });
   latestRef.current = { open, payload, effectiveAnchor, request, updatePayload };
+  // A host may render the content only while it is open, and then there is no
+  // panel to time the opening, so the root does.
+  const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelOpen = (): void => clearTimeout(openTimer.current);
+  const unmounted: HoverIntentApi = {
+    show: (details) => {
+      cancelOpen();
+      if (latestRef.current.open || !hoverCapability()) return;
+      openTimer.current = setTimeout(
+        () => {
+          if (latestRef.current.open) return;
+          latestRef.current.request(true, createDetails({ reason: "trigger-hover", event: details?.event }));
+        },
+        delay ?? HOVER_CARD_OPEN_DELAY,
+      );
+    },
+    hide: cancelOpen,
+    cancel: cancelOpen,
+    close: cancelOpen,
+    isOpen: () => latestRef.current.open,
+  };
+  // What the hovered trigger opens the panel with, for a trigger with a controller.
+  const hoverOptions = useRef<OverlayOpenOptions<TPayload> | undefined>(undefined);
   const hoverHost = useRef<HoverIntentHost>(null as unknown as HoverIntentHost);
   hoverHost.current = {
-    api: () => hoverController,
+    api: () => (panelRef.current === null ? unmounted : hoverController),
     panel: () => panelRef.current,
     isTrigger: (node) => node instanceof Node && (latestRef.current.effectiveAnchor?.contains(node) ?? false),
-    activate: () => undefined,
+    activate: (trigger) => {
+      // A panel that a press opened stays with the trigger that was pressed.
+      if (trigger === latestRef.current.effectiveAnchor || (open && !intent.openedByHover())) return;
+      if (triggers.current.has(trigger)) {
+        setCtrlAnchor(null);
+        setAnchor(trigger);
+      } else {
+        setCtrlAnchor(trigger);
+      }
+      const options = hoverOptions.current;
+      const nextPayload = options && "payload" in options ? options.payload : payload;
+      if (options && "payload" in options) {
+        updatePayload(nextPayload);
+      }
+      controller?._setState({ open, payload: nextPayload, anchor: trigger });
+    },
   };
   const [intent] = useState(() => createHoverIntent(() => hoverHost.current));
-  useLayoutEffect(() => () => intent.dispose(), [intent]);
-  useEffect(() => {
+  useLayoutEffect(
+    () => () => {
+      intent.dispose();
+      clearTimeout(openTimer.current);
+    },
+    [intent],
+  );
+  useLayoutEffect(() => {
     if (!open) intent.forget();
   }, [open, intent]);
+  const hover = (event: PointerEvent, trigger: HTMLElement, options?: OverlayOpenOptions<TPayload>): void => {
+    if (!openOnHover) return;
+    hoverOptions.current = options;
+    if (event.type === "pointerenter") intent.enter(event, trigger);
+    else intent.leave(event, trigger);
+  };
+  // A press on the trigger whose hover opened the panel keeps it open.
+  const claimPress = (): boolean => openOnHover && intent.claimPress();
+  const gestures = useRef({ hover, claimPress });
+  gestures.current = { hover, claimPress };
   useEffect(() => {
     if (!controller) return;
     return controller._attach({
@@ -792,6 +867,9 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
           latestRef.current.open &&
           optionAnchor !== null &&
           optionAnchor !== latestRef.current.effectiveAnchor;
+        if (details?.reason === "trigger-press" && gestures.current.claimPress() && !switchingAnchor) {
+          return;
+        }
         if (switchingAnchor) {
           setCtrlAnchor(optionAnchor);
           const nextPayload =
@@ -817,6 +895,7 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
           createDetails({ reason: details?.reason ?? "imperative", event: details?.event }),
         );
       },
+      hover: (event, trigger, options) => gestures.current.hover(event, trigger, options),
     });
   }, [controller]);
 
@@ -831,19 +910,27 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         placement: pickPlacement(props),
         container: typeof container === "function" ? container() : container,
         arrow,
-        press: (details) => {
-          // A press on a trigger that a hover opened keeps the panel open, rather than closing it.
-          if (intent.claimPress()) return;
+        press: (details, trigger) => {
+          const claimed = claimPress();
+          const moved = trigger !== null && trigger !== effectiveAnchor;
+          if (moved) {
+            setCtrlAnchor(null);
+            setAnchor(trigger);
+          }
+          // Another trigger takes over the open panel instead of closing it.
+          if (claimed || (open && moved)) return;
           request(!open, createDetails(details));
         },
+        hover,
+        activeTrigger: anchor,
         close: (event) => request(false, createDetails({ reason: "close-press", event })),
         request: request as (next: boolean, details: PopoverChangeDetails) => void,
-        registerAnchor,
+        registerTrigger,
+        unregisterTrigger,
         registerArrow,
         labelling,
         titleId: panelId + "-title",
         descriptionId: panelId + "-description",
-        openOnHover,
         openDelay: delay,
         closeDelay,
         dismissible,

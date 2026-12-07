@@ -436,6 +436,19 @@ describe("@bevelo/dom helpers and platform surfaces", () => {
     expect(document.activeElement).toBe(after);
     stopFlow();
 
+    // skipEmpty leaves Tab alone until the panel has something to tab to.
+    flowPanel.replaceChildren();
+    const stopSkip = bindFocusFlow(flowPanel, () => trigger, { skipEmpty: true });
+    trigger.focus();
+    const tab = (): KeyboardEvent => new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    expect(trigger.dispatchEvent(tab())).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    const late = document.createElement("button");
+    flowPanel.append(late);
+    expect(trigger.dispatchEvent(tab())).toBe(false);
+    expect(document.activeElement).toBe(late);
+    stopSkip();
+
     prepareAnnouncements(document);
     expect(document.querySelectorAll("[aria-live]").length).toBeGreaterThanOrEqual(2);
 

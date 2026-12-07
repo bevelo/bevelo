@@ -49,6 +49,8 @@ export interface OverlayControllerHandlers<TPayload = unknown, TReturn = unknown
   open: (options?: OverlayOpenOptions<TPayload>) => void;
   close: (returnValue?: TReturn, reason?: string) => void;
   toggle: (options?: OverlayOpenOptions<TPayload>, details?: OverlayPressDetails) => void;
+  /** A pointer entered or left a trigger connected through the controller. */
+  hover?: ((event: PointerEvent, trigger: HTMLElement, options: OverlayOpenOptions<TPayload>) => void) | undefined;
 }
 
 /** Snapshot stored on an overlay controller for detached triggers and panels. */
@@ -65,6 +67,8 @@ export interface OverlayController<TPayload = unknown, TReturn = unknown> {
   toggle(options?: OverlayOpenOptions<TPayload>): void;
   /** @internal A trigger connected through the controller was pressed. */
   _press(options: OverlayOpenOptions<TPayload> | undefined, details: OverlayPressDetails): void;
+  /** @internal The pointer entered or left a trigger connected through the controller. */
+  _hover(event: PointerEvent, trigger: HTMLElement, options: OverlayOpenOptions<TPayload>): void;
   /** @internal */
   _attach(handlers: OverlayControllerHandlers<TPayload, TReturn>): () => void;
   /** @internal */
@@ -159,6 +163,9 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
     },
     _press(options, details) {
       if (api) api.toggle(options, details);
+    },
+    _hover(event, trigger, options) {
+      api?.hover?.(event, trigger, options);
     },
     _attach(next) {
       api = next;

@@ -100,7 +100,8 @@ export function createHoverIntent(host: () => HoverIntentHost): HoverIntent {
         return;
       }
       if (!host().api().isOpen()) {
-        // Drops a pending open.
+        // Drops a pending open, and with it the claim to whatever opens next.
+        opener = "other";
         host().api().hide({ reason: "trigger-hover", event });
         return;
       }
@@ -155,6 +156,7 @@ export function createHoverIntent(host: () => HoverIntentHost): HoverIntent {
       }
       if (!host().api().isOpen()) {
         // Drops a pending open, so focus that moved on cannot open it later.
+        opener = "other";
         host().api().hide({ reason: "focus-out", event });
         return;
       }

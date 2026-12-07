@@ -89,15 +89,6 @@ interface HoverCardPartState {
   readonly state: "open" | "closed";
 }
 
-const TAB_STOP_SELECTOR =
-  'a[href],area[href],button,input:not([type="hidden"]),select,textarea,iframe,[contenteditable="true"],[tabindex]';
-
-function hasTabStop(card: HTMLElement): boolean {
-  return Array.from(card.querySelectorAll<HTMLElement>(TAB_STOP_SELECTOR)).some(
-    (el) => el.tabIndex >= 0 && !el.hasAttribute("disabled"),
-  );
-}
-
 /** The state a content's function child and class name read. */
 export interface HoverCardContentState<TPayload = unknown> {
   readonly open: boolean;
@@ -156,7 +147,7 @@ export type HoverCardProps = PopupPlacementProps & {
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
-/** Where the panel sits before the engine writes a transform. */
+/** Where the panel sits before the engine places it. */
 const BASE_STYLE: CSSProperties = { position: "fixed", left: "0", top: "0" };
 
 interface HoverCardCompoundScope {
@@ -431,6 +422,9 @@ export function HoverCard(props: HoverCardProps): ReactElement {
   };
   const [intent] = useState(() => createHoverIntent(() => hostRef.current));
   useLayoutEffect(() => () => intent.dispose(), [intent]);
+  useLayoutEffect(() => {
+    if (!open) intent.forget();
+  }, [open, intent]);
 
   useLayoutEffect(() => {
     if (!card) return;
@@ -461,8 +455,8 @@ export function HoverCard(props: HoverCardProps): ReactElement {
   // to tab to, Tab moves between them as if the card sat right after the trigger.
   // A card with no tab stop is skipped by Tab, so Tab goes on to the next trigger.
   useLayoutEffect(() => {
-    if (!open || !card || !anchorEl || !hasTabStop(card)) return;
-    return bindFocusFlow(card, () => live.current.anchorEl);
+    if (!open || !card || !anchorEl) return;
+    return bindFocusFlow(card, () => live.current.anchorEl, { skipEmpty: true });
   }, [open, card, anchorEl]);
 
   return (
