@@ -1360,6 +1360,15 @@
       "members": []
     },
     {
+      "name": "COLOR_PICKER_SPACES",
+      "layer": "kernel",
+      "signature": "COLOR_PICKER_SPACES",
+      "text": "The names every picker accepts for its space, in the order a host reads them.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "COLOR_SCHEME_VALUES",
       "layer": "preferences",
       "signature": "COLOR_SCHEME_VALUES",
@@ -1369,10 +1378,28 @@
       "members": []
     },
     {
+      "name": "colorChannels",
+      "layer": "foundation",
+      "signature": "colorChannels(color, gamut?)",
+      "text": "The encoded channels a canvas paints the colour with, 0..1 each: sRGB for the sRGB gamut, Display P3 (gamma-encoded like sRGB) for P3. A value outside the gamut comes back past 0..1; a caller that paints checks `isInGamut` first and leaves those pixels clear.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "colorDistance",
       "layer": "foundation",
       "signature": "colorDistance(first, second)",
       "text": "How different two colours look, as ΔE in Oklab: the distance between them in the one space where a step of the same size looks like the same change. About 0.02 is the smallest difference most people can see, so \"are these two the same colour\" is a comparison against that number rather than exact equality. Alpha is ignored, like contrast: a colour at 10% opacity is a different question (composite it first) and folding opacity into the distance would call two identical hues different because one is faded.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "colorHex",
+      "layer": "foundation",
+      "signature": "colorHex(color)",
+      "text": "The hex a colour paints as in sRGB, with the full-precision alpha it carries. `parseColor` is this for a string; a host that already holds a `Color` (a picker's point, for one) calls this instead of formatting and parsing again. A colour outside sRGB is mapped in, as `parseColor` maps it.",
       "type": false,
       "experimental": false,
       "members": []
@@ -12715,6 +12742,70 @@
       "members": []
     },
     {
+      "name": "ColorGamut",
+      "layer": "foundation",
+      "signature": "type ColorGamut",
+      "text": "The screen gamut a colour is checked against: sRGB, the one every browser paints, or Display P3, the wider gamut most current screens also show.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ColorPickerChannel",
+      "layer": "kernel",
+      "signature": "type ColorPickerChannel",
+      "text": "One channel of a colour space, and how the picker reads and moves it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "key",
+          "type": "string",
+          "text": "The key a host names the channel by: `hue`, `saturation`, ... or `alpha`."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "text": "The English name a part reports for the channel."
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "text": "The smallest move a key or a pointer position makes, in the channel's units."
+        },
+        {
+          "name": "wraps",
+          "type": "boolean",
+          "text": "Whether the channel wraps past `max` back to `min`, as a hue does."
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "text": "The text a part puts after the value in an accessible description."
+        },
+        {
+          "name": "read",
+          "type": "(color: Color) => number",
+          "text": "The channel's value on a colour in the table's space."
+        },
+        {
+          "name": "write",
+          "type": "(color: Color, value: number) => Color",
+          "text": "The colour with this channel set to `value`, every other channel kept."
+        }
+      ]
+    },
+    {
       "name": "ColorPickerEvents",
       "layer": "kernel",
       "signature": "type ColorPickerEvents",
@@ -12738,6 +12829,15 @@
           "text": ""
         }
       ]
+    },
+    {
+      "name": "ColorPickerSpace",
+      "layer": "kernel",
+      "signature": "type ColorPickerSpace",
+      "text": "The spaces a colour picker can edit its area and sliders in.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "ColorPickerStates",
