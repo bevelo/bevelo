@@ -1,4 +1,4 @@
-// Internal to the colour picker: The painter for a colour picker's area canvas: each pixel is the colour at its
+// Internal to the colour picker: the painter for its area canvas. Each pixel is the colour at its
 // x and y on the area's two channels, with the third channel as the picker holds
 // it and alpha 1. A pixel outside the gamut is clear.
 //

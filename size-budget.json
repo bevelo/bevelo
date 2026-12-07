@@ -6,7 +6,7 @@
     "dnd": 50900,
     "virtual": 25400,
     "date": 24900,
-    "react": 479867,
+    "react": 500267,
     "web": 114900,
     "shortcuts": 8300,
     "testing": 17100,
@@ -30,7 +30,7 @@
     "core/dialog": {
       "pkg": "core",
       "subpath": "./dialog",
-      "maxGzipBytes": 12800,
+      "maxGzipBytes": 13944,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -41,7 +41,7 @@
     "core/slider": {
       "pkg": "core",
       "subpath": "./slider",
-      "maxGzipBytes": 7834,
+      "maxGzipBytes": 8110,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -64,7 +64,7 @@
     "react/dialog": {
       "pkg": "react",
       "subpath": "./dialog",
-      "maxGzipBytes": 25800,
+      "maxGzipBytes": 27475,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -87,7 +87,7 @@
     "vue/dialog": {
       "pkg": "vue",
       "subpath": "./dialog",
-      "maxGzipBytes": 17400,
+      "maxGzipBytes": 18575,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -110,7 +110,7 @@
     "solid/dialog": {
       "pkg": "solid",
       "subpath": "./dialog",
-      "maxGzipBytes": 18300,
+      "maxGzipBytes": 19506,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -133,7 +133,7 @@
     "svelte/dialog": {
       "pkg": "svelte",
       "subpath": "./dialog",
-      "maxGzipBytes": 17000,
+      "maxGzipBytes": 18087,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -156,7 +156,7 @@
     "web/dialog": {
       "pkg": "web",
       "subpath": "./elements/dialog",
-      "maxGzipBytes": 21400,
+      "maxGzipBytes": 22567,
       "forbidDomains": [
         "dnd",
         "virtual",

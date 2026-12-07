@@ -1,4 +1,4 @@
-// Internal to the colour picker: The channels a colour picker edits, one table per colour space.
+// Internal to the colour picker: the channels it edits, one table per colour space.
 //
 // Each entry says how to read and write one channel on a `Color` of its space,
 // the range and step the picker moves it by, and the English name a part gives
