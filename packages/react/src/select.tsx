@@ -40,7 +40,7 @@ import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { asDecoration, asItemIcon, buildMatchSegments, definedProps, iconNode, markSegments, nodeText, renderMirrorIcon } from "./compound-helpers";
+import { asDecoration, asItemIcon, assignRef, buildMatchSegments, definedProps, iconNode, markSegments, nodeText, renderMirrorIcon } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import { renderOptionSections } from "./option-rows";
 import { useAnnounce, useCollection, useCollectionItem, usePresence } from "./compound-registry";
@@ -103,7 +103,7 @@ export type SelectProps = PopupPlacementProps & {
   selectAll?: boolean | undefined;
   /** Reports the search field's text as it changes. */
   onQueryChange?: ((query: string) => void) | undefined;
-  /** Asks for the next page when the highlight reaches the last option or the list is scrolled near its end. Pass `undefined` on the last page. */
+  /** Asks for the next page when the highlight reaches the last option or the list is scrolled near its end. Pass `undefined` on the last page. Needs composed parts. */
   onLoadMore?: (() => void | Promise<void>) | undefined;
   /** The status row shown at the end of the list while `onLoadMore` is pending. */
   loadingMoreLabel?: string | undefined;
@@ -505,7 +505,13 @@ function SelectCompound(props: SelectProps): ReactNode {
   useEffect(() => {
     if (!state.open) setTapFocus(false);
   }, [state.open]);
-  const more = useLoadMore(onLoadMore, resolvedOptions, state.query, disabled || readOnly);
+  const more = useLoadMore({
+    onLoadMore,
+    rows: resolvedOptions.length,
+    query: state.query,
+    open: state.open,
+    blocked: disabled || readOnly,
+  });
   const countLabel = useRef(getCountLabel);
   countLabel.current = getCountLabel;
   const controllerApi = useMemo<SelectApi>(
@@ -1076,6 +1082,7 @@ function ContentPart(props: {
       ...domProps,
       ref: (el: HTMLElement | null) => {
         node.current = el;
+        assignRef(domProps.ref as Ref<HTMLElement> | undefined, el);
       },
       style: { ...PANEL_STYLE, ...(style ?? {}) },
       children: scope.ownList

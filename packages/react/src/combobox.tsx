@@ -163,7 +163,7 @@ export type ComboboxProps = PopupPlacementProps & {
    * `details.cancel()` keeps the current value when the combobox owns it. */
   onChange?: ComboboxValueChangeHandler | undefined;
   onInput?: PrimitiveComboboxValueChange | undefined;
-  /** Asks for the next page when the highlight reaches the last row or the list is scrolled near its end. Pass `undefined` on the last page. */
+  /** Asks for the next page when the highlight reaches the last row or the list is scrolled near its end. Pass `undefined` on the last page. Needs composed parts or `items`. */
   onLoadMore?: (() => void | Promise<void>) | undefined;
   /** The status row shown at the end of the list while `onLoadMore` is pending. */
   loadingMoreLabel?: string | undefined;
@@ -814,6 +814,7 @@ export function ComboboxChipsOverflow({
   children,
   ...rest
 }: ComponentPropsWithoutRef<"span"> & {
+  /** The count to show, for a host that leaves chips out itself. No chip is hidden for it. */
   readonly count?: number | undefined;
   readonly render?:
     | ((
@@ -828,13 +829,19 @@ export function ComboboxChipsOverflow({
   const values = scope?.values ?? [];
   const labels = values.slice(values.length - hidden).map((value) => scope?.labelFor(value) ?? value);
   const count = countProp ?? hidden;
+  const part = {
+    "data-part": "chips-overflow",
+    "data-count": countProp,
+    hidden: countProp === undefined && hidden === 0,
+    ...rest,
+  };
   if (render !== undefined) {
-    return render({ "data-part": "chips-overflow", ...rest } as ComponentPropsWithoutRef<"span">, {
+    return render(part as ComponentPropsWithoutRef<"span">, {
       count,
       labels,
     });
   }
-  return createElement("span", { "data-part": "chips-overflow", ...rest }, children ?? `+${count} more`);
+  return createElement("span", part, children ?? `+${count} more`);
 }
 
 export function ComboboxGroup(props: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {

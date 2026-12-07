@@ -54,7 +54,7 @@ import {
 } from "@bevelo/core";
 import type { ChangeDetails, ListboxOption, Placement, PopupPlacementProps } from "@bevelo/core";
 import { announce } from "@bevelo/dom";
-import { useLoadMore } from "./load-more";
+import { countItems, useLoadMore } from "./load-more";
 import { assignRef, buildMatchSegments, iconNode, isListItem, itemTextToMark, markSegments, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import { usePortalTarget } from "./portal-context";
@@ -449,7 +449,13 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     listFocusRef.current = next;
     setListFocused(next);
   };
-  const more = useLoadMore(props.onLoadMore, props.items, query, disabled || readOnly);
+  const more = useLoadMore({
+    onLoadMore: props.onLoadMore,
+    rows: props.items === undefined ? entries.current.size : countItems(props.items),
+    query,
+    open,
+    blocked: disabled || readOnly,
+  });
   // The one timer for the count that is announced once typing pauses.
   const countTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const statusParts = useRef(0);
@@ -731,7 +737,7 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
 
   const remove = (value: string, event?: unknown): void => {
     if (disabled || readOnly) return;
-    emitValues(valuesRef.current.filter((v) => v !== value), "chip-remove", event);
+    if (!emitValues(valuesRef.current.filter((v) => v !== value), "chip-remove", event)) return;
     const label = labelFor(value);
     announce(latest.current.getRemovedLabel?.(label) ?? `${label} removed`);
   };
@@ -1845,27 +1851,30 @@ function visibleChips(row: HTMLElement | null): HTMLElement[] {
  * Hides the chips that do not fit on the row's one line, with the overflow
  * part's count standing in for them. Every chip is shown while the row is
  * measured, and the hidden flags are written once, so nothing is painted in
- * between. Without an overflow part, no chip is hidden.
+ * between. Without an overflow part, or with one the host counts for itself, no
+ * chip is hidden.
  */
 function fitChips(row: HTMLElement, input: HTMLElement | null): number {
   const chips = [...row.querySelectorAll<HTMLElement>('[data-slot="combobox-chip"]')];
-  const overflow = row.querySelector<HTMLElement>('[data-part="chips-overflow"]');
+  const overflow = row.querySelector<HTMLElement>('[data-part="chips-overflow"]:not([data-count])');
   for (const chip of chips) chip.hidden = false;
   if (overflow === null) return 0;
   overflow.hidden = false;
   const style = getComputedStyle(row);
   const available = row.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+  const gap = parseFloat(style.columnGap) || 0;
   // The input keeps the minimum width its styles give it.
-  const reserve = input === null ? 0 : parseFloat(getComputedStyle(input).minWidth) || 0;
+  const reserve = input === null ? 0 : (parseFloat(getComputedStyle(input).minWidth) || 0) + gap;
   const outer = (node: HTMLElement): number => {
     const s = getComputedStyle(node);
     return node.getBoundingClientRect().width + (parseFloat(s.marginLeft) || 0) + (parseFloat(s.marginRight) || 0);
   };
-  const widths = chips.map(outer);
+  // Each chip brings the gap before it; the first has none.
+  const widths = chips.map((chip, index) => outer(chip) + (index === 0 ? 0 : gap));
   const total = widths.reduce((sum, width) => sum + width, 0);
   let shown = chips.length;
   if (total + reserve > available) {
-    const countWidth = outer(overflow);
+    const countWidth = outer(overflow) + gap;
     shown = 0;
     let used = 0;
     while (shown < chips.length && used + widths[shown]! + countWidth + reserve <= available) {

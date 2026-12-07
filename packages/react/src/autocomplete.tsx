@@ -142,7 +142,7 @@ export type AutocompleteProps = PopupPlacementProps & {
   onInput?: ((query: string) => void) | undefined;
   onOpenChange?: ((open: boolean, details: ChangeDetails<string>) => void) | undefined;
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
-  /** Asks for the next page when the highlight reaches the last row or the list is scrolled near its end. Pass `undefined` on the last page. */
+  /** Asks for the next page when the highlight reaches the last row or the list is scrolled near its end. Pass `undefined` on the last page. Needs composed parts or `items`. */
   onLoadMore?: (() => void | Promise<void>) | undefined;
   /** The status row shown at the end of the list while `onLoadMore` is pending. */
   loadingMoreLabel?: string | undefined;
