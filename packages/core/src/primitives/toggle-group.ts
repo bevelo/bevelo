@@ -71,9 +71,8 @@ export type PrimitiveToggleGroupType = "single" | "multiple";
 
 export type PrimitiveToggleGroupOrientation = "horizontal" | "vertical";
 
-/** Why a toggle group's pressed list changes. */
 /** Why the pressed values changed: a press on a button, or the host's `setValue`. */
-export type ToggleGroupChangeReason = "item-press" | "controller";
+export type ToggleGroupChangeReason = "item-press" | "imperative";
 
 export type PrimitiveToggleGroupOptions = {
   /** The host's pressed values. A present value makes the group controlled. */
@@ -130,7 +129,7 @@ export type PrimitiveToggleGroupApi = {
   toggle(value: string, event?: unknown): void;
   /**
    * Replaces the pressed values from outside the group. The change is reported
-   * to `onChange` like a press, with reason "controller", and a controlled group
+   * to `onChange` like a press, with reason "imperative", and a controlled group
    * keeps its host's value until the host answers.
    */
   setValue(values: readonly string[]): void;
@@ -300,7 +299,7 @@ export const toggleGroupPrimitive = definePrimitive<
       setValue(values) {
         const current = options();
         const next = inItemOrder(current.items ?? [], normalizeValues(values, current.type ?? "single"));
-        const details = createDetails<ToggleGroupChangeReason>({ reason: "controller" });
+        const details = createDetails<ToggleGroupChangeReason>({ reason: "imperative" });
         emit("onChange", next, details);
         if (!details.canceled && get().value === undefined) {
           set({ pressed: next });

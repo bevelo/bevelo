@@ -52,7 +52,8 @@ export type CheckboxGroupProps = {
   /**
    * The form does not submit until one box is checked. The browser's validation
    * message shows, focus goes to the first enabled box, and the rule clears once
-   * any box is checked. Form reset applies it again.
+   * any box is checked. Form reset applies it again. It needs `Checkbox`
+   * children: boxes drawn from `items` are not form controls.
    */
   required?: boolean;
   /** Reports the next chosen list and why. `details.cancel()` keeps the current one. */

@@ -252,7 +252,8 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
         else if (typeof options.initialFocus === "function") {
           const target = options.initialFocus(panel);
           if (target && panel.contains(target)) target.focus();
-          else focusFirst(panel);
+          // Nothing picked, or an element that cannot take focus.
+          if (!panel.contains(panel.ownerDocument.activeElement)) focusFirst(panel);
         }
       }
     },

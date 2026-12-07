@@ -323,18 +323,9 @@ function toCoreInitialFocus(target: DialogInitialFocusTarget): PrimitiveDialogIn
     if (target === "first") return "first";
     if (target === "panel") return "panel";
     if (target === "none") return "none";
-    return (panel) => {
-      try {
-        return panel.querySelector<HTMLElement>(target);
-      } catch {
-        return null;
-      }
-    };
+    return (panel) => panel.querySelector<HTMLElement>(target);
   }
-  return (panel) => {
-    const element = target.current as HTMLElement | null;
-    return element !== null && panel.contains(element) ? element : null;
-  };
+  return () => target.current as HTMLElement | null;
 }
 
 /** Converts the root's persistent elements into a function the core reads when the panel opens. */

@@ -35,7 +35,7 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 export interface ToggleGroupApi {
   /** The pressed values, in the order the toggles appear. */
   readonly value: readonly string[];
-  /** Replaces the pressed values. `onChange` hears it with reason "controller". */
+  /** Replaces the pressed values. `onChange` hears it with reason "imperative". */
   setValue(values: readonly string[]): void;
 }
 

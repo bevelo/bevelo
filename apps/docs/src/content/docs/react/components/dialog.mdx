@@ -216,7 +216,7 @@ Dialogs render where you put them and use the browser's top layer.
 
 `persistentElements` on the root names elements outside the panel that stay usable while a modal dialog is open. They are not made inert, focus may move into them, and a press on them does not close the dialog. Pass an element, a list, or a function that returns either; the function is read each time the dialog opens. Use it for a chat button or a toast region that should work beside the dialog.
 
-`inline` on `DialogContent` keeps the panel and its backdrop where they are written, with no portal and no top layer. Use it when a parent's stacking or overflow must contain the dialog.
+`inline` on `DialogContent` keeps the panel and its backdrop where they are written, out of the top layer. Use it when a parent's stacking or overflow must contain the dialog.
 
 On Android, the back gesture closes the topmost dialog through the browser's CloseWatcher, where the browser has one. A dialog that is not dismissible reports the attempt, as Escape does.
 
