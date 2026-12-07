@@ -51,10 +51,10 @@ Every part is optional, so use the ones your picker needs.
 - **ColorPickerAreaThumb** shows where the color sits in the area. It's a slider that screen readers hear as both channels.
 - **ColorPickerSlider** edits one `channel`, like `hue` or `alpha`, drawn by `--color-slider-background`.
 - **ColorPickerSliderThumb** shows where the channel sits along its slider.
-- **ColorPickerSwatch** shows the color, named for screen readers, like "vivid blue".
+- **ColorPickerSwatch** shows the color, named for screen readers by its hex, like `Color #3b82f6`.
 - **ColorPickerInput** reads any CSS color when you press Enter or leave it. Text that isn't a color goes back to the value.
-- **ColorPickerChannelInput** edits one `channel` as a number, in the units people read it in, like 0 to 255 for red.
-- **ColorPickerEyeDropper** picks a color from anywhere on the screen, where the browser can.
+- **ColorPickerChannelInput** edits one `channel` as a number, in the units people read it in, like 0 to 255 for red. It sets the channel as you type or step it with its arrows.
+- **ColorPickerEyeDropper** picks a color from anywhere on the screen, where the browser can. Elsewhere it's disabled, and its title says why.
 - **ColorPickerSwatches** and **ColorPickerSwatchItem** are a list of preset colors.
 
 Each part writes the color as `--color-picker-color`, so a thumb or a swatch fills itself with `background: var(--color-picker-color)`.
@@ -96,11 +96,20 @@ Name the picker with `aria-label`, or put it in a [Field](./field) whose label n
 
 ## Channels
 
-Set `format` to write the value another way, like `format="hex"`. Set `x` and `y` on the area, or `channel` on a slider, to edit other channels:
+Set `format` to write the value another way, like `format="hex"`. Set `space` to edit the area and the sliders in another color space: `hsv` (the default), `hsl` or `oklch`. Each space has three channels, and every space has an alpha:
+
+| Space   | Channels                                  |
+| ------- | ----------------------------------------- |
+| `hsv`   | hue, saturation, brightness               |
+| `hsl`   | hue, saturation, lightness                |
+| `oklch` | lightness, chroma, hue                    |
+
+Set `x` and `y` on the area, or `channel` on a slider, to edit other channels of that space. Naming a channel the space doesn't have throws, and the error lists the channels it does have:
 
 ```tsx
 <ColorPicker
   aria-label="Background"
+  space="hsl"
   defaultValue="hsl(220 60% 50%)"
 >
   <ColorPickerArea x="hue" y="lightness">
@@ -113,7 +122,7 @@ Set `format` to write the value another way, like `format="hex"`. Set `x` and `y
 </ColorPicker>
 ```
 
-The parts keep a hue while the color turns gray or black, so dragging back out of a corner returns to the same hue.
+`orientation="vertical"` on a slider runs it bottom to top, and its arrow keys still move it one step each way. The parts keep a hue while the color turns gray or black, so dragging back out of a corner returns to the same hue.
 
 ## OKLCH
 
@@ -140,7 +149,7 @@ While a drag holds a color past the edge, the value is already the closest color
 
 Put `ColorPickerSwatchItem`s inside `ColorPickerSwatches` for preset colors. Each one is selected while the value is its color, however either is written, so `#0000ff` selects `rgb(0 0 255)`. The list is one tab stop, and the arrow keys move between the presets.
 
-`ColorPickerChannelInput` edits one channel as a number and sets it on Enter, when you leave it, or with its arrows. `ColorPickerEyeDropper` picks from the screen in browsers that can. Elsewhere it's disabled, with `data-unsupported`, so you can hide it.
+`ColorPickerChannelInput` edits one channel as a number. It sets the channel as you type or step it with its arrows. `ColorPickerEyeDropper` picks from the screen in browsers that can. Elsewhere it's disabled, and its title says why, so you can hide it.
 
 <ComponentExample
   name="color-picker/swatches"
@@ -285,7 +294,7 @@ Each part has a `data-slot`, such as `color-picker-area`, and its state attribut
 
 ## Accessibility
 
-No WAI-ARIA pattern covers a color picker, so it's built from ones that do. The picker is a group. The area's thumb and each slider's thumb follow the [WAI-ARIA slider pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/), and the area's thumb names both of its channels, like "Saturation 76%, Brightness 96%". The presets follow the [listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), and each one is named by its color, like "vivid red", as is `ColorPickerSwatch`.
+No WAI-ARIA pattern covers a color picker, so it's built from ones that do. The picker is a group. The area's thumb and each slider's thumb follow the [WAI-ARIA slider pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/), and the area's thumb names both of its channels, like "Saturation 76%, Brightness 96%". The presets follow the [listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), and each one is named by its color in words, like "vivid red". `ColorPickerSwatch` is named by its hex.
 
 The thumbs, inputs and presets are named in English by default. Pass `aria-label` to name them in another language.
 
