@@ -63,6 +63,13 @@ import type {
   PrimitiveDrawerState,
 } from "@bevelo/core/primitives/drawer";
 import type { SheetDetent } from "@bevelo/core/foundation/popups";
+import type { SnapPoint } from "@bevelo/core/foundation/popups";
+
+/** An element a drawer drives, and the keyframes it follows. Structural, as the primitive reads it. */
+interface DrawerOutletEntry {
+  readonly element: HTMLElement;
+  readonly keyframes: Readonly<Record<string, readonly number[]>>;
+}
 import { descriptionNodes } from "./describe";
 import { descriptionChannel } from "./slot-content";
 import { Sheet } from "./sheet";
@@ -136,6 +143,27 @@ export type DrawerProps = {
   dismissThreshold?: number | undefined;
   /** The reduced-motion answer; omitted, the platform's media query decides. */
   reducedMotion?: boolean | undefined;
+  /**
+   * The places the panel rests on: a fraction of the viewport up to 1, px above it,
+   * `"content"` for the panel's own size, or a `"<n>px"`, `"<n>rem"` or `"<n>%"` string.
+   */
+  snapPoints?: readonly SnapPoint[] | undefined;
+  /** The place a host controls. A change settles the panel on it. */
+  snapPoint?: SnapPoint | null | undefined;
+  /** The place the drawer opens on. Defaults to the first of `snapPoints`. */
+  defaultSnapPoint?: SnapPoint | undefined;
+  /** Reports every settle on a different place, with the reason it happened. */
+  onSnapPointChange?: ((point: SnapPoint, details: SnapChangeDetails) => void) | undefined;
+  /** Reports a dismissal the drawer refused: Escape, an outside press or a swipe. */
+  onDismissAttempt?: ((details: DismissAttemptDetails) => void) | undefined;
+  /** At or below this place the drawer is not modal: the page takes presses and nothing is inert. */
+  modalAbove?: SnapPoint | undefined;
+  /** Whether a pull away from closing grows the drawer before its content scrolls. */
+  expandOnScroll?: boolean | undefined;
+  /** The drag driver. Only `"pointer"` exists in this version. */
+  driver?: "auto" | "pointer" | "scroll-snap" | undefined;
+  /** Darkens the document's `theme-color` while the drawer is open. */
+  themeColor?: boolean | undefined;
   /** Optional imperative controller for opening/closing with result or payload. */
   controller?: DrawerController<any, any> | undefined;
   className?: string | undefined;
@@ -148,23 +176,62 @@ export type DrawerProps = {
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
+/** What a snap change reports: why, the event behind it, and `cancel()` to keep the current place. */
+export type SnapChangeDetails = {
+  readonly reason: "swipe" | "handle-press" | "handle-key" | "content-resize" | "imperative";
+  readonly event?: unknown;
+  readonly source: unknown;
+  readonly cancel: () => void;
+  readonly canceled: boolean;
+};
+
+/** What a refused dismissal reports. */
+export type DismissAttemptDetails = {
+  readonly reason: PrimitiveDrawerDismissReason;
+  readonly event?: unknown;
+  readonly source: unknown;
+};
+
 /**
  * The imperative handle for a `<Drawer controller={...}>`: the same overlay
  * controller dialogs and popovers take, so `open({ payload, anchor })` resolves
- * with the close reason and the close part's `value`.
+ * with the close reason and the close part's `value`. It also reads and sets the
+ * place the drawer is on: `setSnapPoint` moves an open drawer, and sets the place
+ * the next open starts on when it is closed.
  */
 export type DrawerController<Payload = unknown, Result = string> = OverlayController<
   Payload,
   Result
->;
+> & {
+  /** The place the drawer is on, or the one it opens on. */
+  getSnapPoint(): SnapPoint | undefined;
+  /** Moves an open drawer to a place, or sets the place its next open starts on. */
+  setSnapPoint(point: SnapPoint): void;
+};
+
+interface DrawerSnapHandlers {
+  readonly get: () => SnapPoint | undefined;
+  readonly set: (point: SnapPoint) => void;
+}
+
+/** The snap handlers a mounted Drawer registered with its controller. */
+const drawerSnapHandlers = new WeakMap<object, DrawerSnapHandlers>();
 
 /** Creates an imperative controller for a `<Drawer controller={...}>`. */
 export function createDrawerController<Payload = unknown, Result = string>(): DrawerController<
   Payload,
   Result
 > {
-  return createOverlayController<Payload, Result>();
+  const overlay = createOverlayController<Payload, Result>();
+  const controller: DrawerController<Payload, Result> = Object.assign(overlay, {
+    getSnapPoint: () => drawerSnapHandlers.get(controller)?.get(),
+    setSnapPoint: (point: SnapPoint) => drawerSnapHandlers.get(controller)?.set(point),
+  });
+  return controller;
 }
+
+/** The default places: the panel's own size. */
+const DEFAULT_SNAP_POINTS: readonly SnapPoint[] = ["content"];
 
 interface DrawerCompoundScope {
   readonly open: boolean;
@@ -188,6 +255,23 @@ interface DrawerCompoundScope {
   readonly close: (returnValue?: string) => void;
   readonly titleId: string;
   readonly descriptionId: string;
+  readonly controller: DrawerController<any, any> | undefined;
+  readonly sheet: DrawerSheetOptions;
+}
+
+/** The sheet options a Drawer passes its panel, and the outlets a DrawerOutlet registers. */
+interface DrawerSheetOptions {
+  readonly snapPoints: readonly SnapPoint[];
+  readonly defaultSnapPoint: SnapPoint | undefined;
+  readonly snapPoint: SnapPoint | null | undefined;
+  readonly modalAbove: SnapPoint | undefined;
+  readonly expandOnScroll: boolean | undefined;
+  readonly driver: "auto" | "pointer" | "scroll-snap" | undefined;
+  readonly themeColor: boolean | undefined;
+  readonly onSnapPointChange: ((point: SnapPoint, details: SnapChangeDetails) => void) | undefined;
+  readonly onDismissAttempt: ((details: DismissAttemptDetails) => void) | undefined;
+  readonly outlets: () => readonly DrawerOutletEntry[];
+  readonly registerOutlet: (entry: DrawerOutletEntry) => () => void;
 }
 const DrawerCompoundContext = createContext<DrawerCompoundScope | null>(null);
 
@@ -290,6 +374,7 @@ export function DrawerContent(props: {
     closeLabel: ctx.closeLabel,
     ...(ctx.dismissThreshold === undefined ? {} : { dismissThreshold: ctx.dismissThreshold }),
     ...(ctx.reducedMotion === undefined ? {} : { reducedMotion: ctx.reducedMotion }),
+    ...sheetPrimitiveOptions(ctx.sheet),
     onOpenChange: (next, reason) => ctx.setOpen(next, reason),
   });
 
@@ -321,18 +406,50 @@ export function DrawerContent(props: {
       ),
     },
     undefined,
-    { portal: true },
+    { portal: false },
   );
-  return createElement(Fragment, null, backdrop, panel);
+  return createElement(Fragment, null, backdrop, wrapInViewport(handle, panel));
 }
 DrawerContent.displayName = "DrawerContent";
+
+/**
+ * The sheet's viewport: the fixed layer the panel sits in, which the layer
+ * promotes to the top layer. Without a viewport part, the panel is rendered as it
+ * is, which is what a drawer without sheet mode is.
+ */
+function wrapInViewport(handle: DrawerPanelInstance, panel: ReactNode): ReactNode {
+  const viewport = usePart(handle as never, "viewport", { children: panel }, undefined, {
+    portal: true,
+  });
+  return viewport ?? panel;
+}
+
+/** The primitive options a sheet drawer passes: the places, the callbacks, the outlets. */
+function sheetPrimitiveOptions(sheet: DrawerSheetOptions): Partial<PrimitiveDrawerOptions> {
+  return {
+    snapPoints: sheet.snapPoints,
+    ...(sheet.defaultSnapPoint === undefined ? {} : { defaultSnapPoint: sheet.defaultSnapPoint }),
+    ...(sheet.snapPoint === undefined ? {} : { snapPoint: sheet.snapPoint }),
+    ...(sheet.modalAbove === undefined ? {} : { modalAbove: sheet.modalAbove }),
+    ...(sheet.expandOnScroll === undefined ? {} : { expandOnScroll: sheet.expandOnScroll }),
+    ...(sheet.driver === undefined ? {} : { driver: sheet.driver }),
+    ...(sheet.themeColor === undefined ? {} : { themeColor: sheet.themeColor }),
+    ...(sheet.onSnapPointChange === undefined
+      ? {}
+      : { onSnapPointChange: sheet.onSnapPointChange as PrimitiveDrawerOptions["onSnapPointChange"] & object }),
+    ...(sheet.onDismissAttempt === undefined
+      ? {}
+      : { onDismissAttempt: sheet.onDismissAttempt as PrimitiveDrawerOptions["onDismissAttempt"] & object }),
+    outlets: sheet.outlets,
+  };
+}
 
 export function DrawerTitle({ children, ...rest }: ComponentPropsWithoutRef<"h2">): ReactElement {
   const ctx = useContext(DrawerCompoundContext);
   const id = rest.id ?? ctx?.titleId;
   usePanelLabel(ctx?.labelling, "title", id);
   return (
-    <h2 {...rest} id={id} data-part="title">
+    <h2 {...rest} id={id} data-part="title" data-slot="drawer-title">
       {children}
     </h2>
   );
@@ -374,12 +491,45 @@ function DrawerGrabber({
   return usePart(panel as never, "handle", props);
 }
 
-export function DrawerOutlet({ children, ...rest }: ComponentPropsWithoutRef<"div">): ReactElement {
+/**
+ * An element outside the panel that follows the drawer: its keyframes are
+ * interpolated by the drawer's progress while it moves. It is connected to the
+ * drawer whose `controller` it is given, or to the enclosing drawer without one.
+ */
+export function DrawerOutlet({
+  children,
+  controller,
+  keyframes,
+  ...rest
+}: ComponentPropsWithoutRef<"div"> & {
+  /** The drawer's controller, which connects the outlet to that drawer. */
+  readonly controller?: DrawerController<any, any> | undefined;
+  /** Values per property, from the first to the last as the drawer closes to opens. */
+  readonly keyframes?: Readonly<Record<string, readonly number[]>> | undefined;
+}): ReactElement {
   const ctx = useContext(DrawerCompoundContext);
+  const ref = useRef<HTMLDivElement>(null);
+  const frames = useRef(keyframes ?? {});
+  frames.current = keyframes ?? {};
+  const connected = ctx !== null && (controller === undefined || controller === ctx.controller);
+  const registerOutlet = ctx?.sheet.registerOutlet;
+  useEffect(() => {
+    if (!connected || ref.current === null || registerOutlet === undefined) {
+      return;
+    }
+    const entry: DrawerOutletEntry = {
+      element: ref.current,
+      get keyframes() {
+        return frames.current;
+      },
+    };
+    return registerOutlet(entry);
+  }, [connected, registerOutlet]);
   return createElement(
     "div",
     {
       ...rest,
+      ref,
       "data-slot": "drawer-outlet",
       "data-state": ctx?.open ? "open" : "closed",
       "data-open": ctx?.open ? "" : undefined,
@@ -421,6 +571,7 @@ function DrawerWhole(
   props: Omit<DrawerProps, "open" | "defaultOpen" | "controller" | "onOpenChange"> & {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean, reason: PrimitiveDrawerDismissReason) => void;
+    readonly sheet: DrawerSheetOptions;
   },
 ): ReactNode {
   const {
@@ -444,6 +595,7 @@ function DrawerWhole(
     style,
     render,
     ref,
+    sheet,
     ...element
   } = props;
 
@@ -464,6 +616,7 @@ function DrawerWhole(
     closeLabel,
     dismissThreshold,
     reducedMotion,
+    ...sheetPrimitiveOptions(sheet),
     onOpenChange,
   }) as Partial<PrimitiveDrawerOptions>);
 
@@ -504,10 +657,10 @@ function DrawerWhole(
       ),
     },
     render as never,
-    { portal: true },
+    { portal: false },
   );
 
-  return createElement(Fragment, null, backdropPart, panel);
+  return createElement(Fragment, null, backdropPart, wrapInViewport(handle, panel));
 }
 
 /**
@@ -519,7 +672,22 @@ function DrawerWhole(
  * the panel's content. useCompoundShape tells the two apart.
  */
 export function Drawer(props: DrawerProps): ReactNode {
-  const { open: controlledOpen, defaultOpen = false, controller, onOpenChange, ...whole } = props;
+  const {
+    open: controlledOpen,
+    defaultOpen = false,
+    controller,
+    onOpenChange,
+    snapPoints = DEFAULT_SNAP_POINTS,
+    snapPoint,
+    defaultSnapPoint,
+    onSnapPointChange,
+    onDismissAttempt,
+    modalAbove,
+    expandOnScroll,
+    driver,
+    themeColor,
+    ...whole
+  } = props;
   const {
     modal = true,
     dismissible = true,
@@ -541,6 +709,10 @@ export function Drawer(props: DrawerProps): ReactNode {
   const descriptionId = "ui-drawer-desc-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const labelling = usePanelLabelling();
   const [backdrop, setBackdrop] = useRegisteredSurface();
+  // A place a controller set. It is the controlled value while the host passes none.
+  const [imperativeSnap, setImperativeSnap] = useState<SnapPoint | undefined>(undefined);
+  const lastSnap = useRef<SnapPoint | undefined>(undefined);
+  const outlets = useRef(new Set<DrawerOutletEntry>());
 
   const report = (next: boolean, reason: string, returnValue?: unknown): void => {
     if (controlledOpen === undefined) setUncontrolledOpen(next);
@@ -572,6 +744,40 @@ export function Drawer(props: DrawerProps): ReactNode {
     });
   }, [controller]);
 
+  const snapOverride = snapPoint !== undefined ? snapPoint : imperativeSnap;
+  const sheet: DrawerSheetOptions = {
+    snapPoints,
+    defaultSnapPoint,
+    snapPoint: snapOverride,
+    modalAbove,
+    expandOnScroll,
+    driver,
+    themeColor,
+    onSnapPointChange: (point, details) => {
+      lastSnap.current = point;
+      onSnapPointChange?.(point, details);
+    },
+    onDismissAttempt,
+    outlets: () => [...outlets.current],
+    registerOutlet: (entry) => {
+      outlets.current.add(entry);
+      return () => {
+        outlets.current.delete(entry);
+      };
+    },
+  };
+
+  useEffect(() => {
+    if (!controller) return;
+    drawerSnapHandlers.set(controller, {
+      get: () => lastSnap.current ?? snapOverride ?? defaultSnapPoint ?? snapPoints[0],
+      set: (point) => setImperativeSnap(point),
+    });
+    return () => {
+      drawerSnapHandlers.delete(controller);
+    };
+  }, [controller, snapOverride, defaultSnapPoint, snapPoints]);
+
   return createElement(
     DrawerCompoundContext.Provider,
     {
@@ -597,11 +803,13 @@ export function Drawer(props: DrawerProps): ReactNode {
         close: closeWithResult,
         titleId,
         descriptionId,
+        controller,
+        sheet,
       },
     },
     shape.compound
       ? (children as ReactNode)
-      : createElement(DrawerWhole, { ...whole, open, onOpenChange: setOpen }),
+      : createElement(DrawerWhole, { ...whole, open, onOpenChange: setOpen, sheet }),
   );
 }
 

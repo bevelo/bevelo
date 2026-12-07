@@ -279,6 +279,11 @@ export function decideDrawerRelease(input: DrawerReleaseInput): DrawerRelease {
     return closing();
   }
   const nearest = nearestSnapIndex(points, extent);
+  if (!dismissible && extent < smallest - 0.5) {
+    // Dragged past the smallest place toward closing, which may not close: a
+    // refused dismissal, sprung back to the nearest place.
+    return { action: "settle", index: nearest, refused: true };
+  }
   const nearestDistance = nearest < 0 ? Number.POSITIVE_INFINITY : Math.abs(points[nearest]!.extent - extent);
   if (extent < nearestDistance) {
     // Closed (0) is nearer than any place.

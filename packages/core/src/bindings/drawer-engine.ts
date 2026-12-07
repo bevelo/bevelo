@@ -27,7 +27,8 @@ import {
   handoffScroll,
   nearestSnapIndex,
   resolveSnapPoints,
-  sheetExtent,
+  rubberBand,
+  SHEET_BAND,
   snapExtent,
   snapIndexOf,
   stepSnapIndex,
@@ -481,21 +482,18 @@ function animateExtent(
     ? panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCED_FADE_MS, easing: "linear", fill: "none" })
     : panel.animate(
         [
-          { translate: translateValue(side, offsetOf(side, size, from)), easing: motion.easing },
+          { translate: translateValue(side, offsetOf(side, size, from)) },
           { translate: translateValue(side, offsetOf(side, size, to)) },
         ],
-        { duration, fill: "none" },
+        { duration, easing: motion.easing, fill: "none" },
       );
   engine.panelMotion = panelAnimation;
 
   const backdrop = engine.backdrop;
   if (backdrop !== null) {
     engine.backdropMotion = backdrop.animate(
-      [
-        { opacity: fade && !closing ? 0 : dimFrom, easing: motion.easing },
-        { opacity: dimTo },
-      ],
-      { duration: fade ? REDUCED_FADE_MS : duration, fill: "none" },
+      [{ opacity: fade && !closing ? 0 : dimFrom }, { opacity: dimTo }],
+      { duration: fade ? REDUCED_FADE_MS : duration, easing: fade ? "linear" : motion.easing, fill: "none" },
     );
   }
   if (!closing) {
@@ -618,6 +616,30 @@ function growKey(side: SheetDirection): { key: string; direction: 1 | -1 } {
   }
 }
 
+/**
+ * Pushes a refused drawer a few px toward closing and back, so the refusal is
+ * felt. The push is its own animation and does not touch the drawer's state.
+ */
+export function drawerNudge(api: object): void {
+  const engine = engines.get(api);
+  const panel = engine?.panel;
+  if (engine === undefined || panel === undefined || panel === null) {
+    return;
+  }
+  const side = sideOfEngine(engine);
+  const rest = engine.extent;
+  const pushed = offsetOf(side, sizeOf(panel, side), rest - 12);
+  const restOffset = offsetOf(side, sizeOf(panel, side), rest);
+  panel.animate(
+    [
+      { translate: translateValue(side, restOffset) },
+      { translate: translateValue(side, pushed) },
+      { translate: translateValue(side, restOffset) },
+    ],
+    { duration: 240, easing: "ease-out", fill: "none" },
+  );
+}
+
 /** The handle's element inside the panel, if one is rendered. */
 function handleOf(panel: HTMLElement, target: EventTarget | null): HTMLElement | null {
   if (!(target instanceof Element)) {
@@ -664,12 +686,7 @@ function driverHost(engine: Engine): DrawerPointerHost {
       } else {
         engine.travel += delta;
       }
-      const extent = sheetExtent({
-        detents: engine.points.map((point) => ({ id: point.id, value: point.value as never, extent: point.extent })),
-        from: engine.gestureFrom,
-        travel: engine.travel,
-        dismissible: canDismissByDrag(engine),
-      }).extent;
+      const extent = followExtent(engine);
       engine.extent = extent;
       writeExtent(engine, extent);
     },
@@ -703,6 +720,32 @@ function driverHost(engine: Engine): DrawerPointerHost {
       animateExtent(engine, liveExtent(engine), engine.points[back]?.extent ?? 0, 0, { kind: "settle" });
     },
   };
+}
+
+/**
+ * Where a finger has put the panel. Between the places it follows the finger one
+ * to one; past the largest place, and below the smallest when a swipe may not
+ * close, it resists on the sheet's band. A drawer with one place that may not be
+ * closed still resists, so a refused swipe is felt.
+ */
+function followExtent(engine: Engine): number {
+  const points = engine.points;
+  const largest = points[points.length - 1]?.extent ?? 0;
+  const smallest = points[0]?.extent ?? 0;
+  const finger = engine.gestureFrom - engine.travel;
+  if (!Number.isFinite(finger)) {
+    return engine.gestureFrom;
+  }
+  if (finger > largest) {
+    return largest + rubberBand(finger - largest, SHEET_BAND);
+  }
+  if (canDismissByDrag(engine)) {
+    return Math.max(0, finger);
+  }
+  if (finger < smallest) {
+    return smallest - rubberBand(smallest - finger, SHEET_BAND);
+  }
+  return finger;
 }
 
 /** Whether a finger may dismiss the drawer. */

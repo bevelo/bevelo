@@ -227,6 +227,16 @@ export function attachPointerDriver(root: HTMLElement, host: DrawerPointerHost):
     }
   };
 
+  // A touch the drawer owns must not also pan the scroll area under it. The
+  // browser pans on touchmove unless it is cancelled; the listener sits on the
+  // panel, which every target inside it bubbles to, and not on the document.
+  const onTouchMove = (event: TouchEvent): void => {
+    if (press !== undefined && press.type === "touch" && press.active && event.cancelable) {
+      event.preventDefault();
+    }
+  };
+  root.addEventListener("touchmove", onTouchMove, { passive: false });
+
   root.addEventListener("pointerdown", onDown);
   root.addEventListener("pointermove", onMove);
   root.addEventListener("pointerup", (event) => finish(event, false));
@@ -234,6 +244,7 @@ export function attachPointerDriver(root: HTMLElement, host: DrawerPointerHost):
   root.addEventListener("click", onClick, true);
 
   return () => {
+    root.removeEventListener("touchmove", onTouchMove);
     root.removeEventListener("pointerdown", onDown);
     root.removeEventListener("pointermove", onMove);
     root.removeEventListener("click", onClick, true);

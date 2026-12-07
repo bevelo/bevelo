@@ -148,10 +148,6 @@ test.describe("sheet", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no snap points: no `snapPoints`, `defaultSnapPoint`, `onSnapPointChange` or `data-snap-point`."
-    )
     await open("drawer", { snap: "0.25,0.5,1", scroll: "" })
     await openDrawer(page)
     const viewport = page.viewportSize()!
@@ -162,10 +158,6 @@ test.describe("sheet", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no snap points: no `snapPoints`, `defaultSnapPoint`, `onSnapPointChange` or `data-snap-point`."
-    )
     await open("drawer", { snap: "0.25,0.5,1", scroll: "" })
     await openDrawer(page)
     const viewport = page.viewportSize()!
@@ -232,10 +224,6 @@ test.describe("sheet", () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no snap points: no `snapPoints`, `defaultSnapPoint`, `onSnapPointChange` or `data-snap-point`."
-    )
     await open("drawer", { snap: "0.25,0.5,1", scroll: "" })
     await openDrawer(page)
     await pointerDrag(page, {
@@ -385,10 +373,6 @@ test.describe("touch", () => {
 // pattern, so these three groups are enhancements.
 test.describe("handle", { tag: "@enhancement" }, () => {
   test.beforeEach(async ({ open, page }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no snap points: no `snapPoints`, `defaultSnapPoint`, `onSnapPointChange` or `data-snap-point`."
-    )
     await open("drawer", { snap: "0.25,0.5,1", scroll: "" })
     await openDrawer(page)
   })
@@ -481,10 +465,6 @@ test.describe("handle", { tag: "@enhancement" }, () => {
 
 test.describe("not dismissible", { tag: "@enhancement" }, () => {
   test.beforeEach(async ({ open, page }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no `onDismissAttempt`: a refused dismissal is not reported."
-    )
     await open("drawer", { dismissible: "false" })
     await openDrawer(page)
   })
@@ -523,10 +503,6 @@ test.describe("not dismissible", { tag: "@enhancement" }, () => {
 
 test.describe("modal above a snap point", { tag: "@enhancement" }, () => {
   test.beforeEach(async ({ open, page }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no snap points and no `modalAbove`."
-    )
     await open("drawer", {
       snap: "0.25,0.75",
       "modal-above": "0.25",

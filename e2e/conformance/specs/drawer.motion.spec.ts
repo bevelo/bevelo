@@ -49,7 +49,7 @@ test.describe("opening", { tag: "@enhancement" }, () => {
       open,
     }) => {
       test.fixme(
-        true,
+        driver === "scroll-snap",
         "Bevelo's Drawer has no snap points or `driver` and runs no animation of its own."
       )
       await open("drawer", { snap: "0.5,1", scroll: "", driver })
@@ -72,10 +72,6 @@ test(
   "the backdrop and the drawer start their open on the same frame",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer runs no animation of its own: its motion is the stylesheet's."
-    )
     await open("drawer", { snap: "0.5,1", driver: "pointer" })
     await drawerTrigger(page).click()
     const startTimes = await page.evaluate(async () => {

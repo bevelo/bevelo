@@ -51,6 +51,7 @@ import {
   bindDrawerViewport,
   drawerExitMotion,
   drawerLayerHost,
+  drawerNudge,
   syncDrawerSheet,
 } from "../bindings/drawer-engine";
 import type { DrawerEngineContext } from "../bindings/drawer-engine";
@@ -705,6 +706,13 @@ function createDrawerApi(
     }
     return family.dismiss(reason) === true;
   };
+  // A refused Escape or outside press pushes the drawer toward closing and back.
+  const refuse = function (this: object, reason: PrimitiveDrawerDismissReason): boolean {
+    if (isSheetMode(context) && context.options().dismissible === false && (reason === "escape-key" || reason === "outside-press")) {
+      drawerNudge(this);
+    }
+    return dismiss(reason);
+  };
 
   const setSheet = (patch: Partial<PrimitiveDrawerState>): void => {
     context.set(patch);
@@ -712,7 +720,7 @@ function createDrawerApi(
 
   const api: PrimitiveDrawerApi = {
     ...family,
-    dismiss,
+    dismiss: refuse,
     setSheet,
     // The dialog binding calls these on the bound api, which is the object the
     // engine is keyed by; `this` is that object, not this literal.

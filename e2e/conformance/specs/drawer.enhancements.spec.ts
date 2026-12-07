@@ -118,10 +118,6 @@ test.describe("state attributes", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no snap points: no `snapPoints`, `defaultSnapPoint`, `onSnapPointChange` or `data-snap-point`."
-    )
     await open("drawer", { snap: "0.25,0.5,1", scroll: "" })
     await openDrawer(page)
     await expect(drawerDialog(page)).toHaveAttribute("data-side", "bottom")
@@ -137,10 +133,6 @@ test.describe("state attributes", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no snap points: no `snapPoints`, `defaultSnapPoint`, `onSnapPointChange` or `data-snap-point`."
-    )
     await open("drawer")
     await openDrawer(page)
     await expect(drawerDialog(page)).toHaveAttribute(
@@ -168,10 +160,6 @@ test.describe("state attributes", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer doesn't mark nested drawers: no `data-nested`, `data-nested-open` or `--drawer-stack`."
-    )
     await open("drawer", { nested: "" })
     await openDrawer(page)
     await page.getByRole("button", { name: "More options" }).click()
@@ -197,10 +185,6 @@ test.describe("physics", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no snap points and doesn't follow a drag past its open position, so it never stretches."
-    )
     // Half the screen, so the pull stays inside the window in every browser.
     await open("drawer", { snap: "0.5", scroll: "" })
     await openDrawer(page)
@@ -236,10 +220,6 @@ test.describe("touch", { tag: "@enhancement" }, () => {
     open,
     context,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no snap points and doesn't hand a touch between its content's scrolling and its own drag."
-    )
     await open("drawer", { snap: "1", scroll: "", driver: "pointer" })
     await openDrawer(page)
     const list = page.getByRole("list", { name: "Activity" })
@@ -272,10 +252,6 @@ test.describe("touch", { tag: "@enhancement" }, () => {
     open,
     context,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no snap points and doesn't hand a touch between its content's scrolling and its own drag."
-    )
     await open("drawer", { snap: "0.5,1", scroll: "", driver: "pointer" })
     await openDrawer(page)
     const list = page.getByRole("list", { name: "Activity" })
@@ -321,10 +297,6 @@ test.describe("compositor", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer runs no animation of its own: its motion is the stylesheet's."
-    )
     await open("drawer", { snap: "0.25,1", scroll: "" })
     await openDrawer(page)
     await handle(page).click()
@@ -378,10 +350,6 @@ test.describe("compositor", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer registers no `--drawer-progress` variable."
-    )
     await open("drawer")
     await openDrawer(page)
     const [own, child] = await drawerDialog(page).evaluate((el) => [
@@ -398,10 +366,6 @@ test.describe("compositor", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer runs no animation of its own: its motion is the stylesheet's."
-    )
     await page.emulateMedia({ reducedMotion: "reduce" })
     await open("drawer")
     await drawerTrigger(page).click()
@@ -420,10 +384,6 @@ test.describe("page", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's DrawerOutlet takes no `controller` or `keyframes`, so an outlet outside the drawer can't follow it."
-    )
     await open("drawer", { outlet: "" })
     const outlet = page.getByRole("region", { name: "Page" })
     await openDrawer(page)
@@ -441,10 +401,6 @@ test.describe("page", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no `themeColor`."
-    )
     await open("drawer", { "theme-color": "" })
     const color = () =>
       page.evaluate(
@@ -463,10 +419,6 @@ test.describe("page", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no snap points: no `snapPoints`, `defaultSnapPoint`, `onSnapPointChange` or `data-snap-point`."
-    )
     await open("drawer", { grow: "" })
     await openDrawer(page)
     const before = await sheetRect(page)
@@ -489,10 +441,6 @@ test.describe("page", { tag: "@enhancement" }, () => {
     page,
     open,
   }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer runs no animation of its own, so a refused Escape doesn't nudge it."
-    )
     await open("drawer", { dismissible: "false" })
     await openDrawer(page)
     await page.keyboard.press("Escape")
@@ -508,10 +456,6 @@ test(
   "without a touch screen `auto` picks the pointer driver",
   { tag: "@enhancement" },
   async ({ page, open }) => {
-    test.fixme(
-      true,
-      "Bevelo's Drawer has no `driver`: it has only its pointer drag, and sets no `data-driver`."
-    )
     await open("drawer")
     await openDrawer(page)
     await expect(drawerDialog(page)).toHaveAttribute("data-driver", "pointer")

@@ -25,27 +25,11 @@
     display: none;
   }
 
-  /* Bevelo's drawer leaves its position to the stylesheet, by data-side. */
+  /* The drawer's viewport positions the panel by its side. The panel keeps its
+     surface and takes its size from the stylesheet. */
   :root[data-view="conformance"] .drawer {
-    position: fixed;
     margin: 0;
     border: 0;
-  }
-
-  :root[data-view="conformance"] .drawer[data-side="bottom"] {
-    inset: auto 0 0 0;
-  }
-
-  :root[data-view="conformance"] .drawer[data-side="top"] {
-    inset: 0 0 auto 0;
-  }
-
-  :root[data-view="conformance"] .drawer[data-side="left"] {
-    inset: 0 auto 0 0;
-  }
-
-  :root[data-view="conformance"] .drawer[data-side="right"] {
-    inset: 0 0 0 auto;
   }
 
   :root[data-view="conformance"] .drawer:is([data-side="left"], [data-side="right"]) {

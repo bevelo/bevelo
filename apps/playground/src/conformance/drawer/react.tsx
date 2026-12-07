@@ -7,6 +7,7 @@ import {
   DrawerContent,
   DrawerDescription,
   DrawerHandle,
+  DrawerOutlet,
   DrawerTitle,
   DrawerTrigger,
 } from "@bevelo/react/drawer";
@@ -26,14 +27,30 @@ exposeDrawerFixture(controller);
 
 const parts = drawerParts();
 
-// Drawer takes only these of the options a spec can set. The rest (snap
-// points, modalAbove, expandOnScroll, driver, container, themeColor, and
-// modal="trap-focus") have no Bevelo prop.
-const { defaultOpen, side, dismissible, modal } = drawerOptions();
+// Drawer takes the options a spec can set, except container and modal="trap-focus",
+// which Bevelo does not have.
+const {
+  defaultOpen,
+  snapPoints,
+  defaultSnapPoint,
+  side,
+  modalAbove,
+  dismissible,
+  expandOnScroll,
+  driver,
+  modal,
+  themeColor,
+} = drawerOptions();
 const options = {
   ...(defaultOpen === undefined ? {} : { defaultOpen }),
+  ...(snapPoints === undefined ? {} : { snapPoints }),
+  ...(defaultSnapPoint === undefined ? {} : { defaultSnapPoint }),
   ...(side === undefined ? {} : { side }),
+  ...(modalAbove === undefined ? {} : { modalAbove }),
   ...(dismissible === undefined ? {} : { dismissible }),
+  ...(expandOnScroll === undefined ? {} : { expandOnScroll }),
+  ...(driver === undefined ? {} : { driver }),
+  ...(themeColor === undefined ? {} : { themeColor }),
   ...(typeof modal === "boolean" ? { modal } : {}),
 };
 
@@ -47,8 +64,19 @@ function Fixture() {
         controller={controller}
         {...options}
         onOpenChange={(open, reason) => recordDrawer(`drawer:${open}:${reason}`)}
+        onSnapPointChange={(point, details) => recordDrawer(`${point}:${details.reason}`)}
+        onDismissAttempt={(details) => recordDrawer(`attempt:${details.reason}`)}
       >
         <DrawerTrigger>{drawerFixture.trigger}</DrawerTrigger>
+        {parts.outlet && (
+          <DrawerOutlet
+            className="outlet"
+            role="region"
+            aria-label={drawerFixture.outlet.label}
+            controller={controller}
+            keyframes={drawerFixture.outlet.keyframes}
+          />
+        )}
         {parts.backdrop && <DrawerBackdrop className="drawer-backdrop" />}
         <DrawerContent className="drawer">
           <DrawerHandle className="handle" aria-label={drawerFixture.handle} />
