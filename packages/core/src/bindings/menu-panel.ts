@@ -7,7 +7,7 @@
 //
 // @stable
 
-import type { DismissReason } from "@bevelo/dom";
+import type { DismissalOptions, DismissReason } from "@bevelo/dom";
 import { layerRoot } from "@bevelo/dom";
 import type { Rect } from "../engines/positioning";
 import type { Placement } from "../engines/positioning";
@@ -33,11 +33,18 @@ export function isItemDisabled(element: Element): boolean {
   return element.getAttribute("aria-disabled") === "true";
 }
 
-/** The row's searchable text: the visible label, in lower case. */
+/** The row's searchable text, in lower case: the text it names for that, else its visible label. */
 export function labelOf(element: HTMLElement): string {
+  const named = element.getAttribute("data-label")?.trim() ?? "";
+  if (named !== "") return named.toLowerCase();
   const text = element.querySelector("[data-menu-label]")?.textContent?.trim() ?? "";
   // A row whose content is only an icon has no label text, so typeahead takes its name.
   return (text === "" ? (element.getAttribute("aria-label") ?? "").trim() : text).toLowerCase();
+}
+
+/** Whether a row is rendered as a link, which keeps its own click. */
+export function isLink(element: Element): boolean {
+  return element.matches("a[href], area[href]");
 }
 
 export function enabledIndex(panel: HTMLElement): number {
@@ -112,6 +119,12 @@ export function handlePanelKeyDown(context: KeyboardContext, event: Event): void
     disabled: isItemDisabled(candidate),
   }));
   const active = row === null ? -1 : rows.indexOf(row);
+  if (row !== null && isLink(row) && (event.key === "Enter" || event.key === " ")) {
+    // The link's own click both chooses the row and follows the link.
+    event.preventDefault();
+    row.click();
+    return;
+  }
   const action = context.api.keydown({
     key: event.key,
     item: row?.getAttribute("data-menu-key") ?? undefined,
@@ -192,6 +205,8 @@ export interface MenuPanelSpec {
   readonly handlers?: PanelHandlers | undefined;
   /** Whether the arrows wrap at the ends. Defaults to true. */
   readonly loop?: boolean | undefined;
+  /** How much of an outside press the panel keeps from the page. */
+  readonly press?: Pick<DismissalOptions, "consume" | "shield"> | undefined;
 }
 
 export interface MenuPanel {
@@ -259,6 +274,8 @@ export function createMenuPanel(key: string, store: MenuRuntimeStore): MenuPanel
           orientation: "vertical",
           loop: spec.loop ?? true,
           focusableWhenDisabled: true,
+          // Tab leaves the menu, so no row is a tab stop.
+          tabStop: false,
         });
         const handlers = spec.handlers;
         if (handlers !== undefined) {
@@ -276,6 +293,7 @@ export function createMenuPanel(key: string, store: MenuRuntimeStore): MenuPanel
       store.engines.set(key, engine);
       engine.refresh();
       anchored.sync(spec.element, {
+        press: spec.press,
         anchor: spec.anchor,
         placement: spec.placement,
         offset: spec.position?.offset,

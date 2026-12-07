@@ -16,7 +16,7 @@
 // @stable
 
 import { bindDismissals, bindFocusFlow, bindLayerPresence, focusFirst, lockScroll, promoteTopLayer, rememberFocus, setInertOuter, trackFocusHeld, trapFocus } from "@bevelo/dom";
-import type { DismissReason, LayerPhase, LayerPresence } from "@bevelo/dom";
+import type { DismissalOptions, DismissReason, LayerPhase, LayerPresence } from "@bevelo/dom";
 import { positionElement } from "../engines/positioning";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import type { Placement, PositionBinding, PositionElementOptions } from "../engines/positioning";
@@ -49,6 +49,8 @@ export interface AnchoredPanelOptions extends PositionElementOptions {
    */
   readonly focusOnOpen?: boolean;
   readonly reducedMotion?: () => boolean;
+  /** How much of an outside press the panel keeps to itself, read when it opens. */
+  readonly press?: Pick<DismissalOptions, "consume" | "shield"> | undefined;
 }
 
 export interface AnchoredPanel {
@@ -129,8 +131,6 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
     active = true;
     releaseTopLayer = promoteTopLayer(panel);
     const dismiss = api.dismiss;
-    if (dismiss !== undefined) {
-    }
     const modal = options.modal === true;
     // A non-modal panel that takes focus sits in the page's Tab order right
     // after its anchor, and focus leaving it closes it.
@@ -142,6 +142,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
         panel,
         (reason, event) => (dismiss === undefined ? false : dismiss.call(api, reason, event)),
         {
+          ...options.press,
           ...(anchor instanceof HTMLElement ? { inside: () => [anchor] } : {}),
           ...(flows && focusOut !== undefined
             ? { onFocusOut: (event: Event) => focusOut.call(api, event), windowBlur: "iframe" as const }

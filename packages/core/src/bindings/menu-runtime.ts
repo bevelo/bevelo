@@ -10,7 +10,7 @@
 //
 // Internal module: not a public subpath.
 
-import { bindLayerPresence, rememberFocus, trackFocusHeld, whenSettled } from "@bevelo/dom";
+import { bindLayerPresence, lockScroll, rememberFocus, setInertOuter, trackFocusHeld, whenSettled } from "@bevelo/dom";
 import type { LayerPresence } from "@bevelo/dom";
 import type { PrimitiveBoundContext } from "../primitive";
 import {
@@ -58,6 +58,8 @@ interface MenuRuntime {
   resyncPanel: (() => void) | null;
   /** Whether the current close came from a press outside the menu. */
   pressedOutside: boolean;
+  /** The last outside press the menu closed for. */
+  outsidePress: Event | undefined;
   /** Where the pointer was last seen over a row, to tell a move from a scroll. */
   pointer: SafeTraversalPoint | undefined;
   readonly safeArea: SafeArea;
@@ -139,6 +141,7 @@ export function menuRuntime(api: object): MenuRuntime {
       wasOpen: false,
       resyncPanel: null,
       pressedOutside: false,
+      outsidePress: undefined,
       pointer: undefined,
       safeArea: createSafeArea(),
     };
@@ -402,14 +405,31 @@ export function bindMenuContextSurface(args: {
   };
 }
 
+/** Whether a press outside the menu only closes it, and never reaches the page. */
+function keepsPress(options: PrimitiveMenuOptions): boolean {
+  return options.modal === "pointer" || coversPage(options);
+}
+
+/** Whether the page behind the open menu is inert and does not scroll. */
+function coversPage(options: PrimitiveMenuOptions): boolean {
+  return options.modal === true || options.presentation === "sheet";
+}
+
+const KEPT_PRESS = { consume: "all" } as const;
+
 /**
- * Closes the menu for a press outside it. The press is left to the page, so
- * the element the user pressed takes focus as it would with no menu open, and
- * the close does not hand focus back to the trigger.
+ * Closes the menu for a press outside it, and answers whether the menu kept the
+ * press from the page. Focus is not handed back to the trigger: the user
+ * pointed away from it.
  */
-function closeFromOutside(api: PrimitiveMenuApi, runtime: MenuRuntime): void {
-  runtime.pressedOutside = true;
-  api.close();
+function closeFromOutside(ctx: Ctx, runtime: MenuRuntime, event: Event): boolean {
+  // One press reaches the root and every open submenu, and closes the menu once.
+  if (runtime.outsidePress !== event) {
+    runtime.outsidePress = event;
+    runtime.pressedOutside = true;
+    ctx.api.close("outside-press", event);
+  }
+  return keepsPress(ctx.options());
 }
 
 /** Whether focus is on a row or panel of the menu, submenus included. */
@@ -445,7 +465,7 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
   const panel = createMenuPanel(MENU_ROOT_KEY, store);
   const onDismiss = (reason: DismissReason, event: Event): boolean => {
     if (reason === "escape-key") {
-      api.close();
+      api.close("escape-key", event);
       return true;
     }
     if (isInsideMenu(event.target, store, hostAnchor(ctx), runtime.surfaceElement)) {
@@ -454,19 +474,20 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
       // for a context open: a right-click there moves the panel.
       return false;
     }
-    closeFromOutside(api, runtime);
-    return false;
+    return closeFromOutside(ctx, runtime, event);
   };
 
   const sync = (): void => {
     panel.sync({
       element: el,
       active: ctx.get().open,
-      anchor: runtime.contextAnchor ?? hostAnchor(ctx),
+      press: keepsPress(ctx.options()) ? KEPT_PRESS : undefined,
+      anchor: ctx.options().presentation === "sheet" ? undefined : runtime.contextAnchor ?? hostAnchor(ctx),
       placement: (ctx.options().placement ?? "bottom-start") as Placement,
       position: positionOf(ctx.options()),
       onDismiss,
       handlers,
+      loop: ctx.options().loop,
     });
   };
   const presence: LayerPresence = bindLayerPresence(el, {
@@ -479,6 +500,21 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
   let releaseFocus: ReturnType<typeof rememberFocus> | undefined;
   let focusTracker: ReturnType<typeof trackFocusHeld> | undefined;
   let wasOpen = false;
+  let uncover: (() => void) | undefined;
+  const cover = (): void => {
+    const covers = api.isOpen() && coversPage(ctx.options());
+    if (!covers) {
+      uncover?.();
+      uncover = undefined;
+    } else if (uncover === undefined) {
+      const releaseInert = setInertOuter(true, [el]);
+      const releaseScroll = lockScroll(el.ownerDocument);
+      uncover = () => {
+        releaseScroll();
+        releaseInert();
+      };
+    }
+  };
   const followFocus = (): void => {
     const open = api.isOpen();
     if (open === wasOpen) return;
@@ -490,6 +526,8 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
       return;
     }
     runtime.safeArea.stop();
+    // The page takes focus back, so it cannot still be inert.
+    cover();
     const held =
       !runtime.pressedOutside && (focusTracker?.held() === true || focusInMenu(store, el.ownerDocument));
     runtime.pressedOutside = false;
@@ -512,11 +550,13 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
   const untrackPointer = trackPanelPointer(el, runtime);
 
   sync();
+  cover();
   runtime.resyncPanel = sync;
   const offCommit = ctx.onCommit?.(() => {
     followFocus();
     presence.update();
     sync();
+    cover();
     applyPendingFocus(el, ctx, runtime);
     syncContextSurface(api, ctx.options, runtime);
   });
@@ -531,6 +571,8 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
   return () => {
     view?.removeEventListener("blur", onWindowBlur);
     untrackPointer();
+    uncover?.();
+    uncover = undefined;
     offCommit?.();
     offState?.();
     focusTracker?.release();
@@ -595,8 +637,7 @@ export function bindMenuSubmenuPanel(el: HTMLElement, ctx: Ctx): () => void {
       api.closeSubmenu();
       return false;
     }
-    closeFromOutside(api, runtime);
-    return false;
+    return closeFromOutside(ctx, runtime, event);
   };
 
   let wait: (() => void) | null = null;
@@ -614,7 +655,8 @@ export function bindMenuSubmenuPanel(el: HTMLElement, ctx: Ctx): () => void {
     panel.sync({
       element: el,
       active: !exiting,
-      anchor: store.items.get(key) ?? undefined,
+      press: keepsPress(ctx.options()) ? KEPT_PRESS : undefined,
+      anchor: ctx.options().presentation === "sheet" ? undefined : store.items.get(key) ?? undefined,
       placement: MENU_SUBMENU_PLACEMENT,
       position: submenuPosition(el),
       onDismiss,

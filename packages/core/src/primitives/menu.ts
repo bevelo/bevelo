@@ -61,6 +61,7 @@ import type { Placement } from "../engines/positioning";
 import { createDetails } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
 import { delayOf, resolveSchedule } from "./tooltip";
+import { isLink } from "../bindings/menu-panel";
 import { bindMenuContextSurface, bindMenuItem, bindMenuRootPanel, bindMenuSubmenuPanel } from "../bindings/menu-runtime";
 import type { Schedule, ScheduleHandle } from "./tooltip";
 import { ariaFlag, ariaTrue, attrFlag } from "./internal-attrs";
@@ -418,6 +419,16 @@ export type PrimitiveMenuOptions = {
    * trigger asks, or `panel` for the panel itself with no row highlighted, as a
    * pointer-driven open asks. Defaults to the first. */
   focusOnOpen?: "first" | "last" | "panel";
+  /** Whether the root panel's arrows wrap at the ends. Defaults to true. */
+  loop?: boolean;
+  /** What the open menu keeps from the page: nothing (`false`), a press outside
+   * it, which then only closes the menu (`"pointer"`), or everything (`true`):
+   * the page is inert and does not scroll. Defaults to false. */
+  modal?: boolean | "pointer";
+  /** How the panels are placed: against their anchor, or as sheets the adapter
+   * styles at the bottom of the screen, which cover the page as `modal` does.
+   * Defaults to `"popover"`. */
+  presentation?: "popover" | "sheet";
   /** How long a hover waits before a submenu opens, in milliseconds. */
   hoverDelay?: number;
   /** The clock hover intent and the typeahead expiry run on. Defaults to
@@ -672,12 +683,17 @@ export const menuPrimitive = definePrimitive<
     contextTrigger: "callback",
     closeOnSelect: "boolean",
     focusOnOpen: "string",
+    loop: "boolean",
+    modal: "value",
+    presentation: "string",
     hoverDelay: "number",
     schedule: "value",
     position: "value",
     children: "value",
   },
   controlled: ["open"],
+  // Moving through the rows writes their attributes and renders nothing.
+  live: ["highlighted"],
   state: (options) => {
     const open = options.open ?? options.defaultOpen === true;
     return {
@@ -1191,8 +1207,6 @@ export const menuPrimitive = definePrimitive<
         "data-checked": attrFlag(node.checked === true),
         "data-state": node.disabled ? "disabled" : submenu && node.expanded ? "open" : "closed",
         "data-disabled": attrFlag(node.disabled),
-        // The stylesheet's hook for "the keyboard is on this row".
-        "data-highlighted": attrFlag(state.highlighted === node.key),
         "aria-haspopup": submenu ? "menu" : undefined,
         "aria-expanded": submenu ? ariaFlag(node.expanded) : undefined,
         "aria-keyshortcuts": keyShortcutsOf(node.item.shortcut),
@@ -1200,7 +1214,10 @@ export const menuPrimitive = definePrimitive<
       };
     };
 
-    const commandState = (node: PrimitiveMenuCommandNode): Record<string, unknown> => ({
+    const commandState = (
+      node: PrimitiveMenuCommandNode,
+      current: PrimitiveMenuState,
+    ): Record<string, unknown> => ({
       kind: node.kind,
       item: node.item,
       index: node.index,
@@ -1209,6 +1226,7 @@ export const menuPrimitive = definePrimitive<
       disabled: node.disabled,
       checked: node.checked,
       expanded: node.expanded,
+      highlighted: current.highlighted === node.key,
     });
 
     /** The panel's own attributes, shared by the root and every submenu. */
@@ -1224,6 +1242,7 @@ export const menuPrimitive = definePrimitive<
       "data-ending-style": attrFlag(panel.exiting),
       inert: attrFlag(panel.exiting),
       "data-slot": "menu-content",
+      "data-presentation": options.presentation === "sheet" ? "sheet" : undefined,
       "data-menu-panel": panel.key,
       "data-depth": String(panel.depth),
       tabindex: -1,
@@ -1255,6 +1274,7 @@ export const menuPrimitive = definePrimitive<
           return {
             role: "menu",
             "data-slot": "menu-content",
+            "data-presentation": options.presentation === "sheet" ? "sheet" : undefined,
             "data-has-icons": anyIcon(options.items ?? []) ? "" : undefined,
             "aria-label": (options.label ?? "") === "" ? undefined : options.label,
             "data-state": open ? "open" : "closed",
@@ -1270,14 +1290,20 @@ export const menuPrimitive = definePrimitive<
       item: {
         tag: "div",
         when: (_current, _options, address) => commandAt(address) !== undefined,
-        state: (_current, _options, address) => {
+        state: (current, _options, address) => {
           const node = commandAt(address);
-          return node === undefined ? {} : commandState(node);
+          return node === undefined ? {} : commandState(node, current);
         },
         attrs: (_current, _options, address) => {
           const node = commandAt(address);
           return node === undefined ? {} : commandAttrs(node);
         },
+        // The stylesheet's hook for "the keyboard is on this row".
+        live: (current, _options, address) => ({
+          "data-highlighted": attrFlag(
+            current.highlighted !== undefined && current.highlighted === commandAt(address)?.key,
+          ),
+        }),
         bind: bindMenuItem,
         on: (_current, _options, ctx, address) => {
           const node = commandAt(address);
@@ -1286,7 +1312,14 @@ export const menuPrimitive = definePrimitive<
           }
           return {
             click: (event) => {
-              event.preventDefault();
+              // An adapter may delegate events, so the row is found from the target.
+              const target = event.target;
+              const row = target instanceof Element ? target.closest(MENU_ITEM_SELECTOR) : null;
+              // A framework may bubble a submenu's click to the row the submenu
+              // was rendered under, which did not receive it.
+              const key = row?.getAttribute("data-menu-key") ?? node.key;
+              if (key !== node.key) return;
+              if (node.disabled || row === null || !isLink(row)) event.preventDefault();
               ctx.api.activateItem(node.key);
             },
             pointerleave: () => {

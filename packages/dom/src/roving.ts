@@ -36,6 +36,12 @@ export interface RovingFocusOptions {
    */
   readonly chooses?: boolean;
   /**
+   * Whether one item carries the group's tab stop. False keeps every item at
+   * tabindex -1, for a group Tab never enters, like an open menu, so moving
+   * through it writes nothing. Defaults to true.
+   */
+  readonly tabStop?: boolean;
+  /**
    * Asked before a key is handled, with the item focus is on. True leaves the
    * key to that item, so a text field keeps the arrows that move its caret.
    */
@@ -244,10 +250,11 @@ export function createRovingFocus(
   const chosenItem = (list: readonly HTMLElement[]): HTMLElement | undefined =>
     list.find((item) => item.matches(CHOSEN_SELECTOR));
 
+  const stopValue = options.tabStop === false ? "-1" : "0";
   const setTabStop = (list: readonly HTMLElement[], target: HTMLElement): void => {
     for (let i = 0; i < list.length; i += 1) {
       const item = list[i]!;
-      writeTabIndex(item, item === target ? "0" : "-1");
+      writeTabIndex(item, item === target ? stopValue : "-1");
     }
   };
 
