@@ -813,6 +813,72 @@ function raiseAbovePopups(doc: Document): () => void {
   };
 }
 
+type CloseWatcherLike = EventTarget & { destroy(): void };
+type CloseWatcherConstructor = new () => CloseWatcherLike;
+
+/**
+ * Answers the platform's back gesture for a held layer through a CloseWatcher.
+ * The watcher is created when the layer binds and destroyed when the cleanup
+ * runs. A cancelable close request (one the user activation allows) is
+ * answered and the watcher kept; a close that cannot be canceled has already
+ * closed the watcher, so a new one takes its place while the layer stays.
+ * Where the browser has no CloseWatcher this binds nothing.
+ */
+export function bindBackGesture(doc: Document, onBack: (event: Event) => void): () => void {
+  const Watcher = (doc.defaultView as (Window & { CloseWatcher?: CloseWatcherConstructor }) | null)?.CloseWatcher;
+  if (typeof Watcher !== "function") {
+    return () => {};
+  }
+  let current: CloseWatcherLike | undefined;
+  let bound = true;
+  // The browser also sends Escape to a close watcher. A layer answers Escape
+  // from its own key handling, so a close request made by a held Escape is not
+  // a back gesture: it is left to the key, and the watcher is armed again.
+  let escapeHeld = false;
+  const onKeyDown = (event: KeyboardEvent): void => {
+    escapeHeld = ESCAPE_KEYS.has(event.key);
+  };
+  const onKeyUp = (event: KeyboardEvent): void => {
+    if (ESCAPE_KEYS.has(event.key)) {
+      escapeHeld = false;
+    }
+  };
+  doc.addEventListener("keydown", onKeyDown, true);
+  doc.addEventListener("keyup", onKeyUp, true);
+  const arm = (): void => {
+    if (!bound) {
+      return;
+    }
+    const watcher = new Watcher();
+    current = watcher;
+    watcher.addEventListener("cancel", (event) => {
+      if (escapeHeld) {
+        return;
+      }
+      event.preventDefault();
+      onBack(event);
+    });
+    watcher.addEventListener("close", (event) => {
+      if (current === watcher) {
+        current = undefined;
+      }
+      if (!escapeHeld) {
+        onBack(event);
+      }
+      arm();
+    });
+  };
+  arm();
+  return () => {
+    bound = false;
+    doc.removeEventListener("keydown", onKeyDown, true);
+    doc.removeEventListener("keyup", onKeyUp, true);
+    const watcher = current;
+    current = undefined;
+    watcher?.destroy();
+  };
+}
+
 /** Marks an element as a persistent layer until the returned cleanup runs. */
 export function bindPersistentLayer(element: HTMLElement): () => void {
   persistentLayers.add(element);
