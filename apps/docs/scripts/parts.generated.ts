@@ -30,7 +30,7 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "checkbox", parts: ["indicator"] },
   { component: "checkbox-group", parts: ["checkbox", "group", "indicator"] },
   { component: "collapsible", parts: ["collapsible", "panel", "trigger"] },
-  { component: "color-picker", parts: ["alpha-slider", "alpha-slider-thumb", "area", "area-canvas", "area-thumb", "channel-input", "eye-dropper", "form-value", "input", "slider", "slider-thumb", "swatch", "swatch-item", "swatches"] },
+  { component: "color-picker", parts: ["area", "area-canvas", "area-thumb", "channel-input", "eye-dropper", "form-value", "input", "swatch", "swatch-item", "swatches"] },
   { component: "combobox", parts: ["clear", "create", "icon", "indicator", "label", "status", "trigger"] },
   { component: "command", parts: ["empty", "group-label", "input", "item-icon", "list", "option", "option-label", "option-shortcut", "panel", "status"] },
   { component: "context-menu", parts: ["anchor"] },

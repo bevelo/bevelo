@@ -2018,8 +2018,6 @@
     {
       "component": "color-picker",
       "parts": [
-        "alpha-slider",
-        "alpha-slider-thumb",
         "area",
         "area-canvas",
         "area-thumb",
@@ -2027,8 +2025,6 @@
         "eye-dropper",
         "form-value",
         "input",
-        "slider",
-        "slider-thumb",
         "swatch",
         "swatch-item",
         "swatches"

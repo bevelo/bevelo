@@ -4314,8 +4314,8 @@
     {
       "name": "isInGamut",
       "layer": "foundation",
-      "signature": "isInGamut(color)",
-      "text": "Whether a screen showing sRGB can paint the colour. Every space here but Oklch lands inside sRGB by construction — an hue and a saturation always name a colour a screen has. Oklch does not: its lightness and chroma are a perceptual description, and a vivid one (\"a strong green\", chroma 0.3) is outside what sRGB can show. Alpha is ignored: a gamut is about colour, not opacity.",
+      "signature": "isInGamut(color, gamut?)",
+      "text": "Whether a screen can paint the colour, in the gamut asked for (sRGB by default). Every space here but Oklch lands inside sRGB by construction — an hue and a saturation always name a colour a screen has. Oklch does not: its lightness and chroma are a perceptual description, and a vivid one (\"a strong green\", chroma 0.3) is outside what sRGB can show, though it can still be inside Display P3. Alpha is ignored: a gamut is about colour, not opacity.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4361,6 +4361,15 @@
       "layer": "kernel",
       "signature": "isLaidOutAsBlock(element)",
       "text": "Whether the page lays an element out as its own box, which a browser's name computation spaces like a block. An inline span styled `display: block` or placed in a flex row reads as its own words. Without a layout (a server, a detached tree) the tag decides alone.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "isLinkRow",
+      "layer": "kernel",
+      "signature": "isLinkRow(element)",
+      "text": "Whether a row is rendered as a link, which keeps its own click.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4657,7 +4666,7 @@
       "name": "labelOf",
       "layer": "kernel",
       "signature": "labelOf(element)",
-      "text": "The row's searchable text: the visible label, in lower case.",
+      "text": "The row's searchable text, in lower case: the text it names for that, else its visible label.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4712,6 +4721,15 @@
       "layer": "kernel",
       "signature": "lastEnabledIndex(panel)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "lastPressWasScreenReader",
+      "layer": "kernel",
+      "signature": "lastPressWasScreenReader()",
+      "text": "Whether the most recent press in a tracked document was a screen reader's tap.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6007,7 +6025,7 @@
       "name": "positionElement",
       "layer": "engines",
       "signature": "positionElement(anchor, floating, options?)",
-      "text": "Positions a floating element against an anchor, and keeps it there. The element is positioned once immediately, so a caller that never calls update() still gets a correct first frame. Afterwards a ResizeObserver on the floating element and on the anchor, a window scroll listener (capture, so scrolls inside nested containers count), the same listener on every shadow root the two sit inside, since a scroll there never reaches the window, and a window resize listener keep it correct. `destroy` removes exactly those. The binding writes only `transform`, `data-placement` and the available-room custom properties: the caller's stylesheet owns `position`, `max-*` and every other property, and writing layout properties from here would make the engine's measurements self-invalidating.",
+      "text": "Positions a floating element against an anchor, and keeps it there. The element is positioned once immediately, so a caller that never calls update() still gets a correct first frame. Afterwards a ResizeObserver on the floating element and on the anchor, a window scroll listener (capture, so scrolls inside nested containers count), the same listener on every shadow root the two sit inside, since a scroll there never reaches the window, a window resize listener and an observer that notices the anchor moving for any other reason keep it correct. `destroy` removes exactly those. The binding writes only the margins, the data attributes and the custom properties: the caller's stylesheet owns `position`, `max-*`, `transform` and every other property, and writing a size from here would make the engine's measurements self-invalidating.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8013,8 +8031,8 @@
     {
       "name": "toGamut",
       "layer": "foundation",
-      "signature": "toGamut(color)",
-      "text": "The closest colour sRGB can show, keeping the lightness and hue the colour asked for and lowering its chroma until it fits. The alternative is clipping each channel into 0..1, which every browser does to an out-of-gamut colour and which changes the hue: a vivid green clipped to sRGB comes out yellower. Lowering chroma keeps the hue and costs only vividness, which is the trade CSS Color 4's own mapping makes, in twenty binary steps — enough to land inside the tolerance and deterministic, unlike a step count driven by \"while it does not fit\".",
+      "signature": "toGamut(color, gamut?)",
+      "text": "The closest colour the gamut can show (sRGB by default), keeping the lightness and hue the colour asked for and lowering its chroma until it fits. The alternative is clipping each channel into 0..1, which every browser does to an out-of-gamut colour and which changes the hue: a vivid green clipped to sRGB comes out yellower. Lowering chroma keeps the hue and costs only vividness, which is the trade CSS Color 4's own mapping makes, in twenty binary steps — enough to land inside the tolerance and deterministic, unlike a step count driven by \"while it does not fit\".",
       "type": false,
       "experimental": false,
       "members": []
@@ -10214,9 +10232,24 @@
           "text": "Moves focus into the panel on open (its first tabbable, or the panel itself; the panel itself after a touch press, so no on-screen keyboard appears) and hands it back to the element that had it on close."
         },
         {
+          "name": "initialFocus?",
+          "type": "\"none\" | \"first\" | \"panel\"",
+          "text": "Where focus goes when the panel opens with `focusOnOpen`: the first tabbable (the default), the panel itself, or nowhere, which keeps focus where it was."
+        },
+        {
+          "name": "topLayer?",
+          "type": "boolean",
+          "text": "Lifts the panel into the top layer while open (the default). An inline panel stays in its place in the page."
+        },
+        {
           "name": "reducedMotion?",
           "type": "() => boolean",
           "text": ""
+        },
+        {
+          "name": "press?",
+          "type": "Pick<DismissalOptions, \"consume\" | \"shield\">",
+          "text": "How much of an outside press the panel keeps to itself, read when it opens."
         },
         {
           "name": "placement?",
@@ -18764,6 +18797,15 @@
       ]
     },
     {
+      "name": "InitialFocusResolver",
+      "layer": "kernel",
+      "signature": "type InitialFocusResolver",
+      "text": "Picks the element focus goes to on open. It is looked up with the panel already in the page; answering nothing falls back to the first tabbable.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "InlineEditAction",
       "layer": "lists",
       "signature": "type InlineEditAction",
@@ -21101,6 +21143,11 @@
           "name": "loop?",
           "type": "boolean",
           "text": "Whether the arrows wrap at the ends. Defaults to true."
+        },
+        {
+          "name": "press?",
+          "type": "Pick<DismissalOptions, \"consume\" | \"shield\">",
+          "text": "How much of an outside press the panel keeps from the page."
         }
       ]
     },
@@ -21303,8 +21350,8 @@
         },
         {
           "name": "dismiss",
-          "type": "(reason: DismissReason, event: Event) => boolean | void",
-          "text": "Answers false to defer the dismissal: Escape stays unprevented and the press reaches the page."
+          "type": "(reason: DismissReason | \"back\", event: Event) => boolean | void",
+          "text": "Answers false to defer the dismissal: Escape stays unprevented and the press reaches the page. `back` is the platform's back gesture."
         }
       ]
     },
@@ -21323,8 +21370,8 @@
         },
         {
           "name": "initialFocus",
-          "type": "\"none\" | \"first\" | \"panel\"",
-          "text": "Where focus goes on open: the first tabbable (the panel is the fallback), the panel, or nowhere."
+          "type": "\"none\" | \"first\" | \"panel\" | InitialFocusResolver",
+          "text": "Where focus goes on open: the first tabbable (the panel is the fallback), the panel, nowhere, or the element a resolver picks inside the panel."
         },
         {
           "name": "reducedMotion?",
@@ -21345,6 +21392,16 @@
           "name": "exitMotion?",
           "type": "(element: HTMLElement, done: () => void) => (() => void) | undefined",
           "text": "Lets the host animate an element's exit. See `LayerPresenceOptions.settle`."
+        },
+        {
+          "name": "topLayer?",
+          "type": "boolean",
+          "text": "Whether an open panel and its backdrop are promoted to the browser's top layer. An inline panel stays where it is written, so it is not."
+        },
+        {
+          "name": "persistentElements?",
+          "type": "() => readonly (HTMLElement | null | undefined)[]",
+          "text": "Elements that stay usable while a modal panel is open: they are left out of the inert pass, the focus trap lets focus into them, and a press on them is not an outside press. Read when the layer opens."
         }
       ]
     },
@@ -23127,6 +23184,15 @@
       ]
     },
     {
+      "name": "PersistentElements",
+      "layer": "kernel",
+      "signature": "type PersistentElements",
+      "text": "Reads the elements outside a modal panel that stay usable while it is open.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "PhaseOptions",
       "layer": "disclosure",
       "signature": "type PhaseOptions",
@@ -23879,12 +23945,12 @@
         {
           "name": "update",
           "type": "() => void",
-          "text": "Re-reads both rects and rewrites the transform and data-placement."
+          "text": "Re-reads both rects and rewrites the margins and data-placement."
         },
         {
           "name": "destroy",
           "type": "() => void",
-          "text": "Removes the observer and both window listeners. Idempotent."
+          "text": "Removes the observers and both window listeners. Idempotent."
         },
         {
           "name": "placement",
@@ -24966,6 +25032,16 @@
           "name": "idSeed?",
           "type": "string",
           "text": "The adapter's stable per-instance seed for generated ids."
+        },
+        {
+          "name": "inline?",
+          "type": "boolean",
+          "text": "Whether the panel and backdrop stay where they are written, not in the top layer."
+        },
+        {
+          "name": "persistentElements?",
+          "type": "PersistentElements",
+          "text": "Elements that stay usable while a modal panel is open: not inert, reachable by the focus trap, and a press on them is not an outside press."
         },
         {
           "name": "confirmLabel?",
@@ -27350,12 +27426,17 @@
         {
           "name": "value",
           "type": "() => string",
-          "text": "The colour in effect, as a normalized hex string."
+          "text": "The colour in effect, as the value string."
         },
         {
           "name": "getHsv",
           "type": "() => Hsv",
-          "text": ""
+          "text": "HSV of the colour in effect."
+        },
+        {
+          "name": "getPoint",
+          "type": "() => Color",
+          "text": "The edited coordinates, in the picker's space."
         },
         {
           "name": "open",
@@ -27378,9 +27459,19 @@
           "text": ""
         },
         {
+          "name": "setValue",
+          "type": "(text: string, event?: unknown) => void",
+          "text": "Sets the colour from any colour text the picker reads, mapped into its gamut. Ignores `readOnly`: a host may set it."
+        },
+        {
           "name": "commit",
           "type": "(next: Hsv, reason?: PrimitiveColorPickerChangeReason | undefined, event?: unknown) => void",
-          "text": "Commits an HSV colour, reporting the hex it produced."
+          "text": "Commits an HSV colour, reporting the value it produced. Ignores `readOnly`: a host may set it."
+        },
+        {
+          "name": "commitColor",
+          "type": "(next: Color, reason?: PrimitiveColorPickerChangeReason | undefined, event?: unknown) => void",
+          "text": "Commits a point in the picker's space, as a gesture does: `readOnly` and `disabled` stop it."
         },
         {
           "name": "reset",
@@ -27393,6 +27484,11 @@
           "text": "Holds what is being typed into the text field, before it names a colour."
         },
         {
+          "name": "cancelText",
+          "type": "() => void",
+          "text": "Drops the text being typed, so the field shows the colour in effect again."
+        },
+        {
           "name": "settleText",
           "type": "(text: string, event?: unknown) => void",
           "text": "Reads what the text field holds; text that names no colour goes back."
@@ -27400,7 +27496,7 @@
         {
           "name": "setChannel",
           "type": "(channel: \"red\" | \"green\" | \"blue\" | \"alpha\", value: number, event?: unknown) => void",
-          "text": "Writes one channel of the current colour, keeping the others whole."
+          "text": "Writes one rgb or alpha channel of the current colour, keeping the others whole."
         },
         {
           "name": "focusedPreset",
@@ -27418,9 +27514,19 @@
           "text": "Picks the preset at `index`."
         },
         {
+          "name": "applyAreaPoint",
+          "type": "(point: PrimitiveColorPickerPadPoint, phase?: PrimitiveColorPickerPadPhase | undefined, scope?: string | undefined) => void",
+          "text": "Applies one position on an area, each axis a fraction of the pad's box. `scope` names the area's channels (\"x/y\"); left out, the space's default pair. The adapter measures; the primitive maps."
+        },
+        {
+          "name": "applySliderPoint",
+          "type": "(point: PrimitiveColorPickerPadPoint, phase?: PrimitiveColorPickerPadPhase | undefined, scope?: string | undefined) => void",
+          "text": "Applies one position on a slider: the x fraction (or the y, when vertical) of the track's box. `scope` names the channel and orientation (\"channel/orientation\")."
+        },
+        {
           "name": "applySquarePoint",
           "type": "(point: PrimitiveColorPickerPadPoint, phase?: PrimitiveColorPickerPadPhase | undefined) => void",
-          "text": "Applies one position on the saturation/brightness square, each axis a fraction of the pad's box. The adapter measures; the primitive maps."
+          "text": "Applies one position on the saturation/brightness square."
         },
         {
           "name": "applyHuePoint",
@@ -27438,36 +27544,10 @@
       "name": "PrimitiveColorPickerChangeDetails",
       "layer": "kernel",
       "signature": "type PrimitiveColorPickerChangeDetails",
-      "text": "What a change or a commit reports after the colour.",
+      "text": "What a change or a commit reports after the colour. `color` is the point the parts hold, which keeps a hue that a grey hex would lose.",
       "type": true,
       "experimental": false,
-      "members": [
-        {
-          "name": "reason",
-          "type": "PrimitiveColorPickerChangeReason",
-          "text": "Why it changed, like `\"escape-key\"`."
-        },
-        {
-          "name": "event?",
-          "type": "unknown",
-          "text": "The DOM event behind it, when one caused the change."
-        },
-        {
-          "name": "source",
-          "type": "ChangeSource",
-          "text": "How the user caused it, for analytics and focus choices."
-        },
-        {
-          "name": "cancel",
-          "type": "() => void",
-          "text": "Stops the change. A controlled component ignores it."
-        },
-        {
-          "name": "canceled",
-          "type": "boolean",
-          "text": "Whether `cancel()` was called."
-        }
-      ]
+      "members": []
     },
     {
       "name": "PrimitiveColorPickerChangeReason",
@@ -27498,7 +27578,7 @@
         {
           "name": "value?",
           "type": "string",
-          "text": "Controlled hex colour. Left out, the picker keeps its own copy."
+          "text": "Controlled colour. Left out, the picker keeps its own copy."
         },
         {
           "name": "defaultValue?",
@@ -27508,12 +27588,27 @@
         {
           "name": "format?",
           "type": "\"hsl\" | \"oklch\" | \"hex\" | \"rgb\"",
-          "text": "How the trigger and the field write the colour out."
+          "text": "How the trigger and the field write the colour out. Defaults to hex in sRGB, oklch otherwise."
         },
         {
           "name": "disabled?",
           "type": "boolean",
           "text": ""
+        },
+        {
+          "name": "readOnly?",
+          "type": "boolean",
+          "text": "Keeps the parts focusable and the value submitted; no gesture, key, text or preset changes it."
+        },
+        {
+          "name": "space?",
+          "type": "ColorPickerSpace",
+          "text": "The colour space the area and the sliders edit."
+        },
+        {
+          "name": "gamut?",
+          "type": "false | ColorGamut",
+          "text": "The gamut the value is held to: sRGB (hex), Display P3 or `false` for none (oklch text)."
         },
         {
           "name": "label?",
@@ -27538,7 +27633,7 @@
         {
           "name": "onChange?",
           "type": "(value: string, details: PrimitiveColorPickerChangeDetails) => void",
-          "text": "Reports the colour a gesture produced, as a normalized hex string."
+          "text": "Reports the colour a gesture produced, as the value string."
         },
         {
           "name": "onCommit?",
@@ -27592,12 +27687,27 @@
         {
           "name": "value",
           "type": "string",
-          "text": "The colour in effect, as a normalized hex string."
+          "text": "The colour in effect, as the value string: a hex, or oklch text outside sRGB."
         },
         {
           "name": "hsv",
           "type": "Hsv",
-          "text": "HSV alongside the hex: hue is not recoverable from a hex."
+          "text": "HSV alongside the value: hue is not recoverable from a hex."
+        },
+        {
+          "name": "point",
+          "type": "Color",
+          "text": "The edited coordinates in the picker's space, exact and not rounded through the value."
+        },
+        {
+          "name": "gamut",
+          "type": "false | ColorGamut",
+          "text": "The gamut `value` is written in."
+        },
+        {
+          "name": "outOfGamut",
+          "type": "boolean",
+          "text": "Whether a drag has taken the point outside the gamut; the value is the closest colour inside."
         },
         {
           "name": "open",
@@ -27611,8 +27721,8 @@
         },
         {
           "name": "presetFocus",
-          "type": "number",
-          "text": "The preset that holds the swatch list's tab stop."
+          "type": "number | undefined",
+          "text": "The preset the arrow keys moved to since the colour last changed; absent, the chosen one holds the tab stop."
         },
         {
           "name": "presetFocusRequest",
@@ -29017,7 +29127,7 @@
       "name": "PrimitiveDialogInitialFocus",
       "layer": "kernel",
       "signature": "type PrimitiveDialogInitialFocus",
-      "text": "Where focus lands when the panel opens.",
+      "text": "Where focus lands when the panel opens: the first tabbable, the panel, nothing, or the element a resolver picks inside the panel (none found falls back to the first).",
       "type": true,
       "experimental": false,
       "members": []
@@ -29114,6 +29224,16 @@
           "name": "idSeed?",
           "type": "string",
           "text": "The adapter's stable per-instance seed for generated ids."
+        },
+        {
+          "name": "inline?",
+          "type": "boolean",
+          "text": "Whether the panel and backdrop stay where they are written, not in the top layer."
+        },
+        {
+          "name": "persistentElements?",
+          "type": "PersistentElements",
+          "text": "Elements that stay usable while a modal panel is open: not inert, reachable by the focus trap, and a press on them is not an outside press."
         },
         {
           "name": "confirmLabel?",
@@ -32733,6 +32853,21 @@
           "text": "Which row the next open focuses: the first, the last as ArrowUp on a trigger asks, or `panel` for the panel itself with no row highlighted, as a pointer-driven open asks. Defaults to the first."
         },
         {
+          "name": "loop?",
+          "type": "boolean",
+          "text": "Whether the root panel's arrows wrap at the ends. Defaults to true."
+        },
+        {
+          "name": "modal?",
+          "type": "boolean | \"pointer\"",
+          "text": "What the open menu keeps from the page: nothing (`false`), a press outside it, which then only closes the menu (`\"pointer\"`), or everything (`true`): the page is inert and does not scroll. Defaults to false."
+        },
+        {
+          "name": "presentation?",
+          "type": "\"sheet\" | \"popover\"",
+          "text": "How the panels are placed: against their anchor, or as sheets the adapter styles at the bottom of the screen, which cover the page as `modal` does. Defaults to `\"popover\"`."
+        },
+        {
           "name": "hoverDelay?",
           "type": "number",
           "text": "How long a hover waits before a submenu opens, in milliseconds."
@@ -34781,13 +34916,28 @@
         },
         {
           "name": "close",
-          "type": "() => void",
+          "type": "(details?: HoverPopupChangeDetails | undefined) => void",
           "text": "Closes the panel; always allowed, because a stuck panel is worse."
         },
         {
           "name": "toggle",
           "type": "() => void",
           "text": "Flips the panel, unless disabled."
+        },
+        {
+          "name": "show",
+          "type": "(details?: HoverPopupChangeDetails | undefined) => void",
+          "text": "Opens after openDelay; a pending close is cancelled. The hover entry point."
+        },
+        {
+          "name": "hide",
+          "type": "(details?: HoverPopupChangeDetails | undefined) => void",
+          "text": "Closes after closeDelay; a pending open is cancelled."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Calls off a pending delay. The adapter calls this when it unmounts."
         },
         {
           "name": "isOpen",
@@ -34805,6 +34955,15 @@
           "text": "Closes an open panel when the veto arrives, reporting it once. The adapter calls it after every commit; a DOM-free kernel cannot run it itself (the sync hook may write state but cannot report)."
         }
       ]
+    },
+    {
+      "name": "PrimitivePopoverInitialFocus",
+      "layer": "kernel",
+      "signature": "type PrimitivePopoverInitialFocus",
+      "text": "Where the panel receives focus when it opens. Dialog's values.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "PrimitivePopoverOptions",
@@ -34828,6 +34987,46 @@
           "name": "disabled?",
           "type": "boolean",
           "text": "Refuses every open the primitive itself can perform."
+        },
+        {
+          "name": "openDelay?",
+          "type": "number",
+          "text": "How long show() waits before opening, in milliseconds."
+        },
+        {
+          "name": "closeDelay?",
+          "type": "number",
+          "text": "How long hide() waits before closing, in milliseconds."
+        },
+        {
+          "name": "schedule?",
+          "type": "Schedule",
+          "text": "The clock the hover delays run on. Defaults to setTimeout."
+        },
+        {
+          "name": "canHover?",
+          "type": "() => boolean",
+          "text": "Platform fact supplied by the adapter: whether this device can hover."
+        },
+        {
+          "name": "dismissible?",
+          "type": "boolean",
+          "text": "When false, Escape and an outside press are refused and reported through `onDismissAttempt`, and the panel stays open."
+        },
+        {
+          "name": "onDismissAttempt?",
+          "type": "(details: DismissAttemptDetails<string>) => void",
+          "text": "Reported when `dismissible` refused a dismissal."
+        },
+        {
+          "name": "initialFocus?",
+          "type": "PrimitivePopoverInitialFocus",
+          "text": "What receives focus when the panel opens."
+        },
+        {
+          "name": "inline?",
+          "type": "boolean",
+          "text": "Renders the panel where it is written: no portal and no positioning."
         },
         {
           "name": "modal?",
@@ -34896,8 +35095,8 @@
         },
         {
           "name": "onOpenChange?",
-          "type": "(open: boolean) => void",
-          "text": "Reported whenever the open value changes, whoever changed it."
+          "type": "(open: boolean, details?: HoverPopupChangeDetails | undefined) => void",
+          "text": "Reported whenever the open value changes, whoever changed it, with why when known."
         }
       ]
     },
@@ -36606,6 +36805,11 @@
           "name": "virtualFocus?",
           "type": "boolean",
           "text": "Keeps focus on the trigger while the list is open, which names the active option with aria-activedescendant."
+        },
+        {
+          "name": "listFocus?",
+          "type": "boolean",
+          "text": "Moves focus to the options while the list is open, even with a search field, and names no active descendant. Set after a screen reader's tap on the trigger."
         },
         {
           "name": "alignItemWithTrigger?",
@@ -39350,6 +39554,11 @@
           "text": "Presses or releases one button, exactly as a click on it would."
         },
         {
+          "name": "setValue",
+          "type": "(values: readonly string[]) => void",
+          "text": "Replaces the pressed values from outside the group. The change is reported to `onChange` like a press, with reason \"imperative\", and a controlled group keeps its host's value until the host answers."
+        },
+        {
           "name": "setFocus",
           "type": "(value: string) => void",
           "text": "Makes one button the tab stop without pressing it."
@@ -39476,7 +39685,7 @@
         },
         {
           "name": "onChange?",
-          "type": "(values: string[], details: ChangeDetails<\"item-press\">) => void",
+          "type": "(values: string[], details: ChangeDetails<ToggleGroupChangeReason>) => void",
           "text": "Reports the next pressed list; `details.cancel()` keeps the current one."
         }
       ]
@@ -39938,6 +40147,11 @@
           "text": "Closes after closeDelay; a pending open is cancelled."
         },
         {
+          "name": "toggle",
+          "type": "(details?: HoverPopupChangeDetails | undefined) => void",
+          "text": "Opens or closes now, without a delay or the hover gate: the press of a toggleable tooltip, which is a deliberate gesture rather than a hover."
+        },
+        {
           "name": "close",
           "type": "(details?: HoverPopupChangeDetails | undefined) => void",
           "text": "Closes now, without a delay. This is the dismissal the adapter binds to the document (Escape), and a press on the trigger: the gesture is the user's, not a hover leaving, so it is not subject to closeDelay. The reason defaults to \"escape-key\"."
@@ -39996,6 +40210,16 @@
           "name": "closeDelay?",
           "type": "number",
           "text": "How long hide() waits before closing, in milliseconds."
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": "Refuses every open, and closes an open tooltip."
+        },
+        {
+          "name": "toggleable?",
+          "type": "boolean",
+          "text": "A press toggles the tooltip, and a hover or focus leaving it does not close it. Outside presses close it, like a popover's."
         },
         {
           "name": "id?",
@@ -42328,6 +42552,11 @@
           "name": "chooses?",
           "type": "boolean",
           "text": "Whether a chosen item — pressed, checked, selected or the current page — claims the tab stop ahead of the first enabled one. Defaults to true. A toolbar turns it off: a pressed toggle is still just an item there, so Tab lands where the group's own rules put it."
+        },
+        {
+          "name": "tabStop?",
+          "type": "boolean",
+          "text": "Whether one item carries the group's tab stop. False keeps every item at tabindex -1, for a group Tab never enters, like an open menu, so moving through it writes nothing. Defaults to true."
         },
         {
           "name": "keeps?",
@@ -46947,7 +47176,7 @@
       "name": "ToggleGroupChangeReason",
       "layer": "kernel",
       "signature": "type ToggleGroupChangeReason",
-      "text": "Why a toggle group's pressed list changes.",
+      "text": "Why the pressed values changed: a press on a button, or the host's `setValue`.",
       "type": true,
       "experimental": false,
       "members": []
@@ -50872,6 +51101,7 @@
         "supportsTopLayer",
         "promoteTopLayer",
         "inPersistentLayer",
+        "bindBackGesture",
         "bindPersistentLayer",
         "prefersReducedMotion",
         "hoverCapability",
@@ -51950,6 +52180,7 @@
       "names": [
         "isItemDisabled",
         "labelOf",
+        "isLinkRow",
         "enabledIndex",
         "lastEnabledIndex",
         "isInsideMenu",
