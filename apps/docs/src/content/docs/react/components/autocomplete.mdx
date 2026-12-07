@@ -287,6 +287,8 @@ Pair `emptyItems` with `items` to show one collection while the field is empty a
   caption="Focus the empty field to see Recent searches. Type “react” to search all topics, then clear the text to return to recent searches."
 />
 
+`onLoadMore` loads the next page of suggestions, as on `Combobox`: it runs at the last row or near the end of the list, shows `loadingMoreLabel` while pending, and stops when `undefined` is passed. `getCountLabel` translates the results count that is announced once typing pauses.
+
 ## Async Suggestions
 
 Use [async options](../hooks/async-options) to wait for typing to pause and discard stale results. Pass its `items` and `status`, set `filter` to `false`, and send text changes to its `setQuery()` method.

@@ -230,6 +230,8 @@ A value can be an object. Tell Select how to identify it, display it, and compar
   caption="Inès starts selected even though the initial value is a copy of her item. Choose another assignee; the console logs the ID the form submits."
 />
 
+`onLoadMore` loads the next page of options, as on `Combobox`, and `loadingMoreLabel` translates the row shown while it loads. `getCountLabel` translates the count of matches announced once a search pauses. A screen reader’s tap on the trigger moves focus into the open list, to the selected option.
+
 ## Virtualized
 
 For a large list, pass every option through `items` and render only the visible rows. `onHighlight` tells your virtualizer which row to bring into view. Give each rendered item its full-list `index` so the accessibility attributes describe its position correctly.

@@ -324,6 +324,8 @@ Use [useAsyncOptions](../hooks/async-options) to debounce a search and discard s
   caption="Replace “the” with another movie title. The status shows the pending search, then the latest results."
 />
 
+Pass `onLoadMore` to load the next page. It runs when the keyboard highlight reaches the last row or the list is scrolled near its end, and not again while its promise is pending. The list shows a “Loading more…” row meanwhile; `loadingMoreLabel` translates it. Pass `undefined` on the last page. `getCountLabel` and `getRemovedLabel` translate the results count and the removed-chip message that are announced.
+
 ## Virtualized
 
 Supply `items` so filtering and keyboard navigation know about every option, even when only a few rows render. The list’s `state.items` contains matches, `onHighlight` reports the row to reveal, and each rendered item’s `index` gives its position in the full list to screen readers.
