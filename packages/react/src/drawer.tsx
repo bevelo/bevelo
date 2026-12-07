@@ -160,7 +160,13 @@ export type DrawerProps = {
   modalAbove?: SnapPoint | undefined;
   /** Whether a pull away from closing grows the drawer before its content scrolls. */
   expandOnScroll?: boolean | undefined;
-  /** The drag driver. Only `"pointer"` exists in this version. */
+  /**
+   * The drag driver. `"auto"` picks `"scroll-snap"` on a coarse touch screen, on the
+   * bottom side, without `modalAbove` and with `expandOnScroll` left on, so the
+   * browser's own scrolling drags the sheet. `"pointer"` drags it with pointer and
+   * touch events. `"scroll-snap"` on another side uses the pointer. The driver in
+   * use shows as `data-driver` on the panel.
+   */
   driver?: "auto" | "pointer" | "scroll-snap" | undefined;
   /** Darkens the document's `theme-color` while the drawer is open. */
   themeColor?: boolean | undefined;

@@ -3,18 +3,26 @@
 //
 // The primitive owns the state a render shows (the resting place, whether a
 // finger is on the panel, whether the page is still modal). This module owns
-// the DOM the state is drawn on: the panel's `translate`, and through
-// `drawer-effects` the backdrop, the variables, the outlets, the drawers stacked
-// beneath and the theme color. A finger writes styles once per frame and no
-// state; a settle is one WAAPI animation per changing value, all on one spring
-// sampled into `linear()` and started together.
+// the DOM the state is drawn on: the panel's place, and through `drawer-effects`
+// the backdrop, the variables, the outlets, the drawers stacked beneath and the
+// theme color. A settle is one WAAPI animation per changing value, all on one
+// spring sampled into `linear()` and started together.
+//
+// Two drivers move the panel for a finger. The pointer driver moves the panel
+// with `translate`. The scroll-snap driver makes the viewport a scroller, so the
+// finger scrolls it; the panel's place is then the scroll position, and a settle
+// sets the position at once and plays the difference on the panel's `translate`.
+// Either driver reports to the same callbacks and writes the same state.
 //
 // Geometry. `extent` is how many px of the panel show, measured from its edge.
 // The panel is drawn with `translate` along its axis, so an extent e is the
-// translate `closingSign * (size - e)`; a closed panel's extent is negative.
+// translate `closingSign * (size - e)`; a closed panel's extent is negative. With
+// the scroll-snap driver the translate is measured from the scroll position
+// instead: `anchor - e`.
 //
 // Internal module: not a public subpath.
 
+import { bindKeyboardInset } from "@bevelo/dom";
 import { solveSpring } from "@bevelo/motion";
 import { createVelocityTracker } from "@bevelo/runtime";
 import type { PointerSignal } from "@bevelo/runtime";
@@ -36,6 +44,16 @@ import type { DrawerOutletEntry } from "../primitives/drawer";
 import { attachPointerDriver, scrollAreaOf } from "./drawer-pointer";
 import type { DrawerPointerHost } from "./drawer-pointer";
 import {
+  attachScrollSnapDriver,
+  extentOfScrollTop,
+  layoutSnapMarkers,
+  removeSnapMarkers,
+  SCROLL_SNAP_TYPE,
+  SNAP_CLOSED_EXTENT,
+  scrollTopOf,
+} from "./drawer-scroll-snap";
+import type { ScrollSnapHost } from "./drawer-scroll-snap";
+import {
   animateTracks,
   darkenColor,
   frameOf,
@@ -50,6 +68,9 @@ import { readReducedMotion } from "./dialog-behavior";
 
 /** A settle's reason, as the snap callback reports it. */
 type SnapReason = "swipe" | "handle-press" | "handle-key" | "content-resize" | "imperative";
+
+/** The drivers a sheet can run on. */
+export type SheetDriver = "pointer" | "scroll-snap";
 
 /** The slice of the primitive a binding reads. Kept structural so the engine never imports the primitive. */
 export interface DrawerEngineOptions {
@@ -78,6 +99,7 @@ export interface DrawerEngineStateWrite {
   readonly nested: boolean;
   readonly nestedOpen: boolean;
   readonly stack: number;
+  readonly driver: SheetDriver;
 }
 
 /** What a binding context offers the engine. */
@@ -116,7 +138,7 @@ interface Engine {
   /** Open with no place to rest on yet: the panel is fully shown until the points resolve. */
   pendingOpen: boolean;
   pendingPlace: SnapPoint | undefined;
-  /** The extent a finger gesture started from, and the travel it has made. */
+  /** The extent a pointer gesture started from, and the travel it has made. */
   gestureFrom: number;
   travel: number;
   dragLive: boolean;
@@ -135,10 +157,23 @@ interface Engine {
   /** The configuration the panel's layout and driver were bound with. */
   configKey: string;
   layoutSide: SheetDirection | undefined;
-  driverKey: string | undefined;
+  /** The driver attached now, undefined while none is. */
+  driver: SheetDriver | undefined;
+  detachPointer: (() => void) | undefined;
+  detachScroll: (() => void) | undefined;
+  /** The scroll-snap gesture: the extent it began from, and the lowest extent it reached. */
+  scrollFrom: number;
+  scrollLowest: number;
+  /** Whether the panel's own scroll areas are held still, and what each had as its inline overflow. */
+  locked: boolean;
+  lockedAreas: { readonly element: HTMLElement; readonly overflowY: string }[];
+  /** The on-screen keyboard's height, px, as the viewport binding reports it. */
+  keyboardInset: number;
+  /** The visual viewport's height the keyboard last left, to tell a keyboard from a pan. */
+  visualHeight: number | undefined;
+  keyboardUnbind: (() => void) | undefined;
   outlets: readonly DrawerOutletEntry[];
   observer: ResizeObserver | undefined;
-  detachDriver: (() => void) | undefined;
   detachKeys: (() => void) | undefined;
 }
 
@@ -152,6 +187,12 @@ const REDUCED_FADE_MS = 150;
 const REDUCED_SETTLE_MS = 200;
 /** A release faster than this, px/ms, runs the spring with less damping. */
 const FAST_RELEASE = 0.5;
+/** How long the viewport slides when the on-screen keyboard opens or closes. */
+const KEYBOARD_SLIDE_MS = 250;
+/** Space kept between a focused field and the keyboard, px. */
+const FIELD_CLEARANCE = 16;
+/** The travel, px, a finger's scroll must make before the release counts as a drag. */
+const DRAG_TRAVEL = 0.5;
 
 /** The viewport's layout on each side: the bottom edge follows the on-screen keyboard. */
 const INSET: Record<SheetDirection, string> = {
@@ -171,9 +212,14 @@ function closingSign(side: SheetDirection): 1 | -1 {
   return side === "bottom" || side === "right" ? 1 : -1;
 }
 
-/** The axis translate of an extent, px. */
+/** The axis translate of an extent, px, for the pointer driver. */
 function offsetOf(side: SheetDirection, size: number, extent: number): number {
   return closingSign(side) * (size - extent);
+}
+
+/** The axis translate that draws `extent` while the panel is anchored at `anchor`, px. */
+function placeOf(engine: Engine, side: SheetDirection, size: number, extent: number, anchor: number): number {
+  return isScroll(engine) ? anchor - extent : offsetOf(side, size, extent);
 }
 
 /** The inline `translate` value for an offset along the drawer's axis. */
@@ -191,6 +237,15 @@ function containerOf(panel: HTMLElement, side: SheetDirection): number {
   const win = panel.ownerDocument.defaultView;
   const raw = win === null ? 0 : isVertical(side) ? win.innerHeight : win.innerWidth;
   return Number.isFinite(raw) ? raw : 0;
+}
+
+/**
+ * The room a place can take along the axis: the window's space, less what the
+ * on-screen keyboard covers at the bottom.
+ */
+function roomOf(engine: Engine, panel: HTMLElement, side: SheetDirection): number {
+  const room = containerOf(panel, side);
+  return side === "bottom" ? Math.max(0, room - engine.keyboardInset) : room;
 }
 
 /** The root element's font size, which one rem is. */
@@ -249,10 +304,18 @@ function engineFor(ctx: DrawerEngineContext): Engine {
     lastSize: 0,
     configKey: "",
     layoutSide: undefined,
-    driverKey: undefined,
+    driver: undefined,
+    detachPointer: undefined,
+    detachScroll: undefined,
+    scrollFrom: Number.NaN,
+    scrollLowest: Number.POSITIVE_INFINITY,
+    locked: false,
+    lockedAreas: [],
+    keyboardInset: 0,
+    visualHeight: undefined,
+    keyboardUnbind: undefined,
     outlets: [],
     observer: undefined,
-    detachDriver: undefined,
     detachKeys: undefined,
   };
   engines.set(ctx.key, created);
@@ -262,6 +325,11 @@ function engineFor(ctx: DrawerEngineContext): Engine {
 /** The side the panel sits on, from the options. */
 function sideOf(engine: Engine): SheetDirection {
   return engine.ctx.options().side ?? "bottom";
+}
+
+/** Whether the scroll-snap driver is the one attached. */
+function isScroll(engine: Engine): boolean {
+  return engine.driver === "scroll-snap";
 }
 
 /** The panel's extent now: the animated value while a settle runs, the stored one otherwise. */
@@ -276,6 +344,10 @@ function liveExtent(engine: Engine): number {
   if (!Number.isFinite(offset)) {
     return engine.extent;
   }
+  if (isScroll(engine)) {
+    const viewport = engine.viewport;
+    return viewport === null ? engine.extent : extentOfScrollTop(viewport.scrollTop) - offset;
+  }
   return engine.lastSize - closingSign(side) * offset;
 }
 
@@ -289,13 +361,24 @@ function modalAboveExtent(engine: Engine): number | undefined {
   if (panel === null) {
     return undefined;
   }
-  const raw = snapExtent(modalAbove, measureContext(panel, sideOf(engine)));
+  const raw = snapExtent(modalAbove, measureContext(engine, panel, sideOf(engine)));
   return Number.isFinite(raw) ? raw : undefined;
 }
 
-/** The measurements a snap point resolves against, read from the panel. */
-function measureContext(panel: HTMLElement, side: SheetDirection): { container: number; content: number; rem: number } {
-  return { container: containerOf(panel, side), content: sizeOf(panel, side), rem: remOf(panel) };
+/**
+ * The measurements a snap point resolves against, read from the panel. The
+ * content is capped at the room above the keyboard, so no place lies past it.
+ */
+function measureContext(
+  engine: Engine,
+  panel: HTMLElement,
+  side: SheetDirection,
+): { container: number; content: number; rem: number } {
+  return {
+    container: containerOf(panel, side),
+    content: Math.min(sizeOf(panel, side), roomOf(engine, panel, side)),
+    rem: remOf(panel),
+  };
 }
 
 /** The frame of an extent, for this engine's places. */
@@ -326,13 +409,30 @@ function targetsOf(engine: Engine): EffectTargets {
   return { panel: engine.panel, backdrop: engine.backdrop, outlets: outletsOf(engine), stacked };
 }
 
-/** Writes the panel's translate and every effect for an extent, inline and without animation. */
+/** Moves the scroll position of the viewport to an extent. */
+function setScrollPosition(engine: Engine, extent: number): void {
+  if (engine.viewport !== null) {
+    engine.viewport.scrollTop = scrollTopOf(extent);
+  }
+}
+
+/**
+ * Writes the panel's place and every effect for an extent, inline and without
+ * animation. A scroll-snap panel is placed by the scroll position alone.
+ */
 function writeExtent(engine: Engine, extent: number): void {
   const panel = engine.panel;
   if (panel === null) {
     return;
   }
   const side = sideOf(engine);
+  if (isScroll(engine)) {
+    setScrollPosition(engine, extent);
+    panel.style.translate = translateValue(side, 0);
+    writeFrame(targetsOf(engine), frameAt(engine, extent));
+    syncLock(engine, extent);
+    return;
+  }
   panel.style.translate = translateValue(side, offsetOf(side, sizeOf(panel, side), extent));
   writeFrame(targetsOf(engine), frameAt(engine, extent));
 }
@@ -385,8 +485,61 @@ function restoreTheme(engine: Engine): void {
   engine.themeOriginal = undefined;
 }
 
+/** Whether a place at this extent has the panel's own scroll areas held still. */
+function wantsLock(engine: Engine, extent: number): boolean {
+  if (!isScroll(engine) || engine.ctx.options().expandOnScroll === false) {
+    return false;
+  }
+  const largest = engine.points[engine.points.length - 1]?.extent ?? 0;
+  return extent < largest - 0.5;
+}
+
+/** Holds the panel's own scroll areas still, or gives them back, with their own overflow restored. */
+function setScrollLock(engine: Engine, lock: boolean): void {
+  if (lock === engine.locked) {
+    return;
+  }
+  engine.locked = lock;
+  if (!lock) {
+    for (const area of engine.lockedAreas) {
+      area.element.style.overflowY = area.overflowY;
+    }
+    engine.lockedAreas = [];
+    return;
+  }
+  const panel = engine.panel;
+  if (panel === null) {
+    return;
+  }
+  for (const element of [panel, ...panel.querySelectorAll<HTMLElement>("*")]) {
+    const overflow = getComputedStyle(element).overflowY;
+    if ((overflow === "auto" || overflow === "scroll") && element.scrollHeight > element.clientHeight) {
+      engine.lockedAreas.push({ element, overflowY: element.style.overflowY });
+      element.style.overflowY = "hidden";
+    }
+  }
+}
+
+/** Applies the scroll lock for a place the panel is at, unless the drawer is leaving. */
+function syncLock(engine: Engine, extent: number): void {
+  setScrollLock(engine, engine.ctx.api.isOpen() && engine.closing === undefined && wantsLock(engine, extent));
+}
+
 /**
- * Runs one motion from `from` to `to` extent. The panel's translate and every
+ * Lets the viewport scroll while the drawer is open, and holds it still while it
+ * closes, so a finger on a leaving drawer neither scrolls it nor snaps it.
+ */
+function gateScroll(engine: Engine, open: boolean): void {
+  const viewport = engine.viewport;
+  if (viewport === null || !isScroll(engine)) {
+    return;
+  }
+  viewport.style.overflowY = open ? "scroll" : "hidden";
+  viewport.style.scrollSnapType = open ? SCROLL_SNAP_TYPE : "none";
+}
+
+/**
+ * Runs one motion from `from` to `to` extent. The panel's place and every
  * effect change together, on one timing. Resolves true when the motion reached
  * its end, false when a stop or a newer motion cancelled it.
  */
@@ -398,6 +551,7 @@ function animate(engine: Engine, from: number, to: number, velocity: number, kin
   }
   const side = sideOf(engine);
   const closing = kind === "close";
+  const scroll = isScroll(engine);
   const reduced = engine.ctx.options().reducedMotion ?? readReducedMotion(panel.ownerDocument);
   // Open and close fade with no slide when the page asks for reduced motion.
   const fade = reduced && kind !== "settle";
@@ -414,11 +568,17 @@ function animate(engine: Engine, from: number, to: number, velocity: number, kin
   const fromFrame = frameAt(engine, from);
   const toFrame = frameAt(engine, to);
   const targets = targetsOf(engine);
+  // The extent the panel rests at through the motion. A fade out keeps the panel where it is until it has faded.
+  const anchor = fade && closing ? from : to;
 
   engine.extent = to;
-  // The end values are written first, so an animation that ends never jumps. A
-  // fade out keeps the panel where it is until it has faded.
-  panel.style.translate = translateValue(side, offsetOf(side, size, fade && closing ? from : to));
+  if (scroll) {
+    gateScroll(engine, !closing);
+    setScrollLock(engine, !closing && wantsLock(engine, to));
+    setScrollPosition(engine, anchor);
+  }
+  // The end values are written first, so an animation that ends never jumps.
+  panel.style.translate = translateValue(side, placeOf(engine, side, size, anchor, anchor));
   writeFrame(targets, toFrame);
   if (typeof panel.animate !== "function") {
     // No Web Animations API here (jsdom, older engines): the final state is set at once.
@@ -438,8 +598,8 @@ function animate(engine: Engine, from: number, to: number, velocity: number, kin
       )
     : panel.animate(
         [
-          { translate: translateValue(side, offsetOf(side, size, from)) },
-          { translate: translateValue(side, offsetOf(side, size, to)) },
+          { translate: translateValue(side, placeOf(engine, side, size, from, anchor)) },
+          { translate: translateValue(side, placeOf(engine, side, size, to, anchor)) },
         ],
         { duration: timing.duration, easing: timing.easing, fill: "none" },
       );
@@ -527,6 +687,8 @@ function openSheet(engine: Engine): void {
   if (panel === null) {
     return;
   }
+  ensureKeyboard(engine);
+  ensureLayout(engine, false);
   measure(engine);
   const options = engine.ctx.options();
   const side = sideOf(engine);
@@ -566,14 +728,31 @@ function isInteractive(engine: Engine, restingExtent: number): boolean {
   return modalAbove !== undefined && restingExtent <= modalAbove + 0.5;
 }
 
-/** Resolves the points against the panel. */
+/** Resolves the points against the panel, and lays out the scroll markers that rest on them. */
 function measure(engine: Engine): void {
   const panel = engine.panel;
   if (panel === null) {
     return;
   }
   const side = sideOf(engine);
-  engine.points = resolveSnapPoints(engine.ctx.options().snapPoints ?? ["content"], measureContext(panel, side));
+  engine.points = resolveSnapPoints(engine.ctx.options().snapPoints ?? ["content"], measureContext(engine, panel, side));
+  syncMarkers(engine);
+}
+
+/** The scroll markers: one per place, and the closed place while the drawer may be dismissed. */
+function syncMarkers(engine: Engine): void {
+  const viewport = engine.viewport;
+  if (!isScroll(engine) || viewport === null) {
+    return;
+  }
+  const extents: number[] = [];
+  if (engine.ctx.options().dismissible !== false) {
+    extents.push(SNAP_CLOSED_EXTENT);
+  }
+  for (const point of engine.points) {
+    extents.push(point.extent);
+  }
+  layoutSnapMarkers(viewport, extents);
 }
 
 /** Settles the panel on a place, with the reason a host reports. */
@@ -657,11 +836,12 @@ function confirmClose(engine: Engine): void {
 }
 
 /**
- * Re-resolves the points after the panel or the window changed, and keeps the
- * same place: its extent moves the panel, a size change rewrites the translate.
- * Reports a content resize only when the drawer rests on another place for it.
+ * Re-resolves the points after the panel, the window or the keyboard changed, and
+ * keeps the same place: its extent moves the panel, a size change rewrites the
+ * translate. Reports a content resize only when the drawer rests on another place
+ * for it.
  */
-function remeasure(engine: Engine, silent: boolean): void {
+function remeasure(engine: Engine, silent: boolean, instant = false): void {
   const panel = engine.panel;
   if (panel === null) {
     return;
@@ -698,8 +878,15 @@ function remeasure(engine: Engine, silent: boolean): void {
     if (!silent && previous !== undefined && place.id !== state.restingId) {
       engine.ctx.emit("onSnapPointChange", place.value, createDetails({ reason: "content-resize" }));
     }
-    const from = liveExtent(engine);
     engine.lastSize = size;
+    if (instant) {
+      // The place changes at once; only the viewport moves, so nothing overshoots.
+      stopMotion(engine);
+      engine.extent = place.extent;
+      writeExtent(engine, place.extent);
+      return;
+    }
+    const from = liveExtent(engine);
     animate(engine, from, place.extent, 0, "settle");
     return;
   }
@@ -716,10 +903,87 @@ function remeasure(engine: Engine, silent: boolean): void {
   }
 }
 
+/** Whether a coarse touch screen without hover is the one the page runs on. */
+function coarseTouch(panel: HTMLElement): boolean {
+  const win = panel.ownerDocument.defaultView;
+  return win?.matchMedia?.("(hover: none) and (pointer: coarse)").matches === true;
+}
+
+/**
+ * The driver a drawer runs on. Scroll-snap needs the bottom side. `auto` picks it
+ * on a coarse touch screen unless a modal point or an unexpanded drawer asks for
+ * the pointer.
+ */
+function resolveDriver(engine: Engine): SheetDriver {
+  const options = engine.ctx.options();
+  if (sideOf(engine) !== "bottom" || options.driver === "pointer") {
+    return "pointer";
+  }
+  if (options.driver === "scroll-snap") {
+    return "scroll-snap";
+  }
+  if (options.modalAbove !== undefined || options.expandOnScroll === false) {
+    return "pointer";
+  }
+  return engine.panel !== null && coarseTouch(engine.panel) ? "scroll-snap" : "pointer";
+}
+
 /** The configuration the panel is laid out and driven by. A change of it is applied in place. */
 function configKeyOf(engine: Engine): string {
   const options = engine.ctx.options();
-  return JSON.stringify([sideOf(engine), options.snapPoints ?? ["content"], options.driver ?? "auto"]);
+  return JSON.stringify([
+    sideOf(engine),
+    options.snapPoints ?? ["content"],
+    options.driver ?? "auto",
+    options.modalAbove ?? null,
+    options.expandOnScroll ?? true,
+    options.dismissible ?? true,
+    options.swipeToDismiss ?? true,
+  ]);
+}
+
+/**
+ * Attaches the driver the configuration chooses, detaching the one that ran
+ * before, and lays the viewport and the panel out for it. A forced call lays out
+ * again whatever is attached: a freshly bound element needs it.
+ */
+function ensureLayout(engine: Engine, force: boolean): void {
+  const panel = engine.panel;
+  const viewport = engine.viewport;
+  const side = sideOf(engine);
+  const chosen = resolveDriver(engine);
+  const wanted: SheetDriver | undefined =
+    chosen === "scroll-snap"
+      ? panel !== null && viewport !== null ? "scroll-snap" : undefined
+      : panel !== null ? "pointer" : undefined;
+  if (force || wanted !== engine.driver || side !== engine.layoutSide) {
+    engine.detachPointer?.();
+    engine.detachPointer = undefined;
+    engine.detachScroll?.();
+    engine.detachScroll = undefined;
+    engine.driver = wanted;
+    engine.layoutSide = side;
+    if (viewport !== null) {
+      layoutViewport(viewport, side, wanted ?? "pointer");
+    }
+    if (panel !== null) {
+      panel.style.touchAction = wanted === "scroll-snap" ? "" : "none";
+      panel.style.flexShrink = wanted === "scroll-snap" ? "0" : "";
+    }
+    if (wanted === "pointer" && panel !== null) {
+      engine.detachPointer = attachPointerDriver(panel, pointerHost(engine));
+    }
+    if (wanted === "scroll-snap" && viewport !== null) {
+      engine.detachScroll = attachScrollSnapDriver(viewport, scrollHost(engine));
+      syncMarkers(engine);
+    }
+    if (viewport !== null && wanted !== "scroll-snap") {
+      removeSnapMarkers(viewport);
+    }
+  }
+  if (engine.ctx.get().driver !== chosen) {
+    engine.ctx.api.setSheet({ driver: chosen });
+  }
 }
 
 /** Applies a change of side, places or driver made while the drawer is mounted. */
@@ -730,19 +994,14 @@ function reconfigure(engine: Engine): void {
   }
   engine.configKey = key;
   const side = sideOf(engine);
-  if (side !== engine.layoutSide) {
-    engine.layoutSide = side;
+  const driver = engine.driver;
+  const chosen = resolveDriver(engine);
+  const changed = side !== engine.layoutSide || (chosen === "scroll-snap") !== (driver === "scroll-snap");
+  if (changed) {
+    // The panel moves from the old driver's place to the new one's, so it is held where it is first.
     stopMotion(engine);
-    if (engine.viewport !== null) {
-      layoutViewport(engine.viewport, side);
-    }
+    ensureLayout(engine, false);
     writeExtent(engine, engine.extent);
-  }
-  const driver = engine.ctx.options().driver ?? "auto";
-  if (driver !== engine.driverKey && engine.panel !== null) {
-    engine.driverKey = driver;
-    engine.detachDriver?.();
-    engine.detachDriver = attachPointerDriver(engine.panel, driverHost(engine));
   }
   remeasure(engine, true);
 }
@@ -760,8 +1019,8 @@ function syncOutlets(engine: Engine): void {
   }
 }
 
-/** The driver's host: a press catches the panel, a drag moves it, a release settles or closes it. */
-function driverHost(engine: Engine): DrawerPointerHost {
+/** The pointer driver's host: a press catches the panel, a drag moves it, a release settles or closes it. */
+function pointerHost(engine: Engine): DrawerPointerHost {
   return {
     get side() {
       return sideOf(engine);
@@ -860,6 +1119,87 @@ function driverHost(engine: Engine): DrawerPointerHost {
   };
 }
 
+/** The scroll-snap driver's host: the scroll moves the panel, and the end of a scroll settles it. */
+function scrollHost(engine: Engine): ScrollSnapHost {
+  return {
+    moving: () => engine.motions.length > 0 && engine.closing === undefined,
+    hold: () => stopMotion(engine),
+    scrolled(extent, touching) {
+      if (touching) {
+        if (Number.isNaN(engine.scrollFrom)) {
+          engine.scrollFrom = extent;
+        }
+        if (!engine.dragLive && engine.ctx.api.isOpen() && engine.closing === undefined) {
+          engine.dragLive = true;
+          engine.ctx.api.setSheet({ dragging: true });
+        }
+      }
+      if (engine.motions.length > 0 || engine.closing !== undefined || !engine.ctx.api.isOpen()) {
+        return;
+      }
+      engine.extent = extent;
+      if (touching) {
+        engine.scrollLowest = Math.min(engine.scrollLowest, extent);
+      }
+      writeFrame(targetsOf(engine), frameAt(engine, extent));
+      syncLock(engine, extent);
+    },
+    released: () => releaseScroll(engine),
+  };
+}
+
+/**
+ * The scroll ended: the place the scroll rests on is the place the drawer settles
+ * on, a closed place dismisses, and a finger that went past the smallest place is
+ * a refused dismissal or a threshold's dismissal.
+ */
+function releaseScroll(engine: Engine): void {
+  const from = engine.scrollFrom;
+  const lowest = engine.scrollLowest;
+  engine.scrollFrom = Number.NaN;
+  engine.scrollLowest = Number.POSITIVE_INFINITY;
+  if (engine.dragLive) {
+    engine.dragLive = false;
+    engine.ctx.api.setSheet({ dragging: false });
+  }
+  if (!engine.ctx.api.isOpen() || engine.closing !== undefined || engine.motions.length > 0 || engine.points.length === 0) {
+    return;
+  }
+  const options = engine.ctx.options();
+  const points = engine.points;
+  const smallest = points[0]!.extent;
+  const dismissible = options.dismissible !== false;
+  const swipe = options.swipeToDismiss !== false;
+  const travelled = Number.isNaN(from) ? 0 : from - lowest;
+  if (travelled >= DRAG_TRAVEL) {
+    const below = smallest - lowest;
+    if (!dismissible && swipe && below > 0.5) {
+      engine.ctx.emit("onDismissAttempt", createDismissAttempt({ reason: "swipe" }));
+    }
+    const threshold = options.dismissThreshold;
+    if (dismissible && swipe && threshold !== undefined && Number.isFinite(threshold) && below >= threshold) {
+      engine.closeVelocity = 0;
+      engine.ctx.api.dismiss("swipe");
+      confirmClose(engine);
+      return;
+    }
+  }
+  const extent = engine.extent;
+  const closedDistance = Math.abs(extent - SNAP_CLOSED_EXTENT);
+  const nearest = nearestSnapIndex(points, extent);
+  const nearestDistance = nearest < 0 ? Number.POSITIVE_INFINITY : Math.abs(points[nearest]!.extent - extent);
+  if (dismissible && swipe && closedDistance < nearestDistance) {
+    engine.closeVelocity = 0;
+    engine.ctx.api.dismiss("swipe");
+    confirmClose(engine);
+    return;
+  }
+  if (nearest < 0 || nearest === engine.ctx.get().resting) {
+    return;
+  }
+  settle(engine, nearest, "swipe", 0);
+}
+
 /**
  * Where a finger has put the panel. Between the places it follows the finger one
  * to one; past the largest place, and below the smallest when a swipe may not
@@ -942,18 +1282,17 @@ export function drawerNudge(api: object): void {
   const side = sideOf(engine);
   const size = sizeOf(panel, side);
   const rest = engine.extent;
+  const offsets = isScroll(engine)
+    ? [0, 12, 0]
+    : [offsetOf(side, size, rest), offsetOf(side, size, rest - 12), offsetOf(side, size, rest)];
   panel.animate(
-    [
-      { translate: translateValue(side, offsetOf(side, size, rest)) },
-      { translate: translateValue(side, offsetOf(side, size, rest - 12)) },
-      { translate: translateValue(side, offsetOf(side, size, rest)) },
-    ],
+    offsets.map((offset) => ({ translate: translateValue(side, offset) })),
     { duration: 240, easing: "ease-out", fill: "none" },
   );
 }
 
 /** Lays the viewport out along its side: fixed, full screen, the panel aligned to its edge. */
-function layoutViewport(viewport: HTMLElement, side: SheetDirection): void {
+function layoutViewport(viewport: HTMLElement, side: SheetDirection, driver: SheetDriver): void {
   const vertical = isVertical(side);
   viewport.style.position = "fixed";
   viewport.style.inset = INSET[side];
@@ -964,28 +1303,118 @@ function layoutViewport(viewport: HTMLElement, side: SheetDirection): void {
   viewport.style.pointerEvents = "none";
   viewport.style.width = vertical ? "100%" : "auto";
   viewport.style.height = vertical ? "auto" : "100%";
-  viewport.style.overflow = "visible";
+  if (driver === "scroll-snap") {
+    // The runway puts the panel below the top of the scroll range, so the panel starts at the bottom edge.
+    viewport.style.justifyContent = "flex-start";
+    viewport.style.overflowX = "hidden";
+    viewport.style.overflowY = "scroll";
+    viewport.style.overscrollBehavior = "contain";
+    viewport.style.scrollSnapType = SCROLL_SNAP_TYPE;
+    viewport.style.scrollbarWidth = "none";
+  } else {
+    viewport.style.overflow = "visible";
+  }
 }
 
-/** Binds the sheet's viewport: the layer's host, laid out to its side. */
+/**
+ * Keeps the on-screen keyboard's height in step with the engine. A keyboard
+ * changes the visual viewport's height and slides the drawer over 250ms; a pan
+ * with the same height moves it at once.
+ */
+function ensureKeyboard(engine: Engine): void {
+  const viewport = engine.viewport;
+  if (viewport === null || engine.keyboardUnbind !== undefined) {
+    return;
+  }
+  engine.keyboardUnbind = bindKeyboardInset(viewport, {
+    onInset: (pixels) => keyboardChanged(engine, pixels),
+  });
+}
+
+/** Stops following the on-screen keyboard, and clears what it wrote. */
+function releaseKeyboard(engine: Engine): void {
+  const stop = engine.keyboardUnbind;
+  engine.keyboardUnbind = undefined;
+  engine.keyboardInset = 0;
+  engine.visualHeight = undefined;
+  stop?.();
+}
+
+/** The keyboard's new height: the places are re-measured, the viewport slides when the keyboard moved, and a focused field is kept in view. */
+function keyboardChanged(engine: Engine, pixels: number): void {
+  const previous = engine.keyboardInset;
+  engine.keyboardInset = pixels;
+  const panel = engine.panel;
+  const view = panel?.ownerDocument.defaultView ?? null;
+  const visual = view?.visualViewport;
+  const height = view === null ? 0 : visual ? visual.height : view.innerHeight;
+  const resized = engine.visualHeight !== undefined && Math.abs(height - engine.visualHeight) > 0.5;
+  engine.visualHeight = height;
+  if (!engine.wasOpen || panel === null || engine.viewport === null || view === null) {
+    return;
+  }
+  if (pixels !== previous) {
+    remeasure(engine, true, true);
+  }
+  if (pixels > previous) {
+    revealFocus(engine);
+  }
+  const delta = pixels - previous;
+  const reduced = engine.ctx.options().reducedMotion ?? readReducedMotion(panel.ownerDocument);
+  if (resized && delta !== 0 && !reduced && typeof engine.viewport.animate === "function") {
+    // The viewport starts where it was and slides to its new edge.
+    engine.viewport.animate([{ translate: `0px ${delta}px` }, { translate: "0px 0px" }], {
+      duration: KEYBOARD_SLIDE_MS,
+      easing: "ease-out",
+      fill: "none",
+    });
+  }
+}
+
+/** Scrolls the focused field, when it sits under the keyboard, inside the panel's own scroll area. */
+function revealFocus(engine: Engine): void {
+  const panel = engine.panel;
+  const viewport = engine.viewport;
+  if (panel === null || viewport === null) {
+    return;
+  }
+  const active = panel.ownerDocument.activeElement;
+  if (!(active instanceof HTMLElement) || active === panel || !panel.contains(active)) {
+    return;
+  }
+  const area = scrollAreaOf(active, panel, true);
+  if (area === null) {
+    return;
+  }
+  const limit = viewport.getBoundingClientRect().bottom - FIELD_CLEARANCE;
+  const overflow = active.getBoundingClientRect().bottom - limit;
+  if (overflow > 0) {
+    area.scrollTop += overflow;
+  }
+}
+
+/** Binds the sheet's viewport: the layer's host, laid out to its side, and the driver that scrolls it. */
 export function bindDrawerViewport(viewport: HTMLElement, ctx: DrawerEngineContext): () => void {
   const engine = engineFor(ctx);
   engine.viewport = viewport;
   const saved = viewport.getAttribute("style");
-  const side = sideOf(engine);
-  layoutViewport(viewport, side);
-  engine.layoutSide = side;
   viewport.dataset["sheet"] = "";
+  ensureLayout(engine, true);
   return () => {
+    releaseKeyboard(engine);
+    engine.detachScroll?.();
+    engine.detachScroll = undefined;
+    if (engine.viewport === viewport) {
+      removeSnapMarkers(viewport);
+      engine.viewport = null;
+      engine.driver = undefined;
+    }
     if (saved === null) {
       viewport.removeAttribute("style");
     } else {
       viewport.setAttribute("style", saved);
     }
     delete viewport.dataset["sheet"];
-    if (engine.viewport === viewport) {
-      engine.viewport = null;
-    }
   };
 }
 
@@ -998,13 +1427,11 @@ export function bindDrawerSheetPanel(panel: HTMLElement, ctx: DrawerEngineContex
   engine.panel = panel;
   registerVariables(panel.ownerDocument);
   const saved = panel.getAttribute("style");
-  panel.style.touchAction = "none";
   panel.style.pointerEvents = "auto";
   panel.style.position = "relative";
   panel.style.setProperty("--drawer-stack", "0");
   engine.configKey = configKeyOf(engine);
-  engine.driverKey = engine.ctx.options().driver ?? "auto";
-  engine.detachDriver = attachPointerDriver(panel, driverHost(engine));
+  ensureLayout(engine, true);
 
   const onClick = (event: Event): void => {
     const handle = handleOf(panel, event.target);
@@ -1059,19 +1486,21 @@ export function bindDrawerSheetPanel(panel: HTMLElement, ctx: DrawerEngineContex
   // A fractional place follows the window even when the panel keeps its size.
   win?.addEventListener("resize", onResize);
   return () => {
-    engine.detachDriver?.();
-    engine.detachDriver = undefined;
+    engine.detachPointer?.();
+    engine.detachPointer = undefined;
     engine.detachKeys?.();
     engine.detachKeys = undefined;
     engine.observer?.disconnect();
     engine.observer = undefined;
     win?.removeEventListener("resize", onResize);
     stopMotion(engine);
+    setScrollLock(engine, false);
+    releaseKeyboard(engine);
+    engine.driver = undefined;
     engine.extent = closedExtent(sideOf(engine));
     writeOutlets(outletsOf(engine), frameAt(engine, engine.extent));
     engine.wasOpen = false;
     engine.pendingOpen = false;
-    engine.driverKey = undefined;
     leaveStack(engine);
     restoreTheme(engine);
     if (saved === null) {
@@ -1152,6 +1581,7 @@ export function exitDrawerSheet(
     // The closing motion reads the stack, so it starts before the drawer leaves it.
     startClose(engine);
   }
+  releaseKeyboard(engine);
   leaveStack(engine);
   const run = engine.closing;
   run?.then((ok) => {

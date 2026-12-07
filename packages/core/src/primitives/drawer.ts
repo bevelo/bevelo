@@ -103,7 +103,11 @@ export type PrimitiveDrawerOptions = DialogFamilyOptions<PrimitiveDrawerDismissR
   modalAbove?: SnapPoint;
   /** Whether a pull away from closing grows the drawer before its content scrolls. */
   expandOnScroll?: boolean;
-  /** The drag driver. Only "pointer" exists in this version. */
+  /**
+   * The drag driver. `"auto"` picks `"scroll-snap"` on a coarse touch screen, on
+   * the bottom side, without `modalAbove` and with `expandOnScroll` left on.
+   * `"scroll-snap"` on another side uses the pointer.
+   */
   driver?: "auto" | "pointer" | "scroll-snap";
   /** Whether the document's theme color darkens while the drawer is open. */
   themeColor?: boolean;
@@ -150,6 +154,8 @@ export type PrimitiveDrawerState = DialogFamilyState & {
   stack: number;
   /** Sheet mode: the place a controller chose while the drawer was closed, for its next open. */
   pendingSnap: SnapPoint | undefined;
+  /** Sheet mode: the driver the panel is moved by. */
+  driver: "pointer" | "scroll-snap";
 };
 
 export type PrimitiveDrawerApi = DialogFamilyApi<PrimitiveDrawerDismissReason> & {
@@ -363,6 +369,7 @@ export const drawerPrimitive = definePrimitive<
     nestedOpen: false,
     stack: 0,
     pendingSnap: undefined,
+    driver: "pointer",
   }),
   sync: (_options, state) => {
     // A close during a drag (Escape, the close button) leaves no follow behind:
@@ -443,6 +450,7 @@ export const drawerPrimitive = definePrimitive<
           current.nested,
           current.nestedOpen,
           current.stack,
+          current.driver,
           opts.side,
           opts.size,
           opts.modal,
@@ -481,7 +489,7 @@ export const drawerPrimitive = definePrimitive<
             "aria-modal": modal ? "true" : undefined,
             "data-side": options.side ?? "bottom",
             "data-size": size,
-            "data-driver": "pointer",
+            "data-driver": current.driver,
             "data-snap-point": current.restingId === "" ? undefined : current.restingId,
             "data-expanded": current.resting >= 0 && current.resting === last ? "" : undefined,
             "data-interactive": current.interactive ? "" : undefined,
