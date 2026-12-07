@@ -1162,9 +1162,8 @@ export const colorPickerPrimitive = definePrimitive<
           };
         },
       },
-      // A canvas for channels no gradient can draw. The stylesheet paints the
-      // area with CSS, so it stays transparent; it exists for a host layering its own
-      // painter, and it never takes the pointer.
+      // A canvas for channels no gradient can draw, stretched over the area. It
+      // stays clear where a gradient draws them, and never takes the pointer.
       "area-canvas": {
         tag: "canvas",
         when: () => composed,
@@ -1172,7 +1171,7 @@ export const colorPickerPrimitive = definePrimitive<
           "aria-hidden": "true",
           "data-part": "area-canvas",
           "data-slot": "color-picker-area-canvas",
-          style: inline("position: absolute; inset: 0; pointer-events: none;"),
+          style: inline("position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;"),
         }),
         bind: (el, ctx) => bindColorAreaCanvas(el, ctx),
       },

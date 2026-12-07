@@ -115,6 +115,10 @@ test("the canvas paints an area no gradient can, and leaves what the gamut lacks
       return [alpha(1, canvas.height >> 1), alpha(canvas.width - 2, canvas.height >> 1)]
     })
   await expect.poll(corners).toEqual([255, 0])
+  const painted = (await page.locator("canvas").first().boundingBox())!
+  const box = (await area(page).boundingBox())!
+  expect(painted.width).toBeCloseTo(box.width, 0)
+  expect(painted.height).toBeCloseTo(box.height, 0)
 })
 
 test("arrow keys move on from the chosen preset", async ({ page, open }) => {

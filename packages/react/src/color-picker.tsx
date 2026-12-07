@@ -542,11 +542,9 @@ export function ColorPickerAreaThumb(props: ColorPickerPartProps): ReactNode {
 }
 
 /**
- * The canvas under the surface, for channels no gradient can draw.
- *
- * The kit paints its own area with CSS, so this element is optional and
- * transparent here; it exists because a host that paints a gamut needs the
- * element to paint into.
+ * The canvas over the area, painted for channels no gradient can draw, such as
+ * every OKLCH pair. Colours outside the gamut stay clear. Optional in HSV and HSL
+ * with their default channels, whose area is a CSS gradient.
  */
 export function ColorPickerAreaCanvas(props: ColorPickerPartProps): ReactNode {
   const scope = useContext(AreaScopeContext);

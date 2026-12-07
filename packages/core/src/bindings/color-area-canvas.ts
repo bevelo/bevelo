@@ -20,8 +20,11 @@ import type {
   PrimitiveColorPickerState,
 } from "../primitives/color-picker";
 
-/** The largest backing size a side of the canvas is painted at. */
-const MAX_SIDE = 256;
+/**
+ * The most pixels a side is painted with; the browser smooths them over a larger
+ * area. It keeps a repaint on every move of the hue well inside a frame.
+ */
+const MAX_SIDE = 160;
 
 /** How far past 0..1 a channel may be and still be inside the gamut; the foundation's own tolerance. */
 const GAMUT_SLACK = 0.0001;
