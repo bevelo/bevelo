@@ -108,6 +108,8 @@ Set `name` and `value` to include a checked checkbox in a native form. Unchecked
 
 `required` blocks submission until the checkbox is checked. Reset returns it to `defaultChecked`. Set `form` to a form's id to join it from elsewhere on the page.
 
+`required` on `CheckboxGroup` blocks submission until one of its boxes is checked. The browser shows its own validation message, focus goes to the first enabled box, and the rule clears once any box is checked.
+
 <ComponentExample
   name="checkbox/form"
   caption="Create the account with the terms unchecked to see native validation, then accept them and try again. The console logs what was submitted, and Reset restores the defaults."

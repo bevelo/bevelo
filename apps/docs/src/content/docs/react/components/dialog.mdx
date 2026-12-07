@@ -144,7 +144,7 @@ A form with `method="dialog"` closes the dialog on a valid submission. The submi
 
 ## Focus
 
-Set `initialFocus` on the root to pick where focus starts. `"first"`, the default, focuses the first focusable control. `"panel"` focuses the dialog itself, and `"none"` leaves focus where it is. On close, focus returns to the trigger, or to the element focused before a controller opened the dialog. See [popup focus](../popups#focus) for the shared focus rules.
+Set `initialFocus` on the root to pick where focus starts. `"first"`, the default, focuses the first focusable control. `"panel"` focuses the dialog itself, and `"none"` leaves focus where it is. Any other string is a selector, looked up inside the panel, and a ref to an element in the panel focuses that element. When nothing matches, focus goes to the first focusable control. On close, focus returns to the trigger, or to the element focused before a controller opened the dialog. See [popup focus](../popups#focus) for the shared focus rules.
 
 ```tsx
 <Dialog initialFocus="panel">
@@ -214,6 +214,12 @@ The content and backdrop have `data-starting-style` while they open and `data-en
 
 Dialogs render where you put them and use the browser's top layer.
 
+`persistentElements` on the root names elements outside the panel that stay usable while a modal dialog is open. They are not made inert, focus may move into them, and a press on them does not close the dialog. Pass an element, a list, or a function that returns either; the function is read each time the dialog opens. Use it for a chat button or a toast region that should work beside the dialog.
+
+`inline` on `DialogContent` keeps the panel and its backdrop where they are written, with no portal and no top layer. Use it when a parent's stacking or overflow must contain the dialog.
+
+On Android, the back gesture closes the topmost dialog through the browser's CloseWatcher, where the browser has one. A dialog that is not dismissible reports the attempt, as Escape does.
+
 <ComponentExample
   name="dialog/modal"
   caption="Choose a mode, open Notes, and try Tab or clicking the page."
@@ -257,7 +263,9 @@ Connect several triggers to one `createDialogController<Payload, Result>()`. Eac
 
 ## Custom Rendering
 
-Every part takes `render`. Pass an element and its props merge with the part's, or a function that receives the props and the part's state.
+Every part takes `render`. Pass an element and its props merge with the part's, or a function that receives the props and the part's state. `DialogBackdrop` takes `render` too, so the backdrop can be any element; a press on it still closes the dialog.
+
+`className` on the trigger, the content, the backdrop, the title, the description and the close part may be a function of the part's state. The function receives `{ open, state }`, where `state` is `"open"` or `"closed"`.
 
 <ComponentExample
   name="dialog/custom-rendering"

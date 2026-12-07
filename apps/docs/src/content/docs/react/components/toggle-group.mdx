@@ -57,6 +57,17 @@ For a one-of-many choice that should be announced as a choice rather than as ind
 
 <ComponentNotes component="toggle-group" />
 
+## Controller [#togglegroup-controller]
+
+`createToggleGroupController()` changes the pressed values from anywhere. `setValue(values)` replaces them, and `value` reads them in the order the toggles appear. A change from the controller is reported to `onChange` with the reason `controller`, as a press is reported with `item-press`.
+
+```tsx
+const formatting = createToggleGroupController()
+
+<ToggleGroup controller={formatting} type="multiple">{/* toggles */}</ToggleGroup>
+<button onClick={() => formatting.setValue([])}>Clear formatting</button>
+```
+
 ## API
 
 <PropsTable component="toggle-group" />

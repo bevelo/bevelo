@@ -12,6 +12,7 @@
     }
   },
   "reactOnly": {
-    "id": "an ordinary attribute: Vue attrs, Svelte and Solid rest props and the Web host element carry it"
+    "id": "an ordinary attribute: Vue attrs, Svelte and Solid rest props and the Web host element carry it",
+    "required": "a React-only rule for now: a required group blocks a form submit through its checkboxes' hidden inputs, and the other adapters' groups do not yet do that"
   }
 }

@@ -1,0 +1,6 @@
+{
+  "capabilities": {},
+  "reactOnly": {
+    "controller": "createToggleGroupController() returns a controller that sets and reads the pressed values from outside the group; the other adapters set the value through their own bindings and have no controller for it yet"
+  }
+}
