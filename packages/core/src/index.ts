@@ -2259,8 +2259,11 @@ export {
   type PrimitiveDrawerOptions,
   type PrimitiveDrawerState,
   type PrimitiveDrawerApi,
+  type DrawerOutletEntry,
+  type PrimitiveDrawerSnapReason,
   drawerPrimitive,
 } from "./primitives/drawer";
+export type { SnapPoint } from "./foundation/popups";
 export {
   statusHeadingTag,
   statusScreenSlots,

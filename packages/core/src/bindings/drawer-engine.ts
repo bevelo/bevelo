@@ -20,20 +20,19 @@
 // Internal module: not a public subpath.
 
 import { solveSpring } from "@bevelo/motion";
+import { handoffScroll, rubberBand, SHEET_BAND } from "../foundation/popups";
+import type { SheetDirection } from "../foundation/popups";
 import {
   closedExtent,
   decideDrawerRelease,
   drawerSpring,
-  handoffScroll,
   nearestSnapIndex,
   resolveSnapPoints,
-  rubberBand,
-  SHEET_BAND,
   snapExtent,
   snapIndexOf,
   stepSnapIndex,
-} from "../foundation/popups";
-import type { ResolvedSnapPoint, SheetDirection, SnapPoint } from "../foundation/popups";
+} from "../foundation/popups/drawer-snap";
+import type { ResolvedSnapPoint, SnapPoint } from "../foundation/popups/drawer-snap";
 import { createDetails, createDismissAttempt } from "../kernel/details";
 import { attachPointerDriver, scrollAreaOf } from "./drawer-pointer";
 import type { DrawerPointerHost } from "./drawer-pointer";
@@ -478,6 +477,21 @@ function animateExtent(
 
   engine.target = to;
   panel.style.translate = translateValue(side, offsetOf(side, size, to));
+  if (typeof panel.animate !== "function") {
+    // No Web Animations API here (jsdom, older engines): the final state is set at once.
+    engine.panelMotion = undefined;
+    engine.backdropMotion = undefined;
+    engine.extent = to;
+    writeExtent(engine, to);
+    if (engine.backdrop !== null) {
+      engine.backdrop.style.opacity = String(dimTo);
+    }
+    if (!closing) {
+      applyThemeColor(engine, dimTo, false);
+    }
+    options.onDone?.();
+    return;
+  }
   const panelAnimation = fade
     ? panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCED_FADE_MS, easing: "linear", fill: "none" })
     : panel.animate(
@@ -960,6 +974,11 @@ export function exitDrawerSheet(
   leaveStack(engine);
   engine.wasOpen = false;
   if (element === engine.backdrop) {
+    if (typeof element.animate !== "function") {
+      // No Web Animations API here (jsdom, older engines): the fade is instant.
+      done();
+      return undefined;
+    }
     const anim = element.animate([{ opacity: element.style.opacity || "0" }, { opacity: 0 }], {
       duration: engine.ctx.options().reducedMotion ? REDUCED_FADE_MS : 200,
       fill: "none",

@@ -43,7 +43,7 @@
 import { createGestureRecognizer } from "@bevelo/dnd";
 import type { GestureRecognizer } from "@bevelo/dnd";
 import { axisOf } from "../foundation/popups";
-import type { ResolvedSnapPoint, SnapPoint } from "../foundation/popups";
+import type { ResolvedSnapPoint, SnapPoint } from "../foundation/popups/drawer-snap";
 import { bindDialogBackdrop, bindDialogRoot } from "../bindings/dialog-behavior";
 import {
   bindDrawerBackdrop,
@@ -502,7 +502,7 @@ export const drawerPrimitive = definePrimitive<
       // and the swipe itself.
       handle: {
         tag: "button",
-        when: () => sheet || options.swipeToDismiss !== false,
+        when: () => options.swipeToDismiss !== false,
         attrs: (): Record<string, AttrValue> => ({
           type: "button",
           "data-part": "handle",
