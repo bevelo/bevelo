@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vite-plus/test";
+/** @vitest-environment jsdom */
+import { describe, expect, it, vi } from "vite-plus/test";
 import { canMeasureLayout, getClientRect } from "../src/measure";
+import { createPointerTracker } from "../src/pointer";
 import { createStore } from "../src/pure/store";
+import { observeSize } from "../src/scroll";
 import { forall, gen } from "../../../scripts/lib/verify-kit";
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -141,5 +144,103 @@ describe("runtime historical fix regressions (property-based)", () => {
       },
       { runs: 200 },
     );
+  });
+
+  it("3be7989c: a press refused by an outer capture attachment is not claimed, so an inner handle activates", () => {
+    const ptr = (type: string, x: number, y: number): PointerEvent => {
+      const ev = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y });
+      Object.defineProperty(ev, "pointerId", { value: 1 });
+      Object.defineProperty(ev, "isPrimary", { value: true });
+      return ev as unknown as PointerEvent;
+    };
+    forall(
+      gen.record({
+        distance: gen.int(2, 10),
+        extra: gen.int(1, 10),
+      }),
+      ({ distance, extra }) => {
+        const outer = document.createElement("div");
+        const inner = document.createElement("span");
+        outer.append(inner);
+        document.body.append(outer);
+        const phases: string[] = [];
+        const tracker = createPointerTracker({
+          activation: (event) => (event.currentTarget === outer ? null : { distance }),
+          onSignal: (s) => phases.push(s.phase),
+        });
+        tracker.attach(outer);
+        tracker.attach(inner);
+
+        inner.dispatchEvent(ptr("pointerdown", 0, 0));
+        document.dispatchEvent(ptr("pointermove", distance + extra, 0));
+        expect(phases).toEqual(["press", "activate"]);
+        expect(tracker.active).toBe(true);
+        document.dispatchEvent(ptr("pointerup", distance + extra, 0));
+        tracker.dispose();
+        outer.remove();
+      },
+      { runs: 40, seed: 0x3be79 },
+    );
+  });
+
+  it("65a00848: observeSize on a template-cloned element with a windowless ownerDocument falls back to window document", () => {
+    vi.useFakeTimers();
+    const OriginalRO = globalThis.ResizeObserver;
+    const OriginalWinRO = window.ResizeObserver;
+    let capturedCb: ((entries: ResizeObserverEntry[]) => void) | undefined;
+    const observed = new Set<Element>();
+    class FakeObserver {
+      constructor(cb: (entries: ResizeObserverEntry[]) => void) {
+        capturedCb = cb;
+      }
+      observe(el: Element) {
+        observed.add(el);
+      }
+      unobserve(el: Element) {
+        observed.delete(el);
+      }
+      disconnect() {
+        observed.clear();
+      }
+    }
+    vi.stubGlobal("ResizeObserver", FakeObserver);
+    Object.assign(window, { ResizeObserver: FakeObserver });
+
+    try {
+      forall(
+        gen.record({
+          width: gen.int(40, 400),
+          height: gen.int(20, 300),
+        }),
+        ({ width, height }) => {
+          observed.clear();
+          const tpl = document.createElement("template");
+          const clone = document.createElement("div");
+          Object.defineProperty(clone, "ownerDocument", {
+            value: tpl.content.ownerDocument,
+            configurable: true,
+          });
+          const seen: { width: number; height: number }[] = [];
+          const stop = observeSize(clone, (size) => seen.push(size));
+          expect(observed.has(clone)).toBe(true);
+          capturedCb?.([
+            {
+              target: clone,
+              borderBoxSize: [{ inlineSize: width, blockSize: height }],
+              contentRect: { width, height },
+            } as unknown as ResizeObserverEntry,
+          ]);
+          vi.advanceTimersByTime(32);
+          expect(seen).toEqual([{ width, height }]);
+          stop();
+        },
+        { runs: 25, seed: 0x65a00 },
+      );
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      globalThis.ResizeObserver = OriginalRO;
+      Object.assign(window, { ResizeObserver: OriginalWinRO });
+    }
   });
 });

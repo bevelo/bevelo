@@ -9,7 +9,11 @@ import type { TokenSegmentsProps } from "../src/bindings/token-segments";
 import { moveFocus } from "../src/primitives/calendar-logic";
 import { collapsiblePrimitive } from "../src/primitives/collapsible";
 import { drawerPrimitive } from "../src/primitives/drawer";
-import { alertDialogPrimitive } from "../src/primitives/dialog";
+import type { PrimitiveInstance, PrimitiveOptions } from "../src/primitive";
+import { bindPart } from "../src/kernel/bind";
+import { dialogPrimitive, alertDialogPrimitive } from "../src/primitives/dialog";
+import { imageCropperPrimitive } from "../src/primitives/image-cropper";
+import { menuPrimitive } from "../src/primitives/menu";
 import { listboxPrimitive } from "../src/primitives/listbox";
 import { mentionMenuPrimitive } from "../src/primitives/mention-menu";
 import { nativeSelectPrimitive } from "../src/primitives/native-select";
@@ -506,6 +510,158 @@ describe("historical fix regressions (property-based)", () => {
         inst.dispose();
       },
       { runs: 60 },
+    );
+  });
+
+  it("26b5968d: imageCropperPrimitive reports clamped applied zoom rather than stale controlled zoom", () => {
+    forall(
+      gen.record({
+        hostZoom: gen.pick([1, 1.25, 1.5]),
+        maxZoom: gen.pick([2, 3, 4]),
+        targetZoom: gen.pick([0.5, 1.8, 2.5, 5]),
+      }),
+      ({ hostZoom, maxZoom, targetZoom }) => {
+        const changes: { zoom: number }[] = [];
+        const inst = imageCropperPrimitive({
+          src: "a.png",
+          zoom: hostZoom,
+          maxZoom,
+          onChange: (next) => changes.push(next),
+        });
+        inst.api.zoomTo(targetZoom);
+        const expectedZoom = Math.min(maxZoom, Math.max(1, targetZoom));
+        if (expectedZoom !== hostZoom) {
+          expect(changes[changes.length - 1]?.zoom).toBeCloseTo(expectedZoom, 6);
+        }
+        // Controlled state did not mutate without host update.
+        expect(inst.get().zoom).toBe(hostZoom);
+        inst.dispose();
+      },
+      { runs: 60, seed: 0x26b59 },
+    );
+  });
+
+  it("3dc2d4c1: dialogPrimitive dismiss honors modal/outside-press and dismissible policies across randomized flags", () => {
+    forall(
+      gen.record({
+        modal: gen.bool(),
+        dismissible: gen.bool(),
+        closeOnOutsidePress: gen.oneOf(gen.constant(undefined), gen.bool()),
+        reason: gen.pick(["escape-key", "outside-press"] as const),
+      }),
+      ({ modal, dismissible, closeOnOutsidePress, reason }) => {
+        const inst = dialogPrimitive({
+          defaultOpen: true,
+          modal,
+          dismissible,
+          ...(closeOnOutsidePress === undefined ? {} : { closeOnOutsidePress }),
+        });
+        const closesOutside = closeOnOutsidePress ?? modal;
+        const shouldClose = dismissible && (reason === "escape-key" || closesOutside);
+        const ok = inst.api.dismiss(reason);
+        expect(ok).toBe(shouldClose);
+        expect(inst.api.isOpen()).toBe(!shouldClose);
+        inst.dispose();
+      },
+      { runs: 80, seed: 0x3dc2d },
+    );
+  });
+
+  it("4cb3d6da, 6dd264be, fc5e1975: overlays render closing exit attributes without hidden and return focus on close", () => {
+    forall(
+      gen.pick(["dialog", "popover", "menu"] as const),
+      (kind) => {
+        const trigger = document.createElement("button");
+        document.body.append(trigger);
+        trigger.focus();
+
+        const instance: PrimitiveInstance<
+          PrimitiveOptions,
+          unknown,
+          { open(): void; close(): unknown }
+        > =
+          kind === "dialog"
+            ? (dialogPrimitive({ trigger: () => trigger }) as unknown as PrimitiveInstance<
+                PrimitiveOptions,
+                unknown,
+                { open(): void; close(): unknown }
+              >)
+            : kind === "popover"
+              ? (popoverPrimitive({ anchor: () => trigger }) as unknown as PrimitiveInstance<
+                  PrimitiveOptions,
+                  unknown,
+                  { open(): void; close(): unknown }
+                >)
+              : (menuPrimitive({
+                  items: [{ id: "act", label: "Action" }],
+                  anchor: () => trigger,
+                }) as unknown as PrimitiveInstance<
+                  PrimitiveOptions,
+                  unknown,
+                  { open(): void; close(): unknown }
+                >);
+
+        const snapshots: Record<string, unknown>[] = [];
+        const unsub = instance.subscribe(() => {
+          snapshots.push({ ...instance.part("root")?.attrs });
+        });
+        const panel = document.createElement("div");
+        const control = document.createElement("button");
+        control.tabIndex = 0;
+        panel.append(control);
+        document.body.append(panel);
+        const bound = bindPart(instance, "root", panel);
+
+        instance.api.open();
+        bound.sync();
+        snapshots.length = 0;
+        if (kind === "menu") control.focus();
+        instance.api.close();
+        bound.sync();
+
+        const firstClosed = snapshots.find((a) => a["data-state"] === "closed");
+        expect(firstClosed?.["data-ending-style"]).toBe("");
+        expect(firstClosed?.["hidden"]).toBeUndefined();
+        if (kind === "popover" || kind === "menu") {
+          expect(document.activeElement).toBe(trigger);
+        }
+
+        unsub();
+        bound.dispose();
+        instance.dispose();
+      },
+      { runs: 30, seed: 0x4cb3d },
+    );
+  });
+
+  it("2847391f: non-modal popover that takes focus closes when focus moves to an outside element", () => {
+    forall(
+      gen.int(1, 3),
+      (outsideTagIdx) => {
+        const anchor = document.createElement("button");
+        const outside = document.createElement(outsideTagIdx === 1 ? "button" : outsideTagIdx === 2 ? "input" : "a");
+        if (outside.tagName === "A") (outside as HTMLAnchorElement).href = "#x";
+        document.body.append(anchor, outside);
+        anchor.focus();
+
+        const pop = popoverPrimitive({ anchor: () => anchor, modal: false });
+        const panel = document.createElement("div");
+        const innerBtn = document.createElement("button");
+        panel.append(innerBtn);
+        document.body.append(panel);
+        const bound = bindPart(pop, "root", panel);
+
+        pop.api.open();
+        bound.sync();
+        expect(pop.api.isOpen()).toBe(true);
+        innerBtn.focus();
+        outside.focus();
+        expect(pop.api.isOpen()).toBe(false);
+
+        bound.dispose();
+        pop.dispose();
+      },
+      { runs: 25, seed: 0x28473 },
     );
   });
 });

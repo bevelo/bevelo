@@ -1,5 +1,9 @@
+/** @vitest-environment jsdom */
 import { describe, expect, it } from "vite-plus/test";
+import { createManualFrameLoop } from "@bevelo/runtime";
+import { createDnd } from "../src/live/dnd";
 import { inverseOf } from "../src/live/settle";
+import { createWriter, varsChannel } from "../src/live/writer";
 import { forall, gen } from "../../../scripts/lib/verify-kit";
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -46,6 +50,94 @@ describe("dnd historical fix regressions (property-based)", () => {
         expect(bottomRight.y).toBeCloseTo(from.y + from.height, 6);
       },
       { runs: 200 },
+    );
+  });
+
+  it("ba8f6dd3: pointer drag keeps the initial press point under the pointer and applies activation travel on its first move", () => {
+    const pointerEvt = (type: string, x: number, y: number): PointerEvent => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y });
+      for (const [k, v] of [["pointerId", 1], ["isPrimary", true], ["pointerType", "mouse"]] as const) {
+        Object.defineProperty(event, k, { value: v });
+      }
+      return event as unknown as PointerEvent;
+    };
+    forall(
+      gen.record({
+        pressX: gen.int(10, 90),
+        pressY: gen.int(4, 16),
+        activationDy: gen.int(5, 25),
+      }),
+      ({ pressX, pressY, activationDy }) => {
+        const frame = createManualFrameLoop();
+        const list = document.createElement("ul");
+        list.getBoundingClientRect = () => new DOMRect(0, 0, 100, 200);
+        const rows: HTMLElement[] = [];
+        for (let i = 0; i < 3; i += 1) {
+          const row = document.createElement("li");
+          row.getBoundingClientRect = () => new DOMRect(0, i * 20, 100, 20);
+          list.append(row);
+          rows.push(row);
+        }
+        document.body.append(list);
+
+        const dnd = createDnd({ frame, onDrop: () => {} });
+        const zone = dnd.zone({ id: "list", items: ["a", "b", "c"] });
+        zone.attach(list);
+        dnd.item("a", rows[0]!);
+        dnd.item("b", rows[1]!);
+        dnd.item("c", rows[2]!);
+
+        rows[0]!.dispatchEvent(pointerEvt("pointerdown", pressX, pressY));
+        document.dispatchEvent(pointerEvt("pointermove", pressX, pressY + activationDy));
+        frame.advance(16);
+
+        const state = dnd.state.get();
+        expect(state.phase).toBe("dragging");
+        if (state.phase === "dragging") {
+          // `source.grab` is measured from the press point (0, 0 -> pressX, pressY),
+          // and the activation travel reaches `pointer` as its first move.
+          expect(state.source.grab.x).toBe(pressX);
+          expect(state.source.grab.y).toBe(pressY);
+          expect(state.pointer.y).toBe(pressY + activationDy);
+        }
+        document.dispatchEvent(pointerEvt("pointerup", pressX, pressY + activationDy));
+        dnd.dispose();
+        list.remove();
+      },
+      { runs: 40, seed: 0xba8f6 },
+    );
+  });
+
+  it("6766e6c6: createWriter.rect subtracts the channel's painted offset when an active transition lags offsets", () => {
+    forall(
+      gen.record({
+        layoutX: gen.int(0, 300),
+        layoutY: gen.int(0, 300),
+        w: gen.int(20, 150),
+        h: gen.int(20, 80),
+        writtenY: gen.int(-40, 40),
+        paintedX: gen.int(-30, 30),
+        paintedY: gen.int(-30, 30),
+      }),
+      ({ layoutX, layoutY, w, h, writtenY, paintedX, paintedY }) => {
+        const el = document.createElement("div");
+        document.body.append(el);
+        el.getBoundingClientRect = () =>
+          new DOMRect(layoutX + paintedX, layoutY + paintedY, w, h);
+        el.getAnimations = () => [{} as Animation];
+        el.style.translate = `${paintedX}px ${paintedY}px`;
+        const writer = createWriter(varsChannel());
+        writer.channel.move(el, { x: 0, y: writtenY });
+
+        const measured = writer.rect(el);
+        expect(measured.x).toBeCloseTo(layoutX, 6);
+        expect(measured.y).toBeCloseTo(layoutY, 6);
+        expect(measured.width).toBe(w);
+        expect(measured.height).toBe(h);
+        writer.reset();
+        el.remove();
+      },
+      { runs: 80, seed: 0x6766e },
     );
   });
 });

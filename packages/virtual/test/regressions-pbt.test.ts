@@ -1,14 +1,17 @@
-import { describe, expect, it } from "vite-plus/test";
+/** @vitest-environment jsdom */
+import { describe, expect, it, vi } from "vite-plus/test";
+import { createManualFrameLoop } from "@bevelo/runtime";
 import {
   anchoredStart,
   computeRange,
   createSizeIndex,
+  createVirtualizer,
   toRangeIndex,
 } from "../src/live/index";
 import { forall, gen } from "../../../scripts/lib/verify-kit";
 
 describe("virtual historical fix regressions (PBT)", () => {
-  it("end-anchored view stays pinned at the new end as trailing items grow or shrink", () => {
+  it("bfab4fca: end-anchored view stays pinned at the new end as trailing items grow or shrink", () => {
     forall(
       gen.record({
         estimates: gen.array(gen.int(15, 60), 3, 20),
@@ -38,7 +41,7 @@ describe("virtual historical fix regressions (PBT)", () => {
     );
   });
 
-  it("rejected invalid measurements never overwrite valid sizes in SizeIndex", () => {
+  it("420dee83: rejected invalid measurements never overwrite valid sizes in SizeIndex", () => {
     forall(
       gen.record({
         count: gen.int(2, 15),
@@ -96,5 +99,93 @@ describe("virtual historical fix regressions (PBT)", () => {
         }
       },
     );
+  });
+
+  it("5fc339da, 420dee83: disconnected row 0x0 ResizeObserver delivery never overwrites its measured size across random item heights", () => {
+    vi.useFakeTimers();
+    const OriginalRO = globalThis.ResizeObserver;
+    const OriginalWinRO = window.ResizeObserver;
+    let roCallback: ((entries: ResizeObserverEntry[]) => void) | undefined;
+    class FakeObserver {
+      constructor(cb: (entries: ResizeObserverEntry[]) => void) {
+        roCallback = cb;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", FakeObserver);
+    Object.assign(window, { ResizeObserver: FakeObserver });
+
+    try {
+      forall(
+        gen.record({
+          count: gen.int(5, 15),
+          targetIdx: gen.int(0, 4),
+          measuredSize: gen.int(30, 90),
+        }),
+        ({ count, targetIdx, measuredSize }) => {
+          const backing = { x: 0, y: 0 };
+          const scroller = document.createElement("div");
+          Object.defineProperties(scroller, {
+            scrollLeft: { get: () => backing.x, configurable: true },
+            scrollTop: { get: () => backing.y, configurable: true },
+            clientWidth: { get: () => 300, configurable: true },
+            clientHeight: { get: () => 100, configurable: true },
+          });
+          (scroller as unknown as { scrollTo: (opts: ScrollToOptions) => void }).scrollTo = (o) => {
+            if (o.top !== undefined) backing.y = o.top;
+          };
+          document.body.append(scroller);
+
+          const loop = createManualFrameLoop();
+          const v = createVirtualizer({
+            scroller,
+            count,
+            key: (i) => `k${i}`,
+            estimate: 20,
+            frame: loop,
+          });
+          const key = `k${targetIdx}`;
+          const row = document.createElement("div");
+          row.setAttribute("data-key", key);
+          scroller.append(row);
+          v.measure(row);
+          roCallback?.([
+            {
+              target: row,
+              borderBoxSize: [{ inlineSize: 300, blockSize: measuredSize }],
+              contentRect: { width: 300, height: measuredSize },
+            } as unknown as ResizeObserverEntry,
+          ]);
+          vi.advanceTimersByTime(32);
+          loop.advance(16);
+          const expectedTotal = (count - 1) * 20 + measuredSize;
+          expect(v.get().total).toBe(expectedTotal);
+
+          // Removing the element from DOM before ResizeObserver delivers 0x0 preserves measured size.
+          row.remove();
+          v.measure(null);
+          roCallback?.([
+            {
+              target: row,
+              borderBoxSize: [{ inlineSize: 0, blockSize: 0 }],
+              contentRect: { width: 0, height: 0 },
+            } as unknown as ResizeObserverEntry,
+          ]);
+          vi.advanceTimersByTime(32);
+          loop.advance(16);
+          expect(v.get().total).toBe(expectedTotal);
+          v.dispose();
+          scroller.remove();
+        },
+        { runs: 25, seed: 0x5fc33 },
+      );
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      globalThis.ResizeObserver = OriginalRO;
+      Object.assign(window, { ResizeObserver: OriginalWinRO });
+    }
   });
 });

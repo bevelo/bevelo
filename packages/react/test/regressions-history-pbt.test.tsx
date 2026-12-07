@@ -1,7 +1,8 @@
-import { act, createElement, useState } from "react";
+import { act, createContext, createElement, memo, useContext, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { definePrimitive } from "@bevelo/core";
 import { forall, gen } from "../../../scripts/lib/verify-kit";
 import { Accordion, createAccordionController } from "../src/accordion";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle } from "../src/alert-dialog";
@@ -9,7 +10,10 @@ import { Autocomplete } from "../src/autocomplete";
 import { useAsyncOptions } from "../src/async-options";
 import { createController, useControllerAttach } from "../src/controller";
 import { Field, FieldLabel } from "../src/field";
+import { usePrimitive } from "../src/headless";
 import { Input } from "../src/input";
+import { Textarea } from "../src/textarea";
+import { createTriggerSession } from "../src/trigger-menu-session";
 import { Meter } from "../src/meter";
 import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from "../src/otp-input";
 import { PasswordInput } from "../src/password-input";
@@ -27,7 +31,7 @@ import {
   CarouselItem,
   CarouselViewport,
 } from "../src/carousel";
-import { TokenInput, createTokenInputController } from "../src/token-input";
+import { TokenInput, TokenInputEditor, createTokenInputController } from "../src/token-input";
 import { SegmentedControl, SegmentedControlItem } from "../src/segmented-control";
 import { Tree, TreeItem, TreeItemLabel } from "../src/tree";
 import { Resizable, ResizablePanel } from "../src/resizable";
@@ -623,6 +627,188 @@ describe("historical fix regressions (property-based)", { timeout: 60_000 }, () 
         }
       },
       { runs: 20, seed: 0x22077 },
+    );
+  });
+
+  it("1a575954: Input and Textarea keep text typed after a form reset and keep their value on cancelled resets", () => {
+    const genVal = gen.string("abcdef012 ", 1, 10);
+    vi.useFakeTimers();
+    try {
+      forall(
+        gen.record({
+          kind: gen.pick(["input", "textarea"] as const),
+          initial: genVal,
+          typed: genVal,
+          cancelReset: gen.bool(),
+        }),
+        ({ kind, initial, typed, cancelReset }) => {
+          const tag = kind === "input" ? "input" : "textarea";
+          const fieldEl =
+            kind === "input"
+              ? createElement(Input, { label: "Field", defaultValue: "init" })
+              : createElement(Textarea, { label: "Field", defaultValue: "init" });
+          const host = mount(createElement("form", null, fieldEl));
+          const form = host.querySelector("form")!;
+          const control = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(tag)!;
+          const proto = kind === "input" ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+          const write = (val: string) => {
+            act(() => {
+              Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(control, val);
+              control.dispatchEvent(new Event("input", { bubbles: true }));
+            });
+          };
+          write(initial);
+          if (cancelReset) {
+            form.addEventListener("reset", (e) => e.preventDefault());
+            act(() => form.reset());
+            act(() => {
+              vi.advanceTimersByTime(10);
+            });
+            expect(control.value).toBe(initial);
+          } else {
+            act(() => form.reset());
+            write(typed);
+            act(() => {
+              vi.advanceTimersByTime(10);
+            });
+            expect(control.value).toBe(typed);
+          }
+        },
+        { runs: 16, seed: 0x1a575 },
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("1bc194a0: usePrimitive rotates handle identity iff state version changes so context readers always update", () => {
+    const probe = definePrimitive<{ v?: number }, { count: number }, { inc(): void }>({
+      name: "pbt-handle-version",
+      defaults: { v: 0 },
+      state: () => ({ count: 0 }),
+      api: ({ get, set }) => ({ inc: () => set({ count: get().count + 1 }) }),
+      slots: () => ({ root: { tag: "div" } }),
+    });
+    const Ctx = createContext<number>(0);
+    forall(
+      gen.array(gen.pick(["parentRender", "inc"] as const), 1, 10),
+      (steps) => {
+        let rerender!: () => void;
+        let inc!: () => void;
+        let handleRef: unknown;
+        let seenHandles = 0;
+        const seenSet = new Set<unknown>();
+        const Reader = memo(function Reader() {
+          return createElement("span", { "data-val": String(useContext(Ctx)) });
+        });
+        function Host() {
+          const [, setTick] = useState(0);
+          rerender = () => setTick((n) => n + 1);
+          const handle = usePrimitive(probe);
+          inc = handle.api.inc;
+          handleRef = handle;
+          if (!seenSet.has(handle)) {
+            seenSet.add(handle);
+            seenHandles += 1;
+          }
+          return createElement(Ctx.Provider, { value: Number(handle.state["count"]) }, createElement(Reader));
+        }
+        const host = mount(createElement(Host));
+        let expectedDistinct = 1;
+        let expectedCount = 0;
+        for (const step of steps) {
+          const prevHandle = handleRef;
+          if (step === "parentRender") {
+            act(() => rerender());
+            expect(handleRef).toBe(prevHandle);
+          } else {
+            act(() => inc());
+            expectedCount += 1;
+            expectedDistinct += 1;
+            expect(handleRef).not.toBe(prevHandle);
+          }
+          expect(seenHandles).toBe(expectedDistinct);
+          expect(host.querySelector("span")?.getAttribute("data-val")).toBe(String(expectedCount));
+        }
+      },
+      { runs: 20, seed: 0x1bc19 },
+    );
+  });
+
+  it("b8d7d6f3: trigger menu skips its default insertion whenever onSelect invokes details.insert", () => {
+    forall(
+      gen.record({
+        prefix: gen.pick(["", "hello ", "note: "]),
+        customText: gen.string("abcXYZ ", 1, 10),
+      }),
+      ({ prefix, customText }) => {
+        let text = `${prefix}@ad`;
+        const editor = {
+          element: undefined,
+          textBefore: (len: number) => ({
+            text: text.slice(-len),
+            offset: Math.max(0, text.length - len),
+          }),
+          caret: () => text.length,
+          rectAt: () => null,
+          replace: (range: { start: number; end: number }, next: string) => {
+            text = text.slice(0, range.start) + next + text.slice(range.end);
+          },
+          subscribe: () => () => {},
+          composing: () => false,
+          submit: () => {},
+          focus: () => {},
+        };
+        const sink = vi.fn();
+        const session = createTriggerSession({
+          triggers: () => [{ char: "@", items: [{ value: "ada", label: "Ada" }] }],
+          editor: () => editor,
+          onState: () => {},
+          tokenSink: () => sink,
+          onSelect: (_val, details) => details.insert(customText),
+        });
+        session.attach();
+        session.reopen();
+        session.choose("ada");
+        session.dispose();
+        expect(text).toBe(`${prefix}${customText}`);
+        expect(sink).not.toHaveBeenCalled();
+      },
+      { runs: 40, seed: 0xb8d7d },
+    );
+  });
+
+  it("6d7341e9: TokenInputEditor inside Field receives aria-labelledby and lets host onKeyDown preventDefault veto keys", () => {
+    forall(
+      gen.record({
+        label: gen.pick(["Reviewers", "Assignees", "Tags"]),
+        key: gen.pick(["Enter", "ArrowDown", "Backspace"]),
+      }),
+      ({ label, key }) => {
+        const vetoed = vi.fn((event: React.KeyboardEvent<HTMLDivElement>) => event.preventDefault());
+        const host = mount(
+          createElement(
+            Field,
+            null,
+            createElement(FieldLabel, null, label),
+            createElement(
+              TokenInput,
+              null,
+              createElement(TokenInputEditor, { onKeyDown: vetoed }),
+            ),
+          ),
+        );
+        const editor = host.querySelector<HTMLElement>('[data-part="input-editor"]')!;
+        const labelEl = host.querySelector("label")!;
+        expect(editor.getAttribute("aria-labelledby")).toBe(labelEl.id);
+        const ev = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+        act(() => {
+          editor.dispatchEvent(ev);
+        });
+        expect(vetoed).toHaveBeenCalledTimes(1);
+        expect(ev.defaultPrevented).toBe(true);
+      },
+      { runs: 15, seed: 0x6d734 },
     );
   });
 });
