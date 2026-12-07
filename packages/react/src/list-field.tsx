@@ -48,10 +48,13 @@ import {
   comboboxValueText,
   createDetails,
   foldSearchText,
+  lastPressWasScreenReader,
   positionElement,
   resolvePlacement,
 } from "@bevelo/core";
 import type { ChangeDetails, ListboxOption, Placement, PopupPlacementProps } from "@bevelo/core";
+import { announce } from "@bevelo/dom";
+import { useLoadMore } from "./load-more";
 import { assignRef, buildMatchSegments, iconNode, isListItem, itemTextToMark, markSegments, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import { usePortalTarget } from "./portal-context";
@@ -117,7 +120,16 @@ interface Entry {
 }
 
 type Modality = "keyboard" | "pointer";
-type Pending = "first" | "last" | "selected-first" | "selected-last" | "focus-first";
+type Pending = "first" | "last" | "selected-first" | "selected-last" | "focus-first" | "focus-selected";
+
+/** How long typing must pause before the count of matches is announced. */
+export const COUNT_ANNOUNCE_DELAY = 500;
+/** How close to the end of the list, in pixels, a scroll asks for the next page. */
+export const LOAD_MORE_THRESHOLD = 8;
+
+export function defaultCountLabel(count: number): string {
+  return count === 1 ? "1 result" : `${count} results`;
+}
 
 export interface ListFieldProps extends PopupPlacementProps {
   readonly kind: ListFieldKind;
@@ -161,7 +173,18 @@ export interface ListFieldProps extends PopupPlacementProps {
   readonly onOpenChange?: ((open: boolean, details: ChangeDetails<string>) => void) | undefined;
   readonly onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
   readonly onSubmit?: ((text: string) => void) | undefined;
+  /** Asks for the next page. Called when the highlight reaches the last row or the list is scrolled near its end. */
+  readonly onLoadMore?: (() => void | Promise<void>) | undefined;
+  /** The status row shown at the end of the list while `onLoadMore` is pending. */
+  readonly loadingMoreLabel?: string | undefined;
+  /** Says how many rows match, once typing pauses. */
+  readonly getCountLabel?: ((count: number) => string) | undefined;
+  /** Says that a chip was removed, from its label. */
+  readonly getRemovedLabel?: ((label: string) => string) | undefined;
 }
+
+/** The hidden chips' count, which a chips row's overflow part shows. */
+const ChipsHiddenContext = createContext<number>(0);
 
 export interface ListFieldScope {
   readonly kind: ListFieldKind;
@@ -214,6 +237,19 @@ export interface ListFieldScope {
     readonly visible: () => string[];
   };
   readonly focusInput: () => void;
+  /** Whether focus is on a row, as after a screen reader's tap, rather than in the input. */
+  readonly listFocused: boolean;
+  /** Keys for a row that has focus: arrows move it, Escape closes the list. */
+  readonly onOptionKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  /** Closes the list when focus leaves it for somewhere outside the field. */
+  readonly leaveList: (event: FocusEvent<HTMLElement>) => void;
+  /** Asks for the next page, when there is one and none is pending. */
+  readonly requestMore: () => void;
+  /** Whether a request for the next page is in flight. */
+  readonly loadingMore: boolean;
+  readonly loadingMoreLabel: string;
+  /** Marks a status part as present, so the count is not announced twice. */
+  readonly registerStatus: () => () => void;
   readonly inputProps: (own: ComponentPropsWithoutRef<"input">) => Record<string, unknown>;
   readonly inputRef: { current: HTMLInputElement | null };
   readonly anchorRef: { current: HTMLElement | null };
@@ -403,6 +439,25 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
 
   const [ownOpen, setOwnOpen] = useState(props.defaultOpen === true);
   const open = !disabled && (props.open ?? ownOpen);
+  const openNow = useRef(open);
+  openNow.current = open;
+  // Focus on a row, as after a screen reader's tap: arrows move real focus, and
+  // the input has no active descendant.
+  const [listFocused, setListFocused] = useState(false);
+  const listFocusRef = useRef(false);
+  const setFocusMode = (next: boolean): void => {
+    listFocusRef.current = next;
+    setListFocused(next);
+  };
+  const more = useLoadMore(props.onLoadMore, props.items, query, disabled || readOnly);
+  // The one timer for the count that is announced once typing pauses.
+  const countTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const statusParts = useRef(0);
+  const cancelCount = (): void => {
+    clearTimeout(countTimer.current);
+    countTimer.current = undefined;
+  };
+  useEffect(() => cancelCount, []);
   const [activeKey, setActiveKey] = useState<string | undefined>(undefined);
   const [modality, setModality] = useState<Modality>("keyboard");
   const [pending, setPending] = useState<Pending | null>(null);
@@ -458,13 +513,34 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     if (!next) {
       setActiveKey(undefined);
       setPending(null);
+      setFocusMode(false);
+      cancelCount();
     }
     return true;
   };
 
   const focusInput = useCallback(() => {
+    setFocusMode(false);
     if (typeof document !== "undefined" && document.activeElement !== inputRef.current) inputRef.current?.focus();
+    // `setFocusMode` only writes refs and a stable state setter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** Says how many rows match, unless a status part or the empty part already says it. */
+  const scheduleCount = (): void => {
+    cancelCount();
+    countTimer.current = setTimeout(() => {
+      countTimer.current = undefined;
+      if (!openNow.current || statusParts.current > 0) return;
+      let rows = 0;
+      for (const [key, entry] of entries.current) {
+        if (entry.visible && isRowKey(key)) rows += 1;
+      }
+      if (rows === 0) return;
+      const label = latest.current.getCountLabel ?? defaultCountLabel;
+      announce(label(rows));
+    }, COUNT_ANNOUNCE_DELAY);
+  };
 
   /** Accepts the typed text as a value of its own, when the field allows one. */
   const commitCustom = (reason: string, event?: unknown): boolean => {
@@ -509,8 +585,18 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     else index = at - 1 < 0 ? (loop ? keys.length - 1 : at) : at - 1;
     const key = keys[index]!;
     setActive(key, "keyboard");
+    if (listFocusRef.current) document.getElementById(optionId(key))?.focus();
     if (inlineComplete && key !== CREATE_KEY) setCompletion(entries.current.get(key)?.label);
   };
+
+  // The highlight on the last row asks for the next page.
+  useIsomorphicLayoutEffect(() => {
+    if (active === undefined || modality !== "keyboard") return;
+    const keys = navKeys(listRef.current);
+    if (keys[keys.length - 1] === active) more.request();
+    // Only a move of the highlight asks; rows arriving do not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, modality]);
 
   // Highlights asked for before the list rendered: an arrow key on a closed
   // field, a trigger, or a field that highlights its first match while typing.
@@ -521,11 +607,12 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     let key: string | undefined;
     if (pending === "first" || pending === "focus-first") key = keys[0];
     else if (pending === "last") key = keys[keys.length - 1];
-    else if (pending === "selected-first") key = selected ?? keys[0];
+    else if (pending === "selected-first" || pending === "focus-selected") key = selected ?? keys[0];
     else key = selected ?? keys[keys.length - 1];
     setPending(null);
     setActiveKey(key);
-    if (pending === "focus-first" && key !== undefined) {
+    if ((pending === "focus-first" || pending === "focus-selected") && key !== undefined) {
+      setFocusMode(true);
       document.getElementById(optionId(key))?.focus();
     }
   });
@@ -645,6 +732,8 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
   const remove = (value: string, event?: unknown): void => {
     if (disabled || readOnly) return;
     emitValues(valuesRef.current.filter((v) => v !== value), "chip-remove", event);
+    const label = labelFor(value);
+    announce(latest.current.getRemovedLabel?.(label) ?? `${label} removed`);
   };
 
   /** The rows a select-all row covers: the enabled ones on show, in its group. */
@@ -711,7 +800,7 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     }
     setModality(event.detail === 0 || virtual ? "keyboard" : "pointer");
     if (!setOpen(true, "trigger-press", event)) return;
-    if (virtual) setPending("focus-first");
+    if (virtual) setPending("focus-selected");
     else focusInput();
   };
 
@@ -768,9 +857,55 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     if (!open) setOpen(true, "input-change", event);
     setActiveKey(undefined);
     setModality("keyboard");
+    if (!isComposing) scheduleCount();
     const inserting = typeof nativeEvent.inputType !== "string" || nativeEvent.inputType.startsWith("insert");
     if (inlineComplete && !isComposing && inserting) setInlinePending(text);
     else if (autoHighlight && !isComposing) setPending("first");
+  };
+
+  /** Closes the list on Escape, and puts back the value the list was showing. */
+  const escapeList = (event: unknown): void => {
+    setOpen(false, "escape-key", event);
+    if (isCombobox) {
+      const previous = restoreOnEscape.current;
+      restoreOnEscape.current = null;
+      if (previous !== null) emitValues(previous, "escape-key", event);
+      setDraft(null);
+      setQuery("");
+    } else {
+      setCompletion(undefined);
+    }
+  };
+
+  /** Keys on a row that has focus, after a screen reader's tap. */
+  const onOptionKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+    if (!listFocusRef.current || event.target !== event.currentTarget || event.defaultPrevented) return;
+    switch (event.key) {
+      case "ArrowDown":
+      case "ArrowUp":
+        event.preventDefault();
+        move(event.key === "ArrowDown" ? "next" : "previous");
+        return;
+      case "Home":
+      case "End":
+        event.preventDefault();
+        move(event.key === "Home" ? "first" : "last");
+        return;
+      case "Escape":
+        event.preventDefault();
+        escapeList(event);
+        focusInput();
+        return;
+      default:
+    }
+  };
+
+  /** Focus left the list and the field: the list closes. */
+  const leaveList = (event: FocusEvent<HTMLElement>): void => {
+    if (!listFocusRef.current) return;
+    const next = event.relatedTarget;
+    if (contains(rootRef.current, next) || contains(contentRef.current, next)) return;
+    dismiss("focus-out", event);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -824,16 +959,7 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
       case "Escape":
         if (!open) return;
         event.preventDefault();
-        setOpen(false, "escape-key", event);
-        if (isCombobox) {
-          const previous = restoreOnEscape.current;
-          restoreOnEscape.current = null;
-          if (previous !== null) emitValues(previous, "escape-key", event);
-          setDraft(null);
-          setQuery("");
-        } else {
-          setCompletion(undefined);
-        }
+        escapeList(event);
         return;
       case "ArrowRight":
       case "End":
@@ -851,8 +977,8 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
         return;
       case "ArrowLeft":
         if (isCombobox && multiple && caretAtStart) {
-          const chips = rootRef.current?.querySelectorAll<HTMLElement>('[data-slot="combobox-chip"]');
-          const last = chips?.[chips.length - 1];
+          const chips = visibleChips(rootRef.current);
+          const last = chips[chips.length - 1];
           if (last !== undefined) {
             event.preventDefault();
             last.focus();
@@ -871,7 +997,7 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     "aria-autocomplete": inlineComplete ? "both" : "list",
     "aria-expanded": open ? "true" : "false",
     "aria-controls": open ? ids.listbox : undefined,
-    "aria-activedescendant": active === undefined ? undefined : optionId(active),
+    "aria-activedescendant": active === undefined || listFocused ? undefined : optionId(active),
     "data-part": "input",
     "data-slot": `${kind}-input`,
     "data-state": open ? "open" : "closed",
@@ -905,6 +1031,8 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     },
     onPointerDown: (event: PointerEvent<HTMLInputElement>) => {
       own.onPointerDown?.(event);
+      // A tap on the input is for typing, whatever the list was showing.
+      setFocusMode(false);
       if (event.button === 0 && !open && !readOnly && !disabled) {
         setModality("pointer");
         setOpen(true, "input-press", event);
@@ -912,6 +1040,7 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     },
     onFocus: (event: FocusEvent<HTMLInputElement>) => {
       own.onFocus?.(event);
+      setFocusMode(false);
       if (openOnFocus && !open && !readOnly) setOpen(true, "focus", event);
     },
     onBlur: (event: FocusEvent<HTMLInputElement>) => {
@@ -974,6 +1103,18 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     finishCreate,
     imperative,
     focusInput,
+    listFocused,
+    onOptionKeyDown,
+    leaveList,
+    requestMore: more.request,
+    loadingMore: more.loading,
+    loadingMoreLabel: props.loadingMoreLabel ?? "Loading more…",
+    registerStatus: () => {
+      statusParts.current += 1;
+      return () => {
+        statusParts.current -= 1;
+      };
+    },
     inputProps,
     inputRef,
     anchorRef,
@@ -1088,14 +1229,11 @@ export function FieldTrigger({
   children,
   onClick,
   onKeyDown,
-  onPointerDown,
   ...rest
 }: Omit<ComponentPropsWithoutRef<"button">, "children"> & {
   readonly scope: ListFieldScope;
   readonly children?: ReactNode | ((state: { readonly open: boolean; readonly disabled: boolean }) => ReactNode);
 }): ReactNode {
-  // A screen reader's tap on a touch screen: no contact area and no pressure.
-  const virtual = useRef(false);
   return createElement(
     "button",
     {
@@ -1108,15 +1246,11 @@ export function FieldTrigger({
       "data-state": scope.open ? "open" : "closed",
       disabled: scope.disabled,
       ...rest,
-      onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
-        virtual.current = event.pointerType === "touch" && event.pressure === 0 && event.width <= 1;
-        onPointerDown?.(event);
-      },
       onClick: (event: MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
         if (event.defaultPrevented || scope.readOnly) return;
-        scope.toggleFromTrigger(event, virtual.current);
-        virtual.current = false;
+        // A screen reader's tap moves focus into the list, as its own tap would.
+        scope.toggleFromTrigger(event, lastPressWasScreenReader());
       },
       onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
         onKeyDown?.(event);
@@ -1185,6 +1319,19 @@ export function FieldContent({
     } as Parameters<typeof positionElement>[2]);
     return () => binding.destroy();
   }, [open, placement.placement, placement.offset, placement.alignOffset]);
+  // A scroll near the end of any list in the content asks for the next page.
+  // Scroll does not bubble, so the listener is on the capture phase.
+  useIsomorphicLayoutEffect(() => {
+    const el = node.current;
+    if (!open || el === null) return;
+    const onScroll = (event: Event): void => {
+      const target = event.target as HTMLElement | null;
+      if (target === null || typeof target.scrollHeight !== "number") return;
+      if (target.scrollHeight - target.scrollTop - target.clientHeight <= LOAD_MORE_THRESHOLD) scope.requestMore();
+    };
+    el.addEventListener("scroll", onScroll, true);
+    return () => el.removeEventListener("scroll", onScroll, true);
+  }, [open, scope.requestMore]);
   if (!open && !keepMounted) return null;
   const content = createElement(
     "div",
@@ -1203,6 +1350,10 @@ export function FieldContent({
       onMouseDown: (event: MouseEvent<HTMLDivElement>) => {
         rest.onMouseDown?.(event);
         keepFocus(event);
+      },
+      onBlur: (event: FocusEvent<HTMLDivElement>) => {
+        rest.onBlur?.(event);
+        scope.leaveList(event);
       },
       onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
         rest.onPointerMove?.(event);
@@ -1232,6 +1383,14 @@ export function FieldList({
     typeof children === "function"
       ? children({ items: scope.items, highlightedValue: scope.active })
       : (children ?? createElement(DataItems, { scope, items: scope.items }));
+  // The status row at the end while the next page is on its way.
+  const loading = scope.loadingMore
+    ? createElement(
+        "div",
+        { "data-part": "loading", "data-slot": `${scope.kind}-loading` },
+        scope.loadingMoreLabel,
+      )
+    : null;
   return createElement(
     "div",
     {
@@ -1248,6 +1407,7 @@ export function FieldList({
       },
     },
     content,
+    loading,
   );
 }
 
@@ -1331,7 +1491,9 @@ function rowProps(
       if (event.key === "Enter" && event.target === event.currentTarget) {
         event.preventDefault();
         event.currentTarget.click();
+        return;
       }
+      scope.onOptionKeyDown(event);
     },
   };
 }
@@ -1555,8 +1717,19 @@ export function FieldEmpty({
   const state = statusState(scope);
   const content = typeof children === "function" ? children(state) : state.empty && !state.loading ? children : null;
   if (content === null || content === undefined || content === false) return null;
-  return createElement("div", { "data-part": "empty",
-    "data-slot": `${scope.kind}-empty`, ...rest }, content);
+  // While the list is open, a text empty part is a live region, so it says itself and
+  // the count is not announced for it.
+  const live = scope.open && typeof content === "string" && content !== "";
+  return createElement(
+    "div",
+    {
+      "data-part": "empty",
+      "data-slot": `${scope.kind}-empty`,
+      ...(live ? { role: "status", "aria-live": "polite", "aria-atomic": "true" } : {}),
+      ...rest,
+    },
+    content,
+  );
 }
 
 export function FieldStatus({
@@ -1567,6 +1740,8 @@ export function FieldStatus({
   readonly scope: ListFieldScope;
   readonly children?: ReactNode | ((state: ListStatusState) => ReactNode);
 }): ReactNode {
+  // A status part says what the list is doing, so the count is not announced as well.
+  useIsomorphicLayoutEffect(() => scope.registerStatus(), []);
   return createElement(
     "div",
     { role: "status", "aria-live": "polite", "aria-atomic": "true", "data-part": "status",
@@ -1660,20 +1835,94 @@ export function FieldValue({
   return createElement("span", { "data-part": "value", "data-slot": "combobox-value", ...rest }, content);
 }
 
+/** The chips of one row that are not hidden, in order. */
+function visibleChips(row: HTMLElement | null): HTMLElement[] {
+  if (row === null) return [];
+  return [...row.querySelectorAll<HTMLElement>('[data-slot="combobox-chip"]')].filter((chip) => !chip.hidden);
+}
+
+/**
+ * Hides the chips that do not fit on the row's one line, with the overflow
+ * part's count standing in for them. Every chip is shown while the row is
+ * measured, and the hidden flags are written once, so nothing is painted in
+ * between. Without an overflow part, no chip is hidden.
+ */
+function fitChips(row: HTMLElement, input: HTMLElement | null): number {
+  const chips = [...row.querySelectorAll<HTMLElement>('[data-slot="combobox-chip"]')];
+  const overflow = row.querySelector<HTMLElement>('[data-part="chips-overflow"]');
+  for (const chip of chips) chip.hidden = false;
+  if (overflow === null) return 0;
+  overflow.hidden = false;
+  const style = getComputedStyle(row);
+  const available = row.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+  // The input keeps the minimum width its styles give it.
+  const reserve = input === null ? 0 : parseFloat(getComputedStyle(input).minWidth) || 0;
+  const outer = (node: HTMLElement): number => {
+    const s = getComputedStyle(node);
+    return node.getBoundingClientRect().width + (parseFloat(s.marginLeft) || 0) + (parseFloat(s.marginRight) || 0);
+  };
+  const widths = chips.map(outer);
+  const total = widths.reduce((sum, width) => sum + width, 0);
+  let shown = chips.length;
+  if (total + reserve > available) {
+    const countWidth = outer(overflow);
+    shown = 0;
+    let used = 0;
+    while (shown < chips.length && used + widths[shown]! + countWidth + reserve <= available) {
+      used += widths[shown]!;
+      shown += 1;
+    }
+  }
+  chips.forEach((chip, index) => {
+    chip.hidden = index >= shown;
+  });
+  overflow.hidden = shown === chips.length;
+  return chips.length - shown;
+}
+
 export function FieldChips({
   scope,
+  children,
   ...props
 }: ComponentPropsWithoutRef<"div"> & { readonly scope: ListFieldScope | null }): ReactNode {
-  return createElement("div", {
-    role: "toolbar",
-    "aria-labelledby": scope?.ids.label,
-    "data-part": "chips",
-    "data-slot": "combobox-chips",
-    ...props,
-    ref: (el: HTMLDivElement | null) => {
-      if (scope !== null && el !== null) scope.anchorRef.current = el;
-    },
-  });
+  const row = useRef<HTMLDivElement | null>(null);
+  const [hidden, setHidden] = useState(0);
+  // Read after every render, in a layout effect, and again when the row resizes.
+  const fit = useRef<() => void>(() => {});
+  fit.current = () => {
+    if (row.current !== null) setHidden(fitChips(row.current, scope?.inputRef.current ?? null));
+  };
+  useIsomorphicLayoutEffect(() => fit.current());
+  useEffect(() => {
+    if (row.current === null || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => fit.current());
+    observer.observe(row.current);
+    return () => observer.disconnect();
+  }, []);
+  return createElement(
+    ChipsHiddenContext.Provider,
+    { value: hidden },
+    createElement(
+      "div",
+      {
+        role: "toolbar",
+        "aria-labelledby": scope?.ids.label,
+        "data-part": "chips",
+        "data-slot": "combobox-chips",
+        ...props,
+        ref: (el: HTMLDivElement | null) => {
+          row.current = el;
+          if (scope !== null && el !== null) scope.anchorRef.current = el;
+        },
+      },
+      children,
+    ),
+  );
+}
+
+/** How many chips the row hides to fit its line. */
+export function useChipsHidden(): number {
+  return useContext(ChipsHiddenContext);
 }
 
 export function FieldChip({
@@ -1700,9 +1949,7 @@ export function FieldChip({
         onKeyDown: (event: KeyboardEvent<HTMLSpanElement>) => {
           onKeyDown?.(event);
           if (event.defaultPrevented || scope === null || event.target !== event.currentTarget) return;
-          const chips = [
-            ...(scope.rootRef.current?.querySelectorAll<HTMLElement>('[data-slot="combobox-chip"]') ?? []),
-          ];
+          const chips = visibleChips(scope.rootRef.current);
           const at = chips.indexOf(event.currentTarget);
           if (event.key === "ArrowLeft") {
             event.preventDefault();

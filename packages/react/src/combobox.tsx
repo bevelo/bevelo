@@ -49,6 +49,7 @@ import {
   FieldTrigger,
   FieldValue,
   ListFieldRoot,
+  useChipsHidden,
   useListField,
   useListFieldRoot,
 } from "./list-field";
@@ -162,6 +163,14 @@ export type ComboboxProps = PopupPlacementProps & {
    * `details.cancel()` keeps the current value when the combobox owns it. */
   onChange?: ComboboxValueChangeHandler | undefined;
   onInput?: PrimitiveComboboxValueChange | undefined;
+  /** Asks for the next page when the highlight reaches the last row or the list is scrolled near its end. Pass `undefined` on the last page. */
+  onLoadMore?: (() => void | Promise<void>) | undefined;
+  /** The status row shown at the end of the list while `onLoadMore` is pending. */
+  loadingMoreLabel?: string | undefined;
+  /** Says how many rows match once typing pauses. Defaults to "1 result" and "2 results". */
+  getCountLabel?: ((count: number) => string) | undefined;
+  /** Says that a chip was removed, from its label. Defaults to "Chile removed". */
+  getRemovedLabel?: ((label: string) => string) | undefined;
   /** Reports a panel state change. `details.reason` names the cause,
    * `details.event` the DOM event behind it, and `details.cancel()` keeps the
    * current open when the combobox owns it. */
@@ -235,6 +244,10 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     onChange,
     onInput,
     onOpenChange,
+    onLoadMore,
+    loadingMoreLabel,
+    getCountLabel,
+    getRemovedLabel,
     controller,
     children,
     id: _id,
@@ -276,6 +289,10 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     onInput,
     onOpenChange,
     onHighlight,
+    onLoadMore,
+    loadingMoreLabel,
+    getCountLabel,
+    getRemovedLabel,
     children,
   });
 
@@ -393,6 +410,10 @@ export function Combobox(props: ComboboxProps): ReactNode {
     ref,
     controller,
     children: _ch,
+    onLoadMore: _lm,
+    loadingMoreLabel: _lml,
+    getCountLabel: _gcl,
+    getRemovedLabel: _grl,
     ...element
   } = props;
 
@@ -802,15 +823,18 @@ export function ComboboxChipsOverflow({
     | undefined;
 }): ReactNode {
   const scope = useListField();
-  const labels = scope?.values.map(scope.labelFor) ?? [];
-  const count = countProp ?? labels.length;
+  // The chips the row hides are the last ones, so their labels are the last values.
+  const hidden = useChipsHidden();
+  const values = scope?.values ?? [];
+  const labels = values.slice(values.length - hidden).map((value) => scope?.labelFor(value) ?? value);
+  const count = countProp ?? hidden;
   if (render !== undefined) {
     return render({ "data-part": "chips-overflow", ...rest } as ComponentPropsWithoutRef<"span">, {
       count,
       labels,
     });
   }
-  return createElement("span", { "data-part": "chips-overflow", ...rest }, children);
+  return createElement("span", { "data-part": "chips-overflow", ...rest }, children ?? `+${count} more`);
 }
 
 export function ComboboxGroup(props: ComponentPropsWithoutRef<"div"> & { readonly label?: string | undefined }): ReactNode {

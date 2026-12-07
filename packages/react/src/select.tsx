@@ -16,9 +16,11 @@ import {
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import {
   comboboxValueText,
+  lastPressWasScreenReader,
   resolvePlacement,
   selectPrimitive,
 } from "@bevelo/core";
+import { announce } from "@bevelo/dom";
 import type {
   IndexedOption,
   ListboxOption,
@@ -44,6 +46,9 @@ import { renderOptionSections } from "./option-rows";
 import { useAnnounce, useCollection, useCollectionItem, usePresence } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
 import type { ListData } from "./listbox";
+import { COUNT_ANNOUNCE_DELAY, LOAD_MORE_THRESHOLD, defaultCountLabel } from "./list-field";
+import { useLoadMore } from "./load-more";
+import type { LoadMore } from "./load-more";
 export type { ListData } from "./listbox";
 import * as SelectParts from "./select-parts";
 
@@ -98,6 +103,12 @@ export type SelectProps = PopupPlacementProps & {
   selectAll?: boolean | undefined;
   /** Reports the search field's text as it changes. */
   onQueryChange?: ((query: string) => void) | undefined;
+  /** Asks for the next page when the highlight reaches the last option or the list is scrolled near its end. Pass `undefined` on the last page. */
+  onLoadMore?: (() => void | Promise<void>) | undefined;
+  /** The status row shown at the end of the list while `onLoadMore` is pending. */
+  loadingMoreLabel?: string | undefined;
+  /** Says how many options match once a search pauses. Defaults to "1 result" and "2 results". */
+  getCountLabel?: ((count: number) => string) | undefined;
   status?: string | undefined;
   indicator?: boolean | undefined;
   valueIcon?: boolean | undefined;
@@ -189,6 +200,10 @@ interface SelectCompoundScope {
   readonly announceInput: () => () => void;
   readonly announceSelectAll: () => () => void;
   readonly announceClear: () => () => void;
+  /** Records whether the last press on the trigger was a screen reader's tap, which moves focus into the list. */
+  readonly setTapFocus: (tapped: boolean) => void;
+  readonly loadMore: LoadMore;
+  readonly loadingMoreLabel: string;
 }
 const SelectCompoundContext = createContext<SelectCompoundScope | null>(null);
 const SelectItemStateContext = createContext<{ selected: boolean } | null>(null);
@@ -373,6 +388,9 @@ function SelectCompound(props: SelectProps): ReactNode {
     virtualFocus = false,
     selectAll: selectAllProp = false,
     onQueryChange,
+    onLoadMore,
+    loadingMoreLabel,
+    getCountLabel,
     status,
     indicator = false,
     valueIcon = false,
@@ -407,6 +425,8 @@ function SelectCompound(props: SelectProps): ReactNode {
 
   // While the search is empty and open, `emptyOptions` stand in for the options.
   const [showEmpty, setShowEmpty] = useState(false);
+  // A screen reader's tap on the trigger opens the list with focus in it: the options take real focus.
+  const [tapFocus, setTapFocus] = useState(false);
   const data: ListData | undefined =
     showEmpty && emptyOptions !== undefined ? emptyOptions : (dataProp as ListData | undefined);
   const walked = useMemo(() => walkSelect(children, data ?? NO_ITEMS), [children, data]);
@@ -450,6 +470,7 @@ function SelectCompound(props: SelectProps): ReactNode {
     searchable,
     filter,
     virtualFocus,
+    listFocus: tapFocus,
     alignItemWithTrigger: contentPlacement?.alignItemWithTrigger === true,
     selectAll: selectAllProp || walked.selectAll || selectAllPresence.present,
     status,
@@ -481,6 +502,12 @@ function SelectCompound(props: SelectProps): ReactNode {
   });
   useSelectReports(state, onHighlight, onQueryChange);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!state.open) setTapFocus(false);
+  }, [state.open]);
+  const more = useLoadMore(onLoadMore, resolvedOptions, state.query, disabled || readOnly);
+  const countLabel = useRef(getCountLabel);
+  countLabel.current = getCountLabel;
   const controllerApi = useMemo<SelectApi>(
     () => ({
       ...api,
@@ -497,6 +524,26 @@ function SelectCompound(props: SelectProps): ReactNode {
   useControllerAttach(controller, controllerApi);
 
   const sections = api.sections() as readonly OptionSection[];
+  const shownCount = sections.reduce((total, section) => total + section.options.length, 0);
+  // Once a search pauses, the count of matches is announced, unless a status part says it.
+  const counting = state.open && state.query !== "" && status === undefined;
+  useEffect(() => {
+    if (!counting) return;
+    const timer = setTimeout(() => {
+      if (shownCount > 0) announce((countLabel.current ?? defaultCountLabel)(shownCount));
+    }, COUNT_ANNOUNCE_DELAY);
+    return () => clearTimeout(timer);
+  }, [counting, state.query, shownCount]);
+  // The highlight on the last option asks for the next page.
+  useIsomorphicLayoutEffect(() => {
+    if (!state.open || state.activeValue === undefined) return;
+    const values = sections.flatMap((section) =>
+      section.options.filter((entry) => entry.option.disabled !== true).map((entry) => entry.option.value),
+    );
+    if (values[values.length - 1] === state.activeValue) more.request();
+    // Only a move of the highlight asks; rows arriving do not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.activeValue]);
   const indexByValue = new Map<string, number>();
   for (const s of sections) {
     for (const entry of s.options) {
@@ -544,6 +591,9 @@ function SelectCompound(props: SelectProps): ReactNode {
           announceInput: inputPresence.announce,
           announceSelectAll: selectAllPresence.announce,
           announceClear: clearPresence.announce,
+          setTapFocus,
+          loadMore: more,
+          loadingMoreLabel: loadingMoreLabel ?? "Loading more\u2026",
         },
       },
       usePart<SelectPartState>(
@@ -580,6 +630,9 @@ export function Select(props: SelectProps): ReactNode {
     searchable = false,
     selectAll = false,
     onQueryChange,
+    onLoadMore: _lm,
+    loadingMoreLabel: _lml,
+    getCountLabel: _gcl,
     status,
     indicator = false,
     valueIcon = false,
@@ -829,7 +882,10 @@ export function SelectTrigger({
       ...(scope.labelId === undefined ? {} : { "aria-labelledby": scope.labelId }),
       ...rest,
       className: typeof className === "function" ? className(triggerState) : className,
-      ...(onClick === undefined ? {} : { onClick }),
+      onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+        onClick?.(event);
+        scope.setTapFocus(lastPressWasScreenReader());
+      },
       ref: (node: HTMLButtonElement | null) => {
         scope.triggerRef.current = node;
       },
@@ -996,13 +1052,35 @@ function ContentPart(props: {
   readonly body: ReactNode;
 }): ReactNode {
   const { scope, domProps, style, body } = props;
+  const node = useRef<HTMLElement | null>(null);
+  const requestMore = scope.loadMore.request;
+  // A scroll near the end of the list asks for the next page. Scroll does not bubble, so it is captured.
+  useIsomorphicLayoutEffect(() => {
+    const el = node.current;
+    if (el === null) return;
+    const onScroll = (event: Event): void => {
+      const target = event.target as HTMLElement | null;
+      if (target === null || typeof target.scrollHeight !== "number") return;
+      if (target.scrollHeight - target.scrollTop - target.clientHeight <= LOAD_MORE_THRESHOLD) requestMore();
+    };
+    el.addEventListener("scroll", onScroll, true);
+    return () => el.removeEventListener("scroll", onScroll, true);
+  }, [requestMore]);
+  const loading = scope.loadMore.loading
+    ? createElement("div", { "data-part": "loading", "data-slot": "select-loading" }, scope.loadingMoreLabel)
+    : null;
   return usePart(
     scope.handle as never,
     "content",
     {
       ...domProps,
+      ref: (el: HTMLElement | null) => {
+        node.current = el;
+      },
       style: { ...PANEL_STYLE, ...(style ?? {}) },
-      children: scope.ownList ? body : createElement(ListboxPart, { scope, host: { children: body } }),
+      children: scope.ownList
+        ? createElement(Fragment, null, body, loading)
+        : createElement(ListboxPart, { scope, host: { children: createElement(Fragment, null, body, loading) } }),
     },
     undefined,
     { portal: true, portalTarget: scope.containerElement },
@@ -1185,7 +1263,18 @@ export function SelectEmpty({
           loading: status === "loading",
         })
       : children;
-  return createElement("div", { "data-part": "empty", "data-slot": "select-empty", ...rest }, display);
+  // While the list is open, a text empty part is a live region, so it says itself.
+  const live = scope?.state.open === true && typeof display === "string" && display !== "";
+  return createElement(
+    "div",
+    {
+      "data-part": "empty",
+      "data-slot": "select-empty",
+      ...(live ? { role: "status", "aria-live": "polite", "aria-atomic": "true" } : {}),
+      ...rest,
+    },
+    display,
+  );
 }
 
 /**

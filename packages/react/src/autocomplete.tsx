@@ -142,6 +142,14 @@ export type AutocompleteProps = PopupPlacementProps & {
   onInput?: ((query: string) => void) | undefined;
   onOpenChange?: ((open: boolean, details: ChangeDetails<string>) => void) | undefined;
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
+  /** Asks for the next page when the highlight reaches the last row or the list is scrolled near its end. Pass `undefined` on the last page. */
+  onLoadMore?: (() => void | Promise<void>) | undefined;
+  /** The status row shown at the end of the list while `onLoadMore` is pending. */
+  loadingMoreLabel?: string | undefined;
+  /** Says how many rows match once typing pauses. Defaults to "1 result" and "2 results". */
+  getCountLabel?: ((count: number) => string) | undefined;
+  /** Says that a chip was removed, from its label. Defaults to "Chile removed". */
+  getRemovedLabel?: ((label: string) => string) | undefined;
   /** Overrides the case-insensitive substring match. */
   filter?: AutocompleteFilterProp | undefined;
   /** Id prefix for the field, popup and listbox. */
@@ -253,6 +261,10 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
     onInput,
     onOpenChange,
     onHighlight,
+    onLoadMore,
+    loadingMoreLabel,
+    getCountLabel,
+    getRemovedLabel,
     filter,
     container,
     placement,
@@ -303,6 +315,10 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
     onOpenChange,
     onHighlight,
     onSubmit,
+    onLoadMore,
+    loadingMoreLabel,
+    getCountLabel,
+    getRemovedLabel,
     children,
   });
 
@@ -386,6 +402,10 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
     onInput,
     onOpenChange: _ooc,
     onHighlight: _ohl,
+    onLoadMore: _olm,
+    loadingMoreLabel: _lml,
+    getCountLabel: _gcl,
+    getRemovedLabel: _grl,
     filter,
     id = "",
     idSeed,

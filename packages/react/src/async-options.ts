@@ -102,9 +102,8 @@ export function useAsyncOptions<Item>(
     void runLoad(query);
   }, [query, runLoad]);
 
-  const loadMore = useCallback(() => {
-    void runLoad(query, true, pageRef.current + 1);
-  }, [query, runLoad]);
+  // Resolves once the page has landed or failed, so a list can wait on it.
+  const loadMore = useCallback(() => runLoad(query, true, pageRef.current + 1), [query, runLoad]);
 
   // Cancels on unmount only. StrictMode unmounts and mounts again at once,
   // which keeps the load the first mount started instead of running it twice.
