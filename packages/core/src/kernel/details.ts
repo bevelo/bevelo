@@ -9,6 +9,12 @@
 //
 // @stable
 
+import { lastPressWasScreenReader, trackPresses } from "./press";
+
+// The press before a click is recorded from here, so a click's source is known
+// wherever it is read.
+if (typeof document !== "undefined") trackPresses(document);
+
 /** How the user caused a change. */
 export type ChangeSource =
   | "mouse"
@@ -72,6 +78,10 @@ export function resolveSource(event: unknown): ChangeSource {
   }
   if (type.startsWith("touch")) {
     return "touch";
+  }
+  // A click after a screen reader's press is the reader's tap, not a finger's.
+  if (type === "click" && lastPressWasScreenReader()) {
+    return "virtual";
   }
   const pointerType = fields.pointerType;
   if (typeof pointerType === "string") {

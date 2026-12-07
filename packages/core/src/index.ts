@@ -3106,6 +3106,7 @@ export {
   resolveSource,
   isDismissal,
 } from "./kernel/details";
+export { lastPressWasScreenReader } from "./kernel/press";
 export type {
   ChangeDetails,
   DismissAttemptDetails,
