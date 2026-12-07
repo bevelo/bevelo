@@ -223,14 +223,13 @@ export function ExamplePreview({
     </div>
   );
 
-  if (!log && entries.length === 0) {
-    return preview;
-  }
-
+  // The wrapper stays when the first message adds the console: a preview that
+  // changed parents would remount its example, losing focus and the edit.
+  const hasConsole = log || entries.length > 0;
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className={hasConsole ? "flex min-w-0 flex-col" : "contents"}>
       {preview}
-      <ExampleConsole entries={entries} />
+      {hasConsole ? <ExampleConsole entries={entries} /> : null}
     </div>
   );
 }
