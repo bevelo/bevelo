@@ -82,6 +82,15 @@
       "members": []
     },
     {
+      "name": "afterFormReset",
+      "layer": "kernel",
+      "signature": "afterFormReset(el, event, settle)",
+      "text": "Runs `settle` once the form has reset its controls, which it does after the `reset` event. `edited` says whether `el` had an `input` event in between, so a control can keep what was typed. A cancelled reset runs nothing. Returns a cancel.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "agentTools",
       "layer": "kernel",
       "signature": "agentTools",
