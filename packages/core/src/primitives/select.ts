@@ -121,6 +121,8 @@ export type PrimitiveSelectOptions = {
   /** Keeps focus on the trigger while the list is open, which names the
    * active option with aria-activedescendant. */
   virtualFocus?: boolean;
+  /** Moves focus to the options while the list is open, even with a search field, and names no active descendant. Set after a screen reader's tap on the trigger. */
+  listFocus?: boolean;
   /** Places the panel so its selected option sits over the trigger. */
   alignItemWithTrigger?: boolean;
   /** Renders the select-all row above the options. Only with `multiple`. */
@@ -261,6 +263,11 @@ export type PrimitiveSelectApi = {
 /** A sentinel value for the select-all row, which has no host option. */
 const SELECT_ALL = "\u0000select-all";
 
+
+/** Whether focus stays off the options: on the trigger, or in the search field. */
+function keepsTrigger(options: PrimitiveSelectOptions): boolean {
+  return (options.virtualFocus === true || options.searchable === true) && options.listFocus !== true;
+}
 
 function instanceIdOf(state: PrimitiveSelectState, options: PrimitiveSelectOptions): string {
   const host = options.id;
@@ -632,6 +639,7 @@ export const selectPrimitive = definePrimitive<
     searchable: "boolean",
     filter: "boolean",
     virtualFocus: "boolean",
+    listFocus: "boolean",
     alignItemWithTrigger: "boolean",
     selectAll: "boolean",
     status: "string",
@@ -1294,7 +1302,7 @@ export const selectPrimitive = definePrimitive<
             "data-slot": "select-item",
             "data-has-icon": attrFlag(option.icon !== undefined),
             // Focus moves to the options unless it stays on the trigger or in the search field.
-            tabindex: options.virtualFocus === true || options.searchable === true ? undefined : -1,
+            tabindex: keepsTrigger(options) ? undefined : -1,
           };
         },
         live: (current, opts, address) => {
@@ -1353,7 +1361,7 @@ export const selectPrimitive = definePrimitive<
             "data-checked": attrFlag(all.checked),
             "data-indeterminate": attrFlag(all.indeterminate),
             "data-disabled": attrFlag(all.values.length === 0),
-            tabindex: options.virtualFocus === true || options.searchable === true ? undefined : -1,
+            tabindex: keepsTrigger(options) ? undefined : -1,
           };
         },
         live: (current) => {
@@ -1392,6 +1400,8 @@ export const selectPrimitive = definePrimitive<
           "data-slot": "select-input",
         }),
         live: (current, opts) => {
+          // Focus on a row names no active descendant: the row has it.
+          if (opts.listFocus === true) return { "aria-activedescendant": undefined };
           const entry = highlightedOf(current, opts);
           return {
             "aria-activedescendant":

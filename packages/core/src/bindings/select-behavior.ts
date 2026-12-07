@@ -36,6 +36,7 @@ interface SelectBindOptions extends PrimitiveOptions {
   disabled?: boolean;
   searchable?: boolean;
   virtualFocus?: boolean;
+  listFocus?: boolean;
   alignItemWithTrigger?: boolean;
   form?: string;
   placement?: Placement;
@@ -74,7 +75,7 @@ const controllers = new WeakMap<object, SelectBindController>();
 
 /** Whether focus moves to the options while the list is open. */
 function focusInList(opts: SelectBindOptions): boolean {
-  return opts.virtualFocus !== true && opts.searchable !== true;
+  return opts.listFocus === true || (opts.virtualFocus !== true && opts.searchable !== true);
 }
 
 /** The active option's element in the panel, or the listbox when none is. */
@@ -179,10 +180,10 @@ function controllerFor(ctx: SelectContext): SelectBindController {
         if (!isOpen) {
           return controller.triggerEl;
         }
-        if (opts.searchable === true) {
+        if (opts.searchable === true && opts.listFocus !== true) {
           return controller.searchEl;
         }
-        if (opts.virtualFocus === true) {
+        if (opts.virtualFocus === true && opts.listFocus !== true) {
           return controller.triggerEl;
         }
         return panel === null ? null : activeElementIn(panel, api);
@@ -201,7 +202,7 @@ function controllerFor(ctx: SelectContext): SelectBindController {
       }
       const doc = panel.ownerDocument;
       const focused = doc.activeElement;
-      if (opts.searchable === true) {
+      if (opts.searchable === true && opts.listFocus !== true) {
         const search = controller.searchEl;
         if (search !== null && search.isConnected && focused !== search) {
           search.focus();
