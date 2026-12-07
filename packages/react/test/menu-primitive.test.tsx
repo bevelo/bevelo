@@ -212,7 +212,7 @@ describe("Menu", () => {
     const view = render(<Menu defaultOpen items={ITEMS} anchor={() => anchor} />);
     const panel = element('[role="menu"]');
     expect(panel.getAttribute("data-placement")).toBe("bottom-start");
-    expect(panel.style.transform).not.toBe("");
+    expect(panel.style.marginTop).not.toBe("");
     anchor.remove();
     view.unmount();
   });

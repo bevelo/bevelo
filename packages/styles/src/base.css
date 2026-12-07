@@ -223,7 +223,7 @@
 
 /* Shared — surfaces.
    Anything that floats over the page: one background, border, radius and
-   shadow. The components position these (inline position/transform from the
+   shadow. The components position these (inline position and margins from the
    positioning engine or their own mount), so this file only paints. */
 :where([data-ui-layer-root] > [role="dialog"],
   [data-ui-layer-root] > [role="alertdialog"],
@@ -2798,7 +2798,7 @@ label[data-disabled] {
 
    The panel is role=menu directly; there is no data-menu-panel in this kit's
    markup. Position stays with the component
-   (inline left/top/transform from the positioning engine), so this rule paints
+   (inline left, top and margins from the positioning engine), so this rule paints
    and sizes only.
    ========================================================================== */
 [data-ui-layer-root]>[role="menu"],
@@ -3249,7 +3249,7 @@ div:has(> [data-action="toggle-reveal"])>input {
 
 /* ==========================================================================
    popover — role=dialog, data-state=open|closed, engine-written data-placement
-   and inline transform. The anchored-panel sizing lives with the hover-card
+   and inline margins. The anchored-panel sizing lives with the hover-card
    above; the popover's own area is content, so it adds nothing else.
    ========================================================================== */
 

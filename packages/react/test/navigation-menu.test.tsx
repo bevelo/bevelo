@@ -340,7 +340,7 @@ describe("React NavigationMenu", () => {
     panel.getBoundingClientRect = () => rect(0, 0, 320, 144);
     click(docs);
     const viewport = viewportOf();
-    expect(viewport.style.transform).toBe("translate(20px, 48px)");
+    expect([viewport.style.marginLeft, viewport.style.marginTop]).toEqual(["20px", "48px"]);
     expect(viewport.getAttribute("data-placement")).toBe("bottom-start");
     expect(viewport.style.getPropertyValue("--viewport-width")).toBe("320px");
     expect(viewport.style.getPropertyValue("--viewport-height")).toBe("144px");

@@ -258,7 +258,7 @@ describe("Solid Tooltip", () => {
     ));
     const bubble = element('[role="tooltip"]');
     expect(bubble.getAttribute("data-placement")).toBe("top");
-    expect(bubble.style.transform).toMatch(/^translate\(/u);
+    expect(bubble.style.marginTop).toMatch(/px$/u);
     expect(bubble.classList.contains("host")).toBe(true);
     expect(bubble.getAttribute("data-testid")).toBe("bubble");
   });

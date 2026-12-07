@@ -303,7 +303,7 @@ describe("Tooltip", () => {
     const view = render(<Tooltip label="Help" anchor={() => anchor} defaultOpen />);
     const bubble = element('[role="tooltip"]');
     expect(bubble.getAttribute("data-placement")).toBe("top");
-    expect(bubble.style.transform).toMatch(/^translate\(/u);
+    expect(bubble.style.marginTop).toMatch(/px$/u);
     expect(bubble.style.position).toBe("fixed");
     view.unmount();
   });

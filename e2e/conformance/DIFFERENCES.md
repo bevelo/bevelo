@@ -377,13 +377,6 @@ The spec groups that belong to no single component: `position`, `react-transitio
 - The probe that shrinks a popup to fit gives it `max-width: var(--available-width)`.
   Bevelo's engine publishes the room the chosen side leaves and the stylesheet applies it,
   where UI SDK's engine caps the box itself.
-- `test.fixme` in `position.spec.ts`: "a turned popup lines up with its anchor as it would
-  unturned". Bevelo's engine writes the popup's own `transform`, so a popup cannot keep a
-  rotation of its own, and its placement is not readable as a layout `left` and `top`.
-- `test.fixme` in `position.spec.ts`: "a popup follows an anchor that renders only its
-  children". The engine re-measures on a scroll, a resize and an element resize, and an
-  anchor's child restyled to another place reports none of those. A poll would report it,
-  and a repeating timer in a popup's lifetime is what this repo's fake-timer tests abort on.
 - `react-transitions` has no fixture contract in UI SDK either; the page reads `?group`
   itself. Bevelo's `ToggleGroup` and `CheckboxGroup` take `value` and `onChange` instead of
   `onValueChange`, and their items take no render function, so the fixture renders the suspending child from the group's own controlled value.
@@ -462,7 +455,6 @@ The spec groups that belong to no single component: `position`, `react-transitio
 
 - The web-component tests in UI SDK's `field.spec.ts` are not ported: the ones about `ui-field-error`, `ui-field-description` and `ui-radio-group`, and the ones that read `match` or `as-child` from an element's attributes. Bevelo has no web-component adapter for them, so each would always be skipped.
 - A `FieldLabel` outside any `Field` wraps the whole field and names the control inside it through a native `<label>`, as in UI SDK. Bevelo's Field does not warn in development when a label outside a field names nothing, so "warns in development only when a label outside a field labels nothing" is marked `test.fixme`.
-- A form-associated element other than the field's own control (a third-party element with `ElementInternals`) is not counted by the field's validity. Marked `test.fixme`: "count another library's form-associated element inside the field".
 - Not ported: the `forms.kitchen-sink` spec (Bevelo has no kitchen-sink page), the `reopen.counts` spec (Bevelo has no frame-count perf harness or `popup.reopen` budget), and the SSR-only specs `typed-before-hydration.ssr` and `controller-shortcuts.ssr`.
 - Not ported: the web-component tests in `forms.enhancements.spec.ts` ("form-associated custom elements"), which read `ui-*` elements Bevelo does not render.
 - A `FieldSet` marks itself `data-disabled` when disabled, describes itself with its own `FieldDescription`, and disables the fields inside it. Bevelo's fieldset is a plain `fieldset`, not the core `set` part, so these are wired in the React layer.

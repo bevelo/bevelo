@@ -13,7 +13,7 @@
 // because that is the only case where the page really is unavailable.
 //
 // Placement is the positioning engine's job; this component only decides when to
-// ask it. The engine writes `transform` and `data-placement` directly onto the
+// ask it. The engine writes the margins and `data-placement` directly onto the
 // panel, so the view never declares those attributes — a render would otherwise
 // overwrite the freshest measurement with an older prop.
 //

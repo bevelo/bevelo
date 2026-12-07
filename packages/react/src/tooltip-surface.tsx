@@ -33,7 +33,7 @@ import type { PartElementProps, RenderProp } from "./primitive";
 //   moves once the client render runs — the adapter's own rule.
 //
 // - **Positioning, presence and dismissal are DOM work**, so they live here: the
-//   kernel has no element. `positionElement` writes the transform
+//   kernel has no element. `positionElement` writes the margins
 //   and `data-placement`; `bindLayerPresence` observes the close and reports the
 //   phase back through `api.setPhase`, which is what renders
 //   `data-starting-style`/`data-ending-style`/`inert` and defers `hidden`; and
@@ -110,7 +110,7 @@ export type TooltipProps = PopupPlacementProps & {
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
-/** Where the bubble sits before the engine writes a transform. */
+/** Where the bubble sits before the engine places it. */
 const BASE_STYLE: CSSProperties = { position: "fixed", left: "0", top: "0" };
 
 export function Tooltip(props: TooltipProps): ReactNode {

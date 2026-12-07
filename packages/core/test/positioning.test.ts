@@ -324,6 +324,14 @@ describe("computePosition offset and padding", () => {
   });
 });
 
+/** Where the binding put the element: its left and top margins, each canceled by the opposite one. */
+function placeOf(el: HTMLElement): string {
+  const { marginLeft, marginTop, marginRight, marginBottom } = el.style;
+  expect(parseFloat(marginRight) + parseFloat(marginLeft)).toBe(0);
+  expect(parseFloat(marginBottom) + parseFloat(marginTop)).toBe(0);
+  return `${marginLeft} ${marginTop}`;
+}
+
 describe("positionElement binding", () => {
   function setup(placement: Placement = "bottom") {
     const anchor = document.createElement("button");
@@ -334,10 +342,10 @@ describe("positionElement binding", () => {
     return { anchor, floating, placement };
   }
 
-  it("writes the transform and data-placement immediately", () => {
+  it("writes the margins and data-placement immediately", () => {
     const { anchor, floating, placement } = setup();
     const binding = positionElement(anchor, floating, { placement });
-    expect(floating.style.transform).toBe("translate(140px, 128px)");
+    expect(placeOf(floating)).toBe("140px 128px");
     expect(floating.getAttribute("data-placement")).toBe("bottom");
     // The split vocabulary is published too, so a stylesheet can select on the
     // side and alignment the solver actually used rather than parse placement.
@@ -355,7 +363,7 @@ describe("positionElement binding", () => {
     });
     // Start alignment puts the box at the anchor's left edge (150), then the
     // inset moves it inward.
-    expect(floating.style.transform).toBe("translate(162px, 128px)");
+    expect(placeOf(floating)).toBe("162px 128px");
     binding.destroy();
   });
 
@@ -416,7 +424,7 @@ describe("positionElement binding", () => {
     const binding = positionElement(anchor, floating, { placement: "bottom" });
     anchor.getBoundingClientRect = () => rect(100, 0, 80, 20);
     window.dispatchEvent(new Event("scroll"));
-    expect(floating.style.transform).toBe("translate(90px, 28px)");
+    expect(placeOf(floating)).toBe("90px 28px");
     binding.destroy();
   });
 
@@ -426,7 +434,7 @@ describe("positionElement binding", () => {
     window.innerWidth = 200;
     window.dispatchEvent(new Event("resize"));
     expect(floating.getAttribute("data-placement")).toBe("bottom");
-    expect(floating.style.transform).toBe("translate(92px, 128px)");
+    expect(placeOf(floating)).toBe("92px 128px");
     binding.destroy();
   });
 
@@ -451,7 +459,7 @@ describe("positionElement binding", () => {
 
     anchor.getBoundingClientRect = () => rect(100, 0, 80, 20);
     callbacks[0]?.([], {} as ResizeObserver);
-    expect(floating.style.transform).toBe("translate(90px, 28px)");
+    expect(placeOf(floating)).toBe("90px 28px");
 
     binding.destroy();
     expect(disconnect).toHaveBeenCalledTimes(1);
@@ -469,7 +477,7 @@ describe("positionElement binding", () => {
     floating.getBoundingClientRect = () => rect(0, 0, 100, 50);
     const binding = positionElement(anchor, floating, { placement: "bottom" });
     expect(floating.getAttribute("data-placement")).toBe("top");
-    expect(floating.style.transform).toBe("translate(50px, 42px)");
+    expect(placeOf(floating)).toBe("50px 42px");
     binding.destroy();
   });
 
@@ -483,22 +491,22 @@ describe("positionElement binding", () => {
   it("stops listening after destroy", () => {
     const { anchor, floating } = setup();
     const binding = positionElement(anchor, floating, { placement: "bottom" });
-    const written = floating.style.transform;
+    const written = placeOf(floating);
     binding.destroy();
     anchor.getBoundingClientRect = () => rect(100, 0, 80, 20);
     window.dispatchEvent(new Event("scroll"));
     window.dispatchEvent(new Event("resize"));
-    expect(floating.style.transform).toBe(written);
+    expect(placeOf(floating)).toBe(written);
   });
 
   it("can be destroyed twice and updated after destroy without writing", () => {
     const { anchor, floating } = setup();
     const binding = positionElement(anchor, floating, { placement: "bottom" });
-    const written = floating.style.transform;
+    const written = placeOf(floating);
     binding.destroy();
     binding.destroy();
     anchor.getBoundingClientRect = () => rect(100, 0, 80, 20);
     binding.update();
-    expect(floating.style.transform).toBe(written);
+    expect(placeOf(floating)).toBe(written);
   });
 });

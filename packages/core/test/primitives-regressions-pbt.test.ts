@@ -1234,7 +1234,7 @@ describe("historical fix regressions (property-based)", () => {
     );
   });
 
-  it("993e3619: the transform lands on the device pixel grid, and the anchor size is published for a stylesheet", () => {
+  it("993e3619: the popup lands on the device pixel grid, and the anchor size is published for a stylesheet", () => {
     const saved = Object.getOwnPropertyDescriptor(window, "devicePixelRatio");
     try {
       forall(
@@ -1253,10 +1253,9 @@ describe("historical fix regressions (property-based)", () => {
           anchor.getBoundingClientRect = () => rectAt(ax, ay, aw, ah);
           floating.getBoundingClientRect = () => rectAt(0, 0, 100, 50);
           const binding = positionElement(anchor, floating, { placement: "bottom" });
-          const match = /translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\)/.exec(floating.style.transform);
-          expect(match).not.toBeNull();
-          for (const value of [match![1]!, match![2]!]) {
-            const scaled = Number(value) * ratio;
+          for (const value of [floating.style.marginLeft, floating.style.marginTop]) {
+            expect(value).toMatch(/px$/);
+            const scaled = parseFloat(value) * ratio;
             expect(Math.abs(scaled - Math.round(scaled))).toBeLessThan(1e-6);
           }
           expect(floating.style.getPropertyValue("--anchor-width")).toBe(`${aw}px`);

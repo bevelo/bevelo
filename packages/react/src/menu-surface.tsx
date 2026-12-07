@@ -19,7 +19,7 @@
 //   the other way: the kernel asks, this file focuses, then clears it.
 //
 // - **Positioning and layers are DOM work.** `positionElement` writes the
-//   transform against the host's anchor (or the point a context gesture
+//   margins against the host's anchor (or the point a context gesture
 //   synthesized), `bindDismissals` turns Escape and outside presses into api
 //   calls, and `bindLayerPresence` reports the entry/exit phase so the kernel's
 //   `data-starting-style` / `data-ending-style` / `inert` / `hidden` are true.
@@ -150,7 +150,7 @@ export type MenuProps = PopupPlacementProps & {
 
 type MenuHandleInternals = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 
-/** Where the panel sits before the engine writes a transform. */
+/** Where the panel sits before the engine places it. */
 const BASE_STYLE: CSSProperties = { position: "fixed", left: "0", top: "0" };
 
 /** A panel presented as a sheet: the full width of the screen, at its bottom. */

@@ -295,10 +295,6 @@ test("a popup follows a scroll in the shadow root its anchor is slotted into", a
 test("a turned popup lines up with its anchor as it would unturned", async ({
   page,
 }) => {
-  test.fixme(
-    true,
-    "Bevelo's engine writes the popup's own `transform`, so a popup cannot keep a rotation of its own and its placement is not a layout position."
-  )
   for (const turn of [
     "rotate: 3deg",
     "rotate: x 40deg",
@@ -368,10 +364,6 @@ test("a popup lines up with an anchor that renders only its text", async ({
 test("a popup follows an anchor that renders only its children", async ({
   page,
 }) => {
-  test.fixme(
-    true,
-    "Bevelo's engine re-measures on a scroll, a resize and an element resize, so it does not notice an anchor's child restyled to another place."
-  )
   await place(
     page,
     `<div id="probe-anchor" style="display: contents"><span id="probe-child" style="position: fixed; left: 300px; top: 300px; width: 80px; height: 30px"></span></div>${popup}`

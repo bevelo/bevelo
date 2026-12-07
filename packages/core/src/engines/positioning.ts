@@ -10,10 +10,10 @@
 // 2. `positionElement` is the one DOM binding in the engine: it reads the two
 //    rects and the visible viewport, hands them to the solvers, writes the answer
 //    onto the element and keeps it correct while the anchor moves or the floating
-//    element resizes. All of its resources (a ResizeObserver, two window
-//    listeners) are removed by `destroy`.
+//    element resizes. All of its resources (two observers, two window listeners)
+//    are removed by `destroy`.
 //
-// Three consequences are intentional:
+// Four consequences are intentional:
 //
 // - Coordinates are viewport coordinates, because that is what
 //   getBoundingClientRect reports. The stylesheet that consumes them therefore
@@ -24,12 +24,18 @@
 //   pinch-zoom, has not fitted anything the user can see. The platform
 //   foundation's viewport module decides that rectangle, so a component that
 //   already asks it for another reason gets the same answer.
-// - The binding writes `transform` (snapped to device pixels), `data-placement`
-//   and the custom properties a stylesheet reads: `--available-width` and
-//   `--available-height` (the room the chosen side leaves), `--anchor-width`,
-//   `--anchor-height`, `--transform-origin` and `--arrow-offset`. It writes no
-//   layout property on the popup: a max-height written from here would change
-//   the measurement the next update reads, and the two would chase each other.
+// - The binding places the popup with its margins (snapped to device pixels),
+//   and writes `data-placement` and the custom properties a stylesheet reads:
+//   `--available-width` and `--available-height` (the room the chosen side
+//   leaves), `--anchor-width`, `--anchor-height`, `--transform-origin` and
+//   `--arrow-offset`. The margins come in pairs that cancel out, `margin-left`
+//   with its negative as `margin-right`, so the room the popup is laid out in,
+//   and with it its size, is the same wherever it goes. It writes no property
+//   that sizes the popup: a max-height written from here would change the
+//   measurement the next update reads, and the two would chase each other.
+// - `transform`, `translate`, `rotate` and `scale` stay the stylesheet's. A popup
+//   can be turned, or grow out of `--transform-origin`, and is placed as it
+//   would be without them.
 //
 // Alignment is physical: "start" is the left/top edge regardless of writing
 // direction. A positioning engine that guessed at direction would have to read
@@ -45,6 +51,7 @@ import {
 import { solvePosition } from "../foundation/popups/position";
 import { solveSize } from "../foundation/popups/size";
 import { readViewportMetrics, visibleRect } from "@bevelo/dom";
+import { createMoveWatch } from "./anchor-moves";
 
 export const PLACEMENTS = [
   "top",
@@ -174,9 +181,9 @@ export interface PositionElementOptions {
 
 /** A live binding between two elements and the maths above. */
 export interface PositionBinding {
-  /** Re-reads both rects and rewrites the transform and data-placement. */
+  /** Re-reads both rects and rewrites the margins and data-placement. */
   update(): void;
-  /** Removes the observer and both window listeners. Idempotent. */
+  /** Removes the observers and both window listeners. Idempotent. */
   destroy(): void;
   /** The placement currently written, i.e. the one that last decided. */
   placement(): Placement;
@@ -274,6 +281,23 @@ function measureAnchor(element: Element): Rect | undefined {
   return range.getBoundingClientRect();
 }
 
+/**
+ * The element whose moves are an anchor's: itself, or the first one inside it
+ * that renders a box when it has none of its own.
+ */
+function boxOf(element: Element): Element | undefined {
+  if (element.getClientRects().length > 0) {
+    return element;
+  }
+  for (const child of element.children) {
+    const box = boxOf(child);
+    if (box !== undefined) {
+      return box;
+    }
+  }
+  return undefined;
+}
+
 /** A value per axis: a scale factor, or a point. */
 interface Axes {
   readonly x: number;
@@ -310,18 +334,36 @@ function scaleOf(element: Element): Axes {
   return { x: value, y: value };
 }
 
+/** Whether the element is laid out, so its offsets say where it is. */
+function isLaidOut(el: HTMLElement): boolean {
+  return el.offsetWidth > 0 || el.offsetHeight > 0;
+}
+
+/** The margin written on the element's start side of an axis, in its own CSS pixels. */
+function writtenMargin(el: HTMLElement, side: "left" | "top"): number {
+  return parseFloat(el.style.getPropertyValue(`margin-${side}`)) || 0;
+}
+
+/** Moves the element along an axis by a pair of margins that cancel out. */
+function writeMargins(el: HTMLElement, x: number, y: number): void {
+  styleChanged(el, "margin-left", `${x}px`);
+  styleChanged(el, "margin-right", `${-x}px`);
+  styleChanged(el, "margin-top", `${y}px`);
+  styleChanged(el, "margin-bottom", `${-y}px`);
+}
+
 /**
- * Where the floating element's border box starts on screen with nothing written
+ * Where the floating element's border box would start on screen with no margin
  * on it: its containing block's origin plus its own layout offsets, which are
- * measured in its own CSS pixels. Reading layout offsets rather than subtracting
- * the last transform keeps the origin right for an element the page's own styles
- * also place, and for one whose entrance animates its scale.
+ * measured in its own CSS pixels, less the margins written on it. Layout offsets
+ * leave transforms out, which keeps the origin right for an element whose
+ * entrance animates its scale.
  */
-function layoutOrigin(element: Element, scale: Axes): Axes {
-  const el = element as HTMLElement;
+function layoutOrigin(el: HTMLElement, scale: Axes): Axes {
   const host = el.offsetParent as HTMLElement | null;
-  const left = el.offsetLeft ?? 0;
-  const top = el.offsetTop ?? 0;
+  const laidOut = isLaidOut(el);
+  const left = laidOut ? Math.round(el.offsetLeft - writtenMargin(el, "left")) : 0;
+  const top = laidOut ? Math.round(el.offsetTop - writtenMargin(el, "top")) : 0;
   if (host === null) {
     return { x: left * scale.x, y: top * scale.y };
   }
@@ -330,6 +372,22 @@ function layoutOrigin(element: Element, scale: Axes): Axes {
     x: rect.x + (host.clientLeft + left) * scale.x,
     y: rect.y + (host.clientTop + top) * scale.y,
   };
+}
+
+/**
+ * The floating element's size on screen without its own transforms. The painted
+ * box has the fraction of a pixel that layout sizes round away, so it is the
+ * answer unless a transform makes the two differ by more than that.
+ */
+function untransformedSize(el: HTMLElement, scale: Axes): Size {
+  const rect = el.getBoundingClientRect();
+  if (!isLaidOut(el)) {
+    return { width: rect.width, height: rect.height };
+  }
+  const width = el.offsetWidth * scale.x;
+  const height = el.offsetHeight * scale.y;
+  const turned = Math.abs(rect.width - width) > scale.x || Math.abs(rect.height - height) > scale.y;
+  return turned ? { width, height } : { width: rect.width, height: rect.height };
 }
 
 /** A node as a shadow root, without naming the realm its class came from. */
@@ -382,13 +440,14 @@ function boundaryOf(doc: Document): Rect {
  * update() still gets a correct first frame. Afterwards a ResizeObserver on the
  * floating element and on the anchor, a window scroll listener (capture, so
  * scrolls inside nested containers count), the same listener on every shadow
- * root the two sit inside, since a scroll there never reaches the window, and a
- * window resize listener keep it correct. `destroy` removes exactly those.
+ * root the two sit inside, since a scroll there never reaches the window, a
+ * window resize listener and an observer that notices the anchor moving for any
+ * other reason keep it correct. `destroy` removes exactly those.
  *
- * The binding writes only `transform`, `data-placement` and the available-room
- * custom properties: the caller's stylesheet owns `position`, `max-*` and every
- * other property, and writing layout properties from here would make the
- * engine's measurements self-invalidating.
+ * The binding writes only the margins, the data attributes and the custom
+ * properties: the caller's stylesheet owns `position`, `max-*`, `transform` and
+ * every other property, and writing a size from here would make the engine's
+ * measurements self-invalidating.
  */
 export function positionElement(
   anchor: PositionAnchor,
@@ -423,12 +482,19 @@ export function positionElement(
     }
     anchorRendered = element.isConnected && anchorRect !== undefined;
     placed = true;
-    const floatingRect = floating.getBoundingClientRect();
+    const box = anchorRect === undefined ? undefined : boxOf(element);
+    moves.watch(box, box === element ? anchorRect : box?.getBoundingClientRect());
     const boundary = options.boundary?.() ?? boundaryOf(doc);
     // The solver works in screen pixels, which is what both rects report;
     // everything written back onto the element is in its own CSS pixels.
     const scale = scaleOf(floating);
-    const origin = layoutOrigin(floating, scale);
+    const popup = floating as HTMLElement;
+    if (popup.style.getPropertyValue("margin-left") === "") {
+      // A margin from the stylesheet would move the popup once and then be
+      // replaced, so it goes before the first measurement.
+      writeMargins(popup, 0, 0);
+    }
+    const origin = layoutOrigin(popup, scale);
     const localX = (value: number): number => value / scale.x;
     const localY = (value: number): number => value / scale.y;
     // A gap and an edge padding run towards the side the popup faces; an
@@ -437,7 +503,7 @@ export function positionElement(
     const facing = vertical ? scale.y : scale.x;
     const alongside = vertical ? scale.x : scale.y;
     const anchorBox: Rect = anchorRect ?? { x: 0, y: 0, width: 0, height: 0 };
-    const content: Size = { width: floatingRect.width, height: floatingRect.height };
+    const content: Size = untransformedSize(popup, scale);
     const arrowElement = options.arrow?.();
     const arrowSize: Size | undefined =
       arrowElement === undefined
@@ -480,7 +546,7 @@ export function positionElement(
     const y = localY(screenY - origin.y);
     // The edge facing the anchor, which the arrow slides along.
     const horizontalEdge = position.side === "top" || position.side === "bottom";
-    styleChanged(floating, "transform", `translate(${x}px, ${y}px)`);
+    writeMargins(popup, x, y);
     styleChanged(floating, "--available-width", `${localX(room.maxWidth)}px`);
     styleChanged(floating, "--available-height", `${localY(room.maxHeight)}px`);
     styleChanged(floating, "--anchor-width", `${localX(anchorBox.width)}px`);
@@ -535,6 +601,7 @@ export function positionElement(
   const Observer = resizeObserverFor(doc);
   const observer = Observer ? new Observer(update) : undefined;
   observer?.observe(floating);
+  const moves = createMoveWatch(doc, update);
   let watched: Element | undefined;
   let rootsWatched: ShadowRoot[] = [];
   // Follows whichever anchor the options name now: its own resize is how a
@@ -572,6 +639,7 @@ export function positionElement(
       }
       destroyed = true;
       observer?.disconnect();
+      moves.stop();
       view?.removeEventListener("scroll", update, true);
       view?.removeEventListener("resize", update);
       for (const root of rootsWatched) {

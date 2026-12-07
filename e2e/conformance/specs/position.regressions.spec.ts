@@ -1,0 +1,54 @@
+// Placement the ported specs leave open: popups that animate their own scale,
+// and anchors the page moves.
+import { expect, test } from "../fixtures"
+
+test("a popup that scales in grows in place, wherever it is", async ({ page, open }) => {
+  await open("popover")
+  const drift = await page.evaluate(async () => {
+    const stage = document.createElement("div")
+    stage.innerHTML = `<button style="position: fixed; left: 700px; top: 400px; width: 80px; height: 30px"></button>
+      <div style="position: fixed; left: 0; top: 0; width: 80px; height: 40px; transform-origin: var(--transform-origin); scale: 0.9"></div>`
+    document.body.append(stage)
+    const [anchor, popup] = stage.children as unknown as [HTMLElement, HTMLElement]
+    const { loadCoreModule } = window as unknown as {
+      loadCoreModule: (name: string) => Promise<{
+        positionElement: (anchor: Element, el: HTMLElement, options: object) => { update: () => void }
+      }>
+    }
+    const { positionElement } = await loadCoreModule("positioning")
+    const binding = positionElement(anchor!, popup!, { placement: "bottom", offset: 4 })
+    const centre = () => {
+      const box = popup!.getBoundingClientRect()
+      return { x: box.x + box.width / 2, top: box.y }
+    }
+    const small = centre()
+    popup!.style.scale = "1"
+    binding.update()
+    const full = centre()
+    stage.remove()
+    return { small, full }
+  })
+  expect(drift.full.x).toBeCloseTo(740, 0)
+  expect(drift.full.top).toBeCloseTo(434, 0)
+  expect(drift.small.x).toBeCloseTo(drift.full.x, 0)
+  expect(drift.small.top).toBeCloseTo(drift.full.top, 0)
+})
+
+test("a popup follows a trigger that content above it pushes down", async ({ page, open }) => {
+  await open("popover")
+  const trigger = page.locator("[aria-haspopup=dialog]").first()
+  await trigger.click()
+  const popup = page.getByRole("dialog").first()
+  await expect(popup).toBeVisible()
+  const gap = async () => {
+    const [from, to] = [(await trigger.boundingBox())!, (await popup.boundingBox())!]
+    return Math.round(to.y - from.y)
+  }
+  const before = await gap()
+  await page.evaluate(() => {
+    const block = document.createElement("div")
+    block.style.height = "60px"
+    document.querySelector(".fixture")!.prepend(block)
+  })
+  await expect.poll(gap).toBe(before)
+})
