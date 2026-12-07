@@ -53,3 +53,16 @@ test("a popup follows a trigger that content above it pushes down", async ({ pag
   })
   await expect.poll(async () => Math.abs((await gap()) - before)).toBeLessThan(1)
 })
+
+test("a hover card's arrow points at the middle of its link", async ({ page, open }) => {
+  await open("hover-card")
+  const link = page.getByRole("link", { name: "@ada" })
+  await link.hover()
+  const arrow = page.locator(".hover-card .arrow")
+  await expect(arrow).toHaveAttribute("data-side", "bottom")
+  const middle = async (locator: typeof link) => {
+    const box = (await locator.boundingBox())!
+    return box.x + box.width / 2
+  }
+  await expect.poll(async () => Math.abs((await middle(arrow)) - (await middle(link)))).toBeLessThan(2)
+})

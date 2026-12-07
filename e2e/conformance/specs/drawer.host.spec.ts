@@ -266,6 +266,7 @@ for (const driver of ["pointer", "scroll-snap"] as const) {
       await open("drawer-host")
       await begin(page, { props: props({ dismissible: false }) })
       await swipe(page, context, height(page) * 0.4)
+      await expect.poll(() => log(page)).toEqual(["attempt:swipe"])
       await at(page, 0.5)
       expect(await log(page)).toEqual(["attempt:swipe"])
     })

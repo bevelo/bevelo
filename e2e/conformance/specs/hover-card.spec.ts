@@ -189,13 +189,16 @@ test.describe("focus, touch and reasons", () => {
 
   test("leaving the link before the delay keeps keyboard focus from opening it later", async ({
     page,
+    open,
     tab,
   }) => {
+    // Long enough that a busy machine presses Tab twice before it ends.
+    await open("hover-card", { delay: "3000" })
     await before(page).focus()
     await tab()
     await tab()
     await expect(page.getByRole("button", { name: "After" })).toBeFocused()
-    await page.clock.runFor(300)
+    await page.clock.runFor(4000)
     await expect(card(page)).toBeHidden()
   })
 

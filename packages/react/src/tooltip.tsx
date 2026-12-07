@@ -65,7 +65,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import type { ComponentProps, ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type { Placement, PopupPlacementProps, PrimitiveTooltipApi, Schedule } from "@bevelo/core";
 import {
   isKeyboardFocus,
@@ -212,7 +212,7 @@ export interface TooltipContentProps<TPayload = unknown> extends PopupPlacementP
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
 
-export type TooltipArrowProps = ComponentPropsWithoutRef<"div">;
+export type TooltipArrowProps = ComponentProps<"div">;
 export type TooltipShortcutProps = ComponentPropsWithoutRef<"span">;
 
 // ---------------------------------------------------------------------------
@@ -886,7 +886,16 @@ TooltipContent.displayName = "TooltipContent";
 
 export function TooltipArrow(props: TooltipArrowProps): ReactElement {
   const root = useContext(TooltipContext);
-  return <div data-slot="arrow" {...props} ref={(el) => root?.registerArrow(el)} />;
+  return (
+    <div
+      data-slot="arrow"
+      {...props}
+      ref={(el) => {
+        root?.registerArrow(el);
+        assignRef(props.ref, el);
+      }}
+    />
+  );
 }
 TooltipArrow.displayName = "TooltipArrow";
 

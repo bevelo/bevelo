@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import type { ComponentProps, ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { hoverCardPrimitive } from "@bevelo/core";
 import {
   asHTMLElement,
@@ -158,6 +158,8 @@ interface HoverCardCompoundScope {
   readonly payload: unknown;
   readonly intent: HoverIntent;
   readonly registerCard: (el: HTMLElement | null) => void;
+  readonly registerArrow: (el: HTMLElement | null) => void;
+  readonly arrow: () => HTMLElement | undefined;
   readonly registerTrigger: (el: HTMLElement) => void;
   readonly unregisterTrigger: (el: HTMLElement) => void;
   readonly setTriggerPayload: (el: HTMLElement, payload: unknown) => void;
@@ -325,6 +327,7 @@ export function HoverCardContent(props: HoverCardContentProps): ReactNode {
       onOpenChange={ctx.reportOpen}
       controller={root.controller ?? ctx.controller}
       anchor={root.anchor ?? (() => anchorEl ?? undefined)}
+      arrow={root.arrow ?? ctx.arrow}
       className={resolveClassName(className ?? root.className, contentState)}
       style={style ?? root.style}
       {...pickPlacement(rest)}
@@ -335,8 +338,19 @@ export function HoverCardContent(props: HoverCardContentProps): ReactNode {
 }
 HoverCardContent.displayName = "HoverCardContent";
 
-export function HoverCardArrow(props: ComponentPropsWithoutRef<"div">): ReactElement {
-  return <div data-slot="arrow" {...props} />;
+/** The arrow: slides along the card's edge to point at the link. */
+export function HoverCardArrow(props: ComponentProps<"div">): ReactElement {
+  const ctx = useContext(HoverCardCompoundContext);
+  return (
+    <div
+      data-slot="arrow"
+      {...props}
+      ref={(el) => {
+        ctx?.registerArrow(el);
+        assignRef(props.ref, el);
+      }}
+    />
+  );
 }
 HoverCardArrow.displayName = "HoverCardArrow";
 
@@ -368,6 +382,11 @@ export function HoverCard(props: HoverCardProps): ReactElement {
   const registerCard = useCallback((el: HTMLElement | null) => {
     setCard((prev) => (prev === el ? prev : el));
   }, []);
+  const arrowRef = useRef<HTMLElement | null>(null);
+  const registerArrow = useCallback((el: HTMLElement | null) => {
+    arrowRef.current = el;
+  }, []);
+  const arrow = useCallback(() => arrowRef.current ?? undefined, []);
   const reportOpen = useCallback((next: boolean, details: HoverPopupChangeDetails) => {
     setLocalOpen(next);
     live.current.props.onOpenChange?.(next, details);
@@ -469,6 +488,8 @@ export function HoverCard(props: HoverCardProps): ReactElement {
         payload,
         intent,
         registerCard,
+        registerArrow,
+        arrow,
         registerTrigger,
         unregisterTrigger,
         setTriggerPayload,

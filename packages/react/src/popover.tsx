@@ -55,7 +55,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import type { ComponentProps, ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { useSyncExternalStore } from "react";
 import { createDetails, HOVER_CARD_OPEN_DELAY } from "@bevelo/core";
 import { hoverCapability } from "@bevelo/dom";
@@ -193,7 +193,7 @@ export interface PopoverContentProps<TPayload = unknown> extends PopupPlacementP
 }
 
 /** Props of a popover arrow element. */
-export type PopoverArrowProps = ComponentPropsWithoutRef<"div">;
+export type PopoverArrowProps = ComponentProps<"div">;
 /** Props of a popover title element. */
 export type PopoverTitleProps = ComponentPropsWithoutRef<"h2"> & {
   readonly render?:
@@ -607,14 +607,17 @@ PopoverContent.displayName = "PopoverContent";
 
 export function PopoverArrow(props: PopoverArrowProps): ReactElement {
   const root = useContext(PopoverContext);
-  const { className, style, ...rest } = props;
+  const { className, style, ref, ...rest } = props;
   return (
     <div
       data-slot="arrow"
       className={className}
       style={style}
       {...rest}
-      ref={(el) => root?.registerArrow(el)}
+      ref={(el) => {
+        root?.registerArrow(el);
+        assignRef(ref, el);
+      }}
     />
   );
 }
