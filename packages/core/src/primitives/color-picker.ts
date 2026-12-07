@@ -989,6 +989,7 @@ export const colorPickerPrimitive = definePrimitive<
       row: {
         tag: "div",
         when: () => !composed,
+        state: () => ({ ...partState() }),
         attrs: (): Record<string, AttrValue> => ({ "data-slot": "row" }),
       },
       trigger: {
@@ -1028,6 +1029,7 @@ export const colorPickerPrimitive = definePrimitive<
       "trigger-swatch": {
         tag: "span",
         when: () => !composed,
+        state: () => ({ ...partState() }),
         attrs: (): Record<string, AttrValue> => ({
           "data-swatch": "",
           "data-part": "swatch",
@@ -1078,6 +1080,7 @@ export const colorPickerPrimitive = definePrimitive<
       "panel-content": {
         tag: "div",
         when: () => !composed,
+        state: () => ({ ...partState() }),
         attrs: (): Record<string, AttrValue> => ({ "data-slot": "panel-content" }),
       },
       area: {
@@ -1167,6 +1170,7 @@ export const colorPickerPrimitive = definePrimitive<
       "area-canvas": {
         tag: "canvas",
         when: () => composed,
+        state: () => ({ ...partState() }),
         attrs: (): Record<string, AttrValue> => ({
           "aria-hidden": "true",
           "data-part": "area-canvas",
@@ -1539,7 +1543,7 @@ export const colorPickerPrimitive = definePrimitive<
           opts.name,
           opts.disabled === true,
         ],
-        state: () => ({ value: hex, name: options.name ?? "" }),
+        state: () => ({ value: hex, name: options.name ?? "", ...partState() }),
         attrs: (): Record<string, AttrValue> => ({
           ...(formValueCarrier({
             name: options.name ?? "",
@@ -1568,6 +1572,7 @@ export const colorPickerPrimitive = definePrimitive<
       preview: {
         tag: "span",
         when: () => !composed,
+        state: () => ({ ...partState() }),
         attrs: (): Record<string, AttrValue> => ({
           "data-preview": "",
           "aria-hidden": "true",
