@@ -101,6 +101,7 @@ export {
   activeElement,
   announce,
   beginEnter,
+  bindBackGesture,
   bindDismissals,
   bindLayerPresence,
   ENDING_STYLE_ATTRIBUTE,
