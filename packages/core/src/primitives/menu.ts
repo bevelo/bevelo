@@ -57,7 +57,7 @@ import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
 import { isApplePlatform } from "../kernel/input";
-import type { Placement } from "../engines/positioning";
+import type { Placement, PopupPlacement } from "../engines/positioning";
 import { createDetails } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
 import { delayOf, resolveSchedule } from "./tooltip";
@@ -398,7 +398,7 @@ export type PrimitiveMenuOptions = {
   /** Commands, separators, groups and submenus. */
   items?: readonly PrimitiveMenuItem[];
   /** Preferred side for the root panel; flips when there is no room. Reserved. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Accessible name of the root panel. */
   label?: string;
   /** Asked when an item is chosen, by id, before it toggles or the menu

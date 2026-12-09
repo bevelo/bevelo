@@ -34,7 +34,7 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import type { Placement, PositionAnchor } from "../engines/positioning";
+import type { PopupPlacement, PositionAnchor } from "../engines/positioning";
 import { bindPopoverRoot } from "../bindings/popup-behavior";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
 import type { LayerPhase } from "@bevelo/runtime";
@@ -75,7 +75,7 @@ export type PrimitivePopoverOptions = {
   /** Whether the panel claims `aria-modal`; the page's inertness is the adapter's. */
   modal?: boolean;
   /** Preferred side; the adapter's engine flips it when there is no room. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Side shorthand accepted alongside `placement`. */
   side?: unknown;
   /** Alignment shorthand accepted alongside `placement`. */

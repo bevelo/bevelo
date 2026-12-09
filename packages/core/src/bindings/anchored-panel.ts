@@ -20,7 +20,7 @@ import type { DismissalOptions, DismissReason, LayerPhase, LayerPresence } from 
 import { positionElement } from "../engines/positioning";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import type {
-  Placement,
+  PopupPlacement,
   PositionAnchor,
   PositionBinding,
   PositionElementOptions,
@@ -99,7 +99,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   let focusTracker: ReturnType<typeof trackFocusHeld> | undefined;
   let binding: PositionBinding | undefined;
   let boundAnchor: PositionAnchor | undefined;
-  let boundPlacement: Placement | undefined;
+  let boundPlacement: PopupPlacement | undefined;
   // Mutated in place and re-read by `binding.update()`, so a change to anything
   // but the placement applies on the next measurement without a rebuild.
   const position: MutablePositionOptions = {
@@ -303,7 +303,7 @@ export function bindAnchoredTrigger<Options extends PrimitiveOptions, State, Api
 }
 
 export interface AnchoredPanelSlotConfig {
-  readonly placement?: Placement;
+  readonly placement?: PopupPlacement;
   readonly focusOnOpen?: boolean;
   readonly modal?: boolean;
   /** Handles Escape and outside presses while open; answer false to decline. */

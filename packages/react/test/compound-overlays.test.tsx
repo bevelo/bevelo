@@ -207,6 +207,7 @@ afterEach(() => {
     root.remove();
   }
   document.body.innerHTML = "";
+  document.documentElement.removeAttribute("dir");
   delete (window as { matchMedia?: unknown }).matchMedia;
 });
 
@@ -332,6 +333,27 @@ describe("Popover", () => {
       window.dispatchEvent(new Event("scroll"));
     });
     expect(popoverPanel().style.marginLeft).toBe("190px");
+    view.unmount();
+  });
+
+  it("passes a logical inline side through to the panel", async () => {
+    document.documentElement.setAttribute("dir", "rtl");
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent
+          side="inline-end"
+          anchor={{ getBoundingClientRect: () => ({ x: 100, y: 100, width: 20, height: 10 }) }}
+        >
+          Body
+        </PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(popoverPanel().getAttribute("data-side")).toBe("inline-end");
+    expect(popoverPanel().getAttribute("data-placement")).toBe("inline-end");
     view.unmount();
   });
 

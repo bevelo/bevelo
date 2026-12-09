@@ -31,6 +31,7 @@ function rect(x: number, y: number, width: number, height: number): DOMRect {
 
 afterEach(() => {
   document.body.innerHTML = "";
+  document.documentElement.removeAttribute("dir");
   window.innerWidth = 1024;
   window.innerHeight = 768;
   vi.unstubAllGlobals();
@@ -352,6 +353,29 @@ describe("positionElement binding", () => {
     expect(floating.getAttribute("data-side")).toBe("bottom");
     expect(floating.getAttribute("data-align")).toBe("center");
     expect(binding.placement()).toBe("bottom");
+    binding.destroy();
+  });
+
+  it("resolves a logical inline side from the writing direction", () => {
+    document.documentElement.setAttribute("dir", "rtl");
+    const { anchor, floating } = setup();
+    const binding = positionElement(anchor, floating, { placement: "inline-end" });
+    // RTL inline-end is the physical left side: 150 - 100 - 8 = 42.
+    expect(placeOf(floating)).toBe("42px 85px");
+    expect(floating.getAttribute("data-placement")).toBe("inline-end");
+    expect(floating.getAttribute("data-side")).toBe("inline-end");
+    expect(binding.placement()).toBe("inline-end");
+    binding.destroy();
+  });
+
+  it("resolves start alignment from the writing direction", () => {
+    document.documentElement.setAttribute("dir", "rtl");
+    const { anchor, floating } = setup();
+    const binding = positionElement(anchor, floating, { placement: "bottom-start" });
+    // RTL bottom-start is the anchor's physical right edge: 150 + 80 - 100 = 130.
+    expect(placeOf(floating)).toBe("130px 128px");
+    expect(floating.getAttribute("data-align")).toBe("start");
+    expect(binding.placement()).toBe("bottom-start");
     binding.destroy();
   });
 

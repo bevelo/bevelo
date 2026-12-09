@@ -45,7 +45,7 @@ import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
-import type { Placement } from "../engines/positioning";
+import type { PopupPlacement } from "../engines/positioning";
 import {
   bindSelectButton,
   bindSelectContent,
@@ -140,7 +140,7 @@ export type PrimitiveSelectOptions = {
   /** Marks the trigger as required for assistive technology and validation styling. */
   required?: boolean;
   /** Preferred panel side; the adapter's engine flips it when there is no room. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Main-axis panel offset in pixels, resolved by the adapter. */
   offset?: number;
   /** Cross-axis panel alignment offset in pixels. */

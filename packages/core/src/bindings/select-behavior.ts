@@ -11,7 +11,7 @@
 // Internal module: not a public subpath.
 
 import { resolvePlacement } from "../engines/placement-props";
-import type { Placement } from "../engines/positioning";
+import type { PopupPlacement } from "../engines/positioning";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
 import { inDisabledFieldset } from "./form-carrier";
@@ -39,7 +39,7 @@ interface SelectBindOptions extends PrimitiveOptions {
   listFocus?: boolean;
   alignItemWithTrigger?: boolean;
   form?: string;
-  placement?: Placement;
+  placement?: PopupPlacement;
   offset?: number;
   alignOffset?: number;
   padding?: unknown;

@@ -38,6 +38,7 @@ import {
   resolvePlacement,
   type DatePickerPartState,
   type Placement,
+  type PopupPlacement,
   type PopupPlacementProps,
   type PositionBinding,
   type PositionElementOptions,
@@ -253,7 +254,7 @@ interface DatePickerCompoundScope {
   readonly panelRef: (node: HTMLElement | null) => void;
   readonly anchorEl: { current: HTMLElement | null };
   readonly containerElement: HTMLElement | DocumentFragment | undefined;
-  readonly placement: Placement;
+  readonly placement: PopupPlacement;
   readonly offset: number;
   readonly alignOffset: number | undefined;
   readonly padding: PopupPlacementProps["padding"];

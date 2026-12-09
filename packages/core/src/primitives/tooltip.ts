@@ -40,7 +40,7 @@
 import { definePrimitive } from "../primitive";
 import { generateId } from "../id";
 import type { AttrValue } from "../description";
-import type { Placement } from "../engines/positioning";
+import type { PopupPlacement } from "../engines/positioning";
 import { bindTooltipRoot } from "../bindings/popup-behavior";
 import { trackInputModality } from "../foundation/focus/focus-visible";
 import type { InputModalityTracker } from "../foundation/focus/focus-visible";
@@ -140,7 +140,7 @@ export type PrimitiveTooltipOptions = {
   /** Platform fact supplied by the adapter: whether this device can hover. */
   canHover?: () => boolean;
   /** Preferred side; the adapter's engine flips it when there is no room. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Side shorthand accepted alongside `placement`. */
   side?: unknown;
   /** Alignment shorthand accepted alongside `placement`. */

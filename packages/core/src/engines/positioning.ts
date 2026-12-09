@@ -37,9 +37,10 @@
 //   can be turned, or grow out of `--transform-origin`, and is placed as it
 //   would be without them.
 //
-// Alignment is physical: "start" is the left/top edge regardless of writing
-// direction. A positioning engine that guessed at direction would have to read
-// computed styles, which is the measurement this module exists to avoid.
+// Alignment follows the writing direction for top and bottom placements, as
+// Floating UI and the popup documentation promise; the DOM binding resolves it
+// to the physical edge the numeric solver uses. The solver itself stays
+// physical and measurable.
 //
 // @stable
 
@@ -72,6 +73,13 @@ export type Placement = (typeof PLACEMENTS)[number];
 
 export type Side = "top" | "bottom" | "left" | "right";
 export type Alignment = "start" | "center" | "end";
+/** A horizontal side resolved from the writing direction. */
+export type LogicalSide = "inline-start" | "inline-end";
+/** A physical placement, or a logical inline-side placement a DOM binding resolves. */
+export type PopupPlacement =
+  | Placement
+  | LogicalSide
+  | `${LogicalSide}-${Exclude<Alignment, "center">}`;
 
 /** A rectangle in viewport coordinates, as getBoundingClientRect reports it. */
 export interface Rect {
@@ -171,7 +179,7 @@ export type PositionAnchor =
 
 export interface PositionElementOptions {
   /** The preferred placement. Defaults to "bottom". */
-  readonly placement?: Placement | undefined;
+  readonly placement?: PopupPlacement | undefined;
   readonly offset?: number | undefined;
   readonly padding?: number | undefined;
   /**
@@ -211,7 +219,7 @@ export interface PositionBinding {
   /** Removes the observers and both window listeners. Idempotent. */
   destroy(): void;
   /** The placement currently written, i.e. the one that last decided. */
-  placement(): Placement;
+  placement(): PopupPlacement;
 }
 
 const DEFAULT_PLACEMENT: Placement = "bottom";
@@ -478,6 +486,63 @@ function boundaryOf(doc: Document): Rect {
   return visibleRect(readViewportMetrics(view));
 }
 
+type WritingDirection = "ltr" | "rtl";
+
+function splitPopupPlacement(placement: PopupPlacement): { side: Side | LogicalSide; alignment: Alignment } {
+  const logical: LogicalSide | undefined = placement.startsWith("inline-start")
+    ? "inline-start"
+    : placement.startsWith("inline-end")
+      ? "inline-end"
+      : undefined;
+  if (logical !== undefined) {
+    const suffix = placement.slice(logical.length);
+    return {
+      side: logical,
+      alignment: suffix === "-start" ? "start" : suffix === "-end" ? "end" : "center",
+    };
+  }
+  const dash = placement.indexOf("-");
+  return dash === -1
+    ? { side: placement as Side, alignment: "center" }
+    : { side: placement.slice(0, dash) as Side, alignment: placement.slice(dash + 1) as Alignment };
+}
+
+function placementWithAlignment(side: Side | LogicalSide, alignment: Alignment): PopupPlacement {
+  return (alignment === "center" ? side : `${side}-${alignment}`) as PopupPlacement;
+}
+
+function physicalSide(side: Side | LogicalSide, direction: WritingDirection): Side {
+  if (side === "inline-start") return direction === "rtl" ? "right" : "left";
+  if (side === "inline-end") return direction === "rtl" ? "left" : "right";
+  return side;
+}
+
+function logicalSideFor(side: Side, direction: WritingDirection): LogicalSide | Side {
+  if (side === "left") return direction === "rtl" ? "inline-end" : "inline-start";
+  if (side === "right") return direction === "rtl" ? "inline-start" : "inline-end";
+  return side;
+}
+
+function logicalAlignment(alignment: Alignment, side: Side, direction: WritingDirection): Alignment {
+  if (direction === "ltr" || (side !== "top" && side !== "bottom")) {
+    return alignment;
+  }
+  if (alignment === "start") return "end";
+  if (alignment === "end") return "start";
+  return alignment;
+}
+
+function physicalPlacement(placement: PopupPlacement, direction: WritingDirection): Placement {
+  const parts = splitPopupPlacement(placement);
+  const side = physicalSide(parts.side, direction);
+  return placementWithAlignment(side, logicalAlignment(parts.alignment, side, direction)) as Placement;
+}
+
+function directionOf(doc: Document, floating: Element): WritingDirection {
+  const nearest = floating.closest("[dir]")?.getAttribute("dir") ?? doc.documentElement?.getAttribute("dir");
+  return nearest === "rtl" ? "rtl" : "ltr";
+}
+
 /**
  * Positions a floating element against an anchor, and keeps it there.
  *
@@ -501,7 +566,7 @@ export function positionElement(
 ): PositionBinding {
   const doc = floating.ownerDocument;
   const preferred = options.placement ?? DEFAULT_PLACEMENT;
-  let current: Placement = preferred;
+  let current: PopupPlacement = preferred;
   let destroyed = false;
   let placed = false;
   let anchorRendered = false;
@@ -546,9 +611,11 @@ export function positionElement(
     const origin = layoutOrigin(popup, scale);
     const localX = (value: number): number => value / scale.x;
     const localY = (value: number): number => value / scale.y;
+    const direction = directionOf(doc, anchorElement ?? popup);
+    const physicalPreferred = physicalPlacement(preferred, direction);
     // A gap and an edge padding run towards the side the popup faces; an
     // alignment offset and an arrow's padding run along that side.
-    const vertical = preferred.startsWith("top") || preferred.startsWith("bottom");
+    const vertical = physicalPreferred.startsWith("top") || physicalPreferred.startsWith("bottom");
     const facing = vertical ? scale.y : scale.x;
     const alongside = vertical ? scale.x : scale.y;
     const anchorBox: Rect = anchorRect ?? { x: 0, y: 0, width: 0, height: 0 };
@@ -567,14 +634,20 @@ export function positionElement(
       anchor: anchorBox,
       floating: content,
       boundary,
-      placement: preferred,
+      placement: physicalPreferred,
       offset: gap,
       alignOffset: (options.alignOffset ?? 0) * alongside,
       padding: edgePadding,
       arrow: arrowSize,
       arrowPadding: (options.arrowPadding ?? DEFAULT_ARROW_PADDING) * alongside,
     });
-    current = position.placement;
+    const requestedParts = splitPopupPlacement(preferred);
+    const outputSide = (requestedParts.side === "inline-start" || requestedParts.side === "inline-end")
+      ? logicalSideFor(position.side, direction)
+      : position.side;
+    const outputAlignment = logicalAlignment(position.alignment, position.side, direction);
+    const outputPlacement = placementWithAlignment(outputSide, outputAlignment);
+    current = outputPlacement;
     // The room this side leaves, as the numbers a stylesheet caps with
     // (`max-height: min(18rem, var(--available-height))`). The cap is published
     // rather than applied: see the module header.
@@ -623,8 +696,8 @@ export function positionElement(
     const edge = Math.min(Math.max(centre, arrowGap), Math.max(arrowGap, length - arrowGap));
     styleChanged(floating, "--arrow-offset", `${Math.round(edge)}px`);
     setChanged(floating, "data-placement", current);
-    setChanged(floating, "data-side", position.side);
-    setChanged(floating, "data-align", position.alignment);
+    setChanged(floating, "data-side", outputSide);
+    setChanged(floating, "data-align", outputAlignment);
 
     if (arrowElement !== undefined && position.arrow !== undefined) {
       // The solver reports the arrow's offset from the popup's border-box corner
@@ -642,8 +715,8 @@ export function positionElement(
       } else {
         arrowElement.removeAttribute("data-arrow-clamped");
       }
-      arrowElement.setAttribute("data-side", position.side);
-      arrowElement.setAttribute("data-align", position.alignment);
+      arrowElement.setAttribute("data-side", outputSide);
+      arrowElement.setAttribute("data-align", outputAlignment);
     }
   };
 

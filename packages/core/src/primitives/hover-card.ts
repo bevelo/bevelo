@@ -32,7 +32,7 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import type { Placement } from "../engines/positioning";
+import type { PopupPlacement } from "../engines/positioning";
 import { bindHoverCardRoot } from "../bindings/popup-behavior";
 import { delayOf, hoverAvailable, keepHiddenPanelsHidden, resolveSchedule } from "./tooltip";
 import type {
@@ -66,7 +66,7 @@ export type PrimitiveHoverCardOptions = {
   /** Platform fact supplied by the adapter: whether this device can hover. */
   canHover?: () => boolean;
   /** Preferred side; the adapter's engine flips it when there is no room. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Side shorthand accepted alongside `placement`. */
   side?: unknown;
   /** Alignment shorthand accepted alongside `placement`. */

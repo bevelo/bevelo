@@ -24,7 +24,7 @@ import {
 import type {
   CalendarMode,
   CalendarSelection,
-  Placement,
+  PopupPlacement,
   PositionBinding,
   PrimitiveCalendarApi,
   PrimitiveDatePickerApi,
@@ -74,7 +74,7 @@ export interface DatePickerScope {
   visibleMonth(): CivilDate;
   setVisibleMonth(month: CivilDate): void;
   placement(): {
-    placement?: Placement | undefined;
+    placement?: PopupPlacement | undefined;
     offset?: number | undefined;
     alignOffset?: number | undefined;
     padding?: number | undefined;

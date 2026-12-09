@@ -48,7 +48,7 @@ import type {
   ChangeDetails,
   Child,
   LayerPhase,
-  Placement,
+  PopupPlacement,
   PopupPlacementProps,
   Schedule,
 } from "@bevelo/core";
@@ -92,7 +92,7 @@ export type MenuProps = PopupPlacementProps & {
   /** Commands, separators, groups and submenus. */
   items?: readonly PrimitiveMenuItem[] | undefined;
   /** Preferred side for the root panel; flips when there is no room. `side`/`align` compose into this. */
-  placement?: Placement | undefined;
+  placement?: PopupPlacement | undefined;
   /**
    * Distance kept between the root panel's arrow and its corners when the arrow
    * would otherwise point outside the panel.
@@ -403,7 +403,7 @@ function SubmenuPanelNode(props: SubmenuPanelProps): ReactNode {
 
 const EMPTY_ITEMS: readonly never[] = [];
 
-function menuOptions(props: MenuProps, placement: Placement, position: () => PanelPosition): Partial<PrimitiveMenuOptions> {
+function menuOptions(props: MenuProps, placement: PopupPlacement, position: () => PanelPosition): Partial<PrimitiveMenuOptions> {
   const options: Record<string, unknown> = { items: props.items ?? EMPTY_ITEMS, position };
   if (props.open !== undefined) options["open"] = props.open;
   if (props.defaultOpen !== undefined) options["defaultOpen"] = props.defaultOpen;

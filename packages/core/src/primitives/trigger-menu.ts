@@ -24,7 +24,7 @@ import { bindTriggerMenuRoot } from "../bindings/list-popup-behavior";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
-import type { Placement } from "../engines/positioning";
+import type { PopupPlacement } from "../engines/positioning";
 import type { PrimitiveMenuItem } from "./menu";
 import type { Schedule } from "./tooltip";
 
@@ -37,7 +37,7 @@ export type PrimitiveTriggerMenuOptions = {
   /** Commands, separators, groups and submenus, passed to the hosted menu. */
   items?: readonly PrimitiveMenuItem[];
   /** Preferred side for the panel; flips when there is no room. Reserved. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Accessible name of the panel; defaults to the trigger label. Reserved. */
   label?: string;
   /** The host's value. A present value makes the trigger controlled. */
