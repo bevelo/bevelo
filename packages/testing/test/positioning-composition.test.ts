@@ -50,10 +50,11 @@ function openCoachmark(anchor: HTMLElement): { panel: HTMLElement; close: () => 
 }
 
 describe("positioning composition", () => {
-  it("writes a transform and data-placement on the first frame", () => {
+  it("writes cancelling margins and data-placement on the first frame", () => {
     const { anchor } = renderCoachmark();
     const { panel } = openCoachmark(anchor);
-    expect(panel.style.transform).not.toBe("");
+    expect(panel.style.marginLeft).not.toBe("");
+    expect(panel.style.marginRight).not.toBe("");
     expect(panel.getAttribute("data-placement")).toBe("bottom-start");
   });
 
