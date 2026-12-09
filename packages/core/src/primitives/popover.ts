@@ -46,6 +46,15 @@ import type { DismissAttemptDetails } from "../kernel/details";
 /** Where the panel receives focus when it opens. Dialog's values. */
 export type PrimitivePopoverInitialFocus = "first" | "panel" | "none";
 
+export type PrimitivePopoverDismissible =
+  | boolean
+  | {
+      /** Whether Escape may close the panel. Defaults to true. */
+      readonly escape?: boolean;
+      /** Whether an outside press may close the panel. Defaults to true. */
+      readonly outsidePress?: boolean;
+    };
+
 export type PrimitivePopoverOptions = {
   /** The host's value. A present value makes the panel controlled. */
   open?: boolean;
@@ -63,9 +72,10 @@ export type PrimitivePopoverOptions = {
   canHover?: () => boolean;
   /**
    * When false, Escape and an outside press are refused and reported through
-   * `onDismissAttempt`, and the panel stays open.
+   * `onDismissAttempt`, and the panel stays open. The object form refuses one
+   * dismissal path while leaving the other available.
    */
-  dismissible?: boolean;
+  dismissible?: PrimitivePopoverDismissible;
   /** Reported when `dismissible` refused a dismissal. */
   onDismissAttempt?: (details: DismissAttemptDetails<string>) => void;
   /** What receives focus when the panel opens. */
@@ -180,7 +190,7 @@ export const popoverPrimitive = definePrimitive<
     closeDelay: "number",
     schedule: "value",
     canHover: "callback",
-    dismissible: "boolean",
+    dismissible: "value",
     onDismissAttempt: "callback",
     initialFocus: "value",
     inline: "boolean",

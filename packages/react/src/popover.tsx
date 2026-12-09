@@ -66,7 +66,7 @@ import type {
   PopupPlacementProps,
   PositionAnchor,
 } from "@bevelo/core";
-import type { PrimitivePopoverApi, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
+import type { PrimitivePopoverApi, PrimitivePopoverDismissible, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
 import { Popover as PopoverSurface } from "./popover-surface";
 import { createController } from "./controller";
 import type { Controller } from "./controller";
@@ -162,7 +162,7 @@ export interface PopoverProps<TPayload = unknown, TReturn = unknown> extends Pop
    * button still close it.
    * @defaultValue true
    */
-  readonly dismissible?: boolean | undefined;
+  readonly dismissible?: PrimitivePopoverDismissible | undefined;
   /** Reports a dismissal `dismissible` refused, with the reason and the event behind it. */
   readonly onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
 }
@@ -254,7 +254,7 @@ interface PopoverRoot {
   readonly descriptionId: string;
   readonly openDelay: number | undefined;
   readonly closeDelay: number | undefined;
-  readonly dismissible: boolean;
+  readonly dismissible: PrimitivePopoverDismissible;
   readonly onDismissAttempt: ((details: DismissAttemptDetails<string>) => void) | undefined;
   /** The hover rules, shared with the hover card. */
   readonly intent: HoverIntent;

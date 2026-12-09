@@ -167,7 +167,7 @@ Connect the triggers and popover to one `createPopoverController<Member>()`. Eac
 
 ## Dismissal
 
-`dismissible={false}` refuses Escape and outside presses: the popover stays open, and `onDismissAttempt` receives each refused dismissal with its `reason`. The trigger and the close button still close it.
+`dismissible={false}` refuses Escape and outside presses: the popover stays open, and `onDismissAttempt` receives each refused dismissal with its `reason`. Use `dismissible={{ escape: false }}` or `dismissible={{ outsidePress: false }}` to refuse only one path. The trigger and the close button still close it.
 
 ## Initial focus and inline
 

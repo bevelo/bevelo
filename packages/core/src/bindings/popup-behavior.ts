@@ -25,8 +25,8 @@ interface PopupBindApi {
 
 interface PopupBindOptions extends PrimitiveOptions {
   modal?: boolean | "trap-focus" | undefined;
-  /** When false, a dismissal is refused and reported through `onDismissAttempt`. Popover only. */
-  dismissible?: boolean | undefined;
+  /** When false, or false for the dismissal path, it is refused and reported through `onDismissAttempt`. Popover only. */
+  dismissible?: boolean | { readonly escape?: boolean; readonly outsidePress?: boolean } | undefined;
   onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
   /** What receives focus when the panel opens. Popover only; tooltips never take focus. */
   initialFocus?: "first" | "panel" | "none" | undefined;
@@ -115,6 +115,17 @@ function resolvePositioningAnchor(anchor: unknown): PositionAnchor | undefined {
   return resolved;
 }
 
+function dismissalAllowed(
+  dismissible: boolean | { readonly escape?: boolean; readonly outsidePress?: boolean } | undefined,
+  reason: string,
+): boolean {
+  if (dismissible === false) return false;
+  if (typeof dismissible !== "object") return true;
+  if (reason === "escape-key") return dismissible.escape !== false;
+  if (reason === "outside-press") return dismissible.outsidePress !== false;
+  return true;
+}
+
 function controllerFor(
   ctx: PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>,
   config: PopupBehaviorConfig,
@@ -143,7 +154,7 @@ function controllerFor(
           return false;
         }
       }
-      if (opts.dismissible === false) {
+      if (!dismissalAllowed(opts.dismissible, reason)) {
         // A refused Escape is still the popover's key: marking it handled stops
         // the document-level listener from delivering the same press again.
         if (reason === "escape-key" && event.cancelable) {

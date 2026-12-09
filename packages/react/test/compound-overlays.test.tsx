@@ -224,7 +224,13 @@ describe("barrel", () => {
 });
 
 describe("Popover", () => {
-  function Sample(props: { open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean, details: unknown) => void }) {
+  function Sample(props: {
+    open?: boolean;
+    defaultOpen?: boolean;
+    dismissible?: boolean | { escape?: boolean; outsidePress?: boolean };
+    onDismissAttempt?: (details: { reason: string }) => void;
+    onOpenChange?: (open: boolean, details: unknown) => void;
+  }) {
     return (
       <Popover {...props}>
         <PopoverTrigger>
@@ -502,6 +508,38 @@ describe("Popover", () => {
   it("closes on a press outside the panel", async () => {
     const view = render(<Sample defaultOpen />);
     await settle();
+    await pressOutside();
+    await settleExit();
+    expect(popoverPanel().hasAttribute("hidden")).toBe(true);
+    view.unmount();
+  });
+
+  it("can refuse outside presses while Escape still closes", async () => {
+    const onDismissAttempt = vi.fn();
+    const view = render(
+      <Sample defaultOpen dismissible={{ outsidePress: false }} onDismissAttempt={onDismissAttempt} />,
+    );
+    await settle();
+    await pressOutside();
+    await settleExit();
+    expect(popoverPanel().hasAttribute("hidden")).toBe(false);
+    expect(onDismissAttempt).toHaveBeenCalledWith(expect.objectContaining({ reason: "outside-press" }));
+    await escape();
+    await settleExit();
+    expect(popoverPanel().hasAttribute("hidden")).toBe(true);
+    view.unmount();
+  });
+
+  it("can refuse Escape while an outside press still closes", async () => {
+    const onDismissAttempt = vi.fn();
+    const view = render(
+      <Sample defaultOpen dismissible={{ escape: false }} onDismissAttempt={onDismissAttempt} />,
+    );
+    await settle();
+    await escape();
+    await settleExit();
+    expect(popoverPanel().hasAttribute("hidden")).toBe(false);
+    expect(onDismissAttempt).toHaveBeenCalledWith(expect.objectContaining({ reason: "escape-key" }));
     await pressOutside();
     await settleExit();
     expect(popoverPanel().hasAttribute("hidden")).toBe(true);

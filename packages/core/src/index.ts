@@ -2645,6 +2645,7 @@ export {
   passwordFieldPrimitive,
 } from "./primitives/password-field";
 export {
+  type PrimitivePopoverDismissible,
   type PrimitivePopoverInitialFocus,
   type PrimitivePopoverOptions,
   type PrimitivePopoverState,
