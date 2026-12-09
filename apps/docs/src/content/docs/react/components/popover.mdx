@@ -88,7 +88,7 @@ An ordinary form can save a value and then close the popover. Focus starts on th
 
 ## Offsets
 
-`offset` is the gap to the trigger, 4 pixels by default. `alignOffset` shifts the popover along the trigger's edge, and `padding` is the space kept from the edges of the window.
+`offset` is the gap to the trigger, 4 pixels by default. `alignOffset` shifts the popover along the trigger's edge, and `padding` is the space kept from the edges of the window. Either offset can be a function of the requested side and alignment and the measured trigger and popover sizes; it runs again whenever the popover repositions.
 
 <ComponentExample
   name="popover/offsets"

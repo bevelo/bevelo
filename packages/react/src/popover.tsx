@@ -124,7 +124,7 @@ export interface PopoverProps<TPayload = unknown, TReturn = unknown> extends Pop
   /** Preferred side for the panel; flips when there is no room. */
   readonly placement?: Placement | undefined;
   /** Gap between the anchor and the panel, in pixels. */
-  readonly offset?: number | undefined;
+  readonly offset?: PopupPlacementProps["offset"] | undefined;
   /** Whether the rest of the page is inert while the panel is open. */
   readonly modal?: boolean | "trap-focus" | undefined;
   /** Distance kept between the arrow and the panel corners. */
@@ -189,7 +189,7 @@ export interface PopoverContentProps<TPayload = unknown> extends PopupPlacementP
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly placement?: Placement | undefined;
-  readonly offset?: number | undefined;
+  readonly offset?: PopupPlacementProps["offset"] | undefined;
   readonly arrowPadding?: number | undefined;
   /** Where focus goes when the panel opens: the first tabbable (the default), the panel itself, or nowhere. */
   readonly initialFocus?: PrimitivePopoverInitialFocus | undefined;

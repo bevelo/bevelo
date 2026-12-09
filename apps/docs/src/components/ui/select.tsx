@@ -123,7 +123,7 @@ function SelectSeparator({
 
 function mapSelectChildren(
   node: ReactNode,
-  placement: { side?: ComponentProps<typeof SelectPrimitive>["side"]; align?: ComponentProps<typeof SelectPrimitive>["align"]; offset?: number; alignOffset?: number },
+  placement: { side?: ComponentProps<typeof SelectPrimitive>["side"]; align?: ComponentProps<typeof SelectPrimitive>["align"]; offset?: ComponentProps<typeof SelectPrimitive>["offset"]; alignOffset?: ComponentProps<typeof SelectPrimitive>["alignOffset"] },
 ): ReactNode {
   return Children.map(node, (child) => {
     if (!isValidElement(child)) return child;
@@ -210,8 +210,8 @@ function Select({
   const placement: {
     side?: ComponentProps<typeof SelectPrimitive>["side"];
     align?: ComponentProps<typeof SelectPrimitive>["align"];
-    offset?: number;
-    alignOffset?: number;
+    offset?: ComponentProps<typeof SelectPrimitive>["offset"];
+    alignOffset?: ComponentProps<typeof SelectPrimitive>["alignOffset"];
   } = {};
   const mapped = mapSelectChildren(children, placement);
   return (

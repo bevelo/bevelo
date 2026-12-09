@@ -140,7 +140,7 @@ export interface TooltipProps<TPayload = unknown> extends PopupPlacementProps {
   /** Preferred side for the bubble; flips when there is no room. */
   readonly placement?: Placement | undefined;
   /** Gap between anchor and tooltip. */
-  readonly offset?: number | undefined;
+  readonly offset?: PopupPlacementProps["offset"] | undefined;
   /** An explicit anchor, used instead of the trigger element. */
   readonly anchor?: Element | null | (() => Element | null | undefined) | undefined;
   /** Shared imperative controller for detached TooltipTrigger instances. */
@@ -208,7 +208,7 @@ export interface TooltipContentProps<TPayload = unknown> extends PopupPlacementP
   readonly className?: StateClassName<TooltipContentState> | undefined;
   readonly style?: CSSProperties | undefined;
   readonly placement?: Placement | undefined;
-  readonly offset?: number | undefined;
+  readonly offset?: PopupPlacementProps["offset"] | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
 
@@ -797,7 +797,7 @@ interface BubbleProps extends PopupPlacementProps {
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly placement?: Placement | undefined;
-  readonly offset?: number | undefined;
+  readonly offset?: PopupPlacementProps["offset"] | undefined;
   readonly attrs?: Record<string, unknown> | undefined;
 }
 

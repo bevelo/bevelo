@@ -40,7 +40,7 @@
 import { definePrimitive } from "../primitive";
 import { generateId } from "../id";
 import type { AttrValue } from "../description";
-import type { PopupPlacement } from "../engines/positioning";
+import type { PopupPlacement, PositionOffset } from "../engines/positioning";
 import { bindTooltipRoot } from "../bindings/popup-behavior";
 import { trackInputModality } from "../foundation/focus/focus-visible";
 import type { InputModalityTracker } from "../foundation/focus/focus-visible";
@@ -146,9 +146,9 @@ export type PrimitiveTooltipOptions = {
   /** Alignment shorthand accepted alongside `placement`. */
   align?: unknown;
   /** Gap between the anchor and the bubble, in pixels. */
-  offset?: number;
+  offset?: PositionOffset;
   /** Cross-axis offset, in pixels. */
-  alignOffset?: number;
+  alignOffset?: PositionOffset;
   /** Viewport edge inset passed to the positioning engine. */
   padding?: unknown;
   /** Custom overflow boundary passed to the positioning engine. */
@@ -456,8 +456,8 @@ export const tooltipPrimitive = definePrimitive<
     placement: "string",
     side: "value",
     align: "value",
-    offset: "number",
-    alignOffset: "number",
+    offset: "value",
+    alignOffset: "value",
     padding: "value",
     boundary: "value",
     anchor: "value",

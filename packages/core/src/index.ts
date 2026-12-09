@@ -233,6 +233,8 @@ export type {
   PositionAnchorInput,
   PositionAnchorReference,
   PositionAnchorTarget,
+  PositionOffset,
+  PositionOffsetContext,
   PositionBinding,
   PositionElementOptions,
   Rect,

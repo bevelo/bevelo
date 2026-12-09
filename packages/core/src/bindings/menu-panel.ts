@@ -9,8 +9,7 @@
 
 import type { DismissalOptions, DismissReason } from "@bevelo/dom";
 import { layerRoot } from "@bevelo/dom";
-import type { Rect } from "../engines/positioning";
-import type { Placement } from "../engines/positioning";
+import type { Placement, PositionOffset, Rect } from "../engines/positioning";
 import { createRovingFocus } from "../engines/roving";
 import type { RovingFocus } from "../engines/roving";
 import { MENU_ITEM_SELECTOR } from "../primitives/menu";
@@ -187,8 +186,8 @@ export function createPanelHandlers(get: () => KeyboardContext): PanelHandlers {
 
 /** The root panel's folded position inputs; a submenu keeps the engine defaults. */
 export interface PanelPosition {
-  readonly offset: number | undefined;
-  readonly alignOffset: number | undefined;
+  readonly offset: PositionOffset | undefined;
+  readonly alignOffset: PositionOffset | undefined;
   readonly padding: number | undefined;
   readonly boundary: (() => Rect | undefined) | undefined;
   readonly arrow: (() => HTMLElement | undefined) | undefined;

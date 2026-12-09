@@ -37,7 +37,6 @@ import {
   positionElement,
   resolvePlacement,
   type DatePickerPartState,
-  type Placement,
   type PopupPlacement,
   type PopupPlacementProps,
   type PositionBinding,
@@ -124,8 +123,8 @@ export type DatePickerProps = PopupPlacementProps & {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean, details: { readonly reason: DatePickerOpenChangeReason }) => void | boolean;
-  placement?: Placement;
-  offset?: number;
+  placement?: PopupPlacement;
+  offset?: PopupPlacementProps["offset"];
   arrowPadding?: number;
   container?: HTMLElement | DocumentFragment | null | (() => HTMLElement | DocumentFragment | null | undefined);
   arrow?: () => HTMLElement | undefined;
@@ -255,8 +254,8 @@ interface DatePickerCompoundScope {
   readonly anchorEl: { current: HTMLElement | null };
   readonly containerElement: HTMLElement | DocumentFragment | undefined;
   readonly placement: PopupPlacement;
-  readonly offset: number;
-  readonly alignOffset: number | undefined;
+  readonly offset: PopupPlacementProps["offset"];
+  readonly alignOffset: PopupPlacementProps["alignOffset"];
   readonly padding: PopupPlacementProps["padding"];
   readonly boundary: PopupPlacementProps["boundary"];
   readonly arrow: (() => HTMLElement | undefined) | undefined;

@@ -9,9 +9,9 @@
 //
 // Internal module: not a public subpath.
 
-import type { Placement, LogicalSide, PopupPlacement, Side, Alignment, Rect } from "./positioning";
+import type { Placement, LogicalSide, PopupPlacement, PositionOffset, Side, Alignment, Rect } from "./positioning";
 
-export type { Placement, LogicalSide, PopupPlacement, Side, Alignment, Rect };
+export type { Placement, LogicalSide, PopupPlacement, PositionOffset, Side, Alignment, Rect };
 
 /**
  * Props every floating wrapper accepts for positioning. `side` and `align`
@@ -25,9 +25,9 @@ export interface PopupPlacementProps {
   /** The aligned edge of the anchor: "start", "center" or "end". */
   readonly align?: Alignment | undefined;
   /** Gap from the anchor along the chosen side. */
-  readonly offset?: number | undefined;
+  readonly offset?: PositionOffset | undefined;
   /** Shift along the anchor, inward from the aligned edge. */
-  readonly alignOffset?: number | undefined;
+  readonly alignOffset?: PositionOffset | undefined;
   /** Distance kept from the collision boundary's edges. */
   readonly padding?: number | undefined;
   /** The rectangle the popup must stay inside. Defaults to the viewport. */
@@ -37,8 +37,8 @@ export interface PopupPlacementProps {
 /** What a wrapper hands `positionElement` once its props are folded. */
 export interface ResolvedPlacement {
   readonly placement: PopupPlacement;
-  readonly offset: number | undefined;
-  readonly alignOffset: number | undefined;
+  readonly offset: PositionOffset | undefined;
+  readonly alignOffset: PositionOffset | undefined;
   readonly padding: number | undefined;
   readonly boundary: (() => Rect | undefined) | undefined;
 }
@@ -52,8 +52,8 @@ export function resolvePlacement(props: {
   readonly placement?: PopupPlacement | undefined;
   readonly side?: Side | LogicalSide | undefined;
   readonly align?: Alignment | undefined;
-  readonly offset?: number | undefined;
-  readonly alignOffset?: number | undefined;
+  readonly offset?: PositionOffset | undefined;
+  readonly alignOffset?: PositionOffset | undefined;
   readonly padding?: number | undefined;
   readonly boundary?: (() => Rect | undefined) | undefined;
   readonly defaultPlacement: Placement;

@@ -14,7 +14,7 @@
 
 import { createEffect, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Placement, Schedule } from "@bevelo/core";
+import type { PopupPlacement, Schedule } from "@bevelo/core";
 import { triggerMenuPrimitive } from "@bevelo/core/primitives/trigger-menu";
 import type {
   PrimitiveTriggerMenuOptions,
@@ -80,7 +80,7 @@ export interface TriggerMenuHandle {
 export type TriggerMenuProps = {
   triggerLabel?: string | undefined;
   items?: readonly PrimitiveMenuItem[] | undefined;
-  placement?: Placement | undefined;
+  placement?: PopupPlacement | undefined;
   label?: string | undefined;
   /** Reports a chosen item; in editor mode the details carry the trigger and an `insert`. */
   onSelect?: ((id: string, details: TriggerMenuSelectDetails) => unknown) | undefined;

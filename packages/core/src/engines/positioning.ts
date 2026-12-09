@@ -107,13 +107,28 @@ export const DEFAULT_OFFSET = SOLVER_OFFSET;
 /** The distance kept between the floating element and the boundary's edges. */
 export const DEFAULT_PADDING = SOLVER_PADDING;
 
+/** The measurements a function-valued offset reads. */
+export interface PositionOffsetContext {
+  /** The requested side before collision flipping, logical when one was requested. */
+  readonly side: Side | LogicalSide;
+  /** The requested alignment. */
+  readonly align: Alignment;
+  /** The anchor's measured size. */
+  readonly anchor: Size;
+  /** The floating element's measured size. */
+  readonly floating: Size;
+}
+
+/** A fixed offset, or one computed from the current measurements on every positioning pass. */
+export type PositionOffset = number | ((context: PositionOffsetContext) => number);
+
 export interface ComputePositionInput {
   readonly anchor: Rect;
   readonly floating: Size;
   readonly viewport: Size;
   readonly placement: Placement;
   /** Gap from the anchor along the placement's axis. Defaults to 8. */
-  readonly offset?: number | undefined;
+  readonly offset?: PositionOffset | undefined;
   /** Minimum distance from the viewport edge. Defaults to 8. */
   readonly padding?: number | undefined;
 }
@@ -135,12 +150,19 @@ export interface ComputedPosition {
  * origin.
  */
 export function computePosition(input: ComputePositionInput): ComputedPosition {
+  const parts = splitPopupPlacement(input.placement);
+  const context: PositionOffsetContext = {
+    side: parts.side,
+    align: parts.alignment,
+    anchor: { width: input.anchor.width, height: input.anchor.height },
+    floating: input.floating,
+  };
   const solution = solvePosition({
     anchor: input.anchor,
     floating: input.floating,
     boundary: { x: 0, y: 0, width: input.viewport.width, height: input.viewport.height },
     placement: input.placement,
-    offset: input.offset,
+    offset: typeof input.offset === "function" ? input.offset(context) : input.offset,
     padding: input.padding,
   });
   return { x: solution.x, y: solution.y, placement: solution.placement };
@@ -180,13 +202,13 @@ export type PositionAnchor =
 export interface PositionElementOptions {
   /** The preferred placement. Defaults to "bottom". */
   readonly placement?: PopupPlacement | undefined;
-  readonly offset?: number | undefined;
+  readonly offset?: PositionOffset | undefined;
   readonly padding?: number | undefined;
   /**
    * Shift along the anchor, measured inward from the aligned edge. See
    * `SidePointInput.alignOffset` in the popups foundation.
    */
-  readonly alignOffset?: number | undefined;
+  readonly alignOffset?: PositionOffset | undefined;
   /**
    * The rectangle the floating element must stay inside, in viewport
    * coordinates. Defaults to the visible viewport; supply a collision boundary
@@ -611,15 +633,24 @@ export function positionElement(
     const origin = layoutOrigin(popup, scale);
     const localX = (value: number): number => value / scale.x;
     const localY = (value: number): number => value / scale.y;
+    const anchorBox: Rect = anchorRect ?? { x: 0, y: 0, width: 0, height: 0 };
+    const content: Size = untransformedSize(popup, scale);
     const direction = directionOf(doc, anchorElement ?? popup);
     const physicalPreferred = physicalPlacement(preferred, direction);
+    const requestedParts = splitPopupPlacement(preferred);
+    const offsetContext = (): PositionOffsetContext => ({
+      side: requestedParts.side,
+      align: requestedParts.alignment,
+      anchor: { width: anchorBox.width, height: anchorBox.height },
+      floating: content,
+    });
+    const offsetValue = (value: PositionOffset | undefined, fallback: number): number =>
+      typeof value === "function" ? value(offsetContext()) : value ?? fallback;
     // A gap and an edge padding run towards the side the popup faces; an
     // alignment offset and an arrow's padding run along that side.
     const vertical = physicalPreferred.startsWith("top") || physicalPreferred.startsWith("bottom");
     const facing = vertical ? scale.y : scale.x;
     const alongside = vertical ? scale.x : scale.y;
-    const anchorBox: Rect = anchorRect ?? { x: 0, y: 0, width: 0, height: 0 };
-    const content: Size = untransformedSize(popup, scale);
     const arrowElement = options.arrow?.();
     const arrowSize: Size | undefined =
       arrowElement === undefined
@@ -628,7 +659,7 @@ export function positionElement(
             const rect = arrowElement.getBoundingClientRect();
             return { width: rect.width, height: rect.height };
           })();
-    const gap = (options.offset ?? DEFAULT_OFFSET) * facing;
+    const gap = offsetValue(options.offset, DEFAULT_OFFSET) * facing;
     const edgePadding = (options.padding ?? DEFAULT_PADDING) * facing;
     const position = solvePosition({
       anchor: anchorBox,
@@ -636,12 +667,11 @@ export function positionElement(
       boundary,
       placement: physicalPreferred,
       offset: gap,
-      alignOffset: (options.alignOffset ?? 0) * alongside,
+      alignOffset: offsetValue(options.alignOffset, 0) * alongside,
       padding: edgePadding,
       arrow: arrowSize,
       arrowPadding: (options.arrowPadding ?? DEFAULT_ARROW_PADDING) * alongside,
     });
-    const requestedParts = splitPopupPlacement(preferred);
     const outputSide = (requestedParts.side === "inline-start" || requestedParts.side === "inline-end")
       ? logicalSideFor(position.side, direction)
       : position.side;

@@ -74,7 +74,7 @@ export type NavigationMenuProps = PopupPlacementProps & {
   /** Preferred side of an open panel; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
   /** Gap between the trigger and the panel, in pixels. */
-  offset?: number | undefined;
+  offset?: PopupPlacementProps["offset"] | undefined;
   /**
    * Distance kept between the arrow and the panel's corners when the arrow
    * would otherwise point outside the panel.

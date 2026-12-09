@@ -32,7 +32,7 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import type { PopupPlacement } from "../engines/positioning";
+import type { PopupPlacement, PositionOffset } from "../engines/positioning";
 import { bindHoverCardRoot } from "../bindings/popup-behavior";
 import { delayOf, hoverAvailable, keepHiddenPanelsHidden, resolveSchedule } from "./tooltip";
 import type {
@@ -72,9 +72,9 @@ export type PrimitiveHoverCardOptions = {
   /** Alignment shorthand accepted alongside `placement`. */
   align?: unknown;
   /** Gap between the anchor and the card, in pixels. */
-  offset?: number;
+  offset?: PositionOffset;
   /** Cross-axis offset, in pixels. */
-  alignOffset?: number;
+  alignOffset?: PositionOffset;
   /** Viewport edge inset passed to the positioning engine. */
   padding?: unknown;
   /** Custom overflow boundary passed to the positioning engine. */
@@ -152,8 +152,8 @@ export const hoverCardPrimitive = definePrimitive<
     placement: "string",
     side: "value",
     align: "value",
-    offset: "number",
-    alignOffset: "number",
+    offset: "value",
+    alignOffset: "value",
     padding: "value",
     boundary: "value",
     anchor: "value",

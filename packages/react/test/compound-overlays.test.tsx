@@ -357,6 +357,28 @@ describe("Popover", () => {
     view.unmount();
   });
 
+  it("passes function-valued offsets through to positioning", async () => {
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          offset={({ anchor }) => anchor.width / 2 + 2}
+          alignOffset={() => 5}
+          anchor={{ getBoundingClientRect: () => ({ x: 100, y: 100, width: 20, height: 10 }) }}
+        >
+          Body
+        </PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(popoverPanel().style.marginLeft).toBe("105px");
+    expect(popoverPanel().style.marginTop).toBe("122px");
+    view.unmount();
+  });
+
   it("unmounts a closed panel when keepMounted is false", async () => {
     const view = render(
       <Popover>

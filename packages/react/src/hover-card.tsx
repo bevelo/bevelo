@@ -109,7 +109,7 @@ export type HoverCardProps = PopupPlacementProps & {
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
   /** Gap between the anchor and the card, in pixels. */
-  offset?: number | undefined;
+  offset?: PopupPlacementProps["offset"] | undefined;
   /** Accessible name for the card. */
   label?: string | undefined;
   /**

@@ -31,7 +31,7 @@ import { hoverCapability } from "@bevelo/dom";
 import type {
   Child,
   LayerPhase,
-  Placement,
+  PopupPlacement,
   PrimitiveTooltipApi,
   Schedule,
 } from "@bevelo/core";
@@ -77,7 +77,7 @@ export interface TooltipProps {
   /** The anchor element; read again on every reposition. */
   anchor?: () => Element | undefined;
   /** Preferred side; flips when there is no room. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** The bubble's id, for aria-describedby. Generated when empty. */
   id?: string;
   /** Reported whenever the open value changes. */

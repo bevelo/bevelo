@@ -45,7 +45,7 @@ import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
-import type { PopupPlacement } from "../engines/positioning";
+import type { PopupPlacement, PositionOffset } from "../engines/positioning";
 import {
   bindSelectButton,
   bindSelectContent,
@@ -142,9 +142,9 @@ export type PrimitiveSelectOptions = {
   /** Preferred panel side; the adapter's engine flips it when there is no room. */
   placement?: PopupPlacement;
   /** Main-axis panel offset in pixels, resolved by the adapter. */
-  offset?: number;
+  offset?: PositionOffset;
   /** Cross-axis panel alignment offset in pixels. */
-  alignOffset?: number;
+  alignOffset?: PositionOffset;
   /** Collision padding against the visible viewport boundary. */
   padding?: unknown;
   /** Optional collision boundary element(s). */
@@ -649,8 +649,8 @@ export const selectPrimitive = definePrimitive<
     form: "string",
     required: "boolean",
     placement: "string",
-    offset: "number",
-    alignOffset: "number",
+    offset: "value",
+    alignOffset: "value",
     padding: "value",
     boundary: "value",
     arrow: "callback",

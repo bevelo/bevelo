@@ -17,7 +17,7 @@
 import { Index, createEffect, createSignal, onCleanup } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
 import { resolvePlacement } from "@bevelo/core";
-import type { Child, Placement, PopupPlacementProps } from "@bevelo/core";
+import type { Child, PopupPlacement, PopupPlacementProps } from "@bevelo/core";
 import {
   navigationMenuPrimitive,
   type NavigationMenuItem,
@@ -66,7 +66,7 @@ export type NavigationMenuProps = PopupPlacementProps & {
   /** Id prefix for the bar's buttons and panels. */
   id?: string | undefined;
   /** Preferred side of an open panel; flips when there is no room. `side`/`align` compose into this. */
-  placement?: Placement | undefined;
+  placement?: PopupPlacement | undefined;
   /** The arrow element, positioned along the panel's anchor-facing edge. */
   arrow?: (() => HTMLElement | undefined) | undefined;
   /** Distance kept between the arrow and the panel's corners. */

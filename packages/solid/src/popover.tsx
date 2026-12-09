@@ -29,7 +29,7 @@
 
 import { createMemo } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child, LayerPhase, Placement, PositionAnchor } from "@bevelo/core";
+import type { Child, LayerPhase, PopupPlacement, PositionAnchor, PositionOffset } from "@bevelo/core";
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
 import type { PrimitivePopoverApi } from "@bevelo/core/primitives/popover";
 import { usePart, usePrimitive } from "./headless";
@@ -65,9 +65,9 @@ export interface PopoverProps {
   /** Whether the page behind is inert and focus is trapped while open. */
   modal?: boolean;
   /** Preferred side; flips when there is no room. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Gap between the anchor and the panel, in pixels. */
-  offset?: number;
+  offset?: PositionOffset;
   /** Accessible name for the panel. */
   label?: string;
   /** The anchor element or rectangle object; read again on every reposition. */

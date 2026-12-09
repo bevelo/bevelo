@@ -15,7 +15,7 @@
 
 import { createEffect, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Placement, Schedule } from "@bevelo/core";
+import type { PopupPlacement, Schedule } from "@bevelo/core";
 import { contextMenuPrimitive } from "@bevelo/core/primitives/context-menu";
 import type {
   PrimitiveContextMenuApi,
@@ -67,7 +67,7 @@ export type ContextMenuProps = {
   y?: number | undefined;
   items?: readonly PrimitiveMenuItem[] | undefined;
   label?: string | undefined;
-  placement?: Placement | undefined;
+  placement?: PopupPlacement | undefined;
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;

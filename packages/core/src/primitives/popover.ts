@@ -34,7 +34,7 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import type { PopupPlacement, PositionAnchor } from "../engines/positioning";
+import type { PopupPlacement, PositionAnchor, PositionOffset } from "../engines/positioning";
 import { bindPopoverRoot } from "../bindings/popup-behavior";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
 import type { LayerPhase } from "@bevelo/runtime";
@@ -81,9 +81,9 @@ export type PrimitivePopoverOptions = {
   /** Alignment shorthand accepted alongside `placement`. */
   align?: unknown;
   /** Gap between the anchor and the panel, in pixels. */
-  offset?: number;
+  offset?: PositionOffset;
   /** Cross-axis offset between the anchor and the panel, in pixels. */
-  alignOffset?: number;
+  alignOffset?: PositionOffset;
   /** Viewport edge inset passed to the positioning engine. */
   padding?: unknown;
   /** Custom overflow boundary passed to the positioning engine. */
@@ -187,8 +187,8 @@ export const popoverPrimitive = definePrimitive<
     placement: "string",
     side: "value",
     align: "value",
-    offset: "number",
-    alignOffset: "number",
+    offset: "value",
+    alignOffset: "value",
     padding: "value",
     boundary: "value",
     label: "string",

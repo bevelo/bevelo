@@ -79,7 +79,7 @@ export type TooltipProps = PopupPlacementProps & {
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
   /** Gap between the anchor and the bubble, in pixels. */
-  offset?: number | undefined;
+  offset?: PopupPlacementProps["offset"] | undefined;
   /**
    * Distance kept between the arrow and the bubble's corners when the arrow
    * would otherwise point outside the bubble.

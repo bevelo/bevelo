@@ -139,7 +139,7 @@ export type ComboboxProps = PopupPlacementProps & {
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
   /** Gap between the input and the panel, in pixels. */
-  offset?: number | undefined;
+  offset?: PopupPlacementProps["offset"] | undefined;
   /** Distance kept between the arrow and the panel's corners when it would otherwise point outside. */
   arrowPadding?: number | undefined;
   /** The arrow element, positioned along the panel's anchor-facing edge. */

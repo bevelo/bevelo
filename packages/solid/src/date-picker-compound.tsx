@@ -25,7 +25,9 @@ import type {
   Alignment,
   CalendarMode,
   CalendarSelection,
-  Placement,
+  PopupPlacement,
+  LogicalSide,
+  PositionOffset,
   PositionBinding,
   PrimitiveCalendarApi,
   PrimitiveDatePickerApi,
@@ -47,11 +49,11 @@ type LooseHandle = HeadlessHandle<any, any, any>;
 
 /** The placement options a picker and its content take. */
 export interface DatePickerPlacement {
-  placement?: Placement | undefined;
-  side?: Side | undefined;
+  placement?: PopupPlacement | undefined;
+  side?: Side | LogicalSide | undefined;
   align?: Alignment | undefined;
-  offset?: number | undefined;
-  alignOffset?: number | undefined;
+  offset?: PositionOffset | undefined;
+  alignOffset?: PositionOffset | undefined;
   padding?: number | undefined;
   boundary?: (() => Rect | undefined) | undefined;
   arrow?: (() => HTMLElement | undefined) | undefined;

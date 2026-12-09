@@ -122,6 +122,18 @@ describe("computePosition placement coordinates", () => {
     expect(end).toEqual({ x: 238, y: 70, placement: "right-end" });
   });
 
+  it("computes a function-valued offset from the measured boxes", () => {
+    const result = computePosition({
+      anchor,
+      floating: FLOATING,
+      viewport: VIEWPORT,
+      placement: "bottom",
+      offset: (context) => context.anchor.width / 2,
+    });
+    // 100 + 20 + 40 = 160
+    expect(result).toEqual({ x: 140, y: 160, placement: "bottom" });
+  });
+
   it("supports all twelve placements", () => {
     for (const placement of PLACEMENTS) {
       const result = computePosition({
@@ -388,6 +400,29 @@ describe("positionElement binding", () => {
     // Start alignment puts the box at the anchor's left edge (150), then the
     // inset moves it inward.
     expect(placeOf(floating)).toBe("162px 128px");
+    binding.destroy();
+  });
+
+  it("computes offsets from the current measurements on every update", () => {
+    const { anchor, floating } = setup();
+    let multiplier = 1;
+    const contextCalls: string[] = [];
+    const binding = positionElement(anchor, floating, {
+      placement: "bottom-start",
+      offset: (context) => {
+        contextCalls.push(`${context.side}:${context.anchor.width}x${context.floating.width}`);
+        return context.anchor.width / 2;
+      },
+      alignOffset: (context) => context.floating.width / 10 * multiplier,
+    });
+    // Gap: 100 + 20 + 40 = 160. Cross shift: 150 + 10 = 160.
+    expect(placeOf(floating)).toBe("160px 160px");
+
+    multiplier = 2;
+    binding.update();
+    expect(placeOf(floating)).toBe("170px 160px");
+    expect(contextCalls.length).toBeGreaterThan(1);
+    expect(contextCalls[0]).toBe("bottom:80x100");
     binding.destroy();
   });
 

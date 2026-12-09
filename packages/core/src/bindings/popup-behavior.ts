@@ -8,7 +8,7 @@
 import { resolvePlacement } from "../engines/placement-props";
 import { resolveSource } from "../kernel/details";
 import type { DismissAttemptDetails } from "../kernel/details";
-import type { Placement, PopupPlacement, PositionAnchor, PositionAnchorBox, PositionAnchorReference, PositionAnchorTarget } from "../engines/positioning";
+import type { Placement, PopupPlacement, PositionAnchor, PositionOffset, PositionAnchorBox, PositionAnchorReference, PositionAnchorTarget } from "../engines/positioning";
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
@@ -37,8 +37,8 @@ interface PopupBindOptions extends PrimitiveOptions {
   placement?: PopupPlacement | undefined;
   side?: unknown;
   align?: unknown;
-  offset?: number | undefined;
-  alignOffset?: number | undefined;
+  offset?: PositionOffset | undefined;
+  alignOffset?: PositionOffset | undefined;
   padding?: unknown;
   boundary?: unknown;
   anchor?: unknown;

@@ -91,7 +91,7 @@ export type PopoverProps = PopupPlacementProps & {
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
   /** Gap between the anchor and the panel, in pixels. */
-  offset?: number | undefined;
+  offset?: PopupPlacementProps["offset"] | undefined;
   /** Accessible name for the panel. */
   label?: string | undefined;
   /** The anchor element or rectangle object; read again on every reposition. */
