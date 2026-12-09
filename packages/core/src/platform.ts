@@ -55,6 +55,7 @@ export {
   fieldKeepsCaretKey,
   focusFirst,
   focusPull,
+  focusablePressTarget,
   focusables,
   hoverCapability,
   idleThreshold,

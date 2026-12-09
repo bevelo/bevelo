@@ -106,6 +106,7 @@ export {
   bindLayerPresence,
   ENDING_STYLE_ATTRIBUTE,
   existingLayerRoot,
+  focusablePressTarget,
   focusables,
   focusFirst,
   isFocused,
