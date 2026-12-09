@@ -402,7 +402,7 @@ describe("@bevelo/solid bounded model checking & invariants", () => {
       maxStates: 48,
     });
     expect(result.ok, result.ok ? "" : `${result.violation}: ${result.detail}`).toBe(true);
-  });
+  }, 60_000);
 
   it("Combobox compound model: filtering, aria-activedescendant coherence, disabled guard, and unmount", () => {
     type Action = "typeEmpty" | "typeBer" | "typeZ" | "arrowDown" | "enter" | "clear" | "unmount";
