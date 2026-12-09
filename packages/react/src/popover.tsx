@@ -66,7 +66,7 @@ import type {
   PopupPlacementProps,
   PositionAnchor,
 } from "@bevelo/core";
-import type { PrimitivePopoverApi, PrimitivePopoverDismissible, PrimitivePopoverInitialFocus, PrimitivePopoverOutsidePressConsumption } from "@bevelo/core/primitives/popover";
+import type { PrimitivePopoverApi, PrimitivePopoverDismissible, PrimitivePopoverFinalFocus, PrimitivePopoverInitialFocus, PrimitivePopoverOutsidePressConsumption } from "@bevelo/core/primitives/popover";
 import { Popover as PopoverSurface } from "./popover-surface";
 import { createController } from "./controller";
 import type { Controller } from "./controller";
@@ -193,8 +193,10 @@ export interface PopoverContentProps<TPayload = unknown> extends PopupPlacementP
   readonly placement?: PopupPlacement | undefined;
   readonly offset?: PopupPlacementProps["offset"] | undefined;
   readonly arrowPadding?: number | undefined;
-  /** Where focus goes when the panel opens: the first tabbable (the default), the panel itself, or nowhere. */
+  /** Where focus goes when the panel opens: the first tabbable (the default), the panel itself, nowhere, or a selector/element/probe inside the panel. */
   readonly initialFocus?: PrimitivePopoverInitialFocus | undefined;
+  /** Where focus goes when the panel closes while focus is inside it. */
+  readonly finalFocus?: PrimitivePopoverFinalFocus | undefined;
   /** Renders the panel where it is written, with no portal and no positioning. */
   readonly inline?: boolean | undefined;
   /** Keeps the closed panel in the document, preserving its content state. Defaults to true. */
@@ -528,6 +530,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
     className,
     style,
     initialFocus,
+    finalFocus,
     inline,
     keepMounted,
     onOpenChangeComplete,
@@ -608,6 +611,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       openDelay={root.openDelay}
       closeDelay={root.closeDelay}
       initialFocus={root.intent.openedByHover() ? "none" : (initialFocus ?? "first")}
+      finalFocus={finalFocus}
       inline={inline}
       modal={root.modal}
       {...placement}

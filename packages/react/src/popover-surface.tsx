@@ -7,7 +7,7 @@ import type {
   PositionAnchor,
 } from "@bevelo/core";
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
-import type { PrimitivePopoverApi, PrimitivePopoverDismissible, PrimitivePopoverInitialFocus, PrimitivePopoverOutsidePressConsumption } from "@bevelo/core/primitives/popover";
+import type { PrimitivePopoverApi, PrimitivePopoverDismissible, PrimitivePopoverFinalFocus, PrimitivePopoverInitialFocus, PrimitivePopoverOutsidePressConsumption } from "@bevelo/core/primitives/popover";
 import { hoverCapability } from "@bevelo/dom";
 import type { DismissAttemptDetails } from "@bevelo/core";
 import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
@@ -84,6 +84,8 @@ export type PopoverProps = PopupPlacementProps & {
   onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
   /** What receives focus when the panel opens. */
   initialFocus?: PrimitivePopoverInitialFocus | undefined;
+  /** Where focus goes when the panel closes while focus is inside it. */
+  finalFocus?: PrimitivePopoverFinalFocus | undefined;
   /** Renders the panel where it is written: no portal and no positioning. */
   inline?: boolean | undefined;
   /** Keeps the closed panel in the document, preserving its content state. Defaults to true. */
@@ -147,6 +149,7 @@ export function Popover(props: PopoverProps): ReactNode {
     consumeOutsidePress,
     onDismissAttempt,
     initialFocus,
+    finalFocus,
     inline,
     keepMounted = true,
     controller,
@@ -185,6 +188,7 @@ export function Popover(props: PopoverProps): ReactNode {
     consumeOutsidePress,
     onDismissAttempt,
     initialFocus,
+    finalFocus,
     inline,
     canHover: hoverCapability,
     placement: placementProp,

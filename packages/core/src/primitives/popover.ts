@@ -36,6 +36,7 @@ import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import type { PopupPlacement, PositionAnchor, PositionOffset } from "../engines/positioning";
 import { bindPopoverRoot } from "../bindings/popup-behavior";
+import type { PopupFinalFocus, PopupInitialFocus } from "../bindings/anchored-panel";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
 import type { LayerPhase } from "@bevelo/runtime";
 import { HOVER_CARD_CLOSE_DELAY, HOVER_CARD_OPEN_DELAY } from "./hover-card";
@@ -44,8 +45,11 @@ import type { HoverPopupChangeDetails } from "./tooltip";
 import type { Schedule, ScheduleHandle } from "./tooltip-logic";
 import type { DismissAttemptDetails } from "../kernel/details";
 
-/** Where the panel receives focus when it opens. Dialog's values. */
-export type PrimitivePopoverInitialFocus = "first" | "panel" | "none";
+/** Where the panel receives focus when it opens. */
+export type PrimitivePopoverInitialFocus = PopupInitialFocus;
+
+/** Where focus goes when the panel closes while focus is inside it. */
+export type PrimitivePopoverFinalFocus = PopupFinalFocus;
 
 export type PrimitivePopoverOutsidePressConsumption = "none" | "pointerdown" | "all";
 
@@ -85,6 +89,8 @@ export type PrimitivePopoverOptions = {
   onDismissAttempt?: (details: DismissAttemptDetails<string>) => void;
   /** What receives focus when the panel opens. */
   initialFocus?: PrimitivePopoverInitialFocus;
+  /** Where focus goes when the panel closes while focus is inside it. */
+  finalFocus?: PrimitivePopoverFinalFocus;
   /** Renders the panel where it is written: no portal and no positioning. */
   inline?: boolean;
   /** Claims `aria-modal`; `"trap-focus"` traps focus alone, and `true` also isolates the page in adapters. */
@@ -199,6 +205,7 @@ export const popoverPrimitive = definePrimitive<
     consumeOutsidePress: "value",
     onDismissAttempt: "callback",
     initialFocus: "value",
+    finalFocus: "value",
     inline: "boolean",
     placement: "string",
     side: "value",

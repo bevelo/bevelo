@@ -31,7 +31,7 @@ import { createMemo } from "solid-js";
 import type { JSX } from "solid-js";
 import type { Child, LayerPhase, PopupPlacement, PositionAnchor, PositionOffset } from "@bevelo/core";
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
-import type { PrimitivePopoverApi } from "@bevelo/core/primitives/popover";
+import type { PrimitivePopoverApi, PrimitivePopoverFinalFocus, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender, PartOptions } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
@@ -64,6 +64,10 @@ export interface PopoverProps {
   disabled?: boolean;
   /** Whether the page behind is inert and focus is trapped while open. */
   modal?: boolean | "trap-focus";
+  /** What receives focus when the panel opens. */
+  initialFocus?: PrimitivePopoverInitialFocus;
+  /** Where focus goes when the panel closes while focus is inside it. */
+  finalFocus?: PrimitivePopoverFinalFocus;
   /** Preferred side; flips when there is no room. */
   placement?: PopupPlacement;
   /** Gap between the anchor and the panel, in pixels. */
@@ -103,6 +107,8 @@ const OWNED = [
   "defaultOpen",
   "disabled",
   "modal",
+  "initialFocus",
+  "finalFocus",
   "placement",
   "offset",
   "label",
@@ -146,6 +152,8 @@ export function Popover(props: PopoverProps): JSX.Element {
       ...(props.defaultOpen === undefined ? {} : { defaultOpen: props.defaultOpen }),
       disabled: props.disabled === true,
       modal: props.modal ?? false,
+      initialFocus: props.initialFocus ?? "first",
+      ...(props.finalFocus === undefined ? {} : { finalFocus: props.finalFocus }),
       placement: props.placement ?? "bottom",
       offset: props.offset ?? 8,
       label: props.label ?? "",

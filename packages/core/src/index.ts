@@ -1469,6 +1469,11 @@ export type {
 // Anchored overlays: popover, tooltip and hover card.
 
 export type {
+  PopupFinalFocus,
+  PopupFocusTarget,
+  PopupInitialFocus,
+} from "./bindings/anchored-panel";
+export type {
   PopoverCloseReason,
   PopoverEvents,
   PopoverStates,
@@ -2647,6 +2652,7 @@ export {
 } from "./primitives/password-field";
 export {
   type PrimitivePopoverDismissible,
+  type PrimitivePopoverFinalFocus,
   type PrimitivePopoverInitialFocus,
   type PrimitivePopoverOutsidePressConsumption,
   type PrimitivePopoverOptions,

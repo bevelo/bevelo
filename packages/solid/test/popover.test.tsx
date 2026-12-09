@@ -204,6 +204,22 @@ describe("Solid Popover", () => {
     expect(document.activeElement).toBe(anchor);
   });
 
+  it("passes explicit initial and final focus targets to the core binding", () => {
+    const anchor = trigger();
+    anchor.focus();
+    const after = document.createElement("button");
+    document.body.append(after);
+    const [open, setOpen] = createSignal(true);
+    renderView(() => (
+      <Popover open={open()} modal initialFocus="#name" finalFocus={after} label="Filters">
+        <input id="name" aria-label="Name" />
+      </Popover>
+    ));
+    expect(document.activeElement).toBe(panel()?.querySelector("#name"));
+    setOpen(false);
+    expect(document.activeElement).toBe(after);
+  });
+
   it("does not claim aria-modal or make the page inert when not modal", () => {
     const anchor = trigger();
     anchor.focus();

@@ -171,9 +171,9 @@ Connect the triggers and popover to one `createPopoverController<Member>()`. Eac
 
 `dismissible={false}` refuses Escape and outside presses: the popover stays open, and `onDismissAttempt` receives each refused dismissal with its `reason`. Use `dismissible={{ escape: false }}` or `dismissible={{ outsidePress: false }}` to refuse only one path. The trigger and the close button still close it.
 
-## Initial focus and inline
+## Focus and inline
 
-`initialFocus` on PopoverContent takes `"first"` (the default), `"panel"` or `"none"`, the same values Dialog takes. `inline` renders the panel where it is written, with no portal and no positioning.
+`initialFocus` on PopoverContent takes `"first"` (the default), `"panel"`, `"none"`, a selector scoped to the panel, an element, or a function returning one. A specific target that is missing or cannot take focus falls back to the first tabbable element. `finalFocus` controls where focus goes when the popover closes while focus is inside: `"trigger"` (the default), `"none"`, a document-wide selector, an element, or a function returning one. `inline` renders the panel where it is written, with no portal and no positioning.
 
 ## Animation
 

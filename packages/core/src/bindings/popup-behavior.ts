@@ -12,7 +12,7 @@ import type { Placement, PopupPlacement, PositionAnchor, PositionOffset, Positio
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
-import type { AnchoredPanel } from "./anchored-panel";
+import type { AnchoredPanel, PopupFinalFocus, PopupInitialFocus } from "./anchored-panel";
 
 interface PopupBindApi {
   isOpen(): boolean;
@@ -30,7 +30,9 @@ interface PopupBindOptions extends PrimitiveOptions {
   consumeOutsidePress?: "none" | "pointerdown" | "all" | undefined;
   onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
   /** What receives focus when the panel opens. Popover only; tooltips never take focus. */
-  initialFocus?: "first" | "panel" | "none" | undefined;
+  initialFocus?: PopupInitialFocus | undefined;
+  /** Where focus goes when the panel closes while focus is inside it. */
+  finalFocus?: PopupFinalFocus | undefined;
   /** Renders the panel where it is written, so it has no anchor to position against. Popover only. */
   inline?: boolean | undefined;
   /** A press toggles the panel, so an outside press closes it and the anchor's press is the host's. Tooltip only. */
@@ -207,7 +209,7 @@ function controllerFor(
           consume: opts.modal === true ? "all" as const : opts.consumeOutsidePress ?? "none",
           shield: opts.modal === true,
         },
-        ...(config.focusOnOpen ? { focusOnOpen: true, initialFocus: opts.initialFocus ?? "first" } : {}),
+        ...(config.focusOnOpen ? { focusOnOpen: true, initialFocus: opts.initialFocus ?? "first", finalFocus: opts.finalFocus } : {}),
         ...(opts.inline === true ? { topLayer: false } : {}),
         placement: resolved.placement,
         offset: resolved.offset ?? config.defaultOffset,
