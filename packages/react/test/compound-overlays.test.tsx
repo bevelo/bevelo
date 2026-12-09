@@ -370,6 +370,30 @@ describe("Popover", () => {
     view.unmount();
   });
 
+  it("reports when opening and closing have completed", async () => {
+    const onOpenChangeComplete = vi.fn();
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent onOpenChangeComplete={onOpenChangeComplete}>Body</PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(onOpenChangeComplete).not.toHaveBeenCalled();
+
+    await escape();
+    await settleExit();
+    expect(onOpenChangeComplete).toHaveBeenLastCalledWith(false);
+
+    await click(trigger());
+    await settleExit();
+    expect(onOpenChangeComplete).toHaveBeenLastCalledWith(true);
+    expect(onOpenChangeComplete).toHaveBeenCalledTimes(2);
+    view.unmount();
+  });
+
   it("renders a kit component inside the panel", async () => {
     const onPress = vi.fn();
     const view = render(

@@ -114,6 +114,8 @@ export type PopoverProps = PopupPlacementProps & {
   children?: ReactNode | readonly Child[] | undefined;
   /** Reported whenever the open value changes, with the reason when the gesture is known. */
   onOpenChange?: ((open: boolean, details?: HoverPopupChangeDetails) => void) | undefined;
+  /** Reports that the panel finished opening or closing, after any animation. */
+  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the panel's element. It receives the part's props and state. */
@@ -156,6 +158,7 @@ export function Popover(props: PopoverProps): ReactNode {
     container,
     children,
     onOpenChange,
+    onOpenChangeComplete,
     className,
     style,
     render,
@@ -189,6 +192,7 @@ export function Popover(props: PopoverProps): ReactNode {
     label,
     anchor,
     onOpenChange,
+    onOpenChangeComplete,
   }));
 
   useControllerAttach(controller, handle.api);

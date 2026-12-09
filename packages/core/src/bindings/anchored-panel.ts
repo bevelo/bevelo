@@ -31,6 +31,8 @@ export interface AnchoredPanelApi {
   isOpen(): boolean;
   /** Receives entry and exit phases; omitted, the panel has no presence. */
   setPhase?(phase: LayerPhase): void;
+  /** Hears an entry or exit finish, with the open value it settled on. */
+  panelSettled?(open: boolean): void;
   /** Handles Escape and outside presses while open; answer false to decline. Omitted, the panel owns no dismissal. */
   dismiss?(reason: DismissReason, event: Event): boolean | void;
   /** Hears an anchor still on the page stop rendering while open. */
@@ -224,7 +226,10 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
         if (phase !== undefined) {
           presence = bindLayerPresence(panel, {
             isOpen: () => api.isOpen(),
-            phase: (next) => phase.call(api, next),
+            phase: (next) => {
+              phase.call(api, next);
+              if (next === "idle") api.panelSettled?.(api.isOpen());
+            },
             ...(reduced === undefined ? {} : { reducedMotion: () => reduced?.() ?? false }),
           });
         }

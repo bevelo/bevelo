@@ -104,6 +104,8 @@ export type PrimitivePopoverOptions = {
   children?: unknown;
   /** Reported whenever the open value changes, whoever changed it, with why when known. */
   onOpenChange?: (open: boolean, details?: HoverPopupChangeDetails) => void;
+  /** Reports that the panel finished opening or closing, after any animation. */
+  onOpenChangeComplete?: (open: boolean) => void;
 };
 
 export type PrimitivePopoverState = {
@@ -140,6 +142,8 @@ export type PrimitivePopoverApi = {
   isOpen(): boolean;
   /** Records the entry/exit phase the adapter's presence observer reports. */
   setPhase(phase: LayerPhase): void;
+  /** Reports that the panel's entry or exit settled. */
+  panelSettled(open: boolean): void;
   /**
    * Closes an open panel when the veto arrives, reporting it once. The adapter
    * calls it after every commit; a DOM-free kernel cannot run it itself (the
@@ -193,6 +197,7 @@ export const popoverPrimitive = definePrimitive<
     arrowPadding: "number",
     children: "value",
     onOpenChange: "callback",
+    onOpenChangeComplete: "callback",
   },
   controlled: ["open"],
   state: (options) => ({
@@ -309,6 +314,9 @@ export const popoverPrimitive = definePrimitive<
       isOpen,
       setPhase(phase) {
         set({ phase });
+      },
+      panelSettled(open) {
+        emit("onOpenChangeComplete", open);
       },
       reconcile() {
         if (options().disabled !== true) {

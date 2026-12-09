@@ -17,6 +17,7 @@ import type { AnchoredPanel } from "./anchored-panel";
 interface PopupBindApi {
   isOpen(): boolean;
   setPhase(phase: LayerPhase): void;
+  panelSettled?(open: boolean): void;
   close(): void;
   reconcile?(): void;
   cancel?(): void;
@@ -101,6 +102,7 @@ function controllerFor(
   const binding = createAnchoredPanel({
     isOpen: () => controller.lastCtx.api.isOpen(),
     setPhase: (next) => controller.lastCtx.api.setPhase(next),
+    panelSettled: (open) => controller.lastCtx.api.panelSettled?.(open),
     dismiss: (reason, event) => {
       const opts = controller.lastCtx.options();
       const toggleable = opts.toggleable === true;

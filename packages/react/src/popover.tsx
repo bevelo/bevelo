@@ -195,6 +195,8 @@ export interface PopoverContentProps<TPayload = unknown> extends PopupPlacementP
   readonly initialFocus?: PrimitivePopoverInitialFocus | undefined;
   /** Renders the panel where it is written, with no portal and no positioning. */
   readonly inline?: boolean | undefined;
+  /** Reports that the panel finished opening or closing, after any animation. */
+  readonly onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
 
@@ -513,7 +515,17 @@ PopoverTrigger.displayName = "PopoverTrigger";
 /** The panel: mounts the core popover against the root's anchor, with the host's content. */
 export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TPayload>): ReactNode {
   const root = usePopoverRoot("PopoverContent");
-  const { children, label, anchor: customAnchor, className, style, initialFocus, inline, ...rest } = props;
+  const {
+    children,
+    label,
+    anchor: customAnchor,
+    className,
+    style,
+    initialFocus,
+    inline,
+    onOpenChangeComplete,
+    ...rest
+  } = props;
   const surface = useRef<HTMLElement | null>(null);
   const latest = useRef(root);
   latest.current = root;
@@ -605,6 +617,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
           createDetails({ reason: details?.reason ?? "dismiss", event: details?.event }),
         )
       }
+      {...(onOpenChangeComplete === undefined ? {} : { onOpenChangeComplete })}
       children={content}
     />
   );

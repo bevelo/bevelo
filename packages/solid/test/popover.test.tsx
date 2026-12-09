@@ -9,6 +9,7 @@ import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import type { JSX } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { PRESENCE_TIMEOUT } from "@bevelo/core";
 import { Popover } from "../src/popover";
 import type { PopoverHandle } from "../src/popover";
 
@@ -135,6 +136,15 @@ describe("Solid Popover", () => {
     expect(event.defaultPrevented).toBe(true);
     expect(panel()?.getAttribute("data-state")).toBe("closed");
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("reports when closing has completed", async () => {
+    const onOpenChangeComplete = vi.fn();
+    renderView(() => <Popover defaultOpen onOpenChangeComplete={onOpenChangeComplete} />);
+    escape();
+    expect(onOpenChangeComplete).not.toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, PRESENCE_TIMEOUT + 30));
+    expect(onOpenChangeComplete).toHaveBeenLastCalledWith(false);
   });
 
   it("closes on a press outside and leaves a press on the anchor to the host", () => {

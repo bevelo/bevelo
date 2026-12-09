@@ -76,6 +76,8 @@ export interface PopoverProps {
   children?: OverlayChildren<readonly Child[]>;
   /** Reported whenever the open value changes. */
   onOpenChange?: (open: boolean) => void;
+  /** Reports that the panel finished opening or closing, after any animation. */
+  onOpenChangeComplete?: (open: boolean) => void;
   /** Opens the panel from detached triggers; it follows whichever trigger opened it. */
   controller?: OverlayController<any, any>;
   /** Reported whenever a trigger or `open()` changes the payload the content renders. */
@@ -106,6 +108,7 @@ const OWNED = [
   "label",
   "anchor",
   "onOpenChange",
+  "onOpenChangeComplete",
   "controller",
   "onPayloadChange",
   "container",
@@ -151,6 +154,9 @@ export function Popover(props: PopoverProps): JSX.Element {
         props.onOpenChange?.(open);
         overlay.connection.report(open);
       },
+      ...(props.onOpenChangeComplete === undefined
+        ? {}
+        : { onOpenChangeComplete: props.onOpenChangeComplete }),
     }),
   );
 

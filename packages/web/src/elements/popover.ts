@@ -25,6 +25,7 @@ export const UiPopoverElement = defineStrictElement(popoverPrimitive, {
   },
   events: {
     onOpenChange: "bevelo-open-change",
+    onOpenChangeComplete: "bevelo-open-change-complete",
   },
   compose: ({ part, slot }) => {
     const contentSlot = {
