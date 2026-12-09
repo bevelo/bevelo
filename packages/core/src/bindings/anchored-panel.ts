@@ -27,7 +27,7 @@ import type {
 } from "../engines/positioning";
 
 /** A specific element focus may move to: a selector, an element, or a probe. */
-export type PopupFocusTarget = string | HTMLElement | (() => HTMLElement | null | undefined);
+export type PopupFocusTarget = (string & {}) | HTMLElement | (() => HTMLElement | null | undefined);
 
 /** Where focus goes when a panel opens. */
 export type PopupInitialFocus = "first" | "panel" | "none" | PopupFocusTarget;
