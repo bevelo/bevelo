@@ -13,7 +13,7 @@ typecheck error.
 | job | command | what it proves |
 | --- | --- | --- |
 | `verify` | `pnpm verify` | The full gate chain a developer runs locally; see [CONTRIBUTING.md](../../CONTRIBUTING.md#the-verify-chain) for each gate. |
-| `e2e` | `pnpm test:e2e` | Builds `apps/playground` and `apps/docs`, then runs the Playwright suite against the built output (see [e2e/README.md](../../e2e/README.md)): the docs and playground smoke projects and the `engines` project, which drives drag and drop, the virtualizer, presence and the components on them with real input in every adapter. Traces and failure screenshots are uploaded as an artefact when it fails. |
+| `e2e` | `pnpm test:e2e` | Builds `apps/playground` and `apps/docs`, then runs the Playwright suite against the built output (see [e2e/README.md](../../e2e/README.md)): the docs and playground smoke projects, the `engines` project, which drives drag and drop, the virtualizer, presence and the components on them with real input in every adapter, and the per-component conformance project. Traces and failure screenshots are uploaded as an artefact when it fails. |
 | `docs` | `pnpm --filter @bevelo/docs build` | The docs app builds and writes deployable output (`dist/server/server.js` and `dist/client`, checked by the last step). A docs-only break is one named red job. |
 
 The docs app is built in each job: inside `verify`'s `pnpm build`, in `e2e`'s

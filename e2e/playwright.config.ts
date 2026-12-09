@@ -67,10 +67,10 @@ export default defineConfig({
   // Traces and failure screenshots stay inside e2e/ (ignored by e2e/.gitignore)
   // rather than appearing at the repo root.
   outputDir: resolve(here, "test-results"),
-  // One worker: the Fast Refresh test edits a source file, and the suite is small
-  // enough that running files one at a time costs nothing and removes every
-  // ordering question.
-  workers: 1,
+  // Four workers: the conformance project is thousands of independent fixture
+  // pages, and one worker cannot finish it inside CI's budget. Tests in one file
+  // still run in order, and the preview servers are read-only.
+  workers: 4,
   fullyParallel: false,
   forbidOnly: process.env.CI !== undefined,
   retries: 0,
