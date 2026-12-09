@@ -66,6 +66,15 @@ const current = readFileSync(outputPath, "utf8");
 if (process.argv.includes("--check")) {
   if (current !== generated) {
     console.error("generate-core-platform: packages/core/src/platform.ts is stale; run node scripts/generate-core-platform.mjs");
+    const currentLines = current.split("\n");
+    const generatedLines = generated.split("\n");
+    const count = Math.max(currentLines.length, generatedLines.length);
+    for (let index = 0; index < count; index += 1) {
+      if (currentLines[index] !== generatedLines[index]) {
+        console.error(`first difference at line ${index + 1}: current ${JSON.stringify(currentLines[index])}, generated ${JSON.stringify(generatedLines[index])}`);
+        break;
+      }
+    }
     process.exit(1);
   }
   console.log(`generate-core-platform: ${values.length} values and ${types.length} types in sync`);
