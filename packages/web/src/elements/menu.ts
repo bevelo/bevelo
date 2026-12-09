@@ -36,6 +36,7 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
     defaultOpen: "boolean",
     ...PLACEMENT_BINDINGS,
     label: "text",
+    modal: "text",
     closeOnSelect: "boolean",
     hoverDelay: "number",
   },
@@ -44,7 +45,16 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
     onOpenChange: "bevelo-open-change",
   },
   properties: PLACEMENT_PROPERTIES,
-  mapOptions: (options, host) => foldPlacement(options, host, { placement: "bottom-start" }),
+  mapOptions: (options, host) => ({
+    ...foldPlacement(options, host, { placement: "bottom-start" }),
+    modal: options["modal"] === undefined
+      ? "pointer"
+      : options["modal"] === "" || options["modal"] === "true" || options["modal"] === true
+        ? true
+        : options["modal"] === "pointer"
+          ? "pointer"
+          : false,
+  }),
   bind: (host, instance) => {
     // A selection is reported first; a checkable row's change follows it, read
     // after the kernel applied the selection.

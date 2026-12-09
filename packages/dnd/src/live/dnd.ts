@@ -6,11 +6,11 @@
 // operations and autoscroll.
 
 import { createPointerTracker, createStore, frameLoopOf } from "@bevelo/runtime";
-import type { ActivationOptions, FrameLoop, Point, PointerTracker, ReadableStore } from "@bevelo/runtime";
+import type { ActivationOptions, CancelReason as PointerCancelReason, FrameLoop, Point, PointerTracker, ReadableStore } from "@bevelo/runtime";
 import { announcement, defaultMessages } from "../pure/a11y";
 import type { DragMessages } from "../pure/a11y";
 import { dragReducer, idle, placeholderOf } from "../pure/state";
-import type { AnyPlugin, DragConfig, DragInput, DragLayout, DragPlugin, DragState, Dragging, DropResult, Modifiers, Operation } from "../pure/state";
+import type { AnyPlugin, DragCancelReason, DragConfig, DragInput, DragLayout, DragPlugin, DragState, Dragging, DropResult, Modifiers, Operation } from "../pure/state";
 import { isLiftKey, keyboardIntent, modifiersOf } from "./input";
 import { INSTRUCTIONS_ID, joinLiveRegion } from "./live-region";
 import type { LiveRegion } from "./live-region";
@@ -152,6 +152,11 @@ interface Session extends LiveDrag {
 const sameItems = (a: readonly string[], b: readonly string[]): boolean =>
   a === b || (a.length === b.length && a.every((key, i) => key === b[i]));
 
+/** The public drag reason for a pointer tracker cancellation. */
+function cancelReasonOf(reason: PointerCancelReason): DragCancelReason {
+  return reason === "native" ? "pointercancel" : reason === "tolerance" ? "external" : reason;
+}
+
 /** Adds a listener and returns its removal. */
 function listen<E extends Event>(target: EventTarget, type: string, listener: (event: E) => void, capture = false): () => void {
   target.addEventListener(type, listener as EventListener, capture);
@@ -268,7 +273,8 @@ export function createDnd<const P extends DndPlugins = []>(
           session.pointer = at;
           frame.request();
         } else if (signal.phase !== "press") {
-          end(signal.phase === "release" ? "drop" : "cancel");
+          if (signal.phase === "release") end("drop");
+          else end("cancel", cancelReasonOf(signal.reason));
         }
       },
     });
@@ -331,7 +337,7 @@ export function createDnd<const P extends DndPlugins = []>(
       frame.keepAlive(),
       listen(target, "keydown", keyboard, true),
       listen(target, "keyup", keyboard, true),
-      listen(target.defaultView ?? view, "blur", () => end("cancel")),
+      listen(target.defaultView ?? view, "blur", () => end("cancel", "blur")),
       // A resize can rewrap every item; a pointer drag cancels on it, a keyboard drag re-measures.
       listen(target.defaultView ?? view, "resize", touched),
     );
@@ -352,7 +358,11 @@ export function createDnd<const P extends DndPlugins = []>(
     if (intent === null) return;
     event.preventDefault();
     event.stopPropagation();
-    if (intent.type !== "step") return end(intent.type);
+    if (intent.type !== "step") {
+      if (intent.type === "drop") end("drop");
+      else end("cancel", "escape");
+      return;
+    }
     dispatch({ type: "step", direction: intent.direction });
     if (session !== null) session.reveal = true;
   }
@@ -439,15 +449,16 @@ export function createDnd<const P extends DndPlugins = []>(
     s.message = null;
   }
 
-  /** Ends the drag: `drop` for a result, otherwise a cancel. The settle strategy reads painted rects first. */
-  function end(type: "drop" | "cancel"): void {
+  /** Ends the active part of the drag. The settle strategy reads painted rects first. */
+  function end(type: "drop" | "cancel", reason: DragCancelReason = "external"): void {
     const s = session;
     if (s === null || dragging() === null) return;
     if (s.pointer && type === "drop") dispatch({ type: "move", pointer: s.pointer });
     s.pointer = null;
     const state = dragging()!;
     s.dropped = true;
-    dispatch({ type });
+    if (type === "drop") dispatch({ type });
+    else dispatch({ type, reason });
     const after = store.get();
     const result = after.phase === "dropping" ? after.result : null;
     if (state.input === "pointer") suppressClick(s.preview.el.ownerDocument);
@@ -487,7 +498,7 @@ export function createDnd<const P extends DndPlugins = []>(
     for (const stop of s.stops.splice(0)) stop();
     writer.reset();
     if (s.preview.owned) s.preview.el.remove();
-    if (dragging() !== null) dispatch({ type: "cancel" });
+    if (dragging() !== null) dispatch({ type: "cancel", reason: "external" });
     dispatch({ type: "settled" });
     previous = store.get();
     const doc = s.preview.el.ownerDocument;

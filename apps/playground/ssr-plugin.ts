@@ -86,6 +86,7 @@ function ssrFixtures(): Plugin {
       preview.httpServer?.once("close", () => {
         void server.close();
       });
+      await Promise.all(RENDERERS.map((framework) => server.ssrLoadModule(`/src/ssr/${framework}.ts`)));
       preview.middlewares.use(
         handle(
           (framework) => server.ssrLoadModule(`/src/ssr/${framework}.ts`) as Promise<Renderer>,

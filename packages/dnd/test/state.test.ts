@@ -58,7 +58,7 @@ describe("dragReducer phases", () => {
       { type: "modifiers", modifiers: alt },
       { type: "step", direction: "next" },
       { type: "drop" },
-      { type: "cancel" },
+      { type: "cancel", reason: "escape" },
       { type: "settled" },
     ];
     for (const input of inputs) expect(reduce(idle, input)).toBe(idle);
@@ -74,7 +74,7 @@ describe("dragReducer phases", () => {
     });
     expect(reduce(dropped, { type: "drop" })).toBe(dropped);
     expect(reduce(dropped, move(0, 0))).toBe(dropped);
-    expect(reduce(dropped, { type: "cancel" })).toBe(dropped);
+    expect(reduce(dropped, { type: "cancel", reason: "escape" })).toBe(dropped);
     expect(reduce(dropped, { type: "settled" })).toBe(idle);
   });
 
@@ -82,13 +82,13 @@ describe("dragReducer phases", () => {
     const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
     const over = reduce(lifted, move(50, 3 * ROW + 15));
     expect(resultOf(over)).not.toBeNull();
-    expect(reduce(over, { type: "cancel" })).toMatchObject({ phase: "dropping", result: null });
+    expect(reduce(over, { type: "cancel", reason: "escape" })).toMatchObject({ phase: "dropping", result: null });
   });
 
   it("starts again during dropping and ignores start while dragging", () => {
     const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
     expect(reduce(lifted, startOn(list, "C", rowCentre(2)))).toBe(lifted);
-    const dropping = reduce(lifted, { type: "cancel" });
+    const dropping = reduce(lifted, { type: "cancel", reason: "escape" });
     const again = dragging(reduce(dropping, startOn(list, "C", rowCentre(2))));
     expect(again.source.primary).toBe("C");
   });
@@ -96,7 +96,7 @@ describe("dragReducer phases", () => {
   it("cancels when a layout no longer holds the primary", () => {
     const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
     const gone = reduce(lifted, { type: "layout", layout: layoutOf(listZone("list", ["A", "C", "D"])) });
-    expect(gone).toMatchObject({ phase: "dropping", result: null });
+    expect(gone).toMatchObject({ phase: "dropping", result: null, outcome: { type: "cancel", reason: "unmounted" } });
   });
 
   it("returns the same reference when a move changes nothing", () => {

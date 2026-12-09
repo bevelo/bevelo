@@ -59,6 +59,20 @@ Pointer: press and move past the activation distance. Keyboard: focus an item, p
 - `spec.items` is the zone's order. After a drop, a changed `items` tells the engine that your app has committed, so the drop animation measures the new layout.
 - Spread `attrs` on the element that starts the drag. Without `handleRef`, that element is the item. With `handleRef` on a grip, only the grip starts a drag.
 
+## Lifecycle monitors
+
+Use `monitorDrag` from `@bevelo/dnd/monitor` when several consumers need drag lifecycle events without rendering React on every move:
+
+```tsx
+import { monitorDrag } from "@bevelo/dnd/monitor";
+
+useEffect(() => monitorDrag(dnd.state, (event) => {
+  if (event.type === "end") console.log(event.state.input, event.state.outcome);
+}), [dnd]);
+```
+
+The events are `start`, `update`, `end` and `settled`. `update` covers pointer moves, keyboard steps, layout changes and operation changes; `changes.targetChanged` is the `over` signal. The end state carries the final input, collision, operation, target, result and outcome.
+
 ## Board: copy with Alt, a clone preview
 
 ```tsx
@@ -80,6 +94,8 @@ const dnd = useDnd({
 
 Each column calls `useDropZone(dnd, { id, items })` and can show `zone.operation` while the preview is over it. The policy runs again when a modifier changes, so pressing Alt during a drag changes the move to a copy.
 
+When drop surfaces overlap, `boardZones()` chooses the smallest containing frame by default, so a nested card target wins over the lane behind it. The previous zone remains sticky through the hysteresis region unless a smaller containing zone appears. Pass `boardZones({ collision })` for product-specific priority across surfaces; the collision receives the zones, point, previous hit and drag source. `outside: "nearest"` opts into nearest-frame targeting outside every zone.
+
 ## Overlay and tree zones
 
 - `overlayPreview` moves the element you register with `useDragOverlay(dnd).ref`. Render its content from `source.primary`.
@@ -92,7 +108,7 @@ Out of the box the coordinator moves items within one list zone, by pointer and 
 
 | Plugin | Adds |
 | --- | --- |
-| `boardZones()` | More than one zone. The preview must enter a zone by 8 px, and the cross-axis arrow keys move a keyboard drag to the next zone. A second zone without it throws. |
+| `boardZones(options?)` | More than one zone. Overlaps choose the smallest containing frame, the preview must enter a zone by 8 px unless a smaller nested zone wins, and the cross-axis arrow keys move a keyboard drag to the next zone. A second zone without it throws. |
 | `operations(["move", "copy", "swap", "link"])` | The listed operations. The default policy reads the modifiers: Alt or Ctrl copies, Alt with Ctrl or Meta links. |
 | `treeZones(outline)` | A zone spec's `tree: { indent, depthOf, maxDepth?, canNest?, expand? }`, with `outline` from `@bevelo/dnd/tree`. |
 | `virtualZones()` | A zone spec's `source` from a virtualizer, in place of `items`. |

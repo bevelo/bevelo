@@ -6,7 +6,7 @@ html {
   color-scheme: light dark;
 }
 
-body {
+:root:not([data-view="conformance"]) body {
   margin: 0;
   background: var(--ui-color-paper);
   color: var(--ui-color-ink);
@@ -103,7 +103,7 @@ body {
 /* The stage: the [data-example] scope the examples' layer paints, padded so a
    demo is not flush with the viewport and capped so a wide one does not run off
    a screenshot. The stage is the whole page - there is no chrome to sit in. */
-.fixture {
+:root:not([data-view="conformance"]) .fixture {
   box-sizing: border-box;
   min-height: 100vh;
   max-width: 960px;

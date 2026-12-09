@@ -21,6 +21,10 @@
 .e2e .board-column { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; width: 200px; min-height: 220px; padding: 8px; border: 1px solid #ccc; border-radius: 8px; }
 .e2e .board-card { padding: 10px; border: 1px solid #ddd; border-radius: 6px; background: #f3f4f6; user-select: none; touch-action: none; }
 
+/* Nested dnd: the small surface overlaps the right side of the outer surface. */
+.e2e-nested-outer { position: relative; width: 360px; height: 180px; }
+.e2e-nested-inner { position: absolute; top: 8px; right: 8px; z-index: 1; width: 160px; min-height: 120px; background: #fff; }
+
 /* Virtual: the rows are positioned by the engine's offsets; four real heights. */
 .e2e-viewport { position: relative; box-sizing: border-box; width: 320px; height: 360px; overflow-y: auto; overflow-anchor: none; border: 1px solid #ccc; }
 .e2e-viewport[data-axis-anchor="end"] { height: 400px; }

@@ -11,12 +11,16 @@
 // the drop result are derived from it. Placements name keys.
 export type {
   AnyPlugin,
+  BoardZonesOptions,
   DragConfig,
+  DragCancelReason,
   Dragging,
   DragInput,
   DragLayout,
   DragSource,
   DragState,
+  DragOutcome,
+  Dropping,
   DropPolicy,
   DropResult,
   DropTarget,
@@ -40,6 +44,7 @@ export type {
   TreeZone,
   Zone,
   ZoneBase,
+  ZoneCollision,
 } from "./pure/state";
 export {
   boardZones,
@@ -56,6 +61,10 @@ export {
   shiftOf,
   zoneFlags,
 } from "./pure/state";
+
+// dnd.lifecycle: start, update, end and settled as a projection of two states.
+export type { DragLifecycleEvent, DragUpdateChanges } from "./pure/lifecycle";
+export { dragTransitionEvent } from "./pure/lifecycle";
 
 // dnd.tree: the parent, next sibling and depth a gap and horizontal travel project to.
 export type { TreeProjection, TreeProjectionSource } from "./pure/tree";
@@ -81,6 +90,7 @@ export {
   autoscroll, clonePreview, createDnd, DRAG_HIDDEN, DRAG_X, DRAG_Y, expandAfter, flipSettle, inPlacePreview,
   observeZones, overlayPreview, selection, styleChannel, treeZones, varsChannel, virtualZones,
 } from "./live/index";
+export { monitorDrag } from "./live/monitor";
 
 // dnd.flip: the spring drop animation, the one module that loads @bevelo/motion.
 export { springSettle } from "./live/flip";

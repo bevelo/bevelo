@@ -55,7 +55,7 @@ describe("dnd invariants and bounded model check", () => {
       { type: "modifiers", modifiers: noModifiers },
       { type: "layout", layout: shrunkBoard },
       { type: "drop" },
-      { type: "cancel" },
+      { type: "cancel", reason: "escape" },
       { type: "settled" },
     ];
 

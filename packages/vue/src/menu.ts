@@ -95,6 +95,7 @@ export const Menu = defineComponent({
       options["position"] = () => rootPosition.value;
       if (props.label !== undefined) options["label"] = props.label;
       if (props.closeOnSelect !== undefined) options["closeOnSelect"] = props.closeOnSelect;
+      options["modal"] = props.modal ?? "pointer";
       if (props.hoverDelay !== undefined) options["hoverDelay"] = props.hoverDelay;
       if (props.schedule !== undefined) options["schedule"] = props.schedule;
       // Always present, so a checkbox or radio row reports its change even when

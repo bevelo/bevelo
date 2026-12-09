@@ -30,6 +30,7 @@ import {
 import { rowsFor, rowsOf, type Rows } from "./rows";
 
 export { boardZones, carrySelection, operationFor, operations } from "./plugins";
+export type { BoardZonesOptions, ZoneCollision } from "./plugins";
 
 export type Operation = "move" | "copy" | "swap" | "link";
 
@@ -154,6 +155,22 @@ export interface DragSource {
 
 export type InputKind = "pointer" | "keyboard";
 
+/** Why a drag ended without a drop. */
+export type DragCancelReason =
+  | "escape"
+  | "pointercancel"
+  | "contextmenu"
+  | "hidden"
+  | "resize"
+  | "blur"
+  | "external"
+  | "unmounted";
+
+/** How the active part of a drag ended. A drop with a null result is not a cancel. */
+export type DragOutcome =
+  | { readonly type: "drop" }
+  | { readonly type: "cancel"; readonly reason: DragCancelReason };
+
 export type DragState<Op extends Operation = Operation> =
   | { readonly phase: "idle" }
   | {
@@ -172,7 +189,17 @@ export type DragState<Op extends Operation = Operation> =
       /** Null: dropping now cancels. */
       readonly target: DropTarget | null;
     }
-  | { readonly phase: "dropping"; readonly source: DragSource; readonly result: DropResult<Op> | null };
+  | {
+      readonly phase: "dropping";
+      readonly input: InputKind;
+      readonly source: DragSource;
+      /** The last collision, even when policy made it an invalid drop target. */
+      readonly hit: Hit | null;
+      readonly operation: Op | null;
+      readonly target: DropTarget | null;
+      readonly result: DropResult<Op> | null;
+      readonly outcome: DragOutcome;
+    };
 
 export const idle: DragState<never> = { phase: "idle" };
 
@@ -221,7 +248,7 @@ export type DragInput =
   | { readonly type: "modifiers"; readonly modifiers: Modifiers }
   | { readonly type: "step"; readonly direction: StepDirection }
   | { readonly type: "drop" }
-  | { readonly type: "cancel" }
+  | { readonly type: "cancel"; readonly reason: DragCancelReason }
   | { readonly type: "settled" };
 
 export interface Proposal {
@@ -278,7 +305,13 @@ export interface DragPlugin<Op extends Operation = never, Shape = never, Extra =
   /** `selection()`: what a lift of `primary` carries when `ids` were chosen. */
   readonly carry?: (layout: DragLayout, ids: readonly string[], primary: string) => Carry;
   /** `boardZones()`: the zone under `point`, sticky against the previous hit's zone by `hysteresis`. */
-  readonly zoneAt?: (layout: DragLayout, point: Point, previous: Hit | null, hysteresis: number) => Zone | undefined;
+  readonly zoneAt?: (
+    layout: DragLayout,
+    point: Point,
+    previous: Hit | null,
+    hysteresis: number,
+    source?: DragSource,
+  ) => Zone | undefined;
   /** `boardZones()`: the zone `by` steps from `zone`, for a cross-axis keyboard step. */
   readonly across?: (layout: DragLayout, zone: Zone, by: number) => Zone | undefined;
   /** `operations()`: the operation and the target for a hit, from the gap there and the policy. */
@@ -295,9 +328,23 @@ export interface DragPlugin<Op extends Operation = never, Shape = never, Extra =
 export type AnyPlugin = DragPlugin<any, any, any>;
 
 export type Dragging<Op extends Operation = Operation> = Extract<DragState<Op>, { readonly phase: "dragging" }>;
+export type Dropping<Op extends Operation = Operation> = Extract<DragState<Op>, { readonly phase: "dropping" }>;
 
 const DEFAULT_HYSTERESIS = 8;
 const noKeys: ReadonlySet<string> = new Set();
+
+function endDrag<Op extends Operation>(state: Dragging<Op>, result: DropResult<Op> | null, outcome: DragOutcome): Dropping<Op> {
+  return {
+    phase: "dropping",
+    input: state.input,
+    source: state.source,
+    hit: state.hit,
+    operation: state.operation,
+    target: state.target,
+    result,
+    outcome,
+  };
+}
 
 /** `previous` when `next` says the same thing, so selectors keep their reference. */
 const keep = <T>(previous: T, next: T): T => (same(previous, next) ? previous : next);
@@ -322,7 +369,11 @@ export function dragReducer<Op extends Operation>(
     if (type === "settled") return state.phase === "dropping" ? idle : state;
     if (state.phase !== "dragging") return state;
     if (type === "drop" || type === "cancel") {
-      return { phase: "dropping", source: state.source, result: type === "drop" ? resultOf(state) : null };
+      return endDrag(
+        state,
+        type === "drop" ? resultOf(state) : null,
+        type === "drop" ? { type: "drop" } : { type: "cancel", reason: input.reason },
+      );
     }
     if (type === "move") {
       return state.input !== "pointer" || same(state.pointer, input.pointer)
@@ -338,7 +389,7 @@ export function dragReducer<Op extends Operation>(
     const { layout } = input;
     if (layout === state.layout) return state;
     const home = locate(layout, state.source.primary);
-    if (home === undefined) return { phase: "dropping", source: state.source, result: null };
+    if (home === undefined) return endDrag(state, null, { type: "cancel", reason: "unmounted" });
     if (state.input === "pointer") return byPointer(config, hooks, state, state.pointer, layout);
     const zone = zoneById(layout, state.hit?.zoneId) ?? home.zone;
     return byKeyboard(config, hooks, { ...state, layout }, zone, state.hit?.gap ?? 0, state.depth);
@@ -408,7 +459,7 @@ function byPointer<Op extends Operation>(
     x: pointer.x - source.grab.x + source.size.width / 2,
     y: pointer.y - source.grab.y + source.size.height / 2,
   };
-  const hit = hitTestRaw(layout, centre, state.hit, config.hysteresis ?? DEFAULT_HYSTERESIS, source.carried, hooks.zoneAt);
+  const hit = hitTestRaw(layout, centre, state.hit, config.hysteresis ?? DEFAULT_HYSTERESIS, source.carried, hooks.zoneAt, source);
   const zone = zoneById(layout, hit?.zoneId);
   const depth = zone?.kind === "tree" ? zone.outline.depth(zone, pointer, source, config.rtl === true) : source.depth;
   return resolve(config, hooks, { ...state, pointer, layout }, hit, depth);
@@ -520,8 +571,9 @@ function hitTestRaw(
   hysteresis: number,
   carried: Iterable<string>,
   zoneAt: AnyPlugin["zoneAt"] = zoneUnder,
+  source?: DragSource,
 ): Hit | null {
-  const zone = zoneAt(layout, point, previous, hysteresis);
+  const zone = zoneAt(layout, point, previous, hysteresis, source);
   if (zone === undefined) return null;
   const { axis, track } = zone;
   const rows = Array.isArray(carried) ? rowsFor(track, carried) : rowsOf(track, carried as ReadonlySet<string>);
@@ -554,8 +606,9 @@ export function hitTest(
   hysteresis: number,
   carried: ReadonlySet<string> = noKeys,
   zoneAt: AnyPlugin["zoneAt"] = zoneUnder,
+  source?: DragSource,
 ): Hit | null {
-  return hitTestRaw(layout, point, previous, hysteresis, carried, zoneAt);
+  return hitTestRaw(layout, point, previous, hysteresis, carried, zoneAt, source);
 }
 
 const zoneUnder = (layout: DragLayout, point: Point): Zone | undefined =>

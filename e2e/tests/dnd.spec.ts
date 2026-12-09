@@ -221,3 +221,25 @@ for (const framework of ENGINE_FRAMEWORKS) {
     });
   });
 }
+
+test.describe("dnd nested target resolution", () => {
+  test("drops into the smaller overlapping zone instead of the surface behind it", async ({ page }) => {
+    await openScenario(page, "dnd-nested", "react");
+    const inner = page.locator('[data-zone="inner"]');
+    const handle = page.locator('[data-key="outer-1"] [data-handle]');
+    const target = await centerOf(inner.locator('[data-key="inner-1"]'));
+    const rowBox = await page.locator('[data-key="outer-1"]').boundingBox();
+    const handleBox = await handle.boundingBox();
+    if (rowBox === null || handleBox === null) throw new Error("the nested drag rows have no boxes");
+    const start = { x: handleBox.x + handleBox.width / 2, y: handleBox.y + handleBox.height / 2 };
+    const centre = { x: target.x, y: target.y + 35 };
+    const pointer = {
+      x: centre.x - rowBox.width / 2 + (start.x - rowBox.x),
+      y: centre.y - rowBox.height / 2 + (start.y - rowBox.y),
+    };
+    await drag(page, handle, pointer);
+    await expect(stateText(page)).toHaveText("outer:|inner:inner-1,outer-1");
+    expect(await keysOf(inner)).toEqual(["inner-1", "outer-1"]);
+    await expectSettled(page, page.locator(".e2e"));
+  });
+});

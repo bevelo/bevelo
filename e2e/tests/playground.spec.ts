@@ -145,6 +145,11 @@ test.describe("playground: server rendering", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
+    const pageUrl = "http://localhost/?fixture=button&framework=react&ssr";
+    const search = new URLSearchParams({ fixture: "button", framework: "react", url: pageUrl });
+    const rendered = await page.request.get(`/__ssr?${search}`);
+    expect(rendered.status(), await rendered.text()).toBe(200);
+
     await page.goto("/?fixture=button&framework=react&ssr");
     await expect(page.locator("body")).toHaveAttribute("data-ssr", "");
     await expect(page.locator("body")).toHaveAttribute("data-mounted", "");

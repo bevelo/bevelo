@@ -199,7 +199,7 @@ for (const adapter of ADAPTERS) {
       await expect(trigger(page)).toBeFocused();
     });
 
-    test("a click outside onto a focusable element keeps focus there", async ({ page }) => {
+    test("a click outside only closes the menu by default", async ({ page }) => {
       await openScenario(page, "menu", adapter);
       await page.evaluate(() => {
         const field = document.createElement("input");
@@ -211,7 +211,7 @@ for (const adapter of ADAPTERS) {
       await expect(content(page).locator('[role^="menuitem"]').first()).toBeFocused();
       await page.locator("[data-outside-field]").click();
       await expect(content(page)).toBeHidden();
-      await expect(page.locator("[data-outside-field]")).toBeFocused();
+      await expect(page.locator("[data-outside-field]")).not.toBeFocused();
     });
 
     test("plays the CSS exit before it hides the content", async ({ page }) => {
@@ -366,7 +366,7 @@ const FIELD_CONTROLS = [
   ["number-input", "textbox", "Quantity"],
   ["otp-input", "group", "Verification code"],
   ["radio", "radiogroup", "Shipping speed"],
-  ["segmented-control", "group", "View"],
+  ["segmented-control", "radiogroup", "View"],
   ["slider", "slider", "Volume"],
   ["textarea", "textbox", "Message"],
 ] as const;

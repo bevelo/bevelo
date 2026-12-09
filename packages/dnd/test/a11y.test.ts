@@ -30,7 +30,7 @@ describe("announcement", () => {
     const blocked = reduce(moved, step("zone-next"));
     expect(say(moved, blocked)).toBe("B cannot be dropped here.");
     expect(say(moved, reduce(moved, { type: "drop" }))).toBe("B dropped, moved position 3 of 3.");
-    expect(say(moved, reduce(moved, { type: "cancel" }))).toBe("Drag cancelled. B returned to its starting position.");
+    expect(say(moved, reduce(moved, { type: "cancel", reason: "escape" }))).toBe("Drag cancelled. B returned to its starting position.");
   });
 
   it("says nothing when no target or operation changed", () => {

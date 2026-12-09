@@ -11,7 +11,9 @@ import type {
   Carry,
   DragLayout,
   DragPlugin,
+  DragSource,
   DropResult,
+  Hit,
   ItemHit,
   Modifiers,
   Operation,
@@ -19,19 +21,104 @@ import type {
   Zone,
 } from "./state";
 
+/** Product-specific zone priority. Set `sticky:false` when this must fully own the answer. */
+export type ZoneCollision = (
+  zones: readonly Zone[],
+  point: Point,
+  previous: Hit | null,
+  source?: DragSource,
+) => Zone | undefined;
+
+export interface BoardZonesOptions {
+  /** Overlapping containing zones: registration order or smallest frame first. Default smallest. */
+  readonly overlap?: "registration" | "smallest";
+  /** Outside every zone: no target or the nearest frame. Default none. */
+  readonly outside?: "none" | "nearest";
+  /** Product-specific priority over the zones. Sticky still applies unless disabled. */
+  readonly collision?: ZoneCollision;
+  /** Keep the prior zone through hysteresis unless a smaller containing zone wins. Default true. */
+  readonly sticky?: boolean;
+}
+
+const areaOf = (zone: Zone): number => Math.abs(zone.frame.width * zone.frame.height);
+
+function distanceToFrame(zone: Zone, point: Point): number {
+  const { frame } = zone;
+  const left = frame.x + Math.min(0, frame.width);
+  const right = frame.x + Math.max(0, frame.width);
+  const top = frame.y + Math.min(0, frame.height);
+  const bottom = frame.y + Math.max(0, frame.height);
+  const x = point.x < left ? left - point.x : point.x > right ? point.x - right : 0;
+  const y = point.y < top ? top - point.y : point.y > bottom ? point.y - bottom : 0;
+  return Math.hypot(x, y);
+}
+
+function insideBy(zone: Zone, point: Point, by: number): boolean {
+  const { frame } = zone;
+  const left = frame.x + Math.min(0, frame.width) + by;
+  const right = frame.x + Math.max(0, frame.width) - by;
+  const top = frame.y + Math.min(0, frame.height) + by;
+  const bottom = frame.y + Math.max(0, frame.height) - by;
+  return point.x >= left && point.x <= right && point.y >= top && point.y <= bottom;
+}
+
+function chooseZone(
+  layout: DragLayout,
+  point: Point,
+  overlap: "registration" | "smallest",
+  outside: "none" | "nearest",
+): Zone | undefined {
+  let containing: Zone | undefined;
+  let containingArea = 0;
+  let nearest: Zone | undefined;
+  let nearestDistance = 0;
+  let nearestArea = 0;
+  for (const zone of layout.zones) {
+    if (rectContains(zone.frame, point)) {
+      const area = areaOf(zone);
+      if (containing === undefined || (overlap === "smallest" && area < containingArea)) {
+        containing = zone;
+        containingArea = area;
+      }
+    }
+    if (outside === "nearest") {
+      const distance = distanceToFrame(zone, point);
+      const area = areaOf(zone);
+      if (nearest === undefined || distance < nearestDistance || (distance === nearestDistance && area < nearestArea)) {
+        nearest = zone;
+        nearestDistance = distance;
+        nearestArea = area;
+      }
+    }
+  }
+  return containing ?? nearest;
+}
+
 /**
- * Several zones: a lift may land in any registered zone. Entering a zone needs `hysteresis` px
- * of penetration while the previous zone is within `hysteresis` px, and the cross-axis arrow
- * keys step a keyboard drag to the neighbour zone, in registration order.
+ * Several zones: a lift may land in any registered zone. Overlapping zones choose the smallest
+ * containing frame by default, so a nested target wins over its lane. Entering a zone needs
+ * `hysteresis` px of penetration while the previous zone is within `hysteresis` px, except that
+ * a strictly smaller containing zone wins at once. The cross-axis arrow keys step a keyboard
+ * drag to the neighbour zone, in registration order.
  */
-export function boardZones(): DragPlugin {
+export function boardZones(options: BoardZonesOptions = {}): DragPlugin {
+  const overlap = options.overlap ?? "smallest";
+  const outside = options.outside ?? "none";
+  const sticky = options.sticky ?? true;
   return {
-    zoneAt(layout, point, previous, hysteresis) {
-      const under = layout.zones.find((zone) => rectContains(zone.frame, point));
+    zoneAt(layout, point, previous, hysteresis, source) {
+      const under =
+        options.collision === undefined
+          ? chooseZone(layout, point, overlap, outside)
+          : options.collision(layout.zones, point, previous, source);
       const prior = zoneById(layout, previous?.zoneId);
-      if (prior === undefined || under === prior) return under;
-      if (under !== undefined && rectContains(expandRect(under.frame, -hysteresis), point)) return under;
-      return rectContains(expandRect(prior.frame, hysteresis), point) ? prior : under;
+      if (!sticky || prior === undefined || under === prior) return under;
+      const smallerContains = layout.zones.some(
+        (zone) => zone !== prior && rectContains(zone.frame, point) && areaOf(zone) < areaOf(prior),
+      );
+      const penetrates = under !== undefined && insideBy(under, point, hysteresis);
+      if (!smallerContains && !penetrates && rectContains(expandRect(prior.frame, hysteresis), point)) return prior;
+      return under;
     },
     across: (layout, zone, by) => layout.zones[layout.zones.indexOf(zone) + by],
   };
