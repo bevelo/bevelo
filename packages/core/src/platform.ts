@@ -25,6 +25,7 @@ export {
   applyInertRegions,
   applyResizeBatch,
   beginEnter,
+  bindBackGesture,
   bindDismissals,
   bindFocusFlow,
   bindKeyboardInset,
