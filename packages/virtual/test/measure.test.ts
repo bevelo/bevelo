@@ -286,7 +286,7 @@ describe("createSizeIndex", () => {
 describe("createUniformSizeIndex", () => {
   it("matches the full uniform index before measurements", () => {
     for (const count of [0, 1, 2, 17]) {
-      for (const size of [0, 0.5, 10]) {
+      for (const size of [0, 0.5, 10, Number.MAX_VALUE]) {
         const compressed = createUniformSizeIndex({ count, size });
         const full = createSizeIndex({ count, estimate: () => size });
         const indexes = [Number.NEGATIVE_INFINITY, -1, 0, 0.5, 1, count - 0.5, count, count + 1, Number.POSITIVE_INFINITY, Number.NaN];

@@ -227,8 +227,13 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   }
 
   function scanKeys(): string[] {
-    if (normalizeCount(opts.count) !== keys.length) return nextKeys();
-    return keys.every((key, i) => key === opts.key(i)) ? keys : nextKeys();
+    const count = normalizeCount(opts.count);
+    if (count !== keys.length) return nextKeys();
+    const key = opts.key;
+    for (let i = 0; i < count; i += 1) {
+      if (keys[i] !== key(i)) return nextKeys();
+    }
+    return keys;
   }
 
   function rebuild(next: string[]): void {

@@ -266,12 +266,10 @@ export function createUniformSizeIndex({ count, size }: { readonly count: number
     indexAt(offset: number): number {
       if (sizeCount === 0) return -1;
       if (!(offset > 0)) return 0;
-      if (offset >= totalSize) return sizeCount - 1;
       return Math.min(Math.floor(offset / uniform), sizeCount - 1);
     },
     lowerBound(offset: number): number {
       if (!(offset > 0)) return 0;
-      if (offset >= totalSize) return sizeCount;
       return Math.min(Math.ceil(offset / uniform), sizeCount);
     },
   };
