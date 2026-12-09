@@ -65,22 +65,65 @@ describe("an overlay's close", () => {
 });
 
 describe("a popover that moves focus in", () => {
-  it("hands focus back to the element that had it when it closes", () => {
+  function openPopover(): {
+    trigger: HTMLButtonElement;
+    control: HTMLButtonElement;
+    instance: ReturnType<typeof popoverPrimitive>;
+    bound: ReturnType<typeof bindPart>;
+  } {
     const trigger = document.createElement("button");
     document.body.append(trigger);
     trigger.focus();
     const instance = popoverPrimitive({ anchor: () => trigger });
-    const { panel, control } = panelElement();
+    const { control } = panelElement();
+    const panel = control.parentElement as HTMLElement;
     const bound = bindPart(instance, "root", panel);
     cleanups.push(() => bound.dispose(), () => instance.dispose());
-
     instance.api.open();
     bound.sync();
     expect(document.activeElement).toBe(control);
+    return { trigger, control, instance, bound };
+  }
+
+  it("hands focus back to the element that had it when it closes", () => {
+    const { trigger, instance, bound } = openPopover();
 
     instance.api.close();
     bound.sync();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it("treats a press on a function-resolved trigger as inside", () => {
+    const { trigger, instance } = openPopover();
+
+    trigger.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true, composed: true }));
+    expect(instance.api.isOpen()).toBe(true);
+  });
+
+  it("returns focus after an outside press on empty space once the press is over", async () => {
+    const { trigger, control, instance, bound } = openPopover();
+    const empty = document.createElement("div");
+    document.body.append(empty);
+
+    empty.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true, composed: true }));
+    expect(instance.api.isOpen()).toBe(false);
+    bound.sync();
+    expect(document.activeElement).toBe(control);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("leaves focus on a focusable element an outside press reached", () => {
+    const { trigger, instance, bound } = openPopover();
+    const field = document.createElement("input");
+    document.body.append(field);
+
+    field.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true, composed: true }));
+    expect(instance.api.isOpen()).toBe(false);
+    field.focus();
+    bound.sync();
+    expect(document.activeElement).toBe(field);
+    expect(document.activeElement).not.toBe(trigger);
   });
 });
 

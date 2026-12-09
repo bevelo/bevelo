@@ -17,7 +17,9 @@
 
 import { bindDismissals, bindFocusFlow, bindLayerPresence, focusFirst, lockScroll, promoteTopLayer, rememberFocus, setInertOuter, trackFocusHeld, trapFocus } from "@bevelo/dom";
 import type { DismissalOptions, DismissReason, LayerPhase, LayerPresence } from "@bevelo/dom";
-import { positionElement } from "../engines/positioning";
+import { positionElement, resolvePositionAnchorTarget } from "../engines/positioning";
+import { outsidePressFocusRestore } from "../foundation/popups/focus-restore";
+import type { OutsidePressFocusRestore } from "../foundation/popups/focus-restore";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import type {
   PopupPlacement,
@@ -92,6 +94,32 @@ export interface AnchoredPanel {
 
 /** How long after a touch press an open still counts as caused by it, in ms. */
 const TOUCH_OPEN_WINDOW = 1000;
+/** How long an outside press remains the cause of the close it requested, in ms. */
+const OUTSIDE_PRESS_CLOSE_WINDOW = 1000;
+
+const PRESS_FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button",
+  "input",
+  "select",
+  "textarea",
+  "summary",
+  "[tabindex]",
+  "[contenteditable]",
+].join(",");
+
+function pressTarget(event: Event): Element | undefined {
+  const first = typeof event.composedPath === "function" ? event.composedPath()[0] : undefined;
+  const node = first instanceof Node ? first : event.target instanceof Node ? event.target : null;
+  return node instanceof Element ? node : node?.parentElement ?? undefined;
+}
+
+function isFocusablePressTarget(event: Event): boolean {
+  const target = pressTarget(event)?.closest(PRESS_FOCUSABLE_SELECTOR);
+  return target instanceof HTMLElement
+    && target.getAttribute("aria-disabled") !== "true"
+    && !target.matches(":disabled");
+}
 
 function resolveFocusTarget(target: PopupFocusTarget, root: ParentNode): HTMLElement | undefined {
   if (typeof target === "function") {
@@ -101,6 +129,11 @@ function resolveFocusTarget(target: PopupFocusTarget, root: ParentNode): HTMLEle
     return root.querySelector<HTMLElement>(target) ?? undefined;
   }
   return target;
+}
+
+function resolveAnchorElement(anchor: PositionAnchor, doc: Document): Element | undefined {
+  const target = resolvePositionAnchorTarget(anchor, doc);
+  return target instanceof Element ? target : undefined;
 }
 
 function moveInitialFocus(panel: HTMLElement, setting: PopupInitialFocus | undefined, touch: boolean): void {
@@ -146,6 +179,8 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   let boundAnchor: PositionAnchor | undefined;
   let boundPlacement: PopupPlacement | undefined;
   let activeFinalFocus: PopupFinalFocus | undefined;
+  let outsidePressFocus: { readonly restore: OutsidePressFocusRestore; readonly at: number } | undefined;
+  let activationVersion = 0;
   // Mutated in place and re-read by `binding.update()`, so a change to anything
   // but the placement applies on the next measurement without a rebuild.
   const position: MutablePositionOptions = {
@@ -189,6 +224,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
 
   const activate = (panel: HTMLElement, options: AnchoredPanelOptions): void => {
     active = true;
+    activationVersion += 1;
     releaseTopLayer = options.topLayer === false ? undefined : promoteTopLayer(panel);
     const dismiss = api.dismiss;
     const isolatesPage = options.modal === true;
@@ -197,22 +233,46 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
     // after its anchor, and focus leaving it closes it.
     const flows = !trapsFocus && options.focusOnOpen === true;
     const anchor = options.anchor;
+    const anchorElement = (): Element | undefined =>
+      anchor === undefined ? undefined : resolveAnchorElement(anchor, panel.ownerDocument);
     const focusOut = api.focusOut;
+    const consume = options.press?.consume ?? "pointerdown";
+    const onDismiss = (reason: DismissReason, event: Event): boolean | void => {
+      const accepted = dismiss === undefined ? false : dismiss.call(api, reason, event);
+      if (reason !== "outside-press") {
+        outsidePressFocus = undefined;
+      } else if (accepted === false) {
+        outsidePressFocus = undefined;
+      } else {
+        outsidePressFocus = {
+          restore: outsidePressFocusRestore({
+            type: event.type,
+            focusable: isFocusablePressTarget(event),
+            consumed: consume !== "none",
+          }),
+          at: performance.now(),
+        };
+      }
+      return accepted;
+    };
     if (dismiss !== undefined || (flows && focusOut !== undefined)) {
       releaseDismissals = bindDismissals(
         panel,
-        (reason, event) => (dismiss === undefined ? false : dismiss.call(api, reason, event)),
+        onDismiss,
         {
           ...options.press,
-          ...(anchor instanceof HTMLElement ? { inside: () => [anchor] } : {}),
+          inside: () => [anchorElement()],
           ...(flows && focusOut !== undefined
             ? { onFocusOut: (event: Event) => focusOut.call(api, event), windowBlur: "iframe" as const }
             : {}),
         },
       );
     }
-    if (flows && anchor instanceof HTMLElement) {
-      releaseFlow = bindFocusFlow(panel, () => (anchor.isConnected ? anchor : null));
+    if (flows && anchorElement() instanceof HTMLElement) {
+      releaseFlow = bindFocusFlow(panel, () => {
+        const current = anchorElement();
+        return current instanceof HTMLElement && current.isConnected ? current : null;
+      });
     }
     if (trapsFocus || options.focusOnOpen === true) {
       // A panel that moves focus in hands it back on close, modal or not: the
@@ -252,20 +312,37 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
       const held = focusTracker?.held() ?? false;
       focusTracker?.release();
       focusTracker = undefined;
-      if (releaseFocus !== undefined) {
+      const pressFocus = outsidePressFocus;
+      outsidePressFocus = undefined;
+      const restore = pressFocus !== undefined && performance.now() - pressFocus.at <= OUTSIDE_PRESS_CLOSE_WINDOW
+        ? pressFocus.restore
+        : undefined;
+      const handBackFocus = releaseFocus;
+      if (handBackFocus !== undefined) {
+        const panel = element;
         const finalFocus = activeFinalFocus ?? "trigger";
         const target = finalFocus === "trigger" || finalFocus === "none"
           ? undefined
-          : resolveFocusTarget(finalFocus, element.ownerDocument);
-        releaseFocus({
-          panel: element,
+          : resolveFocusTarget(finalFocus, panel.ownerDocument);
+        const returnsFocus = restore === true || restore === "later";
+        const handBack = (): void => handBackFocus({
+          panel,
           tookFocus: true,
-          focusInside: held,
+          focusInside: returnsFocus ? true : held,
           target,
-          leaveFocus: finalFocus === "none",
+          leaveFocus: finalFocus === "none" || restore === false,
         });
+        if (restore === "later") {
+          const version = activationVersion;
+          setTimeout(() => {
+            if (version === activationVersion && !active) handBack();
+          });
+        } else {
+          handBack();
+        }
       }
     } else {
+      outsidePressFocus = undefined;
       focusTracker?.release();
       focusTracker = undefined;
     }

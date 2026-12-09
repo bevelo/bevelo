@@ -6,6 +6,7 @@ import {
   decideFocusRestore,
   escapeOwner,
   inertMarkers,
+  outsidePressFocusRestore,
   topLayer,
 } from "../../src/foundation/popups";
 import type { LayerEntry, LayerPolicy } from "../../src/foundation/popups";
@@ -340,6 +341,13 @@ describe("focus restoration", () => {
         focusInside: true,
       }),
     ).toEqual({ to: "body", reason: "opener-unfocusable" });
+  });
+
+  it("keeps focus on a focusable outside target and returns it after an empty press", () => {
+    expect(outsidePressFocusRestore({ type: "pointerdown", focusable: true, consumed: false })).toBe(false);
+    expect(outsidePressFocusRestore({ type: "pointerdown", focusable: false, consumed: false })).toBe("later");
+    expect(outsidePressFocusRestore({ type: "click", focusable: false, consumed: false })).toBe(true);
+    expect(outsidePressFocusRestore({ type: "pointerdown", focusable: true, consumed: true })).toBe("later");
   });
 
   it("answers the same question twice with the same decision", () => {

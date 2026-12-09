@@ -220,6 +220,7 @@ export {
   DEFAULT_PADDING,
   PLACEMENTS,
   positionElement,
+  resolvePositionAnchorTarget,
 } from "./engines/positioning";
 export type {
   Alignment,
@@ -533,6 +534,7 @@ export {
   isVerticalSide,
   joinPlacement,
   oppositeSide,
+  outsidePressFocusRestore,
   roomOn,
   sidePoint,
   solvePosition,
@@ -558,6 +560,7 @@ export type {
   LayerPolicy,
   LayerStack,
   OpenerState,
+  OutsidePressFocusRestore,
   Point,
   PositionResolution,
   PositionSolution,

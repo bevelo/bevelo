@@ -394,7 +394,7 @@ function isAnchorReference(target: PositionAnchorInput | undefined): target is P
 }
 
 /** The target an anchor option names right now. */
-function resolveAnchor(anchor: PositionAnchor, doc: Document): PositionAnchorTarget | undefined {
+export function resolvePositionAnchorTarget(anchor: PositionAnchor, doc: Document): PositionAnchorTarget | undefined {
   const value = typeof anchor === "function" ? anchor() : anchor;
   if (typeof value === "string") {
     return doc.querySelector(value) ?? undefined;
@@ -622,7 +622,7 @@ export function positionElement(
     if (destroyed) {
       return;
     }
-    const target = resolveAnchor(anchor, doc);
+    const target = resolvePositionAnchorTarget(anchor, doc);
     if (target === undefined) {
       return;
     }
