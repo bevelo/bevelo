@@ -104,6 +104,7 @@
         else if (change?.kind === "radio") onChange?.(change.value);
       },
       placement: resolved.placement,
+      modal: split.options.modal ?? "pointer",
       // A thunk, not the object: the kernel's payload diff exempts function
       // identities, and a fresh object would resynchronize state every pass.
       position: split.options.position ?? (() => rootPosition),

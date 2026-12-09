@@ -83,6 +83,8 @@ export type MenuProps = PopupPlacementProps & {
   controller?: Controller<PrimitiveMenuApi> | undefined;
   contextTrigger?: (() => HTMLElement | undefined) | undefined;
   closeOnSelect?: boolean | undefined;
+  /** What the open menu keeps from the page. Defaults to `"pointer"`. */
+  modal?: boolean | "pointer" | undefined;
   hoverDelay?: number | undefined;
   schedule?: Schedule | undefined;
   class?: string | undefined;
@@ -302,6 +304,7 @@ const OPTION_KEYS = [
   "boundary",
   "contextTrigger",
   "closeOnSelect",
+  "modal",
   "hoverDelay",
   "schedule",
   "class",
@@ -354,6 +357,7 @@ export function Menu(props: MenuProps): JSX.Element {
     if (local.onOpenChange !== undefined) out["onOpenChange"] = local.onOpenChange;
     if (local.contextTrigger !== undefined) out["contextTrigger"] = local.contextTrigger;
     if (local.closeOnSelect !== undefined) out["closeOnSelect"] = local.closeOnSelect;
+    out["modal"] = local.modal ?? "pointer";
     if (local.hoverDelay !== undefined) out["hoverDelay"] = local.hoverDelay;
     if (local.schedule !== undefined) out["schedule"] = local.schedule;
     return out as Partial<PrimitiveMenuOptions>;
