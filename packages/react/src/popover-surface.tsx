@@ -7,7 +7,7 @@ import type {
   PositionAnchor,
 } from "@bevelo/core";
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
-import type { PrimitivePopoverApi, PrimitivePopoverDismissible, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
+import type { PrimitivePopoverApi, PrimitivePopoverDismissible, PrimitivePopoverInitialFocus, PrimitivePopoverOutsidePressConsumption } from "@bevelo/core/primitives/popover";
 import { hoverCapability } from "@bevelo/dom";
 import type { DismissAttemptDetails } from "@bevelo/core";
 import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
@@ -78,6 +78,8 @@ export type PopoverProps = PopupPlacementProps & {
   closeDelay?: number | undefined;
   /** When false, Escape and an outside press are refused and reported instead. */
   dismissible?: PrimitivePopoverDismissible | undefined;
+  /** How much of an outside press the panel keeps from the page. */
+  consumeOutsidePress?: PrimitivePopoverOutsidePressConsumption | undefined;
   /** Reports a dismissal `dismissible` refused. */
   onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
   /** What receives focus when the panel opens. */
@@ -142,6 +144,7 @@ export function Popover(props: PopoverProps): ReactNode {
     openDelay,
     closeDelay,
     dismissible,
+    consumeOutsidePress,
     onDismissAttempt,
     initialFocus,
     inline,
@@ -179,6 +182,7 @@ export function Popover(props: PopoverProps): ReactNode {
     openDelay,
     closeDelay,
     dismissible,
+    consumeOutsidePress,
     onDismissAttempt,
     initialFocus,
     inline,

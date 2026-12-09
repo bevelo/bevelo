@@ -27,6 +27,7 @@ interface PopupBindOptions extends PrimitiveOptions {
   modal?: boolean | "trap-focus" | undefined;
   /** When false, or false for the dismissal path, it is refused and reported through `onDismissAttempt`. Popover only. */
   dismissible?: boolean | { readonly escape?: boolean; readonly outsidePress?: boolean } | undefined;
+  consumeOutsidePress?: "none" | "pointerdown" | "all" | undefined;
   onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
   /** What receives focus when the panel opens. Popover only; tooltips never take focus. */
   initialFocus?: "first" | "panel" | "none" | undefined;
@@ -202,9 +203,10 @@ function controllerFor(
       binding.sync(node, {
         anchor,
         ...(config.modalFromOptions ? { modal: opts.modal } : {}),
-        press: opts.modal === true
-          ? { consume: "all" as const, shield: true }
-          : { consume: "none" as const, shield: false },
+        press: {
+          consume: opts.modal === true ? "all" as const : opts.consumeOutsidePress ?? "none",
+          shield: opts.modal === true,
+        },
         ...(config.focusOnOpen ? { focusOnOpen: true, initialFocus: opts.initialFocus ?? "first" } : {}),
         ...(opts.inline === true ? { topLayer: false } : {}),
         placement: resolved.placement,

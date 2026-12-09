@@ -123,6 +123,8 @@ Set `anchor` to position against something other than the trigger. It accepts an
 - `"trap-focus"` keeps Tab inside while the page can still scroll and receive clicks.
 - `true` also makes the rest of the page inert and locks scrolling.
 
+When the mode is `false` or `"trap-focus"`, `consumeOutsidePress` controls how much of the closing press the page receives: `"none"` lets it act on the page, `"pointerdown"` prevents the pointer press but not the click, and `"all"` keeps the whole click. `modal={true}` always uses `"all"`.
+
 <ComponentExample
   name="popover/modal"
   caption="Choose a mode, open Add Comment, and try Tab or clicking the page."

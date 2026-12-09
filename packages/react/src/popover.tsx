@@ -66,7 +66,7 @@ import type {
   PopupPlacementProps,
   PositionAnchor,
 } from "@bevelo/core";
-import type { PrimitivePopoverApi, PrimitivePopoverDismissible, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
+import type { PrimitivePopoverApi, PrimitivePopoverDismissible, PrimitivePopoverInitialFocus, PrimitivePopoverOutsidePressConsumption } from "@bevelo/core/primitives/popover";
 import { Popover as PopoverSurface } from "./popover-surface";
 import { createController } from "./controller";
 import type { Controller } from "./controller";
@@ -163,6 +163,8 @@ export interface PopoverProps<TPayload = unknown, TReturn = unknown> extends Pop
    * @defaultValue true
    */
   readonly dismissible?: PrimitivePopoverDismissible | undefined;
+  /** How much of an outside press the panel keeps from the page. */
+  readonly consumeOutsidePress?: PrimitivePopoverOutsidePressConsumption | undefined;
   /** Reports a dismissal `dismissible` refused, with the reason and the event behind it. */
   readonly onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
 }
@@ -255,6 +257,7 @@ interface PopoverRoot {
   readonly openDelay: number | undefined;
   readonly closeDelay: number | undefined;
   readonly dismissible: PrimitivePopoverDismissible;
+  readonly consumeOutsidePress: PrimitivePopoverOutsidePressConsumption | undefined;
   readonly onDismissAttempt: ((details: DismissAttemptDetails<string>) => void) | undefined;
   /** The hover rules, shared with the hover card. */
   readonly intent: HoverIntent;
@@ -599,6 +602,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       open={open}
       controller={root.hoverController}
       dismissible={root.dismissible}
+      consumeOutsidePress={root.consumeOutsidePress}
       {...(keepMounted === undefined ? {} : { keepMounted })}
       {...(root.onDismissAttempt === undefined ? {} : { onDismissAttempt: root.onDismissAttempt })}
       openDelay={root.openDelay}
@@ -747,6 +751,7 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
     delay,
     closeDelay,
     dismissible = true,
+    consumeOutsidePress,
     onDismissAttempt,
   } = props;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
@@ -962,6 +967,7 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         openDelay: delay,
         closeDelay,
         dismissible,
+        consumeOutsidePress,
         onDismissAttempt,
         intent,
         hoverController,

@@ -445,6 +445,27 @@ describe("Popover", () => {
     view.unmount();
   });
 
+  it("can consume an outside press without isolating the page", async () => {
+    const view = render(
+      <Popover defaultOpen modal="trap-focus" consumeOutsidePress="all">
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent>Body</PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(container?.hasAttribute("inert")).toBe(false);
+    const outside = new MouseEvent("pointerdown", { bubbles: true, cancelable: true });
+    await act(async () => {
+      document.body.dispatchEvent(outside);
+    });
+    expect(outside.defaultPrevented).toBe(true);
+    await settleExit();
+    expect(popoverPanel().hasAttribute("hidden")).toBe(true);
+    view.unmount();
+  });
+
   it("unmounts a closed panel when keepMounted is false", async () => {
     const view = render(
       <Popover>

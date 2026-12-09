@@ -46,6 +46,8 @@ import type { DismissAttemptDetails } from "../kernel/details";
 /** Where the panel receives focus when it opens. Dialog's values. */
 export type PrimitivePopoverInitialFocus = "first" | "panel" | "none";
 
+export type PrimitivePopoverOutsidePressConsumption = "none" | "pointerdown" | "all";
+
 export type PrimitivePopoverDismissible =
   | boolean
   | {
@@ -76,6 +78,8 @@ export type PrimitivePopoverOptions = {
    * dismissal path while leaving the other available.
    */
   dismissible?: PrimitivePopoverDismissible;
+  /** How much of an outside press the panel keeps from the page. `true` modal implies `"all"`; other modes default to `"none"`. */
+  consumeOutsidePress?: PrimitivePopoverOutsidePressConsumption;
   /** Reported when `dismissible` refused a dismissal. */
   onDismissAttempt?: (details: DismissAttemptDetails<string>) => void;
   /** What receives focus when the panel opens. */
@@ -191,6 +195,7 @@ export const popoverPrimitive = definePrimitive<
     schedule: "value",
     canHover: "callback",
     dismissible: "value",
+    consumeOutsidePress: "value",
     onDismissAttempt: "callback",
     initialFocus: "value",
     inline: "boolean",

@@ -2647,6 +2647,7 @@ export {
 export {
   type PrimitivePopoverDismissible,
   type PrimitivePopoverInitialFocus,
+  type PrimitivePopoverOutsidePressConsumption,
   type PrimitivePopoverOptions,
   type PrimitivePopoverState,
   type PrimitivePopoverPartState,
