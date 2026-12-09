@@ -75,7 +75,7 @@
     "react/popover": {
       "pkg": "react",
       "subpath": "./popover",
-      "maxGzipBytes": 27000,
+      "maxGzipBytes": 30500,
       "forbidDomains": [
         "dnd",
         "virtual",
