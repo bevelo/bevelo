@@ -335,6 +335,25 @@ describe("Popover", () => {
     view.unmount();
   });
 
+  it("unmounts a closed panel when keepMounted is false", async () => {
+    const view = render(
+      <Popover>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent keepMounted={false}>Body</PopoverContent>
+      </Popover>,
+    );
+    expect(document.querySelector('[data-slot="popover-content"]')).toBeNull();
+
+    await click(trigger());
+    expect(popoverPanel().textContent).toContain("Body");
+    await escape();
+    await settleExit();
+    expect(document.querySelector('[data-slot="popover-content"]')).toBeNull();
+    view.unmount();
+  });
+
   it("positions against a reference cell anchor", async () => {
     const anchorElement = document.createElement("button");
     document.body.append(anchorElement);

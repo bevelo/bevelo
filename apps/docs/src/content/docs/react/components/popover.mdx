@@ -175,7 +175,7 @@ Connect the triggers and popover to one `createPopoverController<Member>()`. Eac
 
 ## Animation
 
-The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the popover stays mounted until the exit finishes. `onOpenChangeComplete` on `PopoverContent` reports the finished value after that lifecycle settles. See [styling and animation](../styling-and-animation) for the common lifecycle.
+The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the popover stays mounted until the exit finishes. By default a closed popover stays mounted so its content keeps React state; `keepMounted={false}` removes it after the exit finishes. `onOpenChangeComplete` on `PopoverContent` reports the finished value after that lifecycle settles. See [styling and animation](../styling-and-animation) for the common lifecycle.
 
 <ComponentExample
   name="popover/animation"

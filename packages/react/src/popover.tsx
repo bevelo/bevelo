@@ -195,6 +195,8 @@ export interface PopoverContentProps<TPayload = unknown> extends PopupPlacementP
   readonly initialFocus?: PrimitivePopoverInitialFocus | undefined;
   /** Renders the panel where it is written, with no portal and no positioning. */
   readonly inline?: boolean | undefined;
+  /** Keeps the closed panel in the document, preserving its content state. Defaults to true. */
+  readonly keepMounted?: boolean | undefined;
   /** Reports that the panel finished opening or closing, after any animation. */
   readonly onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
@@ -524,6 +526,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
     style,
     initialFocus,
     inline,
+    keepMounted,
     onOpenChangeComplete,
     ...rest
   } = props;
@@ -596,6 +599,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       open={open}
       controller={root.hoverController}
       dismissible={root.dismissible}
+      {...(keepMounted === undefined ? {} : { keepMounted })}
       {...(root.onDismissAttempt === undefined ? {} : { onDismissAttempt: root.onDismissAttempt })}
       openDelay={root.openDelay}
       closeDelay={root.closeDelay}

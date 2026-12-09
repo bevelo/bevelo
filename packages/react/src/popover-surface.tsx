@@ -84,6 +84,8 @@ export type PopoverProps = PopupPlacementProps & {
   initialFocus?: PrimitivePopoverInitialFocus | undefined;
   /** Renders the panel where it is written: no portal and no positioning. */
   inline?: boolean | undefined;
+  /** Keeps the closed panel in the document, preserving its content state. Defaults to true. */
+  keepMounted?: boolean | undefined;
   /** Receives `show()`, `hide()` and `cancel()` while the panel is mounted. */
   controller?: Controller<PrimitivePopoverApi> | undefined;
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
@@ -143,6 +145,7 @@ export function Popover(props: PopoverProps): ReactNode {
     onDismissAttempt,
     initialFocus,
     inline,
+    keepMounted = true,
     controller,
     placement: placementProp,
     offset: offsetProp,
@@ -201,33 +204,39 @@ export function Popover(props: PopoverProps): ReactNode {
   const containerElement =
     typeof container === "function" ? container() : container;
 
+  const part = usePart<PopoverPartState>(
+    handle as never,
+    "root",
+    {
+      ...element,
+      className,
+      style: inline === true ? style : { ...BASE_STYLE, ...(style ?? {}) },
+      ...(ref === undefined ? {} : { ref }),
+      children: [
+        // The content slot exists in both states, so React content keeps its
+        // state across a close/open round trip. The description channel renders
+        // after it, and only while the panel is showing.
+        <div key="content" data-slot="content">
+          {description === undefined ? (children as ReactNode) : null}
+        </div>,
+        state.showing && description !== undefined
+          ? descriptionNodes(description)
+          : null,
+        // The panel's closing slot: it renders in both states.
+        <div key="panel" data-slot="panel-content" />,
+      ],
+    },
+    render as never,
+    { portal: inline !== true, portalTarget: containerElement },
+  );
+
+  if (!keepMounted && !state.showing) {
+    return null;
+  }
+
   return (
     <PortalTargetProvider container={containerElement}>
-      {usePart<PopoverPartState>(
-        handle as never,
-        "root",
-        {
-          ...element,
-          className,
-          style: inline === true ? style : { ...BASE_STYLE, ...(style ?? {}) },
-          ...(ref === undefined ? {} : { ref }),
-          children: [
-            // The content slot exists in both states, so React content keeps its
-            // state across a close/open round trip. The description channel renders
-            // after it, and only while the panel is showing.
-            <div key="content" data-slot="content">
-              {description === undefined ? (children as ReactNode) : null}
-            </div>,
-            state.showing && description !== undefined
-              ? descriptionNodes(description)
-              : null,
-            // The panel's closing slot: it renders in both states.
-            <div key="panel" data-slot="panel-content" />,
-          ],
-        },
-        render as never,
-        { portal: inline !== true, portalTarget: containerElement },
-      )}
+      {part}
     </PortalTargetProvider>
   );
 }
