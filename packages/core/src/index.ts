@@ -3097,13 +3097,17 @@ export {
   toolbarPrimitive,
 } from "./primitives/toolbar";
 export {
+  isKeyboardFocus,
+  pointerBridge,
+  trackKeyboardFocus,
+} from "./primitives/hover-popup-shared";
+export {
   resolveSchedule,
   delayOf,
   hoverAvailable,
-  isKeyboardFocus,
+} from "./primitives/tooltip-logic";
+export {
   keepHiddenPanelsHidden,
-  pointerBridge,
-  trackKeyboardFocus,
   type HoverPopupChangeDetails,
   type HoverPopupChangeReason,
   type PrimitiveTooltipPhase,

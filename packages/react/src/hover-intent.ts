@@ -13,7 +13,7 @@
 //
 // Internal: not exported from any public subpath.
 
-import { isKeyboardFocus, pointerBridge } from "@bevelo/core/primitives/tooltip";
+import { isKeyboardFocus, pointerBridge } from "@bevelo/core";
 import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
 import { watchPointerBridge } from "./compound-helpers";
 

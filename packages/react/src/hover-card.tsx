@@ -26,7 +26,7 @@ import {
   useCompoundShape,
 } from "./compound-helpers";
 import { bindFocusFlow, hoverCapability } from "@bevelo/dom";
-import { trackKeyboardFocus } from "@bevelo/core/primitives/tooltip";
+import { trackKeyboardFocus } from "@bevelo/core";
 import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
 import type {
   Child,

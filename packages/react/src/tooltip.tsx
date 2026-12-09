@@ -71,7 +71,7 @@ import {
   isKeyboardFocus,
   pointerBridge,
   trackKeyboardFocus,
-} from "@bevelo/core/primitives/tooltip";
+} from "@bevelo/core";
 import type {
   HoverPopupChangeDetails,
   HoverPopupChangeReason,

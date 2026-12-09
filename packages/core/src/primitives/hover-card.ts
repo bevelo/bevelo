@@ -34,7 +34,8 @@ import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import type { PopupPlacement, PositionOffset } from "../engines/positioning";
 import { bindHoverCardRoot } from "../bindings/popup-behavior";
-import { delayOf, hoverAvailable, keepHiddenPanelsHidden, resolveSchedule } from "./tooltip";
+import { delayOf, hoverAvailable, resolveSchedule } from "./tooltip-logic";
+import { keepHiddenPanelsHidden } from "./tooltip";
 import type {
   HoverPopupChangeDetails,
   PrimitiveTooltipPhase,

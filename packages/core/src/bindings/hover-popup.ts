@@ -8,8 +8,8 @@
 // Internal module: not a public subpath.
 
 import { hoverCapability } from "@bevelo/dom";
-import { resolveSchedule } from "../primitives/tooltip";
-import type { Schedule, ScheduleHandle } from "../primitives/tooltip";
+import { resolveSchedule } from "../primitives/tooltip-logic";
+import type { Schedule, ScheduleHandle } from "../primitives/tooltip-logic";
 import { generateId } from "../id";
 import { pointInSafeRect, pointInSafeTraversal } from "../foundation/safe-traversal";
 import type { SafeTraversalRect } from "../foundation/safe-traversal";

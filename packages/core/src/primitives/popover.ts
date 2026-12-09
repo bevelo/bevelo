@@ -39,8 +39,9 @@ import { bindPopoverRoot } from "../bindings/popup-behavior";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
 import type { LayerPhase } from "@bevelo/runtime";
 import { HOVER_CARD_CLOSE_DELAY, HOVER_CARD_OPEN_DELAY } from "./hover-card";
-import { delayOf, hoverAvailable, resolveSchedule } from "./tooltip";
-import type { HoverPopupChangeDetails, Schedule, ScheduleHandle } from "./tooltip";
+import { delayOf, hoverAvailable, resolveSchedule } from "./tooltip-logic";
+import type { HoverPopupChangeDetails } from "./tooltip";
+import type { Schedule, ScheduleHandle } from "./tooltip-logic";
 import type { DismissAttemptDetails } from "../kernel/details";
 
 /** Where the panel receives focus when it opens. Dialog's values. */

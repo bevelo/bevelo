@@ -50,6 +50,28 @@ export const scheduleWithTimeout: Schedule = (run, delayMs) => {
   };
 };
 
+
+/** The clock a caller asked for, or the default one. */
+export function resolveSchedule(schedule: Schedule | undefined): Schedule {
+  return schedule ?? scheduleWithTimeout;
+}
+
+/** A delay that is never negative and never NaN. */
+export function delayOf(milliseconds: number | undefined): number {
+  return typeof milliseconds === "number" && Number.isFinite(milliseconds)
+    ? Math.max(0, milliseconds)
+    : 0;
+}
+
+/**
+ * Whether a hover gesture may open the overlay. Without a probe the permissive
+ * answer is true: a browser adapter is responsible for narrowing it on
+ * coarse-pointer devices.
+ */
+export function hoverAvailable(canHover?: () => boolean): boolean {
+  return canHover?.() ?? true;
+}
+
 export type TooltipStates = "closed" | "open";
 
 export interface TooltipEvents {

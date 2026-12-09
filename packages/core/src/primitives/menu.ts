@@ -60,10 +60,10 @@ import { isApplePlatform } from "../kernel/input";
 import type { Placement, PopupPlacement } from "../engines/positioning";
 import { createDetails } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
-import { delayOf, resolveSchedule } from "./tooltip";
+import { delayOf, resolveSchedule } from "./tooltip-logic";
 import { isLinkRow } from "../bindings/menu-panel";
 import { bindMenuContextSurface, bindMenuItem, bindMenuRootPanel, bindMenuSubmenuPanel } from "../bindings/menu-runtime";
-import type { Schedule, ScheduleHandle } from "./tooltip";
+import type { Schedule, ScheduleHandle } from "./tooltip-logic";
 import { ariaFlag, ariaTrue, attrFlag } from "./internal-attrs";
 
 // ---------------------------------------------------------------------------
