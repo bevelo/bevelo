@@ -19,6 +19,18 @@
       "import": "./dist/pure/state.js",
       "require": "./dist/pure/state.cjs"
     },
+    "./lifecycle": {
+      "dev": "./src/pure/lifecycle.ts",
+      "types": "./dist/pure/lifecycle.d.ts",
+      "import": "./dist/pure/lifecycle.js",
+      "require": "./dist/pure/lifecycle.cjs"
+    },
+    "./monitor": {
+      "dev": "./src/live/monitor.ts",
+      "types": "./dist/live/monitor.d.ts",
+      "import": "./dist/live/monitor.js",
+      "require": "./dist/live/monitor.cjs"
+    },
     "./tree": {
       "dev": "./src/pure/tree.ts",
       "types": "./dist/pure/tree.d.ts",

@@ -5,6 +5,8 @@ export default defineConfig({
     entry: [
       "src/index.ts",
       "src/pure/state.ts",
+      "src/pure/lifecycle.ts",
+      "src/live/monitor.ts",
       "src/pure/tree.ts",
       "src/pure/apply.ts",
       "src/pure/a11y.ts",

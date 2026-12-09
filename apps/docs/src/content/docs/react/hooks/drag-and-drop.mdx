@@ -59,6 +59,20 @@ Pointer: press and move past the activation distance. Keyboard: focus an item, p
 - `spec.items` is the zone's order. After a drop, a changed `items` tells the engine that your app has committed, so the drop animation measures the new layout.
 - Spread `attrs` on the element that starts the drag. Without `handleRef`, that element is the item. With `handleRef` on a grip, only the grip starts a drag.
 
+## Lifecycle monitors
+
+Use `monitorDrag` from `@bevelo/dnd/monitor` when several consumers need drag lifecycle events without rendering React on every move:
+
+```tsx
+import { monitorDrag } from "@bevelo/dnd/monitor";
+
+useEffect(() => monitorDrag(dnd.state, (event) => {
+  if (event.type === "end") console.log(event.state.input, event.state.outcome);
+}), [dnd]);
+```
+
+The events are `start`, `update`, `end` and `settled`. `update` covers pointer moves, keyboard steps, layout changes and operation changes; `changes.targetChanged` is the `over` signal. The end state carries the final input, collision, operation, target, result and outcome.
+
 ## Board: copy with Alt, a clone preview
 
 ```tsx

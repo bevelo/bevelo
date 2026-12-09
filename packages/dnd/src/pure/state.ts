@@ -154,6 +154,22 @@ export interface DragSource {
 
 export type InputKind = "pointer" | "keyboard";
 
+/** Why a drag ended without a drop. */
+export type DragCancelReason =
+  | "escape"
+  | "pointercancel"
+  | "contextmenu"
+  | "hidden"
+  | "resize"
+  | "blur"
+  | "external"
+  | "unmounted";
+
+/** How the active part of a drag ended. A drop with a null result is not a cancel. */
+export type DragOutcome =
+  | { readonly type: "drop" }
+  | { readonly type: "cancel"; readonly reason: DragCancelReason };
+
 export type DragState<Op extends Operation = Operation> =
   | { readonly phase: "idle" }
   | {
@@ -172,7 +188,17 @@ export type DragState<Op extends Operation = Operation> =
       /** Null: dropping now cancels. */
       readonly target: DropTarget | null;
     }
-  | { readonly phase: "dropping"; readonly source: DragSource; readonly result: DropResult<Op> | null };
+  | {
+      readonly phase: "dropping";
+      readonly input: InputKind;
+      readonly source: DragSource;
+      /** The last collision, even when policy made it an invalid drop target. */
+      readonly hit: Hit | null;
+      readonly operation: Op | null;
+      readonly target: DropTarget | null;
+      readonly result: DropResult<Op> | null;
+      readonly outcome: DragOutcome;
+    };
 
 export const idle: DragState<never> = { phase: "idle" };
 
@@ -221,7 +247,7 @@ export type DragInput =
   | { readonly type: "modifiers"; readonly modifiers: Modifiers }
   | { readonly type: "step"; readonly direction: StepDirection }
   | { readonly type: "drop" }
-  | { readonly type: "cancel" }
+  | { readonly type: "cancel"; readonly reason: DragCancelReason }
   | { readonly type: "settled" };
 
 export interface Proposal {
@@ -295,9 +321,23 @@ export interface DragPlugin<Op extends Operation = never, Shape = never, Extra =
 export type AnyPlugin = DragPlugin<any, any, any>;
 
 export type Dragging<Op extends Operation = Operation> = Extract<DragState<Op>, { readonly phase: "dragging" }>;
+export type Dropping<Op extends Operation = Operation> = Extract<DragState<Op>, { readonly phase: "dropping" }>;
 
 const DEFAULT_HYSTERESIS = 8;
 const noKeys: ReadonlySet<string> = new Set();
+
+function endDrag<Op extends Operation>(state: Dragging<Op>, result: DropResult<Op> | null, outcome: DragOutcome): Dropping<Op> {
+  return {
+    phase: "dropping",
+    input: state.input,
+    source: state.source,
+    hit: state.hit,
+    operation: state.operation,
+    target: state.target,
+    result,
+    outcome,
+  };
+}
 
 /** `previous` when `next` says the same thing, so selectors keep their reference. */
 const keep = <T>(previous: T, next: T): T => (same(previous, next) ? previous : next);
@@ -322,7 +362,11 @@ export function dragReducer<Op extends Operation>(
     if (type === "settled") return state.phase === "dropping" ? idle : state;
     if (state.phase !== "dragging") return state;
     if (type === "drop" || type === "cancel") {
-      return { phase: "dropping", source: state.source, result: type === "drop" ? resultOf(state) : null };
+      return endDrag(
+        state,
+        type === "drop" ? resultOf(state) : null,
+        type === "drop" ? { type: "drop" } : { type: "cancel", reason: input.reason },
+      );
     }
     if (type === "move") {
       return state.input !== "pointer" || same(state.pointer, input.pointer)
@@ -338,7 +382,7 @@ export function dragReducer<Op extends Operation>(
     const { layout } = input;
     if (layout === state.layout) return state;
     const home = locate(layout, state.source.primary);
-    if (home === undefined) return { phase: "dropping", source: state.source, result: null };
+    if (home === undefined) return endDrag(state, null, { type: "cancel", reason: "unmounted" });
     if (state.input === "pointer") return byPointer(config, hooks, state, state.pointer, layout);
     const zone = zoneById(layout, state.hit?.zoneId) ?? home.zone;
     return byKeyboard(config, hooks, { ...state, layout }, zone, state.hit?.gap ?? 0, state.depth);

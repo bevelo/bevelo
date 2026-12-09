@@ -4,6 +4,8 @@ import { createManualFrameLoop, trackFromRects } from "@bevelo/runtime";
 import type { ManualFrameLoop, TrackSource } from "@bevelo/runtime";
 import { createDnd } from "../src/live/dnd";
 import type { Dnd, DndOptions, DndPlugins, OperationsOf } from "../src/live/dnd";
+import { monitorDrag } from "../src/live/monitor";
+import type { DragLifecycleEvent } from "../src/pure/lifecycle";
 import { autoscroll, observeZones, selection, treeZones, virtualZones } from "../src/live/plugins";
 import { clonePreview } from "../src/live/preview";
 import { createWriter, varsChannel } from "../src/live/writer";
@@ -255,6 +257,71 @@ describe("createDnd pointer drags", () => {
     document.dispatchEvent(pointer("pointermove", end.x, end.y + 5));
     tick();
     expect(calls).toBe(1);
+  });
+});
+
+describe("monitorDrag", () => {
+  it("emits start, update, end and settled with the escape reason", () => {
+    const { dnd } = setup();
+    const { rows } = register(dnd, "list", ["a", "b", "c"]);
+    const events: DragLifecycleEvent[] = [];
+    const stop = monitorDrag(dnd.state, (event) => events.push(event));
+    const a = rows.get("a")!;
+    key(a, "Enter");
+    key(a, "ArrowDown");
+    key(a, "Escape");
+    tick();
+    tick();
+    stop();
+    expect(events.map((event) => event.type)).toEqual(["start", "update", "end", "settled"]);
+    expect(events[2]).toMatchObject({ state: { outcome: { type: "cancel", reason: "escape" } } });
+    expect(events[3]).toMatchObject({ state: { outcome: { type: "cancel", reason: "escape" } } });
+  });
+
+  it("maps a native pointer cancellation to pointercancel for every subscriber", () => {
+    const { dnd } = setup();
+    const { rows } = register(dnd, "list", ["a", "b", "c"]);
+    const first: DragLifecycleEvent[] = [];
+    const second: DragLifecycleEvent[] = [];
+    monitorDrag(dnd.state, (event) => first.push(event));
+    monitorDrag(dnd.state, (event) => second.push(event));
+    const a = rows.get("a")!;
+    a.dispatchEvent(pointer("pointerdown", 50, 10));
+    document.dispatchEvent(pointer("pointermove", 50, 14));
+    document.dispatchEvent(pointer("pointercancel", 50, 14));
+    tick();
+    tick();
+    expect(first.map((event) => event.type)).toEqual(["start", "end", "settled"]);
+    expect(second.map((event) => event.type)).toEqual(first.map((event) => event.type));
+    expect(first[1]).toMatchObject({ state: { outcome: { type: "cancel", reason: "pointercancel" } } });
+  });
+
+  it("names a window blur cancellation", () => {
+    const { dnd } = setup();
+    const { rows } = register(dnd, "list", ["a", "b", "c"]);
+    const events: DragLifecycleEvent[] = [];
+    monitorDrag(dnd.state, (event) => events.push(event));
+    const a = rows.get("a")!;
+    key(a, "Enter");
+    window.dispatchEvent(new Event("blur"));
+    tick();
+    tick();
+    expect(events.map((event) => event.type)).toEqual(["start", "end", "settled"]);
+    expect(events[1]).toMatchObject({ state: { input: "keyboard", outcome: { type: "cancel", reason: "blur" } } });
+  });
+
+  it("does not replay a start to a monitor attached mid-drag", () => {
+    const { dnd } = setup();
+    const { rows } = register(dnd, "list", ["a", "b", "c"]);
+    const a = rows.get("a")!;
+    key(a, "Enter");
+    const events: DragLifecycleEvent[] = [];
+    const stop = monitorDrag(dnd.state, (event) => events.push(event));
+    key(a, "ArrowDown");
+    stop();
+    expect(events.map((event) => event.type)).toEqual(["update"]);
+    expect(dnd.state.get().phase).toBe("dragging");
+    key(a, "Escape");
   });
 });
 

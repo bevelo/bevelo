@@ -3,7 +3,7 @@
   "limitBytes": {
     "core": 1082225,
     "motion": 152300,
-    "dnd": 50900,
+    "dnd": 52300,
     "virtual": 25400,
     "date": 24900,
     "react": 500267,
@@ -178,7 +178,7 @@
     "react/dnd": {
       "pkg": "react",
       "subpath": "./dnd",
-      "maxGzipBytes": 12800,
+      "maxGzipBytes": 12950,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -213,7 +213,7 @@
     "react/dnd-list": {
       "pkg": "react",
       "fixture": "packages/react/size-fixtures/react-dnd-list.tsx",
-      "maxGzipBytes": 13200,
+      "maxGzipBytes": 13250,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -225,7 +225,7 @@
     "react/dnd-kanban": {
       "pkg": "react",
       "fixture": "packages/react/size-fixtures/react-dnd-kanban.tsx",
-      "maxGzipBytes": 15100,
+      "maxGzipBytes": 15150,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -347,7 +347,7 @@
     "solid/dnd": {
       "pkg": "solid",
       "subpath": "./dnd",
-      "maxGzipBytes": 12600,
+      "maxGzipBytes": 12650,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -625,6 +625,17 @@
       "maxGzipBytes": 2900,
       "forbidDomains": [
         "dnd",
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "dnd/list-monitor": {
+      "pkg": "dnd",
+      "fixture": "packages/dnd/scripts/size-fixtures/list-monitor.ts",
+      "maxGzipBytes": 12500,
+      "forbidDomains": [
         "virtual",
         "dom",
         "date",
