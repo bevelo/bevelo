@@ -8,7 +8,7 @@
 import { resolvePlacement } from "../engines/placement-props";
 import { resolveSource } from "../kernel/details";
 import type { DismissAttemptDetails } from "../kernel/details";
-import type { Placement, PopupPlacement, PositionAnchor, PositionOffset, PositionAnchorBox, PositionAnchorReference, PositionAnchorTarget } from "../engines/positioning";
+import type { Placement, PopupPlacement, PositionAnchor, PositionOffset, PositionAnchorBox, PositionAnchorPoint, PositionAnchorReference } from "../engines/positioning";
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
@@ -87,35 +87,39 @@ function isAnchorReference(value: unknown): value is PositionAnchorReference {
     && typeof (value as { getBoundingClientRect?: unknown }).getBoundingClientRect !== "function";
 }
 
-function resolveAnchorTarget(anchor: unknown): PositionAnchorTarget | undefined {
-  const value = typeof anchor === "function" ? (anchor as () => unknown)() : anchor;
-  if (isAnchorReference(value)) {
-    return value.current ?? undefined;
+function isPointAnchor(value: unknown): value is PositionAnchorPoint {
+  if (typeof value !== "object" || value === null) {
+    return false;
   }
-  return value instanceof Element || isAnchorBox(value) ? value : undefined;
+  const candidate = value as PositionAnchorPoint & Partial<PositionAnchorBox> & { readonly nodeType?: unknown };
+  return candidate.nodeType !== 1
+    && typeof candidate.getBoundingClientRect !== "function"
+    && typeof candidate.x === "number"
+    && typeof candidate.y === "number";
 }
 
-function resolveAnchorElement(anchor: unknown): Element | undefined {
-  const value = resolveAnchorTarget(anchor);
-  return value instanceof Element ? value : undefined;
+function anchorValue(anchor: unknown): unknown {
+  return typeof anchor === "function" ? (anchor as () => unknown)() : anchor;
 }
 
-const positioningAnchorCache = new WeakMap<() => unknown, () => PositionAnchorTarget | null>();
+function resolveAnchorElement(anchor: unknown, doc: Document | undefined): Element | undefined {
+  const value = anchorValue(anchor);
+  if (typeof value === "string") {
+    return doc?.querySelector(value) ?? undefined;
+  }
+  const target = isAnchorReference(value) ? value.current : value;
+  return target instanceof Element ? target : undefined;
+}
 
 function resolvePositioningAnchor(anchor: unknown): PositionAnchor | undefined {
-  if (anchor instanceof Element || isAnchorBox(anchor) || isAnchorReference(anchor)) {
-    return anchor;
-  }
-  if (typeof anchor !== "function") {
-    return undefined;
-  }
-  const read = anchor as () => unknown;
-  let resolved = positioningAnchorCache.get(read);
-  if (resolved === undefined) {
-    resolved = () => resolveAnchorTarget(read) ?? null;
-    positioningAnchorCache.set(read, resolved);
-  }
-  return resolved;
+  return typeof anchor === "string"
+    || typeof anchor === "function"
+    || anchor instanceof Element
+    || isAnchorBox(anchor)
+    || isAnchorReference(anchor)
+    || isPointAnchor(anchor)
+    ? anchor as PositionAnchor
+    : undefined;
 }
 
 function dismissalAllowed(
@@ -152,7 +156,7 @@ function controllerFor(
         return false;
       }
       if ((config.ignoreAnchorOutsidePress || toggleable) && reason === "outside-press") {
-        const anchorEl = resolveAnchorElement(opts.anchor);
+        const anchorEl = resolveAnchorElement(opts.anchor, controller.panelEl?.ownerDocument);
         if (anchorEl !== undefined && event.target instanceof Node && anchorEl.contains(event.target)) {
           return false;
         }

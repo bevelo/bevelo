@@ -20,12 +20,12 @@ import type { HeadlessHandle } from "./headless";
 import type { PrimitiveState } from "./primitive";
 import type { RegisterEntry } from "./compound-registry";
 import { comboboxFuzzySegments, comboboxMatchSegments } from "@bevelo/core";
-import type { ChangeSource, ToggleGroupItem } from "@bevelo/core";
+import type { ChangeSource, PositionAnchor, ToggleGroupItem } from "@bevelo/core";
 
 /** Options passed when opening an imperative overlay controller. */
 export interface OverlayOpenOptions<TPayload = unknown> {
   readonly payload?: TPayload | undefined;
-  readonly anchor?: Element | null | undefined;
+  readonly anchor?: PositionAnchor | null | undefined;
   /** Closes the overlay when aborted, and resolves the open promise. An already aborted signal opens nothing. */
   readonly signal?: AbortSignal | undefined;
 }
@@ -57,7 +57,7 @@ export interface OverlayControllerHandlers<TPayload = unknown, TReturn = unknown
 export interface OverlayControllerState<TPayload = unknown> {
   readonly open: boolean;
   readonly payload: TPayload | undefined;
-  readonly anchor: HTMLElement | null;
+  readonly anchor: PositionAnchor | null;
 }
 
 /** Controller handle for openable compound overlays. */
@@ -137,8 +137,7 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
         return Promise.resolve({ reason: "imperative", source: "programmatic" } as OverlayResult<TReturn>);
       }
       resolvePending("replaced");
-      const nextAnchor = asHTMLElement(options?.anchor);
-      const anchor = nextAnchor ?? state.anchor;
+      const anchor = options?.anchor ?? state.anchor;
       state = {
         open: true,
         payload: options && "payload" in options ? options.payload : state.payload,

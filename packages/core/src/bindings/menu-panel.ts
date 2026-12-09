@@ -9,7 +9,7 @@
 
 import type { DismissalOptions, DismissReason } from "@bevelo/dom";
 import { layerRoot } from "@bevelo/dom";
-import type { Placement, PositionOffset, Rect } from "../engines/positioning";
+import type { Placement, PositionAnchor, PositionOffset, Rect } from "../engines/positioning";
 import { createRovingFocus } from "../engines/roving";
 import type { RovingFocus } from "../engines/roving";
 import { MENU_ITEM_SELECTOR } from "../primitives/menu";
@@ -65,7 +65,7 @@ export function lastEnabledIndex(panel: HTMLElement): number {
 export function isInsideMenu(
   target: EventTarget | null,
   store: MenuRuntimeStore,
-  anchor: Element | undefined,
+  anchor: PositionAnchor | undefined,
   surface: HTMLElement | null,
 ): boolean {
   if (!(target instanceof Node)) {
@@ -76,7 +76,7 @@ export function isInsideMenu(
       return true;
     }
   }
-  if (anchor !== undefined && anchor.contains(target)) {
+  if (anchor instanceof Element && anchor.contains(target)) {
     return true;
   }
   return surface !== null && surface.contains(target);
@@ -197,7 +197,7 @@ export interface PanelPosition {
 export interface MenuPanelSpec {
   readonly element: HTMLElement | null;
   readonly active: boolean;
-  readonly anchor: Element | undefined;
+  readonly anchor: PositionAnchor | undefined;
   readonly placement: Placement;
   readonly position?: PanelPosition | undefined;
   readonly onDismiss: (reason: DismissReason, event: Event) => boolean | void;

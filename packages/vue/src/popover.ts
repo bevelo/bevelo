@@ -47,7 +47,7 @@ export const Popover = defineComponent({
     padding: { type: [Number, Object], required: false },
     boundary: { type: [Object, Array], required: false },
     label: { type: String, default: "" },
-    anchor: { type: [Function, Object], required: false },
+    anchor: { type: [Function, Object, String], required: false },
     // A probe returning the arrow element, the way the binding reads it.
     arrow: { type: Function, required: false },
     arrowPadding: { type: Number, required: false },
@@ -71,7 +71,13 @@ export const Popover = defineComponent({
     const anchor =
       props.controller === undefined
         ? anchorInput
-        : () => (overlay.anchor.value as HTMLElement | null) ?? readAnchor() ?? null;
+        : () => {
+            const current = overlay.anchor.value;
+            if (current !== null && current !== undefined) {
+              return typeof current === "function" ? current() ?? null : current;
+            }
+            return readAnchor() ?? null;
+          };
     const handle = usePrimitive(popoverPrimitive, overlay.bind(schema.bind(props, () => ({
       anchor,
     }))));

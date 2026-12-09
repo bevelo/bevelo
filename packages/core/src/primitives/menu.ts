@@ -57,7 +57,7 @@ import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
 import { isApplePlatform } from "../kernel/input";
-import type { Placement, PopupPlacement } from "../engines/positioning";
+import type { Placement, PopupPlacement, PositionAnchor } from "../engines/positioning";
 import { createDetails } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
 import { delayOf, resolveSchedule } from "./tooltip-logic";
@@ -392,9 +392,9 @@ export type PrimitiveMenuOptions = {
   open?: boolean;
   /** What is open when the host does not control it. */
   defaultOpen?: boolean;
-  /** The anchor element; read again on every reposition. Reserved: the adapter
+  /** The anchor element, rectangle, point, selector or probe. Reserved: the adapter
    * reads it, the kernel never does. */
-  anchor?: () => unknown;
+  anchor?: PositionAnchor;
   /** Commands, separators, groups and submenus. */
   items?: readonly PrimitiveMenuItem[];
   /** Preferred side for the root panel; flips when there is no room. Reserved. */

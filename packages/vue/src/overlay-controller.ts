@@ -12,6 +12,7 @@ import type {
   OverlayController,
   OverlayTriggerBinding,
   OverlayTriggerOptions,
+  PositionAnchor,
 } from "@bevelo/core";
 
 export { createOverlayController };
@@ -35,7 +36,7 @@ export interface OverlaySlotProps<TPayload = unknown, TReturn = unknown> {
 export interface VueOverlay {
   readonly connection: OverlayConnection<unknown, unknown>;
   readonly payload: ShallowRef<unknown>;
-  readonly anchor: ShallowRef<Element | null>;
+  readonly anchor: ShallowRef<PositionAnchor | null>;
   /** Wraps the options getter so every open change reaches the controller. */
   readonly bind: (options: () => Record<string, unknown>) => () => Record<string, unknown>;
   readonly slotProps: () => OverlaySlotProps;
@@ -55,7 +56,7 @@ export function useOverlayController(
 ): VueOverlay {
   const controller = given === undefined ? undefined : toRaw(given);
   const payload = shallowRef<unknown>(controller?._getState().payload);
-  const anchor = shallowRef<Element | null>(controller?._getState().anchor ?? null);
+  const anchor = shallowRef<PositionAnchor | null>(controller?._getState().anchor ?? null);
   const connection = connectOverlay(controller, {
     isOpen: host.isOpen,
     request: host.request,

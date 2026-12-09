@@ -233,8 +233,8 @@ export type PopoverCloseProps = Omit<ComponentPropsWithoutRef<"button">, "type">
 interface PopoverRoot {
   readonly open: boolean;
   readonly panelId: string;
-  /** The element the panel is positioned against, once the trigger mounted. */
-  readonly anchor: HTMLElement | null;
+  /** The element, rectangle, point or selector the panel is positioned against. */
+  readonly anchor: PositionAnchor | null;
   readonly payload: unknown;
   readonly modal: boolean | "trap-focus";
   /** The root's placement props; the content's own win over these. */
@@ -584,17 +584,19 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       : children) ?? [];
   const readAnchor = useCallback(() => {
     const explicit = typeof customAnchor === "function" ? customAnchor() : customAnchor;
-    return explicit ?? latest.current.anchor ?? undefined;
+    const current = explicit ?? latest.current.anchor ?? undefined;
+    return typeof current === "function" ? current() : current;
   }, [customAnchor]);
   const placement = pickPlacement(root.placement, rest);
   const container = root.container;
   const ids = root.labelling.ids;
   // A label wins; then the title; with neither, the trigger's own name.
+  const anchorElement = asHTMLElement(root.anchor);
   const naming =
     label !== undefined && label !== ""
       ? {}
-      : ids.title === null && root.anchor !== null && root.anchor.id !== ""
-        ? { "aria-labelledby": root.anchor.id }
+      : ids.title === null && anchorElement?.id
+        ? { "aria-labelledby": anchorElement.id }
         : {};
 
   return (
@@ -761,8 +763,8 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = controlledOpen ?? uncontrolledOpen;
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const [ctrlAnchor, setCtrlAnchor] = useState<HTMLElement | null>(() =>
-    asHTMLElement(controller?._getState().anchor),
+  const [ctrlAnchor, setCtrlAnchor] = useState<PositionAnchor | null>(() =>
+    controller?._getState().anchor ?? null,
   );
   const [payload, setPayload] = useState<TPayload | undefined>(() => controller?._getState().payload);
   const arrowRef = useRef<HTMLElement | null>(null);
@@ -835,7 +837,10 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
   hoverHost.current = {
     api: () => (panelRef.current === null ? unmounted : hoverController),
     panel: () => panelRef.current,
-    isTrigger: (node) => node instanceof Node && (latestRef.current.effectiveAnchor?.contains(node) ?? false),
+    isTrigger: (node) => {
+      const current = latestRef.current.effectiveAnchor;
+      return node instanceof Node && current instanceof Element && current.contains(node);
+    },
     activate: (trigger) => {
       // A panel that a press opened stays with the trigger that was pressed.
       if (trigger === latestRef.current.effectiveAnchor || (open && !intent.openedByHover())) return;
@@ -878,8 +883,8 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
     if (!controller) return;
     return controller._attach({
       open: (options) => {
-        const optionAnchor = asHTMLElement(options?.anchor);
-        if (optionAnchor) {
+        const optionAnchor = options?.anchor ?? null;
+        if (optionAnchor !== null) {
           setCtrlAnchor(optionAnchor);
         }
         if (options && "payload" in options) {
@@ -898,7 +903,7 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         );
       },
       toggle: (options, details) => {
-        const optionAnchor = asHTMLElement(options?.anchor);
+        const optionAnchor = options?.anchor ?? null;
         const nextAnchor = optionAnchor ?? latestRef.current.effectiveAnchor;
         const switchingAnchor =
           latestRef.current.open &&
@@ -917,7 +922,7 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
           controller._setState({ open: true, payload: nextPayload, anchor: nextAnchor });
           return;
         }
-        if (optionAnchor) {
+        if (optionAnchor !== null) {
           setCtrlAnchor(optionAnchor);
         }
         if (options && "payload" in options) {

@@ -50,6 +50,7 @@ import type {
   LayerPhase,
   PopupPlacement,
   PopupPlacementProps,
+  PositionAnchor,
   Schedule,
 } from "@bevelo/core";
 import { menuPrimitive } from "@bevelo/core/primitives/menu";
@@ -87,8 +88,8 @@ export type MenuProps = PopupPlacementProps & {
   open?: boolean | undefined;
   /** What is open when the host does not control it. */
   defaultOpen?: boolean | undefined;
-  /** The anchor element; read again on every reposition. */
-  anchor?: (() => Element | undefined) | undefined;
+  /** The anchor element, rectangle, point or selector; read again on every reposition. */
+  anchor?: PositionAnchor | undefined;
   /** Commands, separators, groups and submenus. */
   items?: readonly PrimitiveMenuItem[] | undefined;
   /** Preferred side for the root panel; flips when there is no room. `side`/`align` compose into this. */

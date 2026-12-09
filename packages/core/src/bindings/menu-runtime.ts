@@ -26,7 +26,7 @@ import type {
   PrimitiveMenuState,
 } from "../primitives/menu";
 import type { DismissReason } from "@bevelo/runtime";
-import type { Placement } from "../engines/positioning";
+import type { Placement, PositionAnchor } from "../engines/positioning";
 import { pointInSafePolygon } from "../foundation/safe-traversal";
 import type { SafeTraversalPoint } from "../foundation/safe-traversal";
 import {
@@ -257,9 +257,9 @@ function positionOf(options: PrimitiveMenuOptions): PanelPosition | undefined {
 }
 
 /** Reads the host's anchor option once, for one sync. */
-function hostAnchor(ctx: Ctx): Element | undefined {
+function hostAnchor(ctx: Ctx): PositionAnchor | undefined {
   const read = ctx.options().anchor;
-  return typeof read === "function" ? (read as () => Element | undefined)() : undefined;
+  return typeof read === "function" ? (read as () => PositionAnchor | undefined)() : read;
 }
 
 /** The focus the kernel asked for: a panel's first enabled row, or the row that

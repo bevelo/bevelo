@@ -40,7 +40,7 @@
 import { definePrimitive } from "../primitive";
 import { generateId } from "../id";
 import type { AttrValue } from "../description";
-import type { PopupPlacement, PositionOffset } from "../engines/positioning";
+import type { PopupPlacement, PositionAnchor, PositionOffset } from "../engines/positioning";
 import { bindTooltipRoot } from "../bindings/popup-behavior";
 import { delayOf, hoverAvailable, resolveSchedule, scheduleWithTimeout } from "./tooltip-logic";
 import { isKeyboardFocus, pointerBridge, trackKeyboardFocus } from "./hover-popup-shared";
@@ -128,8 +128,8 @@ export type PrimitiveTooltipOptions = {
   padding?: unknown;
   /** Custom overflow boundary passed to the positioning engine. */
   boundary?: unknown;
-  /** The anchor element or probe. */
-  anchor?: unknown;
+  /** The anchor element, rectangle, point, selector or probe. */
+  anchor?: PositionAnchor;
   /** Probe returning the arrow element inside the bubble. */
   arrow?: () => unknown;
   /** Edge padding around the arrow element, in pixels. */

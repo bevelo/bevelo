@@ -6,7 +6,7 @@
 
 import { onDestroy } from "svelte";
 import { bindOverlayTrigger, connectOverlay, createOverlayController } from "@bevelo/core";
-import type { OverlayConnection, OverlayController, OverlayHost, OverlayTriggerOptions } from "@bevelo/core";
+import type { OverlayConnection, OverlayController, OverlayHost, OverlayTriggerOptions, PositionAnchor } from "@bevelo/core";
 
 export { createOverlayController };
 export type { OverlayController, OverlayTriggerOptions };
@@ -23,7 +23,7 @@ export interface OverlaySnippetProps<TPayload = unknown, TReturn = unknown> {
 export interface SvelteOverlay {
   readonly connection: OverlayConnection<unknown, unknown>;
   readonly payload: unknown;
-  readonly anchor: Element | null;
+  readonly anchor: PositionAnchor | null;
   readonly scope: OverlaySnippetProps;
 }
 
@@ -37,7 +37,7 @@ export function useOverlay(
   host: OverlayHost<unknown>,
 ): SvelteOverlay {
   let payload = $state.raw<unknown>(controller?._getState().payload);
-  let anchor = $state.raw<Element | null>(controller?._getState().anchor ?? null);
+  let anchor = $state.raw<PositionAnchor | null>(controller?._getState().anchor ?? null);
   const connection = connectOverlay(controller, {
     isOpen: host.isOpen,
     request: host.request,

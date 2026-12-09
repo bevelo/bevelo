@@ -206,6 +206,14 @@ describe("Menu", () => {
     view.unmount();
   });
 
+  it("positions the panel against a point anchor", () => {
+    const view = render(<Menu defaultOpen items={ITEMS} anchor={{ x: 150, y: 100 }} />);
+    const panel = element('[role="menu"]');
+    expect(panel.style.marginLeft).toBe("150px");
+    expect(panel.style.marginTop).toBe("108px");
+    view.unmount();
+  });
+
   it("positions the panel against the host's anchor", () => {
     const anchor = document.createElement("button");
     document.body.append(anchor);

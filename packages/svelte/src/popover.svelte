@@ -56,7 +56,13 @@
       ...split.options,
       ...(controller === undefined
         ? {}
-        : { anchor: () => (overlay.anchor as HTMLElement | null) ?? readAnchor() ?? undefined }),
+        : { anchor: () => {
+            const current = overlay.anchor;
+            if (current !== null && current !== undefined) {
+              return typeof current === "function" ? current() : current;
+            }
+            return readAnchor();
+          } }),
       open,
       children,
       onOpenChange: (next: boolean) => {

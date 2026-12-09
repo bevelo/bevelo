@@ -29,7 +29,7 @@
 
 import { createMemo } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child, LayerPhase, PopupPlacement, PositionAnchor, PositionOffset } from "@bevelo/core";
+import type { Child, LayerPhase, PopupPlacement, PositionAnchor, PositionAnchorInput, PositionOffset } from "@bevelo/core";
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
 import type { PrimitivePopoverApi, PrimitivePopoverFinalFocus, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
 import { usePart, usePrimitive } from "./headless";
@@ -140,11 +140,20 @@ export function Popover(props: PopoverProps): JSX.Element {
     },
     payloadChanged: (payload) => props.onPayloadChange?.(payload),
   });
-  const readAnchor = () => typeof props.anchor === "function" ? props.anchor() : props.anchor;
+  const readAnchor = (): PositionAnchorInput | undefined => {
+    const current = props.anchor;
+    return typeof current === "function" ? current() : current ?? undefined;
+  };
   const anchor = (): PositionAnchor | undefined =>
     props.controller === undefined
       ? props.anchor
-      : () => overlay.anchor() ?? readAnchor() ?? undefined;
+      : () => {
+          const current = overlay.anchor();
+          if (current !== null && current !== undefined) {
+            return typeof current === "function" ? current() : current;
+          }
+          return readAnchor();
+        };
   const handle = usePrimitive(
     popoverPrimitive,
     () => ({

@@ -23,7 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../src/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "../src/popover";
+import { Popover, PopoverContent, PopoverTrigger, createPopoverController } from "../src/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -312,6 +312,22 @@ describe("Popover", () => {
     await settle();
     expect(popoverPanel().style.marginLeft).toBe("110px");
     expect(popoverPanel().style.marginTop).toBe("118px");
+    view.unmount();
+  });
+
+  it("positions an imperatively opened panel against a point anchor", async () => {
+    const controller = createPopoverController();
+    const view = render(
+      <Popover controller={controller}>
+        <PopoverContent>Body</PopoverContent>
+      </Popover>,
+    );
+    await act(async () => {
+      void controller.open({ anchor: { x: 150, y: 100 } });
+    });
+    await settle();
+    expect(popoverPanel().style.marginLeft).toBe("150px");
+    expect(popoverPanel().style.marginTop).toBe("108px");
     view.unmount();
   });
 
