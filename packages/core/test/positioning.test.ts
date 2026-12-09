@@ -396,6 +396,23 @@ describe("positionElement binding", () => {
     binding.destroy();
   });
 
+  it("follows the element inside a reference cell", () => {
+    const { floating } = setup();
+    const first = document.createElement("button");
+    const second = document.createElement("button");
+    document.body.append(first, second);
+    first.getBoundingClientRect = () => rect(150, 100, 80, 20);
+    second.getBoundingClientRect = () => rect(220, 100, 80, 20);
+    const reference = { current: first };
+    const binding = positionElement(reference, floating, { placement: "bottom" });
+    expect(placeOf(floating)).toBe("140px 128px");
+
+    reference.current = second;
+    binding.update();
+    expect(placeOf(floating)).toBe("210px 128px");
+    binding.destroy();
+  });
+
   it("positions the arrow along the anchor-facing edge and clears its clamp flag", () => {
     const { anchor, floating } = setup();
     const arrow = document.createElement("div");

@@ -228,6 +228,8 @@ export type {
   Placement,
   PositionAnchor,
   PositionAnchorBox,
+  PositionAnchorInput,
+  PositionAnchorReference,
   PositionAnchorTarget,
   PositionBinding,
   PositionElementOptions,

@@ -8,7 +8,7 @@
 import { resolvePlacement } from "../engines/placement-props";
 import { resolveSource } from "../kernel/details";
 import type { DismissAttemptDetails } from "../kernel/details";
-import type { Placement, PositionAnchor, PositionAnchorBox, PositionAnchorTarget } from "../engines/positioning";
+import type { Placement, PositionAnchor, PositionAnchorBox, PositionAnchorReference, PositionAnchorTarget } from "../engines/positioning";
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
@@ -77,8 +77,18 @@ function isAnchorBox(value: unknown): value is PositionAnchorBox {
     && typeof (value as { getBoundingClientRect?: unknown }).getBoundingClientRect === "function";
 }
 
+function isAnchorReference(value: unknown): value is PositionAnchorReference {
+  return typeof value === "object"
+    && value !== null
+    && "current" in value
+    && typeof (value as { getBoundingClientRect?: unknown }).getBoundingClientRect !== "function";
+}
+
 function resolveAnchorTarget(anchor: unknown): PositionAnchorTarget | undefined {
   const value = typeof anchor === "function" ? (anchor as () => unknown)() : anchor;
+  if (isAnchorReference(value)) {
+    return value.current ?? undefined;
+  }
   return value instanceof Element || isAnchorBox(value) ? value : undefined;
 }
 
@@ -90,7 +100,7 @@ function resolveAnchorElement(anchor: unknown): Element | undefined {
 const positioningAnchorCache = new WeakMap<() => unknown, () => PositionAnchorTarget | null>();
 
 function resolvePositioningAnchor(anchor: unknown): PositionAnchor | undefined {
-  if (anchor instanceof Element || isAnchorBox(anchor)) {
+  if (anchor instanceof Element || isAnchorBox(anchor) || isAnchorReference(anchor)) {
     return anchor;
   }
   if (typeof anchor !== "function") {

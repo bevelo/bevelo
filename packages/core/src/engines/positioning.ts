@@ -152,15 +152,22 @@ export interface PositionAnchorBox {
 /** One thing a positioning binding can measure. */
 export type PositionAnchorTarget = Element | PositionAnchorBox;
 
+/** A mutable reference cell holding an anchor target, such as a framework ref. */
+export interface PositionAnchorReference {
+  readonly current: PositionAnchorTarget | null | undefined;
+}
+
+/** The value an anchor option names before indirections are followed. */
+export type PositionAnchorInput = PositionAnchorTarget | PositionAnchorReference | null;
+
 /**
- * The anchor a binding measures: one element or rectangle object, or a function
- * the binding calls on every update, for a caller whose anchor is replaced while
- * the popup is open.
+ * The anchor a binding measures: one element, rectangle object or reference
+ * cell, or a function the binding calls on every update, for a caller whose
+ * anchor is replaced while the popup is open.
  */
 export type PositionAnchor =
-  | PositionAnchorTarget
-  | null
-  | (() => PositionAnchorTarget | null | undefined);
+  | PositionAnchorInput
+  | (() => PositionAnchorInput | undefined);
 
 export interface PositionElementOptions {
   /** The preferred placement. Defaults to "bottom". */
@@ -329,9 +336,22 @@ function isElementAnchor(target: PositionAnchorTarget): target is Element {
   return (target as Element).nodeType === 1 && typeof (target as Element).getClientRects === "function";
 }
 
+function isAnchorReference(target: PositionAnchorInput | undefined): target is PositionAnchorReference {
+  return typeof target === "object"
+    && target !== null
+    && "current" in target
+    && typeof (target as { getBoundingClientRect?: unknown }).getBoundingClientRect !== "function";
+}
+
 /** The target an anchor option names right now. */
 function resolveAnchor(anchor: PositionAnchor): PositionAnchorTarget | undefined {
-  return typeof anchor === "function" ? (anchor() ?? undefined) : (anchor ?? undefined);
+  const value = typeof anchor === "function" ? anchor() : anchor;
+  if (isAnchorReference(value ?? undefined)) {
+    return (value as PositionAnchorReference).current ?? undefined;
+  }
+  return value instanceof Element || typeof (value as PositionAnchorBox | null | undefined)?.getBoundingClientRect === "function"
+    ? value as PositionAnchorTarget
+    : undefined;
 }
 
 /**
