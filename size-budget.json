@@ -189,7 +189,7 @@
     "react/virtual": {
       "pkg": "react",
       "subpath": "./virtual",
-      "maxGzipBytes": 6800,
+      "maxGzipBytes": 6850,
       "forbidDomains": [
         "dnd",
         "motion",

@@ -18,7 +18,7 @@ import {
   type VirtualizerAlign,
 } from "../pure/anchor";
 import { defaultRangeExtractor, normalizeIndices, type RangeExtractor } from "../pure/extract";
-import { createSizeIndex, createUniformSizeIndex, type SizeWriter } from "../pure/measure";
+import { createSizeIndex, createUniformSizeIndex, type SizeIndex } from "../pure/measure";
 import type { Range } from "../pure/range";
 import { isSize, normalizeCount, sanitizeSize } from "../pure/sizes";
 
@@ -148,7 +148,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   let keys: string[] = [];
   let keyIndex: Map<string, number> | null = null;
   const sizes = new Map<string, number>();
-  let index: SizeWriter = createSizeIndex({ count: 0, estimate: () => 0 });
+  let index: SizeIndex = createSizeIndex({ count: 0, estimate: () => 0 });
   let version = 0;
   let track: ItemTrack | null = null;
 
