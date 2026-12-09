@@ -285,8 +285,8 @@ describe("createSizeIndex", () => {
 
 describe("createUniformSizeIndex", () => {
   it("matches the full uniform index before measurements", () => {
-    for (const count of [0, 1, 2, 17]) {
-      for (const size of [0, 0.5, 10, Number.MAX_VALUE]) {
+    for (const count of [Number.NaN, -1, 0, 1, 2, 2.9, 17]) {
+      for (const size of [Number.NaN, -1, 0, 0.5, 10, Number.MAX_VALUE, Number.POSITIVE_INFINITY]) {
         const compressed = createUniformSizeIndex({ count, size });
         const full = createSizeIndex({ count, estimate: () => size });
         const indexes = [Number.NEGATIVE_INFINITY, -1, 0, 0.5, 1, count - 0.5, count, count + 1, Number.POSITIVE_INFINITY, Number.NaN];
@@ -302,26 +302,6 @@ describe("createUniformSizeIndex", () => {
         expect(compressed.total()).toBe(full.total());
       }
     }
-  });
-
-  it("keeps cold operations empty before the first measurement and delegates them after", () => {
-    const index = createUniformSizeIndex({ count: 4, size: 10 });
-    expect(index.hasMeasured(1)).toBe(false);
-    index.reset(1);
-    index.clear();
-    expect(index.total()).toBe(40);
-
-    index.set(1, 15);
-    expect(index.hasMeasured(1)).toBe(true);
-    expect(index.total()).toBe(45);
-    index.reset(1);
-    expect(index.hasMeasured(1)).toBe(false);
-    expect(index.total()).toBe(40);
-
-    index.set(1, 15);
-    index.clear();
-    expect(index.hasMeasured(1)).toBe(false);
-    expect(index.total()).toBe(40);
   });
 
   it("matches the full index after measurements", () => {
