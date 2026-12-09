@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   announce,
   bindDismissals,
+  focusablePressTarget,
   focusables,
   focusFirst,
   isTopLayer,
@@ -416,6 +417,17 @@ describe("focusables", () => {
     const root = document.createElement("div");
     root.innerHTML = "<button>detached</button>";
     expect(focusables(root)).toEqual([]);
+  });
+
+  it("finds the focusable control a press lands in", () => {
+    const root = focusFixture(
+      '<button id="button"><span id="child">child</span></button>' +
+      '<button id="disabled" disabled><span id="disabled-child">child</span></button>' +
+      '<div id="region" tabindex="-1"><span id="region-child">child</span></div>',
+    );
+    expect(focusablePressTarget(root.querySelector("#child") ?? null)?.id).toBe("button");
+    expect(focusablePressTarget(root.querySelector("#disabled-child") ?? null)).toBeUndefined();
+    expect(focusablePressTarget(root.querySelector("#region-child") ?? null)?.id).toBe("region");
   });
 });
 

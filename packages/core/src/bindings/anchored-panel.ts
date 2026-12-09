@@ -15,7 +15,7 @@
 //
 // @stable
 
-import { bindDismissals, bindFocusFlow, bindLayerPresence, focusFirst, lockScroll, promoteTopLayer, rememberFocus, setInertOuter, trackFocusHeld, trapFocus } from "@bevelo/dom";
+import { bindDismissals, bindFocusFlow, bindLayerPresence, focusablePressTarget, focusFirst, lockScroll, promoteTopLayer, rememberFocus, setInertOuter, trackFocusHeld, trapFocus } from "@bevelo/dom";
 import type { DismissalOptions, DismissReason, LayerPhase, LayerPresence } from "@bevelo/dom";
 import { positionElement, resolvePositionAnchorTarget } from "../engines/positioning";
 import { outsidePressFocusRestore } from "../foundation/popups/focus-restore";
@@ -97,28 +97,9 @@ const TOUCH_OPEN_WINDOW = 1000;
 /** How long an outside press remains the cause of the close it requested, in ms. */
 const OUTSIDE_PRESS_CLOSE_WINDOW = 1000;
 
-const PRESS_FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "button",
-  "input",
-  "select",
-  "textarea",
-  "summary",
-  "[tabindex]",
-  "[contenteditable]",
-].join(",");
-
-function pressTarget(event: Event): Element | undefined {
+function pressTarget(event: Event): Node | null {
   const first = typeof event.composedPath === "function" ? event.composedPath()[0] : undefined;
-  const node = first instanceof Node ? first : event.target instanceof Node ? event.target : null;
-  return node instanceof Element ? node : node?.parentElement ?? undefined;
-}
-
-function isFocusablePressTarget(event: Event): boolean {
-  const target = pressTarget(event)?.closest(PRESS_FOCUSABLE_SELECTOR);
-  return target instanceof HTMLElement
-    && target.getAttribute("aria-disabled") !== "true"
-    && !target.matches(":disabled");
+  return first instanceof Node ? first : event.target instanceof Node ? event.target : null;
 }
 
 function resolveFocusTarget(target: PopupFocusTarget, root: ParentNode): HTMLElement | undefined {
@@ -247,7 +228,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
         outsidePressFocus = {
           restore: outsidePressFocusRestore({
             type: event.type,
-            focusable: isFocusablePressTarget(event),
+            focusable: focusablePressTarget(pressTarget(event)) !== undefined,
             consumed: consume !== "none",
           }),
           at: performance.now(),

@@ -168,6 +168,13 @@ function isTabbableSelf(element: Element): element is HTMLElement {
   return true;
 }
 
+/** The focusable element a press on `node` would reach, including a child of a control. */
+export function focusablePressTarget(node: Node | null): HTMLElement | undefined {
+  const element = node instanceof Element ? node : node?.parentElement ?? null;
+  const target = element?.closest(FOCUSABLE_SELECTOR);
+  return target instanceof HTMLElement && !isDisabledForFocus(target) ? target : undefined;
+}
+
 /**
  * Whether Tab stops on the element. A radio group is one stop: its checked
  * radio, or every radio while the checked one cannot take focus (it is behind

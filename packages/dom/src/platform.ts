@@ -62,7 +62,7 @@ import {
   tabOrder,
 } from "./focus-order";
 
-export { focusables, isTabbable, nextTabbable, tabOrder } from "./focus-order";
+export { focusablePressTarget, focusables, isTabbable, nextTabbable, tabOrder } from "./focus-order";
 
 const ESCAPE_KEYS = new Set(["Escape", "Esc"]);
 /** The root the overlays live in, and the kit's live regions. */
