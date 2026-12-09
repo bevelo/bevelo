@@ -30,6 +30,7 @@ import {
 import { rowsFor, rowsOf, type Rows } from "./rows";
 
 export { boardZones, carrySelection, operationFor, operations } from "./plugins";
+export type { BoardZonesOptions, ZoneCollision } from "./plugins";
 
 export type Operation = "move" | "copy" | "swap" | "link";
 
@@ -304,7 +305,13 @@ export interface DragPlugin<Op extends Operation = never, Shape = never, Extra =
   /** `selection()`: what a lift of `primary` carries when `ids` were chosen. */
   readonly carry?: (layout: DragLayout, ids: readonly string[], primary: string) => Carry;
   /** `boardZones()`: the zone under `point`, sticky against the previous hit's zone by `hysteresis`. */
-  readonly zoneAt?: (layout: DragLayout, point: Point, previous: Hit | null, hysteresis: number) => Zone | undefined;
+  readonly zoneAt?: (
+    layout: DragLayout,
+    point: Point,
+    previous: Hit | null,
+    hysteresis: number,
+    source?: DragSource,
+  ) => Zone | undefined;
   /** `boardZones()`: the zone `by` steps from `zone`, for a cross-axis keyboard step. */
   readonly across?: (layout: DragLayout, zone: Zone, by: number) => Zone | undefined;
   /** `operations()`: the operation and the target for a hit, from the gap there and the policy. */
@@ -452,7 +459,7 @@ function byPointer<Op extends Operation>(
     x: pointer.x - source.grab.x + source.size.width / 2,
     y: pointer.y - source.grab.y + source.size.height / 2,
   };
-  const hit = hitTestRaw(layout, centre, state.hit, config.hysteresis ?? DEFAULT_HYSTERESIS, source.carried, hooks.zoneAt);
+  const hit = hitTestRaw(layout, centre, state.hit, config.hysteresis ?? DEFAULT_HYSTERESIS, source.carried, hooks.zoneAt, source);
   const zone = zoneById(layout, hit?.zoneId);
   const depth = zone?.kind === "tree" ? zone.outline.depth(zone, pointer, source, config.rtl === true) : source.depth;
   return resolve(config, hooks, { ...state, pointer, layout }, hit, depth);
@@ -564,8 +571,9 @@ function hitTestRaw(
   hysteresis: number,
   carried: Iterable<string>,
   zoneAt: AnyPlugin["zoneAt"] = zoneUnder,
+  source?: DragSource,
 ): Hit | null {
-  const zone = zoneAt(layout, point, previous, hysteresis);
+  const zone = zoneAt(layout, point, previous, hysteresis, source);
   if (zone === undefined) return null;
   const { axis, track } = zone;
   const rows = Array.isArray(carried) ? rowsFor(track, carried) : rowsOf(track, carried as ReadonlySet<string>);
@@ -598,8 +606,9 @@ export function hitTest(
   hysteresis: number,
   carried: ReadonlySet<string> = noKeys,
   zoneAt: AnyPlugin["zoneAt"] = zoneUnder,
+  source?: DragSource,
 ): Hit | null {
-  return hitTestRaw(layout, point, previous, hysteresis, carried, zoneAt);
+  return hitTestRaw(layout, point, previous, hysteresis, carried, zoneAt, source);
 }
 
 const zoneUnder = (layout: DragLayout, point: Point): Zone | undefined =>

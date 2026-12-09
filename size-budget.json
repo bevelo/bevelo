@@ -225,7 +225,7 @@
     "react/dnd-kanban": {
       "pkg": "react",
       "fixture": "packages/react/size-fixtures/react-dnd-kanban.tsx",
-      "maxGzipBytes": 15150,
+      "maxGzipBytes": 15550,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -527,7 +527,7 @@
     "dnd/kanban": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/kanban.ts",
-      "maxGzipBytes": 14200,
+      "maxGzipBytes": 14500,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -539,7 +539,7 @@
     "dnd/kanban-animate": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/kanban-animate.ts",
-      "maxGzipBytes": 14700,
+      "maxGzipBytes": 15050,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -551,7 +551,7 @@
     "dnd/kanban-flip": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/kanban-flip.ts",
-      "maxGzipBytes": 16300,
+      "maxGzipBytes": 16700,
       "forbidDomains": [
         "virtual",
         "dom",

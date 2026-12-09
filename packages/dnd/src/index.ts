@@ -11,6 +11,7 @@
 // the drop result are derived from it. Placements name keys.
 export type {
   AnyPlugin,
+  BoardZonesOptions,
   DragConfig,
   DragCancelReason,
   Dragging,
@@ -43,6 +44,7 @@ export type {
   TreeZone,
   Zone,
   ZoneBase,
+  ZoneCollision,
 } from "./pure/state";
 export {
   boardZones,

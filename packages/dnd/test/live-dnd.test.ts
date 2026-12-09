@@ -47,10 +47,10 @@ function painted(el: HTMLElement): { x: number; y: number } {
 }
 
 /** A column at viewport x `left`: rows stacked by their DOM order, shifted by the column's scroll and painted where they are translated. */
-function column(id: string, keys: readonly string[], left = 0): { el: HTMLElement; rows: Map<string, HTMLElement> } {
+function column(id: string, keys: readonly string[], left = 0, width = WIDTH): { el: HTMLElement; rows: Map<string, HTMLElement> } {
   const el = document.createElement("ul");
   el.id = id;
-  el.getBoundingClientRect = () => rect(left, 0, WIDTH, 400);
+  el.getBoundingClientRect = () => rect(left, 0, width, 400);
   const rows = new Map<string, HTMLElement>();
   for (const k of keys) {
     const row = document.createElement("li");
@@ -59,7 +59,7 @@ function column(id: string, keys: readonly string[], left = 0): { el: HTMLElemen
     row.getBoundingClientRect = () => {
       const index = [...el.children].indexOf(row);
       const by = painted(row);
-      return rect(left + by.x, index * ROW - el.scrollTop + by.y, WIDTH, ROW);
+      return rect(left + by.x, index * ROW - el.scrollTop + by.y, width, ROW);
     };
     el.append(row);
     rows.set(k, row);
@@ -80,8 +80,8 @@ function setup<const P extends DndPlugins = []>(options: Partial<DndOptions<Oper
   return { dnd: handle as unknown as AnyDnd, drops };
 }
 
-function register(handle: AnyDnd, id: string, keys: readonly string[], left = 0) {
-  const col = column(id, keys, left);
+function register(handle: AnyDnd, id: string, keys: readonly string[], left = 0, width = WIDTH) {
+  const col = column(id, keys, left, width);
   const zone = handle.zone({ id, items: keys });
   zone.attach(col.el);
   for (const [k, row] of col.rows) handle.item(k, row);
@@ -182,6 +182,18 @@ describe("createDnd pointer drags", () => {
     document.dispatchEvent(pointer("pointerup", 250, 30));
     expect(drops[0]?.zone).toBe("done");
     expect(drops[0]?.to).toEqual({ parentId: "done", before: "y" });
+  });
+
+  it("targets the smaller nested zone while dragging", () => {
+    const { dnd } = setup({ plugins: [boardZones()] });
+    register(dnd, "outer", ["o"], 0, 100);
+    const inner = register(dnd, "inner", ["i"], 10, 40);
+    const row = inner.rows.get("i")!;
+    row.dispatchEvent(pointer("pointerdown", 30, 10));
+    document.dispatchEvent(pointer("pointermove", 33, 10));
+    tick();
+    expect(dnd.state.get()).toMatchObject({ phase: "dragging", hit: { zoneId: "inner" } });
+    document.dispatchEvent(pointer("pointercancel", 33, 10));
   });
 
   it("copies while Alt is held, through the default policy", () => {

@@ -33,6 +33,12 @@ for (const row of rows) dnd.item(row.dataset.id, row);
 
 A pointer press past the activation distance lifts the item. Space or Enter on a focused handle lifts it too, arrows step it, Space drops and Escape cancels. Both paths run `dragReducer`, write the same announcements and end in the same `onDrop` result.
 
+## Board target resolution
+
+`boardZones()` keeps target resolution in the same hit test as gap, item and tree placement. Overlapping zones choose the smallest containing frame by default, so nested targets win over the surface behind them. The previous zone remains sticky through hysteresis, but a strictly smaller containing zone wins immediately. `overlap: "registration"` restores registration-order overlap resolution, `outside: "nearest"` opts into nearest-frame targeting outside every zone, and `sticky: false` disables stickiness.
+
+`collision` is the product-specific extension point. It receives the zones, point, previous hit and drag source, and answers the zone before stickiness is applied. This supports cross-surface priority without replacing slot hit testing or hard-coding product zone types into the engine.
+
 ## Lifecycle monitors
 
 `monitorDrag` from `@bevelo/dnd/monitor` lets several consumers observe one coordinator without sharing callbacks. It emits `start`, `update`, `end` and `settled` as transitions of the same state store, so observation cannot fork the drag's source of truth. The `end` state carries the final input, collision, operation, target, result and `outcome`: `type:"drop"` even when there was no valid result, or `type:"cancel"` with a reason such as `escape`, `pointercancel`, `blur` or `external`. A monitor hears only transitions after it subscribes; read `dnd.state.get()` when attaching while a drag may already be active.

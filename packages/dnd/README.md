@@ -48,6 +48,33 @@ A monitor hears only transitions after it subscribes. Read `dnd.state.get()` as 
 attaching while a drag may already be active. The monitor is a separate subpath; adding it
 to the measured list fixture costs 153 B gzip.
 
+## Board target resolution
+
+`boardZones()` resolves overlapping zones to the smallest containing frame, so a nested
+card or lane target wins over the surface behind it. The previous zone remains sticky
+through the hysteresis region, but a strictly smaller containing zone wins immediately.
+`boardZones({ overlap: "registration" })` restores registration-order overlap resolution,
+`outside: "nearest"` targets the nearest frame outside every zone, and `sticky: false`
+disables stickiness.
+
+`collision` adds product-specific priority. It receives the zones, point, previous hit and
+drag source, and answers the zone before stickiness is applied:
+
+```ts
+import { rectContains } from "@bevelo/runtime";
+
+boardZones({
+  collision: (zones, point, _previous, source) => {
+    const inside = zones.filter((zone) => rectContains(zone.frame, point));
+    const cards = inside.filter((zone) => zone.id.startsWith("card:"));
+    return source?.primary.startsWith("card-") ? (cards[0] ?? inside[0]) : inside[0];
+  },
+});
+```
+
+Containment and product priority are the host's policies, not hard-coded zone types. Set
+`sticky: false` when the custom collision must fully own the answer.
+
 ## Drop animations
 
 `createDnd` snaps a drop into place unless you pass `settle`. `animateSettle()` from
@@ -55,8 +82,8 @@ to the measured list fixture costs 153 B gzip.
 and adds about 0.5 kB. `springSettle()` from `@bevelo/dnd/flip` runs the same FLIP on a
 spring from `@bevelo/motion` and adds about 2 kB. Measured with
 `node scripts/check-size.mjs --verbose --only dnd/` (fully minified, gzip level 9): a list
-is 12,274 B, a kanban (`boardZones`, `operations`, `autoscroll`) with no settle 14,109 B,
-with `animateSettle` 14,660 B and with `springSettle` 16,273 B.
+is 12,275 B, a kanban (`boardZones`, `operations`, `autoscroll`) with no settle 14,490 B,
+with `animateSettle` 15,039 B and with `springSettle` 16,653 B.
 
 ## Stability
 

@@ -8,6 +8,7 @@ export { createDnd } from "./dnd";
 export type { Dnd, DndOptions, DndPlugin, DndPlugins, DndZone, LiveDrag, OperationsOf, ZoneSpecOf } from "./dnd";
 export { autoscroll, observeZones, selection, treeZones, virtualZones } from "./plugins";
 export { boardZones, operations } from "../pure/plugins";
+export type { BoardZonesOptions, ZoneCollision } from "../pure/plugins";
 export { DRAG_HIDDEN, DRAG_X, DRAG_Y, styleChannel, varsChannel } from "./writer";
 export type { DragChannel, DragChannelFactory } from "./writer";
 export { expandAfter } from "./expand";
