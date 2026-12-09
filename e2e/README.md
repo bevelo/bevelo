@@ -36,10 +36,10 @@ so two of the five projects below point at it.
     presence, the menu's focus return (Escape, a chosen row, a press outside), and the
     select's close, in React, Vue, Solid, Svelte and the web elements; the core tree
     reorder binding without a framework.
-- **conformance** (`conformance/specs`) - the per-component interaction contract ported
-  from UI SDK and driven against the React conformance fixtures: accessibility names
-  and states, keyboard and pointer behavior, focus, dismissal, forms, right-to-left
-  layout and component enhancements.
+- **conformance** (`conformance/specs`) - the per-component interaction contract
+  driven against the React conformance fixtures: accessibility names and states,
+  keyboard and pointer behavior, focus, dismissal, forms, right-to-left layout and
+  component enhancements.
 - **docs-app** (`tests/docs-app.spec.ts`) - the TanStack Start + fumadocs
   mechanics: each framework's component page mounts that adapter's own example,
   the Code tab and Reset work, `/docs/components/<name>` redirects to the React
