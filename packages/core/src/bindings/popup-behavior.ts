@@ -8,7 +8,7 @@
 import { resolvePlacement } from "../engines/placement-props";
 import { resolveSource } from "../kernel/details";
 import type { DismissAttemptDetails } from "../kernel/details";
-import type { Placement, PositionAnchorBox, PositionAnchorTarget } from "../engines/positioning";
+import type { Placement, PositionAnchor, PositionAnchorBox, PositionAnchorTarget } from "../engines/positioning";
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
@@ -87,6 +87,24 @@ function resolveAnchorElement(anchor: unknown): Element | undefined {
   return value instanceof Element ? value : undefined;
 }
 
+const positioningAnchorCache = new WeakMap<() => unknown, () => PositionAnchorTarget | null>();
+
+function resolvePositioningAnchor(anchor: unknown): PositionAnchor | undefined {
+  if (anchor instanceof Element || isAnchorBox(anchor)) {
+    return anchor;
+  }
+  if (typeof anchor !== "function") {
+    return undefined;
+  }
+  const read = anchor as () => unknown;
+  let resolved = positioningAnchorCache.get(read);
+  if (resolved === undefined) {
+    resolved = () => resolveAnchorTarget(read) ?? null;
+    positioningAnchorCache.set(read, resolved);
+  }
+  return resolved;
+}
+
 function controllerFor(
   ctx: PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>,
   config: PopupBehaviorConfig,
@@ -148,7 +166,7 @@ function controllerFor(
       }
       const opts = currentCtx.options();
       // An inline panel stays where it is written, so there is nothing to position against.
-      const anchor = opts.inline === true ? undefined : resolveAnchorTarget(opts.anchor);
+      const anchor = opts.inline === true ? undefined : resolvePositioningAnchor(opts.anchor);
       const resolved = resolvePlacement({
         placement: opts.placement,
         side: opts.side as never,

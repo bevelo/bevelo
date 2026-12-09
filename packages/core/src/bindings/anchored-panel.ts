@@ -21,7 +21,7 @@ import { positionElement } from "../engines/positioning";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import type {
   Placement,
-  PositionAnchorTarget,
+  PositionAnchor,
   PositionBinding,
   PositionElementOptions,
 } from "../engines/positioning";
@@ -46,7 +46,7 @@ export interface AnchoredPanelApi {
 
 export interface AnchoredPanelOptions extends PositionElementOptions {
   /** The element or rectangle object to position against while open; undefined leaves the panel unpositioned. */
-  readonly anchor: PositionAnchorTarget | undefined;
+  readonly anchor: PositionAnchor | undefined;
   /** Traps focus, makes the page inert and locks scroll while open, and hands focus back on close. */
   readonly modal?: boolean;
   /**
@@ -98,7 +98,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   // release runs, and the document cannot say where focus was then.
   let focusTracker: ReturnType<typeof trackFocusHeld> | undefined;
   let binding: PositionBinding | undefined;
-  let boundAnchor: PositionAnchorTarget | undefined;
+  let boundAnchor: PositionAnchor | undefined;
   let boundPlacement: Placement | undefined;
   // Mutated in place and re-read by `binding.update()`, so a change to anything
   // but the placement applies on the next measurement without a rebuild.
@@ -242,7 +242,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
 
       // A stale placement would put the stylesheet's arrow on a side that is no
       // longer true, so an unpositioned panel loses it.
-      const against = open ? options.anchor : undefined;
+      const against = open ? (options.anchor ?? undefined) : undefined;
       if (against === undefined) {
         unposition();
         panel.removeAttribute("data-placement");

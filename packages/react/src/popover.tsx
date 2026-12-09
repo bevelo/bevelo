@@ -573,6 +573,10 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
     (typeof children === "function"
       ? children({ payload: root.payload as TPayload | undefined })
       : children) ?? [];
+  const readAnchor = useCallback(() => {
+    const explicit = typeof customAnchor === "function" ? customAnchor() : customAnchor;
+    return explicit ?? latest.current.anchor ?? undefined;
+  }, [customAnchor]);
   const placement = pickPlacement(root.placement, rest);
   const container = root.container;
   const ids = root.labelling.ids;
@@ -587,10 +591,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
   return (
     <PopoverSurface
       ref={setSurfaceRef}
-      anchor={() => {
-        const explicit = typeof customAnchor === "function" ? customAnchor() : customAnchor;
-        return explicit ?? latest.current.anchor ?? undefined;
-      }}
+      anchor={readAnchor}
       arrow={root.arrow}
       open={open}
       controller={root.hoverController}

@@ -308,6 +308,33 @@ describe("Popover", () => {
     view.unmount();
   });
 
+  it("reads a function anchor again when the panel repositions", async () => {
+    let x = 100;
+    const virtualAnchor = () => {
+      const at = x;
+      return {
+        getBoundingClientRect: () => ({ x: at, y: 100, width: 20, height: 10 }),
+      };
+    };
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent anchor={virtualAnchor}>Body</PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(popoverPanel().style.marginLeft).toBe("110px");
+
+    x = 180;
+    await act(async () => {
+      window.dispatchEvent(new Event("scroll"));
+    });
+    expect(popoverPanel().style.marginLeft).toBe("190px");
+    view.unmount();
+  });
+
   it("closes on Escape and reports it", async () => {
     const onOpenChange = vi.fn();
     const view = render(<Sample defaultOpen onOpenChange={onOpenChange} />);
