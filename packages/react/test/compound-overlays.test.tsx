@@ -394,6 +394,22 @@ describe("Popover", () => {
     view.unmount();
   });
 
+  it("lets an explicit aria-labelledby win over the panel's generated labelling", async () => {
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="" id="details-trigger">
+            Details
+          </button>
+        </PopoverTrigger>
+        <PopoverContent aria-labelledby="external-label">Body</PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(popoverPanel().getAttribute("aria-labelledby")).toBe("external-label");
+    view.unmount();
+  });
+
   it("renders a kit component inside the panel", async () => {
     const onPress = vi.fn();
     const view = render(

@@ -198,6 +198,7 @@ export interface PopoverContentProps<TPayload = unknown> extends PopupPlacementP
   /** Reports that the panel finished opening or closing, after any animation. */
   readonly onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
+  readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 }
 
 /** Props of a popover arrow element. */
@@ -604,12 +605,12 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       {...(container !== undefined && container !== null ? { container } : {})}
       className={className}
       style={style}
-      {...pickDOMAttrs(rest)}
       // React's own events, so a popup rendered inside the panel counts as part of it.
       onPointerEnter={(event) => root.intent.enterPanel(event.nativeEvent)}
       onPointerLeave={(event) => root.intent.leavePanel(event.nativeEvent)}
       {...panelLabelAttrs(label !== undefined && label !== "" ? { ...ids, title: null } : ids)}
       {...naming}
+      {...pickDOMAttrs(rest)}
       label={label ?? ""}
       onOpenChange={(next, details) =>
         latest.current.request(
