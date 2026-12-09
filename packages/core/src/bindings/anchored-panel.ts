@@ -19,7 +19,12 @@ import { bindDismissals, bindFocusFlow, bindLayerPresence, focusFirst, lockScrol
 import type { DismissalOptions, DismissReason, LayerPhase, LayerPresence } from "@bevelo/dom";
 import { positionElement } from "../engines/positioning";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
-import type { Placement, PositionBinding, PositionElementOptions } from "../engines/positioning";
+import type {
+  Placement,
+  PositionAnchorTarget,
+  PositionBinding,
+  PositionElementOptions,
+} from "../engines/positioning";
 
 /** What the panel's primitive offers. Both members are optional: a panel may own neither. */
 export interface AnchoredPanelApi {
@@ -38,8 +43,8 @@ export interface AnchoredPanelApi {
 }
 
 export interface AnchoredPanelOptions extends PositionElementOptions {
-  /** The element to position against while open; undefined leaves the panel unpositioned. */
-  readonly anchor: Element | undefined;
+  /** The element or rectangle object to position against while open; undefined leaves the panel unpositioned. */
+  readonly anchor: PositionAnchorTarget | undefined;
   /** Traps focus, makes the page inert and locks scroll while open, and hands focus back on close. */
   readonly modal?: boolean;
   /**
@@ -91,7 +96,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   // release runs, and the document cannot say where focus was then.
   let focusTracker: ReturnType<typeof trackFocusHeld> | undefined;
   let binding: PositionBinding | undefined;
-  let boundAnchor: Element | undefined;
+  let boundAnchor: PositionAnchorTarget | undefined;
   let boundPlacement: Placement | undefined;
   // Mutated in place and re-read by `binding.update()`, so a change to anything
   // but the placement applies on the next measurement without a rebuild.

@@ -59,7 +59,13 @@ import type { ComponentProps, ComponentPropsWithoutRef, CSSProperties, ReactElem
 import { useSyncExternalStore } from "react";
 import { createDetails, HOVER_CARD_OPEN_DELAY } from "@bevelo/core";
 import { hoverCapability } from "@bevelo/dom";
-import type { ChangeDetails, DismissAttemptDetails, Placement, PopupPlacementProps } from "@bevelo/core";
+import type {
+  ChangeDetails,
+  DismissAttemptDetails,
+  Placement,
+  PopupPlacementProps,
+  PositionAnchor,
+} from "@bevelo/core";
 import type { PrimitivePopoverApi, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
 import { Popover as PopoverSurface } from "./popover-surface";
 import { createController } from "./controller";
@@ -179,7 +185,7 @@ export interface PopoverContentProps<TPayload = unknown> extends PopupPlacementP
   readonly children?: ReactNode | ((state: { payload: TPayload | undefined }) => ReactNode);
   /** Accessible name of the panel. */
   readonly label?: string | undefined;
-  readonly anchor?: Element | null | (() => Element | null | undefined) | undefined;
+  readonly anchor?: PositionAnchor | undefined;
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly placement?: Placement | undefined;

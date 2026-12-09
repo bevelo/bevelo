@@ -8,7 +8,7 @@
 import { resolvePlacement } from "../engines/placement-props";
 import { resolveSource } from "../kernel/details";
 import type { DismissAttemptDetails } from "../kernel/details";
-import type { Placement } from "../engines/positioning";
+import type { Placement, PositionAnchorBox, PositionAnchorTarget } from "../engines/positioning";
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
@@ -70,8 +70,19 @@ interface PopupController {
 
 const controllers = new WeakMap<object, PopupController>();
 
-function resolveAnchorElement(anchor: unknown): Element | undefined {
+function isAnchorBox(value: unknown): value is PositionAnchorBox {
+  return typeof value === "object"
+    && value !== null
+    && typeof (value as { getBoundingClientRect?: unknown }).getBoundingClientRect === "function";
+}
+
+function resolveAnchorTarget(anchor: unknown): PositionAnchorTarget | undefined {
   const value = typeof anchor === "function" ? (anchor as () => unknown)() : anchor;
+  return value instanceof Element || isAnchorBox(value) ? value : undefined;
+}
+
+function resolveAnchorElement(anchor: unknown): Element | undefined {
+  const value = resolveAnchorTarget(anchor);
   return value instanceof Element ? value : undefined;
 }
 
@@ -135,7 +146,7 @@ function controllerFor(
       }
       const opts = currentCtx.options();
       // An inline panel stays where it is written, so there is nothing to position against.
-      const anchor = opts.inline === true ? undefined : resolveAnchorElement(opts.anchor);
+      const anchor = opts.inline === true ? undefined : resolveAnchorTarget(opts.anchor);
       const resolved = resolvePlacement({
         placement: opts.placement,
         side: opts.side as never,

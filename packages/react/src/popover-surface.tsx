@@ -4,6 +4,7 @@ import type {
   LayerPhase,
   Placement,
   PopupPlacementProps,
+  PositionAnchor,
 } from "@bevelo/core";
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
 import type { PrimitivePopoverApi, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
@@ -91,8 +92,8 @@ export type PopoverProps = PopupPlacementProps & {
   offset?: number | undefined;
   /** Accessible name for the panel. */
   label?: string | undefined;
-  /** The anchor element; read again on every reposition. */
-  anchor?: (() => Element | undefined) | undefined;
+  /** The anchor element or rectangle object; read again on every reposition. */
+  anchor?: PositionAnchor | undefined;
   /**
    * Distance kept between the arrow and the panel's corners when the arrow
    * would otherwise point outside the panel.

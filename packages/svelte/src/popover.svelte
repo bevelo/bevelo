@@ -1,7 +1,7 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { Child, PrimitivePopoverOptions } from "@bevelo/core";
+  import type { Child, PositionAnchor, PrimitivePopoverOptions } from "@bevelo/core";
   import type { PrimitiveProps } from "./props.js";
   import type { OverlayController, OverlaySnippetProps } from "./overlay.svelte.js";
 
@@ -50,12 +50,13 @@
   });
   const handle = usePrimitive(popoverPrimitive, () => {
     const report = split.options.onOpenChange;
-    const anchor = split.options.anchor as (() => Element | null | undefined) | undefined;
+    const anchor = split.options.anchor as PositionAnchor | undefined;
+    const readAnchor = () => typeof anchor === "function" ? anchor() : anchor;
     return {
       ...split.options,
       ...(controller === undefined
         ? {}
-        : { anchor: () => (overlay.anchor as HTMLElement | null) ?? anchor?.() ?? undefined }),
+        : { anchor: () => (overlay.anchor as HTMLElement | null) ?? readAnchor() ?? undefined }),
       open,
       children,
       onOpenChange: (next: boolean) => {

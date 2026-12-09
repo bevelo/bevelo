@@ -139,10 +139,28 @@ export function computePosition(input: ComputePositionInput): ComputedPosition {
 }
 
 /**
- * The anchor a binding measures: one element, or a function the binding calls on
- * every update, for a caller whose anchor is replaced while the popup is open.
+ * An object that supplies the rectangle an overlay anchors to.
+ *
+ * Unlike an element, a zero-size box is meaningful: a caret, a text selection
+ * endpoint and a pointer position all have no area but still have a position.
+ * The host owns the object's lifecycle, so a box never reports `onAnchorHidden`.
  */
-export type PositionAnchor = Element | (() => Element | null | undefined);
+export interface PositionAnchorBox {
+  getBoundingClientRect(): Rect;
+}
+
+/** One thing a positioning binding can measure. */
+export type PositionAnchorTarget = Element | PositionAnchorBox;
+
+/**
+ * The anchor a binding measures: one element or rectangle object, or a function
+ * the binding calls on every update, for a caller whose anchor is replaced while
+ * the popup is open.
+ */
+export type PositionAnchor =
+  | PositionAnchorTarget
+  | null
+  | (() => PositionAnchorTarget | null | undefined);
 
 export interface PositionElementOptions {
   /** The preferred placement. Defaults to "bottom". */
@@ -261,17 +279,20 @@ function transformOrigin(
  * is empty while its text and children are on the screen; the rectangle its
  * contents occupy is the one a popup must line up with.
  */
-function measureAnchor(element: Element): Rect | undefined {
-  const rect = element.getBoundingClientRect();
-  if (rect.width > 0 || rect.height > 0 || element.getClientRects().length > 0) {
+function measureAnchor(target: PositionAnchorTarget): Rect | undefined {
+  const rect = target.getBoundingClientRect();
+  if (!isElementAnchor(target)) {
     return rect;
   }
-  const view = element.ownerDocument.defaultView;
-  if (view === null || view.getComputedStyle(element).display !== "contents") {
+  if (rect.width > 0 || rect.height > 0 || target.getClientRects().length > 0) {
+    return rect;
+  }
+  const view = target.ownerDocument.defaultView;
+  if (view === null || view.getComputedStyle(target).display !== "contents") {
     return undefined;
   }
-  const range = element.ownerDocument.createRange();
-  range.selectNodeContents(element);
+  const range = target.ownerDocument.createRange();
+  range.selectNodeContents(target);
   // A DOM whose ranges do not measure, as in a test environment, reports no
   // rectangle at all rather than throwing out of a popup's first update.
   const rects = (range as Range & { getClientRects?: () => DOMRectList }).getClientRects;
@@ -304,9 +325,13 @@ interface Axes {
   readonly y: number;
 }
 
-/** The element an anchor option names right now. */
-function resolveAnchor(anchor: PositionAnchor): Element | undefined {
-  return typeof anchor === "function" ? (anchor() ?? undefined) : anchor;
+function isElementAnchor(target: PositionAnchorTarget): target is Element {
+  return (target as Element).nodeType === 1 && typeof (target as Element).getClientRects === "function";
+}
+
+/** The target an anchor option names right now. */
+function resolveAnchor(anchor: PositionAnchor): PositionAnchorTarget | undefined {
+  return typeof anchor === "function" ? (anchor() ?? undefined) : (anchor ?? undefined);
 }
 
 /**
@@ -465,25 +490,29 @@ export function positionElement(
     if (destroyed) {
       return;
     }
-    const element = resolveAnchor(anchor);
-    if (element === undefined) {
+    const target = resolveAnchor(anchor);
+    if (target === undefined) {
       return;
     }
-    watch(element);
-    const anchorRect = measureAnchor(element);
-    if (placed && !(element.isConnected && anchorRect !== undefined)) {
+    watch(target);
+    const anchorRect = measureAnchor(target);
+    const anchorElement = isElementAnchor(target) ? target : undefined;
+    const rendering = anchorElement === undefined
+      ? anchorRect !== undefined
+      : anchorElement.isConnected && anchorRect !== undefined;
+    if (placed && !rendering) {
       // Asked once per time the anchor hides, and only for an anchor seen
       // rendering: a removed anchor is the host's business, not a dismissal.
-      if (element.isConnected && anchorRendered) {
+      if (anchorElement !== undefined && anchorElement.isConnected && anchorRendered) {
         anchorRendered = false;
         options.onAnchorHidden?.();
       }
       return;
     }
-    anchorRendered = element.isConnected && anchorRect !== undefined;
+    anchorRendered = rendering;
     placed = true;
-    const box = anchorRect === undefined ? undefined : boxOf(element);
-    moves.watch(box, box === element ? anchorRect : box?.getBoundingClientRect());
+    const box = anchorElement === undefined || anchorRect === undefined ? undefined : boxOf(anchorElement);
+    moves.watch(box, box === anchorElement ? anchorRect : box?.getBoundingClientRect());
     const boundary = options.boundary?.() ?? boundaryOf(doc);
     // The solver works in screen pixels, which is what both rects report;
     // everything written back onto the element is in its own CSS pixels.
@@ -602,24 +631,32 @@ export function positionElement(
   const observer = Observer ? new Observer(update) : undefined;
   observer?.observe(floating);
   const moves = createMoveWatch(doc, update);
-  let watched: Element | undefined;
+  let watchedTarget: PositionAnchorTarget | undefined;
+  let watchedElement: Element | undefined;
   let rootsWatched: ShadowRoot[] = [];
-  // Follows whichever anchor the options name now: its own resize is how a
-  // hidden anchor is noticed, and a scroll inside a shadow root it sits in
-  // never reaches the window.
-  function watch(element: Element): void {
-    if (element === watched) {
+  // Follows whichever anchor the options name now: an element's own resize is
+  // how a hidden anchor is noticed, and a scroll inside a shadow root it sits in
+  // never reaches the window. A rectangle object has neither fact; the floating
+  // element's roots still need their listeners.
+  function watch(target: PositionAnchorTarget): void {
+    if (target === watchedTarget) {
       return;
     }
-    if (watched !== undefined) {
-      observer?.unobserve(watched);
-      for (const root of rootsWatched) {
-        root.removeEventListener("scroll", update, true);
-      }
+    if (watchedElement !== undefined) {
+      observer?.unobserve(watchedElement);
     }
-    watched = element;
-    observer?.observe(element);
-    rootsWatched = [...shadowRootsAbove(element), ...shadowRootsAbove(floating)];
+    for (const root of rootsWatched) {
+      root.removeEventListener("scroll", update, true);
+    }
+    watchedTarget = target;
+    watchedElement = isElementAnchor(target) ? target : undefined;
+    if (watchedElement !== undefined) {
+      observer?.observe(watchedElement);
+    }
+    rootsWatched = [
+      ...(watchedElement === undefined ? [] : shadowRootsAbove(watchedElement)),
+      ...shadowRootsAbove(floating),
+    ];
     for (const root of rootsWatched) {
       root.addEventListener("scroll", update, true);
     }

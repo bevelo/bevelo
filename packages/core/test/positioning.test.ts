@@ -367,6 +367,35 @@ describe("positionElement binding", () => {
     binding.destroy();
   });
 
+  it("positions against a virtual anchor rectangle", () => {
+    const { floating } = setup();
+    const virtualAnchor = {
+      getBoundingClientRect: () => rect(150, 100, 80, 20),
+    };
+    const binding = positionElement(virtualAnchor, floating, { placement: "bottom" });
+    expect(placeOf(floating)).toBe("140px 128px");
+    expect(floating.getAttribute("data-placement")).toBe("bottom");
+    binding.destroy();
+  });
+
+  it("keeps a zero-size virtual anchor and follows its moving rectangle", () => {
+    const { floating } = setup();
+    let box = rect(150, 100, 0, 0);
+    const virtualAnchor = {
+      getBoundingClientRect: () => box,
+    };
+    const binding = positionElement(virtualAnchor, floating, {
+      placement: "bottom-start",
+      offset: 4,
+    });
+    expect(placeOf(floating)).toBe("150px 104px");
+
+    box = rect(220, 140, 0, 0);
+    binding.update();
+    expect(placeOf(floating)).toBe("220px 144px");
+    binding.destroy();
+  });
+
   it("positions the arrow along the anchor-facing edge and clears its clamp flag", () => {
     const { anchor, floating } = setup();
     const arrow = document.createElement("div");

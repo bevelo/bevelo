@@ -226,6 +226,8 @@ export type {
   ComputePositionInput,
   Placement,
   PositionAnchor,
+  PositionAnchorBox,
+  PositionAnchorTarget,
   PositionBinding,
   PositionElementOptions,
   Rect,

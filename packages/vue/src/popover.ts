@@ -10,7 +10,7 @@ import { popoverPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes, isDescriptionList } from "./describe";
-import type { Child } from "@bevelo/core";
+import type { Child, PositionAnchor } from "@bevelo/core";
 import { vueOptions } from "./options";
 import type { PrimitivePopoverApi } from "@bevelo/core/primitives/popover";
 import { controllerProp, createOverlayController, useOverlayController } from "./overlay-controller";
@@ -46,7 +46,7 @@ export const Popover = defineComponent({
     padding: { type: [Number, Object], required: false },
     boundary: { type: [Object, Array], required: false },
     label: { type: String, default: "" },
-    anchor: { type: Function, required: false },
+    anchor: { type: [Function, Object], required: false },
     // A probe returning the arrow element, the way the binding reads it.
     arrow: { type: Function, required: false },
     arrowPadding: { type: Number, required: false },
@@ -56,7 +56,8 @@ export const Popover = defineComponent({
   },
   emits: { ...schema.emits, payloadChange: (_payload: unknown) => true },
   setup(props, { attrs, slots, emit, expose }) {
-    const anchorFn = props.anchor as (() => HTMLElement | null) | undefined;
+    const anchorInput = props.anchor as PositionAnchor | undefined;
+    const readAnchor = () => typeof anchorInput === "function" ? anchorInput() : anchorInput;
     let api: PrimitivePopoverApi | undefined;
     const overlay = useOverlayController(props.controller, {
       isOpen: () => api?.isOpen() ?? false,
@@ -68,8 +69,8 @@ export const Popover = defineComponent({
     });
     const anchor =
       props.controller === undefined
-        ? anchorFn
-        : () => (overlay.anchor.value as HTMLElement | null) ?? anchorFn?.() ?? null;
+        ? anchorInput
+        : () => (overlay.anchor.value as HTMLElement | null) ?? readAnchor() ?? null;
     const handle = usePrimitive(popoverPrimitive, overlay.bind(schema.bind(props, () => ({
       anchor,
     }))));

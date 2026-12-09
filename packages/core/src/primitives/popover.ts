@@ -34,7 +34,7 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import type { Placement } from "../engines/positioning";
+import type { Placement, PositionAnchor } from "../engines/positioning";
 import { bindPopoverRoot } from "../bindings/popup-behavior";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
 import type { LayerPhase } from "@bevelo/runtime";
@@ -90,8 +90,8 @@ export type PrimitivePopoverOptions = {
   boundary?: unknown;
   /** Accessible name for the panel. */
   label?: string;
-  /** The anchor element; read again on every reposition. */
-  anchor?: unknown;
+  /** The anchor element or rectangle object; read again on every reposition. */
+  anchor?: PositionAnchor;
   /** Probe returning the arrow element inside the panel. */
   arrow?: () => unknown;
   /** Edge padding around the arrow element, in pixels. */

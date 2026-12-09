@@ -29,7 +29,7 @@
 
 import { createMemo } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child, LayerPhase, Placement } from "@bevelo/core";
+import type { Child, LayerPhase, Placement, PositionAnchor } from "@bevelo/core";
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
 import type { PrimitivePopoverApi } from "@bevelo/core/primitives/popover";
 import { usePart, usePrimitive } from "./headless";
@@ -70,8 +70,8 @@ export interface PopoverProps {
   offset?: number;
   /** Accessible name for the panel. */
   label?: string;
-  /** The anchor element; read again on every reposition. */
-  anchor?: () => Element | undefined;
+  /** The anchor element or rectangle object; read again on every reposition. */
+  anchor?: PositionAnchor;
   /** The panel content: descriptions, Solid nodes for the content slot, or a function of `{ payload, close }`. */
   children?: OverlayChildren<readonly Child[]>;
   /** Reported whenever the open value changes. */
@@ -131,10 +131,11 @@ export function Popover(props: PopoverProps): JSX.Element {
     },
     payloadChanged: (payload) => props.onPayloadChange?.(payload),
   });
-  const anchor = (): (() => Element | undefined) | undefined =>
+  const readAnchor = () => typeof props.anchor === "function" ? props.anchor() : props.anchor;
+  const anchor = (): PositionAnchor | undefined =>
     props.controller === undefined
       ? props.anchor
-      : () => overlay.anchor() ?? props.anchor?.() ?? undefined;
+      : () => overlay.anchor() ?? readAnchor() ?? undefined;
   const handle = usePrimitive(
     popoverPrimitive,
     () => ({
