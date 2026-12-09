@@ -10,6 +10,11 @@
 
   :root[data-view="conformance"] :is(.carousel-viewport, [data-slot="carousel-viewport"]) {
     width: 300px;
+    scrollbar-width: none;
+  }
+
+  :root[data-view="conformance"] :is(.carousel-viewport, [data-slot="carousel-viewport"])::-webkit-scrollbar {
+    display: none;
   }
 
   :root[data-view="conformance"]
