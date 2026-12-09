@@ -23,6 +23,7 @@ const program = ts.createProgram([domEntry], {
   target: ts.ScriptTarget.ES2023,
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
+  customConditions: ["dev"],
   strict: true,
   skipLibCheck: true,
   noEmit: true,
