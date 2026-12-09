@@ -11,29 +11,17 @@ export interface SizeIndexOptions {
   readonly estimate: (index: number) => number;
 }
 
-/**
- * A live size source for one list. Prefix sums answer "where does item i start"
- * and "which item is at offset x" in O(log n), so a list of unknown heights does
- * not turn every scroll frame into a scan.
- */
-export interface SizeIndex {
+/** The read-only geometry shared by a size index and a compressed uniform index. */
+export interface SizeGeometry {
   /** Number of items; fixed for the lifetime of the index. */
   readonly count: number;
-  /** Records a measurement; out-of-range indices and invalid sizes are ignored. */
-  set(index: number, size: number): void;
-  /** Resets a single measured index back to its initial estimate in O(log n). */
-  reset(index: number): void;
   /** Measured size when present, else the estimate. Out-of-range indices clamp to an item. */
   sizeOf(index: number): number;
   /** Sum of every size, in pixels. */
   total(): number;
-  /** Forgets every measurement and returns to the estimates. */
-  clear(): void;
-  /** Whether `index` has a real measurement (as opposed to the estimate); out-of-range is false. */
-  hasMeasured(index: number): boolean;
   /**
    * Pixel offset of `index` from the start of the list. `offsetOf(0)` is 0 and
-   * `offsetOf(count)` is {@link SizeIndex.total}.
+   * `offsetOf(count)` is {@link SizeGeometry.total}.
    */
   offsetOf(index: number): number;
   /**
@@ -46,6 +34,26 @@ export interface SizeIndex {
    * Smallest index `i` in `[0, count]` whose `offsetOf(i) >= offset`, in O(log n).
    */
   lowerBound(offset: number): number;
+}
+
+/** Geometry that accepts measurements. */
+export interface SizeWriter extends SizeGeometry {
+  /** Records a measurement; out-of-range indices and invalid sizes are ignored. */
+  set(index: number, size: number): void;
+}
+
+/**
+ * A live size source for one list. Prefix sums answer "where does item i start"
+ * and "which item is at offset x" in O(log n), so a list of unknown heights does
+ * not turn every scroll frame into a scan.
+ */
+export interface SizeIndex extends SizeWriter {
+  /** Resets a single measured index back to its initial estimate in O(log n). */
+  reset(index: number): void;
+  /** Forgets every measurement and returns to the estimates. */
+  clear(): void;
+  /** Whether `index` has a real measurement (as opposed to the estimate); out-of-range is false. */
+  hasMeasured(index: number): boolean;
 }
 
 /**
@@ -232,6 +240,42 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       return Math.min(index + 1, sizeCount);
     },
   };
+}
+
+/** A uniform index that stays compressed until a measurement makes it non-uniform. */
+export function createUniformSizeIndex({ count, size }: { readonly count: number; readonly size: number }): SizeWriter {
+  const sizeCount = normalizeCount(count);
+  const uniform = sanitizeSize(size);
+  const totalSize = uniform * sizeCount;
+  const compressed: SizeWriter = {
+    count: sizeCount,
+    set(index: number, size: number): void {
+      // Replacing the methods keeps one object identity without a delegation branch on every read.
+      Object.assign(compressed, createSizeIndex({ count: sizeCount, estimate: () => uniform })).set(index, size);
+    },
+    sizeOf(): number {
+      return sizeCount ? uniform : 0;
+    },
+    total(): number {
+      return totalSize;
+    },
+    offsetOf(index: number): number {
+      if (!(index > 0)) return 0;
+      return Math.min(Math.floor(index), sizeCount) * uniform;
+    },
+    indexAt(offset: number): number {
+      if (sizeCount === 0) return -1;
+      if (!(offset > 0)) return 0;
+      if (offset >= totalSize) return sizeCount - 1;
+      return Math.min(Math.floor(offset / uniform), sizeCount - 1);
+    },
+    lowerBound(offset: number): number {
+      if (!(offset > 0)) return 0;
+      if (offset >= totalSize) return sizeCount;
+      return Math.min(Math.ceil(offset / uniform), sizeCount);
+    },
+  };
+  return compressed;
 }
 
 /**

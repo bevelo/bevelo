@@ -18,8 +18,9 @@ import {
   type VirtualizerAlign,
 } from "../pure/anchor";
 import { defaultRangeExtractor, normalizeIndices, type RangeExtractor } from "../pure/extract";
-import { createSizeIndex, type SizeIndex } from "../pure/measure";
+import { createSizeIndex, createUniformSizeIndex, type SizeWriter } from "../pure/measure";
 import type { Range } from "../pure/range";
+import { isSize, normalizeCount, sanitizeSize } from "../pure/sizes";
 
 /** What a virtualizer windows and how. Passed whole to `createVirtualizer` and to every `update`. */
 export interface VirtualizerOptions {
@@ -147,7 +148,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   let keys: string[] = [];
   let keyIndex: Map<string, number> | null = null;
   const sizes = new Map<string, number>();
-  let index: SizeIndex = createSizeIndex({ count: 0, estimate: () => 0 });
+  let index: SizeWriter = createSizeIndex({ count: 0, estimate: () => 0 });
   let version = 0;
   let track: ItemTrack | null = null;
 
@@ -186,7 +187,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   const estimateOf = (i: number): number => {
     const e = opts.estimate;
     const size = typeof e === "number" ? e : e(i);
-    return Number.isFinite(size) && size >= 0 ? size : 0;
+    return sanitizeSize(size);
   };
   const itemSize = (i: number): number => sizes.get(keys[i] ?? "") ?? estimateOf(i);
   const rowCount = (): number => Math.ceil(keys.length / lanes);
@@ -214,22 +215,28 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
 
   function readOptions(): void {
     axis = opts.axis ?? "y";
-    const l = opts.lanes ?? 1;
-    lanes = Number.isFinite(l) && l >= 1 ? Math.floor(l) : 1;
-    gap = Math.max(0, opts.gap ?? 0);
+    lanes = normalizeCount(opts.lanes ?? 1) || 1;
+    gap = sanitizeSize(opts.gap ?? 0);
   }
 
   function nextKeys(): string[] {
-    const count = Number.isFinite(opts.count) && opts.count > 0 ? Math.floor(opts.count) : 0;
+    const count = normalizeCount(opts.count);
     const next = new Array<string>(count);
     for (let i = 0; i < count; i += 1) next[i] = opts.key(i);
     return next;
   }
 
+  function scanKeys(): string[] {
+    if (normalizeCount(opts.count) !== keys.length) return nextKeys();
+    return keys.every((key, i) => key === opts.key(i)) ? keys : nextKeys();
+  }
+
   function rebuild(next: string[]): void {
     keys = next;
     keyIndex = null;
-    index = createSizeIndex({ count: rowCount(), estimate: rowSize });
+    index = sizes.size === 0 && lanes === 1 && gap === 0 && typeof opts.estimate === "number"
+      ? createUniformSizeIndex({ count: rowCount(), size: estimateOf(0) })
+      : createSizeIndex({ count: rowCount(), estimate: rowSize });
     version += 1;
     track = null;
   }
@@ -268,7 +275,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
    * reader who reached the end stays there.
    */
   function record(key: string, size: number): void {
-    if (sizes.get(key) === size || !(size >= 0)) return;
+    if (sizes.get(key) === size || !isSize(size)) return;
     const first = !sizes.has(key);
     sizes.set(key, size);
     const slot = slotOf(key);
@@ -570,10 +577,10 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       if (disposed) return;
       const previous = opts;
       opts = next;
-      const keysNext = nextKeys();
+      const keysNext = scanKeys();
       const layout = (next.lanes ?? 1) !== (previous.lanes ?? 1) || (next.gap ?? 0) !== (previous.gap ?? 0) ||
         (typeof next.estimate === "number" && next.estimate !== previous.estimate) || (next.axis ?? "y") !== axis;
-      if (layout || keysNext.length !== keys.length || keysNext.some((k, i) => k !== keys[i])) rekey(keysNext);
+      if (layout || keysNext !== keys) rekey(keysNext);
       if (next.element !== previous.element) marginDirty = true;
       bind();
       publish();

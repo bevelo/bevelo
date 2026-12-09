@@ -1,11 +1,11 @@
 // Key anchors, alignment and the track view of a size index. Every function here
-// works on the entries of a SizeIndex: one entry per item in a plain list, one per
+// works on the entries of a SizeGeometry: one entry per item in a plain list, one per
 // row when items share rows, so the caller maps its keys to entries.
 //
 // Stability: each declaration states its own tag.
 
 import type { ItemTrack } from "@bevelo/runtime/geometry";
-import type { SizeIndex } from "./measure";
+import type { SizeGeometry } from "./measure";
 
 /**
  * Where an item lands in the view when a scroll brings it in. `auto` scrolls only when the
@@ -38,7 +38,7 @@ export interface View {
  * @experimental — may change in any minor release.
  * The anchor for `view`: the entry at its start edge. Null when the index is empty.
  */
-export function captureAnchor(index: SizeIndex, keyAt: (i: number) => string, view: View): Anchor | null {
+export function captureAnchor(index: SizeGeometry, keyAt: (i: number) => string, view: View): Anchor | null {
   const at = index.indexAt(Math.max(0, view.start));
   if (at < 0) return null;
   return { key: keyAt(at), within: view.start - index.offsetOf(at) };
@@ -48,18 +48,18 @@ export function captureAnchor(index: SizeIndex, keyAt: (i: number) => string, vi
  * @experimental — may change in any minor release.
  * New scroll start that puts anchor.key back where it was; null when the key is gone.
  */
-export function restoreAnchor(anchor: Anchor, index: SizeIndex, indexOf: (key: string) => number): number | null {
+export function restoreAnchor(anchor: Anchor, index: SizeGeometry, indexOf: (key: string) => number): number | null {
   const at = indexOf(anchor.key);
   if (at < 0 || at >= index.count) return null;
   return index.offsetOf(at) + anchor.within;
 }
 
 /** The largest start that still fills the view. */
-function maxStart(index: SizeIndex, view: View): number {
+function maxStart(index: SizeGeometry, view: View): number {
   return Math.max(0, index.total() - view.size);
 }
 
-function clampStart(start: number, index: SizeIndex, view: View): number {
+function clampStart(start: number, index: SizeGeometry, view: View): number {
   return Math.min(Math.max(0, start), maxStart(index, view));
 }
 
@@ -73,7 +73,7 @@ export function anchoredStart(input: {
   mode: "start" | "end";
   wasAtEnd: boolean;
   anchor: Anchor | null;
-  index: SizeIndex;
+  index: SizeGeometry;
   view: View;
   indexOf: (key: string) => number;
 }): number {
@@ -90,7 +90,7 @@ export function anchoredStart(input: {
  * than the uncovered view aligns to its start under `auto`. Clamped to the scrollable range.
  */
 export function alignedOffset(
-  index: SizeIndex,
+  index: SizeGeometry,
   i: number,
   align: VirtualizerAlign,
   view: View,
@@ -113,12 +113,12 @@ export function alignedOffset(
 
 /**
  * @experimental — may change in any minor release.
- * A SizeIndex plus keys seen as an ItemTrack. The index holds one entry per row of `lanes`
+ * A SizeGeometry plus keys seen as an ItemTrack. The index holds one entry per row of `lanes`
  * slots; `keyAt` and `indexOf` answer per slot. `count` defaults to every row full, and
  * `sizeOf` to the row's size, for a caller that keeps per-slot sizes elsewhere.
  */
 export function trackOf(
-  index: SizeIndex,
+  index: SizeGeometry,
   keyAt: (i: number) => string,
   indexOf: (key: string) => number,
   lanes: number,

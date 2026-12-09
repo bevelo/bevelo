@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { createSizeIndex } from "../src/live/index";
+import { createUniformSizeIndex } from "../src/pure/measure";
 
 /** Deterministic LCG: the comparison below must fail the same way on every run. */
 function createRandom(seed: number): () => number {
@@ -279,5 +280,47 @@ describe("createSizeIndex", () => {
     floatIndex.set(1, 0);
     expect(floatIndex.total()).toBeGreaterThanOrEqual(0);
     expect(floatIndex.offsetOf(1)).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("createUniformSizeIndex", () => {
+  it("matches the full uniform index before measurements", () => {
+    for (const count of [0, 1, 2, 17]) {
+      for (const size of [0, 0.5, 10]) {
+        const compressed = createUniformSizeIndex({ count, size });
+        const full = createSizeIndex({ count, estimate: () => size });
+        const indexes = [Number.NEGATIVE_INFINITY, -1, 0, 0.5, 1, count - 0.5, count, count + 1, Number.POSITIVE_INFINITY, Number.NaN];
+        const offsets = [Number.NEGATIVE_INFINITY, -1, 0, 0.1, size * 0.5, size, size * count - 0.1, size * count, size * count + 1, Number.POSITIVE_INFINITY, Number.NaN];
+        for (const index of indexes) {
+          expect(compressed.sizeOf(index)).toBe(full.sizeOf(index));
+          expect(compressed.offsetOf(index)).toBe(full.offsetOf(index));
+        }
+        for (const offset of offsets) {
+          expect(compressed.indexAt(offset)).toBe(full.indexAt(offset));
+          expect(compressed.lowerBound(offset)).toBe(full.lowerBound(offset));
+        }
+        expect(compressed.total()).toBe(full.total());
+      }
+    }
+  });
+
+  it("matches the full index after measurements", () => {
+    const random = createRandom(123);
+    const compressed = createUniformSizeIndex({ count: 17, size: 10 });
+    const full = createSizeIndex({ count: 17, estimate: () => 10 });
+    for (const size of [10, 15.5, 0, Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      const index = Math.floor(random() * 20) - 2;
+      compressed.set(index, size);
+      full.set(index, size);
+      expect(compressed.total()).toBe(full.total());
+      for (const at of [-1, 0, 5, 16, 17]) {
+        expect(compressed.sizeOf(at)).toBe(full.sizeOf(at));
+        expect(compressed.offsetOf(at)).toBe(full.offsetOf(at));
+      }
+      for (const offset of [-1, 0, 55, 100, 170, 200, Number.NaN, Number.POSITIVE_INFINITY]) {
+        expect(compressed.indexAt(offset)).toBe(full.indexAt(offset));
+        expect(compressed.lowerBound(offset)).toBe(full.lowerBound(offset));
+      }
+    }
   });
 });
