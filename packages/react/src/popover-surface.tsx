@@ -2,7 +2,7 @@ import type { CSSProperties, PointerEventHandler, ReactNode, Ref } from "react";
 import type {
   Child,
   LayerPhase,
-  Placement,
+  PopupPlacement,
   PopupPlacementProps,
   PositionAnchor,
 } from "@bevelo/core";
@@ -70,8 +70,8 @@ export type PopoverProps = PopupPlacementProps & {
   defaultOpen?: boolean | undefined;
   /** Refuses every open the component itself can perform. */
   disabled?: boolean | undefined;
-  /** Whether the page behind is inert and focus is trapped while open. */
-  modal?: boolean | undefined;
+  /** `"trap-focus"` traps focus alone; `true` also makes the page inert and locks scroll. */
+  modal?: boolean | "trap-focus" | undefined;
   /** Delay before a hover opens the panel, in milliseconds. */
   openDelay?: number | undefined;
   /** Delay before a hover that left closes the panel, in milliseconds. */
@@ -89,7 +89,7 @@ export type PopoverProps = PopupPlacementProps & {
   /** Receives `show()`, `hide()` and `cancel()` while the panel is mounted. */
   controller?: Controller<PrimitivePopoverApi> | undefined;
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
-  placement?: Placement | undefined;
+  placement?: PopupPlacement | undefined;
   /** Gap between the anchor and the panel, in pixels. */
   offset?: PopupPlacementProps["offset"] | undefined;
   /** Accessible name for the panel. */

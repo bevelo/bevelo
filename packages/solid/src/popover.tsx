@@ -63,7 +63,7 @@ export interface PopoverProps {
   /** Refuses every open the component itself can perform. */
   disabled?: boolean;
   /** Whether the page behind is inert and focus is trapped while open. */
-  modal?: boolean;
+  modal?: boolean | "trap-focus";
   /** Preferred side; flips when there is no room. */
   placement?: PopupPlacement;
   /** Gap between the anchor and the panel, in pixels. */
@@ -145,7 +145,7 @@ export function Popover(props: PopoverProps): JSX.Element {
       ...(props.open === undefined ? {} : { open: props.open }),
       ...(props.defaultOpen === undefined ? {} : { defaultOpen: props.defaultOpen }),
       disabled: props.disabled === true,
-      modal: props.modal === true,
+      modal: props.modal ?? false,
       placement: props.placement ?? "bottom",
       offset: props.offset ?? 8,
       label: props.label ?? "",

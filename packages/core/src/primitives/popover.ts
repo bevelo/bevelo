@@ -72,8 +72,8 @@ export type PrimitivePopoverOptions = {
   initialFocus?: PrimitivePopoverInitialFocus;
   /** Renders the panel where it is written: no portal and no positioning. */
   inline?: boolean;
-  /** Whether the panel claims `aria-modal`; the page's inertness is the adapter's. */
-  modal?: boolean;
+  /** Claims `aria-modal`; `"trap-focus"` traps focus alone, and `true` also isolates the page in adapters. */
+  modal?: boolean | "trap-focus";
   /** Preferred side; the adapter's engine flips it when there is no room. */
   placement?: PopupPlacement;
   /** Side shorthand accepted alongside `placement`. */
@@ -175,7 +175,7 @@ export const popoverPrimitive = definePrimitive<
     open: "boolean",
     defaultOpen: "boolean",
     disabled: "boolean",
-    modal: "boolean",
+    modal: "value",
     openDelay: "number",
     closeDelay: "number",
     schedule: "value",
@@ -374,7 +374,7 @@ export const popoverPrimitive = definePrimitive<
         state: (): PrimitivePopoverPartState => ({
           open,
           disabled,
-          modal: options.modal === true,
+          modal: options.modal === true || options.modal === "trap-focus",
           phase,
           showing,
           state: open ? "open" : "closed",
@@ -384,7 +384,7 @@ export const popoverPrimitive = definePrimitive<
           // a dialog's selectors; `inert` already takes it out of the tree.
           role: showing ? "dialog" : undefined,
           "aria-label": showing && label !== "" ? label : undefined,
-          "aria-modal": open && options.modal === true ? "true" : undefined,
+          "aria-modal": open && (options.modal === true || options.modal === "trap-focus") ? "true" : undefined,
           "data-slot": "popover-content",
           "data-state": open ? "open" : "closed",
           "data-open": open ? "" : undefined,

@@ -6,6 +6,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h } from "vue";
+import type { PropType } from "vue";
 import { popoverPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
@@ -37,12 +38,12 @@ export const Popover = defineComponent({
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     disabled: { type: Boolean, default: false },
-    modal: { type: Boolean, default: false },
+    modal: { type: [Boolean, String] as PropType<boolean | "trap-focus">, default: false },
     placement: { type: String, required: false },
-    offset: { type: Number, required: false },
+    offset: { type: [Number, Function], required: false },
     side: { type: String, required: false },
     align: { type: String, required: false },
-    alignOffset: { type: Number, required: false },
+    alignOffset: { type: [Number, Function], required: false },
     padding: { type: [Number, Object], required: false },
     boundary: { type: [Object, Array], required: false },
     label: { type: String, default: "" },

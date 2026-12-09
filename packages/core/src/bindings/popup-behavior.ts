@@ -24,7 +24,7 @@ interface PopupBindApi {
 }
 
 interface PopupBindOptions extends PrimitiveOptions {
-  modal?: boolean | undefined;
+  modal?: boolean | "trap-focus" | undefined;
   /** When false, a dismissal is refused and reported through `onDismissAttempt`. Popover only. */
   dismissible?: boolean | undefined;
   onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
@@ -190,7 +190,10 @@ function controllerFor(
       });
       binding.sync(node, {
         anchor,
-        ...(config.modalFromOptions ? { modal: opts.modal === true } : {}),
+        ...(config.modalFromOptions ? { modal: opts.modal } : {}),
+        press: opts.modal === true
+          ? { consume: "all" as const, shield: true }
+          : { consume: "none" as const, shield: false },
         ...(config.focusOnOpen ? { focusOnOpen: true, initialFocus: opts.initialFocus ?? "first" } : {}),
         ...(opts.inline === true ? { topLayer: false } : {}),
         placement: resolved.placement,

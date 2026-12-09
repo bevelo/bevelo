@@ -379,6 +379,66 @@ describe("Popover", () => {
     view.unmount();
   });
 
+  it("trap-focus traps Tab without making the page inert", async () => {
+    const view = render(
+      <Popover defaultOpen modal="trap-focus">
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent>
+          <button data-first="">First</button>
+          <button data-last="">Last</button>
+        </PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(container?.hasAttribute("inert")).toBe(false);
+    expect(popoverPanel().getAttribute("aria-modal")).toBe("true");
+    const first = popoverPanel().querySelector<HTMLElement>("[data-first]")!;
+    const last = popoverPanel().querySelector<HTMLElement>("[data-last]")!;
+    last.focus();
+    const event = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    last.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+    const outside = new MouseEvent("pointerdown", { bubbles: true, cancelable: true });
+    await act(async () => {
+      document.body.dispatchEvent(outside);
+    });
+    expect(outside.defaultPrevented).toBe(false);
+    view.unmount();
+  });
+
+  it("modal true traps Tab and makes the page inert", async () => {
+    const view = render(
+      <Popover defaultOpen modal>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent>
+          <button data-first="">First</button>
+          <button data-last="">Last</button>
+        </PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(container?.hasAttribute("inert")).toBe(true);
+    expect(popoverPanel().getAttribute("aria-modal")).toBe("true");
+    const first = popoverPanel().querySelector<HTMLElement>("[data-first]")!;
+    const last = popoverPanel().querySelector<HTMLElement>("[data-last]")!;
+    last.focus();
+    const event = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    last.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+    const outside = new MouseEvent("pointerdown", { bubbles: true, cancelable: true });
+    await act(async () => {
+      document.body.dispatchEvent(outside);
+    });
+    expect(outside.defaultPrevented).toBe(true);
+    view.unmount();
+  });
+
   it("unmounts a closed panel when keepMounted is false", async () => {
     const view = render(
       <Popover>

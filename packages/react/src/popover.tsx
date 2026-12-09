@@ -62,7 +62,7 @@ import { hoverCapability } from "@bevelo/dom";
 import type {
   ChangeDetails,
   DismissAttemptDetails,
-  Placement,
+  PopupPlacement,
   PopupPlacementProps,
   PositionAnchor,
 } from "@bevelo/core";
@@ -122,10 +122,10 @@ export interface PopoverProps<TPayload = unknown, TReturn = unknown> extends Pop
   /** What is open when the host does not control it. */
   readonly defaultOpen?: boolean | undefined;
   /** Preferred side for the panel; flips when there is no room. */
-  readonly placement?: Placement | undefined;
+  readonly placement?: PopupPlacement | undefined;
   /** Gap between the anchor and the panel, in pixels. */
   readonly offset?: PopupPlacementProps["offset"] | undefined;
-  /** Whether the rest of the page is inert while the panel is open. */
+  /** `"trap-focus"` traps focus alone; `true` also makes the page inert and locks scroll. */
   readonly modal?: boolean | "trap-focus" | undefined;
   /** Distance kept between the arrow and the panel corners. */
   readonly arrowPadding?: number | undefined;
@@ -188,7 +188,7 @@ export interface PopoverContentProps<TPayload = unknown> extends PopupPlacementP
   readonly anchor?: PositionAnchor | undefined;
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
-  readonly placement?: Placement | undefined;
+  readonly placement?: PopupPlacement | undefined;
   readonly offset?: PopupPlacementProps["offset"] | undefined;
   readonly arrowPadding?: number | undefined;
   /** Where focus goes when the panel opens: the first tabbable (the default), the panel itself, or nowhere. */
@@ -232,7 +232,7 @@ interface PopoverRoot {
   /** The element the panel is positioned against, once the trigger mounted. */
   readonly anchor: HTMLElement | null;
   readonly payload: unknown;
-  readonly modal: boolean;
+  readonly modal: boolean | "trap-focus";
   /** The root's placement props; the content's own win over these. */
   readonly placement: Record<string, unknown>;
   readonly container: HTMLElement | DocumentFragment | null | undefined;
@@ -934,7 +934,7 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         panelId,
         anchor: effectiveAnchor,
         payload,
-        modal: modal === true || modal === "trap-focus",
+        modal,
         placement: pickPlacement(props),
         container: typeof container === "function" ? container() : container,
         arrow,

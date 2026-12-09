@@ -47,8 +47,8 @@ export interface AnchoredPanelApi {
 export interface AnchoredPanelOptions extends PositionElementOptions {
   /** The element or rectangle object to position against while open; undefined leaves the panel unpositioned. */
   readonly anchor: PositionAnchor | undefined;
-  /** Traps focus, makes the page inert and locks scroll while open, and hands focus back on close. */
-  readonly modal?: boolean;
+  /** `"trap-focus"` traps focus alone; `true` also makes the page inert and locks scroll. */
+  readonly modal?: boolean | "trap-focus" | undefined;
   /**
    * Moves focus into the panel on open (its first tabbable, or the panel
    * itself; the panel itself after a touch press, so no on-screen keyboard
@@ -145,10 +145,11 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
     active = true;
     releaseTopLayer = options.topLayer === false ? undefined : promoteTopLayer(panel);
     const dismiss = api.dismiss;
-    const modal = options.modal === true;
+    const isolatesPage = options.modal === true;
+    const trapsFocus = isolatesPage || options.modal === "trap-focus";
     // A non-modal panel that takes focus sits in the page's Tab order right
     // after its anchor, and focus leaving it closes it.
-    const flows = !modal && options.focusOnOpen === true;
+    const flows = !trapsFocus && options.focusOnOpen === true;
     const anchor = options.anchor;
     const focusOut = api.focusOut;
     if (dismiss !== undefined || (flows && focusOut !== undefined)) {
@@ -167,18 +168,20 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
     if (flows && anchor instanceof HTMLElement) {
       releaseFlow = bindFocusFlow(panel, () => (anchor.isConnected ? anchor : null));
     }
-    if (modal || options.focusOnOpen === true) {
+    if (trapsFocus || options.focusOnOpen === true) {
       // A panel that moves focus in hands it back on close, modal or not: the
       // element that had it is the one a keyboard user expects to return to.
       releaseFocus = rememberFocus();
-      focusTracker = trackFocusHeld(panel, modal);
+      focusTracker = trackFocusHeld(panel, trapsFocus);
     }
-    if (modal) {
+    if (trapsFocus) {
       releaseTrap = trapFocus(panel);
+    }
+    if (isolatesPage) {
       releaseInert = setInertOuter(true, [panel]);
       releaseScroll = lockScroll(panel.ownerDocument);
     }
-    if (options.focusOnOpen === true && (seenClosed || modal) && options.initialFocus !== "none") {
+    if (options.focusOnOpen === true && (seenClosed || trapsFocus) && options.initialFocus !== "none") {
       if (options.initialFocus === "panel" || openedByTouch(panel.ownerDocument)) panel.focus({ preventScroll: true });
       else focusFirst(panel, { fallback: panel });
     }
