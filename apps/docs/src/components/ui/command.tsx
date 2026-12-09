@@ -10,6 +10,7 @@ import {
   CommandInput as CommandInputPrimitive,
   CommandItem as CommandItemPrimitive,
   CommandList as CommandListPrimitive,
+  type CommandFilterProp,
 } from "@bevelo/react/command";
 import type { ComponentProps } from "react";
 
@@ -21,7 +22,7 @@ function Command({
   onRun,
   ...props
 }: Omit<ComponentProps<typeof CommandPrimitive>, "filter"> & {
-  filter?: ComponentProps<typeof CommandPrimitive>["filter"] | false;
+  filter?: CommandFilterProp;
   onAction?: (value: string) => void;
 }) {
   return (
