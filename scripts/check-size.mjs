@@ -31,6 +31,7 @@ if (!existsSync(budgetPath)) {
 }
 const budget = JSON.parse(readFileSync(budgetPath, "utf8"));
 const verbose = process.argv.includes("--verbose");
+const packed = process.argv.includes("--packed");
 const onlyAt = process.argv.indexOf("--only");
 const only = onlyAt === -1 ? undefined : process.argv[onlyAt + 1];
 
@@ -50,7 +51,7 @@ function files(dir) {
 const problems = [];
 const report = [];
 
-if (only === undefined) {
+if (only === undefined && !packed) {
   for (const [name, limit] of Object.entries(budget.limitBytes ?? {})) {
     const dir = join(root, "packages", name, "src");
     if (!existsSync(dir)) {
@@ -69,10 +70,17 @@ function exportTarget(pkgDir, subpath) {
   const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
   const exp = manifest.exports?.[subpath];
   if (exp === undefined) return undefined;
-  const resolved = resolveSourceForExport(pkgDir, exp);
-  if (resolved !== undefined) return resolved;
+  if (!packed) {
+    const resolved = resolveSourceForExport(pkgDir, exp);
+    if (resolved !== undefined) return resolved;
+  }
   const raw = extractExportPath(exp);
-  return raw === undefined ? undefined : join(pkgDir, raw);
+  if (raw === undefined) return undefined;
+  const target = join(pkgDir, raw);
+  if (packed && !existsSync(target)) {
+    throw new Error(`size: ${target} does not exist; run pnpm build:packages before check:size:packed`);
+  }
+  return target;
 }
 
 /** `@bevelo/<pkg>[/sub]` resolves through that package's own exports map, from any importer. */
@@ -172,7 +180,7 @@ for (const [label, spec] of subpathEntries) {
   const framework = spec.pkg in frameworkPlugins ? spec.pkg : undefined;
   const { bytes, modules } = await measure(entry, framework, pkgDir);
   const rival = spec.beats === undefined ? "" : `  vs ${spec.beats} ${comparisons.get(spec.beats) ?? "?"}`;
-  report.push(`  sub ${label.padEnd(26)} ${String(bytes).padStart(7)} / ${String(spec.maxGzipBytes).padStart(7)} bytes gz${rival}`);
+  report.push(`  ${packed ? "pkg" : "sub"} ${label.padEnd(26)} ${String(bytes).padStart(7)} / ${String(spec.maxGzipBytes).padStart(7)} bytes gz${rival}`);
 
   if (bytes > spec.maxGzipBytes) {
     problems.push(`${label}: bundle ${bytes} bytes gzipped, over ${spec.maxGzipBytes} budget`);
@@ -211,5 +219,5 @@ if (problems.length > 0) {
 }
 const beaten = subpathEntries.filter(([, spec]) => spec.beats !== undefined).length;
 console.log(
-  `size: ${only === undefined ? Object.keys(budget.limitBytes ?? {}).length : 0} packages, ${subpathEntries.length} bundles within budget, ${beaten} smaller than the library they replace`,
+  `size${packed ? " packed" : ""}: ${only === undefined && !packed ? Object.keys(budget.limitBytes ?? {}).length : 0} packages, ${subpathEntries.length} bundles within budget, ${beaten} smaller than the library they replace`,
 );

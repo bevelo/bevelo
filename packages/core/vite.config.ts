@@ -9,6 +9,7 @@ export default defineConfig({
     clean: true,
     target: "es2023",
     platform: "neutral",
+    unbundle: true,
   },
   // Workspace imports resolve to TypeScript source through the "dev" export
   // condition, so tests never run against a stale dist build.
