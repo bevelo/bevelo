@@ -108,7 +108,7 @@ Keep overflow visible around an arrow that extends outside the panel. If the bod
 
 ## Anchor
 
-Set `anchor` to position against something other than the trigger. It accepts an element, a reference cell such as a React ref, or an object with `getBoundingClientRect()`, such as a text range. A function anchor is read again on every reposition. If the anchor stops rendering while the popover is open, like a trigger a breakpoint hides, the popover closes with reason `anchor-hidden`.
+Set `anchor` to position against something other than the trigger. It accepts an element, a CSS selector, a viewport point `{ x, y }`, a reference cell such as a React ref, or an object with `getBoundingClientRect()`, such as a text range. A function anchor is read again on every reposition. If the anchor stops rendering while the popover is open, like a trigger a breakpoint hides, the popover closes with reason `anchor-hidden`.
 
 <ComponentExample
   name="popover/anchor"

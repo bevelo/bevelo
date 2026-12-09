@@ -455,6 +455,40 @@ describe("positionElement binding", () => {
     binding.destroy();
   });
 
+  it("positions against a viewport point", () => {
+    const { floating } = setup();
+    const point = { x: 150, y: 100 };
+    const binding = positionElement(point, floating, {
+      placement: "bottom-start",
+      offset: 4,
+    });
+    expect(placeOf(floating)).toBe("150px 104px");
+
+    point.x = 220;
+    point.y = 140;
+    binding.update();
+    expect(placeOf(floating)).toBe("220px 144px");
+    binding.destroy();
+  });
+
+  it("resolves a CSS selector anchor on every update", () => {
+    const { floating } = setup();
+    const first = document.createElement("button");
+    const second = document.createElement("button");
+    first.dataset.anchor = "";
+    document.body.append(first, second);
+    first.getBoundingClientRect = () => rect(150, 100, 80, 20);
+    second.getBoundingClientRect = () => rect(220, 100, 80, 20);
+    const binding = positionElement("[data-anchor]", floating, { placement: "bottom" });
+    expect(placeOf(floating)).toBe("140px 128px");
+
+    delete first.dataset.anchor;
+    second.dataset.anchor = "";
+    binding.update();
+    expect(placeOf(floating)).toBe("210px 128px");
+    binding.destroy();
+  });
+
   it("follows the element inside a reference cell", () => {
     const { floating } = setup();
     const first = document.createElement("button");

@@ -179,8 +179,14 @@ export interface PositionAnchorBox {
   getBoundingClientRect(): Rect;
 }
 
+/** A viewport point an overlay anchors to, such as a pointer or caret position. */
+export interface PositionAnchorPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** One thing a positioning binding can measure. */
-export type PositionAnchorTarget = Element | PositionAnchorBox;
+export type PositionAnchorTarget = Element | PositionAnchorBox | PositionAnchorPoint;
 
 /** A mutable reference cell holding an anchor target, such as a framework ref. */
 export interface PositionAnchorReference {
@@ -188,12 +194,12 @@ export interface PositionAnchorReference {
 }
 
 /** The value an anchor option names before indirections are followed. */
-export type PositionAnchorInput = PositionAnchorTarget | PositionAnchorReference | null;
+export type PositionAnchorInput = PositionAnchorTarget | PositionAnchorReference | string | null;
 
 /**
- * The anchor a binding measures: one element, rectangle object or reference
- * cell, or a function the binding calls on every update, for a caller whose
- * anchor is replaced while the popup is open.
+ * The anchor a binding measures: one element, viewport point, rectangle object,
+ * CSS selector or reference cell, or a function the binding calls on every
+ * update, for a caller whose anchor is replaced while the popup is open.
  */
 export type PositionAnchor =
   | PositionAnchorInput
@@ -317,6 +323,9 @@ function transformOrigin(
  * contents occupy is the one a popup must line up with.
  */
 function measureAnchor(target: PositionAnchorTarget): Rect | undefined {
+  if (isPointAnchor(target)) {
+    return { x: target.x, y: target.y, width: 0, height: 0 };
+  }
   const rect = target.getBoundingClientRect();
   if (!isElementAnchor(target)) {
     return rect;
@@ -366,6 +375,17 @@ function isElementAnchor(target: PositionAnchorTarget): target is Element {
   return (target as Element).nodeType === 1 && typeof (target as Element).getClientRects === "function";
 }
 
+function isPointAnchor(target: unknown): target is PositionAnchorPoint {
+  if (typeof target !== "object" || target === null) {
+    return false;
+  }
+  const candidate = target as PositionAnchorPoint & Partial<PositionAnchorBox> & { readonly nodeType?: unknown };
+  return candidate.nodeType !== 1
+    && typeof candidate.getBoundingClientRect !== "function"
+    && typeof candidate.x === "number"
+    && typeof candidate.y === "number";
+}
+
 function isAnchorReference(target: PositionAnchorInput | undefined): target is PositionAnchorReference {
   return typeof target === "object"
     && target !== null
@@ -374,12 +394,17 @@ function isAnchorReference(target: PositionAnchorInput | undefined): target is P
 }
 
 /** The target an anchor option names right now. */
-function resolveAnchor(anchor: PositionAnchor): PositionAnchorTarget | undefined {
+function resolveAnchor(anchor: PositionAnchor, doc: Document): PositionAnchorTarget | undefined {
   const value = typeof anchor === "function" ? anchor() : anchor;
+  if (typeof value === "string") {
+    return doc.querySelector(value) ?? undefined;
+  }
   if (isAnchorReference(value ?? undefined)) {
     return (value as PositionAnchorReference).current ?? undefined;
   }
-  return value instanceof Element || typeof (value as PositionAnchorBox | null | undefined)?.getBoundingClientRect === "function"
+  return value instanceof Element
+    || typeof (value as PositionAnchorBox | null | undefined)?.getBoundingClientRect === "function"
+    || isPointAnchor(value as PositionAnchorTarget)
     ? value as PositionAnchorTarget
     : undefined;
 }
@@ -597,7 +622,7 @@ export function positionElement(
     if (destroyed) {
       return;
     }
-    const target = resolveAnchor(anchor);
+    const target = resolveAnchor(anchor, doc);
     if (target === undefined) {
       return;
     }

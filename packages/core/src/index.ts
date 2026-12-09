@@ -231,6 +231,7 @@ export type {
   PositionAnchor,
   PositionAnchorBox,
   PositionAnchorInput,
+  PositionAnchorPoint,
   PositionAnchorReference,
   PositionAnchorTarget,
   PositionOffset,
