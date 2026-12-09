@@ -2,7 +2,7 @@
   // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type {
-    Placement,
+    PopupPlacement,
     PopupPlacementProps,
     PositionElementOptions,
     PrimitiveDatePickerOptions,
@@ -25,9 +25,9 @@
       PrimitiveDatePickerOptions,
       PopupPlacementProps & {
         /** The panel's side and alignment in one; wins over `side` and `align`. */
-        placement?: Placement | undefined;
+        placement?: PopupPlacement | undefined;
         /** Gap from the field. */
-        offset?: number | undefined;
+        offset?: PopupPlacementProps["offset"] | undefined;
         /** The panel's arrow element, read on every position update. */
         arrow?: PositionElementOptions["arrow"];
         /** Distance kept between the arrow and the panel's corners. */

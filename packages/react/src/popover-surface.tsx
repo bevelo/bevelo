@@ -2,11 +2,12 @@ import type { CSSProperties, PointerEventHandler, ReactNode, Ref } from "react";
 import type {
   Child,
   LayerPhase,
-  Placement,
+  PopupPlacement,
   PopupPlacementProps,
+  PositionAnchor,
 } from "@bevelo/core";
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
-import type { PrimitivePopoverApi, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
+import type { PrimitivePopoverApi, PrimitivePopoverDismissible, PrimitivePopoverFinalFocus, PrimitivePopoverInitialFocus, PrimitivePopoverOutsidePressConsumption } from "@bevelo/core/primitives/popover";
 import { hoverCapability } from "@bevelo/dom";
 import type { DismissAttemptDetails } from "@bevelo/core";
 import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
@@ -69,30 +70,36 @@ export type PopoverProps = PopupPlacementProps & {
   defaultOpen?: boolean | undefined;
   /** Refuses every open the component itself can perform. */
   disabled?: boolean | undefined;
-  /** Whether the page behind is inert and focus is trapped while open. */
-  modal?: boolean | undefined;
+  /** `"trap-focus"` traps focus alone; `true` also makes the page inert and locks scroll. */
+  modal?: boolean | "trap-focus" | undefined;
   /** Delay before a hover opens the panel, in milliseconds. */
   openDelay?: number | undefined;
   /** Delay before a hover that left closes the panel, in milliseconds. */
   closeDelay?: number | undefined;
   /** When false, Escape and an outside press are refused and reported instead. */
-  dismissible?: boolean | undefined;
+  dismissible?: PrimitivePopoverDismissible | undefined;
+  /** How much of an outside press the panel keeps from the page. */
+  consumeOutsidePress?: PrimitivePopoverOutsidePressConsumption | undefined;
   /** Reports a dismissal `dismissible` refused. */
   onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
   /** What receives focus when the panel opens. */
   initialFocus?: PrimitivePopoverInitialFocus | undefined;
+  /** Where focus goes when the panel closes while focus is inside it. */
+  finalFocus?: PrimitivePopoverFinalFocus | undefined;
   /** Renders the panel where it is written: no portal and no positioning. */
   inline?: boolean | undefined;
+  /** Keeps the closed panel in the document, preserving its content state. Defaults to true. */
+  keepMounted?: boolean | undefined;
   /** Receives `show()`, `hide()` and `cancel()` while the panel is mounted. */
   controller?: Controller<PrimitivePopoverApi> | undefined;
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
-  placement?: Placement | undefined;
+  placement?: PopupPlacement | undefined;
   /** Gap between the anchor and the panel, in pixels. */
-  offset?: number | undefined;
+  offset?: PopupPlacementProps["offset"] | undefined;
   /** Accessible name for the panel. */
   label?: string | undefined;
-  /** The anchor element; read again on every reposition. */
-  anchor?: (() => Element | undefined) | undefined;
+  /** The anchor element or rectangle object; read again on every reposition. */
+  anchor?: PositionAnchor | undefined;
   /**
    * Distance kept between the arrow and the panel's corners when the arrow
    * would otherwise point outside the panel.
@@ -113,6 +120,8 @@ export type PopoverProps = PopupPlacementProps & {
   children?: ReactNode | readonly Child[] | undefined;
   /** Reported whenever the open value changes, with the reason when the gesture is known. */
   onOpenChange?: ((open: boolean, details?: HoverPopupChangeDetails) => void) | undefined;
+  /** Reports that the panel finished opening or closing, after any animation. */
+  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the panel's element. It receives the part's props and state. */
@@ -137,9 +146,12 @@ export function Popover(props: PopoverProps): ReactNode {
     openDelay,
     closeDelay,
     dismissible,
+    consumeOutsidePress,
     onDismissAttempt,
     initialFocus,
+    finalFocus,
     inline,
+    keepMounted = true,
     controller,
     placement: placementProp,
     offset: offsetProp,
@@ -155,6 +167,7 @@ export function Popover(props: PopoverProps): ReactNode {
     container,
     children,
     onOpenChange,
+    onOpenChangeComplete,
     className,
     style,
     render,
@@ -172,8 +185,10 @@ export function Popover(props: PopoverProps): ReactNode {
     openDelay,
     closeDelay,
     dismissible,
+    consumeOutsidePress,
     onDismissAttempt,
     initialFocus,
+    finalFocus,
     inline,
     canHover: hoverCapability,
     placement: placementProp,
@@ -188,6 +203,7 @@ export function Popover(props: PopoverProps): ReactNode {
     label,
     anchor,
     onOpenChange,
+    onOpenChangeComplete,
   }));
 
   useControllerAttach(controller, handle.api);
@@ -196,33 +212,39 @@ export function Popover(props: PopoverProps): ReactNode {
   const containerElement =
     typeof container === "function" ? container() : container;
 
+  const part = usePart<PopoverPartState>(
+    handle as never,
+    "root",
+    {
+      ...element,
+      className,
+      style: inline === true ? style : { ...BASE_STYLE, ...(style ?? {}) },
+      ...(ref === undefined ? {} : { ref }),
+      children: [
+        // The content slot exists in both states, so React content keeps its
+        // state across a close/open round trip. The description channel renders
+        // after it, and only while the panel is showing.
+        <div key="content" data-slot="content">
+          {description === undefined ? (children as ReactNode) : null}
+        </div>,
+        state.showing && description !== undefined
+          ? descriptionNodes(description)
+          : null,
+        // The panel's closing slot: it renders in both states.
+        <div key="panel" data-slot="panel-content" />,
+      ],
+    },
+    render as never,
+    { portal: inline !== true, portalTarget: containerElement },
+  );
+
+  if (!keepMounted && !state.showing) {
+    return null;
+  }
+
   return (
     <PortalTargetProvider container={containerElement}>
-      {usePart<PopoverPartState>(
-        handle as never,
-        "root",
-        {
-          ...element,
-          className,
-          style: inline === true ? style : { ...BASE_STYLE, ...(style ?? {}) },
-          ...(ref === undefined ? {} : { ref }),
-          children: [
-            // The content slot exists in both states, so React content keeps its
-            // state across a close/open round trip. The description channel renders
-            // after it, and only while the panel is showing.
-            <div key="content" data-slot="content">
-              {description === undefined ? (children as ReactNode) : null}
-            </div>,
-            state.showing && description !== undefined
-              ? descriptionNodes(description)
-              : null,
-            // The panel's closing slot: it renders in both states.
-            <div key="panel" data-slot="panel-content" />,
-          ],
-        },
-        render as never,
-        { portal: inline !== true, portalTarget: containerElement },
-      )}
+      {part}
     </PortalTargetProvider>
   );
 }

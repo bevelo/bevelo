@@ -31,7 +31,8 @@ import { hoverCapability } from "@bevelo/dom";
 import type {
   Child,
   LayerPhase,
-  Placement,
+  PopupPlacement,
+  PositionAnchor,
   PrimitiveTooltipApi,
   Schedule,
 } from "@bevelo/core";
@@ -74,10 +75,10 @@ export interface TooltipProps {
   delayDuration?: number;
   /** How long hide() waits before closing, in milliseconds. */
   closeDelay?: number;
-  /** The anchor element; read again on every reposition. */
-  anchor?: () => Element | undefined;
+  /** The anchor element, rectangle, point or selector; read again on every reposition. */
+  anchor?: PositionAnchor | undefined;
   /** Preferred side; flips when there is no room. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** The bubble's id, for aria-describedby. Generated when empty. */
   id?: string;
   /** Reported whenever the open value changes. */
@@ -116,10 +117,13 @@ export function Tooltip(props: TooltipProps): JSX.Element {
       else api.hide();
     },
   });
-  const anchor = (): (() => Element | undefined) | undefined =>
+  const anchor = (): PositionAnchor | undefined =>
     props.controller === undefined
       ? props.anchor
-      : () => overlay.anchor() ?? props.anchor?.() ?? undefined;
+      : () => {
+          const current = overlay.anchor() ?? props.anchor ?? undefined;
+          return typeof current === "function" ? current() : current ?? undefined;
+        };
   const handle = usePrimitive(
     tooltipPrimitive,
     () => ({

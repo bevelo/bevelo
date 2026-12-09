@@ -18,13 +18,22 @@ export const UiPopoverElement = defineStrictElement(popoverPrimitive, {
     open: "boolean",
     defaultOpen: "boolean",
     disabled: "boolean",
-    modal: "boolean",
+    modal: "text",
     placement: "text",
     offset: "number",
     label: "text",
   },
+  mapOptions: (options) => ({
+    ...options,
+    modal: options["modal"] === "" || options["modal"] === "true" || options["modal"] === true
+      ? true
+      : options["modal"] === "trap-focus"
+        ? "trap-focus"
+        : false,
+  }),
   events: {
     onOpenChange: "bevelo-open-change",
+    onOpenChangeComplete: "bevelo-open-change-complete",
   },
   compose: ({ part, slot }) => {
     const contentSlot = {

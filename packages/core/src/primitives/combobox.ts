@@ -41,7 +41,7 @@ import { reportTypedText } from "../bindings/typed-text";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
-import type { Placement } from "../engines/positioning";
+import type { PopupPlacement, PositionOffset } from "../engines/positioning";
 import { generateId } from "../id";
 import {
   bindComboboxContent,
@@ -136,9 +136,9 @@ export type PrimitiveComboboxOptions = {
   id?: string;
   /** A stable seed for generated ids, supplied by the adapter. */
   idSeed?: string;
-  placement?: Placement;
-  offset?: number;
-  alignOffset?: number;
+  placement?: PopupPlacement;
+  offset?: PositionOffset;
+  alignOffset?: PositionOffset;
   padding?: unknown;
   boundary?: unknown;
   arrow?: () => unknown;
@@ -472,8 +472,8 @@ export const comboboxPrimitive = definePrimitive<
     options: "value",
     filter: "callback",
     placement: "string",
-    offset: "number",
-    alignOffset: "number",
+    offset: "value",
+    alignOffset: "value",
     padding: "value",
     boundary: "value",
     arrow: "callback",

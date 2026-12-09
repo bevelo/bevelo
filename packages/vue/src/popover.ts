@@ -6,11 +6,12 @@
 // @stable — follows semver.
 
 import { defineComponent, h } from "vue";
+import type { PropType } from "vue";
 import { popoverPrimitive } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes, isDescriptionList } from "./describe";
-import type { Child } from "@bevelo/core";
+import type { Child, PositionAnchor } from "@bevelo/core";
 import { vueOptions } from "./options";
 import type { PrimitivePopoverApi } from "@bevelo/core/primitives/popover";
 import { controllerProp, createOverlayController, useOverlayController } from "./overlay-controller";
@@ -37,16 +38,16 @@ export const Popover = defineComponent({
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     disabled: { type: Boolean, default: false },
-    modal: { type: Boolean, default: false },
+    modal: { type: [Boolean, String] as PropType<boolean | "trap-focus">, default: false },
     placement: { type: String, required: false },
-    offset: { type: Number, required: false },
+    offset: { type: [Number, Function], required: false },
     side: { type: String, required: false },
     align: { type: String, required: false },
-    alignOffset: { type: Number, required: false },
+    alignOffset: { type: [Number, Function], required: false },
     padding: { type: [Number, Object], required: false },
     boundary: { type: [Object, Array], required: false },
     label: { type: String, default: "" },
-    anchor: { type: Function, required: false },
+    anchor: { type: [Function, Object, String], required: false },
     // A probe returning the arrow element, the way the binding reads it.
     arrow: { type: Function, required: false },
     arrowPadding: { type: Number, required: false },
@@ -56,7 +57,8 @@ export const Popover = defineComponent({
   },
   emits: { ...schema.emits, payloadChange: (_payload: unknown) => true },
   setup(props, { attrs, slots, emit, expose }) {
-    const anchorFn = props.anchor as (() => HTMLElement | null) | undefined;
+    const anchorInput = props.anchor as PositionAnchor | undefined;
+    const readAnchor = () => typeof anchorInput === "function" ? anchorInput() : anchorInput;
     let api: PrimitivePopoverApi | undefined;
     const overlay = useOverlayController(props.controller, {
       isOpen: () => api?.isOpen() ?? false,
@@ -68,8 +70,14 @@ export const Popover = defineComponent({
     });
     const anchor =
       props.controller === undefined
-        ? anchorFn
-        : () => (overlay.anchor.value as HTMLElement | null) ?? anchorFn?.() ?? null;
+        ? anchorInput
+        : () => {
+            const current = overlay.anchor.value;
+            if (current !== null && current !== undefined) {
+              return typeof current === "function" ? current() ?? null : current;
+            }
+            return readAnchor() ?? null;
+          };
     const handle = usePrimitive(popoverPrimitive, overlay.bind(schema.bind(props, () => ({
       anchor,
     }))));

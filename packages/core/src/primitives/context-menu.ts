@@ -17,7 +17,7 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import type { Placement } from "../engines/positioning";
+import type { PopupPlacement } from "../engines/positioning";
 import type {
   PrimitiveMenuItem,
   PrimitiveMenuOpenReason,
@@ -38,7 +38,7 @@ export type PrimitiveContextMenuOptions = {
   items?: readonly PrimitiveMenuItem[];
   /** The panel's accessible name. Reserved: the hosted menu reads it. */
   label?: string;
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** The host's value. A present value makes the panel controlled. */
   open?: boolean;
   defaultOpen?: boolean;

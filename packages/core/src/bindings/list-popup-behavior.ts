@@ -6,7 +6,7 @@
 // Internal module: not a public subpath.
 
 import { resolvePlacement } from "../engines/placement-props";
-import type { Placement } from "../engines/positioning";
+import type { PopupPlacement, PositionOffset } from "../engines/positioning";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
 import type { AnchoredPanel } from "./anchored-panel";
@@ -35,9 +35,9 @@ interface ComboboxBindApi {
 interface ComboboxBindOptions extends PrimitiveOptions {
   open?: boolean;
   disabled?: boolean;
-  placement?: Placement;
-  offset?: number;
-  alignOffset?: number;
+  placement?: PopupPlacement;
+  offset?: PositionOffset;
+  alignOffset?: PositionOffset;
   padding?: unknown;
   boundary?: unknown;
   arrow?: () => unknown;

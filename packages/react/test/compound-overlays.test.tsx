@@ -23,7 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../src/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "../src/popover";
+import { Popover, PopoverContent, PopoverTrigger, createPopoverController } from "../src/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -207,6 +207,7 @@ afterEach(() => {
     root.remove();
   }
   document.body.innerHTML = "";
+  document.documentElement.removeAttribute("dir");
   delete (window as { matchMedia?: unknown }).matchMedia;
 });
 
@@ -223,7 +224,13 @@ describe("barrel", () => {
 });
 
 describe("Popover", () => {
-  function Sample(props: { open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean, details: unknown) => void }) {
+  function Sample(props: {
+    open?: boolean;
+    defaultOpen?: boolean;
+    dismissible?: boolean | { escape?: boolean; outsidePress?: boolean };
+    onDismissAttempt?: (details: { reason: string }) => void;
+    onOpenChange?: (open: boolean, details: unknown) => void;
+  }) {
     return (
       <Popover {...props}>
         <PopoverTrigger>
@@ -290,6 +297,239 @@ describe("Popover", () => {
     view.unmount();
   });
 
+  it("positions the panel against a virtual anchor rectangle", async () => {
+    const virtualAnchor = {
+      getBoundingClientRect: () => ({ x: 100, y: 100, width: 20, height: 10 }),
+    };
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent anchor={virtualAnchor}>Body</PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(popoverPanel().style.marginLeft).toBe("110px");
+    expect(popoverPanel().style.marginTop).toBe("118px");
+    view.unmount();
+  });
+
+  it("positions an imperatively opened panel against a point anchor", async () => {
+    const controller = createPopoverController();
+    const view = render(
+      <Popover controller={controller}>
+        <PopoverContent>Body</PopoverContent>
+      </Popover>,
+    );
+    await act(async () => {
+      void controller.open({ anchor: { x: 150, y: 100 } });
+    });
+    await settle();
+    expect(popoverPanel().style.marginLeft).toBe("150px");
+    expect(popoverPanel().style.marginTop).toBe("108px");
+    view.unmount();
+  });
+
+  it("reads a function anchor again when the panel repositions", async () => {
+    let x = 100;
+    const virtualAnchor = () => {
+      const at = x;
+      return {
+        getBoundingClientRect: () => ({ x: at, y: 100, width: 20, height: 10 }),
+      };
+    };
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent anchor={virtualAnchor}>Body</PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(popoverPanel().style.marginLeft).toBe("110px");
+
+    x = 180;
+    await act(async () => {
+      window.dispatchEvent(new Event("scroll"));
+    });
+    expect(popoverPanel().style.marginLeft).toBe("190px");
+    view.unmount();
+  });
+
+  it("passes a logical inline side through to the panel", async () => {
+    document.documentElement.setAttribute("dir", "rtl");
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent
+          side="inline-end"
+          anchor={{ getBoundingClientRect: () => ({ x: 100, y: 100, width: 20, height: 10 }) }}
+        >
+          Body
+        </PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(popoverPanel().getAttribute("data-side")).toBe("inline-end");
+    expect(popoverPanel().getAttribute("data-placement")).toBe("inline-end");
+    view.unmount();
+  });
+
+  it("passes function-valued offsets through to positioning", async () => {
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          offset={({ anchor }) => anchor.width / 2 + 2}
+          alignOffset={() => 5}
+          anchor={{ getBoundingClientRect: () => ({ x: 100, y: 100, width: 20, height: 10 }) }}
+        >
+          Body
+        </PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(popoverPanel().style.marginLeft).toBe("105px");
+    expect(popoverPanel().style.marginTop).toBe("122px");
+    view.unmount();
+  });
+
+  it("trap-focus traps Tab without making the page inert", async () => {
+    const view = render(
+      <Popover defaultOpen modal="trap-focus">
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent>
+          <button data-first="">First</button>
+          <button data-last="">Last</button>
+        </PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(container?.hasAttribute("inert")).toBe(false);
+    expect(popoverPanel().getAttribute("aria-modal")).toBe("true");
+    const first = popoverPanel().querySelector<HTMLElement>("[data-first]")!;
+    const last = popoverPanel().querySelector<HTMLElement>("[data-last]")!;
+    last.focus();
+    const event = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    last.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+    const outside = new MouseEvent("pointerdown", { bubbles: true, cancelable: true });
+    await act(async () => {
+      document.body.dispatchEvent(outside);
+    });
+    expect(outside.defaultPrevented).toBe(false);
+    view.unmount();
+  });
+
+  it("modal true traps Tab and makes the page inert", async () => {
+    const view = render(
+      <Popover defaultOpen modal>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent>
+          <button data-first="">First</button>
+          <button data-last="">Last</button>
+        </PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(container?.hasAttribute("inert")).toBe(true);
+    expect(popoverPanel().getAttribute("aria-modal")).toBe("true");
+    const first = popoverPanel().querySelector<HTMLElement>("[data-first]")!;
+    const last = popoverPanel().querySelector<HTMLElement>("[data-last]")!;
+    last.focus();
+    const event = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    last.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+    const outside = new MouseEvent("pointerdown", { bubbles: true, cancelable: true });
+    await act(async () => {
+      document.body.dispatchEvent(outside);
+    });
+    expect(outside.defaultPrevented).toBe(true);
+    view.unmount();
+  });
+
+  it("can consume an outside press without isolating the page", async () => {
+    const view = render(
+      <Popover defaultOpen modal="trap-focus" consumeOutsidePress="all">
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent>Body</PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(container?.hasAttribute("inert")).toBe(false);
+    const outside = new MouseEvent("pointerdown", { bubbles: true, cancelable: true });
+    await act(async () => {
+      document.body.dispatchEvent(outside);
+    });
+    expect(outside.defaultPrevented).toBe(true);
+    await settleExit();
+    expect(popoverPanel().hasAttribute("hidden")).toBe(true);
+    view.unmount();
+  });
+
+  it("unmounts a closed panel when keepMounted is false", async () => {
+    const view = render(
+      <Popover>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent keepMounted={false}>Body</PopoverContent>
+      </Popover>,
+    );
+    expect(document.querySelector('[data-slot="popover-content"]')).toBeNull();
+
+    await click(trigger());
+    expect(popoverPanel().textContent).toContain("Body");
+    await escape();
+    await settleExit();
+    expect(document.querySelector('[data-slot="popover-content"]')).toBeNull();
+    view.unmount();
+  });
+
+  it("positions against a reference cell anchor", async () => {
+    const anchorElement = document.createElement("button");
+    document.body.append(anchorElement);
+    anchorElement.getBoundingClientRect = () => ({
+      x: 100,
+      y: 100,
+      width: 20,
+      height: 10,
+      top: 100,
+      right: 120,
+      bottom: 110,
+      left: 100,
+      toJSON: () => ({}),
+    });
+    const reference = { current: anchorElement };
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent anchor={reference}>Body</PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(popoverPanel().style.marginLeft).toBe("110px");
+    view.unmount();
+    anchorElement.remove();
+  });
+
   it("closes on Escape and reports it", async () => {
     const onOpenChange = vi.fn();
     const view = render(<Sample defaultOpen onOpenChange={onOpenChange} />);
@@ -305,6 +545,38 @@ describe("Popover", () => {
   it("closes on a press outside the panel", async () => {
     const view = render(<Sample defaultOpen />);
     await settle();
+    await pressOutside();
+    await settleExit();
+    expect(popoverPanel().hasAttribute("hidden")).toBe(true);
+    view.unmount();
+  });
+
+  it("can refuse outside presses while Escape still closes", async () => {
+    const onDismissAttempt = vi.fn();
+    const view = render(
+      <Sample defaultOpen dismissible={{ outsidePress: false }} onDismissAttempt={onDismissAttempt} />,
+    );
+    await settle();
+    await pressOutside();
+    await settleExit();
+    expect(popoverPanel().hasAttribute("hidden")).toBe(false);
+    expect(onDismissAttempt).toHaveBeenCalledWith(expect.objectContaining({ reason: "outside-press" }));
+    await escape();
+    await settleExit();
+    expect(popoverPanel().hasAttribute("hidden")).toBe(true);
+    view.unmount();
+  });
+
+  it("can refuse Escape while an outside press still closes", async () => {
+    const onDismissAttempt = vi.fn();
+    const view = render(
+      <Sample defaultOpen dismissible={{ escape: false }} onDismissAttempt={onDismissAttempt} />,
+    );
+    await settle();
+    await escape();
+    await settleExit();
+    expect(popoverPanel().hasAttribute("hidden")).toBe(false);
+    expect(onDismissAttempt).toHaveBeenCalledWith(expect.objectContaining({ reason: "escape-key" }));
     await pressOutside();
     await settleExit();
     expect(popoverPanel().hasAttribute("hidden")).toBe(true);
@@ -349,6 +621,46 @@ describe("Popover", () => {
     await view.rerender(<Sample open={false} onOpenChange={onOpenChange} />);
     await settleExit();
     expect(popoverPanel().hasAttribute("hidden")).toBe(true);
+    view.unmount();
+  });
+
+  it("reports when opening and closing have completed", async () => {
+    const onOpenChangeComplete = vi.fn();
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent onOpenChangeComplete={onOpenChangeComplete}>Body</PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(onOpenChangeComplete).not.toHaveBeenCalled();
+
+    await escape();
+    await settleExit();
+    expect(onOpenChangeComplete).toHaveBeenLastCalledWith(false);
+
+    await click(trigger());
+    await settleExit();
+    expect(onOpenChangeComplete).toHaveBeenLastCalledWith(true);
+    expect(onOpenChangeComplete).toHaveBeenCalledTimes(2);
+    view.unmount();
+  });
+
+  it("lets an explicit aria-labelledby win over the panel's generated labelling", async () => {
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>
+          <button data-trigger="" id="details-trigger">
+            Details
+          </button>
+        </PopoverTrigger>
+        <PopoverContent aria-labelledby="external-label">Body</PopoverContent>
+      </Popover>,
+    );
+    await settle();
+    expect(popoverPanel().getAttribute("aria-labelledby")).toBe("external-label");
     view.unmount();
   });
 

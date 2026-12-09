@@ -9,6 +9,7 @@ import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import type { JSX } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { PRESENCE_TIMEOUT } from "@bevelo/core";
 import { Popover } from "../src/popover";
 import type { PopoverHandle } from "../src/popover";
 
@@ -137,6 +138,15 @@ describe("Solid Popover", () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
+  it("reports when closing has completed", async () => {
+    const onOpenChangeComplete = vi.fn();
+    renderView(() => <Popover defaultOpen onOpenChangeComplete={onOpenChangeComplete} />);
+    escape();
+    expect(onOpenChangeComplete).not.toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, PRESENCE_TIMEOUT + 30));
+    expect(onOpenChangeComplete).toHaveBeenLastCalledWith(false);
+  });
+
   it("closes on a press outside and leaves a press on the anchor to the host", () => {
     const anchor = trigger();
     renderView(() => <Popover defaultOpen anchor={() => anchor} />);
@@ -192,6 +202,22 @@ describe("Solid Popover", () => {
     setOpen(false);
     expect(anchor.hasAttribute("inert")).toBe(false);
     expect(document.activeElement).toBe(anchor);
+  });
+
+  it("passes explicit initial and final focus targets to the core binding", () => {
+    const anchor = trigger();
+    anchor.focus();
+    const after = document.createElement("button");
+    document.body.append(after);
+    const [open, setOpen] = createSignal(true);
+    renderView(() => (
+      <Popover open={open()} modal initialFocus="#name" finalFocus={after} label="Filters">
+        <input id="name" aria-label="Name" />
+      </Popover>
+    ));
+    expect(document.activeElement).toBe(panel()?.querySelector("#name"));
+    setOpen(false);
+    expect(document.activeElement).toBe(after);
   });
 
   it("does not claim aria-modal or make the page inert when not modal", () => {

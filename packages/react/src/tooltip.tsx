@@ -66,12 +66,12 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ComponentProps, ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode, Ref } from "react";
-import type { Placement, PopupPlacementProps, PrimitiveTooltipApi, Schedule } from "@bevelo/core";
+import type { Placement, PopupPlacementProps, PositionAnchor, PrimitiveTooltipApi, Schedule } from "@bevelo/core";
 import {
   isKeyboardFocus,
   pointerBridge,
   trackKeyboardFocus,
-} from "@bevelo/core/primitives/tooltip";
+} from "@bevelo/core";
 import type {
   HoverPopupChangeDetails,
   HoverPopupChangeReason,
@@ -140,9 +140,9 @@ export interface TooltipProps<TPayload = unknown> extends PopupPlacementProps {
   /** Preferred side for the bubble; flips when there is no room. */
   readonly placement?: Placement | undefined;
   /** Gap between anchor and tooltip. */
-  readonly offset?: number | undefined;
+  readonly offset?: PopupPlacementProps["offset"] | undefined;
   /** An explicit anchor, used instead of the trigger element. */
-  readonly anchor?: Element | null | (() => Element | null | undefined) | undefined;
+  readonly anchor?: PositionAnchor | null | undefined;
   /** Shared imperative controller for detached TooltipTrigger instances. */
   readonly controller?: TooltipController<TPayload> | undefined;
   /** Reported whenever the open value changes, whoever changed it. */
@@ -203,12 +203,12 @@ export interface TooltipContentState {
 /** Props of the bubble's content marker. */
 export interface TooltipContentProps<TPayload = unknown> extends PopupPlacementProps {
   readonly children?: ReactNode | ((state: { payload: TPayload | undefined }) => ReactNode);
-  readonly anchor?: Element | null | (() => Element | null | undefined) | undefined;
+  readonly anchor?: PositionAnchor | null | undefined;
   /** A class name, or one computed from the bubble's open state. */
   readonly className?: StateClassName<TooltipContentState> | undefined;
   readonly style?: CSSProperties | undefined;
   readonly placement?: Placement | undefined;
-  readonly offset?: number | undefined;
+  readonly offset?: PopupPlacementProps["offset"] | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
 
@@ -453,8 +453,8 @@ function createTooltipGestures(host: () => GestureHost): TooltipGestures {
 interface TooltipRoot {
   readonly open: boolean;
   readonly panelId: string;
-  /** The element the bubble is positioned against, once a trigger mounted. */
-  readonly anchorElement: HTMLElement | null;
+  /** The element, rectangle, point or selector the bubble is positioned against. */
+  readonly anchorElement: PositionAnchor | null;
   /** The root's own `anchor` prop, used when the content names none. */
   readonly anchor: TooltipProps["anchor"];
   readonly payload: unknown;
@@ -797,7 +797,7 @@ interface BubbleProps extends PopupPlacementProps {
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly placement?: Placement | undefined;
-  readonly offset?: number | undefined;
+  readonly offset?: PopupPlacementProps["offset"] | undefined;
   readonly attrs?: Record<string, unknown> | undefined;
 }
 
@@ -806,9 +806,10 @@ function TooltipBubble(props: BubbleProps): ReactElement {
   const { root, content, anchor: contentAnchor, className, style, attrs } = props;
   const [bubble, setBubble] = useState<HTMLElement | null>(null);
   const explicit = contentAnchor ?? root.anchor;
-  const anchor = explicit
-    ? resolveExplicitAnchor(explicit)
-    : () => root.anchorElement ?? undefined;
+  const anchor = explicit ?? (() => {
+    const current = root.anchorElement ?? undefined;
+    return typeof current === "function" ? current() : current;
+  });
   const textual =
     content === null ||
     content === undefined ||
@@ -915,19 +916,6 @@ TooltipShortcut.displayName = "TooltipShortcut";
 // The root
 // ---------------------------------------------------------------------------
 
-/** The explicit anchor prop as a function of the current props. */
-function resolveExplicitAnchor(
-  anchor: TooltipProps["anchor"],
-): (() => Element | undefined) | undefined {
-  if (typeof anchor === "function") {
-    return () => anchor() ?? undefined;
-  }
-  if (anchor !== undefined && anchor !== null) {
-    return () => anchor;
-  }
-  return undefined;
-}
-
 const IMPERATIVE: HoverPopupChangeDetails = { reason: "imperative" };
 
 export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): ReactElement {
@@ -955,8 +943,8 @@ export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): Reac
   // lifting `disabled` does not reopen it.
   const open = requestedOpen && disabled !== true;
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null);
-  const [ctrlAnchor, setCtrlAnchor] = useState<HTMLElement | null>(() =>
-    asHTMLElement(sharedController?._getState().anchor),
+  const [ctrlAnchor, setCtrlAnchor] = useState<PositionAnchor | null>(() =>
+    sharedController?._getState().anchor ?? null,
   );
   const [payload, setPayload] = useState<TPayload | undefined>(
     () => sharedController?._getState().payload,
@@ -1056,8 +1044,8 @@ export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): Reac
     if (!sharedController) return;
     return sharedController._attach({
       open: (options) => {
-        const optionAnchor = asHTMLElement(options?.anchor);
-        if (optionAnchor) {
+        const optionAnchor = options?.anchor ?? null;
+        if (optionAnchor !== null) {
           setCtrlAnchor(optionAnchor);
         }
         if (options && "payload" in options) {
@@ -1080,8 +1068,8 @@ export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): Reac
         if (latestRef.current.open) {
           surfaceController.hide();
         } else {
-          const optionAnchor = asHTMLElement(options?.anchor);
-          if (optionAnchor) {
+          const optionAnchor = options?.anchor ?? null;
+          if (optionAnchor !== null) {
             setCtrlAnchor(optionAnchor);
           }
           if (options && "payload" in options) {

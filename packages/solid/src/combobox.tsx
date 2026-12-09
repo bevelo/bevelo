@@ -32,6 +32,8 @@ import type {
   ComboboxCompoundApi,
   ComboboxFilterSpec,
   Side,
+  LogicalSide,
+  PositionOffset,
   ListboxOption,
   OptionSection,
   PrimitiveComboboxApi,
@@ -102,11 +104,11 @@ export interface ComboboxProps {
   /** Composed form: the label a value shows in the field and in `ComboboxValue`. */
   itemToLabel?: ((value: string) => string) | undefined;
   /** Preferred side; `side` and `align` compose into `placement`. */
-  side?: Side | undefined;
+  side?: Side | LogicalSide | undefined;
   align?: Alignment | undefined;
   placement?: PrimitiveComboboxOptions["placement"] | undefined;
-  offset?: number | undefined;
-  alignOffset?: number | undefined;
+  offset?: PositionOffset | undefined;
+  alignOffset?: PositionOffset | undefined;
   /** The element the panel portals into instead of the layer root. */
   container?: HTMLElement | (() => HTMLElement | undefined) | undefined;
   /** Receives the api while the combobox is mounted. */

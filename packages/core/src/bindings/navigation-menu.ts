@@ -18,7 +18,6 @@
 // @stable
 
 import {
-  directionOfKeyEvent,
   focusables,
   focusFirst,
   isTabbable,
@@ -338,34 +337,10 @@ function positionOf(options: PrimitiveNavigationMenuOptions): PositionElementOpt
   return position ?? {};
 }
 
-/**
- * The bar's alignment is logical. The engine's is physical, so a bar read
- * right-to-left swaps the two ends before it measures.
- */
-function mirrorPlacement(
-  position: PositionElementOptions,
-  nav: HTMLElement | null,
-): PositionElementOptions {
-  const placement = position.placement;
-  if (nav === null || placement === undefined) return position;
-  if (directionOfKeyEvent({ target: nav }) !== "rtl") return position;
-  const mirrored = placement.endsWith("-start")
-    ? placement.slice(0, -"-start".length) + "-end"
-    : placement.endsWith("-end")
-      ? placement.slice(0, -"-end".length) + "-start"
-      : placement;
-  return mirrored === placement
-    ? position
-    : { ...position, placement: mirrored as typeof placement };
-}
-
 /** One commit of the whole surface: focus requests, then measurement. */
 function syncRuntime(ctx: Ctx, runtime: NavigationRuntime): void {
   runtime.surface.syncFocus();
-  runtime.surface.sync(
-    runtime.elements,
-    mirrorPlacement(positionOf(ctx.options()), runtime.elements.nav),
-  );
+  runtime.surface.sync(runtime.elements, positionOf(ctx.options()));
 }
 
 /** Whether a key press carries a modifier that means something else to the browser. */

@@ -683,13 +683,14 @@ test.describe("updates after closing", () => {
     page,
     open,
   }) => {
-    await open("toast", { "promise-delay": "300" })
+    await open("toast", { "promise-delay": "manual" })
     await page
       .getByRole("button", { name: toastFixture.promise.trigger })
       .click()
     await expect(toastNamed(page, toastFixture.promise.loading)).toBeVisible()
     await page.evaluate(() => (window as any).toaster.dismiss())
-    await page.waitForTimeout(600)
+    await page.evaluate(() => (window as any).resolvePromiseToast())
+    await page.evaluate(() => new Promise(requestAnimationFrame))
     await expect(region(page).getByRole(role())).toHaveCount(0)
   })
 

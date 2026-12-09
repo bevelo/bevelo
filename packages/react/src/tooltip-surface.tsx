@@ -7,6 +7,7 @@ import type {
   LayerPhase,
   Placement,
   PopupPlacementProps,
+  PositionAnchor,
   PrimitiveTooltipApi,
   Schedule,
 } from "@bevelo/core";
@@ -74,12 +75,12 @@ export type TooltipProps = PopupPlacementProps & {
   delayDuration?: number | undefined;
   /** How long hide() waits before closing, in milliseconds. */
   closeDelay?: number | undefined;
-  /** The anchor element; read again on every reposition. */
-  anchor?: (() => Element | undefined) | undefined;
+  /** The anchor element, rectangle, point or selector; read again on every reposition. */
+  anchor?: PositionAnchor | undefined;
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
   /** Gap between the anchor and the bubble, in pixels. */
-  offset?: number | undefined;
+  offset?: PopupPlacementProps["offset"] | undefined;
   /**
    * Distance kept between the arrow and the bubble's corners when the arrow
    * would otherwise point outside the bubble.

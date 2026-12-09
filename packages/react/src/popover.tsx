@@ -59,8 +59,14 @@ import type { ComponentProps, ComponentPropsWithoutRef, CSSProperties, ReactElem
 import { useSyncExternalStore } from "react";
 import { createDetails, HOVER_CARD_OPEN_DELAY } from "@bevelo/core";
 import { hoverCapability } from "@bevelo/dom";
-import type { ChangeDetails, DismissAttemptDetails, Placement, PopupPlacementProps } from "@bevelo/core";
-import type { PrimitivePopoverApi, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
+import type {
+  ChangeDetails,
+  DismissAttemptDetails,
+  PopupPlacement,
+  PopupPlacementProps,
+  PositionAnchor,
+} from "@bevelo/core";
+import type { PrimitivePopoverApi, PrimitivePopoverDismissible, PrimitivePopoverFinalFocus, PrimitivePopoverInitialFocus, PrimitivePopoverOutsidePressConsumption } from "@bevelo/core/primitives/popover";
 import { Popover as PopoverSurface } from "./popover-surface";
 import { createController } from "./controller";
 import type { Controller } from "./controller";
@@ -116,10 +122,10 @@ export interface PopoverProps<TPayload = unknown, TReturn = unknown> extends Pop
   /** What is open when the host does not control it. */
   readonly defaultOpen?: boolean | undefined;
   /** Preferred side for the panel; flips when there is no room. */
-  readonly placement?: Placement | undefined;
+  readonly placement?: PopupPlacement | undefined;
   /** Gap between the anchor and the panel, in pixels. */
-  readonly offset?: number | undefined;
-  /** Whether the rest of the page is inert while the panel is open. */
+  readonly offset?: PopupPlacementProps["offset"] | undefined;
+  /** `"trap-focus"` traps focus alone; `true` also makes the page inert and locks scroll. */
   readonly modal?: boolean | "trap-focus" | undefined;
   /** Distance kept between the arrow and the panel corners. */
   readonly arrowPadding?: number | undefined;
@@ -156,7 +162,9 @@ export interface PopoverProps<TPayload = unknown, TReturn = unknown> extends Pop
    * button still close it.
    * @defaultValue true
    */
-  readonly dismissible?: boolean | undefined;
+  readonly dismissible?: PrimitivePopoverDismissible | undefined;
+  /** How much of an outside press the panel keeps from the page. */
+  readonly consumeOutsidePress?: PrimitivePopoverOutsidePressConsumption | undefined;
   /** Reports a dismissal `dismissible` refused, with the reason and the event behind it. */
   readonly onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
 }
@@ -179,17 +187,24 @@ export interface PopoverContentProps<TPayload = unknown> extends PopupPlacementP
   readonly children?: ReactNode | ((state: { payload: TPayload | undefined }) => ReactNode);
   /** Accessible name of the panel. */
   readonly label?: string | undefined;
-  readonly anchor?: Element | null | (() => Element | null | undefined) | undefined;
+  readonly anchor?: PositionAnchor | undefined;
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
-  readonly placement?: Placement | undefined;
-  readonly offset?: number | undefined;
+  readonly placement?: PopupPlacement | undefined;
+  readonly offset?: PopupPlacementProps["offset"] | undefined;
   readonly arrowPadding?: number | undefined;
-  /** Where focus goes when the panel opens: the first tabbable (the default), the panel itself, or nowhere. */
+  /** Where focus goes when the panel opens: the first tabbable (the default), the panel itself, nowhere, or a selector/element/probe inside the panel. */
   readonly initialFocus?: PrimitivePopoverInitialFocus | undefined;
+  /** Where focus goes when the panel closes while focus is inside it. */
+  readonly finalFocus?: PrimitivePopoverFinalFocus | undefined;
   /** Renders the panel where it is written, with no portal and no positioning. */
   readonly inline?: boolean | undefined;
+  /** Keeps the closed panel in the document, preserving its content state. Defaults to true. */
+  readonly keepMounted?: boolean | undefined;
+  /** Reports that the panel finished opening or closing, after any animation. */
+  readonly onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
+  readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 }
 
 /** Props of a popover arrow element. */
@@ -218,10 +233,10 @@ export type PopoverCloseProps = Omit<ComponentPropsWithoutRef<"button">, "type">
 interface PopoverRoot {
   readonly open: boolean;
   readonly panelId: string;
-  /** The element the panel is positioned against, once the trigger mounted. */
-  readonly anchor: HTMLElement | null;
+  /** The element, rectangle, point or selector the panel is positioned against. */
+  readonly anchor: PositionAnchor | null;
   readonly payload: unknown;
-  readonly modal: boolean;
+  readonly modal: boolean | "trap-focus";
   /** The root's placement props; the content's own win over these. */
   readonly placement: Record<string, unknown>;
   readonly container: HTMLElement | DocumentFragment | null | undefined;
@@ -243,7 +258,8 @@ interface PopoverRoot {
   readonly descriptionId: string;
   readonly openDelay: number | undefined;
   readonly closeDelay: number | undefined;
-  readonly dismissible: boolean;
+  readonly dismissible: PrimitivePopoverDismissible;
+  readonly consumeOutsidePress: PrimitivePopoverOutsidePressConsumption | undefined;
   readonly onDismissAttempt: ((details: DismissAttemptDetails<string>) => void) | undefined;
   /** The hover rules, shared with the hover card. */
   readonly intent: HoverIntent;
@@ -507,7 +523,19 @@ PopoverTrigger.displayName = "PopoverTrigger";
 /** The panel: mounts the core popover against the root's anchor, with the host's content. */
 export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TPayload>): ReactNode {
   const root = usePopoverRoot("PopoverContent");
-  const { children, label, anchor: customAnchor, className, style, initialFocus, inline, ...rest } = props;
+  const {
+    children,
+    label,
+    anchor: customAnchor,
+    className,
+    style,
+    initialFocus,
+    finalFocus,
+    inline,
+    keepMounted,
+    onOpenChangeComplete,
+    ...rest
+  } = props;
   const surface = useRef<HTMLElement | null>(null);
   const latest = useRef(root);
   latest.current = root;
@@ -554,44 +582,50 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
     (typeof children === "function"
       ? children({ payload: root.payload as TPayload | undefined })
       : children) ?? [];
+  const readAnchor = useCallback(() => {
+    const explicit = typeof customAnchor === "function" ? customAnchor() : customAnchor;
+    const current = explicit ?? latest.current.anchor ?? undefined;
+    return typeof current === "function" ? current() : current;
+  }, [customAnchor]);
   const placement = pickPlacement(root.placement, rest);
   const container = root.container;
   const ids = root.labelling.ids;
   // A label wins; then the title; with neither, the trigger's own name.
+  const anchorElement = asHTMLElement(root.anchor);
   const naming =
     label !== undefined && label !== ""
       ? {}
-      : ids.title === null && root.anchor !== null && root.anchor.id !== ""
-        ? { "aria-labelledby": root.anchor.id }
+      : ids.title === null && anchorElement?.id
+        ? { "aria-labelledby": anchorElement.id }
         : {};
 
   return (
     <PopoverSurface
       ref={setSurfaceRef}
-      anchor={() => {
-        const explicit = typeof customAnchor === "function" ? customAnchor() : customAnchor;
-        return explicit ?? latest.current.anchor ?? undefined;
-      }}
+      anchor={readAnchor}
       arrow={root.arrow}
       open={open}
       controller={root.hoverController}
       dismissible={root.dismissible}
+      consumeOutsidePress={root.consumeOutsidePress}
+      {...(keepMounted === undefined ? {} : { keepMounted })}
       {...(root.onDismissAttempt === undefined ? {} : { onDismissAttempt: root.onDismissAttempt })}
       openDelay={root.openDelay}
       closeDelay={root.closeDelay}
       initialFocus={root.intent.openedByHover() ? "none" : (initialFocus ?? "first")}
+      finalFocus={finalFocus}
       inline={inline}
       modal={root.modal}
       {...placement}
       {...(container !== undefined && container !== null ? { container } : {})}
       className={className}
       style={style}
-      {...pickDOMAttrs(rest)}
       // React's own events, so a popup rendered inside the panel counts as part of it.
       onPointerEnter={(event) => root.intent.enterPanel(event.nativeEvent)}
       onPointerLeave={(event) => root.intent.leavePanel(event.nativeEvent)}
       {...panelLabelAttrs(label !== undefined && label !== "" ? { ...ids, title: null } : ids)}
       {...naming}
+      {...pickDOMAttrs(rest)}
       label={label ?? ""}
       onOpenChange={(next, details) =>
         latest.current.request(
@@ -599,6 +633,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
           createDetails({ reason: details?.reason ?? "dismiss", event: details?.event }),
         )
       }
+      {...(onOpenChangeComplete === undefined ? {} : { onOpenChangeComplete })}
       children={content}
     />
   );
@@ -722,13 +757,14 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
     delay,
     closeDelay,
     dismissible = true,
+    consumeOutsidePress,
     onDismissAttempt,
   } = props;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = controlledOpen ?? uncontrolledOpen;
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const [ctrlAnchor, setCtrlAnchor] = useState<HTMLElement | null>(() =>
-    asHTMLElement(controller?._getState().anchor),
+  const [ctrlAnchor, setCtrlAnchor] = useState<PositionAnchor | null>(() =>
+    controller?._getState().anchor ?? null,
   );
   const [payload, setPayload] = useState<TPayload | undefined>(() => controller?._getState().payload);
   const arrowRef = useRef<HTMLElement | null>(null);
@@ -801,7 +837,10 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
   hoverHost.current = {
     api: () => (panelRef.current === null ? unmounted : hoverController),
     panel: () => panelRef.current,
-    isTrigger: (node) => node instanceof Node && (latestRef.current.effectiveAnchor?.contains(node) ?? false),
+    isTrigger: (node) => {
+      const current = latestRef.current.effectiveAnchor;
+      return node instanceof Node && current instanceof Element && current.contains(node);
+    },
     activate: (trigger) => {
       // A panel that a press opened stays with the trigger that was pressed.
       if (trigger === latestRef.current.effectiveAnchor || (open && !intent.openedByHover())) return;
@@ -844,8 +883,8 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
     if (!controller) return;
     return controller._attach({
       open: (options) => {
-        const optionAnchor = asHTMLElement(options?.anchor);
-        if (optionAnchor) {
+        const optionAnchor = options?.anchor ?? null;
+        if (optionAnchor !== null) {
           setCtrlAnchor(optionAnchor);
         }
         if (options && "payload" in options) {
@@ -864,7 +903,7 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         );
       },
       toggle: (options, details) => {
-        const optionAnchor = asHTMLElement(options?.anchor);
+        const optionAnchor = options?.anchor ?? null;
         const nextAnchor = optionAnchor ?? latestRef.current.effectiveAnchor;
         const switchingAnchor =
           latestRef.current.open &&
@@ -883,7 +922,7 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
           controller._setState({ open: true, payload: nextPayload, anchor: nextAnchor });
           return;
         }
-        if (optionAnchor) {
+        if (optionAnchor !== null) {
           setCtrlAnchor(optionAnchor);
         }
         if (options && "payload" in options) {
@@ -909,7 +948,7 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         panelId,
         anchor: effectiveAnchor,
         payload,
-        modal: modal === true || modal === "trap-focus",
+        modal,
         placement: pickPlacement(props),
         container: typeof container === "function" ? container() : container,
         arrow,
@@ -937,6 +976,7 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
         openDelay: delay,
         closeDelay,
         dismissible,
+        consumeOutsidePress,
         onDismissAttempt,
         intent,
         hoverController,

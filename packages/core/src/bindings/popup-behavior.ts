@@ -8,36 +8,40 @@
 import { resolvePlacement } from "../engines/placement-props";
 import { resolveSource } from "../kernel/details";
 import type { DismissAttemptDetails } from "../kernel/details";
-import type { Placement } from "../engines/positioning";
+import type { Placement, PopupPlacement, PositionAnchor, PositionOffset, PositionAnchorBox, PositionAnchorPoint, PositionAnchorReference } from "../engines/positioning";
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
-import type { AnchoredPanel } from "./anchored-panel";
+import type { AnchoredPanel, PopupFinalFocus, PopupInitialFocus } from "./anchored-panel";
 
 interface PopupBindApi {
   isOpen(): boolean;
   setPhase(phase: LayerPhase): void;
+  panelSettled?(open: boolean): void;
   close(): void;
   reconcile?(): void;
   cancel?(): void;
 }
 
 interface PopupBindOptions extends PrimitiveOptions {
-  modal?: boolean | undefined;
-  /** When false, a dismissal is refused and reported through `onDismissAttempt`. Popover only. */
-  dismissible?: boolean | undefined;
+  modal?: boolean | "trap-focus" | undefined;
+  /** When false, or false for the dismissal path, it is refused and reported through `onDismissAttempt`. Popover only. */
+  dismissible?: boolean | { readonly escape?: boolean; readonly outsidePress?: boolean } | undefined;
+  consumeOutsidePress?: "none" | "pointerdown" | "all" | undefined;
   onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
   /** What receives focus when the panel opens. Popover only; tooltips never take focus. */
-  initialFocus?: "first" | "panel" | "none" | undefined;
+  initialFocus?: PopupInitialFocus | undefined;
+  /** Where focus goes when the panel closes while focus is inside it. */
+  finalFocus?: PopupFinalFocus | undefined;
   /** Renders the panel where it is written, so it has no anchor to position against. Popover only. */
   inline?: boolean | undefined;
   /** A press toggles the panel, so an outside press closes it and the anchor's press is the host's. Tooltip only. */
   toggleable?: boolean | undefined;
-  placement?: Placement | undefined;
+  placement?: PopupPlacement | undefined;
   side?: unknown;
   align?: unknown;
-  offset?: number | undefined;
-  alignOffset?: number | undefined;
+  offset?: PositionOffset | undefined;
+  alignOffset?: PositionOffset | undefined;
   padding?: unknown;
   boundary?: unknown;
   anchor?: unknown;
@@ -70,9 +74,63 @@ interface PopupController {
 
 const controllers = new WeakMap<object, PopupController>();
 
-function resolveAnchorElement(anchor: unknown): Element | undefined {
-  const value = typeof anchor === "function" ? (anchor as () => unknown)() : anchor;
-  return value instanceof Element ? value : undefined;
+function isAnchorBox(value: unknown): value is PositionAnchorBox {
+  return typeof value === "object"
+    && value !== null
+    && typeof (value as { getBoundingClientRect?: unknown }).getBoundingClientRect === "function";
+}
+
+function isAnchorReference(value: unknown): value is PositionAnchorReference {
+  return typeof value === "object"
+    && value !== null
+    && "current" in value
+    && typeof (value as { getBoundingClientRect?: unknown }).getBoundingClientRect !== "function";
+}
+
+function isPointAnchor(value: unknown): value is PositionAnchorPoint {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const candidate = value as PositionAnchorPoint & Partial<PositionAnchorBox> & { readonly nodeType?: unknown };
+  return candidate.nodeType !== 1
+    && typeof candidate.getBoundingClientRect !== "function"
+    && typeof candidate.x === "number"
+    && typeof candidate.y === "number";
+}
+
+function anchorValue(anchor: unknown): unknown {
+  return typeof anchor === "function" ? (anchor as () => unknown)() : anchor;
+}
+
+function resolveAnchorElement(anchor: unknown, doc: Document | undefined): Element | undefined {
+  const value = anchorValue(anchor);
+  if (typeof value === "string") {
+    return doc?.querySelector(value) ?? undefined;
+  }
+  const target = isAnchorReference(value) ? value.current : value;
+  return target instanceof Element ? target : undefined;
+}
+
+function resolvePositioningAnchor(anchor: unknown): PositionAnchor | undefined {
+  return typeof anchor === "string"
+    || typeof anchor === "function"
+    || anchor instanceof Element
+    || isAnchorBox(anchor)
+    || isAnchorReference(anchor)
+    || isPointAnchor(anchor)
+    ? anchor as PositionAnchor
+    : undefined;
+}
+
+function dismissalAllowed(
+  dismissible: boolean | { readonly escape?: boolean; readonly outsidePress?: boolean } | undefined,
+  reason: string,
+): boolean {
+  if (dismissible === false) return false;
+  if (typeof dismissible !== "object") return true;
+  if (reason === "escape-key") return dismissible.escape !== false;
+  if (reason === "outside-press") return dismissible.outsidePress !== false;
+  return true;
 }
 
 function controllerFor(
@@ -90,6 +148,7 @@ function controllerFor(
   const binding = createAnchoredPanel({
     isOpen: () => controller.lastCtx.api.isOpen(),
     setPhase: (next) => controller.lastCtx.api.setPhase(next),
+    panelSettled: (open) => controller.lastCtx.api.panelSettled?.(open),
     dismiss: (reason, event) => {
       const opts = controller.lastCtx.options();
       const toggleable = opts.toggleable === true;
@@ -97,12 +156,12 @@ function controllerFor(
         return false;
       }
       if ((config.ignoreAnchorOutsidePress || toggleable) && reason === "outside-press") {
-        const anchorEl = resolveAnchorElement(opts.anchor);
+        const anchorEl = resolveAnchorElement(opts.anchor, controller.panelEl?.ownerDocument);
         if (anchorEl !== undefined && event.target instanceof Node && anchorEl.contains(event.target)) {
           return false;
         }
       }
-      if (opts.dismissible === false) {
+      if (!dismissalAllowed(opts.dismissible, reason)) {
         // A refused Escape is still the popover's key: marking it handled stops
         // the document-level listener from delivering the same press again.
         if (reason === "escape-key" && event.cancelable) {
@@ -135,7 +194,7 @@ function controllerFor(
       }
       const opts = currentCtx.options();
       // An inline panel stays where it is written, so there is nothing to position against.
-      const anchor = opts.inline === true ? undefined : resolveAnchorElement(opts.anchor);
+      const anchor = opts.inline === true ? undefined : resolvePositioningAnchor(opts.anchor);
       const resolved = resolvePlacement({
         placement: opts.placement,
         side: opts.side as never,
@@ -149,8 +208,12 @@ function controllerFor(
       });
       binding.sync(node, {
         anchor,
-        ...(config.modalFromOptions ? { modal: opts.modal === true } : {}),
-        ...(config.focusOnOpen ? { focusOnOpen: true, initialFocus: opts.initialFocus ?? "first" } : {}),
+        ...(config.modalFromOptions ? { modal: opts.modal } : {}),
+        press: {
+          consume: opts.modal === true ? "all" as const : opts.consumeOutsidePress ?? "none",
+          shield: opts.modal === true,
+        },
+        ...(config.focusOnOpen ? { focusOnOpen: true, initialFocus: opts.initialFocus ?? "first", finalFocus: opts.finalFocus } : {}),
         ...(opts.inline === true ? { topLayer: false } : {}),
         placement: resolved.placement,
         offset: resolved.offset ?? config.defaultOffset,

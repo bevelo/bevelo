@@ -241,7 +241,8 @@ describe("hover-popup composition", () => {
 
     expect(panel).toBeDefined();
     expect(panel?.hasAttribute("hidden")).toBe(false);
-    expect(panel?.style.transform).not.toBe("");
+    expect(panel?.style.marginLeft).not.toBe("");
+    expect(panel?.style.marginRight).not.toBe("");
     expect(panel?.getAttribute("data-placement")).toBe("bottom-start");
 
     const openPanel = panel;

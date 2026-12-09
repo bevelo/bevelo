@@ -29,9 +29,9 @@
 
 import { createMemo } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Child, LayerPhase, Placement } from "@bevelo/core";
+import type { Child, LayerPhase, PopupPlacement, PositionAnchor, PositionAnchorInput, PositionOffset } from "@bevelo/core";
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
-import type { PrimitivePopoverApi } from "@bevelo/core/primitives/popover";
+import type { PrimitivePopoverApi, PrimitivePopoverFinalFocus, PrimitivePopoverInitialFocus } from "@bevelo/core/primitives/popover";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessPartRender, PartOptions } from "./headless";
 import { descriptionNodes, hostProps } from "./headless-props";
@@ -63,19 +63,25 @@ export interface PopoverProps {
   /** Refuses every open the component itself can perform. */
   disabled?: boolean;
   /** Whether the page behind is inert and focus is trapped while open. */
-  modal?: boolean;
+  modal?: boolean | "trap-focus";
+  /** What receives focus when the panel opens. */
+  initialFocus?: PrimitivePopoverInitialFocus;
+  /** Where focus goes when the panel closes while focus is inside it. */
+  finalFocus?: PrimitivePopoverFinalFocus;
   /** Preferred side; flips when there is no room. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Gap between the anchor and the panel, in pixels. */
-  offset?: number;
+  offset?: PositionOffset;
   /** Accessible name for the panel. */
   label?: string;
-  /** The anchor element; read again on every reposition. */
-  anchor?: () => Element | undefined;
+  /** The anchor element or rectangle object; read again on every reposition. */
+  anchor?: PositionAnchor;
   /** The panel content: descriptions, Solid nodes for the content slot, or a function of `{ payload, close }`. */
   children?: OverlayChildren<readonly Child[]>;
   /** Reported whenever the open value changes. */
   onOpenChange?: (open: boolean) => void;
+  /** Reports that the panel finished opening or closing, after any animation. */
+  onOpenChangeComplete?: (open: boolean) => void;
   /** Opens the panel from detached triggers; it follows whichever trigger opened it. */
   controller?: OverlayController<any, any>;
   /** Reported whenever a trigger or `open()` changes the payload the content renders. */
@@ -101,11 +107,14 @@ const OWNED = [
   "defaultOpen",
   "disabled",
   "modal",
+  "initialFocus",
+  "finalFocus",
   "placement",
   "offset",
   "label",
   "anchor",
   "onOpenChange",
+  "onOpenChangeComplete",
   "controller",
   "onPayloadChange",
   "container",
@@ -131,17 +140,29 @@ export function Popover(props: PopoverProps): JSX.Element {
     },
     payloadChanged: (payload) => props.onPayloadChange?.(payload),
   });
-  const anchor = (): (() => Element | undefined) | undefined =>
+  const readAnchor = (): PositionAnchorInput | undefined => {
+    const current = props.anchor;
+    return typeof current === "function" ? current() : current ?? undefined;
+  };
+  const anchor = (): PositionAnchor | undefined =>
     props.controller === undefined
       ? props.anchor
-      : () => overlay.anchor() ?? props.anchor?.() ?? undefined;
+      : () => {
+          const current = overlay.anchor();
+          if (current !== null && current !== undefined) {
+            return typeof current === "function" ? current() : current;
+          }
+          return readAnchor();
+        };
   const handle = usePrimitive(
     popoverPrimitive,
     () => ({
       ...(props.open === undefined ? {} : { open: props.open }),
       ...(props.defaultOpen === undefined ? {} : { defaultOpen: props.defaultOpen }),
       disabled: props.disabled === true,
-      modal: props.modal === true,
+      modal: props.modal ?? false,
+      initialFocus: props.initialFocus ?? "first",
+      ...(props.finalFocus === undefined ? {} : { finalFocus: props.finalFocus }),
       placement: props.placement ?? "bottom",
       offset: props.offset ?? 8,
       label: props.label ?? "",
@@ -150,6 +171,9 @@ export function Popover(props: PopoverProps): JSX.Element {
         props.onOpenChange?.(open);
         overlay.connection.report(open);
       },
+      ...(props.onOpenChangeComplete === undefined
+        ? {}
+        : { onOpenChangeComplete: props.onOpenChangeComplete }),
     }),
   );
 

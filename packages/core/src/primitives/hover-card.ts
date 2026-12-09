@@ -32,9 +32,10 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import type { Placement } from "../engines/positioning";
+import type { PopupPlacement, PositionOffset } from "../engines/positioning";
 import { bindHoverCardRoot } from "../bindings/popup-behavior";
-import { delayOf, hoverAvailable, keepHiddenPanelsHidden, resolveSchedule } from "./tooltip";
+import { delayOf, hoverAvailable, resolveSchedule } from "./tooltip-logic";
+import { keepHiddenPanelsHidden } from "./tooltip";
 import type {
   HoverPopupChangeDetails,
   PrimitiveTooltipPhase,
@@ -66,15 +67,15 @@ export type PrimitiveHoverCardOptions = {
   /** Platform fact supplied by the adapter: whether this device can hover. */
   canHover?: () => boolean;
   /** Preferred side; the adapter's engine flips it when there is no room. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Side shorthand accepted alongside `placement`. */
   side?: unknown;
   /** Alignment shorthand accepted alongside `placement`. */
   align?: unknown;
   /** Gap between the anchor and the card, in pixels. */
-  offset?: number;
+  offset?: PositionOffset;
   /** Cross-axis offset, in pixels. */
-  alignOffset?: number;
+  alignOffset?: PositionOffset;
   /** Viewport edge inset passed to the positioning engine. */
   padding?: unknown;
   /** Custom overflow boundary passed to the positioning engine. */
@@ -152,8 +153,8 @@ export const hoverCardPrimitive = definePrimitive<
     placement: "string",
     side: "value",
     align: "value",
-    offset: "number",
-    alignOffset: "number",
+    offset: "value",
+    alignOffset: "value",
     padding: "value",
     boundary: "value",
     anchor: "value",

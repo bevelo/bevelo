@@ -24,7 +24,7 @@ import { bindTriggerMenuRoot } from "../bindings/list-popup-behavior";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
-import type { Placement } from "../engines/positioning";
+import type { PopupPlacement, PositionAnchor } from "../engines/positioning";
 import type { PrimitiveMenuItem } from "./menu";
 import type { Schedule } from "./tooltip";
 
@@ -37,7 +37,7 @@ export type PrimitiveTriggerMenuOptions = {
   /** Commands, separators, groups and submenus, passed to the hosted menu. */
   items?: readonly PrimitiveMenuItem[];
   /** Preferred side for the panel; flips when there is no room. Reserved. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Accessible name of the panel; defaults to the trigger label. Reserved. */
   label?: string;
   /** The host's value. A present value makes the trigger controlled. */
@@ -58,8 +58,8 @@ export type PrimitiveTriggerMenuOptions = {
   /** A stable seed for the generated id, supplied by an adapter that can make
    * one that agrees across a server render and hydration. */
   idSeed?: string;
-  /** The anchor element the hosted panel positions against. Reserved. */
-  anchor?: () => unknown;
+  /** The anchor element, rectangle, point, selector or probe the hosted panel positions against. Reserved. */
+  anchor?: PositionAnchor;
   /**
    * The adapter's seam: what a press asked for. The adapter calls the hosted
    * panel's api; the primitive decides, so the policy exists once.
@@ -119,7 +119,7 @@ export const triggerMenuPrimitive = definePrimitive<
     disabled: "boolean",
     id: "id",
     idSeed: "id",
-    anchor: "callback",
+    anchor: "value",
     requestToggle: "callback",
     children: "value",
   },

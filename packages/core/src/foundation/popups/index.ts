@@ -61,13 +61,14 @@ export type {
   IgnoreReason,
 } from "./dismissal";
 
-export { decideFocusRestore } from "./focus-restore";
+export { decideFocusRestore, outsidePressFocusRestore } from "./focus-restore";
 export type {
   FocusDestination,
   FocusRestore,
   FocusRestoreInput,
   FocusRestoreReason,
   OpenerState,
+  OutsidePressFocusRestore,
 } from "./focus-restore";
 
 // sheet-detents, sheet-drag, sheet-dismiss and sheet-scroll are part of this domain, so they are

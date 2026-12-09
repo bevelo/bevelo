@@ -66,6 +66,15 @@ describe("overlay controller", () => {
     await expect(first).resolves.toEqual({ reason: "replaced" });
   });
 
+  it("keeps a point anchor when a later open only replaces the payload", () => {
+    const { controller, connection } = fakeOverlay();
+    const point = { x: 10, y: 20 };
+    void controller.open({ anchor: point, payload: "one" });
+    void controller.open({ payload: "two" });
+    expect(connection.anchor()).toBe(point);
+    expect(controller._getState().anchor).toBe(point);
+  });
+
   it("toggle with a new anchor while open moves the overlay and keeps it open", () => {
     const { controller, isOpen, payloads } = fakeOverlay();
     const a = document.createElement("button");

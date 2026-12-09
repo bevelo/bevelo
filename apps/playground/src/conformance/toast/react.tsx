@@ -57,9 +57,12 @@ const fromFixture = ({ title, description, action, pending, ...rest }: FixtureTo
     : undefined,
 });
 
+let resolvePromiseToast: (() => void) | undefined;
+
 Object.assign(window, {
   showToast: (options: FixtureToast) => toast(fromFixture(options)),
   toaster: toast,
+  resolvePromiseToast: () => resolvePromiseToast?.(),
 });
 
 const { basic, success, error, promise } = toastFixture;
@@ -69,13 +72,16 @@ const toasts = {
   error: () => toast.error(error.title, { description: error.description }),
   promise: () => {
     const params = new URLSearchParams(location.search);
+    const manual = params.get("promise-delay") === "manual";
     const delay = Number(params.get("promise-delay") ?? 1000);
     const fails = params.has("promise-fails");
+    const task = manual
+      ? new Promise<void>((resolve) => {
+          resolvePromiseToast = resolve;
+        })
+      : new Promise((resolve, reject) => setTimeout(() => (fails ? reject(new Error("failed")) : resolve(undefined)), delay));
     toast
-      .promise(
-        new Promise((resolve, reject) => setTimeout(() => (fails ? reject(new Error("failed")) : resolve(undefined)), delay)),
-        { loading: promise.loading, success: promise.success, error: promise.error },
-      )
+      .promise(task, { loading: promise.loading, success: promise.success, error: promise.error })
       .catch(() => {});
   },
 };

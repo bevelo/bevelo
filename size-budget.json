@@ -52,7 +52,7 @@
     "react/button": {
       "pkg": "react",
       "subpath": "./button",
-      "maxGzipBytes": 9243,
+      "maxGzipBytes": 9487,
       "forbidDomains": [
         "dnd",
         "virtual",
@@ -75,7 +75,7 @@
     "react/popover": {
       "pkg": "react",
       "subpath": "./popover",
-      "maxGzipBytes": 27000,
+      "maxGzipBytes": 31404,
       "forbidDomains": [
         "dnd",
         "virtual",

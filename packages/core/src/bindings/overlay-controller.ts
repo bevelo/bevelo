@@ -16,12 +16,14 @@
 //
 // Internal module: not a public subpath.
 
+import type { PositionAnchor } from "../engines/positioning";
+
 /** What `open` and `toggle` accept. */
 export interface OverlayOpenOptions<TPayload = unknown> {
   /** Data the overlay's content renders; kept until another open replaces it. */
   readonly payload?: TPayload | undefined;
-  /** The element the overlay is positioned against and returns focus to. */
-  readonly anchor?: Element | null | undefined;
+  /** The element, rectangle, point or selector the overlay is positioned against. */
+  readonly anchor?: PositionAnchor | null | undefined;
 }
 
 /** How an `open()` ended. */
@@ -36,7 +38,7 @@ export interface OverlayResult<TReturn = unknown> {
 export interface OverlayControllerState<TPayload = unknown> {
   readonly open: boolean;
   readonly payload: TPayload | undefined;
-  readonly anchor: Element | null;
+  readonly anchor: PositionAnchor | null;
 }
 
 /** The verbs a connected overlay answers. */
@@ -150,8 +152,8 @@ export interface OverlayHost<TPayload = unknown> {
   request(open: boolean, reason: string): void;
   /** The payload the content renders changed. */
   payloadChanged?: ((payload: TPayload | undefined) => void) | undefined;
-  /** The element the panel is positioned against changed. */
-  anchorChanged?: ((anchor: Element | null) => void) | undefined;
+  /** The element, rectangle, point or selector the panel is positioned against changed. */
+  anchorChanged?: ((anchor: PositionAnchor | null) => void) | undefined;
 }
 
 /** An adapter's side of a controller. */
@@ -159,7 +161,7 @@ export interface OverlayConnection<TPayload = unknown, TReturn = unknown> {
   /** The payload the content renders. */
   payload(): TPayload | undefined;
   /** The anchor the controller's last open named, or null. */
-  anchor(): Element | null;
+  anchor(): PositionAnchor | null;
   /** Reports an open change, whoever made it; a close settles the pending `open()`. */
   report(open: boolean, reason?: string): void;
   /** Closes with a value, the way a close control inside the content does. */
@@ -187,7 +189,7 @@ export function connectOverlay<TPayload = unknown, TReturn = unknown>(
     controller?._setState({ open, payload, anchor });
   };
   const take = (options: OverlayOpenOptions<TPayload> | undefined): void => {
-    const nextAnchor = options?.anchor ?? null;
+    const nextAnchor = options?.anchor ?? anchor;
     if (nextAnchor !== null && nextAnchor !== anchor) {
       anchor = nextAnchor;
       host.anchorChanged?.(anchor);

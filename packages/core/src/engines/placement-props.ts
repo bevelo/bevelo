@@ -9,10 +9,9 @@
 //
 // Internal module: not a public subpath.
 
-import type { Placement, Side, Alignment, Rect } from "./positioning";
-import { joinPlacement } from "../foundation/popups/axis";
+import type { Placement, LogicalSide, PopupPlacement, PositionOffset, Side, Alignment, Rect } from "./positioning";
 
-export type { Placement, Side, Alignment, Rect };
+export type { Placement, LogicalSide, PopupPlacement, PositionOffset, Side, Alignment, Rect };
 
 /**
  * Props every floating wrapper accepts for positioning. `side` and `align`
@@ -22,13 +21,13 @@ export type { Placement, Side, Alignment, Rect };
  */
 export interface PopupPlacementProps {
   /** The preferred side. Combined with `align` into `placement`. */
-  readonly side?: Side | undefined;
+  readonly side?: Side | LogicalSide | undefined;
   /** The aligned edge of the anchor: "start", "center" or "end". */
   readonly align?: Alignment | undefined;
   /** Gap from the anchor along the chosen side. */
-  readonly offset?: number | undefined;
+  readonly offset?: PositionOffset | undefined;
   /** Shift along the anchor, inward from the aligned edge. */
-  readonly alignOffset?: number | undefined;
+  readonly alignOffset?: PositionOffset | undefined;
   /** Distance kept from the collision boundary's edges. */
   readonly padding?: number | undefined;
   /** The rectangle the popup must stay inside. Defaults to the viewport. */
@@ -37,9 +36,9 @@ export interface PopupPlacementProps {
 
 /** What a wrapper hands `positionElement` once its props are folded. */
 export interface ResolvedPlacement {
-  readonly placement: Placement;
-  readonly offset: number | undefined;
-  readonly alignOffset: number | undefined;
+  readonly placement: PopupPlacement;
+  readonly offset: PositionOffset | undefined;
+  readonly alignOffset: PositionOffset | undefined;
   readonly padding: number | undefined;
   readonly boundary: (() => Rect | undefined) | undefined;
 }
@@ -50,11 +49,11 @@ export interface ResolvedPlacement {
  * `placement` ("start"/"end") and `align` follow the same join.
  */
 export function resolvePlacement(props: {
-  readonly placement?: Placement | undefined;
-  readonly side?: Side | undefined;
+  readonly placement?: PopupPlacement | undefined;
+  readonly side?: Side | LogicalSide | undefined;
   readonly align?: Alignment | undefined;
-  readonly offset?: number | undefined;
-  readonly alignOffset?: number | undefined;
+  readonly offset?: PositionOffset | undefined;
+  readonly alignOffset?: PositionOffset | undefined;
   readonly padding?: number | undefined;
   readonly boundary?: (() => Rect | undefined) | undefined;
   readonly defaultPlacement: Placement;
@@ -67,7 +66,9 @@ export function resolvePlacement(props: {
   let placement = props.placement;
   if (placement === undefined) {
     if (side !== undefined || align !== undefined) {
-      placement = joinPlacement(side ?? "bottom", align ?? "center");
+      const chosenSide = side ?? "bottom";
+      const chosenAlign = align ?? "center";
+      placement = (chosenAlign === "center" ? chosenSide : `${chosenSide}-${chosenAlign}`) as PopupPlacement;
     } else {
       placement = props.defaultPlacement;
     }

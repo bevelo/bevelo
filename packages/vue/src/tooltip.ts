@@ -11,7 +11,7 @@ import { hoverCapability } from "@bevelo/dom";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes, isDescriptionList } from "./describe";
-import type { Child } from "@bevelo/core";
+import type { Child, PositionAnchor } from "@bevelo/core";
 import { vueOptions } from "./options";
 import type { PrimitiveTooltipApi } from "@bevelo/core/primitives/tooltip";
 import { controllerProp, createOverlayController, useOverlayController } from "./overlay-controller";
@@ -41,7 +41,7 @@ export const Tooltip = defineComponent({
     defaultOpen: { type: Boolean, required: false, default: undefined },
     delayDuration: { type: Number, required: false },
     closeDelay: { type: Number, required: false },
-    anchor: { type: Function, required: false },
+    anchor: { type: [Function, Object, String], required: false },
     placement: { type: String, required: false },
     offset: { type: Number, required: false },
     side: { type: String, required: false },
@@ -58,7 +58,8 @@ export const Tooltip = defineComponent({
   },
   emits: schema.emits,
   setup(props, { attrs, slots, expose }) {
-    const anchorFn = props.anchor as (() => HTMLElement | null) | undefined;
+    const anchorInput = props.anchor as PositionAnchor | undefined;
+    const readAnchor = () => typeof anchorInput === "function" ? anchorInput() : anchorInput;
     let api: PrimitiveTooltipApi | undefined;
     const overlay = useOverlayController(props.controller, {
       isOpen: () => api?.isOpen() ?? false,
@@ -69,8 +70,14 @@ export const Tooltip = defineComponent({
     });
     const anchor =
       props.controller === undefined
-        ? anchorFn
-        : () => (overlay.anchor.value as HTMLElement | null) ?? anchorFn?.() ?? null;
+        ? anchorInput
+        : () => {
+            const current = overlay.anchor.value;
+            if (current !== null && current !== undefined) {
+              return typeof current === "function" ? current() ?? null : current;
+            }
+            return readAnchor() ?? null;
+          };
     const handle = usePrimitive(tooltipPrimitive, overlay.bind(schema.bind(props, () => ({
       anchor,
       canHover: props.canHover ?? hoverCapability,

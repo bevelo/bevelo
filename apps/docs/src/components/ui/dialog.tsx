@@ -5,6 +5,7 @@ import {
   Dialog as DialogPrimitive,
   DialogBackdrop as DialogBackdropPrimitive,
   DialogContent as DialogContentPrimitive,
+  type DialogInitialFocusTarget,
 } from "@bevelo/react";
 import { Children, cloneElement, Fragment, isValidElement, type ComponentProps, type ReactNode } from "react";
 
@@ -13,7 +14,7 @@ const backdrop =
 
 function DialogContent(_props: Omit<ComponentProps<typeof DialogContentPrimitive>, "className"> & {
   instant?: boolean;
-  initialFocus?: ComponentProps<typeof DialogPrimitive>["initialFocus"];
+  initialFocus?: DialogInitialFocusTarget;
   className?: string | undefined;
   backdropClassName?: string | undefined;
 }): ReactNode {
@@ -22,7 +23,7 @@ function DialogContent(_props: Omit<ComponentProps<typeof DialogContentPrimitive
 
 function unwrapDialogChildren(
   node: ReactNode,
-  opts: { initialFocus?: ComponentProps<typeof DialogPrimitive>["initialFocus"] },
+  opts: { initialFocus?: DialogInitialFocusTarget | undefined },
 ): ReactNode {
   return Children.map(node, (child) => {
     if (!isValidElement(child)) return child;
@@ -61,7 +62,7 @@ function unwrapDialogChildren(
 }
 
 function Dialog({ children, initialFocus, ...props }: ComponentProps<typeof DialogPrimitive>) {
-  const opts: { initialFocus?: ComponentProps<typeof DialogPrimitive>["initialFocus"] } = {
+  const opts: { initialFocus?: DialogInitialFocusTarget | undefined } = {
     initialFocus,
   };
   const mapped = unwrapDialogChildren(children, opts);

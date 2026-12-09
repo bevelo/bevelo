@@ -43,7 +43,9 @@ import type {
   IndexedOption,
   ListboxOption,
   OptionSection,
-  Placement,
+  PopupPlacement,
+  LogicalSide,
+  PositionOffset,
   PrimitiveSelectApi,
   PrimitiveSelectOptions,
   PrimitiveSelectState,
@@ -157,13 +159,13 @@ export interface SelectProps {
   form?: string | undefined;
   required?: boolean | undefined;
   /** Wins over `side` and `align`. */
-  placement?: Placement | undefined;
+  placement?: PopupPlacement | undefined;
   /** The panel's preferred side; composes with `align` into the placement. */
-  side?: Side | undefined;
+  side?: Side | LogicalSide | undefined;
   align?: Alignment | undefined;
   /** Main-axis gap in pixels. Defaults to 8. */
-  offset?: number | undefined;
-  alignOffset?: number | undefined;
+  offset?: PositionOffset | undefined;
+  alignOffset?: PositionOffset | undefined;
   /** Collision padding against the boundary. */
   padding?: number | undefined;
   boundary?: (() => Rect | undefined) | undefined;

@@ -552,9 +552,7 @@ export function useMenubarBar(options: {
       ? rtl
         ? "left-start"
         : "right-start"
-      : rtl
-        ? "bottom-end"
-        : "bottom-start";
+      : "bottom-start";
 
   const bar = useMemo<MenubarBar>(
     () => ({

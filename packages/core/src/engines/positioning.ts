@@ -37,9 +37,10 @@
 //   can be turned, or grow out of `--transform-origin`, and is placed as it
 //   would be without them.
 //
-// Alignment is physical: "start" is the left/top edge regardless of writing
-// direction. A positioning engine that guessed at direction would have to read
-// computed styles, which is the measurement this module exists to avoid.
+// Alignment follows the writing direction for top and bottom placements, as
+// Floating UI and the popup documentation promise; the DOM binding resolves it
+// to the physical edge the numeric solver uses. The solver itself stays
+// physical and measurable.
 //
 // @stable
 
@@ -72,6 +73,13 @@ export type Placement = (typeof PLACEMENTS)[number];
 
 export type Side = "top" | "bottom" | "left" | "right";
 export type Alignment = "start" | "center" | "end";
+/** A horizontal side resolved from the writing direction. */
+export type LogicalSide = "inline-start" | "inline-end";
+/** A physical placement, or a logical inline-side placement a DOM binding resolves. */
+export type PopupPlacement =
+  | Placement
+  | LogicalSide
+  | `${LogicalSide}-${Exclude<Alignment, "center">}`;
 
 /** A rectangle in viewport coordinates, as getBoundingClientRect reports it. */
 export interface Rect {
@@ -99,13 +107,28 @@ export const DEFAULT_OFFSET = SOLVER_OFFSET;
 /** The distance kept between the floating element and the boundary's edges. */
 export const DEFAULT_PADDING = SOLVER_PADDING;
 
+/** The measurements a function-valued offset reads. */
+export interface PositionOffsetContext {
+  /** The requested side before collision flipping, logical when one was requested. */
+  readonly side: Side | LogicalSide;
+  /** The requested alignment. */
+  readonly align: Alignment;
+  /** The anchor's measured size. */
+  readonly anchor: Size;
+  /** The floating element's measured size. */
+  readonly floating: Size;
+}
+
+/** A fixed offset, or one computed from the current measurements on every positioning pass. */
+export type PositionOffset = number | ((context: PositionOffsetContext) => number);
+
 export interface ComputePositionInput {
   readonly anchor: Rect;
   readonly floating: Size;
   readonly viewport: Size;
   readonly placement: Placement;
   /** Gap from the anchor along the placement's axis. Defaults to 8. */
-  readonly offset?: number | undefined;
+  readonly offset?: PositionOffset | undefined;
   /** Minimum distance from the viewport edge. Defaults to 8. */
   readonly padding?: number | undefined;
 }
@@ -127,33 +150,71 @@ export interface ComputedPosition {
  * origin.
  */
 export function computePosition(input: ComputePositionInput): ComputedPosition {
+  const parts = splitPopupPlacement(input.placement);
+  const context: PositionOffsetContext = {
+    side: parts.side,
+    align: parts.alignment,
+    anchor: { width: input.anchor.width, height: input.anchor.height },
+    floating: input.floating,
+  };
   const solution = solvePosition({
     anchor: input.anchor,
     floating: input.floating,
     boundary: { x: 0, y: 0, width: input.viewport.width, height: input.viewport.height },
     placement: input.placement,
-    offset: input.offset,
+    offset: typeof input.offset === "function" ? input.offset(context) : input.offset,
     padding: input.padding,
   });
   return { x: solution.x, y: solution.y, placement: solution.placement };
 }
 
 /**
- * The anchor a binding measures: one element, or a function the binding calls on
- * every update, for a caller whose anchor is replaced while the popup is open.
+ * An object that supplies the rectangle an overlay anchors to.
+ *
+ * Unlike an element, a zero-size box is meaningful: a caret, a text selection
+ * endpoint and a pointer position all have no area but still have a position.
+ * The host owns the object's lifecycle, so a box never reports `onAnchorHidden`.
  */
-export type PositionAnchor = Element | (() => Element | null | undefined);
+export interface PositionAnchorBox {
+  getBoundingClientRect(): Rect;
+}
+
+/** A viewport point an overlay anchors to, such as a pointer or caret position. */
+export interface PositionAnchorPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** One thing a positioning binding can measure. */
+export type PositionAnchorTarget = Element | PositionAnchorBox | PositionAnchorPoint;
+
+/** A mutable reference cell holding an anchor target, such as a framework ref. */
+export interface PositionAnchorReference {
+  readonly current: PositionAnchorTarget | null | undefined;
+}
+
+/** The value an anchor option names before indirections are followed. */
+export type PositionAnchorInput = PositionAnchorTarget | PositionAnchorReference | string | null;
+
+/**
+ * The anchor a binding measures: one element, viewport point, rectangle object,
+ * CSS selector or reference cell, or a function the binding calls on every
+ * update, for a caller whose anchor is replaced while the popup is open.
+ */
+export type PositionAnchor =
+  | PositionAnchorInput
+  | (() => PositionAnchorInput | undefined);
 
 export interface PositionElementOptions {
   /** The preferred placement. Defaults to "bottom". */
-  readonly placement?: Placement | undefined;
-  readonly offset?: number | undefined;
+  readonly placement?: PopupPlacement | undefined;
+  readonly offset?: PositionOffset | undefined;
   readonly padding?: number | undefined;
   /**
    * Shift along the anchor, measured inward from the aligned edge. See
    * `SidePointInput.alignOffset` in the popups foundation.
    */
-  readonly alignOffset?: number | undefined;
+  readonly alignOffset?: PositionOffset | undefined;
   /**
    * The rectangle the floating element must stay inside, in viewport
    * coordinates. Defaults to the visible viewport; supply a collision boundary
@@ -186,7 +247,7 @@ export interface PositionBinding {
   /** Removes the observers and both window listeners. Idempotent. */
   destroy(): void;
   /** The placement currently written, i.e. the one that last decided. */
-  placement(): Placement;
+  placement(): PopupPlacement;
 }
 
 const DEFAULT_PLACEMENT: Placement = "bottom";
@@ -261,17 +322,23 @@ function transformOrigin(
  * is empty while its text and children are on the screen; the rectangle its
  * contents occupy is the one a popup must line up with.
  */
-function measureAnchor(element: Element): Rect | undefined {
-  const rect = element.getBoundingClientRect();
-  if (rect.width > 0 || rect.height > 0 || element.getClientRects().length > 0) {
+function measureAnchor(target: PositionAnchorTarget): Rect | undefined {
+  if (isPointAnchor(target)) {
+    return { x: target.x, y: target.y, width: 0, height: 0 };
+  }
+  const rect = target.getBoundingClientRect();
+  if (!isElementAnchor(target)) {
     return rect;
   }
-  const view = element.ownerDocument.defaultView;
-  if (view === null || view.getComputedStyle(element).display !== "contents") {
+  if (rect.width > 0 || rect.height > 0 || target.getClientRects().length > 0) {
+    return rect;
+  }
+  const view = target.ownerDocument.defaultView;
+  if (view === null || view.getComputedStyle(target).display !== "contents") {
     return undefined;
   }
-  const range = element.ownerDocument.createRange();
-  range.selectNodeContents(element);
+  const range = target.ownerDocument.createRange();
+  range.selectNodeContents(target);
   // A DOM whose ranges do not measure, as in a test environment, reports no
   // rectangle at all rather than throwing out of a popup's first update.
   const rects = (range as Range & { getClientRects?: () => DOMRectList }).getClientRects;
@@ -304,9 +371,42 @@ interface Axes {
   readonly y: number;
 }
 
-/** The element an anchor option names right now. */
-function resolveAnchor(anchor: PositionAnchor): Element | undefined {
-  return typeof anchor === "function" ? (anchor() ?? undefined) : anchor;
+function isElementAnchor(target: PositionAnchorTarget): target is Element {
+  return (target as Element).nodeType === 1 && typeof (target as Element).getClientRects === "function";
+}
+
+function isPointAnchor(target: unknown): target is PositionAnchorPoint {
+  if (typeof target !== "object" || target === null) {
+    return false;
+  }
+  const candidate = target as PositionAnchorPoint & Partial<PositionAnchorBox> & { readonly nodeType?: unknown };
+  return candidate.nodeType !== 1
+    && typeof candidate.getBoundingClientRect !== "function"
+    && typeof candidate.x === "number"
+    && typeof candidate.y === "number";
+}
+
+function isAnchorReference(target: PositionAnchorInput | undefined): target is PositionAnchorReference {
+  return typeof target === "object"
+    && target !== null
+    && "current" in target
+    && typeof (target as { getBoundingClientRect?: unknown }).getBoundingClientRect !== "function";
+}
+
+/** The target an anchor option names right now. */
+export function resolvePositionAnchorTarget(anchor: PositionAnchor, doc: Document): PositionAnchorTarget | undefined {
+  const value = typeof anchor === "function" ? anchor() : anchor;
+  if (typeof value === "string") {
+    return doc.querySelector(value) ?? undefined;
+  }
+  if (isAnchorReference(value ?? undefined)) {
+    return (value as PositionAnchorReference).current ?? undefined;
+  }
+  return value instanceof Element
+    || typeof (value as PositionAnchorBox | null | undefined)?.getBoundingClientRect === "function"
+    || isPointAnchor(value as PositionAnchorTarget)
+    ? value as PositionAnchorTarget
+    : undefined;
 }
 
 /**
@@ -433,6 +533,63 @@ function boundaryOf(doc: Document): Rect {
   return visibleRect(readViewportMetrics(view));
 }
 
+type WritingDirection = "ltr" | "rtl";
+
+function splitPopupPlacement(placement: PopupPlacement): { side: Side | LogicalSide; alignment: Alignment } {
+  const logical: LogicalSide | undefined = placement.startsWith("inline-start")
+    ? "inline-start"
+    : placement.startsWith("inline-end")
+      ? "inline-end"
+      : undefined;
+  if (logical !== undefined) {
+    const suffix = placement.slice(logical.length);
+    return {
+      side: logical,
+      alignment: suffix === "-start" ? "start" : suffix === "-end" ? "end" : "center",
+    };
+  }
+  const dash = placement.indexOf("-");
+  return dash === -1
+    ? { side: placement as Side, alignment: "center" }
+    : { side: placement.slice(0, dash) as Side, alignment: placement.slice(dash + 1) as Alignment };
+}
+
+function placementWithAlignment(side: Side | LogicalSide, alignment: Alignment): PopupPlacement {
+  return (alignment === "center" ? side : `${side}-${alignment}`) as PopupPlacement;
+}
+
+function physicalSide(side: Side | LogicalSide, direction: WritingDirection): Side {
+  if (side === "inline-start") return direction === "rtl" ? "right" : "left";
+  if (side === "inline-end") return direction === "rtl" ? "left" : "right";
+  return side;
+}
+
+function logicalSideFor(side: Side, direction: WritingDirection): LogicalSide | Side {
+  if (side === "left") return direction === "rtl" ? "inline-end" : "inline-start";
+  if (side === "right") return direction === "rtl" ? "inline-start" : "inline-end";
+  return side;
+}
+
+function logicalAlignment(alignment: Alignment, side: Side, direction: WritingDirection): Alignment {
+  if (direction === "ltr" || (side !== "top" && side !== "bottom")) {
+    return alignment;
+  }
+  if (alignment === "start") return "end";
+  if (alignment === "end") return "start";
+  return alignment;
+}
+
+function physicalPlacement(placement: PopupPlacement, direction: WritingDirection): Placement {
+  const parts = splitPopupPlacement(placement);
+  const side = physicalSide(parts.side, direction);
+  return placementWithAlignment(side, logicalAlignment(parts.alignment, side, direction)) as Placement;
+}
+
+function directionOf(doc: Document, floating: Element): WritingDirection {
+  const nearest = floating.closest("[dir]")?.getAttribute("dir") ?? doc.documentElement?.getAttribute("dir");
+  return nearest === "rtl" ? "rtl" : "ltr";
+}
+
 /**
  * Positions a floating element against an anchor, and keeps it there.
  *
@@ -456,7 +613,7 @@ export function positionElement(
 ): PositionBinding {
   const doc = floating.ownerDocument;
   const preferred = options.placement ?? DEFAULT_PLACEMENT;
-  let current: Placement = preferred;
+  let current: PopupPlacement = preferred;
   let destroyed = false;
   let placed = false;
   let anchorRendered = false;
@@ -465,25 +622,29 @@ export function positionElement(
     if (destroyed) {
       return;
     }
-    const element = resolveAnchor(anchor);
-    if (element === undefined) {
+    const target = resolvePositionAnchorTarget(anchor, doc);
+    if (target === undefined) {
       return;
     }
-    watch(element);
-    const anchorRect = measureAnchor(element);
-    if (placed && !(element.isConnected && anchorRect !== undefined)) {
+    watch(target);
+    const anchorRect = measureAnchor(target);
+    const anchorElement = isElementAnchor(target) ? target : undefined;
+    const rendering = anchorElement === undefined
+      ? anchorRect !== undefined
+      : anchorElement.isConnected && anchorRect !== undefined;
+    if (placed && !rendering) {
       // Asked once per time the anchor hides, and only for an anchor seen
       // rendering: a removed anchor is the host's business, not a dismissal.
-      if (element.isConnected && anchorRendered) {
+      if (anchorElement !== undefined && anchorElement.isConnected && anchorRendered) {
         anchorRendered = false;
         options.onAnchorHidden?.();
       }
       return;
     }
-    anchorRendered = element.isConnected && anchorRect !== undefined;
+    anchorRendered = rendering;
     placed = true;
-    const box = anchorRect === undefined ? undefined : boxOf(element);
-    moves.watch(box, box === element ? anchorRect : box?.getBoundingClientRect());
+    const box = anchorElement === undefined || anchorRect === undefined ? undefined : boxOf(anchorElement);
+    moves.watch(box, box === anchorElement ? anchorRect : box?.getBoundingClientRect());
     const boundary = options.boundary?.() ?? boundaryOf(doc);
     // The solver works in screen pixels, which is what both rects report;
     // everything written back onto the element is in its own CSS pixels.
@@ -497,13 +658,24 @@ export function positionElement(
     const origin = layoutOrigin(popup, scale);
     const localX = (value: number): number => value / scale.x;
     const localY = (value: number): number => value / scale.y;
-    // A gap and an edge padding run towards the side the popup faces; an
-    // alignment offset and an arrow's padding run along that side.
-    const vertical = preferred.startsWith("top") || preferred.startsWith("bottom");
-    const facing = vertical ? scale.y : scale.x;
-    const alongside = vertical ? scale.x : scale.y;
     const anchorBox: Rect = anchorRect ?? { x: 0, y: 0, width: 0, height: 0 };
     const content: Size = untransformedSize(popup, scale);
+    const direction = directionOf(doc, anchorElement ?? popup);
+    const physicalPreferred = physicalPlacement(preferred, direction);
+    const requestedParts = splitPopupPlacement(preferred);
+    const offsetContext = (): PositionOffsetContext => ({
+      side: requestedParts.side,
+      align: requestedParts.alignment,
+      anchor: { width: anchorBox.width, height: anchorBox.height },
+      floating: content,
+    });
+    const offsetValue = (value: PositionOffset | undefined, fallback: number): number =>
+      typeof value === "function" ? value(offsetContext()) : value ?? fallback;
+    // A gap and an edge padding run towards the side the popup faces; an
+    // alignment offset and an arrow's padding run along that side.
+    const vertical = physicalPreferred.startsWith("top") || physicalPreferred.startsWith("bottom");
+    const facing = vertical ? scale.y : scale.x;
+    const alongside = vertical ? scale.x : scale.y;
     const arrowElement = options.arrow?.();
     const arrowSize: Size | undefined =
       arrowElement === undefined
@@ -512,20 +684,25 @@ export function positionElement(
             const rect = arrowElement.getBoundingClientRect();
             return { width: rect.width, height: rect.height };
           })();
-    const gap = (options.offset ?? DEFAULT_OFFSET) * facing;
+    const gap = offsetValue(options.offset, DEFAULT_OFFSET) * facing;
     const edgePadding = (options.padding ?? DEFAULT_PADDING) * facing;
     const position = solvePosition({
       anchor: anchorBox,
       floating: content,
       boundary,
-      placement: preferred,
+      placement: physicalPreferred,
       offset: gap,
-      alignOffset: (options.alignOffset ?? 0) * alongside,
+      alignOffset: offsetValue(options.alignOffset, 0) * alongside,
       padding: edgePadding,
       arrow: arrowSize,
       arrowPadding: (options.arrowPadding ?? DEFAULT_ARROW_PADDING) * alongside,
     });
-    current = position.placement;
+    const outputSide = (requestedParts.side === "inline-start" || requestedParts.side === "inline-end")
+      ? logicalSideFor(position.side, direction)
+      : position.side;
+    const outputAlignment = logicalAlignment(position.alignment, position.side, direction);
+    const outputPlacement = placementWithAlignment(outputSide, outputAlignment);
+    current = outputPlacement;
     // The room this side leaves, as the numbers a stylesheet caps with
     // (`max-height: min(18rem, var(--available-height))`). The cap is published
     // rather than applied: see the module header.
@@ -574,8 +751,8 @@ export function positionElement(
     const edge = Math.min(Math.max(centre, arrowGap), Math.max(arrowGap, length - arrowGap));
     styleChanged(floating, "--arrow-offset", `${Math.round(edge)}px`);
     setChanged(floating, "data-placement", current);
-    setChanged(floating, "data-side", position.side);
-    setChanged(floating, "data-align", position.alignment);
+    setChanged(floating, "data-side", outputSide);
+    setChanged(floating, "data-align", outputAlignment);
 
     if (arrowElement !== undefined && position.arrow !== undefined) {
       // The solver reports the arrow's offset from the popup's border-box corner
@@ -593,8 +770,8 @@ export function positionElement(
       } else {
         arrowElement.removeAttribute("data-arrow-clamped");
       }
-      arrowElement.setAttribute("data-side", position.side);
-      arrowElement.setAttribute("data-align", position.alignment);
+      arrowElement.setAttribute("data-side", outputSide);
+      arrowElement.setAttribute("data-align", outputAlignment);
     }
   };
 
@@ -602,24 +779,32 @@ export function positionElement(
   const observer = Observer ? new Observer(update) : undefined;
   observer?.observe(floating);
   const moves = createMoveWatch(doc, update);
-  let watched: Element | undefined;
+  let watchedTarget: PositionAnchorTarget | undefined;
+  let watchedElement: Element | undefined;
   let rootsWatched: ShadowRoot[] = [];
-  // Follows whichever anchor the options name now: its own resize is how a
-  // hidden anchor is noticed, and a scroll inside a shadow root it sits in
-  // never reaches the window.
-  function watch(element: Element): void {
-    if (element === watched) {
+  // Follows whichever anchor the options name now: an element's own resize is
+  // how a hidden anchor is noticed, and a scroll inside a shadow root it sits in
+  // never reaches the window. A rectangle object has neither fact; the floating
+  // element's roots still need their listeners.
+  function watch(target: PositionAnchorTarget): void {
+    if (target === watchedTarget) {
       return;
     }
-    if (watched !== undefined) {
-      observer?.unobserve(watched);
-      for (const root of rootsWatched) {
-        root.removeEventListener("scroll", update, true);
-      }
+    if (watchedElement !== undefined) {
+      observer?.unobserve(watchedElement);
     }
-    watched = element;
-    observer?.observe(element);
-    rootsWatched = [...shadowRootsAbove(element), ...shadowRootsAbove(floating)];
+    for (const root of rootsWatched) {
+      root.removeEventListener("scroll", update, true);
+    }
+    watchedTarget = target;
+    watchedElement = isElementAnchor(target) ? target : undefined;
+    if (watchedElement !== undefined) {
+      observer?.observe(watchedElement);
+    }
+    rootsWatched = [
+      ...(watchedElement === undefined ? [] : shadowRootsAbove(watchedElement)),
+      ...shadowRootsAbove(floating),
+    ];
     for (const root of rootsWatched) {
       root.addEventListener("scroll", update, true);
     }

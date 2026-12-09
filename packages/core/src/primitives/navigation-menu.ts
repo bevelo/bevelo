@@ -64,8 +64,8 @@ import { readDirectionForKey } from "../bindings/roving-dom";
 import { inputDefaultPrevented, inputKeyStroke, preventInputDefault } from "../kernel/input";
 import { createDetails } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
-import { delayOf, resolveSchedule } from "./tooltip";
-import type { Schedule, ScheduleHandle } from "./tooltip";
+import { delayOf, resolveSchedule } from "./tooltip-logic";
+import type { Schedule, ScheduleHandle } from "./tooltip-logic";
 
 export type {
   NavigationMenuItem,

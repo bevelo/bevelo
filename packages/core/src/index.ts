@@ -101,10 +101,12 @@ export {
   activeElement,
   announce,
   beginEnter,
+  bindBackGesture,
   bindDismissals,
   bindLayerPresence,
   ENDING_STYLE_ATTRIBUTE,
   existingLayerRoot,
+  focusablePressTarget,
   focusables,
   focusFirst,
   isFocused,
@@ -219,13 +221,23 @@ export {
   DEFAULT_PADDING,
   PLACEMENTS,
   positionElement,
+  resolvePositionAnchorTarget,
 } from "./engines/positioning";
 export type {
   Alignment,
   ComputedPosition,
   ComputePositionInput,
+  LogicalSide,
   Placement,
+  PopupPlacement,
   PositionAnchor,
+  PositionAnchorBox,
+  PositionAnchorInput,
+  PositionAnchorPoint,
+  PositionAnchorReference,
+  PositionAnchorTarget,
+  PositionOffset,
+  PositionOffsetContext,
   PositionBinding,
   PositionElementOptions,
   Rect,
@@ -523,6 +535,7 @@ export {
   isVerticalSide,
   joinPlacement,
   oppositeSide,
+  outsidePressFocusRestore,
   roomOn,
   sidePoint,
   solvePosition,
@@ -548,6 +561,7 @@ export type {
   LayerPolicy,
   LayerStack,
   OpenerState,
+  OutsidePressFocusRestore,
   Point,
   PositionResolution,
   PositionSolution,
@@ -1458,6 +1472,11 @@ export type {
 
 // Anchored overlays: popover, tooltip and hover card.
 
+export type {
+  PopupFinalFocus,
+  PopupFocusTarget,
+  PopupInitialFocus,
+} from "./bindings/anchored-panel";
 export type {
   PopoverCloseReason,
   PopoverEvents,
@@ -2636,7 +2655,10 @@ export {
   passwordFieldPrimitive,
 } from "./primitives/password-field";
 export {
+  type PrimitivePopoverDismissible,
+  type PrimitivePopoverFinalFocus,
   type PrimitivePopoverInitialFocus,
+  type PrimitivePopoverOutsidePressConsumption,
   type PrimitivePopoverOptions,
   type PrimitivePopoverState,
   type PrimitivePopoverPartState,
@@ -3086,13 +3108,17 @@ export {
   toolbarPrimitive,
 } from "./primitives/toolbar";
 export {
+  isKeyboardFocus,
+  pointerBridge,
+  trackKeyboardFocus,
+} from "./primitives/hover-popup-shared";
+export {
   resolveSchedule,
   delayOf,
   hoverAvailable,
-  isKeyboardFocus,
+} from "./primitives/tooltip-logic";
+export {
   keepHiddenPanelsHidden,
-  pointerBridge,
-  trackKeyboardFocus,
   type HoverPopupChangeDetails,
   type HoverPopupChangeReason,
   type PrimitiveTooltipPhase,

@@ -62,7 +62,7 @@ import {
   tabOrder,
 } from "./focus-order";
 
-export { focusables, isTabbable, nextTabbable, tabOrder } from "./focus-order";
+export { focusablePressTarget, focusables, isTabbable, nextTabbable, tabOrder } from "./focus-order";
 
 const ESCAPE_KEYS = new Set(["Escape", "Esc"]);
 /** The root the overlays live in, and the kit's live regions. */
@@ -1888,6 +1888,10 @@ interface FocusHandBack {
    * opener's place in the page is tried.
    */
   readonly fallback?: () => HTMLElement | null | undefined;
+  /** An explicit close target, tried before the trigger chain when it can hold focus. */
+  readonly target?: HTMLElement | null | undefined;
+  /** Leaves focus exactly where it is. */
+  readonly leaveFocus?: boolean;
 }
 
 /** One step of the path from an opener up to the body, with the element
@@ -2002,6 +2006,16 @@ function handBackFocus(opener: Element | undefined, place: readonly PlaceStep[],
     tookFocus: handBack.tookFocus || focusInside,
     focusInside,
   });
+  if (handBack.leaveFocus === true || decision.to === "none") {
+    return;
+  }
+  const requested = handBack.target;
+  if (requested !== null && requested !== undefined && canHoldFocus(requested) && !composedContains(handBack.panel, requested)) {
+    requested.focus();
+    if (deepActiveElement(doc) === requested) {
+      return;
+    }
+  }
   if (decision.to === "opener" && opener instanceof HTMLElement) {
     opener.focus();
     return;

@@ -26,7 +26,7 @@ import {
   useCompoundShape,
 } from "./compound-helpers";
 import { bindFocusFlow, hoverCapability } from "@bevelo/dom";
-import { trackKeyboardFocus } from "@bevelo/core/primitives/tooltip";
+import { trackKeyboardFocus } from "@bevelo/core";
 import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
 import type {
   Child,
@@ -109,7 +109,7 @@ export type HoverCardProps = PopupPlacementProps & {
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
   placement?: Placement | undefined;
   /** Gap between the anchor and the card, in pixels. */
-  offset?: number | undefined;
+  offset?: PopupPlacementProps["offset"] | undefined;
   /** Accessible name for the card. */
   label?: string | undefined;
   /**

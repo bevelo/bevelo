@@ -31,6 +31,7 @@ function rect(x: number, y: number, width: number, height: number): DOMRect {
 
 afterEach(() => {
   document.body.innerHTML = "";
+  document.documentElement.removeAttribute("dir");
   window.innerWidth = 1024;
   window.innerHeight = 768;
   vi.unstubAllGlobals();
@@ -119,6 +120,18 @@ describe("computePosition placement coordinates", () => {
     });
     expect(start).toEqual({ x: 42, y: 100, placement: "left-start" });
     expect(end).toEqual({ x: 238, y: 70, placement: "right-end" });
+  });
+
+  it("computes a function-valued offset from the measured boxes", () => {
+    const result = computePosition({
+      anchor,
+      floating: FLOATING,
+      viewport: VIEWPORT,
+      placement: "bottom",
+      offset: (context) => context.anchor.width / 2,
+    });
+    // 100 + 20 + 40 = 160
+    expect(result).toEqual({ x: 140, y: 160, placement: "bottom" });
   });
 
   it("supports all twelve placements", () => {
@@ -355,6 +368,29 @@ describe("positionElement binding", () => {
     binding.destroy();
   });
 
+  it("resolves a logical inline side from the writing direction", () => {
+    document.documentElement.setAttribute("dir", "rtl");
+    const { anchor, floating } = setup();
+    const binding = positionElement(anchor, floating, { placement: "inline-end" });
+    // RTL inline-end is the physical left side: 150 - 100 - 8 = 42.
+    expect(placeOf(floating)).toBe("42px 85px");
+    expect(floating.getAttribute("data-placement")).toBe("inline-end");
+    expect(floating.getAttribute("data-side")).toBe("inline-end");
+    expect(binding.placement()).toBe("inline-end");
+    binding.destroy();
+  });
+
+  it("resolves start alignment from the writing direction", () => {
+    document.documentElement.setAttribute("dir", "rtl");
+    const { anchor, floating } = setup();
+    const binding = positionElement(anchor, floating, { placement: "bottom-start" });
+    // RTL bottom-start is the anchor's physical right edge: 150 + 80 - 100 = 130.
+    expect(placeOf(floating)).toBe("130px 128px");
+    expect(floating.getAttribute("data-align")).toBe("start");
+    expect(binding.placement()).toBe("bottom-start");
+    binding.destroy();
+  });
+
   it("shifts along the anchor for alignOffset", () => {
     const { anchor, floating } = setup();
     const binding = positionElement(anchor, floating, {
@@ -364,6 +400,109 @@ describe("positionElement binding", () => {
     // Start alignment puts the box at the anchor's left edge (150), then the
     // inset moves it inward.
     expect(placeOf(floating)).toBe("162px 128px");
+    binding.destroy();
+  });
+
+  it("computes offsets from the current measurements on every update", () => {
+    const { anchor, floating } = setup();
+    let multiplier = 1;
+    const contextCalls: string[] = [];
+    const binding = positionElement(anchor, floating, {
+      placement: "bottom-start",
+      offset: (context) => {
+        contextCalls.push(`${context.side}:${context.anchor.width}x${context.floating.width}`);
+        return context.anchor.width / 2;
+      },
+      alignOffset: (context) => context.floating.width / 10 * multiplier,
+    });
+    // Gap: 100 + 20 + 40 = 160. Cross shift: 150 + 10 = 160.
+    expect(placeOf(floating)).toBe("160px 160px");
+
+    multiplier = 2;
+    binding.update();
+    expect(placeOf(floating)).toBe("170px 160px");
+    expect(contextCalls.length).toBeGreaterThan(1);
+    expect(contextCalls[0]).toBe("bottom:80x100");
+    binding.destroy();
+  });
+
+  it("positions against a virtual anchor rectangle", () => {
+    const { floating } = setup();
+    const virtualAnchor = {
+      getBoundingClientRect: () => rect(150, 100, 80, 20),
+    };
+    const binding = positionElement(virtualAnchor, floating, { placement: "bottom" });
+    expect(placeOf(floating)).toBe("140px 128px");
+    expect(floating.getAttribute("data-placement")).toBe("bottom");
+    binding.destroy();
+  });
+
+  it("keeps a zero-size virtual anchor and follows its moving rectangle", () => {
+    const { floating } = setup();
+    let box = rect(150, 100, 0, 0);
+    const virtualAnchor = {
+      getBoundingClientRect: () => box,
+    };
+    const binding = positionElement(virtualAnchor, floating, {
+      placement: "bottom-start",
+      offset: 4,
+    });
+    expect(placeOf(floating)).toBe("150px 104px");
+
+    box = rect(220, 140, 0, 0);
+    binding.update();
+    expect(placeOf(floating)).toBe("220px 144px");
+    binding.destroy();
+  });
+
+  it("positions against a viewport point", () => {
+    const { floating } = setup();
+    const point = { x: 150, y: 100 };
+    const binding = positionElement(point, floating, {
+      placement: "bottom-start",
+      offset: 4,
+    });
+    expect(placeOf(floating)).toBe("150px 104px");
+
+    point.x = 220;
+    point.y = 140;
+    binding.update();
+    expect(placeOf(floating)).toBe("220px 144px");
+    binding.destroy();
+  });
+
+  it("resolves a CSS selector anchor on every update", () => {
+    const { floating } = setup();
+    const first = document.createElement("button");
+    const second = document.createElement("button");
+    first.dataset.anchor = "";
+    document.body.append(first, second);
+    first.getBoundingClientRect = () => rect(150, 100, 80, 20);
+    second.getBoundingClientRect = () => rect(220, 100, 80, 20);
+    const binding = positionElement("[data-anchor]", floating, { placement: "bottom" });
+    expect(placeOf(floating)).toBe("140px 128px");
+
+    delete first.dataset.anchor;
+    second.dataset.anchor = "";
+    binding.update();
+    expect(placeOf(floating)).toBe("210px 128px");
+    binding.destroy();
+  });
+
+  it("follows the element inside a reference cell", () => {
+    const { floating } = setup();
+    const first = document.createElement("button");
+    const second = document.createElement("button");
+    document.body.append(first, second);
+    first.getBoundingClientRect = () => rect(150, 100, 80, 20);
+    second.getBoundingClientRect = () => rect(220, 100, 80, 20);
+    const reference = { current: first };
+    const binding = positionElement(reference, floating, { placement: "bottom" });
+    expect(placeOf(floating)).toBe("140px 128px");
+
+    reference.current = second;
+    binding.update();
+    expect(placeOf(floating)).toBe("210px 128px");
     binding.destroy();
   });
 

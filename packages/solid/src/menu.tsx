@@ -25,7 +25,7 @@ import { resolvePlacement } from "@bevelo/core";
 import type {
   LayerPhase,
   PanelPosition,
-  Placement,
+  PopupPlacement,
   PopupPlacementProps,
   Schedule,
 } from "@bevelo/core";
@@ -71,7 +71,7 @@ export type MenuProps = PopupPlacementProps & {
   defaultOpen?: boolean | undefined;
   anchor?: (() => Element | undefined) | undefined;
   items?: readonly PrimitiveMenuItem[] | undefined;
-  placement?: Placement | undefined;
+  placement?: PopupPlacement | undefined;
   label?: string | undefined;
   onSelect?: ((id: string) => void) | undefined;
   onOpenChange?: ((open: boolean, reason?: PrimitiveMenuOpenReason) => void) | undefined;

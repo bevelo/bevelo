@@ -19,7 +19,7 @@ import { hoverCapability } from "@bevelo/dom";
 import type {
   Child,
   LayerPhase,
-  Placement,
+  PopupPlacement,
   PrimitiveHoverCardApi,
   Schedule,
 } from "@bevelo/core";
@@ -58,7 +58,7 @@ export interface HoverCardProps {
   /** The anchor element; read again on every reposition. */
   anchor?: () => Element | undefined;
   /** Preferred side; flips when there is no room. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Accessible name for the card. */
   label?: string;
   /** The preview content: descriptions, or Solid nodes for the panel body. */

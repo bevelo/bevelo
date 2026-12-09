@@ -249,6 +249,37 @@ describe("React Popover", () => {
     expect(document.activeElement).toBe(anchor);
   });
 
+  it("moves opening focus to a selector inside the panel", () => {
+    render(
+      <Popover defaultOpen modal initialFocus="#name" label="Filters">
+        <input id="name" aria-label="Name" />
+        <button type="button">Apply</button>
+      </Popover>,
+    );
+    expect(document.activeElement).toBe(panel()?.querySelector("#name"));
+  });
+
+  it("moves closing focus to an explicit final focus element", () => {
+    const anchor = trigger();
+    anchor.focus();
+    const target = document.createElement("button");
+    target.textContent = "After";
+    document.body.append(target);
+    const view = render(
+      <Popover defaultOpen modal finalFocus={target} label="Filters">
+        <button type="button">First</button>
+      </Popover>,
+    );
+    expect(document.activeElement).toBe(panel()?.querySelector("button"));
+
+    view.rerender(
+      <Popover open={false} modal finalFocus={target} label="Filters">
+        <button type="button">First</button>
+      </Popover>,
+    );
+    expect(document.activeElement).toBe(target);
+  });
+
   it("does not claim aria-modal or make the page inert when not modal", () => {
     const anchor = trigger();
     anchor.focus();

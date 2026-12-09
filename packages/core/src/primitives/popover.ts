@@ -34,17 +34,33 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import type { Placement } from "../engines/positioning";
+import type { PopupPlacement, PositionAnchor, PositionOffset } from "../engines/positioning";
 import { bindPopoverRoot } from "../bindings/popup-behavior";
+import type { PopupFinalFocus, PopupInitialFocus } from "../bindings/anchored-panel";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
 import type { LayerPhase } from "@bevelo/runtime";
 import { HOVER_CARD_CLOSE_DELAY, HOVER_CARD_OPEN_DELAY } from "./hover-card";
-import { delayOf, hoverAvailable, resolveSchedule } from "./tooltip";
-import type { HoverPopupChangeDetails, Schedule, ScheduleHandle } from "./tooltip";
+import { delayOf, hoverAvailable, resolveSchedule } from "./tooltip-logic";
+import type { HoverPopupChangeDetails } from "./tooltip";
+import type { Schedule, ScheduleHandle } from "./tooltip-logic";
 import type { DismissAttemptDetails } from "../kernel/details";
 
-/** Where the panel receives focus when it opens. Dialog's values. */
-export type PrimitivePopoverInitialFocus = "first" | "panel" | "none";
+/** Where the panel receives focus when it opens. */
+export type PrimitivePopoverInitialFocus = PopupInitialFocus;
+
+/** Where focus goes when the panel closes while focus is inside it. */
+export type PrimitivePopoverFinalFocus = PopupFinalFocus;
+
+export type PrimitivePopoverOutsidePressConsumption = "none" | "pointerdown" | "all";
+
+export type PrimitivePopoverDismissible =
+  | boolean
+  | {
+      /** Whether Escape may close the panel. Defaults to true. */
+      readonly escape?: boolean;
+      /** Whether an outside press may close the panel. Defaults to true. */
+      readonly outsidePress?: boolean;
+    };
 
 export type PrimitivePopoverOptions = {
   /** The host's value. A present value makes the panel controlled. */
@@ -63,35 +79,40 @@ export type PrimitivePopoverOptions = {
   canHover?: () => boolean;
   /**
    * When false, Escape and an outside press are refused and reported through
-   * `onDismissAttempt`, and the panel stays open.
+   * `onDismissAttempt`, and the panel stays open. The object form refuses one
+   * dismissal path while leaving the other available.
    */
-  dismissible?: boolean;
+  dismissible?: PrimitivePopoverDismissible;
+  /** How much of an outside press the panel keeps from the page. `true` modal implies `"all"`; other modes default to `"none"`. */
+  consumeOutsidePress?: PrimitivePopoverOutsidePressConsumption;
   /** Reported when `dismissible` refused a dismissal. */
   onDismissAttempt?: (details: DismissAttemptDetails<string>) => void;
   /** What receives focus when the panel opens. */
   initialFocus?: PrimitivePopoverInitialFocus;
+  /** Where focus goes when the panel closes while focus is inside it. */
+  finalFocus?: PrimitivePopoverFinalFocus;
   /** Renders the panel where it is written: no portal and no positioning. */
   inline?: boolean;
-  /** Whether the panel claims `aria-modal`; the page's inertness is the adapter's. */
-  modal?: boolean;
+  /** Claims `aria-modal`; `"trap-focus"` traps focus alone, and `true` also isolates the page in adapters. */
+  modal?: boolean | "trap-focus";
   /** Preferred side; the adapter's engine flips it when there is no room. */
-  placement?: Placement;
+  placement?: PopupPlacement;
   /** Side shorthand accepted alongside `placement`. */
   side?: unknown;
   /** Alignment shorthand accepted alongside `placement`. */
   align?: unknown;
   /** Gap between the anchor and the panel, in pixels. */
-  offset?: number;
+  offset?: PositionOffset;
   /** Cross-axis offset between the anchor and the panel, in pixels. */
-  alignOffset?: number;
+  alignOffset?: PositionOffset;
   /** Viewport edge inset passed to the positioning engine. */
   padding?: unknown;
   /** Custom overflow boundary passed to the positioning engine. */
   boundary?: unknown;
   /** Accessible name for the panel. */
   label?: string;
-  /** The anchor element; read again on every reposition. */
-  anchor?: unknown;
+  /** The anchor element or rectangle object; read again on every reposition. */
+  anchor?: PositionAnchor;
   /** Probe returning the arrow element inside the panel. */
   arrow?: () => unknown;
   /** Edge padding around the arrow element, in pixels. */
@@ -104,6 +125,8 @@ export type PrimitivePopoverOptions = {
   children?: unknown;
   /** Reported whenever the open value changes, whoever changed it, with why when known. */
   onOpenChange?: (open: boolean, details?: HoverPopupChangeDetails) => void;
+  /** Reports that the panel finished opening or closing, after any animation. */
+  onOpenChangeComplete?: (open: boolean) => void;
 };
 
 export type PrimitivePopoverState = {
@@ -140,6 +163,8 @@ export type PrimitivePopoverApi = {
   isOpen(): boolean;
   /** Records the entry/exit phase the adapter's presence observer reports. */
   setPhase(phase: LayerPhase): void;
+  /** Reports that the panel's entry or exit settled. */
+  panelSettled(open: boolean): void;
   /**
    * Closes an open panel when the veto arrives, reporting it once. The adapter
    * calls it after every commit; a DOM-free kernel cannot run it itself (the
@@ -171,20 +196,22 @@ export const popoverPrimitive = definePrimitive<
     open: "boolean",
     defaultOpen: "boolean",
     disabled: "boolean",
-    modal: "boolean",
+    modal: "value",
     openDelay: "number",
     closeDelay: "number",
     schedule: "value",
     canHover: "callback",
-    dismissible: "boolean",
+    dismissible: "value",
+    consumeOutsidePress: "value",
     onDismissAttempt: "callback",
     initialFocus: "value",
+    finalFocus: "value",
     inline: "boolean",
     placement: "string",
     side: "value",
     align: "value",
-    offset: "number",
-    alignOffset: "number",
+    offset: "value",
+    alignOffset: "value",
     padding: "value",
     boundary: "value",
     label: "string",
@@ -193,6 +220,7 @@ export const popoverPrimitive = definePrimitive<
     arrowPadding: "number",
     children: "value",
     onOpenChange: "callback",
+    onOpenChangeComplete: "callback",
   },
   controlled: ["open"],
   state: (options) => ({
@@ -310,6 +338,9 @@ export const popoverPrimitive = definePrimitive<
       setPhase(phase) {
         set({ phase });
       },
+      panelSettled(open) {
+        emit("onOpenChangeComplete", open);
+      },
       reconcile() {
         if (options().disabled !== true) {
           vetoReported = false;
@@ -366,7 +397,7 @@ export const popoverPrimitive = definePrimitive<
         state: (): PrimitivePopoverPartState => ({
           open,
           disabled,
-          modal: options.modal === true,
+          modal: options.modal === true || options.modal === "trap-focus",
           phase,
           showing,
           state: open ? "open" : "closed",
@@ -376,7 +407,7 @@ export const popoverPrimitive = definePrimitive<
           // a dialog's selectors; `inert` already takes it out of the tree.
           role: showing ? "dialog" : undefined,
           "aria-label": showing && label !== "" ? label : undefined,
-          "aria-modal": open && options.modal === true ? "true" : undefined,
+          "aria-modal": open && (options.modal === true || options.modal === "trap-focus") ? "true" : undefined,
           "data-slot": "popover-content",
           "data-state": open ? "open" : "closed",
           "data-open": open ? "" : undefined,

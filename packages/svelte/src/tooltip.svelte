@@ -48,12 +48,18 @@
   });
   const handle = usePrimitive(tooltipPrimitive, () => {
     const report = split.options.onOpenChange;
-    const anchor = split.options.anchor as (() => Element | null | undefined) | undefined;
+    const anchor = split.options.anchor;
     return {
       ...split.options,
       ...(controller === undefined
         ? {}
-        : { anchor: () => (overlay.anchor as HTMLElement | null) ?? anchor?.() ?? undefined }),
+        : { anchor: () => {
+            const current = overlay.anchor;
+            if (current !== null && current !== undefined) {
+              return typeof current === "function" ? current() : current;
+            }
+            return typeof anchor === "function" ? anchor() : anchor ?? undefined;
+          } }),
       open,
       children,
       canHover: split.options.canHover ?? hoverCapability,

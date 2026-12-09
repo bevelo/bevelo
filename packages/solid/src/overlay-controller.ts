@@ -8,7 +8,7 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
 import { bindOverlayTrigger, connectOverlay, createOverlayController } from "@bevelo/core";
-import type { OverlayConnection, OverlayController, OverlayHost, OverlayTriggerOptions } from "@bevelo/core";
+import type { OverlayConnection, OverlayController, OverlayHost, OverlayTriggerOptions, PositionAnchor } from "@bevelo/core";
 
 export { createOverlayController };
 export type { OverlayController, OverlayTriggerOptions };
@@ -28,7 +28,7 @@ export type OverlayChildren<Extra = never> = JSX.Element | Extra | ((scope: Over
 export interface SolidOverlay {
   readonly connection: OverlayConnection<unknown, unknown>;
   readonly payload: Accessor<unknown>;
-  readonly anchor: Accessor<Element | null>;
+  readonly anchor: Accessor<PositionAnchor | null>;
   readonly scope: Accessor<OverlayScope>;
 }
 
@@ -42,7 +42,7 @@ export function useOverlay(
   host: OverlayHost<unknown>,
 ): SolidOverlay {
   const [payload, setPayload] = createSignal<unknown>(controller?._getState().payload, { equals: false });
-  const [anchor, setAnchor] = createSignal<Element | null>(controller?._getState().anchor ?? null);
+  const [anchor, setAnchor] = createSignal<PositionAnchor | null>(controller?._getState().anchor ?? null);
   const connection = connectOverlay(controller, {
     isOpen: host.isOpen,
     request: host.request,

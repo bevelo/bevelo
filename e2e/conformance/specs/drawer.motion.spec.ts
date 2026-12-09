@@ -122,25 +122,26 @@ test.describe("catching it", { tag: "@enhancement" }, () => {
     const height = page.viewportSize()!.height
     const cdp = await context.newCDPSession(page)
     await drawerTrigger(page).click()
-    const caught = await drawerDialog(page).evaluate(
+    const touchY = height - 20
+    // CDP input reaches the browser after this check, so the point must already
+    // be inside the panel rather than at the edge it only just crossed.
+    await drawerDialog(page).evaluate(
       (el, limit) =>
-        new Promise<number>((resolve) => {
+        new Promise<void>((resolve) => {
           const check = () => {
-            const top = el.getBoundingClientRect().top
-            if (top < limit) {
-              resolve(top)
+            if (el.getBoundingClientRect().top < limit) {
+              resolve()
             } else {
               requestAnimationFrame(check)
             }
           }
           check()
         }),
-      height
+      touchY
     )
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
-      // A panel that has only just appeared has no 20px on the screen yet.
-      touchPoints: [{ x: 200, y: Math.min(caught + 20, height - 2) }],
+      touchPoints: [{ x: 200, y: touchY }],
     })
     const held = (await sheetRect(page)).top
     expect(held).toBeGreaterThan(Math.round(height * 0.5) + 5)

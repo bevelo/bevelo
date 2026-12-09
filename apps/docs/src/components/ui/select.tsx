@@ -11,6 +11,7 @@ import {
   SelectSeparator as SelectSeparatorPrimitive,
   SelectTrigger as SelectTriggerPrimitive,
 } from "@bevelo/react/select";
+import type { Alignment, LogicalSide, PositionOffset, Side } from "@bevelo/core";
 import { CheckIcon, ChevronDownIcon, ChevronsUpDownIcon } from "lucide-react";
 import { Children, cloneElement, Fragment, isValidElement, type ComponentProps, type ReactNode } from "react";
 
@@ -22,6 +23,13 @@ const triggers = {
 };
 
 type SelectItemOption = { value: string; label: string };
+
+type SelectPlacement = {
+  side?: Side | LogicalSide;
+  align?: Alignment;
+  offset?: PositionOffset;
+  alignOffset?: PositionOffset;
+};
 
 function SelectTrigger({
   variant = "default",
@@ -123,7 +131,7 @@ function SelectSeparator({
 
 function mapSelectChildren(
   node: ReactNode,
-  placement: { side?: ComponentProps<typeof SelectPrimitive>["side"]; align?: ComponentProps<typeof SelectPrimitive>["align"]; offset?: number; alignOffset?: number },
+  placement: SelectPlacement,
 ): ReactNode {
   return Children.map(node, (child) => {
     if (!isValidElement(child)) return child;
@@ -207,12 +215,7 @@ function Select({
 }: ComponentProps<typeof SelectPrimitive> & {
   items?: readonly SelectItemOption[];
 }) {
-  const placement: {
-    side?: ComponentProps<typeof SelectPrimitive>["side"];
-    align?: ComponentProps<typeof SelectPrimitive>["align"];
-    offset?: number;
-    alignOffset?: number;
-  } = {};
+  const placement: SelectPlacement = {};
   const mapped = mapSelectChildren(children, placement);
   return (
     <SelectPrimitive

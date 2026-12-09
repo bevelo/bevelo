@@ -83,6 +83,8 @@ import type {
   MenuItem as MenuItemData,
   MenuItemKind,
   Placement,
+  PositionAnchor,
+  PositionAnchorInput,
   PopupPlacementProps,
   Schedule,
 } from "@bevelo/core";
@@ -101,7 +103,6 @@ import { createPortal } from "react-dom";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 import {
   asDecoration, asItemIcon,
-  asHTMLElement,
   assignRef,
   createOverlayController,
   idlePartState,
@@ -110,6 +111,7 @@ import {
   pickPlacement,
   requireScope,
   type OverlayController,
+  type OverlayOpenOptions,
 } from "./compound-helpers";
 import { useMenubar } from "./menubar-bar";
 import type { MenubarBar, MenubarEntry } from "./menubar-bar";
@@ -369,7 +371,7 @@ interface MenuRoot {
   readonly defaultPlacement: Placement;
   readonly registerTrigger: (element: HTMLButtonElement | null) => void;
   readonly registerContextTrigger: (element: HTMLElement | null) => void;
-  readonly anchor: () => HTMLElement | undefined;
+  readonly anchor: () => PositionAnchorInput | undefined;
   readonly contextTrigger: HTMLElement | null;
   readonly payload: unknown;
   readonly onOpenChange: (open: boolean, details: ChangeDetails<string>) => void;
@@ -1505,8 +1507,8 @@ export function Menu(props: MenuProps): ReactElement {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = bar === null ? controlledOpen ?? uncontrolledOpen : bar.isOpen(barEntry.token);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const [ctrlAnchor, setCtrlAnchor] = useState<HTMLElement | null>(() =>
-    asHTMLElement(overlayCtrl?._getState().anchor),
+  const [ctrlAnchor, setCtrlAnchor] = useState<PositionAnchor | null>(() =>
+    overlayCtrl?._getState().anchor ?? null,
   );
   const [payload, setPayload] = useState<unknown>(() => overlayCtrl?._getState().payload);
   const [ctxTriggerEl, setCtxTriggerEl] = useState<HTMLElement | null>(null);
@@ -1535,7 +1537,7 @@ export function Menu(props: MenuProps): ReactElement {
       if (details.canceled) return;
       setUncontrolledOpen(next);
     }
-    overlayCtrl?._setState({ open: next, payload, anchor: asHTMLElement(effectiveAnchor) });
+    overlayCtrl?._setState({ open: next, payload, anchor: effectiveAnchor });
     if (!next) {
       overlayCtrl?._resolve(reason);
     }
@@ -1576,13 +1578,13 @@ export function Menu(props: MenuProps): ReactElement {
   latestRef.current = { open, payload, effectiveAnchor, setOpenState };
   useEffect(() => {
     if (!overlayCtrl) return;
-    const applyOpen = (willOpen: boolean, options?: { readonly payload?: unknown; readonly anchor?: Element | null | undefined }): void => {
-      const optionAnchor = asHTMLElement(options?.anchor);
-      if (optionAnchor) setCtrlAnchor(optionAnchor);
+    const applyOpen = (willOpen: boolean, options?: OverlayOpenOptions): void => {
+      const optionAnchor = options?.anchor ?? null;
+      if (optionAnchor !== null) setCtrlAnchor(optionAnchor);
       const nextPayload =
         options && "payload" in options ? options.payload : latestRef.current.payload;
       if (options && "payload" in options) setPayload(nextPayload);
-      const nextAnchor = optionAnchor ?? asHTMLElement(latestRef.current.effectiveAnchor);
+      const nextAnchor = optionAnchor ?? latestRef.current.effectiveAnchor;
       overlayCtrl._setState({ open: willOpen, payload: nextPayload, anchor: nextAnchor });
       latestRef.current.setOpenState(willOpen, "imperative");
     };
@@ -1609,7 +1611,10 @@ export function Menu(props: MenuProps): ReactElement {
         defaultPlacement: bar?.placement ?? "bottom-start",
         registerTrigger,
         registerContextTrigger,
-        anchor: () => ctrlAnchor ?? trigger.current ?? undefined,
+        anchor: () => {
+          const current = ctrlAnchor ?? trigger.current ?? undefined;
+          return typeof current === "function" ? current() : current;
+        },
         contextTrigger: ctxTriggerEl,
         payload,
         onOpenChange: handleOpenChange,

@@ -5,7 +5,7 @@ module graph and no prerendered document; everything this folder asserts is a th
 jsdom cannot see.
 
 The docs site is **apps/docs** (see [apps/docs/README.md](../apps/docs/README.md)),
-so two of the four projects below point at it.
+so two of the five projects below point at it.
 
 - **docs** (`tests/docs.spec.ts`) - the docs site as a reader meets it: a component
   page is a readable server-rendered document with JavaScript disabled, the four API
@@ -36,6 +36,10 @@ so two of the four projects below point at it.
     presence, the menu's focus return (Escape, a chosen row, a press outside), and the
     select's close, in React, Vue, Solid, Svelte and the web elements; the core tree
     reorder binding without a framework.
+- **conformance** (`conformance/specs`) - the per-component interaction contract
+  driven against the React conformance fixtures: accessibility names and states,
+  keyboard and pointer behavior, focus, dismissal, forms, right-to-left layout and
+  component enhancements.
 - **docs-app** (`tests/docs-app.spec.ts`) - the TanStack Start + fumadocs
   mechanics: each framework's component page mounts that adapter's own example,
   the Code tab and Reset work, `/docs/components/<name>` redirects to the React
@@ -56,6 +60,11 @@ docs preview serves the `dist/` that `pnpm --filter @bevelo/docs build` writes,
 through the app's own `server.mjs`. Running
 `pnpm exec playwright test -c e2e/playwright.config.ts` directly skips the build
 and tests whatever is there.
+
+The suite runs files across four workers because the conformance project is too
+large for one worker to finish inside CI's budget. Tests in one file still run in
+order. Do not run a second Playwright invocation against the same checkout while
+one is running: the invocations share the preview servers and `test-results` output.
 
 The browser is the Chrome already on the machine (`channel: "chrome"`, the same
 engine `scripts/check-browser.mjs` drives), so no browser download is needed.

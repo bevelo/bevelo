@@ -79,7 +79,7 @@ An ordinary form can save a value and then close the popover. Focus starts on th
 
 ## Placement
 
-`side` chooses an edge of the trigger, `bottom` by default, and `align` lines the popover up with its start, center, or end. Start and end follow text direction. The popover flips or shifts when the requested position doesn't fit, and `data-side` and `data-align` report where it landed. The [popup guide](../popups#place-the-content) covers the shared positioning options.
+`side` chooses an edge of the trigger, `bottom` by default, and `align` lines the popover up with its start, center, or end. `side="inline-start"` and `side="inline-end"` choose the horizontal edge from the writing direction, and start and end alignment follow text direction. The popover flips or shifts when the requested position doesn't fit, and `data-side` and `data-align` report where it landed. The [popup guide](../popups#place-the-content) covers the shared positioning options.
 
 <ComponentExample
   name="popover/placement"
@@ -88,7 +88,7 @@ An ordinary form can save a value and then close the popover. Focus starts on th
 
 ## Offsets
 
-`offset` is the gap to the trigger, 4 pixels by default. `alignOffset` shifts the popover along the trigger's edge, and `padding` is the space kept from the edges of the window.
+`offset` is the gap to the trigger, 4 pixels by default. `alignOffset` shifts the popover along the trigger's edge, and `padding` is the space kept from the edges of the window. Either offset can be a function of the requested side and alignment and the measured trigger and popover sizes; it runs again whenever the popover repositions.
 
 <ComponentExample
   name="popover/offsets"
@@ -108,7 +108,7 @@ Keep overflow visible around an arrow that extends outside the panel. If the bod
 
 ## Anchor
 
-Set `anchor` to position against something other than the trigger. It accepts an element, a selector, a point such as `{ x, y }`, or an object with `getBoundingClientRect()`, such as a text range. The position is read again as the anchor moves. If the anchor stops rendering while the popover is open, like a trigger a breakpoint hides, the popover closes with reason `anchor-hidden`.
+Set `anchor` to position against something other than the trigger. It accepts an element, a CSS selector, a viewport point `{ x, y }`, a reference cell such as a React ref, or an object with `getBoundingClientRect()`, such as a text range. A function anchor is read again on every reposition. If the anchor stops rendering while the popover is open, like a trigger a breakpoint hides, the popover closes with reason `anchor-hidden`.
 
 <ComponentExample
   name="popover/anchor"
@@ -122,6 +122,8 @@ Set `anchor` to position against something other than the trigger. It accepts an
 - `false`, the default, leaves the page usable, and focus leaving the popover closes it.
 - `"trap-focus"` keeps Tab inside while the page can still scroll and receive clicks.
 - `true` also makes the rest of the page inert and locks scrolling.
+
+When the mode is `false` or `"trap-focus"`, `consumeOutsidePress` controls how much of the closing press the page receives: `"none"` lets it act on the page, `"pointerdown"` prevents the pointer press but not the click, and `"all"` keeps the whole click. `modal={true}` always uses `"all"`.
 
 <ComponentExample
   name="popover/modal"
@@ -167,15 +169,15 @@ Connect the triggers and popover to one `createPopoverController<Member>()`. Eac
 
 ## Dismissal
 
-`dismissible={false}` refuses Escape and outside presses: the popover stays open, and `onDismissAttempt` receives each refused dismissal with its `reason`. The trigger and the close button still close it.
+`dismissible={false}` refuses Escape and outside presses: the popover stays open, and `onDismissAttempt` receives each refused dismissal with its `reason`. Use `dismissible={{ escape: false }}` or `dismissible={{ outsidePress: false }}` to refuse only one path. The trigger and the close button still close it.
 
-## Initial focus and inline
+## Focus and inline
 
-`initialFocus` on PopoverContent takes `"first"` (the default), `"panel"` or `"none"`, the same values Dialog takes. `inline` renders the panel where it is written, with no portal and no positioning.
+`initialFocus` on PopoverContent takes `"first"` (the default), `"panel"`, `"none"`, a selector scoped to the panel, an element, or a function returning one. A specific target that is missing or cannot take focus falls back to the first tabbable element. `finalFocus` controls where focus goes when the popover closes while focus is inside: `"trigger"` (the default), `"none"`, a document-wide selector, an element, or a function returning one. `inline` renders the panel where it is written, with no portal and no positioning.
 
 ## Animation
 
-The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the popover stays mounted until the exit finishes. See [styling and animation](../styling-and-animation) for the common lifecycle.
+The content has `data-starting-style` while it opens and `data-ending-style` while it closes. Transition from those states, and the popover stays mounted until the exit finishes. By default a closed popover stays mounted so its content keeps React state; `keepMounted={false}` removes it after the exit finishes. `onOpenChangeComplete` on `PopoverContent` reports the finished value after that lifecycle settles. See [styling and animation](../styling-and-animation) for the common lifecycle.
 
 <ComponentExample
   name="popover/animation"

@@ -89,3 +89,25 @@ export function decideFocusRestore(input: FocusRestoreInput): FocusRestore {
   }
   return { to: "opener" };
 }
+
+/** Whether focus returns after an outside press, and when. */
+export type OutsidePressFocusRestore = boolean | "later";
+
+/**
+ * Whether focus returns after an outside press.
+ *
+ * Focus stays on a focusable element the press reached. A mouse or pen press
+ * waits until it is over, because the browser's own focus change after
+ * `pointerdown` would undo an immediate restore. A tap dismisses on `click`,
+ * after that change, so it returns at once.
+ */
+export function outsidePressFocusRestore(press: {
+  readonly type: string;
+  readonly focusable: boolean;
+  readonly consumed: boolean;
+}): OutsidePressFocusRestore {
+  if (press.focusable && !press.consumed) {
+    return false;
+  }
+  return press.type === "pointerdown" ? "later" : true;
+}

@@ -33,8 +33,8 @@
 import { bindLoaderRoot } from "../bindings/loader-behavior";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import { delayOf, resolveSchedule } from "./tooltip";
-import type { Schedule, ScheduleHandle } from "./tooltip";
+import { delayOf, resolveSchedule } from "./tooltip-logic";
+import type { Schedule, ScheduleHandle } from "./tooltip-logic";
 
 /** The loader's three states: armed-but-invisible is its own state for a reason. */
 export type PrimitiveLoaderStateName = "idle" | "waiting" | "shown";
