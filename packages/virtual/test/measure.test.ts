@@ -304,6 +304,26 @@ describe("createUniformSizeIndex", () => {
     }
   });
 
+  it("keeps cold operations empty before the first measurement and delegates them after", () => {
+    const index = createUniformSizeIndex({ count: 4, size: 10 });
+    expect(index.hasMeasured(1)).toBe(false);
+    index.reset(1);
+    index.clear();
+    expect(index.total()).toBe(40);
+
+    index.set(1, 15);
+    expect(index.hasMeasured(1)).toBe(true);
+    expect(index.total()).toBe(45);
+    index.reset(1);
+    expect(index.hasMeasured(1)).toBe(false);
+    expect(index.total()).toBe(40);
+
+    index.set(1, 15);
+    index.clear();
+    expect(index.hasMeasured(1)).toBe(false);
+    expect(index.total()).toBe(40);
+  });
+
   it("matches the full index after measurements", () => {
     const random = createRandom(123);
     const compressed = createUniformSizeIndex({ count: 17, size: 10 });
