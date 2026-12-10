@@ -137,10 +137,10 @@ describe("Menu capabilities", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const onOpenChange = vi.fn();
-    const app = mount(Menu as never, {
+    const app = mount(Menu, {
       target: host,
       props: { items: ITEMS, defaultOpen: true, inline: true, onOpenChange },
-    }) as Record<string, unknown>;
+    });
     apps.push(app);
     flushSync();
     const panel = host.querySelector("[role='menu']");
