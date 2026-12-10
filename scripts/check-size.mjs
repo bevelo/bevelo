@@ -45,7 +45,7 @@ function files(dir) {
       out.push(full);
     }
   }
-  return out;
+  return out.sort();
 }
 
 const problems = [];
