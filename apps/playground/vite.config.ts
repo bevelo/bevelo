@@ -55,7 +55,13 @@ export default defineConfig({
       "@bevelo/date": path.resolve(here, "../../packages/date/src/index.ts"),
     },
   },
-  ssr: { resolve: { conditions: ["dev", ...defaultServerConditions], externalConditions: ["dev"] } },
+  ssr: {
+    // Workspace packages resolve to TypeScript source through the dev condition.
+    // Keep them in Vite's SSR module graph instead of externalizing them to Node:
+    // Node executes the source but does not apply bundler extension resolution.
+    noExternal: [/^@bevelo\//],
+    resolve: { conditions: ["dev", ...defaultServerConditions], externalConditions: ["dev"] },
+  },
   // Workspace packages ship TypeScript source; pre-bundling them would freeze a
   // stale copy into the dev server's cache.
   optimizeDeps: {
