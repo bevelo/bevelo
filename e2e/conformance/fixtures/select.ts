@@ -74,7 +74,7 @@ const selectFixture = {
 
 // Options a spec can set through the URL:
 // ?value=banana selects Banana at first (comma-separated with ?multiple),
-// ?multiple, ?grouped, ?required, ?readonly, ?disabled, ?open, ?modal=true|false,
+// ?multiple, ?grouped, ?required, ?readonly, ?disabled, ?open,
 // ?align (the selected item over the trigger), ?cancel cancels value changes,
 // ?container=id renders the list there, ?long renders 10,000 items as data,
 // ?fieldset puts the select in a disabled fieldset, and ?search, ?select-all,
@@ -83,7 +83,6 @@ function selectOptions() {
   const params = new URLSearchParams(location.search)
   const multiple = params.has("multiple")
   const value = params.get("value")
-  const modal = params.get("modal")
   const container = params.get("container")
   const max = params.get("max")
   return {
@@ -101,7 +100,6 @@ function selectOptions() {
     disabled: params.has("disabled"),
     ...(params.has("virtual-focus") && { virtualFocus: true }),
     ...(params.has("open") && { defaultOpen: true }),
-    ...(modal && { modal: modal === "true" }),
     align: params.has("align"),
     cancel: params.has("cancel"),
     long: params.has("long"),

@@ -31,6 +31,17 @@ const repoRoot = resolve(appRoot, "..", "..");
 const fixturesRoot = join(appRoot, "src", "fixtures");
 const componentsRoot = join(repoRoot, "examples", "components");
 
+/** Fixtures imported from the sibling playground; they are not generated from examples. */
+function portedFixtures() {
+  const file = join(fixturesRoot, "ported.ts");
+  if (!existsSync(file)) {
+    return new Set();
+  }
+  return new Set([...readFileSync(file, "utf8").matchAll(/"([^"]+)"/g)].map((match) => match[1]));
+}
+
+const PORTED = portedFixtures();
+
 const check = process.argv.includes("--check");
 const FRAMEWORKS = ["react", "vue", "solid", "svelte", "web"];
 /** The frameworks besides React, the anchor every fixture has. */
@@ -81,6 +92,15 @@ function reactVariant(component, picked) {
   if (variants.length === 0) {
     throw new Error(`examples/components/${component}/react has no variants.`);
   }
+  const preferred = FIXTURE_VARIANT[component];
+  if (preferred !== undefined && variants.includes(preferred)) {
+    return { variant: preferred, why: "the component's fixture variant" };
+  }
+  // The main fixture is the documented default, even when another framework's
+  // first variant is an edge case with no React basic counterpart.
+  if (variants.includes("basic")) {
+    return { variant: "basic", why: "the basic variant the docs open first" };
+  }
   if (picked !== undefined) {
     if (!variants.includes(picked)) {
       throw new Error(
@@ -89,8 +109,7 @@ function reactVariant(component, picked) {
     }
     return { variant: picked, why: "the variant the other frameworks show" };
   }
-  const basic = variants.includes("basic") ? "basic" : variants[0];
-  return { variant: basic, why: "no other framework: the basic variant, or the first" };
+  return { variant: variants[0], why: "the first variant: there is no basic one" };
 }
 
 /**
@@ -362,7 +381,7 @@ for (const component of names) {
 // A directory for a component the example tree no longer has is stale, too.
 if (existsSync(fixturesRoot)) {
   for (const entry of readdirSync(fixturesRoot, { withFileTypes: true })) {
-    if (!entry.isDirectory() || names.includes(entry.name)) {
+    if (!entry.isDirectory() || names.includes(entry.name) || PORTED.has(entry.name)) {
       continue;
     }
     const path = join(fixturesRoot, entry.name);

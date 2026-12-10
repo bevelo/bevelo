@@ -128,7 +128,7 @@ Set `disabled`. The selection and handles can't be focused or dragged, and the z
 
 `onChange` reports the crop the component would produce. Each change carries a [reason](#reasons), like `drag`, `step-key` or `zoom-input`. Call `details.cancel()` in the callback to keep the current crop.
 
-`onChange` runs on every step of a drag and once the image loads. `onCropCommit` runs once, when the drag, key press or wheel ends, so use it to save. A controller from `createImageCropperController()` sets the crop from anywhere:
+`onChange` runs on every step of a drag and once the image loads. `onCommit` runs once, when the drag, key press or wheel ends, so use it to save. A controller from `createImageCropperController()` sets the crop from anywhere:
 
 ```tsx
 "use client"
@@ -150,7 +150,7 @@ function Photo({ src }: { src: string }) {
         aria-label="Photo"
         src={src}
         controller={controller}
-        onCropCommit={(crop, details) => console.log(crop, details.reason)}
+        onCommit={(crop, details) => console.log(crop, details.reason)}
       >
         <ImageCropperViewport>
           <ImageCropperImage alt="Your photo" />

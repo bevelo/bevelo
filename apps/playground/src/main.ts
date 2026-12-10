@@ -18,13 +18,18 @@
 // layer (tokens, base and per-component rules, scoped to
 // [data-example] - the stage is the scope), then this app's chrome.
 import "@bevelo/styles/tokens.css";
-import "./experiments.css";
+// Before a fixture module runs, so its namespace copy of React carries the
+// export a 19.2-era fixture expects.
+import { installReactActivity } from "./react-activity";
 import { renderExperiments } from "./experiments";
 import { renderBehaviorProbes } from "./behavior-probes";
 import { renderHeadless } from "./headless";
 
 import { renderIndex } from "./index";
 import { FRAMEWORKS, type Framework, type FixtureModule } from "./fixtures/types";
+import { PORTED_FIXTURES } from "./fixtures/ported";
+
+installReactActivity();
 
 /** Every generated fixture module, by path. Loaded one at a time. */
 // @ts-expect-error -- Vite's import.meta.glob; vite/client types are not installed in this app.
@@ -43,13 +48,18 @@ const root: HTMLElement = page;
 
 const params = new URLSearchParams(location.search);
 const fixture = params.get("fixture");
+const ported = fixture !== null && PORTED_FIXTURES.has(fixture);
 const framework = params.get("framework") ?? "react";
 
 await Promise.all([
-  import("@bevelo/examples/styles.css"),
-  import("@bevelo/examples/styles/index.css"),
+  ...(ported
+    ? [import("../tests/fixtures/styles.css")]
+    : [
+        import("@bevelo/examples/styles.css"),
+        import("@bevelo/examples/styles/index.css"),
+        import("@bevelo/examples/experiments.css"),
+      ]),
   import("./index.css"),
-  import("@bevelo/examples/experiments.css"),
 ]);
 
 // `?agent` publishes the agent surface on `window.bevelo` so an outside driver (a test

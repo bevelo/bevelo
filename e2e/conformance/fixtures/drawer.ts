@@ -36,7 +36,7 @@ const drawerFixture = {
 
 // Drawer options a spec can set through the URL:
 // ?open&snap=0.25,0.5,1&default-snap=0.5&side=left&modal-above=0.25
-// &dismissible=false&expand-on-scroll=false&driver=scroll-snap&container=id
+// &dismissible=false&expand-on-scroll=false&driver=scroll-snap
 // &modal=false&theme-color.
 function drawerOptions() {
   const params = new URLSearchParams(location.search)
@@ -45,7 +45,6 @@ function drawerOptions() {
   const modalAbove = params.get("modal-above")
   const defaultSnap = params.get("default-snap")
   const driver = params.get("driver")
-  const container = params.get("container")
   const modal = params.get("modal")
   const point = (value: string) =>
     (/^[\d.]+$/.test(value) ? Number(value) : value) as number
@@ -66,7 +65,6 @@ function drawerOptions() {
       modal:
         modal === "trap-focus" ? ("trap-focus" as const) : modal === "true",
     }),
-    ...(container && { container: document.getElementById(container) }),
     ...(params.has("theme-color") && { themeColor: true }),
   }
 }

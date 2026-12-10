@@ -23,7 +23,7 @@ it("examples use only declared events and models, never callback props", () => {
   for (const [path, source] of Object.entries(EXAMPLES)) {
     const template = source.slice(source.indexOf("<template>"));
     for (const tag of template.matchAll(/<([A-Z][A-Za-z]*)\b((?:"[^"]*"|[^>"])*?)\/?>/gsu)) {
-      const component = (Vue as Record<string, { readonly emits?: object; readonly props?: object }>)[tag[1]!];
+      const component = (Vue as unknown as Record<string, { readonly emits?: object; readonly props?: object }>)[tag[1]!];
       if (component === undefined) continue;
       const emits = Object.keys(component.emits ?? {});
       const props = Object.keys(component.props ?? {});

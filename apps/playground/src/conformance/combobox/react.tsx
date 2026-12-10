@@ -100,9 +100,8 @@ function Fixture() {
     readOnly,
     disabled,
     autoHighlight,
-    modal: _modal,
     presentation: _presentation,
-  } = comboboxOptions() as ReturnType<typeof comboboxOptions> & { modal?: false; presentation?: string };
+  } = comboboxOptions() as ReturnType<typeof comboboxOptions> & { presentation?: string };
   const [action, setAction] = React.useState("");
   const [submitted, setSubmitted] = React.useState("");
   const [created, setCreated] = React.useState<Entry[]>([]);

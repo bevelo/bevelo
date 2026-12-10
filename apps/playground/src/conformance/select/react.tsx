@@ -115,9 +115,8 @@ function Fixture() {
     recent,
     max,
     presentation: _presentation,
-    modal: _modal,
     ...options
-  } = selectOptions() as ReturnType<typeof selectOptions> & { presentation?: unknown; modal?: unknown };
+  } = selectOptions() as ReturnType<typeof selectOptions> & { presentation?: unknown };
   const [action, setAction] = React.useState("");
   const [submitted, setSubmitted] = React.useState("");
   const [list, setList] = React.useState<Entry[]>(f.items);

@@ -50,7 +50,7 @@ const DIVERGENT = new Map([
     [`carousel:${framework}`, "React's Carousel is built on the scroll-snap carousel-scroll primitive; this one keeps the translated-track carousel"],
     [`rating:${framework}`, "React's Rating is built on the radio-group rating-radios primitive; this one keeps the slider rating"],
   ]),
-  ...["vue", "solid", "svelte"].map((framework) => [
+  ...["vue", "solid", "svelte", "web"].map((framework) => [
     `scroll-area:${framework}`,
     "React's scroll area is the native-scroller redesign, whose agent actions are scrollToEnd and scrollToStart; this one keeps scrollTo",
   ]),

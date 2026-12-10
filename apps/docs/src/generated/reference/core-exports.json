@@ -687,7 +687,7 @@
     {
       "name": "bindScrollPicker",
       "layer": "kernel",
-      "signature": "bindScrollPicker(container, options)",
+      "signature": "bindScrollPicker(containerInput, options)",
       "text": "Binds one host-owned container to the scroll-picker gesture. Wheel input is consumed even at a non-wrapping end: the container is a value control, not a nested scroller, so there is no honest scroll chain for the page to continue. Pointer input follows the finger on the picker's axis and settles immediately on release; a wheel has no release event, so only quiet for `settle` milliseconds proves that gesture is over.",
       "type": false,
       "experimental": false,
@@ -43492,14 +43492,14 @@
       "experimental": false,
       "members": [
         {
-          "name": "count",
+          "name": "count?",
           "type": "number | (() => number)",
-          "text": "Ticks in the data. Read again by `refresh()`."
+          "text": "Ticks in the data. Read again by `refresh()`. Defaults to the container's options."
         },
         {
-          "name": "step",
+          "name": "step?",
           "type": "number | (() => number)",
-          "text": "Pixels between neighbouring tick centres. Read for every input sample."
+          "text": "Pixels between neighbouring tick centres. Read for every input sample. Defaults to the measured option size."
         },
         {
           "name": "initialIndex?",
@@ -43565,6 +43565,11 @@
           "name": "onChange?",
           "type": "(index: number) => void",
           "text": "Called when the committed value changes. Fires when the target is decided, not after its motion."
+        },
+        {
+          "name": "onSelect?",
+          "type": "(index: number) => void",
+          "text": "The sibling kit's name for `onChange`."
         }
       ]
     },

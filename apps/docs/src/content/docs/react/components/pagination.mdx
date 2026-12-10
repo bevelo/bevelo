@@ -190,14 +190,14 @@ Every change carries a [reason](#reasons): `item-press` for a page, `previous-pr
 
 ## Siblings
 
-`siblings` is how many pages show on each side of the current one, 1 by default. Near an end, the window slides over instead of shrinking, keeping the range length stable. A gap of one page shows that page instead of an ellipsis.
+`siblingCount` is how many pages show on each side of the current one, 1 by default. Near an end, the window slides over instead of shrinking, keeping the range length stable. A gap of one page shows that page instead of an ellipsis.
 
 ```tsx
 <Pagination
   aria-label="Pagination"
   pageCount={20}
   defaultPage={10}
-  siblings={2}
+  siblingCount={2}
 >
   ...
 </Pagination>
@@ -205,14 +205,14 @@ Every change carries a [reason](#reasons): `item-press` for a page, `previous-pr
 
 ## Boundaries
 
-`boundaries` is how many pages always show at each end, 1 by default.
+`boundaryCount` is how many pages always show at each end, 1 by default.
 
 ```tsx
 <Pagination
   aria-label="Pagination"
   pageCount={20}
   defaultPage={10}
-  boundaries={2}
+  boundaryCount={2}
 >
   ...
 </Pagination>

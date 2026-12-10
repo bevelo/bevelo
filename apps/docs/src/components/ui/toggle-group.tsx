@@ -132,20 +132,24 @@ function Toggle({
         {...(pressed !== undefined ? { pressed } : {})}
         onChange={() => {}}
         {...props}
-        render={(partProps) => (
-          <button
-            {...(partProps as Record<string, unknown>)}
-            type="button"
-            aria-label={ariaLabelProp ?? props.ariaLabel}
-            className={baseClass}
-            onClick={(event) => {
-              group.toggleValue(value);
-              onClick?.(event);
-            }}
-          >
-            {isValidElement(children) || Children.count(children) > 0 ? children : null}
-          </button>
-        )}
+        children={children}
+        render={(partProps) => {
+          const content = (partProps as { children?: ReactNode }).children;
+          return (
+            <button
+              {...(partProps as Record<string, unknown>)}
+              type="button"
+              aria-label={ariaLabelProp ?? props.ariaLabel}
+              className={baseClass}
+              onClick={(event) => {
+                group.toggleValue(value);
+                onClick?.(event);
+              }}
+            >
+              {isValidElement(content) || Children.count(content) > 0 ? content : null}
+            </button>
+          );
+        }}
       />
     );
   }
@@ -154,9 +158,10 @@ function Toggle({
     <TogglePrimitive
       {...(pressed !== undefined ? { pressed } : {})}
       {...props}
+      children={children}
       render={(partProps) => (
         <button {...(partProps as Record<string, unknown>)} className={baseClass}>
-          {children}
+          {(partProps as { children?: ReactNode }).children}
         </button>
       )}
     />

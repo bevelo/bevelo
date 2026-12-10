@@ -83,15 +83,12 @@ function treeOptions() {
     defaultValue:
       mode === "multiple" ? (selected ?? []) : (selected?.[0] ?? null),
     defaultExpanded: list("expanded") ?? [],
-    checkable: params.has("checkable"),
-    checkStrategy: (params.get("strategy") ?? "leaf") as
-      "leaf" | "trunk" | "branch" | "independent",
+    checkboxes: params.has("checkable"),
     current: params.get("current") ?? undefined,
     activation: (params.get("activation") ?? "manual") as
       "automatic" | "manual",
     disabled: params.has("disabled"),
     keepMounted: params.has("keep-mounted"),
-    hiddenUntilFound: params.has("hidden-until-found"),
     cancel: params.get("cancel"),
   }
 }

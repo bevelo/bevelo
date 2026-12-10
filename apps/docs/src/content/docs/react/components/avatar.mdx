@@ -126,11 +126,11 @@ Use a button when clicking an avatar performs an action. Give it an accessible n
 
 ## Loading Status
 
-`onLoadingStatusChange` receives the new status and change details. The possible statuses are `loading`, `loaded`, `error`, and `idle`.
+`onStatusChange` receives the new status and change details. The possible statuses are `loading`, `loaded`, `error`, and `idle`.
 
 ```tsx
 <Avatar
-  onLoadingStatusChange={(status, details) => {
+  onStatusChange={(status, details) => {
     if (status === "error") reportBrokenImage(details.reason)
   }}
 >

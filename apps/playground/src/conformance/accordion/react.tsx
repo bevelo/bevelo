@@ -22,14 +22,14 @@ function Fixture() {
   const [action, setAction] = React.useState("");
   const [complete, setComplete] = React.useState("");
   const [warrantyEnabled, setWarrantyEnabled] = React.useState(false);
-  const { cancel, multiple, defaultValue, ...options } = accordionOptions();
+  const { cancel, type, defaultValue, ...options } = accordionOptions();
   return (
     <div className="fixture">
       <button>Before</button>
       <Accordion
         className="accordion"
         controller={controller}
-        type={multiple ? "multiple" : "single"}
+        type={type}
         {...options}
         {...(defaultValue === undefined ? {} : { defaultValue })}
         onChange={(value, details) => {

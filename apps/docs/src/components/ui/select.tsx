@@ -173,7 +173,7 @@ function mapSelectChildren(
           )}
           {...rest}
         >
-          {mapSelectChildren(kids, placement)}
+          {typeof kids === "function" ? kids : mapSelectChildren(kids, placement)}
         </SelectContentPrimitive>
       );
     }

@@ -8,14 +8,14 @@ import "../tabs/styles.css";
 function Fixture() {
   const [action, setAction] = React.useState("");
   const [reason, setReason] = React.useState("");
-  const { activation } = tabsOptions();
+  const { activationMode } = tabsOptions();
   return (
     <div className="fixture">
       <button>Before</button>
       <div className="tabs">
         <Tabs
           defaultValue="overview"
-          {...(activation === undefined ? {} : { activationMode: activation })}
+          {...(activationMode === undefined ? {} : { activationMode })}
           onChange={(value, details) => {
             setAction(value ?? "");
             setReason(details.reason);

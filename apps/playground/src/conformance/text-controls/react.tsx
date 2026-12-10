@@ -29,10 +29,10 @@ function Fixture() {
           </PasswordInput>
         )}
       </Held>
-      <Held>{(text, set) => <Combobox label="Combobox" options={[]} inputValue={text} onInput={set as never} />}</Held>
+      <Held>{(text, set) => <Combobox label="Combobox" options={[]} inputValue={text} onInput={set} />}</Held>
       <Held>
         {(text, set) => (
-          <Combobox inputValue={text} onInput={set as never}>
+          <Combobox inputValue={text} onInput={set}>
             <ComboboxInput aria-label="Combobox parts" />
           </Combobox>
         )}

@@ -64,7 +64,7 @@
       "description": null,
       "entryPoints": 213,
       "modules": 410,
-      "lines": 117511,
+      "lines": 117565,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -118,9 +118,9 @@
       "role": "Async server-state cache with deterministic keys, deduplication, retry, structural sharing, SSR hydration, persistence and cross-tab sync.",
       "path": "packages/query",
       "description": "Async server-state caching, deduplication, retry, hydration and observer engine.",
-      "entryPoints": 3,
-      "modules": 16,
-      "lines": 5178,
+      "entryPoints": 9,
+      "modules": 39,
+      "lines": 6372,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -144,9 +144,9 @@
       "role": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
       "path": "packages/react",
       "description": null,
-      "entryPoints": 173,
-      "modules": 217,
-      "lines": 56450,
+      "entryPoints": 174,
+      "modules": 276,
+      "lines": 62820,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -168,7 +168,7 @@
       "description": null,
       "entryPoints": 94,
       "modules": 182,
-      "lines": 28812,
+      "lines": 29126,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -187,7 +187,7 @@
       "description": null,
       "entryPoints": 96,
       "modules": 203,
-      "lines": 15110,
+      "lines": 15436,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
@@ -208,7 +208,7 @@
       "description": null,
       "entryPoints": 93,
       "modules": 186,
-      "lines": 18231,
+      "lines": 18537,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
@@ -229,7 +229,7 @@
       "description": null,
       "entryPoints": 95,
       "modules": 110,
-      "lines": 12345,
+      "lines": 12594,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -295,7 +295,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 124,
-      "lines": 19731,
+      "lines": 19736,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/examples",
@@ -337,8 +337,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 663,
-      "lines": 44750,
+      "modules": 943,
+      "lines": 82354,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

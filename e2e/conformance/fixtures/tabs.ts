@@ -48,9 +48,9 @@ function tabsOptions() {
   const orientation = params.get("orientation")
   return {
     defaultValue: params.get("default") === "none" ? undefined : "account",
-    keepMounted: params.has("keep-mounted"),
+    mountAllPanels: params.has("keep-mounted"),
     cancel: params.get("cancel"),
-    ...(activation && { activation: activation as "automatic" | "manual" }),
+    ...(activation && { activationMode: activation as "automatic" | "manual" }),
     ...(orientation && {
       orientation: orientation as "horizontal" | "vertical",
     }),

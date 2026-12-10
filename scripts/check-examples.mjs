@@ -60,6 +60,12 @@ const check = (name, ok, detail) => {
   if (!ok) failures.push(name + (detail === undefined ? "" : ": " + detail));
 };
 
+/** A locator's box in viewport pixels, read after it is scrolled into view: the mouse does not scroll on its own. */
+async function measure(locator) {
+  await locator.scrollIntoViewIfNeeded();
+  return locator.boundingBox();
+}
+
 /** One drag: press, travel in steps (a drag needs moves, not a jump), then release. */
 async function drag(from, to, { steps = 12, screenshot } = {}) {
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -87,8 +93,8 @@ try {
   const cardsBefore = await page.locator(kanban + ' [data-slot="card"]').count();
   const firstColumnBefore = await columns.first().locator('[data-slot="card"]').count();
   const card = columns.first().locator('[data-slot="card"]').first();
-  const from = await card.boundingBox();
-  const to = await columns.nth(1).boundingBox();
+  const from = await measure(card);
+  const to = await measure(columns.nth(1));
   if (from === null || to === null) {
     check("the board has a card and a column to measure", false);
   } else {
@@ -107,9 +113,9 @@ try {
   await page.waitForSelector('[data-example="dnd-hooks"]');
   const hooks = '[data-example="dnd-hooks"]';
   const hookCard = page.locator(hooks + ' [data-slot="card"]').first();
-  const hookCardBox = await hookCard.boundingBox();
+  const hookCardBox = await measure(hookCard);
   const grip = hookCard.locator('[data-slot="grip"]');
-  const gripBox = await grip.boundingBox();
+  const gripBox = await measure(grip);
   if (hookCardBox === null || gripBox === null) {
     check("the hooks board renders a card with a grip", false);
   } else {
@@ -152,8 +158,8 @@ try {
   await page.goto(origin + "/?experiments&experiment=dnd-board", { waitUntil: "networkidle" });
   await page.waitForSelector('[data-example="dnd-board"]');
   const listCards = page.locator('[data-example="dnd-board"] [data-slot="column"]').first().locator('[data-slot="card"]');
-  const firstCard = await listCards.first().boundingBox();
-  const thirdCard = await listCards.nth(2).boundingBox();
+  const firstCard = await measure(listCards.first());
+  const thirdCard = await measure(listCards.nth(2));
   if (firstCard === null || thirdCard === null) {
     check("the first column has three cards to reorder", false);
   } else {
@@ -168,8 +174,8 @@ try {
   await page.goto(origin + "/?experiments&experiment=motion-drag-bounds", { waitUntil: "networkidle" });
   await page.waitForSelector('[data-example="motion-drag-bounds"]');
   const throwCard = page.locator('[data-example="motion-drag-bounds"] [data-slot="m-card"]');
-  const box = await page.locator('[data-example="motion-drag-bounds"] [data-slot="m-box"]').boundingBox();
-  const cardBox = await throwCard.boundingBox();
+  const box = await measure(page.locator('[data-example="motion-drag-bounds"] [data-slot="m-box"]'));
+  const cardBox = await measure(throwCard);
   if (cardBox !== null && box !== null) {
     // Press in the middle of the card and flick to the right, releasing before it settles.
     await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2);
@@ -230,7 +236,7 @@ try {
   await page.goto(origin + "/?experiments&experiment=canvas-camera", { waitUntil: "networkidle" });
   await page.waitForSelector('[data-example="canvas-camera"] .canvas-surface');
   const surface = page.locator('[data-example="canvas-camera"] .canvas-surface');
-  const surfaceBox = await surface.boundingBox();
+  const surfaceBox = await measure(surface);
   if (surfaceBox === null) {
     check("the canvas surface is rendered", false);
   } else {
@@ -256,8 +262,8 @@ try {
     };
     const bar = (axis, part) =>
       page.locator(`[data-example="canvas-camera"] [data-scroll-axis="${axis}"][data-part="${part}"]`);
-    const thumbY = await bar("y", "thumb").boundingBox();
-    const trackX = await bar("x", "track").boundingBox();
+    const thumbY = await measure(bar("y", "thumb"));
+    const trackX = await measure(bar("x", "track"));
     if (thumbY === null || trackX === null) {
       check("the scrollbars are rendered", false);
     } else {
@@ -385,7 +391,7 @@ try {
   await page.goto(origin + "/?experiments&experiment=grid-two-axis", { waitUntil: "networkidle" });
   await page.waitForSelector('[data-example="grid-two-axis"] .grid-scroller');
   const sheet = page.locator('[data-example="grid-two-axis"] .grid-scroller');
-  const sheetBox = await sheet.boundingBox();
+  const sheetBox = await measure(sheet);
   if (sheetBox === null) {
     check("the sheet is rendered", false);
   } else {
@@ -476,6 +482,8 @@ try {
     await page.goto(origin + "/?experiments&experiment=" + experimentId, { waitUntil: "networkidle" });
     await page.waitForSelector(`[data-example="${experimentId}"] .board-canvas`);
     const board = page.locator(`[data-example="${experimentId}"] .board-canvas`);
+    // The mouse works in viewport pixels and does not scroll, so a board below the fold needs scrolling first.
+    await board.scrollIntoViewIfNeeded();
     const boardBox = await board.boundingBox();
     /** A locator inside this board, for its own controls. */
     const within = (selector) => page.locator(`[data-example="${experimentId}"] ` + selector);

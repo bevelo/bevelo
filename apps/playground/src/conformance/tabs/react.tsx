@@ -20,7 +20,7 @@ const controller = createTabsController();
 
 function Fixture() {
   const [action, setAction] = React.useState("");
-  const { cancel, keepMounted, activation, defaultValue, ...options } = tabsOptions();
+  const { cancel, mountAllPanels, activationMode, defaultValue, ...options } = tabsOptions();
   return (
     <div className="fixture">
       <button>Before</button>
@@ -29,8 +29,8 @@ function Fixture() {
           controller={controller}
           {...options}
           {...(defaultValue === undefined ? {} : { defaultValue })}
-          {...(activation === undefined ? {} : { activationMode: activation })}
-          mountAllPanels={keepMounted}
+          {...(activationMode === undefined ? {} : { activationMode })}
+          mountAllPanels={mountAllPanels}
           onChange={(value, details) => {
             if (value === cancel) {
               return details.cancel();

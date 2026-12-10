@@ -23,7 +23,7 @@ import "./styles.css";
 const pages = createPaginationController();
 
 function Fixture() {
-  const { controlled, cancel, rekey, defaultPage, siblings, boundaries, getHref, ...options } = paginationOptions();
+  const { controlled, cancel, rekey, defaultPage, siblingCount, boundaryCount, getHref, ...options } = paginationOptions();
   const [action, setAction] = React.useState("");
   const [page, setPage] = React.useState(defaultPage ?? 1);
   const f = paginationFixture;
@@ -36,8 +36,8 @@ function Fixture() {
         controller={pages}
         {...options}
         {...(getHref === undefined ? {} : { getHref })}
-        {...(siblings === undefined ? {} : { siblingCount: siblings })}
-        {...(boundaries === undefined ? {} : { boundaryCount: boundaries })}
+        {...(siblingCount === undefined ? {} : { siblingCount })}
+        {...(boundaryCount === undefined ? {} : { boundaryCount })}
         {...(controlled ? { page } : defaultPage === undefined ? {} : { defaultPage })}
         onChange={(next, details) => {
           if (next === cancel) {

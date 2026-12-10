@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import react from "@vitejs/plugin-react";
+import tailwind from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
 import { defaultClientConditions, defaultServerConditions, defineConfig } from "vite-plus";
 import type { Plugin } from "vite-plus";
@@ -31,6 +32,7 @@ export default defineConfig({
     // The cast is cross-package plumbing, not a type gap: the framework plugins
     // are typed against Vite's own Plugin, and vite-plus re-exports a
     // structurally identical type from its bundled core.
+    tailwind() as unknown as Plugin,
     react({ exclude: solidFiles }) as unknown as Plugin,
     vue() as unknown as Plugin,
     svelte() as unknown as Plugin,

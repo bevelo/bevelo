@@ -55,7 +55,7 @@ function accordionOptions() {
   return {
     defaultValue:
       value === "none" ? undefined : value ? value.split(",") : ["shipping"],
-    multiple: params.has("multiple"),
+    type: params.has("multiple") ? ("multiple" as const) : ("single" as const),
     disabled: params.has("disabled"),
     keepMounted: params.has("keep-mounted"),
     hiddenUntilFound: params.has("hidden-until-found"),

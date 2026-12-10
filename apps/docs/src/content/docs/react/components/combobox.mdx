@@ -344,12 +344,12 @@ The selection, text, and popup have separate values:
 | Value   | Change notification | Meaning                                        |
 | ------- | ------------------- | ---------------------------------------------- |
 | `value` | `onChange`     | One value or `null`; an array with `multiple`. |
-| `query` | `onQueryChange`     | The input’s text.                              |
+| `query` | `onInput`     | The input’s text.                              |
 | `open`  | `onOpenChange`      | Whether the popup is open.                     |
 
 Control only the values you need. Change callbacks include a reason and `details.cancel()` to reject the request. Choosing an item writes its label into the input, and a canceled choice keeps the current one. Closing without choosing restores the value’s label unless custom values are allowed. [State and Events](../state-and-events) covers the binding pattern.
 
-While an input method composes text, like a Japanese conversion or a dead key's accent, the list keeps its filter and `onQueryChange` gets `details.composing: true`. Search a server once it's `false`; async options wait for that on their own.
+While an input method composes text, like a Japanese conversion or a dead key's accent, the list keeps its filter and `onInput` gets `details.composing: true`. Search a server once it's `false`; async options wait for that on their own.
 
 Focus leaving the input closes the popup with the reason `focus-out`, even when code moves it, like a notice that takes focus. To keep the popup open, cancel that close in `onOpenChange`.
 

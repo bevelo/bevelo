@@ -56,7 +56,7 @@ function Fixture() {
           </HoverCardTrigger>
         ))}
         <HoverCardContent className="hover-card">
-          {((state: { payload?: unknown }) => `Card for ${String(state.payload)}`) as never}
+          {((state: { payload?: unknown }) => `Card for ${String(state.payload)}`)}
         </HoverCardContent>
       </HoverCard>
       <Popover

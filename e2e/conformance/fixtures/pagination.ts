@@ -30,8 +30,8 @@ function paginationOptions() {
   return {
     defaultPage: number("page"),
     pageCount: number("count") ?? paginationFixture.pageCount,
-    siblings: number("siblings"),
-    boundaries: number("boundaries"),
+    siblingCount: number("siblings"),
+    boundaryCount: number("boundaries"),
     getHref: params.has("links")
       ? (page: number) => `#page-${page}`
       : undefined,

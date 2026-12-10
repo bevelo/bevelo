@@ -39,8 +39,7 @@ export function Items({ items, checkable }: { items: TreeFixtureItem[]; checkabl
 
 function Fixture() {
   const [action, setAction] = React.useState("");
-  const { cancel, checkable, current, checkStrategy: _checkStrategy, hiddenUntilFound: _hiddenUntilFound, ...options } =
-    treeOptions();
+  const { cancel, checkboxes, current, ...options } = treeOptions();
   return (
     <div className="fixture">
       <button>Before</button>
@@ -50,7 +49,7 @@ function Fixture() {
         controller={controller}
         {...options}
         {...(current === undefined ? {} : { current })}
-        checkboxes={checkable}
+        checkboxes={checkboxes}
         onValueChange={(value) => setAction(describeTree("selected", value))}
         onChange={(expanded, details) => {
           if (cancel && expanded.includes(cancel) && !controller.isExpanded(cancel)) {
@@ -61,7 +60,7 @@ function Fixture() {
         onCheckedChange={(checked) => setAction(describeTree("checked", checked))}
         onAction={(value) => setAction(describeTree("action", value))}
       >
-        <Items items={treeFixture.items} checkable={checkable} />
+        <Items items={treeFixture.items} checkable={checkboxes} />
       </Tree>
       <button>After</button>
       <output role="status" aria-label="Last action">

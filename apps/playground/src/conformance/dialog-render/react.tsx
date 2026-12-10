@@ -18,7 +18,7 @@ function Fixture() {
       <button>Before</button>
       <Dialog>
         <DialogTrigger
-          className={((state: { open: boolean }) => (state.open ? "is-open" : "is-closed")) as never}
+          className={((state: { open: boolean }) => (state.open ? "is-open" : "is-closed"))}
           render={(props, state) => (
             <button {...props}>
               Shipping <span aria-hidden="true">{state.open ? "▲" : "▼"}</span>
@@ -27,7 +27,7 @@ function Fixture() {
         />
         <DialogBackdrop className="dialog-backdrop" {...({ render: <section /> } as object)} />
         <DialogContent
-          className={((state: { open: boolean }) => `dialog ${state.open ? "is-open" : "is-closed"}`) as never}
+          className={((state: { open: boolean }) => `dialog ${state.open ? "is-open" : "is-closed"}`)}
         >
           <DialogTitle render={<h3 />}>Shipping</DialogTitle>
           <DialogDescription {...({ render: <div /> } as object)}>Arrives in two days.</DialogDescription>
