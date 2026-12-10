@@ -98,4 +98,3 @@ export function entityZones(options: EntityZonesOptions): DragPlugin {
     },
   };
 }
-
