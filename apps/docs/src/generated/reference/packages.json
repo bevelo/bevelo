@@ -187,7 +187,7 @@
       "description": null,
       "entryPoints": 96,
       "modules": 203,
-      "lines": 15461,
+      "lines": 15722,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
@@ -337,8 +337,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 951,
-      "lines": 83302,
+      "modules": 954,
+      "lines": 83401,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
@@ -350,6 +350,7 @@
         "@bevelo/shortcuts",
         "@bevelo/solid",
         "@bevelo/styles",
+        "@bevelo/svelte",
         "@bevelo/virtual",
         "@bevelo/vue",
         "@bevelo/web"
