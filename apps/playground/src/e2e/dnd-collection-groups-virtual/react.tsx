@@ -9,7 +9,8 @@ import { applyBoard, label, type Columns } from "../shared";
 
 const GROUP_SIZE = 30;
 const ROW_HEIGHT = 32;
-const GROUP_IDS = ["todo", "doing", "done"] as const;
+const groupCount = Math.max(3, Number(new URLSearchParams(window.location.search).get("groups") ?? 3) || 3);
+const GROUP_IDS = Array.from({ length: groupCount }, (_, index) => ["todo", "doing", "done"][index] ?? `group-${String(index + 1)}`);
 const GROUPS: Columns = Object.fromEntries(
   GROUP_IDS.map((id) => [id, Array.from({ length: GROUP_SIZE }, (_, index) => `${id}-${String(index + 1)}`)]),
 );
@@ -26,18 +27,11 @@ function text(groups: Columns): string {
   return GROUP_IDS.map((id) => `${id}:${String(groups[id]?.length ?? 0)}:${(groups[id] ?? []).slice(0, 4).join(",")}`).join("|");
 }
 
-function Row({ dnd, id, top, measure }: { readonly dnd: CollectionDnd; readonly id: string; readonly top: number; readonly measure: (el: Element | null) => void }) {
+function Row({ dnd, id, top }: { readonly dnd: CollectionDnd; readonly id: string; readonly top: number }) {
   const item = useDragItem(dnd, id, { entity: ROW_ENTITY });
-  const ref = useCallback(
-    (el: HTMLDivElement | null) => {
-      measure(el);
-      return item.ref(el);
-    },
-    [measure, item.ref],
-  );
   return (
     <div
-      ref={ref}
+      ref={item.ref}
       data-key={id}
       className="e2e-row e2e-collection-virtual-row"
       style={{ top, height: ROW_HEIGHT }}
@@ -86,7 +80,7 @@ function Group({
       <ul ref={ref} data-zone={id} className="e2e-zone e2e-collection-virtual-zone" style={{ height: list.total }}>
         {list.items.map((row) => {
           const id = rows[row.index];
-          return id === undefined ? null : <Row key={id} dnd={dnd} id={id} top={row.start} measure={list.measure} />;
+          return id === undefined ? null : <Row key={id} dnd={dnd} id={id} top={row.start} />;
         })}
       </ul>
     </section>

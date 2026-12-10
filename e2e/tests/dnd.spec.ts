@@ -478,6 +478,12 @@ test.describe("dnd virtual grouped collection rows", () => {
     await expectSettled(page, page.locator(".e2e-collection-virtual"));
   });
 
+  test("keeps the mounted window bounded with many groups", async ({ page }) => {
+    await openScenario(page, "dnd-collection-groups-virtual", "react", "&groups=50");
+    await expect(page.locator('[data-zone="todo"] [data-key]').first()).toBeVisible();
+    await expect.poll(() => page.locator('[data-scroller] [data-key]').count()).toBeLessThan(25);
+  });
+
   test("reveals unmounted rows while crossing from one virtual group into the next by keyboard", async ({ page }) => {
     const scroller = page.locator(".e2e-collection-virtual");
     await page.locator('[data-key="todo-1"] [data-handle]').focus();

@@ -107,6 +107,8 @@ export interface Virtualizer extends ReadableStore<VirtualSnapshot> {
   /** Scrolls to a list-relative offset. */
   scrollToOffset(offset: number, options?: { behavior?: ScrollBehavior }): void;
   scrollToEnd(options?: { behavior?: ScrollBehavior }): void;
+  /** Resolves a lazy scroller after the host's commit; cheap when already bound. */
+  connect(): void;
   /** Keeps these keys rendered until the returned release runs (focus, drag); ref-counted. */
   retain(keys: readonly string[]): () => void;
   /** The track a dnd zone reads: every row, mounted or not. */
@@ -136,7 +138,7 @@ function isWindow(target: Element | Window): target is Window {
 /**
  * Creates a virtualizer. Without a scroller (a server render, a ref not attached yet) the
  * snapshot is computed from `initialRect` and `initialOffset`; the engine binds to the
- * scroller on the first `update`, `measure` or scroll call that resolves one.
+ * scroller on the first `connect`, `update`, `measure` or scroll call that resolves one.
  *
  * The scroller should have `overflow-anchor: none`: the engine keeps the view still itself.
  */
@@ -551,8 +553,6 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       el,
       observeSize(el, (size) => {
         unsized.delete(el);
-        // The first size notification is also the post-commit point where lazy scroller refs resolve.
-        bind();
         // A removed row reports a zero size; its last size is still the one it had.
         if (!el.isConnected) return;
         const key = el.getAttribute("data-key");
@@ -606,6 +606,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       frame?.request();
     },
     measure,
+    connect: bind,
     scrollToIndex(i, options) {
       if (keys.length > 0) scrollToKey(keys[Math.min(Math.max(0, Math.floor(i)), keys.length - 1)]!, options);
     },

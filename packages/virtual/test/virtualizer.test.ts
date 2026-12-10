@@ -406,10 +406,9 @@ describe("scrollers", () => {
     const v = createVirtualizer(options);
     live.push(v);
     expect(v.get().items.length).toBeGreaterThan(0);
-    const item = mount(v, "k0");
     v.update(options);
     current = el;
-    await resize(item, 20);
+    v.connect();
     loop.advance(16);
     expect(v.get().items).toEqual([]);
   });

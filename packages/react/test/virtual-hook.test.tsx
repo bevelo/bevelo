@@ -7,7 +7,7 @@ import type { JSX } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { createManualFrameLoop } from "@bevelo/runtime";
 import type { ManualFrameLoop } from "@bevelo/runtime";
 import { virtualZones } from "@bevelo/dnd/dom";
@@ -17,28 +17,6 @@ import { useVirtualizer } from "../src/virtual";
 import type { VirtualizerHandle, VirtualizerOptions } from "../src/virtual";
 
 const ROW = 20;
-
-class FakeObserver {
-  static current: FakeObserver | null = null;
-  constructor(readonly callback: (entries: ResizeObserverEntry[]) => void) {
-    FakeObserver.current = this;
-  }
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-
-async function resize(el: Element): Promise<void> {
-  FakeObserver.current?.callback([
-    { target: el, borderBoxSize: [{ inlineSize: 300, blockSize: ROW }], contentRect: { width: 300, height: ROW } } as unknown as ResizeObserverEntry,
-  ]);
-  await new Promise((done) => setTimeout(done, 50));
-}
-
-beforeAll(() => {
-  vi.stubGlobal("ResizeObserver", FakeObserver);
-  Object.assign(window, { ResizeObserver: FakeObserver });
-});
 
 interface Scroller extends HTMLElement {
   backing: { y: number };
@@ -194,7 +172,7 @@ describe("useVirtualizer", () => {
           }}
           data-list=""
         >
-          {list.items.map((item) => <li key={item.key} data-key={item.key} ref={list.measure} />)}
+          {list.items.map((item) => <li key={item.key} data-key={item.key} />)}
         </ul>
       );
     }
@@ -225,9 +203,7 @@ describe("useVirtualizer", () => {
     }
 
     render(<Ancestor />);
-    await act(async () => {
-      await resize(container.querySelector("[data-key]")!);
-    });
+    await act(async () => {});
     tick();
     expect(container.querySelectorAll("[data-key]")).toHaveLength(0);
   });
