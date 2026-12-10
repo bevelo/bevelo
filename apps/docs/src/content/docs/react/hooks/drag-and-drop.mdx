@@ -104,10 +104,11 @@ When drop surfaces overlap, `boardZones()` chooses the smallest containing frame
 
 ## Plugins
 
-Out of the box the coordinator moves items within one list zone, by pointer and keyboard, and announces every step. Everything else is a plugin from `@bevelo/dnd/dom`, passed in `plugins`. A plugin you do not import adds no bytes. The plugins also set the types: `onDrop` gets the operations you allow, and a zone spec accepts `tree` or `source` only when the plugin that reads it is installed.
+Out of the box the coordinator moves items within one list zone, by pointer and keyboard, and announces every step. Everything else is a plugin passed in `plugins`. A plugin you do not import adds no bytes. Most plugins are exported from `@bevelo/dnd/dom`; `axisOverlap` is exported from `@bevelo/dnd/axis-overlap`. The plugins also set the types: `onDrop` gets the operations you allow, and a zone spec accepts `tree` or `source` only when the plugin that reads it is installed.
 
 | Plugin | Adds |
 | --- | --- |
+| `axisOverlap(options?)` | Move-only table-like row/column reorder. A dragged band that covers half of a target band inserts relative to that target; pointer midpoint geometry is the fallback. |
 | `boardZones(options?)` | More than one zone. Overlaps choose the smallest containing frame, the preview must enter a zone by 8 px unless a smaller nested zone wins, and the cross-axis arrow keys move a keyboard drag to the next zone. A second zone without it throws. |
 | `operations(["move", "copy", "swap", "link"])` | The listed operations. The default policy reads the modifiers: Alt or Ctrl copies, Alt with Ctrl or Meta links. |
 | `treeZones(outline)` | A zone spec's `tree: { indent, depthOf, maxDepth?, canNest?, expand? }`, with `outline` from `@bevelo/dnd/tree`. |

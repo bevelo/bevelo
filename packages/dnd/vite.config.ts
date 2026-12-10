@@ -6,6 +6,7 @@ export default defineConfig({
       "src/index.ts",
       "src/pure/state.ts",
       "src/pure/lifecycle.ts",
+      "src/pure/axis-overlap.ts",
       "src/live/monitor.ts",
       "src/pure/tree.ts",
       "src/pure/apply.ts",

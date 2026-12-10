@@ -222,6 +222,21 @@ for (const framework of ENGINE_FRAMEWORKS) {
   });
 }
 
+test.describe("dnd table-axis overlap projection", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "dnd-axis", "react");
+    await expect(page.locator('[data-zone="rows"] > [data-key]')).toHaveCount(5);
+  });
+
+  test("inserts after a row the dragged band overlaps, before the pointer reaches its midpoint", async ({ page }) => {
+    const zone = page.locator('[data-zone="rows"]');
+    const target = await centerOf(zone.locator('[data-key="row-4"]'));
+    await drag(page, zone.locator('[data-key="row-1"] [data-handle]'), { x: target.x, y: target.y - 10 });
+    await expect(stateText(page)).toHaveText("row-2,row-3,row-4,row-1,row-5");
+    await expectSettled(page, zone);
+  });
+});
+
 test.describe("dnd nested target resolution", () => {
   test("drops into the smaller overlapping zone instead of the surface behind it", async ({ page }) => {
     await openScenario(page, "dnd-nested", "react");

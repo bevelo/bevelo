@@ -9,6 +9,7 @@ Drag and drop is a package: `@bevelo/dnd`. The drag is data. One reducer advance
 | --- | --- | --- |
 | State | `@bevelo/dnd/state` | `dragReducer`, `hitTest`, `shiftOf`, `placeholderOf`, `resultOf`. Lift, move, step, drop and cancel as inputs; the target, shifts, outcome and drop result derived from the state. |
 | Lifecycle | `@bevelo/dnd/lifecycle` | `dragTransitionEvent`. Start, update, end and settled as a projection of two states. |
+| Axis overlap | `@bevelo/dnd/axis-overlap` | `axisOverlap`. Table-like row and column reorder by dragged-band overlap, with pointer midpoint geometry as the fallback. |
 | Monitor | `@bevelo/dnd/monitor` | `monitorDrag`. Lifecycle events from one coordinator's store, without changing the default coordinator path. |
 | Tree | `@bevelo/dnd/tree` | `projectTree`, `outline`, `subtreeEnd`. The parent, next sibling and depth a gap and horizontal travel project to. |
 | Apply | `@bevelo/dnd/apply` | `applyListDrop`, `applyBoardDrop`, `applyTreeDrop`. A drop result applied to app data by key. |
@@ -38,6 +39,10 @@ A pointer press past the activation distance lifts the item. Space or Enter on a
 `boardZones()` keeps target resolution in the same hit test as gap, item and tree placement. Overlapping zones choose the smallest containing frame by default, so nested targets win over the surface behind them. The previous zone remains sticky through hysteresis, but a strictly smaller containing zone wins immediately. `overlap: "registration"` restores registration-order overlap resolution, `outside: "nearest"` opts into nearest-frame targeting outside every zone, and `sticky: false` disables stickiness.
 
 `collision` is the product-specific extension point. It receives the zones, point, previous hit and drag source, and answers the zone before stickiness is applied. This supports cross-surface priority without replacing slot hit testing or hard-coding product zone types into the engine.
+
+## Table-axis target projection
+
+`axisOverlap()` is a move-only target projection for single-lane row or column reorder. The dragged preview is treated as the source band: when it covers at least half of a target band, the drop inserts before or after that target by the source direction. Otherwise the pointer's ordinary midpoint geometry decides. Pass `axisOverlap({ threshold })` to change the cover fraction. The plugin is exported from `@bevelo/dnd/axis-overlap`; a list that does not import it ships none of its code.
 
 ## Lifecycle monitors
 

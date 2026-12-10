@@ -3,8 +3,8 @@
 // in them; live/ is the part that touches the document.
 //
 // Stability: spatial, sensors, reorder and transform are @stable and follow semver.
-// The drag state, tree projection, apply helpers, announcements, gestures,
-// measurement and the live coordinator are @experimental and may change in any
+// The drag state, target projections, tree projection, apply helpers, announcements,
+// gestures, measurement and the live coordinator are @experimental and may change in any
 // minor release.
 
 // dnd.state: the drag as data. One reducer advances it; shifts, the placeholder and
@@ -61,6 +61,10 @@ export {
   shiftOf,
   zoneFlags,
 } from "./pure/state";
+
+// dnd.axis-overlap: overlap-first row/column reorder for table-like axes.
+export type { AxisOverlapOptions } from "./pure/axis-overlap";
+export { axisOverlap } from "./pure/axis-overlap";
 
 // dnd.lifecycle: start, update, end and settled as a projection of two states.
 export type { DragLifecycleEvent, DragUpdateChanges } from "./pure/lifecycle";

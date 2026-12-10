@@ -10,7 +10,7 @@
 // @experimental — may change in any minor release.
 
 import type { Axis, ItemTrack, Point, Rect, Size } from "@bevelo/runtime/geometry";
-import { rectContains, slotAt } from "@bevelo/runtime/geometry";
+import { rectContains } from "@bevelo/runtime/geometry";
 import {
   along,
   crossOf,
@@ -27,7 +27,8 @@ import {
   zero,
   zoneById,
 } from "./layout";
-import { rowsFor, rowsOf, type Rows } from "./rows";
+import { rowsFor, rowsOf } from "./rows";
+import { listGapTarget, slotHit } from "./target";
 
 export { boardZones, carrySelection, operationFor, operations } from "./plugins";
 export type { BoardZonesOptions, ZoneCollision } from "./plugins";
@@ -314,7 +315,7 @@ export interface DragPlugin<Op extends Operation = never, Shape = never, Extra =
   ) => Zone | undefined;
   /** `boardZones()`: the zone `by` steps from `zone`, for a cross-axis keyboard step. */
   readonly across?: (layout: DragLayout, zone: Zone, by: number) => Zone | undefined;
-  /** `operations()`: the operation and the target for a hit, from the gap there and the policy. */
+  /** `operations()` and target projections: the operation and the target for a hit, from the gap there and the policy. */
   readonly choose?: (
     config: DragConfig<Operation>,
     state: Dragging<Operation>,
@@ -545,13 +546,7 @@ function resolve<Op extends Operation>(
     const gap: GapTarget | null =
       zone.kind === "tree"
         ? zone.outline.gap(zone, hit.gap, depth, source, new Set(source.carried))
-        : {
-            kind: "gap",
-            zoneId: zone.id,
-            placement: { parentId: zone.id, before: hit.gap < rows.count ? rows.key(hit.gap) : null },
-            index: hit.gap,
-            depth: 0,
-          };
+        : listGapTarget(zone, rows, hit.gap);
     if (hooks.choose !== undefined) {
       [operation, chosen] = hooks.choose(config as DragConfig<Operation>, state, gap, hit, zone);
     } else {
@@ -613,24 +608,6 @@ export function hitTest(
 
 const zoneUnder = (layout: DragLayout, point: Point): Zone | undefined =>
   layout.zones.find((zone) => rectContains(zone.frame, point));
-
-/** The gap and item at a content offset. One lane decides by the main axis, lanes by the cross axis. */
-function slotHit(track: ItemTrack, rows: Rows, main: number, crossFraction: number, withItem = true): Pick<Hit, "gap" | "item"> {
-  if (track.count === 0) return { gap: 0, item: null };
-  const slot = slotAt(track, main, crossFraction);
-  const size = track.sizeOf(slot);
-  const position =
-    track.lanes > 1
-      ? crossFraction * track.lanes - (slot % track.lanes)
-      : size > 0
-        ? (main - track.startOf(slot)) / size
-        : 0.5;
-  const rank = rows.rankOf(slot);
-  return {
-    gap: rows.hasCarried(slot) || position <= 0.5 ? rank : rank + 1,
-    item: withItem ? { key: track.keyAt(slot), index: slot, part: position < 1 / 3 ? "before" : position > 2 / 3 ? "after" : "inside" } : null,
-  };
-}
 
 /** The drop the current state would make, or null when it would change nothing. */
 export function resultOf<Op extends Operation>(state: DragState<Op>): DropResult<Op> | null {

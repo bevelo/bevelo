@@ -784,6 +784,17 @@
         "date",
         "canvas"
       ]
+    },
+    "dnd/axis-overlap": {
+      "pkg": "dnd",
+      "fixture": "packages/dnd/scripts/size-fixtures/axis-overlap.ts",
+      "maxGzipBytes": 12750,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
     }
   },
   "comparisons": {

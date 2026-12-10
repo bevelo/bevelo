@@ -12,8 +12,9 @@ import {
   zoneFlags,
 } from "../src/pure/state";
 import { boardZones, carrySelection, operations } from "../src/pure/plugins";
-import type { DragConfig, DragInput, DragLayout, DragState, Operation } from "../src/pure/state";
+import type { DragConfig, DragInput, DragLayout, DragState, Dragging, Hit, Operation, Zone } from "../src/pure/state";
 import { ROW, layoutOf, listZone, rowCentre, treeZone } from "./drag-fixtures";
+import { dragSampleOf, targetFactsOf } from "../src/pure/target";
 
 const list = layoutOf(listZone("list", ["A", "B", "C", "D"]));
 const board = layoutOf(listZone("todo", ["A", "B", "C", "D"]), listZone("done", ["X", "Y"], 200));
@@ -119,6 +120,37 @@ describe("pointer hits", () => {
     const past = dragging(reduce(near, move(50, 59)));
     expect(past.hit?.gap).toBe(2);
     expect(resultOf(past)).toMatchObject({ to: { parentId: "list", before: "D" }, from: [{ before: "C" }] });
+  });
+
+  it("passes pointer-local item facts to a target projection without storing them in the hit", () => {
+    const seen: { state: Dragging<Operation>; hit: Hit; zone: Zone }[] = [];
+    const probe = {
+      choose(_config: DragConfig<Operation>, state: Dragging<Operation>, _gap: unknown, hit: Hit, zone: Zone) {
+        seen.push({ state, hit, zone });
+        return [null, null] as const;
+      },
+    };
+    const reduceProbe = dragReducer({ plugins: [boardZones(), probe] });
+    const lifted = reduceProbe(idle, startOn(list, "B", rowCentre(1)));
+    const state = reduceProbe(lifted, move(20, 55));
+    const projection = seen.at(-1);
+
+    const sample = projection === undefined ? undefined : dragSampleOf(projection.state);
+    const facts = projection === undefined || sample === undefined ? undefined : targetFactsOf(projection.zone, projection.hit, sample);
+    expect(sample).toMatchObject({
+      pointer: { x: 20, y: 55 },
+      preview: { x: -30, y: 45, width: 100, height: 20 },
+      center: { x: 20, y: 55 },
+    });
+    expect(facts?.item).toMatchObject({
+      key: "C",
+      index: 2,
+      rect: { x: 0, y: 40, width: 100, height: 20 },
+      mainFraction: 0.75,
+      crossFraction: 0.2,
+      overlap: 0.75,
+    });
+    expect(state.phase === "dragging" && state.hit !== null && !("rect" in state.hit)).toBe(true);
   });
 
   it("keeps the previous zone until the preview penetrates the next one", () => {

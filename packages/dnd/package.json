@@ -25,6 +25,12 @@
       "import": "./dist/pure/lifecycle.js",
       "require": "./dist/pure/lifecycle.cjs"
     },
+    "./axis-overlap": {
+      "dev": "./src/pure/axis-overlap.ts",
+      "types": "./dist/pure/axis-overlap.d.ts",
+      "import": "./dist/pure/axis-overlap.js",
+      "require": "./dist/pure/axis-overlap.cjs"
+    },
     "./monitor": {
       "dev": "./src/live/monitor.ts",
       "types": "./dist/live/monitor.d.ts",
