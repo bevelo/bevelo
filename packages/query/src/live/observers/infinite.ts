@@ -8,7 +8,6 @@ import {
   type InfiniteSnapshot,
   type PageData,
   type QueryKey,
-  type QueryLike,
   type QueryRefetchOptions,
   type QuerySnapshot,
 } from "../../pure/types";
@@ -29,13 +28,13 @@ export interface InfiniteWatcherHandle<
   update(options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>): void;
   getOptimistic(options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>): InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>;
   createResult(
-    entry: QueryEntry<PageData<TQueryFnData, TPageParam>, TError>,
+    entry: QueryEntry<PageData<TQueryFnData, TPageParam>, TError, TQueryKey>,
     options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
   ): InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>;
   fetchOptimistic(
     options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
   ): Promise<InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>>;
-  getCurrentQuery(): QueryEntry<PageData<TQueryFnData, TPageParam>, TError>;
+  getCurrentQuery(): QueryEntry<PageData<TQueryFnData, TPageParam>, TError, TQueryKey>;
   track(
     snapshot: InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>,
     onPropTracked?: (key: string) => void,
@@ -127,6 +126,9 @@ export function createInfiniteWatcher<
   let lastRaw: PageData<TQueryFnData, TPageParam> | undefined;
   let lastSelectFn: ((data: PageData<TQueryFnData, TPageParam>) => TData) | undefined;
   let lastSelected: TData | undefined;
+  let lastRawPromise: Promise<PageData<TQueryFnData, TPageParam>> | undefined;
+  let lastPromiseSpec: typeof spec | undefined;
+  let lastProjectedPromise: Promise<TData> | undefined;
   const listeners = new Set<() => void>();
 
   const behavior = createInfiniteBehavior(() => spec);
@@ -139,6 +141,20 @@ export function createInfiniteWatcher<
     currentSnap = compute(await baseWatcher.refetch(opts), spec, false);
     return currentSnap;
   };
+
+  function projectPromise(rawPromise: Promise<PageData<TQueryFnData, TPageParam>>, activeSpec: typeof spec): Promise<TData> {
+    if (rawPromise === lastRawPromise && activeSpec === lastPromiseSpec && lastProjectedPromise !== undefined) {
+      return lastProjectedPromise;
+    }
+    const projectedPromise = rawPromise.then((raw) =>
+      activeSpec.select === undefined ? (raw as unknown as TData) : activeSpec.select(raw),
+    );
+    void projectedPromise.catch(() => undefined);
+    lastRawPromise = rawPromise;
+    lastPromiseSpec = activeSpec;
+    lastProjectedPromise = projectedPromise;
+    return projectedPromise;
+  }
 
   function compute(
     base: QuerySnapshot<PageData<TQueryFnData, TPageParam>, TError>,
@@ -175,6 +191,7 @@ export function createInfiniteWatcher<
       }
     }
 
+    const promise = projectPromise(base.promise, activeSpec);
     const projectedBase: QuerySnapshot<TData, TError> =
       selectErr !== null
         ? {
@@ -190,14 +207,14 @@ export function createInfiniteWatcher<
             isRefetchError: false,
             isSuccess: false,
             isPlaceholderData: false,
-            refetch: wrappedRefetch as unknown as QuerySnapshot<TData, TError>["refetch"],
-            promise: base.promise as unknown as Promise<TData>,
+            refetch: wrappedRefetch,
+            promise,
           }
         : ({
             ...base,
             data: projected,
-            refetch: wrappedRefetch as unknown as QuerySnapshot<TData, TError>["refetch"],
-            promise: (projected !== undefined ? Promise.resolve(projected) : base.promise) as unknown as Promise<TData>,
+            refetch: wrappedRefetch,
+            promise,
           } as QuerySnapshot<TData, TError>);
 
     return deriveInfiniteSnapshot(projectedBase, {
@@ -279,7 +296,7 @@ export function createInfiniteWatcher<
     fetchOptimistic: async (nextOptions) =>
       compute(await baseWatcher.fetchOptimistic(toBase(nextOptions)), nextOptions, true),
     track: (snap, onPropTracked) =>
-      baseWatcher.track(snap as never, onPropTracked) as unknown as InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>,
+      baseWatcher.track(snap, onPropTracked),
     trackProp: (key) => baseWatcher.trackProp(key),
     hasListeners: (): boolean => listeners.size > 0,
     onQueryUpdate: (): void => undefined,
@@ -334,10 +351,9 @@ export class InfiniteQueryObserver<
   getCurrentResult = () => this.#w.get();
   getOptimisticResult = (options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>) => this.#w.getOptimistic(options);
   createResult = (
-    query: QueryLike<PageData<TQueryFnData, TPageParam>, TError, QueryKey>,
+    query: QueryEntry<PageData<TQueryFnData, TPageParam>, TError, TQueryKey>,
     options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
-  ): InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData> =>
-    this.#w.createResult(query as unknown as QueryEntry<PageData<TQueryFnData, TPageParam>, TError>, options);
+  ): InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData> => this.#w.createResult(query, options);
   getCurrentQuery = () => this.#w.getCurrentQuery();
   trackResult = (
     result: InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>,

@@ -155,6 +155,42 @@ describe("Query watchers & reactive optimizations", () => {
     unsub();
   });
 
+  it("resolves an ordinary query promise with selected data", async () => {
+    const client = new QueryClient({ clock: createManualClock(1000) });
+    const watcher = watchQuery(client, {
+      queryKey: ["selected-promise"],
+      queryFn: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        return { name: "Ada" };
+      },
+      select: (raw) => raw.name,
+    });
+
+    const unsub = watcher.subscribe(() => undefined);
+    await flushMicrotasks();
+    await expect(watcher.get().promise).resolves.toBe("Ada");
+    unsub();
+  });
+
+  it("resolves an infinite query promise with selected data", async () => {
+    const client = new QueryClient({ clock: createManualClock(1000) });
+    const watcher = watchInfiniteQuery(client, {
+      queryKey: ["selected-infinite-promise"],
+      initialPageParam: 0,
+      queryFn: async ({ pageParam }) => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        return { items: [pageParam] };
+      },
+      getNextPageParam: () => undefined,
+      select: (raw) => raw.pages.flatMap((page) => page.items),
+    });
+
+    const unsub = watcher.subscribe(() => undefined);
+    await flushMicrotasks();
+    await expect(watcher.get().promise).resolves.toEqual([0]);
+    unsub();
+  });
+
   it("uses pagination behavior when an active infinite query is invalidated", async () => {
     const client = new QueryClient({ clock: createManualClock(1000) });
     const watcher = watchInfiniteQuery(client, {

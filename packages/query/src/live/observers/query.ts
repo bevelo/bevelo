@@ -6,7 +6,8 @@ import {
   skipToken,
   type QueryEntryState,
   type QueryKey,
-  type QueryLike,
+  type NonFunctionGuard,
+  type PlaceholderDataFn,
   type QueryRefetchOptions,
   type QuerySnapshot,
   type QuerySpec,
@@ -40,13 +41,13 @@ export interface QueryWatcherHandle<
   getOptimistic(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): QuerySnapshot<TData, TError>;
   /** Computes a result for an explicit entry/options pair without mutating current state. */
   createResult(
-    entry: QueryEntry<TQueryFnData, TError>,
+    entry: QueryEntry<TQueryFnData, TError, TQueryKey>,
     options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
   ): QuerySnapshot<TData, TError>;
   /** Fetches the entry for `options` and returns its computed result. */
   fetchOptimistic(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): Promise<QuerySnapshot<TData, TError>>;
-  getCurrentQuery(): QueryEntry<TQueryFnData, TError>;
-  track(snapshot: QuerySnapshot<TData, TError>, onPropTracked?: (key: string) => void): QuerySnapshot<TData, TError>;
+  getCurrentQuery(): QueryEntry<TQueryFnData, TError, TQueryKey>;
+  track<TSnapshot extends QuerySnapshot<unknown, unknown>>(snapshot: TSnapshot, onPropTracked?: (key: string) => void): TSnapshot;
   trackProp(key: string): void;
   hasListeners(): boolean;
   onQueryUpdate(): void;
@@ -68,8 +69,7 @@ export function createQueryWatcher<
   initialOptions: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
 ): QueryWatcherHandle<TQueryFnData, TError, TData, TQueryKey> {
   let options = normalizeSpec(client.defaultQueryOptions(initialOptions));
-  const resolveEntry = (spec: typeof options) =>
-    client.getQueryCache().build<TQueryFnData, TError>(spec as unknown as QuerySpec<TQueryFnData, TError, unknown, QueryKey>);
+  const resolveEntry = (spec: typeof options) => client.getQueryCache().build(spec);
 
   let entry = resolveEntry(options);
   let currentResult!: QuerySnapshot<TData, TError>;
@@ -78,7 +78,7 @@ export function createQueryWatcher<
   let lastSelectFn: ((data: TQueryFnData) => TData) | undefined;
   let lastSelectedData: TData | undefined;
   let prevRawData: TQueryFnData | undefined;
-  let prevEntry: QueryEntry<TQueryFnData, TError> | undefined;
+  let prevEntry: QueryEntry<TQueryFnData, TError, TQueryKey> | undefined;
   let intervalTimer: ClockTimerHandle | undefined;
   const listeners = new Set<() => void>();
   const trackedKeys = new Set<string>();
@@ -93,8 +93,11 @@ export function createQueryWatcher<
   let lastFetched = false;
   let lastPromiseData: TData | undefined;
   let lastResolvedPromise: Promise<TData> | undefined;
-  let lastTrackedSnap: QuerySnapshot<TData, TError> | undefined;
-  let lastTrackedProxy: QuerySnapshot<TData, TError> | undefined;
+  let lastRawPromise: Promise<TQueryFnData> | undefined;
+  let lastPromiseSpec: typeof options | undefined;
+  let lastProjectedPromise: Promise<TData> | undefined;
+  let lastTrackedSnap: QuerySnapshot<unknown, unknown> | undefined;
+  let lastTrackedProxy: QuerySnapshot<unknown, unknown> | undefined;
 
   const clearTimer = (): void => {
     if (intervalTimer !== undefined) {
@@ -146,6 +149,22 @@ export function createQueryWatcher<
     }
   }
 
+  function projectPromise(rawPromise: Promise<TQueryFnData>, spec: typeof options): Promise<TData> {
+    if (rawPromise === lastRawPromise && spec === lastPromiseSpec && lastProjectedPromise !== undefined) {
+      return lastProjectedPromise;
+    }
+    const projectedPromise = rawPromise.then((raw) => {
+      const out = applySelect(raw, spec, false);
+      if (out.error !== null) throw out.error;
+      return out.data as TData;
+    });
+    void projectedPromise.catch(() => undefined);
+    lastRawPromise = rawPromise;
+    lastPromiseSpec = spec;
+    lastProjectedPromise = projectedPromise;
+    return projectedPromise;
+  }
+
   function computeResult(target: typeof entry, spec: typeof options, optimistic = false): QuerySnapshot<TData, TError> {
     const state = target.state;
     const env = client.getRuntimeEnv();
@@ -165,11 +184,11 @@ export function createQueryWatcher<
     } else if (state.status === "pending" && spec.placeholderData !== undefined) {
       const rawPh =
         typeof spec.placeholderData === "function"
-          ? (spec.placeholderData as (p: TQueryFnData | undefined, q: QueryLike<TQueryFnData, TError, QueryKey> | undefined) => TQueryFnData | undefined)(
-              prevRawData,
-              prevEntry as unknown as QueryLike<TQueryFnData, TError, QueryKey> | undefined,
+          ? (spec.placeholderData as PlaceholderDataFn<TQueryFnData, TError, TQueryKey>)(
+              prevRawData as NonFunctionGuard<TQueryFnData> | undefined,
+              prevEntry,
             )
-          : (spec.placeholderData as unknown as TQueryFnData);
+          : (spec.placeholderData as TQueryFnData);
       if (rawPh !== undefined) {
         const out = applySelect(rawPh, spec, false);
         if (out.error !== null) selectError = out.error;
@@ -182,11 +201,11 @@ export function createQueryWatcher<
 
     let promise: Promise<TData>;
     if (target.promise !== undefined) {
-      promise = target.promise as unknown as Promise<TData>;
+      promise = projectPromise(target.promise, spec);
     } else if (state.status === "success" && selected !== undefined) {
       if (!Object.is(selected, lastPromiseData) || lastResolvedPromise === undefined) {
         lastPromiseData = selected;
-        lastResolvedPromise = Promise.resolve(selected) as unknown as Promise<TData>;
+        lastResolvedPromise = Promise.resolve(selected);
       }
       promise = lastResolvedPromise;
     } else {
@@ -212,7 +231,7 @@ export function createQueryWatcher<
       isEnabled,
       selectError,
       staleTime: spec.staleTime,
-      query: target as unknown as QueryLike<TQueryFnData, TError, TQueryKey>,
+      query: target,
       now: env.clock.now(),
       refetch,
       promise,
@@ -225,7 +244,7 @@ export function createQueryWatcher<
       target.state,
       spec.staleTime,
       client.getRuntimeEnv().clock.now(),
-      target as unknown as QueryLike<TQueryFnData, TError, TQueryKey>,
+      target,
     );
     const mountPolicy = evalTrigger(spec.refetchOnMount, target);
     if (mountPolicy === false) {
@@ -245,14 +264,14 @@ export function createQueryWatcher<
           entry.state,
           options.staleTime,
           client.getRuntimeEnv().clock.now(),
-          entry as unknown as QueryLike<TQueryFnData, TError, TQueryKey>,
+          entry,
         ))
     );
   }
 
   async function runFetch(opts?: { readonly cancelRefetch?: boolean | undefined; readonly throwOnError?: boolean | undefined }): Promise<QuerySnapshot<TData, TError>> {
     try {
-      await entry.fetch(options as unknown as QuerySpec<TQueryFnData, TError, unknown, QueryKey>, {
+      await entry.fetch(options, {
         cancelRefetch: opts?.cancelRefetch ?? true,
       });
       fetchedAfterMount = true;
@@ -315,7 +334,7 @@ export function createQueryWatcher<
           entry.state,
           options.staleTime,
           client.getRuntimeEnv().clock.now(),
-          entry as unknown as QueryLike<TQueryFnData, TError, TQueryKey>,
+          entry,
         );
       if (nextIsStale === prev.isStale) return;
     }
@@ -349,7 +368,7 @@ export function createQueryWatcher<
     triggerRefetchFromSignal(trigger, forceType): void {
       if (!evalEnabled(options.enabled, entry, options.queryFn === skipToken)) return;
       const decision = evalTrigger(trigger as RefetchTrigger<TQueryFnData, TError, TQueryKey> | undefined, entry);
-      if (decision !== false && (decision === "always" || entry.isStale(options.staleTime as never))) {
+      if (decision !== false && (decision === "always" || entry.isStale(options.staleTime))) {
         if (forceType === "focus" || forceType === "reconnect") void executeFetch({ cancelRefetch: false });
       }
     },
@@ -397,16 +416,16 @@ export function createQueryWatcher<
           target.state,
           merged.staleTime,
           client.getRuntimeEnv().clock.now(),
-          target as unknown as QueryLike<TQueryFnData, TError, TQueryKey>,
+          target,
         )
       ) {
-        await target.fetch(merged as unknown as QuerySpec<TQueryFnData, TError, unknown, QueryKey>).catch(() => undefined);
+        await target.fetch(merged).catch(() => undefined);
       }
       return computeResult(target, merged, true);
     },
-    track(snapshot, onPropTracked): QuerySnapshot<TData, TError> {
+    track<TSnapshot extends QuerySnapshot<unknown, unknown>>(snapshot: TSnapshot, onPropTracked?: (key: string) => void): TSnapshot {
       if (resolveChangeProps(options.notifyOnChangeProps ?? options.trackedProps) !== undefined) return snapshot;
-      if (onPropTracked === undefined && snapshot === lastTrackedSnap && lastTrackedProxy !== undefined) return lastTrackedProxy;
+      if (onPropTracked === undefined && snapshot === lastTrackedSnap && lastTrackedProxy !== undefined) return lastTrackedProxy as TSnapshot;
       const proxy = new Proxy(snapshot, {
         get(target, prop, receiver) {
           if (typeof prop === "string") {
@@ -444,7 +463,7 @@ export function createQueryWatcher<
         entry = resolveEntry(merged);
         if (mounted) entry.addWatcher(watcherRef);
       } else {
-        entry.setOptions(merged as unknown as QuerySpec<TQueryFnData, TError, unknown, QueryKey>);
+        entry.setOptions(merged);
       }
 
       updateResult(prevHash === nextHash);
@@ -513,10 +532,9 @@ export class QueryObserver<
   getCurrentResult = () => this.#w.get();
   getOptimisticResult = (options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) => this.#w.getOptimistic(options);
   createResult = (
-    query: QueryLike<TQueryFnData, TError, QueryKey>,
+    query: QueryEntry<TQueryFnData, TError, TQueryKey>,
     options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
-  ): QuerySnapshot<TData, TError> =>
-    this.#w.createResult(query as unknown as QueryEntry<TQueryFnData, TError>, options);
+  ): QuerySnapshot<TData, TError> => this.#w.createResult(query, options);
   getCurrentQuery = () => this.#w.getCurrentQuery();
   trackResult = (result: QuerySnapshot<TData, TError>, onPropTracked?: (key: string) => void) =>
     this.#w.track(result, onPropTracked);

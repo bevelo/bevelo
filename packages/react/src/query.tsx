@@ -58,6 +58,7 @@ import {
   timeoutManager,
 } from "@bevelo/query";
 import type {
+  BivariantFn,
   CancelOptions,
   DefaultOptions,
   DehydratedCache,
@@ -206,36 +207,43 @@ export function HydrationBoundary(props: HydrationBoundaryProps): ReactNode {
 
 const noopSubscribe = (): (() => void) => () => undefined;
 
-function hashQueryKeyWithSpec<TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
-  spec: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
-): string {
+type SyncedQueryOptions<TQueryKey extends QueryKey> = {
+  readonly queryKey: TQueryKey;
+  readonly queryHash?: string | undefined;
+  readonly queryKeyHashFn?: BivariantFn<[queryKey: TQueryKey], string> | undefined;
+  readonly queryFn?: unknown;
+  readonly enabled?: unknown;
+  readonly throwOnError?: unknown;
+};
+
+function hashQueryKeyWithSpec<TQueryKey extends QueryKey>(spec: SyncedQueryOptions<TQueryKey>): string {
   return spec.queryHash ?? hashQueryKeyByOptions(spec.queryKey, spec);
 }
 
-function shouldThrowQueryError<TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
-  throwOnError: QuerySpec<TQueryFnData, TError, TData, TQueryKey>["throwOnError"],
+function shouldThrowQueryError<TQueryFnData, TError, TQueryKey extends QueryKey>(
+  throwOnError: unknown,
   error: TError,
   query: QueryLike<TQueryFnData, TError, TQueryKey>,
 ): boolean {
   if (typeof throwOnError === "function") {
-    return throwOnError(error, query);
+    return (throwOnError as (error: TError, query: QueryLike<TQueryFnData, TError, TQueryKey>) => boolean)(error, query);
   }
   return throwOnError === true;
 }
 
 function useSyncedQueryStore<
   TSnapshot extends QuerySnapshot<unknown, unknown>,
+  TOptions extends SyncedQueryOptions<TQueryKey>,
   TQueryFnData,
   TError,
-  TData,
   TQueryKey extends QueryKey,
 >(
   client: QueryClient,
-  options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
+  options: TOptions,
   createWatcher: () => {
     get(): TSnapshot;
-    getOptimistic(opts: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): TSnapshot;
-    update(opts: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): void;
+    getOptimistic(opts: TOptions): TSnapshot;
+    update(opts: TOptions): void;
     subscribe(listener: () => void): () => void;
     getCurrentQuery(): QueryLike<TQueryFnData, TError, TQueryKey>;
     track(snap: TSnapshot): TSnapshot;
@@ -289,20 +297,13 @@ export function useQuery<
   queryClient?: QueryClient,
 ): QuerySnapshot<TData, TError> {
   const client = useQueryClient(queryClient);
-  return useSyncedQueryStore(
-    client,
-    options,
-    () =>
-      createQueryWatcher(client, options) as unknown as {
-        get(): QuerySnapshot<TData, TError>;
-        getOptimistic(opts: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): QuerySnapshot<TData, TError>;
-        update(opts: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): void;
-        subscribe(listener: () => void): () => void;
-        getCurrentQuery(): QueryLike<TQueryFnData, TError, TQueryKey>;
-        track(snap: QuerySnapshot<TData, TError>): QuerySnapshot<TData, TError>;
-        dispose(): void;
-      },
-  ) as QuerySnapshot<TData, TError>;
+  return useSyncedQueryStore<
+    QuerySnapshot<TData, TError>,
+    QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
+    TQueryFnData,
+    TError,
+    TQueryKey
+  >(client, options, () => createQueryWatcher(client, options));
 }
 
 /** Suspense-enabled query hook that guarantees `data` is defined once resolved. */
@@ -326,9 +327,7 @@ export function useSuspenseQuery<
   const result = useQuery(safeOptions, client);
 
   if (result.isPending || (result.isError && errorReset.isReset())) {
-    const entry = client.getQueryCache().build(
-      client.defaultQueryOptions(safeOptions) as unknown as QuerySpec<TQueryFnData, TError, unknown, QueryKey>,
-    );
+    const entry = client.getQueryCache().build(client.defaultQueryOptions(safeOptions));
     throw entry.promise ?? entry.fetch();
   }
 
@@ -347,20 +346,13 @@ export function useInfiniteQuery<
   queryClient?: QueryClient,
 ): InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData> {
   const client = useQueryClient(queryClient);
-  return useSyncedQueryStore(
-    client,
-    options as unknown as QuerySpec<PageData<TQueryFnData, TPageParam>, TError, TData, TQueryKey>,
-    () =>
-      createInfiniteWatcher(client, options) as unknown as {
-        get(): InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>;
-        getOptimistic(opts: QuerySpec<PageData<TQueryFnData, TPageParam>, TError, TData, TQueryKey>): InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>;
-        update(opts: QuerySpec<PageData<TQueryFnData, TPageParam>, TError, TData, TQueryKey>): void;
-        subscribe(listener: () => void): () => void;
-        getCurrentQuery(): QueryLike<PageData<TQueryFnData, TPageParam>, TError, TQueryKey>;
-        track(snap: InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>): InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>;
-        dispose(): void;
-      },
-  );
+  return useSyncedQueryStore<
+    InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>,
+    InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
+    PageData<TQueryFnData, TPageParam>,
+    TError,
+    TQueryKey
+  >(client, options, () => createInfiniteWatcher(client, options));
 }
 
 /** Suspense-enabled variant of `useInfiniteQuery`. */
@@ -384,12 +376,10 @@ export function useSuspenseInfiniteQuery<
   };
   const result = useInfiniteQuery(safeOptions, client);
   if (result.isPending || (result.isError && errorReset.isReset())) {
-    const entry = client.getQueryCache().build(
-      client.defaultQueryOptions(
-        safeOptions as unknown as QuerySpec<unknown, TError, unknown, QueryKey>,
-      ),
-    );
-    throw entry.promise ?? client.fetchInfiniteQuery(safeOptions);
+    const defaulted = client.defaultQueryOptions(safeOptions);
+    const hash = defaulted.queryHash ?? hashQueryKeyByOptions(defaulted.queryKey, defaulted);
+    const entry = client.getQueryCache().get<PageData<TQueryFnData, TPageParam>, TError, TQueryKey>(hash);
+    throw entry?.promise ?? client.fetchInfiniteQuery(safeOptions);
   }
   return result;
 }

@@ -24,6 +24,7 @@ export function infiniteBaseQuerySpec<
 } {
   const {
     queryFn: _queryFn,
+    behavior: _behavior,
     persister: _persister,
     select: _select,
     initialPageParam: _initialPageParam,

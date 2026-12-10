@@ -2,13 +2,11 @@
 import { hashQueryKeyByOptions, serializeKey } from "../pure/key";
 import type {
   FetchInfiniteQueryOptions,
-  InfiniteQuerySpec,
   MutationFilter,
   MutationSpec,
   PageData,
   PrefetchInfiniteQueryOptions,
   QueryKey,
-  QuerySpec,
 } from "../pure/types";
 import { MutationCache } from "./cache";
 import { createInfiniteBehavior } from "./observers";
@@ -75,10 +73,7 @@ export class QueryClient extends QueryCoreClient {
   >(
     options: FetchInfiniteQueryOptions<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
   ): Promise<PageData<TQueryFnData, TPageParam>> {
-    const behavior = createInfiniteBehavior(
-      () => options as unknown as InfiniteQuerySpec<TQueryFnData, TError, unknown, TQueryKey, TPageParam>,
-      options.pages,
-    );
+    const behavior = createInfiniteBehavior(() => options, options.pages);
     return this.fetchQuery(infiniteBaseQuerySpec(options, behavior));
   }
 
@@ -93,11 +88,11 @@ export class QueryClient extends QueryCoreClient {
       readonly revalidateIfStale?: boolean | undefined;
     },
   ): Promise<PageData<TQueryFnData, TPageParam>> {
-    const defaulted = this.defaultQueryOptions(options as QuerySpec<PageData<TQueryFnData, TPageParam>, TError, TData, TQueryKey>);
+    const defaulted = this.defaultQueryOptions(infiniteBaseQuerySpec(options, createInfiniteBehavior(() => options)));
     const hash = defaulted.queryHash ?? hashQueryKeyByOptions(options.queryKey, defaulted);
-    const entry = this.getQueryCache().get<PageData<TQueryFnData, TPageParam>, TError>(hash);
+    const entry = this.getQueryCache().get<PageData<TQueryFnData, TPageParam>, TError, TQueryKey>(hash);
     if (entry?.state.data !== undefined) {
-      if (options.revalidateIfStale && entry.isStale(options.staleTime as never)) void this.prefetchInfiniteQuery(options);
+      if (options.revalidateIfStale && entry.isStale(options.staleTime)) void this.prefetchInfiniteQuery(options);
       return entry.state.data;
     }
     return await this.fetchInfiniteQuery(options);

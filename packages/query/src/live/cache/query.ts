@@ -69,13 +69,19 @@ export interface FetchCallOptions {
 }
 
 /** Options stored on a cache entry, including its internal fetch strategy. */
-export type QueryEntryOptions<TData = unknown, TError = Error> = QuerySpec<TData, TError, unknown, QueryKey> & {
+export type QueryEntryOptions<
+  TData = unknown,
+  TError = Error,
+  TQueryKey extends QueryKey = QueryKey,
+> = QuerySpec<TData, TError, unknown, TQueryKey> & {
   readonly fetchStrategy?: FetchStrategy<TData> | undefined;
 };
 
 /** Single cached query instance managed by `QueryCache`. */
-export class QueryEntry<TData = unknown, TError = Error> implements QueryLike<TData, TError, QueryKey> {
-  readonly queryKey: QueryKey;
+export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends QueryKey = QueryKey>
+  implements QueryLike<TData, TError, TQueryKey>
+{
+  readonly queryKey: TQueryKey;
   readonly queryHash: string;
   readonly #cache: QueryCache;
   #env: CacheRuntimeEnv;
@@ -101,17 +107,17 @@ export class QueryEntry<TData = unknown, TError = Error> implements QueryLike<TD
             getRuntimeEnv(): CacheRuntimeEnv;
             defaultQueryOptions?<TFn, TErr, TD, TK extends QueryKey>(options: QuerySpec<TFn, TErr, TD, TK>): QuerySpec<TFn, TErr, TD, TK>;
           };
-          readonly queryKey: QueryKey;
+          readonly queryKey: TQueryKey;
           readonly queryHash: string;
-          readonly options?: QueryEntryOptions<TData, TError> | undefined;
+          readonly options?: QueryEntryOptions<TData, TError, TQueryKey> | undefined;
           readonly state?: QueryEntryState<TData, TError> | undefined;
         },
     env?: CacheRuntimeEnv,
-    options?: QueryEntryOptions<TData, TError>,
+    options?: QueryEntryOptions<TData, TError, TQueryKey>,
     queryHash?: string,
     seededState?: QueryEntryState<TData, TError>,
   ) {
-    let nextOptions: QueryEntryOptions<TData, TError>;
+    let nextOptions: QueryEntryOptions<TData, TError, TQueryKey>;
     let seeded: QueryEntryState<TData, TError> | undefined;
     if (cacheOrConfig instanceof QueryCache) {
       this.#cache = cacheOrConfig;
@@ -130,11 +136,12 @@ export class QueryEntry<TData = unknown, TError = Error> implements QueryLike<TD
       const explicit = cacheOrConfig.options as
         | (QuerySpec<unknown, unknown, unknown, QueryKey> & { readonly queryKey: QueryKey })
         | undefined;
-      nextOptions = (explicit ?? { queryKey: cacheOrConfig.queryKey }) as QueryEntryOptions<TData, TError>;
+      nextOptions = (explicit ?? { queryKey: cacheOrConfig.queryKey }) as QueryEntryOptions<TData, TError, TQueryKey>;
       if (client.defaultQueryOptions !== undefined) {
         nextOptions = client.defaultQueryOptions(nextOptions as QuerySpec<unknown, unknown, unknown, QueryKey>) as QueryEntryOptions<
           TData,
-          TError
+          TError,
+          TQueryKey
         >;
       }
       seeded = cacheOrConfig.state;
@@ -240,7 +247,7 @@ export class QueryEntry<TData = unknown, TError = Error> implements QueryLike<TD
     return this.#promise;
   }
 
-  setOptions(options: QueryEntryOptions<TData, TError>): void {
+  setOptions(options: QueryEntryOptions<TData, TError, TQueryKey>): void {
     const prev = this.#opts;
     if (options === prev) return;
     const prevRecord = prev as unknown as Record<string, unknown>;
@@ -310,12 +317,12 @@ export class QueryEntry<TData = unknown, TError = Error> implements QueryLike<TD
       this.#state,
       staleTime ?? this.#opts.staleTime,
       this.#env.clock.now(),
-      this as unknown as QueryLike<TData, TError>,
+      this,
     );
   }
 
   isStaleByTime(staleTime = 0): boolean {
-    return isEntryStale(this.#state, staleTime, this.#env.clock.now(), this as unknown as QueryLike<TData, TError>);
+    return isEntryStale(this.#state, staleTime, this.#env.clock.now(), this);
   }
 
   #notifyUpdated(action: QueryAction<TData, TError>): void {
@@ -445,7 +452,7 @@ export class QueryEntry<TData = unknown, TError = Error> implements QueryLike<TD
   }
 
   fetch(
-    options?: QueryEntryOptions<TData, TError>,
+    options?: QueryEntryOptions<TData, TError, TQueryKey>,
     fetchOptions?: FetchCallOptions,
   ): Promise<TData> {
     if (options) this.setOptions(options);
@@ -503,7 +510,7 @@ export class QueryEntry<TData = unknown, TError = Error> implements QueryLike<TD
         ) => TData | Promise<TData>)(
           queryFn as QueryFn<TData, QueryKey>,
           context,
-          this as unknown as QueryLike<TData, TError, QueryKey>,
+          this,
         );
       }
       return (queryFn as QueryFn<TData, QueryKey>)(context);
@@ -545,8 +552,6 @@ export class QueryEntry<TData = unknown, TError = Error> implements QueryLike<TD
       return executeQueryFn();
     };
 
-    this.#dispatch({ type: "fetch", meta: fetchOptions?.meta ?? this.#opts.meta ?? null });
-
     const runner = createTaskRunner<TData, TError>({
       fn: runCore,
       clock: this.#env.clock,
@@ -569,7 +574,7 @@ export class QueryEntry<TData = unknown, TError = Error> implements QueryLike<TD
     this.#runner = runner;
     const structuralSharing = this.#opts.structuralSharing ?? true;
     const promise = runner
-      .start()
+      .promise
       .then((data) => {
         if (this.#runner === runner) {
           this.#runner = undefined;
@@ -603,6 +608,9 @@ export class QueryEntry<TData = unknown, TError = Error> implements QueryLike<TD
 
     this.#promise = promise;
     void promise.catch(() => undefined);
+    // Watchers read the in-flight promise while applying the fetch state update.
+    this.#dispatch({ type: "fetch", meta: fetchOptions?.meta ?? this.#opts.meta ?? null });
+    runner.start();
     return promise;
   }
 }
@@ -723,27 +731,27 @@ export class QueryCache {
     };
   }
 
-  get<TData = unknown, TError = Error>(queryHash: string): QueryEntry<TData, TError> | undefined {
-    return this.#entries.get(queryHash) as QueryEntry<TData, TError> | undefined;
+  get<TData = unknown, TError = Error, TQueryKey extends QueryKey = QueryKey>(queryHash: string): QueryEntry<TData, TError, TQueryKey> | undefined {
+    return this.#entries.get(queryHash) as QueryEntry<TData, TError, TQueryKey> | undefined;
   }
 
   getAll(): readonly QueryEntry<unknown, unknown>[] {
     return [...this.#entries.values()];
   }
 
-  build<TData = unknown, TError = Error>(
-    options: QuerySpec<TData, TError, unknown, QueryKey>,
+  build<TData = unknown, TError = Error, TQueryKey extends QueryKey = QueryKey>(
+    options: QuerySpec<TData, TError, unknown, TQueryKey>,
     seededState?: QueryEntryState<TData, TError>,
-  ): QueryEntry<TData, TError> {
+  ): QueryEntry<TData, TError, TQueryKey> {
     const queryHash = options.queryHash ?? hashQueryKeyByOptions(options.queryKey, options);
-    const existing = this.#entries.get(queryHash) as QueryEntry<TData, TError> | undefined;
+    const existing = this.#entries.get(queryHash) as QueryEntry<TData, TError, TQueryKey> | undefined;
     if (existing) {
       if (seededState !== undefined && existing.state.dataUpdatedAt < seededState.dataUpdatedAt) {
         existing.setData(seededState.data as TData, seededState.dataUpdatedAt);
       }
       return existing;
     }
-    const created = new QueryEntry<TData, TError>(this, this.#env, options, queryHash, seededState);
+    const created = new QueryEntry<TData, TError, TQueryKey>(this, this.#env, options, queryHash, seededState);
     this.add(created as unknown as QueryEntry<unknown, unknown>);
     return created;
   }

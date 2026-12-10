@@ -507,19 +507,23 @@ export type RefetchIntervalValue<
   | false
   | BivariantFn<[query: QueryLike<TData, TError, TQueryKey>], number | false | undefined>;
 
+export type PlaceholderDataFn<
+  TQueryFnData = unknown,
+  TError = Error,
+  TQueryKey extends QueryKey = QueryKey,
+> = BivariantFn<
+  [
+    previousValue: NonFunctionGuard<TQueryFnData> | undefined,
+    previousQuery: QueryLike<TQueryFnData, TError, TQueryKey> | undefined,
+  ],
+  NonFunctionGuard<TQueryFnData> | undefined
+>;
+
 export type PlaceholderDataValue<
   TQueryFnData = unknown,
   TError = Error,
   TQueryKey extends QueryKey = QueryKey,
-> =
-  | NonFunctionGuard<TQueryFnData>
-  | BivariantFn<
-      [
-        previousValue: NonFunctionGuard<TQueryFnData> | undefined,
-        previousQuery: QueryLike<NonFunctionGuard<TQueryFnData>, TError, TQueryKey> | undefined,
-      ],
-      NonFunctionGuard<TQueryFnData> | undefined
-    >;
+> = NonFunctionGuard<TQueryFnData> | PlaceholderDataFn<TQueryFnData, TError, TQueryKey>;
 
 export type ChangePropList<TData, TError> =
   | readonly (keyof QuerySnapshot<TData, TError>)[]
@@ -638,7 +642,7 @@ export interface QuerySpec<
   readonly initialData?: TQueryFnData | BivariantFn<[], TQueryFnData | undefined> | undefined;
   readonly initialDataUpdatedAt?: number | (() => number | undefined) | undefined;
   readonly select?: BivariantFn<[data: TQueryFnData], TData> | undefined;
-  readonly placeholderData?: PlaceholderDataValue<TQueryFnData, TError, QueryKey> | undefined;
+  readonly placeholderData?: PlaceholderDataValue<TQueryFnData, TError, TQueryKey> | undefined;
   readonly enabled?: boolean | BivariantFn<[query: QueryLike<TQueryFnData, TError, TQueryKey>], boolean> | undefined;
   readonly refetchOnMount?: RefetchTrigger<TQueryFnData, TError, TQueryKey> | undefined;
   readonly refetchOnFocus?: RefetchTrigger<TQueryFnData, TError, TQueryKey> | undefined;
@@ -694,7 +698,7 @@ export interface InfiniteQuerySpec<
     | PageData<TQueryFnData, TPageParam>
     | (() => PageData<TQueryFnData, TPageParam> | undefined)
     | undefined;
-  readonly placeholderData?: PlaceholderDataValue<PageData<TQueryFnData, TPageParam>, TError, QueryKey> | undefined;
+  readonly placeholderData?: PlaceholderDataValue<PageData<TQueryFnData, TPageParam>, TError, TQueryKey> | undefined;
   readonly trackedProps?: ChangePropList<TData, TError> | undefined;
   readonly notifyOnChangeProps?: ChangePropList<TData, TError> | undefined;
 }

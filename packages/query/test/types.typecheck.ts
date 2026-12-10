@@ -28,6 +28,8 @@ expectTypeOf<DataOfKey<typeof userQuery.queryKey>>().toEqualTypeOf<{ id: number;
 
 const userWatcher = watchQuery(client, userQuery);
 expectTypeOf(userWatcher.get().data).toEqualTypeOf<string | undefined>();
+const transportedUserKey: readonly ["user", 1] = userWatcher.getCurrentQuery().queryKey;
+void transportedUserKey;
 
 const feedQuery = infiniteQueryOptions({
   queryKey: ["feed", "main"] as const,
@@ -45,6 +47,8 @@ expectTypeOf<DataOfKey<typeof feedQuery.queryKey>>().toEqualTypeOf<PageData<{ it
 
 const feedWatcher = watchInfiniteQuery(client, feedQuery);
 expectTypeOf(feedWatcher.get().data?.pages).toEqualTypeOf<readonly { items: number[] }[] | undefined>();
+const transportedFeedKey: readonly ["feed", "main"] = feedWatcher.getCurrentQuery().queryKey;
+void transportedFeedKey;
 
 infiniteQueryOptions({
   queryKey: ["feed", "wrong"] as const,

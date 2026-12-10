@@ -4,7 +4,6 @@ import { keepEqual } from "../../pure/structural";
 import type {
   InfiniteSnapshot,
   QueryKey,
-  QueryLike,
   QuerySnapshot,
   QuerySpec,
   RefetchIntervalValue,
@@ -57,30 +56,30 @@ export function normalizeSpec<TQueryFnData, TError, TData, TQueryKey extends Que
 
 export function evalEnabled<TData, TError, TQueryKey extends QueryKey>(
   enabled: QuerySpec<TData, TError, unknown, TQueryKey>["enabled"],
-  entry: QueryEntry<TData, TError>,
+  entry: QueryEntry<TData, TError, TQueryKey>,
   isSkipped: boolean,
 ): boolean {
   if (isSkipped) return false;
   return typeof enabled === "function"
-    ? enabled(entry as unknown as QueryLike<TData, TError, TQueryKey>)
+    ? enabled(entry)
     : enabled !== false;
 }
 
 export function evalTrigger<TData, TError, TQueryKey extends QueryKey>(
   trigger: RefetchTrigger<TData, TError, TQueryKey> | undefined,
-  entry: QueryEntry<TData, TError>,
+  entry: QueryEntry<TData, TError, TQueryKey>,
 ): boolean | "always" {
   return typeof trigger === "function"
-    ? trigger(entry as unknown as QueryLike<TData, TError, TQueryKey>)
+    ? trigger(entry)
     : (trigger ?? true);
 }
 
 export function evalInterval<TData, TError, TQueryKey extends QueryKey>(
   interval: RefetchIntervalValue<TData, TError, TQueryKey> | undefined,
-  entry: QueryEntry<TData, TError>,
+  entry: QueryEntry<TData, TError, TQueryKey>,
 ): number | false {
   return typeof interval === "function"
-    ? (interval(entry as unknown as QueryLike<TData, TError, TQueryKey>) ?? false)
+    ? (interval(entry) ?? false)
     : (interval ?? false);
 }
 

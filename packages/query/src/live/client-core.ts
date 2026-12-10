@@ -2,6 +2,7 @@
 import { hashQueryKeyByOptions, keyStartsWith, serializeKey } from "../pure/key";
 import { isEntryStale } from "../pure/policy";
 import type {
+  BivariantFn,
   CancelOptions,
   DataOfKey,
   ErrorOfKey,
@@ -13,7 +14,6 @@ import type {
   QueryEntryState,
   QueryFilter,
   QueryKey,
-  QueryLike,
   QuerySpec,
   RefetchOptions,
   RefetchQueryFilters,
@@ -75,6 +75,13 @@ async function settleAll(results: readonly Promise<unknown>[], throwOnError?: bo
   await (throwOnError ? Promise.all(results) : Promise.allSettled(results));
   return undefined;
 }
+
+type QueryKeyOptions<TQueryKey extends QueryKey = QueryKey> = {
+  readonly queryKey: TQueryKey;
+  readonly queryHash?: string | undefined;
+  readonly queryKeyHashFn?: BivariantFn<[queryKey: TQueryKey], string> | undefined;
+  readonly _defaulted?: boolean | undefined;
+};
 
 /** Coordinates a query cache, query defaults, SSR hydration, and platform signals. */
 export class QueryCoreClient implements QueryClientLike {
@@ -138,14 +145,16 @@ export class QueryCoreClient implements QueryClientLike {
     TError = Error,
     TData = TQueryFnData,
     TQueryKey extends QueryKey = QueryKey,
-  >(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): QuerySpec<TQueryFnData, TError, TData, TQueryKey> {
+  >(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): QuerySpec<TQueryFnData, TError, TData, TQueryKey>;
+  defaultQueryOptions<TQueryKey extends QueryKey, TOptions extends QueryKeyOptions<TQueryKey>>(options: TOptions): TOptions;
+  defaultQueryOptions(options: QueryKeyOptions): QueryKeyOptions {
     if (options._defaulted === true) return options;
     const g = this.defs.queries;
     const k = matchDefaults(this.#qDefs, options.queryKey);
     const merged =
       g === undefined && k === undefined
         ? options
-        : ({ ...g, ...k, ...options } as QuerySpec<TQueryFnData, TError, TData, TQueryKey>);
+        : ({ ...g, ...k, ...options } as QueryKeyOptions);
     if (merged.queryHash === undefined && merged.queryKeyHashFn === undefined) return merged;
     return {
       ...merged,
@@ -209,9 +218,7 @@ export class QueryCoreClient implements QueryClientLike {
     updater: TData | undefined | ((oldData: TData | undefined) => TData | undefined),
     options?: SetDataOptions,
   ): TData | undefined {
-    const entry = this.#qc.build<TData, unknown>(
-      this.defaultQueryOptions({ queryKey }) as unknown as QuerySpec<TData, unknown, unknown, QueryKey>,
-    );
+    const entry = this.#qc.build(this.defaultQueryOptions<TData, unknown, TData, TKey>({ queryKey }));
     const next =
       typeof updater === "function" ? (updater as (p: TData | undefined) => TData | undefined)(entry.state.data) : updater;
     return next === undefined ? entry.state.data : entry.setData(next, options?.updatedAt);
@@ -253,21 +260,19 @@ export class QueryCoreClient implements QueryClientLike {
     fetchOptions?: FetchCallOptions,
   ): Promise<TQueryFnData> {
     const defaulted = this.defaultQueryOptions(options);
-    const entry = this.#qc.build<TQueryFnData, TError>(
-      defaulted as unknown as QuerySpec<TQueryFnData, TError, unknown, QueryKey>,
-    );
+    const entry = this.#qc.build(defaulted);
     if (
       !isEntryStale(
         entry.state,
         defaulted.staleTime,
         this.#env.clock.now(),
-        entry as unknown as QueryLike<TQueryFnData, TError, TQueryKey>,
+        entry,
       ) &&
       entry.state.data !== undefined
     ) {
       return entry.state.data;
     }
-    return await entry.fetch(defaulted as unknown as QuerySpec<TQueryFnData, TError, unknown, QueryKey>, fetchOptions);
+    return await entry.fetch(defaulted, fetchOptions);
   }
 
   async ensureQueryData<
@@ -280,9 +285,9 @@ export class QueryCoreClient implements QueryClientLike {
   ): Promise<TQueryFnData> {
     const defaulted = this.defaultQueryOptions(options);
     const hash = defaulted.queryHash ?? hashQueryKeyByOptions(options.queryKey, defaulted);
-    const entry = this.#qc.get<TQueryFnData, TError>(hash);
+    const entry = this.#qc.get<TQueryFnData, TError, TQueryKey>(hash);
     if (entry?.state.data !== undefined) {
-      if (options.revalidateIfStale && entry.isStale(options.staleTime as never)) void this.prefetchQuery(options);
+      if (options.revalidateIfStale && entry.isStale(options.staleTime)) void this.prefetchQuery(options);
       return entry.state.data;
     }
     return await this.fetchQuery(options);
