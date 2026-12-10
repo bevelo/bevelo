@@ -314,6 +314,56 @@ test.describe("dnd editor block projection", () => {
   });
 });
 
+test.describe("dnd cross-surface entity priority", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "dnd-cross-surface", "react");
+    await expect(page.locator('[data-zone="document"] > [data-key]')).toHaveCount(6);
+    await expect(page.locator('[data-zone="board"] > [data-key]')).toHaveCount(2);
+  });
+
+  test("drops a document block into the higher-ranked board in the overlapping region", async ({ page }) => {
+    const board = page.locator('[data-zone="board"]');
+    const boardBox = await board.boundingBox();
+    const card = await centerOf(board.locator('[data-key="card-2"]'));
+    if (boardBox === null) throw new Error("the board has no box");
+    await drag(page, page.locator('[data-key="payload"] [data-handle]'), { x: boardBox.x + 20, y: card.y });
+    await expect(page.locator("output[data-drop-result]")).toHaveText("block->board");
+    expect(await keysOf(board)).toContain("payload");
+    expect(await keysOf(page.locator('[data-zone="document"]'))).not.toContain("payload");
+    await expectSettled(page, page.locator(".e2e"));
+  });
+
+  test("drops a board card into the document with editor target facts and entity metadata", async ({ page }) => {
+    const documentZone = page.locator('[data-zone="document"]');
+    const target = await documentZone.locator('[data-key="target"]').boundingBox();
+    if (target === null) throw new Error("target has no box");
+    await drag(page, page.locator('[data-key="card-1"] [data-handle]'), { x: target.x + target.width / 2, y: target.y + 5 });
+    await expect(page.locator("output[data-drop-result]")).toHaveText("board-card->document target:before");
+    await expect(stateText(page)).toContainText("target@0");
+    expect(await keysOf(documentZone)).toContain("card-1");
+    await expectSettled(page, page.locator(".e2e"));
+  });
+
+  test("keeps the better-ranked board through sticky hysteresis just outside its edge", async ({ page }) => {
+    const board = page.locator('[data-zone="board"]');
+    const documentZone = page.locator('[data-zone="document"]');
+    const boardBox = await board.boundingBox();
+    if (boardBox === null) throw new Error("the board has no box");
+    const y = boardBox.y + 40;
+    await press(page, page.locator('[data-key="payload"] [data-handle]'), { x: boardBox.x + 180, y });
+    await expect(board).toHaveAttribute("data-over", "");
+    await page.mouse.move(boardBox.x - 1, y, { steps: 3 });
+    await expect(board).toHaveAttribute("data-over", "");
+    await expect(documentZone).not.toHaveAttribute("data-over", "");
+    await page.mouse.move(boardBox.x - 9, y, { steps: 3 });
+    await expect(documentZone).toHaveAttribute("data-over", "");
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expect(stateText(page)).toContainText("payload@0|board:card-1,card-2");
+    await expectSettled(page, page.locator(".e2e"));
+  });
+});
+
 test.describe("dnd nested target resolution", () => {
   test("drops into the smaller overlapping zone instead of the surface behind it", async ({ page }) => {
     await openScenario(page, "dnd-nested", "react");

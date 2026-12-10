@@ -83,3 +83,9 @@ html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-cont
 .e2e-editor-block[data-depth="2"] { width: calc(100% - 48px); margin-left: 48px; }
 .e2e-editor-block[data-drop-target] { outline: 2px solid #60a5fa; outline-offset: -2px; }
 .e2e-editor-block[data-drop-edge^="beside"] { outline-color: #c084fc; }
+
+/* Cross-surface dnd: the board overlaps the document's right edge and is larger by area. */
+.e2e-cross-surface { position: relative; width: 520px; height: 280px; }
+.e2e-cross-document { position: absolute; top: 0; left: 0; z-index: 0; }
+.e2e-cross-board { position: absolute; top: 0; left: 220px; z-index: 1; width: 240px; height: 260px; background: #fff; }
+.e2e-board-card { height: 40px; }
