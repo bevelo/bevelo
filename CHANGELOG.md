@@ -19,3 +19,7 @@ The first public release of Bevelo: a headless UI kit whose components are defin
 - **Styling.** Components emit `data-part` and state attributes instead of classes, so a theme is a token override and a variant is one selector.
 - **Hybrid popups.** React menus can render inline inside a host popover, so strict command rows can compose with product controls while the host owns placement, dismissal and focus handoff.
 - **Verification.** Examples are checked for accessibility, server rendering and keyboard patterns, with browser layout checks, end-to-end tests and per-subpath size budgets.
+
+### Type contracts
+
+- Overlay placement inputs (`side`, `align`, `padding`, `boundary`, `anchor` and `arrow`) are typed as the values the positioning engine accepts instead of `unknown`. Dialog-family dismissal reasons are modeled as shared base reasons plus component-specific extensions, so the core and React adapters no longer rely on `as never` at those boundaries.
