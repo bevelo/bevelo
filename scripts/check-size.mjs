@@ -94,7 +94,9 @@ const workspaceResolver = {
     if (!existsSync(join(pkgDir, "package.json"))) return null;
     const target = exportTarget(pkgDir, "." + (match[2] ?? ""));
     if (target === undefined) throw new Error(`size: ${id} is not exported by packages/${match[1]}`);
-    return target;
+    // A plugin-resolved absolute file otherwise loses the package metadata a
+    // normal consumer resolution carries, including the sideEffects field.
+    return { id: target, packageJsonPath: join(pkgDir, "package.json") };
   },
 };
 
@@ -129,7 +131,7 @@ async function measure(entry, framework, cwd) {
         input: entry,
         external: EXTERNALS,
         preserveEntrySignatures: "strict",
-        output: { format: "es" },
+        output: { format: "es", minify: true },
       },
     },
   });

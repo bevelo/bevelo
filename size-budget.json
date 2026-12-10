@@ -83,6 +83,46 @@
         "canvas"
       ]
     },
+    "react/consumer-button": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-consumer-button.tsx",
+      "maxGzipBytes": 9000
+    },
+    "react/consumer-dialog": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-consumer-dialog.tsx",
+      "maxGzipBytes": 16600
+    },
+    "react/consumer-popover": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-consumer-popover.tsx",
+      "maxGzipBytes": 22300
+    },
+    "react/consumer-menu": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-consumer-menu.tsx",
+      "maxGzipBytes": 29000
+    },
+    "react/consumer-drawer": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-consumer-drawer.tsx",
+      "maxGzipBytes": 39000
+    },
+    "react/consumer-sortable": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-consumer-sortable.tsx",
+      "maxGzipBytes": 24900
+    },
+    "react/consumer-overlays": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-consumer-overlays.tsx",
+      "maxGzipBytes": 26000
+    },
+    "react/consumer-composite": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-consumer-composite.tsx",
+      "maxGzipBytes": 81000
+    },
     "vue/button": {
       "pkg": "vue",
       "subpath": "./button",
@@ -821,6 +861,18 @@
     "tanstack-query/react-basic": {
       "framework": "react",
       "fixture": "bench/size/fixtures/tanstack-react-query-basic.tsx"
+    },
+    "radix/dialog": {
+      "framework": "react",
+      "fixture": "bench/size/fixtures/radix-dialog.tsx"
+    },
+    "radix/popover": {
+      "framework": "react",
+      "fixture": "bench/size/fixtures/radix-popover.tsx"
+    },
+    "radix/overlays": {
+      "framework": "react",
+      "fixture": "bench/size/fixtures/radix-overlays.tsx"
     }
   }
 }
