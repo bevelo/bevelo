@@ -339,6 +339,25 @@ describe("collection parts inside host components", () => {
     expect(triggers[1]?.getAttribute("aria-expanded")).toBe("true");
     expect(document.body.textContent).toContain("Docs panel");
   });
+
+  it("NavigationMenu: a trigger className function receives the trigger state", () => {
+    const host = render(
+      <NavigationMenu label="Main">
+        <NavigationMenuList>
+          <NavigationMenuItem value="docs">
+            <NavigationMenuTrigger className={(state) => (state.open ? "is-open" : "is-closed")}>
+              Docs
+            </NavigationMenuTrigger>
+            <NavigationMenuContent>Docs panel</NavigationMenuContent>
+          </NavigationMenuItem>
+        </NavigationMenuList>
+      </NavigationMenu>,
+    );
+    const trigger = host.querySelector("button");
+    expect(trigger?.className).toBe("is-closed");
+    click(trigger);
+    expect(trigger?.className).toBe("is-open");
+  });
 });
 
 describe("server markup keeps the walked parts", () => {
