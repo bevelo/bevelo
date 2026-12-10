@@ -337,10 +337,12 @@ export type {
   TriggerMenuApi,
   TriggerMenuArgument,
   TriggerMenuDataItem,
+  TriggerMenuItemsState,
   TriggerMenuListState,
   TriggerMenuSelectDetails,
 } from "./trigger-menu";
 export type { TriggerMenuProps } from "./trigger-menu";
+export type { TextOffsetRange, TriggerEditorChange, TriggerSessionEditor } from "./trigger-menu";
 export { VirtualList, createVirtualListController } from "./virtual-list";
 export type { VirtualListApi, VirtualListProps } from "./virtual-list";
 export { WaterfallChart, createWaterfallChartController } from "./waterfall-chart";

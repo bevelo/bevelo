@@ -1,11 +1,11 @@
 ---
 title: "Trigger menu"
-description: "A button that opens a menu of actions — the menu button pattern. The trigger is part of the component; items are the same MenuItem model menu uses."
+description: "A button menu, or an editor trigger session for slash commands and mentions. The editor mode keeps focus in the field while the popup shows suggestions."
 ---
 
 <ComponentMeta component="trigger-menu" />
 
-TriggerMenu is a button that opens a menu of actions — the menu button pattern. The trigger is part of the component; `items` are the same `MenuItem` model [menu](/docs/components/menu) uses.
+TriggerMenu has two modes. Without children it is a button that opens a menu of actions — the menu button pattern. With children it is an editor trigger session for slash commands, mentions and token suggestions.
 
 ## Usage
 
@@ -29,6 +29,32 @@ Unlike [menu](/docs/components/menu), which anchors to a host-owned trigger, Tri
 
 <ComponentExample name="trigger-menu/basic"
   caption={"A command menu with shortcut hints, a separator and one disabled command. Choosing an item reports its id and returns focus to the trigger."} />
+
+## Editor Trigger Sessions
+
+With children, `triggers` configures the characters that open the menu. `TriggerMenuInput` is the native input or textarea; a host can instead pass a `TriggerSessionEditor` through `editor` for a rich text editor. The field keeps focus, the keyboard moves a virtual highlight, and choosing an item replaces the trigger and query as one undoable edit. Trigger items can declare ordered arguments, and an items function loads asynchronously with stale responses discarded.
+
+```tsx
+<TriggerMenu triggers={triggers} onSelect={run}>
+  <TriggerMenuInput aria-label="Message" />
+  <TriggerMenuStatus />
+  <TriggerMenuContent>
+    <TriggerMenuList>
+      {(state) => (
+        <For each={state.items}>
+          {(item) => (
+            <TriggerMenuItem value={item.value} label={item.label} disabled={item.disabled}>
+              {item.label}
+            </TriggerMenuItem>
+          )}
+        </For>
+      )}
+    </TriggerMenuList>
+  </TriggerMenuContent>
+</TriggerMenu>
+```
+
+`autoHighlight` controls whether the first match is highlighted before an arrow key. `TriggerMenuEmpty`, `TriggerMenuStatus` and `TriggerMenuHint` read the session's list state; the adapter does not keep a second query or loading state machine. The shared behavior and rich-editor contract are documented under [trigger sessions](/docs/core/behaviors/trigger-sessions).
 
 ## Keyboard
 

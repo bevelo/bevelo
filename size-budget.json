@@ -880,6 +880,18 @@
         "motion",
         "canvas"
       ]
+    },
+    "solid/trigger-menu": {
+      "pkg": "solid",
+      "subpath": "./trigger-menu",
+      "maxGzipBytes": 39300,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
     }
   },
   "comparisons": {

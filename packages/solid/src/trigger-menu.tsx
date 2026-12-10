@@ -21,7 +21,8 @@ import type {
   PrimitiveTriggerMenuRequest,
 } from "@bevelo/core/primitives/trigger-menu";
 import type { PrimitiveMenuItem, PrimitiveMenuOpenReason } from "@bevelo/core/primitives/menu";
-import type { TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
+import type { ChangeDetails, TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
+import type { TriggerSessionEditor } from "@bevelo/core/trigger-session";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { Menu } from "./menu";
@@ -85,16 +86,20 @@ export type TriggerMenuProps = {
   /** Reports a chosen item; in editor mode the details carry the trigger and an `insert`. */
   onSelect?: ((id: string, details: TriggerMenuSelectDetails) => unknown) | undefined;
   /** Editor mode: reports the query each time the active trigger's text changes. */
-  onQueryChange?: ((query: string, details: { readonly trigger?: string | undefined }) => void) | undefined;
+  onQueryChange?:
+    | ((query: string, details: { readonly trigger?: string | undefined; readonly argument?: string | undefined }) => void)
+    | undefined;
   /** Editor mode: the text editor the menu reads; `<TriggerMenuInput>` when absent. */
-  editor?: TextEditorAdapter | undefined;
+  editor?: TextEditorAdapter | TriggerSessionEditor | undefined;
   /** Editor mode: the trigger characters the menu opens on. */
   triggers?: readonly TriggerDefinition[] | undefined;
+  /** Editor mode: whether the first match is highlighted as the query changes. */
+  autoHighlight?: boolean | undefined;
   /** Receives `open`, `close`, `toggle`, `isOpen`, `focus` and `insert` while mounted. */
   controller?: Controller<TriggerMenuApi> | undefined;
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
-  onOpenChange?: ((open: boolean) => void) | undefined;
+  onOpenChange?: ((open: boolean, details?: ChangeDetails<string>) => void) | undefined;
   closeOnSelect?: boolean | undefined;
   hoverDelay?: number | undefined;
   schedule?: Schedule | undefined;
@@ -133,6 +138,7 @@ const OPTION_KEYS = [
   "onQueryChange",
   "editor",
   "triggers",
+  "autoHighlight",
   "controller",
 ] as const;
 
@@ -309,7 +315,12 @@ export {
   TriggerMenuSeparator,
   TriggerMenuStatus,
 } from "./trigger-menu-inline";
-export type { TriggerMenuApi, TriggerMenuListState, TriggerMenuSelectDetails } from "./trigger-menu-inline";
+export type {
+  TriggerMenuApi,
+  TriggerMenuItemsState,
+  TriggerMenuListState,
+  TriggerMenuSelectDetails,
+} from "./trigger-menu-inline";
 export { textFieldAdapter } from "@bevelo/core";
 export type {
   TextEditorAdapter,
@@ -318,3 +329,4 @@ export type {
   TriggerMenuArgument,
   TriggerMenuDataItem,
 } from "@bevelo/core";
+export type { TextOffsetRange, TriggerEditorChange, TriggerSessionEditor } from "@bevelo/core/trigger-session";

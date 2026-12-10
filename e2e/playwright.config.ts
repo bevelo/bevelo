@@ -110,7 +110,7 @@ export default defineConfig({
       // input: the bugs jsdom cannot see, plus the agent surface driving the same
       // fixtures after each adapter commits. Scenario pages live in apps/playground/src/e2e.
       name: "engines",
-      testMatch: /(dnd|virtual|presence|components|agent|property-menu)\.spec\.ts/,
+      testMatch: /(dnd|virtual|presence|components|agent|property-menu)\.spec\.ts|trigger-session(-[a-z]+)?\.spec\.ts/,
       use: { baseURL: `http://${HOST}:${PLAYGROUND_PREVIEW_PORT}` },
     },
     {
