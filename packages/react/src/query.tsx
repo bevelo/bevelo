@@ -29,6 +29,7 @@ import {
   defaultShouldDehydrateMutation,
   defaultShouldDehydrateQuery,
   dehydrate,
+  deriveMutationCacheSnapshot,
   environmentManager,
   focusManager,
   hashKey,
@@ -81,6 +82,8 @@ import type {
   MutateFunction,
   MutateOptions,
   MutationCacheConfig,
+  MutationCacheSnapshot,
+  MutationEntryState,
   MutationFilter,
   MutationFilters,
   MutationObserverOptions,
@@ -611,8 +614,6 @@ export function usePrefetchInfiniteQuery<
 }
 
 const EMPTY_MUTATIONS: readonly never[] = [];
-const NOOP_MUTATE = (): void => undefined;
-
 /** Returns the live count of in-flight queries matching `filters`. */
 export function useIsFetching(filters?: QueryFilter, queryClient?: QueryClient): number {
   const client = useQueryClient(queryClient);
@@ -642,10 +643,10 @@ export function useIsMutating(filters?: MutationFilter, queryClient?: QueryClien
 }
 
 /** Subscribes to projected state slices of matching cached mutations. */
-export function useMutationState<TResult = MutationSnapshot<unknown, unknown, unknown, unknown>>(
+export function useMutationState<TResult = MutationCacheSnapshot<unknown, unknown, unknown, unknown>>(
   options?: {
     readonly filters?: MutationFilter | undefined;
-    readonly select?: ((state: MutationSnapshot<unknown, unknown, unknown, unknown>) => TResult) | undefined;
+    readonly select?: ((state: MutationCacheSnapshot<unknown, unknown, unknown, unknown>) => TResult) | undefined;
   },
   queryClient?: QueryClient,
 ): readonly TResult[] {
@@ -655,45 +656,27 @@ export function useMutationState<TResult = MutationSnapshot<unknown, unknown, un
     [client],
   );
   const cacheRef = useRef<{
-    readonly key: string;
+    readonly states: readonly MutationEntryState<unknown, unknown, unknown, unknown>[];
     readonly result: readonly TResult[];
-  }>({ key: "", result: EMPTY_MUTATIONS });
+  }>({ states: [], result: EMPTY_MUTATIONS });
 
   const read = (): readonly TResult[] => {
     const entries = client.getMutationCache().findAll(options?.filters);
     if (entries.length === 0) {
       return EMPTY_MUTATIONS;
     }
-    const keyParts: string[] = [];
-    for (const m of entries) {
-      keyParts.push(`${m.mutationId}:${m.state.status}:${m.state.submittedAt}:${m.state.failureCount}`);
-    }
-    const key = keyParts.join("|");
-    if (key === cacheRef.current.key && cacheRef.current.result.length === entries.length) {
+    const states = entries.map((entry) => entry.state);
+    if (
+      states.length === cacheRef.current.states.length &&
+      states.every((state, index) => Object.is(state, cacheRef.current.states[index]))
+    ) {
       return cacheRef.current.result;
     }
     const next = entries.map((m) => {
-      const snap = {
-        status: m.state.status,
-        data: m.state.data,
-        error: m.state.error,
-        variables: m.state.variables,
-        context: m.state.context,
-        failureCount: m.state.failureCount,
-        failureReason: m.state.failureReason,
-        isPaused: m.state.isPaused,
-        submittedAt: m.state.submittedAt,
-        isIdle: m.state.status === "idle",
-        isPending: m.state.status === "pending",
-        isError: m.state.status === "error",
-        isSuccess: m.state.status === "success",
-        reset: NOOP_MUTATE,
-        mutate: NOOP_MUTATE,
-        mutateAsync: async () => m.state.data,
-      } as unknown as MutationSnapshot<unknown, unknown, unknown, unknown>;
+      const snap = deriveMutationCacheSnapshot(m.state);
       return options?.select ? options.select(snap) : (snap as unknown as TResult);
     });
-    cacheRef.current = { key, result: next };
+    cacheRef.current = { states, result: next };
     return next;
   };
 
