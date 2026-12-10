@@ -72,6 +72,8 @@ export interface ZoneBase {
   /** Viewport position of track offset 0; the only thing scrolling changes. */
   readonly origin: Point;
   readonly track: ItemTrack;
+  /** Which point projects slots in this zone. Default "preview-center". */
+  readonly hitPoint?: "preview-center" | "pointer";
 }
 export interface ListZone extends ZoneBase {
   readonly kind: "list";
@@ -474,7 +476,7 @@ function byPointer<Op extends Operation>(
     x: pointer.x - source.grab.x + source.size.width / 2,
     y: pointer.y - source.grab.y + source.size.height / 2,
   };
-  const hit = hitTestRaw(layout, centre, state.hit, config.hysteresis ?? DEFAULT_HYSTERESIS, source.carried, hooks.zoneAt, source);
+  const hit = hitTestRaw(layout, centre, state.hit, config.hysteresis ?? DEFAULT_HYSTERESIS, source.carried, hooks.zoneAt, source, pointer);
   const zone = zoneById(layout, hit?.zoneId);
   const depth = zone?.kind === "tree" ? zone.outline.depth(zone, pointer, source, config.rtl === true) : source.depth;
   return resolve(config, hooks, { ...state, pointer, layout }, hit, depth);
@@ -581,14 +583,16 @@ function hitTestRaw(
   carried: Iterable<string>,
   zoneAt: AnyPlugin["zoneAt"] = zoneUnder,
   source?: DragSource,
+  zonePoint: Point = point,
 ): Hit | null {
-  const zone = zoneAt(layout, point, previous, hysteresis, source);
+  const zone = zoneAt(layout, zonePoint, previous, hysteresis, source);
   if (zone === undefined) return null;
   const { axis, track } = zone;
   const rows = Array.isArray(carried) ? rowsFor(track, carried) : rowsOf(track, carried as ReadonlySet<string>);
   const [crossStart, span] = crossSpan(zone);
-  const main = mainOf(point, axis) - mainOf(zone.origin, axis);
-  const cross = crossOf(point, axis) - crossStart;
+  const projection = zone.hitPoint === "pointer" ? zonePoint : point;
+  const main = mainOf(projection, axis) - mainOf(zone.origin, axis);
+  const cross = crossOf(projection, axis) - crossStart;
   const invSpan = span > 0 ? 1 / span : 0;
   const raw = slotHit(track, rows, main, cross * invSpan);
   let gap = raw.gap;
@@ -603,10 +607,11 @@ function hitTestRaw(
 }
 
 /**
- * The zone and gap under `point` (the preview centre). A gap changes only once the point is
- * `hysteresis` px past the midpoint that separates it from the previous gap. `zoneAt` picks
- * the zone: the one under the point, or `boardZones()`'s sticky choice. `carried` keys are
- * not counted as rows.
+ * The zone and gap for `point` (the preview centre). Zone ownership uses `zonePoint` (the
+ * true pointer during a pointer drag), while slot projection uses `point` unless the zone
+ * opts into pointer projection. A gap changes only once the projection point is
+ * `hysteresis` px past the midpoint that separates it from the previous gap. `carried` keys
+ * are not counted as rows.
  */
 export function hitTest(
   layout: DragLayout,
@@ -616,8 +621,9 @@ export function hitTest(
   carried: ReadonlySet<string> = noKeys,
   zoneAt: AnyPlugin["zoneAt"] = zoneUnder,
   source?: DragSource,
+  zonePoint: Point = point,
 ): Hit | null {
-  return hitTestRaw(layout, point, previous, hysteresis, carried, zoneAt, source);
+  return hitTestRaw(layout, point, previous, hysteresis, carried, zoneAt, source, zonePoint);
 }
 
 const zoneUnder = (layout: DragLayout, point: Point): Zone | undefined =>

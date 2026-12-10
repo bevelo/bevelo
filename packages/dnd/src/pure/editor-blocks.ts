@@ -4,7 +4,6 @@
 //
 // @experimental — may change in any minor release.
 
-import { rectContains } from "@bevelo/runtime/geometry";
 import type { DragPlugin, DropEdge, GapTarget, Operation, Placement, TreeZone } from "./state";
 import { rowsFor } from "./rows";
 import { subtreeEnd } from "./tree";
@@ -66,15 +65,6 @@ function gapIndex(zone: TreeZone, rows: Rows, index: number, edge: DropEdge): nu
 export function editorBlocks(options: EditorBlocksOptions): DragPlugin<"move"> {
   const lateralWrap = options.lateralWrap ?? true;
   return {
-    zoneAt(layout, point, _previous, _hysteresis, source) {
-      // Item-local intent belongs to the true pointer, not the preview centre: a left-edge
-      // handle can push that centre outside the document while the pointer is still inside it.
-      const pointer =
-        source === undefined
-          ? point
-          : { x: point.x + source.grab.x - source.size.width / 2, y: point.y + source.grab.y - source.size.height / 2 };
-      return layout.zones.find((zone) => rectContains(zone.frame, pointer));
-    },
     choose(config, state, gap, _hit, zone) {
       const { modifiers, input, source } = state;
       const operation: Operation | null = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap, item: null });

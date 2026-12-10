@@ -13,6 +13,8 @@ export interface ZoneSpecBase {
   /** Main axis of the zone's items. Default "y". */
   readonly axis?: Axis;
   readonly disabled?: boolean;
+  /** Which point projects slots in this zone. Default "preview-center". */
+  readonly hitPoint?: "preview-center" | "pointer";
 }
 
 /** A measured zone: the host renders `items` in order. */
@@ -137,10 +139,17 @@ export function createRegistry(layoutRect: (el: Element) => Rect): Registry {
     let clip: Rect | undefined = el.getBoundingClientRect();
     for (const scroller of scrollersOf(record)) clip = clip && intersection(clip, scroller.viewport());
     const { x, y, width, height } = clip ?? { ...origin, width: 0, height: 0 };
-    const inputs = [spec.id, axis, track, origin.x, origin.y, x, y, width, height];
+    const inputs = [spec.id, axis, track, origin.x, origin.y, x, y, width, height, spec.hitPoint];
     if (record.zone !== null && inputs.every((input, i) => input === record.inputs[i])) return record.zone;
     record.inputs = inputs;
-    const base = { id: spec.id, axis, frame: { x, y, width, height }, origin, track };
+    const base = {
+      id: spec.id,
+      axis,
+      frame: { x, y, width, height },
+      origin,
+      track,
+      ...(spec.hitPoint === undefined ? {} : { hitPoint: spec.hitPoint }),
+    };
     return (record.zone = reader.build?.(base, () => record.spec) ?? { kind: "list", ...base });
   }
 

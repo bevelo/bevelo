@@ -132,6 +132,25 @@ describe("pointer hits", () => {
     expect(resultOf(inside)).toMatchObject({ zone: "done", from: [{ parentId: "todo" }] });
   });
 
+  it("uses the true pointer for zone ownership when an edge grab moves the preview centre elsewhere", () => {
+    const adjacent = layoutOf(listZone("todo", ["A", "B", "C", "D"]), listZone("done", ["X", "Y"], 104));
+    const lifted = reduce(idle, startOn(adjacent, "B", { x: 1, y: 30 }));
+    const state = dragging(reduce(lifted, move(90, 30)));
+    expect(state.pointer).toEqual({ x: 90, y: 30 });
+    expect(state.hit?.zoneId).toBe("todo");
+  });
+
+  it("lets a zone project slots from the true pointer instead of the preview centre", () => {
+    const pointerProjected = layoutOf({ ...listZone("list", ["A", "B", "C", "D"]), hitPoint: "pointer" as const });
+    const reduce = dragReducer<"move">({});
+    const lifted = reduce(idle, startOn(pointerProjected, "B", { x: 50, y: 21 }));
+    const state = dragging(reduce(lifted, move(50, 50)));
+    expect(state.hit?.gap).toBe(1);
+    const centred = layoutOf(listZone("list", ["A", "B", "C", "D"]));
+    const control = dragging(reduce(reduce(idle, startOn(centred, "B", { x: 50, y: 21 })), move(50, 50)));
+    expect(control.hit?.gap).toBe(2);
+  });
+
   it("hits nothing outside every zone, so the drop cancels", () => {
     const away = dragging(reduce(lifted, move(800, 800)));
     expect(away.hit).toBeNull();
