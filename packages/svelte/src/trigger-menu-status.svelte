@@ -15,7 +15,7 @@
 
   let { children, ...rest }: TriggerMenuStatusProps = $props();
   const scope = triggerMenuEditor();
-  const listState = $derived(scope?.listState ?? { empty: true, loading: false, query: "", count: 0, status: "idle" });
+  const listState = $derived(scope?.listState ?? { empty: true, loading: false, query: "", count: 0, status: "idle" as const });
 </script>
 
-<div role="status" data-part="status" {...rest}>{#if children}{@render children(listState)}{/if}</div>
+<div role="status" aria-live="polite" aria-atomic="true" data-part="status" data-slot="trigger-menu-status" {...rest}>{#if children}{@render children(listState)}{:else}{scope?.statusText ?? ""}{/if}</div>

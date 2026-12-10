@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { TriggerDefinition } from "@bevelo/core";
+  import type { TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
+  import type { TriggerSessionEditor } from "@bevelo/core/trigger-session";
   import TriggerMenu from "../src/trigger-menu.svelte";
   import TriggerMenuContent from "../src/trigger-menu-content.svelte";
   import TriggerMenuEmpty from "../src/trigger-menu-empty.svelte";
@@ -11,12 +12,20 @@
 
   let {
     triggers,
+    open,
+    editor,
+    autoHighlight,
     onSelect,
     onQueryChange,
   }: {
     triggers: readonly TriggerDefinition[];
+    open?: boolean | undefined;
+    editor?: TextEditorAdapter | TriggerSessionEditor | undefined;
+    autoHighlight?: boolean | undefined;
     onSelect?: (value: string, details: TriggerMenuSelectDetails) => void;
-    onQueryChange?: (query: string, details: { readonly trigger?: string | undefined }) => void;
+    onQueryChange?:
+      | ((query: string, details: { readonly trigger?: string | undefined; readonly argument?: string | undefined }) => void)
+      | undefined;
   } = $props();
 
   let menu = $state<{ api(): TriggerMenuApi }>();
@@ -27,7 +36,7 @@
   }
 </script>
 
-<TriggerMenu bind:this={menu} {triggers} {onSelect} {onQueryChange}>
+<TriggerMenu bind:this={menu} {triggers} {open} {editor} {autoHighlight} {onSelect} {onQueryChange}>
   <TriggerMenuInput aria-label="Message" />
   <TriggerMenuContent>
     <TriggerMenuStatus>

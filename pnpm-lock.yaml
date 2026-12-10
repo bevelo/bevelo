@@ -341,6 +341,9 @@ importers:
       '@bevelo/styles':
         specifier: workspace:*
         version: link:../../packages/styles
+      '@bevelo/svelte':
+        specifier: workspace:*
+        version: link:../../packages/svelte
       '@bevelo/virtual':
         specifier: workspace:*
         version: link:../../packages/virtual

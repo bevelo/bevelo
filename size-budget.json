@@ -904,6 +904,18 @@
         "motion",
         "canvas"
       ]
+    },
+    "svelte/trigger-menu": {
+      "pkg": "svelte",
+      "subpath": "./trigger-menu",
+      "maxGzipBytes": 37500,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
     }
   },
   "comparisons": {

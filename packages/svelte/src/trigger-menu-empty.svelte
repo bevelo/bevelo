@@ -20,10 +20,11 @@
 
   let { children, when, ...rest }: TriggerMenuEmptyProps = $props();
   const scope = triggerMenuEditor();
-  const listState = $derived(scope?.listState ?? { empty: true, loading: false, query: "", count: 0, status: "idle" });
+  const listState = $derived(scope?.listState ?? { empty: true, loading: false, query: "", count: 0, status: "idle" as const });
+  $effect(() => scope?.session.notifyEmptyPart());
   const shown = $derived(when === undefined ? listState.empty : when(listState));
 </script>
 
 {#if shown}
-  <div data-part="empty" {...rest}>{#if children}{@render children(listState)}{/if}</div>
+  <div data-part="empty" role="status" aria-live="polite" aria-atomic="true" {...rest}>{#if children}{@render children(listState)}{/if}</div>
 {/if}

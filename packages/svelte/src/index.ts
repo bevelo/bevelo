@@ -287,7 +287,13 @@ export { default as TriggerMenuItemIcon, type TriggerMenuItemIconProps } from ".
 export { default as TriggerMenuList, type TriggerMenuListProps } from "./trigger-menu-list.svelte";
 export { default as TriggerMenuSeparator, type TriggerMenuSeparatorProps } from "./trigger-menu-separator.svelte";
 export { default as TriggerMenuStatus, type TriggerMenuStatusProps } from "./trigger-menu-status.svelte";
-export type { TriggerMenuApi, TriggerMenuListState, TriggerMenuSelectDetails } from "./trigger-menu-inline.svelte.js";
+export type {
+  TriggerMenuApi,
+  TriggerMenuItemsState,
+  TriggerMenuListState,
+  TriggerMenuSelectDetails,
+} from "./trigger-menu-inline.svelte.js";
+export type { TextOffsetRange, TriggerEditorChange, TriggerSessionEditor } from "@bevelo/core/trigger-session";
 export { textFieldAdapter } from "@bevelo/core";
 export type {
   TextEditorAdapter,

@@ -13,15 +13,36 @@
 </script>
 
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { TriggerMenuEditorScope, provideTriggerMenuEditor } from "./trigger-menu-inline.svelte.js";
   import type { TriggerMenuApi } from "./trigger-menu-inline.svelte.js";
 
-  let { open, editor, triggers, onSelect, onQueryChange, children, ...rest }: TriggerMenuEditorProps = $props();
+  let {
+    open,
+    editor,
+    triggers,
+    autoHighlight,
+    onSelect,
+    onQueryChange,
+    onOpenChange,
+    children,
+    ...rest
+  }: TriggerMenuEditorProps = $props();
 
-  const scope = new TriggerMenuEditorScope(() => ({ open, editor, triggers, onSelect, onQueryChange }));
+  const uid = $props.id();
+  const scope = new TriggerMenuEditorScope(
+    () => ({ open, editor, triggers, autoHighlight, onSelect, onQueryChange, onOpenChange }),
+    `bevelo-trigger-menu-${uid.replace(/[^A-Za-z0-9_-]/gu, "")}`,
+  );
   provideTriggerMenuEditor(scope);
 
-  $effect(() => scope.bind());
+  $effect(() => scope.attach());
+  $effect(() => scope.fixedAria());
+  $effect(() => scope.liveAria());
+  $effect(() => {
+    scope.syncPanel();
+  });
+  onDestroy(() => scope.dispose());
 
   /** The editor mode's api: open state, focus and insert. */
   export function api(): TriggerMenuApi {

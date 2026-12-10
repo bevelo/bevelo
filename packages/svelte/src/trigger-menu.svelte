@@ -1,7 +1,8 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { PrimitiveTriggerMenuOptions, TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
+  import type { ChangeDetails, PrimitiveTriggerMenuOptions, TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
+  import type { TriggerSessionEditor } from "@bevelo/core/trigger-session";
   import type { PrimitiveProps } from "./props.js";
   import type { MenuProps } from "./menu.svelte";
   import type { TriggerMenuSelectDetails } from "./trigger-menu-inline.svelte.js";
@@ -17,11 +18,17 @@
         /** Reports a chosen item; in editor mode the details carry the trigger and an `insert`. */
         onSelect?: ((id: string, details: TriggerMenuSelectDetails) => unknown) | undefined;
         /** Editor mode: reports the query each time the active trigger's text changes. */
-        onQueryChange?: ((query: string, details: { readonly trigger?: string | undefined }) => void) | undefined;
+        onQueryChange?:
+          | ((query: string, details: { readonly trigger?: string | undefined; readonly argument?: string | undefined }) => void)
+          | undefined;
         /** Editor mode: the text editor the menu reads; `<TriggerMenuInput>` when absent. */
-        editor?: TextEditorAdapter | undefined;
+        editor?: TextEditorAdapter | TriggerSessionEditor | undefined;
         /** Editor mode: the trigger characters the menu opens on. */
         triggers?: readonly TriggerDefinition[] | undefined;
+        /** Editor mode: whether the first match is highlighted as the query changes. */
+        autoHighlight?: boolean | undefined;
+        /** Reports open changes; editor mode includes the core session details. */
+        onOpenChange?: ((open: boolean, details?: ChangeDetails<string>) => void) | undefined;
         /** Editor mode: the parts the host composes the menu from. */
         children?: Snippet | undefined;
       },
@@ -37,7 +44,7 @@
   // back to the trigger.
   import { untrack } from "svelte";
   import { triggerMenuPrimitive } from "@bevelo/core";
-  import type { ChangeDetails, PrimitiveMenuApi } from "@bevelo/core";
+  import type { PrimitiveMenuApi } from "@bevelo/core";
   import { usePrimitive, partProps, splitOptions } from "./headless.svelte.js";
   import { bound } from "./bound.svelte.js";
   import Menu from "./menu.svelte";
@@ -45,7 +52,7 @@
   import type { TriggerMenuApi } from "./trigger-menu-inline.svelte.js";
 
   let {
-    open = $bindable(), item, checkmark, radioMark, submenuArrow, onSelect, onQueryChange, editor, triggers,
+    open = $bindable(), item, checkmark, radioMark, submenuArrow, onSelect, onQueryChange, editor, triggers, autoHighlight,
     children, ...rest
   }: TriggerMenuProps = $props();
 
@@ -127,7 +134,7 @@
 </script>
 
 {#if editorMode}
-  <TriggerMenuEditor bind:this={editorPanel} {...split.attrs} {open} {editor} {triggers} {onSelect} {onQueryChange} {children} />
+  <TriggerMenuEditor bind:this={editorPanel} {...split.attrs} {open} {editor} {triggers} {autoHighlight} {onSelect} {onQueryChange} onOpenChange={split.options.onOpenChange} {children} />
 {:else if root}
   <svelte:element this={root.tag} {...partProps(root, split.attrs)}>{#if trigger}<svelte:element this={trigger.tag} bind:this={buttonElement} {...partProps(trigger, split.options.id !== undefined ? { id: split.options.id } : {})}>{triggerLabel}</svelte:element>{/if}{#if menuHost}<svelte:element this={menuHost.tag} {...partProps(menuHost)}></svelte:element>{/if}<Menu
     controller={menuController}

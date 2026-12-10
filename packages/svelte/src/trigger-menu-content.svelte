@@ -14,11 +14,28 @@
 <script lang="ts">
   import { triggerMenuEditor } from "./trigger-menu-inline.svelte.js";
 
-  let { keepMounted = false, children, ...rest }: TriggerMenuContentProps = $props();
+  let { keepMounted = false, children, onpointerdown, ...rest }: TriggerMenuContentProps = $props();
   const scope = triggerMenuEditor();
   const shown = $derived(scope === undefined || scope.open || keepMounted);
+  let element = $state<HTMLDivElement>();
+  $effect(() => {
+    if (scope === undefined || element === undefined) return;
+    scope.panel = element;
+    return () => {
+      if (scope.panel === element) scope.panel = null;
+    };
+  });
 </script>
 
 {#if shown}
-  <div data-slot="content" {...rest}>{#if children}{@render children()}{/if}</div>
+  <div
+    data-slot="content"
+    id={scope === undefined ? undefined : `${scope.id}-content`}
+    onpointerdown={(event) => {
+      event.preventDefault();
+      onpointerdown?.(event);
+    }}
+    {...rest}
+    bind:this={element}
+  >{#if children}{@render children()}{/if}</div>
 {/if}
