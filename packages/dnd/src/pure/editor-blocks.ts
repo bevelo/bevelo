@@ -80,8 +80,10 @@ export function editorBlocks(options: EditorBlocksOptions): DragPlugin<"move"> {
       const operation: Operation | null = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap, item: null });
       if (operation !== "move") return [null, null];
       if (zone.kind !== "tree" || zone.axis !== "y" || zone.track.lanes !== 1 || input !== "pointer") return [operation, gap];
-      if (gap === null) return [operation, null];
 
+      // The outline gap can be null when depth-first tree rules reject the sibling seat.
+      // Pointer intent is classified before that seat is chosen: an interior drop may still
+      // be legal, and the edge-specific projection below applies the same nesting rules.
       const { track } = zone;
       const index = track.indexAt(state.pointer.y - zone.origin.y);
       if (index < 0) return [operation, null];

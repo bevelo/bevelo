@@ -188,6 +188,12 @@ describe("editorBlocks tree placements", () => {
     expect(dragTo({ x: 150, y: 30 }, options, shallow).target).toBeNull();
   });
 
+  it("does not let the depth-first sibling seat veto a legal interior target", () => {
+    const zone = { ...editorZone(), canNest: (parentId: string | null) => parentId !== "root-a" };
+    const state = dragTo({ x: 150, y: 30 }, { acceptsInterior: (key) => key === "child-a" }, zone);
+    expect(state.target).toMatchObject({ facts: { key: "child-a", edge: "into" }, placement: { parentId: "child-a", before: null } });
+  });
+
   it("refuses a carried target and exact-less tracks", () => {
     expect(dragging(dragReducer<"move">({ plugins: [editorBlocks({ acceptsInterior: () => false })] })(idle, start({ zones: [editorZone()] as const }))).target).toBeNull();
 
