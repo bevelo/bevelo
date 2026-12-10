@@ -34,9 +34,9 @@ All React. Each side is the code an app ships: the Bevelo fixtures follow
 
 Both sides use the same overscan (5 rows) and the same row markup and CSS.
 
-Micro cases (Node, no throttling): strict and axis-overlap `dragReducer` pointer moves,
-keyboard steps on a 1,000-row list, and the Fenwick size index's `set`, `offsetOf` and `indexAt`
-at 100,000 rows.
+Micro cases (Node, no throttling): strict, axis-overlap, editor-block and overlapping-zone
+`dragReducer` pointer moves, keyboard steps on a 1,000-row list, and the Fenwick size index's
+`set`, `offsetOf` and `indexAt` at 100,000 rows.
 
 ## Method
 

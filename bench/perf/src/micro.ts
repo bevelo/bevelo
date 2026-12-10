@@ -8,8 +8,10 @@
 import { trackFromRects } from "@bevelo/runtime/geometry";
 import { axisOverlap } from "@bevelo/dnd/axis-overlap";
 import { editorBlocks } from "@bevelo/dnd/editor-blocks";
-import { dragReducer, idle, noModifiers } from "@bevelo/dnd/state";
-import type { DragInput, DragLayout, DragPlugin, DragState, ListZone, TreeZone } from "@bevelo/dnd/state";
+import { entityZones } from "@bevelo/dnd/entities";
+import type { EntityZoneRank } from "@bevelo/dnd/entities";
+import { boardZones, dragReducer, idle, noModifiers } from "@bevelo/dnd/state";
+import type { DragInput, DragLayout, DragPlugin, DragState, EntityIdentity, ListZone, TreeZone } from "@bevelo/dnd/state";
 import { outline } from "@bevelo/dnd/tree";
 import { createSizeIndex } from "@bevelo/virtual/core";
 
@@ -92,8 +94,49 @@ function editorLayout(count: number): DragLayout {
   return { zones: [zone] };
 }
 
-function dragCase(input: "pointer" | "keyboard", path: (i: number) => DragInput, plugins: readonly DragPlugin<"move">[] = [], layout: DragLayout = listLayout(1000), primary = "k10"): Case {
-  const lift: DragInput = { type: "start", ids: [primary], primary, input, pointer: { x: 50, y: 10 * ROW + 10 }, layout, modifiers: noModifiers };
+function overlappingLayout(count: number): DragLayout {
+  const zones: ListZone[] = Array.from({ length: count }, (_, z) => {
+    const keys = Array.from({ length: 100 }, (_, i) => `z${z}-k${i}`);
+    const at = new Map(keys.map((key, i) => [key, i]));
+    return {
+      kind: "list",
+      id: `z${z}`,
+      axis: "y",
+      frame: { x: 0, y: 0, width: 300 - z * 5, height: 100 * ROW },
+      origin: { x: 0, y: 0 },
+      track: trackFromRects(keys, (key) => ({ x: 0, y: at.get(key)! * ROW, width: 100, height: ROW }), "y", 1),
+      entity: { type: z % 2 === 0 ? "document" : "board", scope: z % 2 === 0 ? "page" : "board" },
+    };
+  });
+  return { zones };
+}
+
+const overlap = overlappingLayout(12);
+const overlapEntity: EntityIdentity = { type: "block", scope: "page" };
+const overlapRank: EntityZoneRank = (source, target) => {
+  if (source?.entity?.type === "block" && target?.type === "board") return 0;
+  if (source?.entity?.type === "block" && target?.type === "document") return 1;
+  return null;
+};
+
+function dragCase(
+  input: "pointer" | "keyboard",
+  path: (i: number) => DragInput,
+  plugins: readonly DragPlugin<"move">[] = [],
+  layout: DragLayout = listLayout(1000),
+  primary = "k10",
+  entity?: EntityIdentity,
+): Case {
+  const lift: DragInput = {
+    type: "start",
+    ids: [primary],
+    primary,
+    input,
+    pointer: { x: 50, y: 10 * ROW + 10 },
+    layout,
+    modifiers: noModifiers,
+    ...(entity === undefined ? {} : { entity }),
+  };
   return () => {
     const reduce = dragReducer<"move">({ plugins });
     let state: DragState<"move"> = reduce(idle, lift);
@@ -131,6 +174,12 @@ export type Bound = "cpu" | "memory";
 const cases: readonly (readonly [name: string, batch: number, make: Case, bound?: Bound])[] = [
   ["dragReducer pointer move, 1,000-row list", 10_000, dragCase("pointer", (i) => sweep[i % sweep.length]!)],
   ["dragReducer axis overlap move, 1,000-row list", 10_000, dragCase("pointer", (i) => sweep[i % sweep.length]!, [axisOverlap()])],
+  ["dragReducer board overlap move, 12 overlapping zones", 10_000, dragCase("pointer", (i) => sweep[i % sweep.length]!, [boardZones()], overlap, "z0-k10", overlapEntity)],
+  [
+    "dragReducer entity overlap move, 12 overlapping zones",
+    10_000,
+    dragCase("pointer", (i) => sweep[i % sweep.length]!, [entityZones({ rank: overlapRank })], overlap, "z0-k10", overlapEntity),
+  ],
   [
     "dragReducer editor blocks move, 1,000-row tree",
     10_000,
