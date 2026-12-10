@@ -39,7 +39,7 @@ for (const dir of protectedDirs) {
 }
 
 if (problems.length > 0) {
-  console.error("type escapes: `as never` is not allowed in packages/core/src or packages/react/src:");
+  console.error("type escapes: `as never` is not allowed in protected package sources:");
   for (const problem of problems) console.error(`  ${problem}`);
   process.exit(1);
 }
