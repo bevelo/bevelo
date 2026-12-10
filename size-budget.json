@@ -609,8 +609,7 @@
         "dom",
         "date",
         "canvas"
-      ],
-      "beats": "dnd-kit/board"
+      ]
     },
     "dnd/tree": {
       "pkg": "dnd",
