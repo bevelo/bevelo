@@ -8,6 +8,7 @@ export default defineConfig({
       "src/pure/lifecycle.ts",
       "src/pure/axis-overlap.ts",
       "src/pure/editor-blocks.ts",
+      "src/pure/entities.ts",
       "src/live/monitor.ts",
       "src/pure/tree.ts",
       "src/pure/apply.ts",

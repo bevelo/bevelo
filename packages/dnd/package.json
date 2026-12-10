@@ -37,6 +37,12 @@
       "import": "./dist/pure/editor-blocks.js",
       "require": "./dist/pure/editor-blocks.cjs"
     },
+    "./entities": {
+      "dev": "./src/pure/entities.ts",
+      "types": "./dist/pure/entities.d.ts",
+      "import": "./dist/pure/entities.js",
+      "require": "./dist/pure/entities.cjs"
+    },
     "./monitor": {
       "dev": "./src/live/monitor.ts",
       "types": "./dist/live/monitor.d.ts",

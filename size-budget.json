@@ -858,6 +858,17 @@
         "date",
         "canvas"
       ]
+    },
+    "dnd/entities": {
+      "pkg": "dnd",
+      "fixture": "packages/dnd/scripts/size-fixtures/entities.ts",
+      "maxGzipBytes": 12600,
+      "forbidDomains": [
+        "virtual",
+        "dom",
+        "date",
+        "canvas"
+      ]
     }
   },
   "comparisons": {

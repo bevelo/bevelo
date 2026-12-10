@@ -32,6 +32,8 @@ import { listGapTarget, slotHit } from "./target";
 
 export { boardZones, carrySelection, operationFor, operations } from "./plugins";
 export type { BoardZonesOptions, ZoneCollision } from "./plugins";
+export { entityZones } from "./entity-zones";
+export type { EntityZoneRank, EntityZonesOptions } from "./entity-zones";
 
 export type Operation = "move" | "copy" | "swap" | "link";
 
@@ -354,7 +356,7 @@ export interface DragPlugin<Op extends Operation = never, Shape = never, Extra =
     source?: DragSource,
   ) => Zone | undefined;
   /** `boardZones()`: the zone `by` steps from `zone`, for a cross-axis keyboard step. */
-  readonly across?: (layout: DragLayout, zone: Zone, by: number) => Zone | undefined;
+  readonly across?: (layout: DragLayout, zone: Zone, by: number, source?: DragSource) => Zone | undefined;
   /** `operations()` and target projections: the operation and the target for a hit, from the gap there and the policy. */
   readonly choose?: (
     config: DragConfig<Operation>,
@@ -527,7 +529,7 @@ function step<Op extends Operation>(
   const current = zoneById(layout, hit?.zoneId) ?? locate(layout, state.source.primary)?.zone;
   if (current === undefined) return state;
   const [by, zoneBy, depthBy] = STEPS[direction];
-  const zone = zoneBy === 0 ? current : hooks.across?.(layout, current, zoneBy);
+  const zone = zoneBy === 0 ? current : hooks.across?.(layout, current, zoneBy, state.source);
   if (zone === undefined || (depthBy !== 0 && zone.kind !== "tree")) return state;
   return byKeyboard(config, hooks, state, zone, (hit?.gap ?? 0) + by, state.depth + depthBy);
 }

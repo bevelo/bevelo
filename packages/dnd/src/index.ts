@@ -19,10 +19,14 @@ export type {
   DragLayout,
   DragSource,
   DragState,
+  EntityIdentity,
+  EntityZoneRank,
+  EntityZonesOptions,
   DragOutcome,
   Dropping,
   DropPolicy,
   DropResult,
+  DropResultEntities,
   DropTarget,
   DropEdge,
   GapTarget,
@@ -52,6 +56,7 @@ export {
   boardZones,
   carrySelection,
   dragReducer,
+  entityZones,
   hitTest,
   idle,
   isDragged,
@@ -63,6 +68,9 @@ export {
   shiftOf,
   zoneFlags,
 } from "./pure/state";
+
+// dnd.entities: stable interaction identity and cross-surface zone priority.
+// `entityZones` is exported above with the other state plugins.
 
 // dnd.axis-overlap: overlap-first row/column reorder for table-like axes.
 export type { AxisOverlapOptions } from "./pure/axis-overlap";
