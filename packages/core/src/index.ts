@@ -2771,6 +2771,7 @@ export {
   type PrimitiveSortableStrictOrientation,
   type PrimitiveSortableStrictOptions,
   type PrimitiveSortableStrictState,
+  type PrimitiveSortableStrictRootPartState,
   type PrimitiveSortableStrictKeyInput,
   type PrimitiveSortableStrictEffects,
   type PrimitiveSortableStrictApi,

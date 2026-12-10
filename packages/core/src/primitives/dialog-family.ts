@@ -41,7 +41,7 @@ import type { AttrValue } from "../description";
 export type DialogFamilyReason = DismissReason | "close-press" | "imperative" | "back";
 
 /** The options every configuration of the family takes. */
-export type DialogFamilyOptions<Reason extends string = DialogFamilyReason> = {
+export type DialogFamilyOptions<ExtraReason extends string = never> = {
   /** The host's value. A present value makes the panel controlled. */
   open?: boolean;
   /** What is open when the host does not control it. */
@@ -71,7 +71,7 @@ export type DialogFamilyOptions<Reason extends string = DialogFamilyReason> = {
    */
   children?: unknown;
   /** Every request, with the reason that caused it. */
-  onOpenChange?: (open: boolean, reason: Reason) => void;
+  onOpenChange?: (open: boolean, reason: DialogFamilyReason | ExtraReason) => void;
 };
 
 /** The state every configuration of the family has. */
@@ -84,7 +84,7 @@ export type DialogFamilyState = {
 };
 
 /** What the family api offers a part or an adapter. */
-export interface DialogFamilyApi<Reason extends string> {
+export interface DialogFamilyApi<ExtraReason extends string = never> {
   /** What is on screen right now: the controlled value included. */
   isOpen(): boolean;
   /** Reports an open request. */
@@ -97,9 +97,9 @@ export interface DialogFamilyApi<Reason extends string> {
    * Closes through the dismissal path: `dismissible` is respected and the
    * answer says whether the request was made.
    */
-  dismiss(reason: Reason): boolean;
+  dismiss(reason: DialogFamilyReason | ExtraReason): boolean;
   /** Closes regardless of `dismissible` (a visible close control). */
-  closeWith(reason: Reason): void;
+  closeWith(reason: DialogFamilyReason | ExtraReason): void;
   /** Records the panel's entry/exit phase from the adapter's observer. */
   setPhase(phase: LayerPhase): void;
   /** Records the backdrop's entry/exit phase. */
@@ -114,16 +114,16 @@ export interface DialogFamilyApi<Reason extends string> {
  * and a sheet also narrows every close into `onDismiss`.
  */
 export function createDialogFamilyApi<
-  Options extends DialogFamilyOptions<Reason>,
+  Options extends DialogFamilyOptions<ExtraReason>,
   State extends DialogFamilyState,
-  Reason extends string,
+  ExtraReason extends string = never,
 >(
   context: PrimitiveApiContext<Options, State>,
-  report: (open: boolean, reason: Reason) => void,
-): DialogFamilyApi<Reason> {
+  report: (open: boolean, reason: DialogFamilyReason | ExtraReason) => void,
+): DialogFamilyApi<ExtraReason> {
   const isOpen = (): boolean => context.options().open ?? context.get().open;
 
-  const request = (target: boolean, reason: Reason): void => {
+  const request = (target: boolean, reason: DialogFamilyReason | ExtraReason): void => {
     const controlled = context.options().open;
     if (controlled !== undefined) {
       // The host owns the value, so every request is reported — even one that
@@ -144,20 +144,20 @@ export function createDialogFamilyApi<
     report(target, reason);
   };
 
-  const closeWith = (reason: Reason): void => {
+  const closeWith = (reason: DialogFamilyReason | ExtraReason): void => {
     request(false, reason);
   };
 
   return {
     isOpen,
     open() {
-      request(true, "imperative" as Reason);
+      request(true, "imperative");
     },
     close() {
-      closeWith("imperative" as Reason);
+      closeWith("imperative");
     },
     toggle() {
-      request(!isOpen(), "imperative" as Reason);
+      request(!isOpen(), "imperative");
     },
     dismiss(reason) {
       if (context.options().dismissible === false) {
@@ -220,9 +220,9 @@ export function hasDialogDescription(options: { description?: string }): boolean
  * that is already dismissed. Both are driven by the phase, which only the
  * adapter's observer writes.
  */
-export function dialogPanelAttrs<Reason extends string>(
+export function dialogPanelAttrs<ExtraReason extends string>(
   family: string,
-  options: DialogFamilyOptions<Reason>,
+  options: DialogFamilyOptions<ExtraReason>,
   state: DialogFamilyState,
 ): Record<string, AttrValue> {
   const open = state.open;
@@ -256,9 +256,9 @@ export function dialogPanelAttrs<Reason extends string>(
 }
 
 /** The backdrop's attributes; the part exists only on a modal panel. */
-export function dialogBackdropAttrs<Reason extends string>(
+export function dialogBackdropAttrs<ExtraReason extends string>(
   family: string,
-  _options: DialogFamilyOptions<Reason>,
+  _options: DialogFamilyOptions<ExtraReason>,
   state: DialogFamilyState,
 ): Record<string, AttrValue> {
   const open = state.open;
@@ -284,10 +284,10 @@ export function dialogBackdropAttrs<Reason extends string>(
  * what each one is.
  */
 export function dialogFamilySlots<
-  Options extends DialogFamilyOptions<Reason>,
+  Options extends DialogFamilyOptions<ExtraReason>,
   State extends DialogFamilyState,
-  Api extends DialogFamilyApi<Reason>,
-  Reason extends string,
+  Api extends DialogFamilyApi<ExtraReason>,
+  ExtraReason extends string,
 >(
   family: string,
   options: Options,

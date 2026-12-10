@@ -68,6 +68,7 @@ export type PrimitiveDrawerSide = "top" | "right" | "bottom" | "left";
 
 /** Why a drawer opened or closed: the dialog family's reasons, plus a swipe, a press on its trigger and the trigger's shortcut. */
 export type PrimitiveDrawerDismissReason = DialogFamilyReason | "swipe" | "trigger-press" | "shortcut";
+type PrimitiveDrawerExtraDismissReason = "swipe" | "trigger-press" | "shortcut";
 
 /** An element a drawer drives, and the keyframes it follows from the first value to the last. */
 export interface DrawerOutletEntry {
@@ -78,7 +79,7 @@ export interface DrawerOutletEntry {
 /** Why a snap point was settled on: a swipe, the handle, its keys, a resize, or the host. */
 export type PrimitiveDrawerSnapReason = "swipe" | "handle-press" | "handle-key" | "content-resize" | "imperative";
 
-export type PrimitiveDrawerOptions = DialogFamilyOptions<PrimitiveDrawerDismissReason> & {
+export type PrimitiveDrawerOptions = DialogFamilyOptions<PrimitiveDrawerExtraDismissReason> & {
   /** The element that opened the drawer: it takes focus back when nothing else had it. */
   trigger?: () => HTMLElement | null | undefined;
   /**
@@ -151,7 +152,7 @@ export type PrimitiveDrawerState = DialogFamilyState & {
   driver: "pointer" | "scroll-snap";
 };
 
-export type PrimitiveDrawerApi = DialogFamilyApi<PrimitiveDrawerDismissReason> & {
+export type PrimitiveDrawerApi = DialogFamilyApi<PrimitiveDrawerExtraDismissReason> & {
   /** Sheet mode: writes the state the engine reports. */
   setSheet(patch: Partial<PrimitiveDrawerState>): void;
   /** Sheet mode: the place a controller chose while closed, if any. */
@@ -282,7 +283,7 @@ function bindDrawerSheetRoot(
   ctx: PrimitiveBoundContext<PrimitiveDrawerOptions, PrimitiveDrawerState, PrimitiveDrawerApi>,
 ): () => void {
   const engineCtx = engineContextOf(ctx);
-  const offRoot = bindDialogRoot(element, ctx as never);
+  const offRoot = bindDialogRoot(element, ctx);
   const offPanel = sheet.bindPanel(element, engineCtx);
   const offCommit = ctx.onCommit?.(() => sheet.sync(engineCtx));
   sheet.sync(engineCtx);
@@ -553,7 +554,7 @@ function createDrawerApi(
   const family = createDialogFamilyApi<
     PrimitiveDrawerOptions,
     PrimitiveDrawerState,
-    PrimitiveDrawerDismissReason
+    PrimitiveDrawerExtraDismissReason
   >(context, (open, reason) => context.emit("onOpenChange", open, reason));
 
   // The recogniser stores no clock and no timer: samples carry their own time,

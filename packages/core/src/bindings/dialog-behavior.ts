@@ -6,6 +6,7 @@
 // Internal module: not a public subpath.
 
 import { prefersReducedMotion, resolveSource } from "@bevelo/dom";
+import type { DismissReason } from "@bevelo/dom";
 import type { ChangeSource } from "../kernel/details";
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
@@ -54,7 +55,7 @@ interface DialogBindApi {
   setPanelPhase?(phase: LayerPhase): void;
   setPhase?(phase: LayerPhase): void;
   setBackdropPhase(phase: LayerPhase): void;
-  dismiss(reason: never, input?: { readonly source?: ChangeSource }): boolean | void;
+  dismiss(reason: DismissReason | "back", input?: { readonly source?: ChangeSource }): boolean | void;
   measure?(input: { container: number; content: number }): void;
 }
 
@@ -115,7 +116,7 @@ function controllerFor<Options extends DialogBindOptions, State, Api extends Dia
       (controller.lastCtx.api.setPanelPhase ?? controller.lastCtx.api.setPhase)?.(next),
     setBackdropPhase: (next) => controller.lastCtx.api.setBackdropPhase(next),
     dismiss: (reason, event) =>
-      controller.lastCtx.api.dismiss(reason as never, {
+      controller.lastCtx.api.dismiss(reason, {
         source: resolveSource(event) as ChangeSource,
       }),
   });

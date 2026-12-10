@@ -6,7 +6,7 @@
 // Internal module: not a public subpath.
 
 import { resolvePlacement } from "../engines/placement-props";
-import type { PopupPlacement, PositionOffset } from "../engines/positioning";
+import type { PopupPlacement, PositionOffset, Rect } from "../engines/positioning";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
 import type { AnchoredPanel } from "./anchored-panel";
@@ -38,9 +38,9 @@ interface ComboboxBindOptions extends PrimitiveOptions {
   placement?: PopupPlacement;
   offset?: PositionOffset;
   alignOffset?: PositionOffset;
-  padding?: unknown;
-  boundary?: unknown;
-  arrow?: () => unknown;
+  padding?: number;
+  boundary?: () => Rect | undefined;
+  arrow?: () => HTMLElement | undefined;
   arrowPadding?: number;
 }
 
@@ -128,9 +128,9 @@ function comboboxControllerFor(
         placement: resolved.placement,
         offset: opts.offset ?? resolved.offset ?? 8,
         alignOffset: opts.alignOffset,
-        padding: (opts.padding as never) ?? resolved.padding,
-        boundary: (opts.boundary as never) ?? resolved.boundary,
-        arrow: opts.arrow as (() => HTMLElement | undefined) | undefined,
+        padding: opts.padding ?? resolved.padding,
+        boundary: opts.boundary ?? resolved.boundary,
+        arrow: opts.arrow,
         arrowPadding: opts.arrowPadding,
       });
     },

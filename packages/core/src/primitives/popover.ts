@@ -34,7 +34,7 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import type { PopupPlacement, PositionAnchor, PositionOffset } from "../engines/positioning";
+import type { Alignment, LogicalSide, PopupPlacement, PositionAnchor, PositionOffset, Rect, Side } from "../engines/positioning";
 import { bindPopoverRoot } from "../bindings/popup-behavior";
 import type { PopupFinalFocus, PopupInitialFocus } from "../bindings/anchored-panel";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
@@ -98,23 +98,23 @@ export type PrimitivePopoverOptions = {
   /** Preferred side; the adapter's engine flips it when there is no room. */
   placement?: PopupPlacement;
   /** Side shorthand accepted alongside `placement`. */
-  side?: unknown;
+  side?: Side | LogicalSide;
   /** Alignment shorthand accepted alongside `placement`. */
-  align?: unknown;
+  align?: Alignment;
   /** Gap between the anchor and the panel, in pixels. */
   offset?: PositionOffset;
   /** Cross-axis offset between the anchor and the panel, in pixels. */
   alignOffset?: PositionOffset;
   /** Viewport edge inset passed to the positioning engine. */
-  padding?: unknown;
+  padding?: number;
   /** Custom overflow boundary passed to the positioning engine. */
-  boundary?: unknown;
+  boundary?: () => Rect | undefined;
   /** Accessible name for the panel. */
   label?: string;
   /** The anchor element or rectangle object; read again on every reposition. */
   anchor?: PositionAnchor;
   /** Probe returning the arrow element inside the panel. */
-  arrow?: () => unknown;
+  arrow?: () => HTMLElement | undefined;
   /** Edge padding around the arrow element, in pixels. */
   arrowPadding?: number;
   /**

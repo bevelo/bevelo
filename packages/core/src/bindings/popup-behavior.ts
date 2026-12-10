@@ -8,7 +8,7 @@
 import { resolvePlacement } from "../engines/placement-props";
 import { resolveSource } from "../kernel/details";
 import type { DismissAttemptDetails } from "../kernel/details";
-import type { Placement, PopupPlacement, PositionAnchor, PositionOffset, PositionAnchorBox, PositionAnchorPoint, PositionAnchorReference } from "../engines/positioning";
+import type { Alignment, LogicalSide, Placement, PopupPlacement, PositionAnchor, PositionOffset, PositionAnchorBox, PositionAnchorPoint, PositionAnchorReference, Rect, Side } from "../engines/positioning";
 import type { LayerPhase } from "../layer";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
@@ -38,14 +38,14 @@ interface PopupBindOptions extends PrimitiveOptions {
   /** A press toggles the panel, so an outside press closes it and the anchor's press is the host's. Tooltip only. */
   toggleable?: boolean | undefined;
   placement?: PopupPlacement | undefined;
-  side?: unknown;
-  align?: unknown;
+  side?: Side | LogicalSide | undefined;
+  align?: Alignment | undefined;
   offset?: PositionOffset | undefined;
   alignOffset?: PositionOffset | undefined;
-  padding?: unknown;
-  boundary?: unknown;
-  anchor?: unknown;
-  arrow?: (() => unknown) | undefined;
+  padding?: number | undefined;
+  boundary?: (() => Rect | undefined) | undefined;
+  anchor?: PositionAnchor | undefined;
+  arrow?: (() => HTMLElement | undefined) | undefined;
   arrowPadding?: number | undefined;
 }
 
@@ -111,7 +111,7 @@ function resolveAnchorElement(anchor: unknown, doc: Document | undefined): Eleme
   return target instanceof Element ? target : undefined;
 }
 
-function resolvePositioningAnchor(anchor: unknown): PositionAnchor | undefined {
+function resolvePositioningAnchor(anchor: PositionAnchor | undefined): PositionAnchor | undefined {
   return typeof anchor === "string"
     || typeof anchor === "function"
     || anchor instanceof Element
@@ -197,12 +197,12 @@ function controllerFor(
       const anchor = opts.inline === true ? undefined : resolvePositioningAnchor(opts.anchor);
       const resolved = resolvePlacement({
         placement: opts.placement,
-        side: opts.side as never,
-        align: opts.align as never,
+        side: opts.side,
+        align: opts.align,
         offset: opts.offset,
         alignOffset: opts.alignOffset,
-        padding: opts.padding as never,
-        boundary: opts.boundary as never,
+        padding: opts.padding,
+        boundary: opts.boundary,
         defaultPlacement: config.defaultPlacement,
         defaultOffset: config.defaultOffset,
       });
@@ -220,7 +220,7 @@ function controllerFor(
         alignOffset: opts.alignOffset,
         padding: resolved.padding,
         boundary: resolved.boundary,
-        arrow: opts.arrow as (() => HTMLElement | undefined) | undefined,
+        arrow: opts.arrow,
         arrowPadding: opts.arrowPadding,
       });
     },

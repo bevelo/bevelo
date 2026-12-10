@@ -257,24 +257,29 @@ export function createToastQueue<Content = string>(options: ToastQueueOptions = 
   const queue = ((message: Content | QueuedToastOptions<Content>, extra?: QueuedToastOptions<Content>) =>
     add(resolve(message, extra))) as ToastQueue<Content>;
 
-  const promise: ToastQueue<Content>["promise"] = (task, messages, extra) => {
+  const promise = <Value,>(
+    task: Promise<Value> | (() => Promise<Value>),
+    messages: {
+      readonly loading: Content | QueuedToastOptions<Content>;
+      readonly success?: Content | QueuedToastOptions<Content> | ((value: Value) => Content | QueuedToastOptions<Content>);
+      readonly error?: Content | QueuedToastOptions<Content> | ((error: unknown) => Content | QueuedToastOptions<Content>);
+    },
+    extra?: QueuedToastOptions<Content>,
+  ): Promise<Value> => {
     const id = add({ ...resolve(messages.loading, extra), type: "loading" });
-    const settle = (
+    const settle = <T,>(
       type: QueuedToastType,
-      message: unknown,
-      value: unknown,
+      message: Content | QueuedToastOptions<Content> | ((value: T) => Content | QueuedToastOptions<Content>) | undefined,
+      value: T,
     ): void => {
       if (message === undefined) {
         close(id, "imperative");
         return;
       }
-      const result =
-        typeof message === "function"
-          ? (message as (value: unknown) => Content | QueuedToastOptions<Content>)(value)
-          : (message as Content | QueuedToastOptions<Content>);
+      const result = typeof message === "function" ? (message as (value: T) => Content | QueuedToastOptions<Content>)(value) : message;
       update(id, { ...resolve(result), type });
     };
-    let running: Promise<Awaited<ReturnType<typeof Promise.resolve>>>;
+    let running: Promise<Value>;
     try {
       running = typeof task === "function" ? task() : task;
     } catch (error) {
@@ -289,7 +294,7 @@ export function createToastQueue<Content = string>(options: ToastQueueOptions = 
         settle("error", messages.error, error);
         throw error;
       },
-    ) as never;
+    );
   };
 
   const dismiss = (id?: string): void => {

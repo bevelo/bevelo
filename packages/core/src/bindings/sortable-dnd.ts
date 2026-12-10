@@ -11,7 +11,7 @@
 import { announcement, defaultMessages } from "@bevelo/dnd/a11y";
 import type { DragMessages } from "@bevelo/dnd/a11y";
 import { autoscroll, boardZones, createDnd, selection, varsChannel, virtualZones } from "@bevelo/dnd/dom";
-import type { Dnd, DndPlugins, DndZone, PreviewStrategy, SettleStrategy } from "@bevelo/dnd/dom";
+import type { Dnd, DndPlugins, DndZone, ItemsShape, PreviewStrategy, SettleStrategy, SourceShape, ZoneSpecBase } from "@bevelo/dnd/dom";
 import type { DragState, DropResult } from "@bevelo/dnd/state";
 import type { TrackSource } from "@bevelo/runtime";
 import { defaultAutoscroll } from "@bevelo/runtime/geometry";
@@ -63,7 +63,7 @@ export interface SortableEngineHost {
 }
 
 export interface SortableEngine {
-  readonly dnd: Dnd<"move">;
+  readonly dnd: Dnd<"move", SortableDndZoneSpec>;
   /** Re-reads the zones, rows and settings. */
   sync(): void;
   cancel(): void;
@@ -76,8 +76,10 @@ interface Registered {
   readonly off: () => void;
 }
 
+type SortableDndZoneSpec = ZoneSpecBase & (ItemsShape | SourceShape);
+
 interface ZoneEntry {
-  readonly zone: DndZone;
+  readonly zone: DndZone<SortableDndZoneSpec>;
   el: HTMLElement | null;
   detach: (() => void) | null;
 }
@@ -136,7 +138,10 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
   });
 
   let virtual = host.zones().some((zone) => zone.source !== undefined);
-  const dnd = createDnd(optionsOf(settings, virtual) as never) as unknown as Dnd<"move">;
+  // The plugin list is conditional at runtime, so TypeScript cannot infer one static
+  // plugin tuple. The spec type is still exact: this coordinator accepts either a
+  // rendered-items zone or a virtual source zone, never an arbitrary shape.
+  const dnd = createDnd(optionsOf(settings, virtual)) as unknown as Dnd<"move", SortableDndZoneSpec>;
 
   const unsubscribe = dnd.state.subscribe(() => {
     const next = dnd.state.get();
@@ -156,7 +161,7 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
       settings = nextSettings;
       virtual = nextVirtual;
       messages = { ...defaultMessages, ...settings.messages };
-      dnd.update(optionsOf(settings, virtual) as never);
+      dnd.update(optionsOf(settings, virtual));
     }
     const seen = new Set<string>();
     for (const input of inputs) {
@@ -166,10 +171,10 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
         : { id: input.id, axis: input.axis, source: input.source, disabled: settings.disabled };
       let entry = zones.get(input.id);
       if (entry === undefined) {
-        entry = { zone: dnd.zone(spec as never), el: null, detach: null };
+        entry = { zone: dnd.zone(spec), el: null, detach: null };
         zones.set(input.id, entry);
       } else {
-        entry.zone.update(spec as never);
+        entry.zone.update(spec);
       }
       if (entry.el !== input.el) {
         entry.detach?.();

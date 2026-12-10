@@ -32,7 +32,7 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import type { PopupPlacement, PositionOffset } from "../engines/positioning";
+import type { Alignment, LogicalSide, PopupPlacement, PositionAnchor, PositionOffset, Rect, Side } from "../engines/positioning";
 import { bindHoverCardRoot } from "../bindings/popup-behavior";
 import { delayOf, hoverAvailable, resolveSchedule } from "./tooltip-logic";
 import { keepHiddenPanelsHidden } from "./tooltip";
@@ -69,21 +69,21 @@ export type PrimitiveHoverCardOptions = {
   /** Preferred side; the adapter's engine flips it when there is no room. */
   placement?: PopupPlacement;
   /** Side shorthand accepted alongside `placement`. */
-  side?: unknown;
+  side?: Side | LogicalSide;
   /** Alignment shorthand accepted alongside `placement`. */
-  align?: unknown;
+  align?: Alignment;
   /** Gap between the anchor and the card, in pixels. */
   offset?: PositionOffset;
   /** Cross-axis offset, in pixels. */
   alignOffset?: PositionOffset;
   /** Viewport edge inset passed to the positioning engine. */
-  padding?: unknown;
+  padding?: number;
   /** Custom overflow boundary passed to the positioning engine. */
-  boundary?: unknown;
+  boundary?: () => Rect | undefined;
   /** The anchor element or probe. */
-  anchor?: unknown;
+  anchor?: PositionAnchor;
   /** Probe returning the arrow element inside the card. */
-  arrow?: () => unknown;
+  arrow?: () => HTMLElement | undefined;
   /** Edge padding around the arrow element, in pixels. */
   arrowPadding?: number;
 };
