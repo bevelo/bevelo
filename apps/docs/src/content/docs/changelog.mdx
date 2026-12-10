@@ -22,4 +22,5 @@ The first public release of Bevelo: a headless UI kit whose components are defin
 - **Server rendering.** Core renders a component's markup as a string with no DOM (`toMarkup`), and the React adapter's server markup matches what hydration produces.
 - **Agent surface.** `snapshot()`, `query()` and `act()` describe a mounted interface by role, name and state, and drive it through the same events a person would.
 - **Styling.** Components emit `data-part` and state attributes instead of classes, so a theme is a token override and a variant is one selector.
+- **Hybrid popups.** Menus can render inline inside a host popover, so strict command rows can compose with product controls while the host owns placement, dismissal and focus handoff.
 - **Verification.** Examples are checked for accessibility, server rendering and keyboard patterns, with browser layout checks, end-to-end tests and per-subpath size budgets.

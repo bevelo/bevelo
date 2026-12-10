@@ -29,6 +29,15 @@ Menu is a panel of commands anchored to a trigger the host owns. The host render
 
 Submenus are separate layers: Escape closes one level per press, an outside press closes the submenu and the panel together, and hover opens a submenu through the injected `schedule` after `hoverDelay`. In React, `MenuTrigger`/`MenuContent`/`MenuItem` are markers read once into the item model — labels are flattened to text, markup belongs in the icon slot.
 
+
+## Inline in a host surface
+
+`inline` renders the root panel where the component is written instead of portalling and positioning it. Use it inside a host popover or editor surface when strict command rows share that surface with product controls; keep those controls outside the menu's item tree. The host owns placement, outside dismissal and focus handoff. An inline menu reports close requests through its open-change channel but does not close itself, while nested submenus remain portalled overlays.
+
+```vue
+<Menu inline default-open :items="items" @open-change="menuOpenChanged" />
+```
+
 <ComponentExample name="menu/basic"
   caption={"A trigger button opens a panel of commands. MenuGroup labels a related set, MenuItem takes a shortcut hint, and @select reports the value of the chosen command before the panel closes."} />
 

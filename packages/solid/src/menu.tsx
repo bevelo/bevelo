@@ -83,6 +83,8 @@ export type MenuProps = PopupPlacementProps & {
   controller?: Controller<PrimitiveMenuApi> | undefined;
   contextTrigger?: (() => HTMLElement | undefined) | undefined;
   closeOnSelect?: boolean | undefined;
+  /** Renders the root panel where it is written, inside the host's own surface. */
+  inline?: boolean | undefined;
   /** What the open menu keeps from the page. Defaults to `"pointer"`. */
   modal?: boolean | "pointer" | undefined;
   hoverDelay?: number | undefined;
@@ -304,6 +306,7 @@ const OPTION_KEYS = [
   "boundary",
   "contextTrigger",
   "closeOnSelect",
+  "inline",
   "modal",
   "hoverDelay",
   "schedule",
@@ -357,6 +360,7 @@ export function Menu(props: MenuProps): JSX.Element {
     if (local.onOpenChange !== undefined) out["onOpenChange"] = local.onOpenChange;
     if (local.contextTrigger !== undefined) out["contextTrigger"] = local.contextTrigger;
     if (local.closeOnSelect !== undefined) out["closeOnSelect"] = local.closeOnSelect;
+    if (local.inline !== undefined) out["inline"] = local.inline;
     out["modal"] = local.modal ?? "pointer";
     if (local.hoverDelay !== undefined) out["hoverDelay"] = local.hoverDelay;
     if (local.schedule !== undefined) out["schedule"] = local.schedule;
@@ -417,7 +421,7 @@ export function Menu(props: MenuProps): JSX.Element {
           ...element,
           class: local.class,
           className: local.className,
-          style: rootStyle(local.style),
+          style: local.inline === true ? local.style : rootStyle(local.style),
           ref: setPanelElement,
         },
         once(
@@ -432,7 +436,6 @@ export function Menu(props: MenuProps): JSX.Element {
         ),
       ),
     local.render as HeadlessPartRender<Record<string, unknown>> | undefined,
-    { portal: true },
   );
 }
 

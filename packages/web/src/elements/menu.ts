@@ -76,6 +76,7 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
   compose: ({ part, instance, options }) => {
     const api = instance.api as unknown as PrimitiveMenuApi;
     const rootState = (instance.part("root") as { state?: { showing?: boolean } } | undefined)?.state ?? {};
+    const submenuPanels: Child[] = [];
 
     const renderNodes = (nodes: readonly PrimitiveMenuTreeNode[]): Child[] =>
       nodes.map((node) => {
@@ -126,7 +127,7 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
       if (node.kind === "submenu") {
         children.push(part("arrow", ["›"], {}, { index: node.index }));
         if (node.panel !== undefined) {
-          children.push(renderSubmenuPanel(node.panel, node.key));
+          submenuPanels.push(renderSubmenuPanel(node.panel, node.key));
         }
       }
       return part(
@@ -138,8 +139,8 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
     };
 
     const children = rootState.showing === true ? renderNodes(api.nodes()) : [];
-    void options;
-    return [portalled(part("root", children, { style: BASE_STYLE }))];
+    const rootAttrs = options["inline"] === true ? {} : { style: BASE_STYLE };
+    return [part("root", children, rootAttrs), ...submenuPanels];
   },
 });
 

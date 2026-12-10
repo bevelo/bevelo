@@ -137,6 +137,19 @@ describe("<bevelo-menu> capabilities", () => {
     expect(row("Mail")).toBeTruthy();
   });
 
+  it("capability(menu.inline) renders in place, keeps close lifecycle with the host, and portals submenus", () => {
+    const element = menu({ "default-open": "", inline: "" });
+    const panel = element.querySelector("[role='menu']");
+    expect(panel).not.toBeNull();
+    expect(panel?.getAttribute("style") ?? "").not.toContain("position: fixed");
+    click(row("Cut"));
+    expect(element.api.isOpen()).toBe(true);
+    expect(panel?.getAttribute("data-state")).toBe("open");
+    click(row("Share"));
+    expect(element.querySelectorAll("[role='menu']")).toHaveLength(1);
+    expect(document.querySelectorAll("[role='menu']").length).toBeGreaterThan(1);
+  });
+
   it("capability(menu.trigger) opens from a trigger button that announces the menu", () => {
     const element = document.createElement("bevelo-trigger-menu");
     (element as unknown as { items: unknown }).items = ITEMS;

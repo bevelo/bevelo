@@ -18,7 +18,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 export type MenuRootPartProps = HeadlessRootPropsOf<typeof menuPrimitive>;
 
 const parts = createParts(menuPrimitive, {
-  root: { tag: "div", portal: true },
+  root: "div",
   item: "div",
   indicator: "span",
   icon: "span",

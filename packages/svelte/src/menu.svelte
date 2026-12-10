@@ -146,9 +146,10 @@
     return handle.api.nodes();
   });
 
+  const inline = $derived(split.options.inline === true);
   const rootAttrs = $derived({
     ...split.attrs,
-    style: `position:fixed;left:0;top:0;${typeof split.attrs["style"] === "string" ? split.attrs["style"] : ""}`,
+    style: `${inline ? "" : "position:fixed;left:0;top:0;"}${typeof split.attrs["style"] === "string" ? split.attrs["style"] : ""}`,
   });
 </script>
 
@@ -182,5 +183,9 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:portal {...partProps(root, rootAttrs)}>{@render menuNodes(nodes)}</svelte:element>
+  {#if inline}
+    <svelte:element this={root.tag} {...partProps(root, rootAttrs)}>{@render menuNodes(nodes)}</svelte:element>
+  {:else}
+    <svelte:element this={root.tag} use:portal {...partProps(root, rootAttrs)}>{@render menuNodes(nodes)}</svelte:element>
+  {/if}
 {/if}

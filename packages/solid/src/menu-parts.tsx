@@ -12,7 +12,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
 const parts = createParts(menuPrimitive, {
-  root: { tag: "div", portal: true },
+  root: "div",
   item: "div",
   indicator: "span",
   icon: "span",

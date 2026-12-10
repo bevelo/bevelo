@@ -144,6 +144,30 @@ describe("Menu capabilities", () => {
     wrapper.unmount();
   });
 
+  it("capability(menu.inline) renders in place, keeps close lifecycle with the host, and portals submenus", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const onOpenChange = vi.fn();
+    const wrapper = mount(Menu, {
+      props: { items: ITEMS, defaultOpen: true, inline: true, onOpenChange },
+      attachTo: host,
+    });
+    await settle();
+    const panel = host.querySelector("[role='menu']");
+    expect(panel).not.toBeNull();
+    expect(panel?.getAttribute("style") ?? "").not.toContain("position: fixed");
+    row("Cut").click();
+    await settle();
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: "select" }));
+    expect(panel?.getAttribute("data-state")).toBe("open");
+    row("Share").click();
+    await settle();
+    expect(host.querySelectorAll("[role='menu']")).toHaveLength(1);
+    expect(document.body.querySelectorAll("[role='menu']").length).toBeGreaterThan(1);
+    wrapper.unmount();
+    host.remove();
+  });
+
   it("capability(menu.trigger) opens from a trigger button that announces the menu", async () => {
     const wrapper = mount(TriggerMenu, {
       props: { items: ITEMS, triggerLabel: "Edit" },
