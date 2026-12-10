@@ -22,9 +22,10 @@ Each command writes `results/<report|check>.json` and a markdown table beside it
 All React. Each side is the code an app ships: the Bevelo fixtures follow
 `packages/react/size-fixtures`, the competitor fixtures follow `bench/size/fixtures`.
 
-| id | Bevelo | competitor | interaction |
+| id | Bevelo | comparison | interaction |
 | --- | --- | --- | --- |
 | `dnd-list-1000` | `useDnd` list | dnd-kit core + sortable | warm-up drag, then a 60-move pointer drag over 10 rows, then 10 keyboard steps |
+| `dnd-axis-1000` | `axisOverlap()` list | strict `useDnd` list control | warm-up drag, then a 60-move pointer drag over 10 rows, then 10 keyboard steps |
 | `dnd-board-5x200` | `boardZones()`, `clonePreview` | dnd-kit MultipleContainers pattern | 60-move drag across two columns, then 10 keyboard steps |
 | `dnd-virtual-10k` | `useVirtualizer` + `virtualZones()` | dnd-kit + `@tanstack/react-virtual` | 60-move drag over 10 rows |
 | `virtual-{10k,100k}-{fixed,variable}` | `useVirtualizer` | `@tanstack/react-virtual` | mount, then a fling of 120 frames x 600 px |
@@ -33,8 +34,8 @@ All React. Each side is the code an app ships: the Bevelo fixtures follow
 
 Both sides use the same overscan (5 rows) and the same row markup and CSS.
 
-Micro cases (Node, no throttling): `dragReducer` pointer moves and keyboard steps
-on a 1,000-row list, and the Fenwick size index's `set`, `offsetOf` and `indexAt`
+Micro cases (Node, no throttling): strict and axis-overlap `dragReducer` pointer moves,
+keyboard steps on a 1,000-row list, and the Fenwick size index's `set`, `offsetOf` and `indexAt`
 at 100,000 rows.
 
 ## Method
@@ -95,6 +96,7 @@ the load average.
 - **Drop time.** Both sides re-render the reordered list through the app's
   `setState`; dnd-kit then plays its 250 ms sortable transition, Bevelo snaps
   (its default). `settleMs` is therefore mostly a design difference.
+- **Axis overlap.** The projection adds index lookup and overlap-band arithmetic inside the reducer. The end-to-end fixture exists to prove that cost stays below the list render/layout noise.
 - **`offBy`.** Bevelo places the gap by the midpoint rule on the preview's centre
   and the press point stays under the pointer, so a drop 8 px past a row's centre
   lands one slot from dnd-kit's `closestCenter` pick. Both are correct by their

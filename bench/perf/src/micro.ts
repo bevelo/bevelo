@@ -6,8 +6,9 @@
 // case replays the same ops: equal checksums prove the timed loop did the work.
 
 import { trackFromRects } from "@bevelo/runtime/geometry";
+import { axisOverlap } from "@bevelo/dnd/axis-overlap";
 import { dragReducer, idle, noModifiers } from "@bevelo/dnd/state";
-import type { DragInput, DragLayout, DragState, ListZone } from "@bevelo/dnd/state";
+import type { DragInput, DragLayout, DragPlugin, DragState, ListZone } from "@bevelo/dnd/state";
 import { createSizeIndex } from "@bevelo/virtual/core";
 
 export interface MicroCase {
@@ -60,11 +61,11 @@ function draws(seed: number, n: number, scale: number): Int32Array {
 
 const gapIndex = (state: DragState<"move">): number => (state.phase === "dragging" && state.target?.kind === "gap" ? state.target.index : -1);
 
-function dragCase(input: "pointer" | "keyboard", path: (i: number) => DragInput): Case {
+function dragCase(input: "pointer" | "keyboard", path: (i: number) => DragInput, plugins: readonly DragPlugin<"move">[] = []): Case {
   const layout = listLayout(1000);
   const lift: DragInput = { type: "start", ids: ["k10"], primary: "k10", input, pointer: { x: 50, y: 10 * ROW + 10 }, layout, modifiers: noModifiers };
   return () => {
-    const reduce = dragReducer<"move">({});
+    const reduce = dragReducer<"move">({ plugins });
     let state: DragState<"move"> = reduce(idle, lift);
     return (i) => {
       state = reduce(state, path(i));
@@ -99,6 +100,7 @@ export type Bound = "cpu" | "memory";
 
 const cases: readonly (readonly [name: string, batch: number, make: Case, bound?: Bound])[] = [
   ["dragReducer pointer move, 1,000-row list", 10_000, dragCase("pointer", (i) => sweep[i % sweep.length]!)],
+  ["dragReducer axis overlap move, 1,000-row list", 10_000, dragCase("pointer", (i) => sweep[i % sweep.length]!, [axisOverlap()])],
   ["dragReducer keyboard step, 1,000-row list", 9000, dragCase("keyboard", (i) => (i % 1800 < 900 ? next : prev))],
   [
     "Fenwick set (measure), 100k rows",

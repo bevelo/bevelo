@@ -247,6 +247,14 @@ export const scenarios = [
     gate: ["moveMs", "stepMs", "dropMs"],
   },
   {
+    id: "dnd-axis-1000",
+    title: "dnd: table-axis overlap projection, 1,000 rows",
+    sides: ["dnd-list/bevelo", "dnd-list/axis"],
+    query: "n=1000",
+    run: (ctx) => listDrag(ctx, 1000),
+    gate: [],
+  },
+  {
     id: "dnd-board-5x200",
     title: "dnd: board, 5 columns x 200 cards",
     sides: ["dnd-board/bevelo", "dnd-board/dndkit"],
