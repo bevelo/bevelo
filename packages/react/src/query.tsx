@@ -655,10 +655,12 @@ export function useMutationState<TResult = MutationCacheSnapshot<unknown, unknow
     (listener: () => void) => client.getMutationCache().subscribe(listener),
     [client],
   );
+  const select = options?.select;
   const cacheRef = useRef<{
     readonly states: readonly MutationEntryState<unknown, unknown, unknown, unknown>[];
+    readonly select: ((state: MutationCacheSnapshot<unknown, unknown, unknown, unknown>) => TResult) | undefined;
     readonly result: readonly TResult[];
-  }>({ states: [], result: EMPTY_MUTATIONS });
+  }>({ states: [], select: undefined, result: EMPTY_MUTATIONS });
 
   const read = (): readonly TResult[] => {
     const entries = client.getMutationCache().findAll(options?.filters);
@@ -667,6 +669,7 @@ export function useMutationState<TResult = MutationCacheSnapshot<unknown, unknow
     }
     const states = entries.map((entry) => entry.state);
     if (
+      cacheRef.current.select === select &&
       states.length === cacheRef.current.states.length &&
       states.every((state, index) => Object.is(state, cacheRef.current.states[index]))
     ) {
@@ -674,9 +677,9 @@ export function useMutationState<TResult = MutationCacheSnapshot<unknown, unknow
     }
     const next = entries.map((m) => {
       const snap = deriveMutationCacheSnapshot(m.state);
-      return options?.select ? options.select(snap) : (snap as unknown as TResult);
+      return select ? select(snap) : (snap as unknown as TResult);
     });
-    cacheRef.current = { states, result: next };
+    cacheRef.current = { states, select, result: next };
     return next;
   };
 

@@ -1,8 +1,9 @@
-import { Component, Suspense, act, createElement, useState } from "react";
+import { Component, Suspense, act, createElement, useCallback, useState } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { QueryClient, createManualClock, dehydrate } from "@bevelo/query";
+import type { MutationCacheSnapshot } from "@bevelo/query";
 import {
   HydrationBoundary,
   QueryClientProvider,
@@ -182,6 +183,42 @@ describe("@bevelo/react query adapter", () => {
     expect(host.querySelector("[data-mut]")?.textContent).toBe("saved:ok");
     expect(host.querySelector("[data-mut-count]")?.textContent).toBe("0:success");
     expect(host.querySelector("[data-mut-state-shape]")?.textContent).toBe("false:true");
+  });
+
+  it("reprojects mutation state when the select identity changes", async () => {
+    const client = new QueryClient({ clock: createManualClock(1000) });
+
+    function Selector() {
+      const mut = useMutation<string, Error, string>({
+        mutationKey: ["select-save"],
+        mutationFn: async (v) => `saved:${v}`,
+      });
+      const [mode, setMode] = useState<"status" | "data">("status");
+      const select = useCallback(
+        (state: MutationCacheSnapshot<unknown, unknown, unknown, unknown>) => (mode === "status" ? state.status : state.data),
+        [mode],
+      );
+      const states = useMutationState({ filters: { mutationKey: ["select-save"] }, select });
+      return createElement(
+        "div",
+        null,
+        createElement("span", { "data-selected-mutation": true }, states.join(",")),
+        createElement("button", { "data-save-select": true, onClick: () => mut.mutate("ok") }, "save"),
+        createElement("button", { "data-toggle-select": true, onClick: () => setMode("data") }, "toggle"),
+      );
+    }
+
+    const host = render(createElement(QueryClientProvider, { client }, createElement(Selector)));
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>("[data-save-select]")?.click();
+    });
+    await flush();
+    expect(host.querySelector("[data-selected-mutation]")?.textContent).toBe("success");
+
+    act(() => {
+      host.querySelector<HTMLButtonElement>("[data-toggle-select]")?.click();
+    });
+    expect(host.querySelector("[data-selected-mutation]")?.textContent).toBe("saved:ok");
   });
 
   it("suspends with useSuspenseQuery and resets errors via QueryErrorResetBoundary", async () => {
