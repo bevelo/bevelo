@@ -48,6 +48,12 @@ export interface SizeIndex {
   lowerBound(offset: number): number;
 }
 
+/** The geometry half of a {@link SizeIndex}; measurement bookkeeping is not part of the read path. */
+export type SizeIndexReader = Pick<SizeIndex, "count" | "sizeOf" | "total" | "offsetOf" | "indexAt" | "lowerBound">;
+
+/** The writable geometry surface shared by full and compressed indexes. */
+export type SizeIndexWriter = SizeIndexReader & Pick<SizeIndex, "set">;
+
 /**
  * Builds the prefix-sum index.
  *
@@ -81,26 +87,25 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
 
   // Fenwick tree, 1-based internally. Built in O(n) rather than n updates.
   const tree = new Float64Array(sizeCount + 1);
-  for (let index = 1; index <= sizeCount; index += 1) {
-    tree[index] = base[index - 1] ?? 0;
-  }
-  for (let index = 1; index <= sizeCount; index += 1) {
-    const parent = index + (index & -index);
-    if (parent <= sizeCount) {
-      tree[parent] = (tree[parent] ?? 0) + (tree[index] ?? 0);
+  function buildTree(): void {
+    for (let index = 1; index <= sizeCount; index += 1) {
+      tree[index] = base[index - 1]!;
+    }
+    for (let index = 1; index <= sizeCount; index += 1) {
+      const parent = index + (index & -index);
+      if (parent <= sizeCount) {
+        tree[parent] = tree[parent]! + tree[index]!;
+      }
     }
   }
+  buildTree();
   let runningTotal = baseTotal;
   const maxBit = sizeCount > 0 ? 1 << (31 - Math.clz32(sizeCount)) : 0;
-
-  function nodeAt(index: number): number {
-    return tree[index] ?? 0;
-  }
 
   /** Adds `delta` to the size at `index`; touches only nodes covering it. */
   function add(index: number, delta: number): void {
     for (let node = index + 1; node <= sizeCount; node += node & -node) {
-      tree[node] = nodeAt(node) + delta;
+      tree[node] = tree[node]! + delta;
     }
   }
 
@@ -108,7 +113,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
   function prefix(length: number): number {
     let sum = 0;
     for (let node = length; node > 0; node -= node & -node) {
-      sum += nodeAt(node);
+      sum += tree[node]!;
     }
     return sum;
   }
@@ -125,7 +130,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       // Recording that would poison every later prefix sum, so it is dropped and
       // the estimate stays in place.
       if (!inRange(index) || !isSize(size)) return;
-      const previous = measured[index] ?? base[index] ?? 0;
+      const previous = measured[index] ?? base[index]!;
       // Recorded even when it equals the estimate: the index is measured now.
       measured[index] = size;
       if (previous === size) return;
@@ -139,7 +144,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       const previous = measured[index];
       if (previous === undefined) return;
       measured[index] = undefined;
-      const delta = (base[index] ?? 0) - previous;
+      const delta = base[index]! - previous;
       if (delta !== 0) {
         add(index, delta);
         runningTotal = Math.max(0, runningTotal + delta);
@@ -149,7 +154,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
     sizeOf(index: number): number {
       if (sizeCount === 0) return 0;
       const safe = clampIndex(index, sizeCount);
-      return measured[safe] ?? base[safe] ?? 0;
+      return measured[safe] ?? base[safe]!;
     },
 
     total(): number {
@@ -158,15 +163,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
 
     clear(): void {
       measured.fill(undefined);
-      for (let index = 1; index <= sizeCount; index += 1) {
-        tree[index] = base[index - 1] ?? 0;
-      }
-      for (let index = 1; index <= sizeCount; index += 1) {
-        const parent = index + (index & -index);
-        if (parent <= sizeCount) {
-          tree[parent] = (tree[parent] ?? 0) + (tree[index] ?? 0);
-        }
-      }
+      buildTree();
       runningTotal = baseTotal;
     },
 
@@ -176,7 +173,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
 
     offsetOf(index: number): number {
       if (sizeCount === 0) return 0;
-      if (Number.isNaN(index) || index <= 0) return 0;
+      if (!(index > 0)) return 0;
       if (index >= sizeCount) return runningTotal > 0 ? runningTotal : 0;
       const value = prefix(Math.floor(index));
       return value > 0 ? value : 0;
@@ -184,7 +181,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
 
     indexAt(offset: number): number {
       if (sizeCount === 0) return -1;
-      if (Number.isNaN(offset) || offset <= 0 || offset === Number.NEGATIVE_INFINITY) return 0;
+      if (!(offset > 0)) return 0;
       // At or past the end belongs to the last item; this also covers an
       // all-zero-size list, where no boundary is ever strictly after 0.
       if (offset === Number.POSITIVE_INFINITY || offset >= runningTotal) return sizeCount - 1;
@@ -207,7 +204,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
     },
 
     lowerBound(offset: number): number {
-      if (sizeCount === 0 || Number.isNaN(offset) || offset <= 0 || offset === Number.NEGATIVE_INFINITY) {
+      if (sizeCount === 0 || !(offset > 0)) {
         return 0;
       }
       const safeTotal = runningTotal > 0 ? runningTotal : 0;
@@ -232,6 +229,40 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       return Math.min(index + 1, sizeCount);
     },
   };
+}
+
+/** A uniform index that stays compressed until a measurement makes it non-uniform. */
+export function createUniformSizeIndex({ count, size }: { readonly count: number; readonly size: number }): SizeIndexWriter {
+  const sizeCount = normalizeCount(count);
+  const uniform = sanitizeSize(size);
+  const totalSize = uniform * sizeCount;
+  const compressed = {
+    count: sizeCount,
+    set(index: number, measured: number): void {
+      // Replacing the methods keeps one object identity without a delegation branch on every read.
+      Object.assign(compressed, createSizeIndex({ count: sizeCount, estimate: () => uniform })).set(index, measured);
+    },
+    sizeOf(): number {
+      return sizeCount ? uniform : 0;
+    },
+    total(): number {
+      return totalSize;
+    },
+    offsetOf(index: number): number {
+      if (!(index > 0)) return 0;
+      return Math.min(Math.floor(index), sizeCount) * uniform;
+    },
+    indexAt(offset: number): number {
+      if (sizeCount === 0) return -1;
+      if (!(offset > 0)) return 0;
+      return Math.min(Math.floor(offset / uniform), sizeCount - 1);
+    },
+    lowerBound(offset: number): number {
+      if (!(offset > 0)) return 0;
+      return Math.min(Math.ceil(offset / uniform), sizeCount);
+    },
+  };
+  return compressed;
 }
 
 /**
