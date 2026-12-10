@@ -546,3 +546,54 @@ describe("Observer class and option compatibility", () => {
     observer.destroy();
   });
 });
+
+describe("InfiniteQueryObserver parity surface", () => {
+  it("delegates its class methods to the infinite watcher", async () => {
+    const clock = createManualClock(1000);
+    const client = new QueryClient({ clock });
+    const options = {
+      queryKey: ["observer-feed"] as const,
+      initialPageParam: 1,
+      queryFn: async ({ pageParam }: { pageParam: number }) => `row-${pageParam}`,
+      getNextPageParam: (_last: string, _all: readonly string[], lastParam: number) => (lastParam < 3 ? lastParam + 1 : undefined),
+      getPreviousPageParam: (_first: string, _all: readonly string[], firstParam: number) => (firstParam > 1 ? firstParam - 1 : undefined),
+    };
+    const observer = new InfiniteQueryObserver(client, options);
+    const seen: unknown[] = [];
+    const unsubscribe = observer.subscribe((result) => seen.push(result.data));
+    observer.onSubscribe();
+    observer.bindMethods();
+    expect(observer.hasListeners()).toBe(true);
+
+    await flushMicrotasks();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const current = observer.getCurrentResult();
+    expect(current.data).toEqual({ pages: ["row-1"], pageParams: [1] });
+    expect(observer.getOptimisticResult(observer.options).data).toEqual(current.data);
+    expect(observer.createResult(observer.getCurrentQuery(), observer.options).data).toEqual(current.data);
+
+    const trackedKeys: string[] = [];
+    const tracked = observer.trackResult(current, (key) => trackedKeys.push(key));
+    void tracked.data;
+    observer.trackProp("data");
+    expect(trackedKeys).toContain("data");
+    expect(typeof observer.shouldFetchOnReconnect()).toBe("boolean");
+    expect(typeof observer.shouldFetchOnWindowFocus()).toBe("boolean");
+
+    observer.updateResult();
+    observer.onQueryUpdate();
+    const next = await observer.fetchNextPage({ cancelRefetch: true });
+    expect(next.data?.pages).toEqual(["row-1", "row-2"]);
+    const previous = await observer.fetchPreviousPage({ cancelRefetch: true });
+    expect(previous.data?.pageParams[0]).toBe(1);
+    await observer.refetch({ cancelRefetch: false });
+    await observer.fetch({ cancelRefetch: false });
+    await observer.fetchOptimistic(observer.options);
+
+    observer.onUnsubscribe();
+    unsubscribe();
+    expect(observer.hasListeners()).toBe(false);
+    observer.destroy();
+    expect(seen.length).toBeGreaterThan(0);
+  });
+});
