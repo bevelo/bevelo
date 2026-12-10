@@ -187,6 +187,17 @@ describe("Menu", () => {
     view.unmount();
   });
 
+  it("reports a selection close without closing an inline root itself", () => {
+    const onOpenChange = vi.fn();
+    render(<Menu defaultOpen inline items={ITEMS} onOpenChange={onOpenChange} />);
+
+    click(element('[data-menu-key="overview"]'));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: "select" }));
+    expect(element('[role="menu"]').getAttribute("data-state")).toBe("open");
+    expect(element('[role="menu"]').hidden).toBe(false);
+  });
+
   it("closes only its submenu on a press outside an inline root", () => {
     const onOpenChange = vi.fn();
     const view = render(

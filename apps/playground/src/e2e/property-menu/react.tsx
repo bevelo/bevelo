@@ -109,7 +109,7 @@ function PropertyMenuPilot() {
                 />
               </div>
               <Menu
-                open={open}
+                defaultOpen
                 onOpenChange={(next) => {
                   if (!next) setOpen(false);
                 }}

@@ -800,6 +800,11 @@ export const menuPrimitive = definePrimitive<
     const closeMenu = (reason: PrimitiveMenuCloseReason, event?: unknown): void => {
       const details = createDetails({ reason, ...(event === undefined ? {} : { event }) });
       emit("onOpenChange", false, details);
+      // An inline menu has no close lifecycle of its own: the host surface
+      // decides whether the close request closes anything.
+      if (options().inline === true) {
+        return;
+      }
       // A controlled menu reports and nothing else; its open comes from the
       // host's props. An uncontrolled one honors the host's cancel.
       if (options().open !== undefined) {
