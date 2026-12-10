@@ -51,13 +51,13 @@ jobs:
       - name: pnpm
         uses: pnpm/action-setup@v6
 
-      # There is no .nvmrc, so this is the floor all of Vite 7 and 8 and the
-      # workspace tooling support. setup-node's pnpm cache keeps the store
-      # between runs, keyed on pnpm-lock.yaml.
-      - name: Node 22 with the pnpm store cache
+      # There is no .nvmrc. Node 24 matches local development and is supported
+      # by Vite 7 and 8 and the workspace tooling. setup-node's pnpm cache
+      # keeps the store between runs, keyed on pnpm-lock.yaml.
+      - name: Node 24 with the pnpm store cache
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install
@@ -80,10 +80,10 @@ jobs:
       - name: pnpm
         uses: pnpm/action-setup@v6
 
-      - name: Node 22 with the pnpm store cache
+      - name: Node 24 with the pnpm store cache
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install
@@ -139,10 +139,10 @@ jobs:
       - name: pnpm
         uses: pnpm/action-setup@v6
 
-      - name: Node 22 with the pnpm store cache
+      - name: Node 24 with the pnpm store cache
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install

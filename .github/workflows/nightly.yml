@@ -69,12 +69,12 @@ jobs:
       - name: pnpm
         uses: pnpm/action-setup@v6
 
-      # The same Node floor as ci.yml, with setup-node's pnpm store cache. The
+      # The same Node version as ci.yml, with setup-node's pnpm store cache. The
       # store saves the download; the install still links the workspace.
-      - name: Node 22 with the pnpm store cache
+      - name: Node 24 with the pnpm store cache
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install

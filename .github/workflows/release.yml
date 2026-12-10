@@ -59,10 +59,10 @@ jobs:
       - name: pnpm
         uses: pnpm/action-setup@v6
 
-      - name: Node 22 with npm registry and pnpm cache
+      - name: Node 24 with npm registry and pnpm cache
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           registry-url: "https://registry.npmjs.org"
           cache: pnpm
 
