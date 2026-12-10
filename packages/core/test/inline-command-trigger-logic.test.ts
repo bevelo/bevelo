@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
-  bindTriggerField,
-  initialTriggerFieldState,
-  insertTriggerItem,
-  textFieldAdapter,
   commandHighlighted,
   commandKeyAction,
   commandRunnable,
@@ -15,7 +11,7 @@ import {
   spliceFieldText,
   triggerInsertText,
 } from "../src/index";
-import type { CommandEntry, TriggerDefinition, TriggerFieldState } from "../src/index";
+import type { CommandEntry, TriggerDefinition } from "../src/index";
 
 const rows: readonly CommandEntry[] = [
   { value: "calendar", label: "Calendar" },
@@ -117,69 +113,5 @@ describe("trigger menu logic", () => {
     expect(triggerInsertText(undefined, { value: "grace", label: "Grace" })).toBe("Grace ");
     expect(triggerInsertText({ char: "@", insert: (item) => "@" + item.value }, { value: "grace" })).toBe("@grace");
     expect(spliceFieldText("hi /gr there", 3, 6, "Grace ")).toEqual({ value: "hi Grace  there", caret: 9 });
-  });
-});
-
-describe("trigger field binding", () => {
-  function field(): { input: HTMLInputElement; type: (text: string) => void } {
-    const input = document.createElement("input");
-    document.body.append(input);
-    return {
-      input,
-      type(text) {
-        input.value = text;
-        input.setSelectionRange(text.length, text.length);
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      },
-    };
-  }
-
-  it("opens on a trigger, filters, reports the query, closes off it and inserts the choice", () => {
-    const { input, type } = field();
-    const editor = textFieldAdapter(input);
-    let state: TriggerFieldState = initialTriggerFieldState([{ char: "@", items: ["Ada", "Grace"] }]);
-    const queries: string[] = [];
-    const unbind = bindTriggerField(editor, {
-      triggers: [{ char: "@", items: ["Ada", "Grace"] }],
-      onState: (next) => {
-        state = next(state);
-      },
-      onQueryChange: (query) => queries.push(query),
-    });
-    expect(state.items.map((item) => item.value)).toEqual(["Ada", "Grace"]);
-    type("hi @gr");
-    expect(state).toMatchObject({ open: true, start: 3, query: "gr", status: "idle" });
-    expect(state.items.map((item) => item.value)).toEqual(["Grace"]);
-    expect(queries).toEqual(["gr"]);
-    insertTriggerItem(editor, state, { value: "Grace", label: "Grace" });
-    expect(input.value).toBe("hi Grace ");
-    expect(document.activeElement).toBe(input);
-    type("hi Grace x");
-    expect(state.open).toBe(false);
-    unbind();
-    input.remove();
-  });
-
-  it("keeps only the latest loader answer and reports loading", async () => {
-    const { input, type } = field();
-    const resolvers: ((items: string[]) => void)[] = [];
-    let state = initialTriggerFieldState(undefined);
-    const unbind = bindTriggerField(textFieldAdapter(input), {
-      triggers: [{ char: "/", items: () => new Promise((resolve) => resolvers.push(resolve)) }],
-      onState: (next) => {
-        state = next(state);
-      },
-    });
-    type("/a");
-    type("/ab");
-    expect(state.status).toBe("loading");
-    resolvers[0]!(["stale"]);
-    resolvers[1]!(["fresh"]);
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(state).toMatchObject({ status: "idle", query: "ab" });
-    expect(state.items.map((item) => item.value)).toEqual(["fresh"]);
-    unbind();
-    input.remove();
   });
 });

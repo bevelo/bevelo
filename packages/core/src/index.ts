@@ -2988,13 +2988,8 @@ export { bindTreeReorder } from "./bindings/tree-reorder";
 export type { TreeReorderBinding, TreeReorderBindingOptions } from "./bindings/tree-reorder";
 export { bindTree } from "./bindings/tree";
 export type { TreeBinding, TreeBindingOptions, TreeItemsSource } from "./bindings/tree";
-export {
-  bindTriggerField,
-  initialTriggerFieldState,
-  insertTriggerItem,
-  textFieldAdapter,
-} from "./bindings/trigger-field";
-export type { TextEditorAdapter, TriggerFieldOptions, TriggerFieldState } from "./bindings/trigger-field";
+export { textFieldAdapter } from "./bindings/trigger-field";
+export type { TextEditorAdapter } from "./bindings/trigger-field";
 export { bindTypeahead } from "./bindings/typeahead";
 export type { TypeaheadBindingOptions } from "./bindings/typeahead";
 export type { RovingFocusRegistry } from "./bindings/roving-focus";

@@ -24,6 +24,7 @@ The first public release of Bevelo: a headless UI kit whose components are defin
 - **Styling.** Components emit `data-part` and state attributes instead of classes, so a theme is a token override and a variant is one selector.
 - **Hybrid popups.** Menus can render inline inside a host popover, so strict command rows can compose with product controls while the host owns placement, dismissal and focus handoff.
 - **Trigger sessions.** `@bevelo/core/trigger-session` owns slash, mention and command-argument sessions independently of the editor, and the React, Solid, Vue, Svelte and Web trigger-menu editor adapters use it. Native input and textarea editing ships in the core, and a rich editor can implement the same offset, geometry, composition and undoable-replacement seam; `isTriggerSessionEditor` is the shared structural guard for that seam. Trigger matching and filtering helpers now use the same nearest-valid-trigger and accent-aware semantics.
+- **Editor session boundary.** Trigger-menu editor mode uses `@bevelo/core/trigger-session` as its only session implementation. `textFieldAdapter` is a native-field wrapper convenience, while rich editors implement `TriggerSessionEditor` directly.
 - **Verification.** Examples are checked for accessibility, server rendering and keyboard patterns, with browser layout checks, end-to-end tests and per-subpath size budgets.
 
 ### Type contracts

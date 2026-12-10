@@ -883,15 +883,6 @@
       "members": []
     },
     {
-      "name": "bindTriggerField",
-      "layer": "kernel",
-      "signature": "bindTriggerField(editor, options)",
-      "text": "Listens to the editor's field and reports trigger sessions. A loader's answer is kept only while its request is the latest; a newer keystroke aborts the one in flight. Returns the unbind.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "bindTypeahead",
       "layer": "kernel",
       "signature": "bindTypeahead(container, options?)",
@@ -4249,15 +4240,6 @@
       "members": []
     },
     {
-      "name": "initialTriggerFieldState",
-      "layer": "kernel",
-      "signature": "initialTriggerFieldState(triggers)",
-      "text": "The closed state a field starts in: the first trigger's fixed items, so a host can show them.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "inlineEditInputKeydown",
       "layer": "lists",
       "signature": "inlineEditInputKeydown(stroke)",
@@ -4379,15 +4361,6 @@
       "layer": "kernel",
       "signature": "insertSegment(value, segment, at?, editor?)",
       "text": "Inserts text or a token. At the caret, the draft before the caret joins the value ahead of the segment and the draft after it stays in the editor; an index counts segments. A token without an id gets one.",
-      "type": false,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "insertTriggerItem",
-      "layer": "kernel",
-      "signature": "insertTriggerItem(editor, state, item)",
-      "text": "Writes a chosen item over the active trigger and its query, the trigger's `insert` deciding the text, and puts focus back in the field.",
       "type": false,
       "experimental": false,
       "members": []
@@ -50704,71 +50677,6 @@
       "type": true,
       "experimental": false,
       "members": []
-    },
-    {
-      "name": "TriggerFieldOptions",
-      "layer": "kernel",
-      "signature": "type TriggerFieldOptions",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "triggers",
-          "type": "readonly TriggerDefinition[]",
-          "text": ""
-        },
-        {
-          "name": "onState",
-          "type": "(next: (previous: TriggerFieldState) => TriggerFieldState) => void",
-          "text": "Reports every state change, including each keystroke's query."
-        },
-        {
-          "name": "onQueryChange?",
-          "type": "(query: string, details: { readonly trigger: string; }) => void",
-          "text": "Reports the query each time an active trigger's text changes."
-        }
-      ]
-    },
-    {
-      "name": "TriggerFieldState",
-      "layer": "kernel",
-      "signature": "type TriggerFieldState",
-      "text": "Where a trigger menu's field stands.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "open",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "items",
-          "type": "readonly TriggerMenuDataItem[]",
-          "text": ""
-        },
-        {
-          "name": "start",
-          "type": "number",
-          "text": "Where the active trigger character sits in the text."
-        },
-        {
-          "name": "query",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "status",
-          "type": "\"idle\" | \"loading\" | \"error\"",
-          "text": ""
-        },
-        {
-          "name": "trigger?",
-          "type": "TriggerDefinition",
-          "text": ""
-        }
-      ]
     },
     {
       "name": "TriggerItemsSource",
