@@ -266,7 +266,8 @@ export function bindTree<Node extends TreeNode<Node>>(
       }
       const rowDisabled = rowIsDisabled(row);
       const isCurrent = current === row.id;
-      const isSelected = selectedId === row.id;
+      const writesSelection = options.selected !== undefined;
+      const isSelected = writesSelection && selectedId === row.id;
       element.setAttribute("role", "treeitem");
       element.setAttribute("aria-level", String(row.depth));
       if (row.expandable) {
@@ -276,8 +277,10 @@ export function bindTree<Node extends TreeNode<Node>>(
         element.removeAttribute("aria-expanded");
         element.removeAttribute("data-expanded");
       }
-      element.setAttribute("aria-selected", isSelected ? "true" : "false");
-      element.toggleAttribute("data-selected", isSelected);
+      if (writesSelection) {
+        element.setAttribute("aria-selected", isSelected ? "true" : "false");
+        element.toggleAttribute("data-selected", isSelected);
+      }
       element.setAttribute("data-id", row.id);
       element.setAttribute("data-level", String(row.depth));
       element.toggleAttribute("data-current", isCurrent);

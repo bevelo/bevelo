@@ -771,6 +771,13 @@ importers:
       '@bevelo/virtual':
         specifier: workspace:*
         version: link:../virtual
+    devDependencies:
+      '@bevelo/dnd':
+        specifier: workspace:*
+        version: link:../dnd
+      '@bevelo/runtime':
+        specifier: workspace:*
+        version: link:../runtime
 
   packages/virtual:
     dependencies:
