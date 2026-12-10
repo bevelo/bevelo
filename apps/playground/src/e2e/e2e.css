@@ -75,3 +75,11 @@ html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-cont
 
 .e2e-property-popup [role^="menuitem"], .e2e-property-submenu [role^="menuitem"] { padding: 4px 6px; border-radius: 4px; }
 .e2e-property-popup [data-highlighted], .e2e-property-submenu [data-highlighted] { background: #e0edff; }
+
+/* Editor-block projection: exact nested block geometry matters, so depth uses margin and width. */
+.e2e-editor { width: 320px; }
+.e2e-editor-block { box-sizing: border-box; display: flex; gap: 8px; align-items: center; width: 100%; height: 32px; padding: 0 8px; border-bottom: 1px solid #eee; background: #fff; user-select: none; touch-action: none; }
+.e2e-editor-block[data-depth="1"] { width: calc(100% - 24px); margin-left: 24px; }
+.e2e-editor-block[data-depth="2"] { width: calc(100% - 48px); margin-left: 48px; }
+.e2e-editor-block[data-drop-target] { outline: 2px solid #60a5fa; outline-offset: -2px; }
+.e2e-editor-block[data-drop-edge^="beside"] { outline-color: #c084fc; }

@@ -13,7 +13,8 @@ import type { AnyZoneSpec } from "../src/live/zones";
 import { boardZones, operations } from "../src/pure/plugins";
 import { flipSettle } from "../src/live/settle";
 import type { SettleContext } from "../src/live/settle";
-import type { DropResult, Operation } from "../src/pure/state";
+import { noModifiers } from "../src/pure/state";
+import type { DragState, DropResult, Operation } from "../src/pure/state";
 import { outline } from "../src/pure/tree";
 
 const ROW = 20;
@@ -600,5 +601,65 @@ describe("varsChannel layout rects", () => {
     row.getAnimations = () => [];
     expect(writer.rect(row)).toEqual({ x: 10, y: 120, width: 100, height: 40 });
     row.remove();
+  });
+});
+
+
+describe("drop target fact flags", () => {
+  it("marks the facts key with its edge and reset clears both attributes", () => {
+    const writer = createWriter(varsChannel());
+    const target = document.createElement("div");
+    document.body.append(target);
+    const state: DragState = {
+      phase: "dragging",
+      input: "pointer",
+      source: {
+        ids: ["A"],
+        carried: ["A"],
+        primary: "A",
+        from: [{ parentId: "z", before: "B" }],
+        zoneId: "z",
+        size: { width: 100, height: 20 },
+        grab: { x: 0, y: 0 },
+        depth: 0,
+        height: 0,
+      },
+      pointer: { x: 0, y: 0 },
+      modifiers: noModifiers,
+      layout: { zones: [] },
+      hit: null,
+      depth: 0,
+      operation: "move",
+      target: {
+        kind: "gap",
+        zoneId: "z",
+        placement: { parentId: null, before: null },
+        index: 0,
+        depth: 0,
+        facts: { key: "B", edge: "beside-end" },
+      },
+    };
+
+    const items = new Map([["B", { el: target }]]);
+    writer.drag(state, items, new Map(), null, true);
+    expect(target.getAttribute("data-drop-target")).toBe("");
+    expect(target.getAttribute("data-drop-edge")).toBe("beside-end");
+
+    const edged = {
+      ...state,
+      target: state.target?.kind === "gap" ? { ...state.target, facts: { key: "B", edge: "before" as const } } : state.target,
+    };
+    writer.drag(edged, items, new Map(), null, false);
+    expect(target.getAttribute("data-drop-edge")).toBe("before");
+
+    writer.drag({ ...edged, target: null }, items, new Map(), null, false);
+    expect(target.hasAttribute("data-drop-target")).toBe(false);
+    expect(target.hasAttribute("data-drop-edge")).toBe(false);
+
+    writer.drag(state, items, new Map(), null, true);
+    writer.reset();
+    expect(target.hasAttribute("data-drop-target")).toBe(false);
+    expect(target.hasAttribute("data-drop-edge")).toBe(false);
+    target.remove();
   });
 });

@@ -24,6 +24,7 @@ export type {
   DropPolicy,
   DropResult,
   DropTarget,
+  DropEdge,
   GapTarget,
   Hit,
   Carry,
@@ -40,6 +41,7 @@ export type {
   Proposal,
   Root,
   StepDirection,
+  TargetFacts,
   TreeRules,
   TreeZone,
   Zone,
@@ -65,6 +67,10 @@ export {
 // dnd.axis-overlap: overlap-first row/column reorder for table-like axes.
 export type { AxisOverlapOptions } from "./pure/axis-overlap";
 export { axisOverlap } from "./pure/axis-overlap";
+
+// dnd.editor-blocks: editor block before/after, interior and lateral-wrap target intent.
+export type { EditorBlocksOptions } from "./pure/editor-blocks";
+export { editorBlocks } from "./pure/editor-blocks";
 
 // dnd.lifecycle: start, update, end and settled as a projection of two states.
 export type { DragLifecycleEvent, DragUpdateChanges } from "./pure/lifecycle";

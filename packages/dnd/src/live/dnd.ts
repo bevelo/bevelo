@@ -10,7 +10,7 @@ import type { ActivationOptions, CancelReason as PointerCancelReason, FrameLoop,
 import { announcement, defaultMessages } from "../pure/a11y";
 import type { DragMessages } from "../pure/a11y";
 import { dragReducer, idle, placeholderOf } from "../pure/state";
-import type { AnyPlugin, DragCancelReason, DragConfig, DragInput, DragLayout, DragPlugin, DragState, Dragging, DropResult, Modifiers, Operation } from "../pure/state";
+import type { AnyPlugin, DragCancelReason, DragConfig, DragInput, DragLayout, DragPlugin, DragState, Dragging, DropResult, DropTarget, Modifiers, Operation } from "../pure/state";
 import { isLiftKey, keyboardIntent, modifiersOf } from "./input";
 import { INSTRUCTIONS_ID, joinLiveRegion } from "./live-region";
 import type { LiveRegion } from "./live-region";
@@ -21,6 +21,18 @@ import { createWriter, styleChannel } from "./writer";
 import type { DragChannelFactory } from "./writer";
 import { createRegistry, recordIn, scrollersOf } from "./zones";
 import type { AnyZoneSpec, ZoneReader, ZoneRecord, ZoneSpec } from "./zones";
+
+
+/** Whether two targets imply the same item translations; facts are presentation metadata. */
+function sameSpatialTarget(a: DropTarget | null, b: DropTarget | null): boolean {
+  if (a === null || b === null || a.kind !== b.kind) return a === b;
+  if (a.zoneId !== b.zoneId) return false;
+  if (a.kind === "gap" && b.kind === "gap") {
+    if (a.siblingShifts === false && b.siblingShifts === false) return true;
+    return a.index === b.index;
+  }
+  return b.kind === "item" && a.kind === "item" && a.index === b.index && a.key === b.key && a.shift.x === b.shift.x && a.shift.y === b.shift.y;
+}
 
 /** What a plugin sees of the running drag. One per drag, from lift until it settles. */
 export interface LiveDrag {
@@ -225,7 +237,7 @@ export function createDnd<const P extends DndPlugins = []>(
       before.phase !== next.phase ||
       (before.phase === "dragging" &&
         next.phase === "dragging" &&
-        (before.target !== next.target || before.operation !== next.operation || before.layout !== next.layout));
+        (!sameSpatialTarget(before.target, next.target) || before.operation !== next.operation || before.layout !== next.layout));
     frame.request();
     const messages = opts.messages ?? defaultMessages;
     if (messages !== false) s.message = announcement(before, next, messages, opts.label ?? String) ?? s.message;

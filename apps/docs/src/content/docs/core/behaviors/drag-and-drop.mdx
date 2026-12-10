@@ -10,6 +10,7 @@ Drag and drop is a package: `@bevelo/dnd`. The drag is data. One reducer advance
 | State | `@bevelo/dnd/state` | `dragReducer`, `hitTest`, `shiftOf`, `placeholderOf`, `resultOf`. Lift, move, step, drop and cancel as inputs; the target, shifts, outcome and drop result derived from the state. |
 | Lifecycle | `@bevelo/dnd/lifecycle` | `dragTransitionEvent`. Start, update, end and settled as a projection of two states. |
 | Axis overlap | `@bevelo/dnd/axis-overlap` | `axisOverlap`. Table-like row and column reorder by dragged-band overlap, with pointer midpoint geometry as the fallback. |
+| Editor blocks | `@bevelo/dnd/editor-blocks` | `editorBlocks`. Block-editor before, after, interior and lateral-wrap intent from pointer-local item geometry. |
 | Monitor | `@bevelo/dnd/monitor` | `monitorDrag`. Lifecycle events from one coordinator's store, without changing the default coordinator path. |
 | Tree | `@bevelo/dnd/tree` | `projectTree`, `outline`, `subtreeEnd`. The parent, next sibling and depth a gap and horizontal travel project to. |
 | Apply | `@bevelo/dnd/apply` | `applyListDrop`, `applyBoardDrop`, `applyTreeDrop`. A drop result applied to app data by key. |
@@ -44,6 +45,14 @@ A pointer press past the activation distance lifts the item. Space or Enter on a
 ## Table-axis target projection
 
 `axisOverlap()` is a move-only target projection for single-lane row or column reorder. The dragged preview is treated as the source band: when it covers at least half of a target band, the drop inserts before or after that target by the source direction. Otherwise the pointer's ordinary midpoint geometry decides. Pass `axisOverlap({ threshold })` to change the cover fraction. The plugin is exported from `@bevelo/dnd/axis-overlap`; a list that does not import it ships none of its code.
+
+## Editor-block target projection
+
+`editorBlocks(options)` is a move-only projection for flattened block documents. Install it after `treeZones(outline)`. It classifies pointer position inside the exact measured target rect: the top quarter means `before`, the bottom quarter means `after`, the middle left and right bands mean `beside-start` and `beside-end`, and the remaining middle band means `into` when `acceptsInterior(key)` allows it or the nearest vertical half otherwise. `interiorOnly(key)` makes the whole item an interior target. Pass `lateralWrap: false` when the document has no column-wrap command.
+
+The ordinary `DropResult` remains a valid tree placement: lateral intent degrades to the matching before or after placement, so hosts without column commands can use the result directly. The same move result also carries optional `facts: { key, edge }`, letting an editor execute its schema-specific command for the exact target. Pointer editor targets do not translate sibling rows to open a gap; the target element receives `data-drop-target` and `data-drop-edge` while the intent is active, so the host paints the document-style insertion indicator without reflowing the document. A host owns the meaning of each edge; the engine does not implement document commands or column limits.
+
+Exact item geometry is optional infrastructure on `ItemTrack`. DOM measurement provides it; a virtual or custom track can omit `rectOf`, in which case the editor projection falls back to ordinary tree targeting. A consumer that does not import `@bevelo/dnd/editor-blocks` ships none of the plugin's code.
 
 ## Lifecycle monitors
 

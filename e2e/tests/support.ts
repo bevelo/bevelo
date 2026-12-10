@@ -81,7 +81,7 @@ export async function drag(page: Page, from: Locator | Point, to: Point, modifie
  */
 export async function expectSettled(page: Page, root: Locator, allowed: readonly string[] = []): Promise<void> {
   await expect(page.locator("[data-drag-preview]")).toHaveCount(0);
-  await expect(root.locator("[data-dragging], [data-drag-hidden], [data-drop-target], [data-drag-over], [data-drag-operation]")).toHaveCount(0);
+  await expect(root.locator("[data-dragging], [data-drag-hidden], [data-drop-target], [data-drop-edge], [data-drag-over], [data-drag-operation]")).toHaveCount(0);
   await expect
     .poll(() =>
       root.evaluate((el, keep) =>

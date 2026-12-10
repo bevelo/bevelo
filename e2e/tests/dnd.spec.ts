@@ -273,6 +273,47 @@ test.describe("dnd tree virtual composition", () => {
   });
 });
 
+
+
+test.describe("dnd editor block projection", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "dnd-editor-blocks", "react");
+    await expect(page.locator('[data-zone="document"] > [data-key]')).toHaveCount(7);
+  });
+
+  test("drops before a nested block from its upper band", async ({ page }) => {
+    const zone = page.locator('[data-zone="document"]');
+    const target = await zone.locator('[data-key="nested"]').boundingBox();
+    if (target === null) throw new Error("nested has no box");
+    await drag(page, zone.locator('[data-key="payload"] [data-handle]'), { x: target.x + target.width / 2, y: target.y + 5 });
+    await expect(page.locator("output[data-drop-result]")).toHaveText("nested:before");
+    await expect(stateText(page)).toHaveText("intro@0,callout@0,payload@1,nested@1,sibling@1,empty@0,root-after@0");
+    await expectSettled(page, zone);
+  });
+
+  test("drops into an interior-only empty container from its top edge", async ({ page }) => {
+    const zone = page.locator('[data-zone="document"]');
+    const target = await zone.locator('[data-key="empty"]').boundingBox();
+    if (target === null) throw new Error("empty has no box");
+    await drag(page, zone.locator('[data-key="payload"] [data-handle]'), { x: target.x + target.width / 2, y: target.y + 2 });
+    await expect(page.locator("output[data-drop-result]")).toHaveText("empty:into");
+    await expect(stateText(page)).toHaveText("intro@0,callout@0,nested@1,sibling@1,empty@0,payload@1,root-after@0");
+    await expectSettled(page, zone);
+  });
+
+  test("keeps lateral intent even when the fallback tree placement is already correct", async ({ page }) => {
+    const zone = page.locator('[data-zone="document"]');
+    const target = await zone.locator('[data-key="root-after"]').boundingBox();
+    if (target === null) throw new Error("root-after has no box");
+    await press(page, zone.locator('[data-key="payload"] [data-handle]'), { x: target.x + target.width * 0.85, y: target.y + target.height / 2 });
+    await expect(zone.locator('[data-key="root-after"]')).toHaveAttribute("data-drop-edge", "beside-end");
+    await page.mouse.up();
+    await expect(page.locator("output[data-drop-result]")).toHaveText("root-after:beside-end");
+    await expect(stateText(page)).toHaveText("intro@0,callout@0,nested@1,sibling@1,empty@0,root-after@0,payload@0");
+    await expectSettled(page, zone);
+  });
+});
+
 test.describe("dnd nested target resolution", () => {
   test("drops into the smaller overlapping zone instead of the surface behind it", async ({ page }) => {
     await openScenario(page, "dnd-nested", "react");

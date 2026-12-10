@@ -111,12 +111,25 @@ export interface Hit {
   readonly item: { readonly key: string; readonly index: number; readonly part: "before" | "inside" | "after" } | null;
 }
 
+/** A target item's spatial edge, as a target projection classifies it. */
+export type DropEdge = "before" | "after" | "into" | "beside-start" | "beside-end";
+
+/** Facts a target projection knows but a key-based placement cannot express. */
+export interface TargetFacts {
+  readonly key: string;
+  readonly edge: DropEdge;
+}
+
 export interface GapTarget {
   readonly kind: "gap";
   readonly zoneId: string;
   readonly placement: Placement;
   readonly index: number;
   readonly depth: number;
+  /** Exact target evidence for hosts that understand the projection's edge vocabulary. */
+  readonly facts?: TargetFacts;
+  /** False paints the insertion as an indicator instead of translating siblings open. Default true. */
+  readonly siblingShifts?: boolean;
 }
 /** The item under the preview, as a policy sees it. */
 export interface ItemHit {
@@ -213,6 +226,7 @@ export type DropResult<Op extends Operation = Operation> = Op extends "move" | "
       readonly from: readonly Placement[];
       readonly to: Placement;
       readonly depth: number;
+      readonly facts?: TargetFacts;
     }
   : Op extends "swap"
     ? {
@@ -618,8 +632,19 @@ export function resultOf<Op extends Operation>(state: DragState<Op>): DropResult
   const { ids, from } = source;
   const zone = target.zoneId;
   const to = target.placement;
-  const unchanged = operation === "move" && zone === source.zoneId && from.every((placement) => same(placement, to));
-  return unchanged ? null : ({ operation, zone, ids, from, to, depth: target.depth } as DropResult<Op>);
+  const lateral = target.facts?.edge === "beside-start" || target.facts?.edge === "beside-end";
+  const unchanged = !lateral && operation === "move" && zone === source.zoneId && from.every((placement) => same(placement, to));
+  return unchanged
+    ? null
+    : ({
+        operation,
+        zone,
+        ids,
+        from,
+        to,
+        depth: target.depth,
+        ...(target.facts === undefined ? {} : { facts: target.facts }),
+      } as DropResult<Op>);
 }
 
 /**
@@ -636,6 +661,7 @@ export function shiftOf(state: DragState, key: string): Point {
   if (target.kind === "item") {
     return target.key === key && !source.carried.includes(key) ? target.shift : zero;
   }
+  if (target.siblingShifts === false) return zero;
   const { track, axis } = zone;
   const rows = rowsFor(track, source.carried);
   if (rows.hasCarried(index)) return zero;

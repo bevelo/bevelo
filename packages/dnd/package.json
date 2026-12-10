@@ -31,6 +31,12 @@
       "import": "./dist/pure/axis-overlap.js",
       "require": "./dist/pure/axis-overlap.cjs"
     },
+    "./editor-blocks": {
+      "dev": "./src/pure/editor-blocks.ts",
+      "types": "./dist/pure/editor-blocks.d.ts",
+      "import": "./dist/pure/editor-blocks.js",
+      "require": "./dist/pure/editor-blocks.cjs"
+    },
     "./monitor": {
       "dev": "./src/live/monitor.ts",
       "types": "./dist/live/monitor.d.ts",

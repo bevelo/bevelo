@@ -9,7 +9,7 @@ import { isDragged, shiftOf } from "../pure/state";
 import type { DragState } from "../pure/state";
 
 /** The attributes the writer sets; `reset` removes them from every element it flagged. */
-const FLAGS = ["data-dragging", "data-drop-target", "data-drag-over", "data-drag-operation"] as const;
+const FLAGS = ["data-dragging", "data-drop-target", "data-drop-edge", "data-drag-over", "data-drag-operation"] as const;
 
 /** A translate as a transform string. */
 export function translate(by: Point): string {
@@ -149,6 +149,7 @@ export interface Writer {
 export function createWriter(base: DragChannel): Writer {
   const flagged = new Set<HTMLElement>();
   const offsets = new Map<Element, Point>();
+  let markedEl: HTMLElement | null = null;
   const channel: DragChannel = {
     ...base,
     move(el, by) {
@@ -167,22 +168,35 @@ export function createWriter(base: DragChannel): Writer {
     }
   }
 
+  function markTarget(nextEl: HTMLElement | null, edge: string | null): void {
+    if (markedEl !== nextEl) {
+      if (markedEl !== null) {
+        flag(markedEl, "data-drop-target", null);
+        flag(markedEl, "data-drop-edge", null);
+      }
+      markedEl = nextEl;
+      if (markedEl !== null) flag(markedEl, "data-drop-target", "");
+    }
+    if (markedEl !== null) flag(markedEl, "data-drop-edge", edge);
+  }
+
   return {
     channel,
     drag(state, items, zones, preview, full) {
       if (state.phase !== "dragging") return;
+      const { target } = state;
+      const key = target?.kind === "item" ? target.key : (target?.facts?.key ?? null);
+      const edge = target?.kind === "gap" ? (target.facts?.edge ?? null) : null;
       if (full) {
-        const { operation, target } = state;
-        const marked = target?.kind === "item" ? target.key : null;
-        for (const [key, { el }] of items) {
-          const carried = isDragged(state, key);
+        const { operation } = state;
+        for (const [itemKey, { el }] of items) {
+          const carried = isDragged(state, itemKey);
           if (el !== preview?.el) {
-            const shift = shiftOf(state, key);
+            const shift = shiftOf(state, itemKey);
             channel.move(el, shift.x === 0 && shift.y === 0 ? null : shift);
             channel.hide(el, carried && operation !== "copy");
           }
           flag(el, "data-dragging", carried ? "" : null);
-          flag(el, "data-drop-target", key === marked ? "" : null);
         }
         for (const [id, el] of zones) {
           const over = state.hit?.zoneId === id;
@@ -190,6 +204,7 @@ export function createWriter(base: DragChannel): Writer {
           flag(el, "data-drag-operation", over ? state.operation : null);
         }
       }
+      markTarget(key === null ? null : (items.get(key)?.el ?? null), edge);
       if (preview !== null) channel.move(preview.el, preview.at);
     },
     rect(el) {
@@ -198,6 +213,7 @@ export function createWriter(base: DragChannel): Writer {
       return by === undefined ? { x, y, width, height } : { x: x - by.x, y: y - by.y, width, height };
     },
     reset() {
+      markedEl = null;
       offsets.clear();
       channel.reset();
       for (const el of flagged) for (const name of FLAGS) el.removeAttribute(name);
