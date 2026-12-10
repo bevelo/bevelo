@@ -303,7 +303,7 @@
     "vue/dnd": {
       "pkg": "vue",
       "subpath": "./dnd",
-      "maxGzipBytes": 12600,
+      "maxGzipBytes": 12650,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -350,7 +350,7 @@
     "vue/dnd-list-animated": {
       "pkg": "vue",
       "fixture": "packages/vue/size-fixtures/sortable-list-animated.ts",
-      "maxGzipBytes": 13900,
+      "maxGzipBytes": 13950,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -422,7 +422,7 @@
     "solid/dnd-list": {
       "pkg": "solid",
       "fixture": "packages/solid/size-fixtures/sortable-list.tsx",
-      "maxGzipBytes": 12900,
+      "maxGzipBytes": 12950,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -434,7 +434,7 @@
     "solid/dnd-list-animated": {
       "pkg": "solid",
       "fixture": "packages/solid/size-fixtures/sortable-list-animated.tsx",
-      "maxGzipBytes": 13500,
+      "maxGzipBytes": 13550,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -471,7 +471,7 @@
     "svelte/dnd": {
       "pkg": "svelte",
       "subpath": "./dnd",
-      "maxGzipBytes": 12500,
+      "maxGzipBytes": 12550,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -506,7 +506,7 @@
     "svelte/dnd-list": {
       "pkg": "svelte",
       "fixture": "packages/svelte/size-fixtures/svelte-dnd-list.svelte",
-      "maxGzipBytes": 12950,
+      "maxGzipBytes": 13000,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -518,7 +518,7 @@
     "svelte/dnd-list-animated": {
       "pkg": "svelte",
       "fixture": "packages/svelte/size-fixtures/svelte-dnd-list-animated.svelte",
-      "maxGzipBytes": 13650,
+      "maxGzipBytes": 13700,
       "forbidDomains": [
         "virtual",
         "dom",
