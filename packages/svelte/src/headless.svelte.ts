@@ -26,6 +26,7 @@ import type {
   PrimitiveFactory,
   PrimitiveFieldApi,
   PrimitiveInput,
+  PrimitiveInstance,
   PrimitiveOptions,
   PrimitivePart,
 } from "@bevelo/core";
@@ -94,18 +95,10 @@ export function chain(handler: unknown, event: Event): void {
   if (typeof handler === "function") (handler as (event: Event) => void)(event);
 }
 
+export type OpaquePrimitiveInstance = PrimitiveInstance<PrimitiveOptions, unknown, unknown>;
+
 export interface PrimitiveHandle<Api = unknown> {
-  readonly instance: {
-    update(options: PrimitiveInput<never>): void;
-    subscribe(notify: () => void): () => void;
-    subscribeLive(notify: () => void): () => void;
-    subscribePart(name: string, notify: () => void, address?: number | PartAddress): () => void;
-    keep(): void;
-    release(): void;
-    dispose(): void;
-    get(): unknown;
-    part(name: string, address?: number | PartAddress): PrimitivePart | undefined;
-  };
+  readonly instance: OpaquePrimitiveInstance;
   readonly api: Api;
   /** Reactive revision: read it in derived state or a template to track the machine. */
   readonly revision: number;
@@ -144,7 +137,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
     initial["idSeed"] = idSeed;
   }
   const instance = unwatched(() =>
-    primitive(initial as never),
+    primitive(initial as PrimitiveInput<Options>),
   ) as unknown as PrimitiveHandle<Api>["instance"];
 
   let revision = $state(0);
@@ -193,7 +186,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
     if (seedsIds && payload["idSeed"] === undefined) {
       payload["idSeed"] = idSeed;
     }
-    instance.update(payload as never);
+    instance.update(payload);
   });
 
   onDestroy(() => {
@@ -370,7 +363,7 @@ function attachmentFor(binding: PartBinding): PartAttachment {
           return () => {};
         }
         const bound: BoundPartHandle = untrack(() =>
-          bindPart(handle.instance as never, name, node, address, { attaches: "all" }),
+          bindPart(handle.instance, name, node, address, { attaches: "all" }),
         );
         $effect(() => {
           void handle.revision;
