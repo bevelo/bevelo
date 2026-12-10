@@ -4,13 +4,16 @@
 //
 // @stable — follows semver.
 
+import type { PropType } from "vue";
 import { defineComponent, h, onBeforeUnmount, shallowRef, watch } from "vue";
 import { contextMenuPrimitive } from "@bevelo/core/primitives/context-menu";
 import type { PrimitiveContextMenuApi } from "@bevelo/core/primitives/context-menu";
 import type { PrimitiveMenuApi, PrimitiveMenuOpenReason } from "@bevelo/core/primitives/menu";
+import type { PopupPlacement, Schedule } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { Menu } from "./menu";
 import { vueOptions } from "./options";
+import { compactProps } from "./vue-helpers";
 
 const schema = vueOptions(contextMenuPrimitive, {
   modelValue: ["open", "onOpenChange"],
@@ -26,12 +29,12 @@ export const ContextMenu = defineComponent({
     y: { type: Number, required: false },
     items: { type: Array, required: false },
     label: { type: String, required: false },
-    placement: { type: String, required: false },
+    placement: { type: String as PropType<PopupPlacement>, required: false },
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     closeOnSelect: { type: Boolean, required: false, default: undefined },
     hoverDelay: { type: Number, required: false },
-    schedule: { type: Function, required: false },
+    schedule: { type: Function as PropType<Schedule>, required: false },
     controller: { type: Object, required: false },
   },
   emits: schema.emits,
@@ -108,7 +111,7 @@ export const ContextMenu = defineComponent({
         },
       });
       const hostPart = renderPart(handle, "host", { key: "host" });
-      const menuVNode = h(Menu, {
+      const menuVNode = h(Menu, compactProps({
         key: "menu",
         controller: menuController,
         anchor: anchorGetter,
@@ -120,9 +123,9 @@ export const ContextMenu = defineComponent({
         onSelect: (id: string) => emit("select", id),
         closeOnSelect: props.closeOnSelect,
         hoverDelay: props.hoverDelay,
-        schedule: props.schedule as (() => void) | undefined,
+        schedule: props.schedule,
         onOpenChange: handleOpenChange,
-      } as never);
+      }));
       return renderPart(
         handle,
         "root",

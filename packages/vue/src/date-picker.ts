@@ -127,7 +127,7 @@ export const DatePicker = defineComponent({
     let reason = "change";
 
     const pairOf = (input: PickerValue) => {
-      const selection = calendarSelection(input as never, "range");
+      const selection = calendarSelection(input, "range");
       return { start: toCivilDate(selection.start), end: toCivilDate(selection.end) };
     };
     const ownRange = shallowRef(pairOf(props.defaultValue));

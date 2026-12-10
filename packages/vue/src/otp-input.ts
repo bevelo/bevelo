@@ -55,7 +55,7 @@ export const OtpInput = defineComponent({
         cellNode(handle as unknown as Handle, index),
       );
 
-      let content: unknown[];
+      let content: VNodeChild[];
       if (groupSize > 0 && count > groupSize) {
         const runs: VNodeChild[] = [];
         for (let start = 0, run = 0; start < count; start += groupSize, run += 1) {
@@ -81,7 +81,7 @@ export const OtpInput = defineComponent({
 
       const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
-        ...(content as never[]),
+        ...(content),
         hiddenInputPart(handle, "input", undefined, props.form === undefined ? undefined : { form: props.form }),
       ]);
     };

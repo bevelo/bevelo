@@ -141,7 +141,7 @@ export { ContextMenu } from "./context-menu";
 export type { ContextMenuProps } from "./context-menu";
 export { Dialog, createDialogController } from "./dialog";
 export { DateInput, DateInputSegment, createDateInputController } from "./date-input";
-export type { DateInputApi, DateInputController, DateInputProps } from "./date-input";
+export type { DateInputApi, DateInputChangeValue, DateInputController, DateInputProps } from "./date-input";
 export { DatePicker, createDatePickerController } from "./date-picker";
 export type { DatePickerApi, DatePickerController, DatePickerProps } from "./date-picker";
 export {
@@ -248,7 +248,7 @@ export type { TabsProps } from "./tabs";
 export { Textarea } from "./textarea";
 export type { TextareaProps } from "./textarea";
 export { TimeInput } from "./time-input";
-export type { TimeInputProps } from "./time-input";
+export type { TimeInputChangeValue, TimeInputProps } from "./time-input";
 export { Timeline } from "./timeline";
 export type { TimelineController, TimelineProps } from "./timeline";
 export {

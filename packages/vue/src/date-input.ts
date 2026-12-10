@@ -62,6 +62,9 @@ export function createDateInputController(): DateInputController {
 
 type DateValueInput = CivilDate | string | null | undefined;
 
+/** The value a `DateInput` reports: a civil date in object mode, ISO text or `null` in text mode. */
+export type DateInputChangeValue = CivilDate | string | null | undefined;
+
 interface SegmentScope {
   readonly disabled: () => boolean;
   readonly register: (type: string, node: HTMLInputElement | null) => void;
@@ -262,7 +265,13 @@ export const DateInput = defineComponent({
     required: { type: Boolean, default: undefined },
     controller: { type: Object as PropType<DateInputController>, default: undefined },
   },
-  emits: schema.emits,
+  emits: {
+    change: (_value: DateInputChangeValue) => true,
+    "update:modelValue": (_value: DateInputChangeValue) => true,
+    "update:value": (_value: DateInputChangeValue) => true,
+    invalid: (_text: string) => true,
+    openPicker: () => true,
+  },
   slots: Object as SlotsType<{ default?: (props: { segments: readonly DateSegment[] }) => VNodeChild }>,
   setup(props, { attrs, slots, emit, expose }) {
     const controlledValue = (): DateValueInput => (props.modelValue !== undefined ? props.modelValue : props.value);
@@ -313,9 +322,9 @@ export const DateInput = defineComponent({
     return () => {
       if (segmented()) {
         const report = (iso: string | null): void => {
-          emit("change", iso as never);
-          emit("update:modelValue", iso as never);
-          emit("update:value", iso as never);
+          emit("change", iso);
+          emit("update:modelValue", iso);
+          emit("update:value", iso);
         };
         return h(
           SegmentedDateInput,

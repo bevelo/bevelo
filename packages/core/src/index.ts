@@ -3165,6 +3165,7 @@ export {
   type PrimitiveWaterfallChartState,
   type PrimitiveWaterfallChartApi,
   type PrimitiveWaterfallChartRoving,
+  type PrimitiveWaterfallChartIndicatorPartState,
   waterfallChartPrimitive,
 } from "./primitives/waterfall-chart";
 export {

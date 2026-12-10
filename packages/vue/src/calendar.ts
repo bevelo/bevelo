@@ -148,7 +148,7 @@ export const Calendar = defineComponent({
         isDisabled: (day) => kernel?.isDisabled(day) ?? false,
       });
       if (outcome === undefined) return;
-      emit("select", date as never);
+      emit("select", date);
       hovered.value = undefined;
       emitValue(outcome.value, "day-press");
     };
@@ -256,7 +256,7 @@ export const Calendar = defineComponent({
             emitValue(committed, "escape");
           },
         },
-        (slots.default?.() ?? defaultCalendarParts(count())) as never,
+        slots.default?.() ?? defaultCalendarParts(count()),
       );
 
     const stateOf = (name: string, address?: { index: number }): Record<string, unknown> => {

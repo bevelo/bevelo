@@ -43,7 +43,7 @@ import {
   waterfallChartToggleProbe,
 } from "../bindings/domain-behavior";
 import { definePrimitive } from "../primitive";
-import type { AttrValue } from "../description";
+import type { AttrValue, Description } from "../description";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";
 import { attrFlag } from "./internal-attrs";
 import {
@@ -80,9 +80,16 @@ export type {
   WaterfallTick,
 };
 
+/** State exposed on a visible waterfall indicator part. */
+export interface PrimitiveWaterfallChartIndicatorPartState {
+  readonly expanded: boolean;
+  readonly label: string;
+  readonly icon: Description;
+}
+
 /** The arrow that collapses and expands a branch: right when closed, turned a
  * quarter by the stylesheet's `[data-expanded]` rule when open. */
-function chevron(): Record<string, unknown> {
+function chevron(): Description {
   return {
     tag: "svg",
     attrs: {
