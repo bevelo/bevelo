@@ -167,7 +167,6 @@ describe("Toggle", () => {
   });
 });
 
-
 describe("ToggleRootPart generated content", () => {
   it("lets host children replace the generated icon and label", () => {
     const host = render(

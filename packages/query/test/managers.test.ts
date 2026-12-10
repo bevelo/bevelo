@@ -121,9 +121,9 @@ describe("query singleton managers", () => {
   it("delegates timers to the injected timeout provider", () => {
     const manager = new TimeoutManager();
     const provider = {
-      setTimeout: vi.fn((_callback: () => void, _delay: number) => 1 as unknown as ReturnType<typeof setTimeout>),
+      setTimeout: vi.fn((callback: () => void, delay: number) => globalThis.setTimeout(callback, delay)),
       clearTimeout: vi.fn(),
-      setInterval: vi.fn((_callback: () => void, _delay: number) => 2 as unknown as ReturnType<typeof setInterval>),
+      setInterval: vi.fn((callback: () => void, delay: number) => globalThis.setInterval(callback, delay)),
       clearInterval: vi.fn(),
     };
     manager.setTimeoutProvider(provider);

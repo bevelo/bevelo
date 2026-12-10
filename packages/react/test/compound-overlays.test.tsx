@@ -1235,7 +1235,6 @@ describe("Tooltip", () => {
   });
 });
 
-
 describe("AlertDialog compound agent confirmation", () => {
   it("marks value=confirm as the answer an agent cannot self-approve", async () => {
     const view = render(
