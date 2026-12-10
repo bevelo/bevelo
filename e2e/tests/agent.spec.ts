@@ -79,27 +79,34 @@ for (const adapter of ADAPTERS) {
       expect(wrong).toMatchObject({ ok: false, reason: "invalid-args" });
     });
 
-    test("alert-dialog: Delete waits for a person's approval, then the log line changes", async ({ page }) => {
+    test("alert-dialog: Delete waits for a person's approval before closing", async ({ page }) => {
       await openAgent(page, "alert-dialog", adapter);
+      // React's documented default fixture is the compound basic example; the other
+      // frameworks mount the decision example. Both must gate the affirmative answer,
+      // but their accessible names and host logging intentionally differ.
+      const shared = adapter !== "react";
+      const dialogName = shared ? "Delete project" : "Delete this project?";
       const opened = await act(page, { kind: "click", target: "Delete project" });
       expect(opened.ok).toBe(true);
       expect(opened.changes).toContainEqual(
-        expect.objectContaining({ role: "alertdialog", name: "Delete project", change: "added" }),
+        expect.objectContaining({ role: "alertdialog", name: dialogName, change: "added" }),
       );
       const refused = await act(page, { kind: "click", target: "Delete" });
       expect(refused.ok).toBe(false);
       expect(refused.reason).toBe("confirmation-required");
-      expect(refused.confirm).toMatch(/^Delete: Delete project\. /u);
+      expect(refused.confirm).toContain(`Delete: ${dialogName}`);
       const confirmed = await act(page, { kind: "click", target: "Delete", confirmed: true });
       expect(confirmed.ok).toBe(true);
-      // The page behind the dialog was inert, so its log line comes back with the
-      // dialog's answer in it.
       expect(confirmed.changes).toContainEqual(
-        expect.objectContaining({ role: "alertdialog", name: "Delete project", change: "removed" }),
+        expect.objectContaining({ role: "alertdialog", name: dialogName, change: "removed" }),
       );
-      expect(confirmed.changes).toContainEqual(
-        expect.objectContaining({ role: "paragraph", change: "added", text: "confirmed: the project was deleted" }),
-      );
+      if (shared) {
+        // The decision fixture's page behind the dialog was inert, so its log line
+        // comes back with the dialog's answer in it.
+        expect(confirmed.changes).toContainEqual(
+          expect.objectContaining({ role: "paragraph", change: "added", text: "confirmed: the project was deleted" }),
+        );
+      }
     });
 
     test("password-input: the typed password never reaches a result or the snapshot", async ({ page }) => {

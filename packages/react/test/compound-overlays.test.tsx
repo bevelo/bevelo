@@ -15,6 +15,13 @@ import type { Schedule } from "@bevelo/core";
 import * as barrel from "../src/index";
 import { Button } from "../src/button";
 import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "../src/alert-dialog";
+import {
   Dialog,
   DialogActions,
   DialogClose,
@@ -1224,6 +1231,30 @@ describe("Tooltip", () => {
     const bubble = tooltipBubble();
     expect(bubble.querySelector("strong")?.textContent).toBe("Copy");
     expect(bubble.textContent).toBe("Copy to clipboard");
+    view.unmount();
+  });
+});
+
+
+describe("AlertDialog compound agent confirmation", () => {
+  it("marks value=confirm as the answer an agent cannot self-approve", async () => {
+    const view = render(
+      <AlertDialog defaultOpen>
+        <AlertDialogTrigger>Delete project</AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogTitle>Delete project</AlertDialogTitle>
+          <AlertDialogClose>Keep</AlertDialogClose>
+          <AlertDialogClose value="confirm">Delete</AlertDialogClose>
+        </AlertDialogContent>
+      </AlertDialog>,
+    );
+    await settle();
+    const panel = document.querySelector('[role="alertdialog"]');
+    expect(panel).not.toBeNull();
+    const keep = Array.from(panel?.querySelectorAll("button") ?? []).find((button) => button.textContent === "Keep");
+    const del = Array.from(panel?.querySelectorAll("button") ?? []).find((button) => button.textContent === "Delete");
+    expect(keep?.hasAttribute("data-agent-confirm")).toBe(false);
+    expect(del?.getAttribute("data-agent-confirm")).toBe("");
     view.unmount();
   });
 });

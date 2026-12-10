@@ -363,12 +363,14 @@ export function AlertDialogClose({
     ...(ctx?.pending != null ? { "aria-disabled": "true" as const } : {}),
     ...(blocked ? { "data-disabled": "" } : {}),
   };
+  const confirmAttrs = value === "confirm" ? { "data-agent-confirm": "" } : {};
 
   if (render) {
     return (
       <>
         {render(
           {
+            ...confirmAttrs,
             ...rest,
             ...stateAttrs,
             type: "button",
@@ -382,7 +384,7 @@ export function AlertDialogClose({
   }
 
   return (
-    <button {...rest} {...stateAttrs} type="button" data-part="close" onClick={handlePress}>
+    <button {...confirmAttrs} {...rest} {...stateAttrs} type="button" data-part="close" onClick={handlePress}>
       {children ?? "Cancel"}
     </button>
   );
