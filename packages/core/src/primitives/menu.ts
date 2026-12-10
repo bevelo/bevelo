@@ -419,6 +419,9 @@ export type PrimitiveMenuOptions = {
    * trigger asks, or `panel` for the panel itself with no row highlighted, as a
    * pointer-driven open asks. Defaults to the first. */
   focusOnOpen?: "first" | "last" | "panel";
+  /** Renders the root panel where it is written: no portal, positioning,
+   * top-layer promotion, focus restoration, or outside dismissal of its own. */
+  inline?: boolean;
   /** Whether the root panel's arrows wrap at the ends. Defaults to true. */
   loop?: boolean;
   /** What the open menu keeps from the page: nothing (`false`), a press outside
@@ -683,6 +686,7 @@ export const menuPrimitive = definePrimitive<
     contextTrigger: "callback",
     closeOnSelect: "boolean",
     focusOnOpen: "string",
+    inline: "boolean",
     loop: "boolean",
     modal: "value",
     presentation: "string",

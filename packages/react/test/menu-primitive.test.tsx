@@ -16,6 +16,24 @@ import { TriggerMenu, createTriggerMenuController } from "../src/trigger-menu";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+// jsdom in this environment ships no PointerEvent, and the dismissals listen for
+// `pointerdown`.
+if (typeof globalThis.PointerEvent === "undefined") {
+  class PointerEventPolyfill extends MouseEvent {
+    readonly pointerId: number;
+    readonly pointerType: string;
+    readonly isPrimary: boolean;
+
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 0;
+      this.pointerType = init.pointerType ?? "mouse";
+      this.isPrimary = init.isPrimary ?? true;
+    }
+  }
+  globalThis.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
+}
+
 /** A clock that never runs: a component that arms a delay cannot fire it. */
 const idle: Schedule = () => ({ cancel() {} });
 
@@ -94,6 +112,28 @@ afterEach(() => {
 });
 
 describe("Menu", () => {
+  it("renders inline where written and leaves outside dismissal to its host", () => {
+    const onOpenChange = vi.fn();
+    const view = render(
+      <section data-testid="shell">
+        <input aria-label="Property name" />
+        <Menu defaultOpen inline items={ITEMS} onOpenChange={onOpenChange} />
+      </section>,
+    );
+
+    const menu = view.container.querySelector<HTMLElement>('[role="menu"]');
+    expect(menu).not.toBeNull();
+    expect(menu?.style.position).toBe("");
+    expect(menu?.querySelector('[data-menu-key="overview"]')?.textContent).toContain("Overview");
+
+    act(() => {
+      document.body.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, composed: true, cancelable: true }),
+      );
+    });
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it("renders the panel, its rows and their ARIA", () => {
     const view = render(<Menu defaultOpen label="Actions" items={ITEMS} />);
     const panel = element('[role="menu"][data-slot="menu-content"]');
@@ -145,6 +185,31 @@ describe("Menu", () => {
     expect(element('[data-menu-key="bold"]').getAttribute("aria-checked")).toBe("true");
     expect(element('[role="menu"]').getAttribute("data-state")).toBe("open");
     view.unmount();
+  });
+
+  it("closes only its submenu on a press outside an inline root", () => {
+    const onOpenChange = vi.fn();
+    const view = render(
+      <section>
+        <button type="button" data-host-action="">
+          Host action
+        </button>
+        <Menu defaultOpen inline items={ITEMS} onOpenChange={onOpenChange} />
+      </section>,
+    );
+    click(element('[data-menu-key="help"]'));
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(2);
+    expect(element('[data-menu-key="help"]').getAttribute("aria-expanded")).toBe("true");
+
+    act(() => {
+      view.container.querySelector("[data-host-action]")?.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, composed: true, cancelable: true }),
+      );
+    });
+
+    expect(element('[data-menu-key="help"]').getAttribute("aria-expanded")).toBe("false");
+    expect(element('[role="menu"]').getAttribute("data-state")).toBe("open");
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it("opens a submenu as a second panel", () => {

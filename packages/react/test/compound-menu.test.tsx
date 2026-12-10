@@ -235,6 +235,28 @@ describe("MenuTrigger", () => {
 });
 
 describe("reading the parts", () => {
+  it("renders inline content where written", async () => {
+    const view = render(
+      <section data-shell="">
+        <input aria-label="Property name" />
+        <Menu defaultOpen>
+          <MenuContent inline>
+            <MenuItem value="filter">Filter</MenuItem>
+            <MenuItem value="sort">Sort</MenuItem>
+          </MenuContent>
+        </Menu>
+      </section>,
+    );
+    await settle();
+
+    const shell = view.container.querySelector<HTMLElement>("[data-shell]");
+    const menu = shell?.querySelector<HTMLElement>('[role="menu"]');
+    expect(menu).not.toBeNull();
+    expect(menu?.style.position).toBe("");
+    expect(menu?.querySelector('[data-value="filter"]')?.textContent).toContain("Filter");
+    view.unmount();
+  });
+
   it("builds a group, a separator and the two commands", async () => {
     const view = render(<Sample />);
     await press(trigger());

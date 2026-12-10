@@ -423,6 +423,12 @@ const KEPT_PRESS = { consume: "all" } as const;
  * pointed away from it.
  */
 function closeFromOutside(ctx: Ctx, runtime: MenuRuntime, event: Event): boolean {
+  if (ctx.options().inline === true) {
+    // The host surface owns the close; only the menu's overlay submenus belong
+    // to the menu itself.
+    ctx.api.closeSubmenus();
+    return false;
+  }
   // One press reaches the root and every open submenu, and closes the menu once.
   if (runtime.outsidePress !== event) {
     runtime.outsidePress = event;
@@ -488,6 +494,7 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
       onDismiss,
       handlers,
       loop: ctx.options().loop,
+      inline: ctx.options().inline === true,
     });
   };
   const presence: LayerPresence = bindLayerPresence(el, {
@@ -502,7 +509,7 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
   let wasOpen = false;
   let uncover: (() => void) | undefined;
   const cover = (): void => {
-    const covers = api.isOpen() && coversPage(ctx.options());
+    const covers = ctx.options().inline !== true && api.isOpen() && coversPage(ctx.options());
     if (!covers) {
       uncover?.();
       uncover = undefined;
@@ -521,15 +528,19 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
     wasOpen = open;
     if (open) {
       runtime.pressedOutside = false;
-      releaseFocus = rememberFocus(el.ownerDocument);
-      focusTracker = trackFocusHeld(el);
+      if (ctx.options().inline !== true) {
+        releaseFocus = rememberFocus(el.ownerDocument);
+        focusTracker = trackFocusHeld(el);
+      }
       return;
     }
     runtime.safeArea.stop();
     // The page takes focus back, so it cannot still be inert.
     cover();
     const held =
-      !runtime.pressedOutside && (focusTracker?.held() === true || focusInMenu(store, el.ownerDocument));
+      ctx.options().inline !== true &&
+      !runtime.pressedOutside &&
+      (focusTracker?.held() === true || focusInMenu(store, el.ownerDocument));
     runtime.pressedOutside = false;
     focusTracker?.release();
     focusTracker = undefined;
@@ -542,7 +553,7 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
   // Switching to another window closes the menu, as a native menu does.
   const view = el.ownerDocument.defaultView;
   const onWindowBlur = (event: Event): void => {
-    if (event.target === view && api.isOpen()) {
+    if (event.target === view && api.isOpen() && ctx.options().inline !== true) {
       api.close("blur", event);
     }
   };

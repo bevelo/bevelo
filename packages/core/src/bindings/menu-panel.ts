@@ -206,6 +206,8 @@ export interface MenuPanelSpec {
   readonly loop?: boolean | undefined;
   /** How much of an outside press the panel keeps from the page. */
   readonly press?: Pick<DismissalOptions, "consume" | "shield"> | undefined;
+  /** Keeps the panel in its host's flow: no positioning, top layer, or layer dismissal. */
+  readonly inline?: boolean | undefined;
 }
 
 export interface MenuPanel {
@@ -227,6 +229,7 @@ export function createMenuPanel(key: string, store: MenuRuntimeStore): MenuPanel
   let engine: RovingFocus | undefined;
   let detach: (() => void) | undefined;
   let onDismiss: MenuPanelSpec["onDismiss"] = () => false;
+  let overlay = false;
   const anchored = createAnchoredPanel({
     isOpen: () => true,
     dismiss: (reason, event) => onDismiss(reason, event),
@@ -291,17 +294,26 @@ export function createMenuPanel(key: string, store: MenuRuntimeStore): MenuPanel
       if (engine === undefined) return;
       store.engines.set(key, engine);
       engine.refresh();
-      anchored.sync(spec.element, {
-        press: spec.press,
-        anchor: spec.anchor,
-        placement: spec.placement,
-        offset: spec.position?.offset,
-        alignOffset: spec.position?.alignOffset,
-        padding: spec.position?.padding,
-        boundary: spec.position?.boundary,
-        arrow: spec.position?.arrow,
-        arrowPadding: spec.position?.arrowPadding,
-      });
+      if (spec.inline === true) {
+        if (overlay) {
+          anchored.dispose();
+          overlay = false;
+        }
+        spec.element.removeAttribute("data-placement");
+      } else {
+        anchored.sync(spec.element, {
+          press: spec.press,
+          anchor: spec.anchor,
+          placement: spec.placement,
+          offset: spec.position?.offset,
+          alignOffset: spec.position?.alignOffset,
+          padding: spec.position?.padding,
+          boundary: spec.position?.boundary,
+          arrow: spec.position?.arrow,
+          arrowPadding: spec.position?.arrowPadding,
+        });
+        overlay = true;
+      }
       restoreFocus(spec.element);
     },
     dispose: teardown,
