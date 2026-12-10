@@ -12,7 +12,7 @@
 import { defineComponent, h, Fragment, onBeforeUnmount, ref } from "vue";
 import type { PropType } from "vue";
 import { triggerMenuPrimitive } from "@bevelo/core";
-import type { PopupPlacement, PrimitiveMenuApi, Schedule, TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
+import type { PopupPlacement, PrimitiveMenuApi, Schedule, TriggerDefinition } from "@bevelo/core";
 import type { TriggerSessionEditor } from "@bevelo/core/trigger-session";
 import { usePrimitive, renderPart } from "./headless";
 import { Menu } from "./menu";
@@ -47,7 +47,7 @@ export const TriggerMenu = defineComponent({
     disabled: { type: Boolean, required: false, default: undefined },
     id: { type: String, required: false },
     /** The text editor the editor mode reads; `<TriggerMenuInput>` when absent. */
-    editor: { type: Object as PropType<TextEditorAdapter | TriggerSessionEditor>, required: false },
+    editor: { type: Object as PropType<TriggerSessionEditor>, required: false },
     /** The trigger characters the editor mode opens on. */
     triggers: { type: Array as PropType<readonly TriggerDefinition[]>, required: false },
     /** Whether the first match is highlighted as the query changes. */
@@ -188,7 +188,6 @@ export type {
 export type { TextOffsetRange, TriggerEditorChange, TriggerSessionEditor } from "@bevelo/core/trigger-session";
 export { textFieldAdapter } from "@bevelo/core";
 export type {
-  TextEditorAdapter,
   TriggerDefinition,
   TriggerItemsSource,
   TriggerMenuArgument,

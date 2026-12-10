@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { createTriggerSession, isTriggerSessionEditor } from "../src/trigger-session";
+import { createTriggerSession, isTriggerSessionEditor, textFieldAdapter } from "../src/trigger-session";
 import type { TriggerEditorChange, TriggerSessionEditor } from "../src/trigger-session";
 
 function blockEditor(blocks: readonly string[]) {
@@ -63,6 +63,7 @@ describe("trigger session rich editor seam", () => {
   it("recognizes the complete editor contract", () => {
     const target = blockEditor([""]);
     expect(isTriggerSessionEditor(target.editor)).toBe(true);
+    expect(isTriggerSessionEditor(textFieldAdapter(document.createElement("textarea")))).toBe(true);
     expect(isTriggerSessionEditor({ ...target.editor, submit: undefined })).toBe(false);
     expect(isTriggerSessionEditor(null)).toBe(false);
   });

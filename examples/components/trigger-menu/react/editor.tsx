@@ -3,7 +3,7 @@
 
 import { Field, FieldControl, FieldLabel } from "@bevelo/react/field"
 import {
-  type TextEditorAdapter,
+  type TriggerSessionEditor,
   type TriggerMenuDataItem,
   TriggerMenu,
   TriggerMenuContent,
@@ -22,7 +22,7 @@ const people = [
 ]
 
 function Example() {
-  const [editor, setEditor] = React.useState<TextEditorAdapter>()
+  const [editor, setEditor] = React.useState<TriggerSessionEditor>()
   return (
     <TriggerMenu editor={editor} triggers={[{ char: "@", items: people }]}>
       <Field>

@@ -331,7 +331,6 @@ export {
   textFieldAdapter,
 } from "./trigger-menu";
 export type {
-  TextEditorAdapter,
   TriggerDefinition,
   TriggerItemsSource,
   TriggerMenuApi,

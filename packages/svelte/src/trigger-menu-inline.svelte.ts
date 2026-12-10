@@ -9,7 +9,7 @@
 // Internal: not exported from any public subpath.
 
 import { createContextScope } from "./headless.svelte.js";
-import type { ChangeDetails, TextEditorAdapter, TriggerDefinition, TriggerMenuDataItem } from "@bevelo/core";
+import type { ChangeDetails, TriggerDefinition, TriggerMenuDataItem } from "@bevelo/core";
 import {
   closedTriggerSession,
   createTriggerFieldEditor,
@@ -67,7 +67,7 @@ export interface TriggerMenuItemsState extends TriggerMenuListState {
 /** The props the scope reads, through a getter so they stay live. */
 export interface TriggerMenuEditorOptions {
   readonly open?: boolean | undefined;
-  readonly editor?: TextEditorAdapter | TriggerSessionEditor | undefined;
+  readonly editor?: TriggerSessionEditor | undefined;
   readonly triggers?: readonly TriggerDefinition[] | undefined;
   readonly autoHighlight?: boolean | undefined;
   readonly onSelect?: ((value: string, details: TriggerMenuSelectDetails) => unknown) | undefined;

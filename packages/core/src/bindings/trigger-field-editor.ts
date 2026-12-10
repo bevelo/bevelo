@@ -149,6 +149,11 @@ export function createTriggerFieldEditor(field: TriggerFieldElement): TriggerSes
   };
 }
 
+/** Wraps a native `<input>` or `<textarea>` as a trigger-session editor. */
+export function textFieldAdapter(element: TriggerFieldElement): TriggerSessionEditor {
+  return createTriggerFieldEditor(element);
+}
+
 /**
  * Replaces a range as one native edit, so one Undo takes it back and the typing
  * before it stays. Writing `value` would empty the browser's undo stack;

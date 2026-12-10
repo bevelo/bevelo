@@ -36,7 +36,7 @@ import type {
   TriggerSessionEditor,
   TriggerSessionState,
 } from "@bevelo/core/trigger-session";
-import type { TextEditorAdapter, TriggerDefinition, TriggerMenuDataItem } from "@bevelo/core";
+import type { TriggerDefinition, TriggerMenuDataItem } from "@bevelo/core";
 import { isBlank } from "./vue-helpers";
 
 /** The imperative surface a `TriggerMenu` exposes as `api`, in either mode. */
@@ -94,7 +94,7 @@ const EMPTY_TRIGGERS: readonly TriggerDefinition[] = [];
 export interface EditorTriggerMenuProps {
   readonly open?: boolean | undefined;
   readonly modelValue?: boolean | undefined;
-  readonly editor?: TextEditorAdapter | TriggerSessionEditor | undefined;
+  readonly editor?: TriggerSessionEditor | undefined;
   readonly triggers?: readonly TriggerDefinition[] | undefined;
   readonly autoHighlight?: boolean | undefined;
   readonly controller?: { api?: TriggerMenuApi } | undefined;

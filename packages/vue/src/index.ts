@@ -312,7 +312,6 @@ export {
   textFieldAdapter,
 } from "./trigger-menu";
 export type {
-  TextEditorAdapter,
   TextOffsetRange,
   TriggerDefinition,
   TriggerEditorChange,

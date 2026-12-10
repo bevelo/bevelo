@@ -21,7 +21,7 @@ import type {
   PrimitiveTriggerMenuRequest,
 } from "@bevelo/core/primitives/trigger-menu";
 import type { PrimitiveMenuItem, PrimitiveMenuOpenReason } from "@bevelo/core/primitives/menu";
-import type { ChangeDetails, TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
+import type { ChangeDetails, TriggerDefinition } from "@bevelo/core";
 import type { TriggerSessionEditor } from "@bevelo/core/trigger-session";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -90,7 +90,7 @@ export type TriggerMenuProps = {
     | ((query: string, details: { readonly trigger?: string | undefined; readonly argument?: string | undefined }) => void)
     | undefined;
   /** Editor mode: the text editor the menu reads; `<TriggerMenuInput>` when absent. */
-  editor?: TextEditorAdapter | TriggerSessionEditor | undefined;
+  editor?: TriggerSessionEditor | undefined;
   /** Editor mode: the trigger characters the menu opens on. */
   triggers?: readonly TriggerDefinition[] | undefined;
   /** Editor mode: whether the first match is highlighted as the query changes. */
@@ -323,7 +323,6 @@ export type {
 } from "./trigger-menu-inline";
 export { textFieldAdapter } from "@bevelo/core";
 export type {
-  TextEditorAdapter,
   TriggerDefinition,
   TriggerItemsSource,
   TriggerMenuArgument,

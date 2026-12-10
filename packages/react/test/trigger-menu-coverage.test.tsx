@@ -218,9 +218,11 @@ describe("TriggerMenu editor mode + parts", () => {
     const rawInput = document.createElement("input");
     document.body.append(rawInput);
     const adapter = textFieldAdapter(rawInput);
-    adapter.insertText("hello");
-    expect(adapter.getText()).toBe("hello");
-    expect(adapter.getCaret()).toBe(5);
+    rawInput.value = "hello";
+    rawInput.setSelectionRange(5, 5);
+    adapter.focus();
+    expect(adapter.textBefore(10)).toEqual({ text: "hello", offset: 0 });
+    expect(adapter.caret()).toBe(5);
 
     const view = render(
       <TriggerMenu triggers={asyncTriggers} autoHighlight>
@@ -250,6 +252,30 @@ describe("TriggerMenu editor mode + parts", () => {
     vi.runAllTimers();
     await Promise.resolve();
     await Promise.resolve();
+  });
+
+  it("uses textFieldAdapter as a native session editor", () => {
+    const rawInput = document.createElement("input");
+    document.body.append(rawInput);
+    const view = render(
+      <TriggerMenu editor={textFieldAdapter(rawInput)} triggers={[{ char: "@", items: ["Ada", "Grace"] }]}>
+        <TriggerMenuContent>
+          <TriggerMenuList>
+            {(state) => state.items.map((item) => <TriggerMenuItem key={item.value} value={item.value}>{item.label}</TriggerMenuItem>)}
+          </TriggerMenuList>
+        </TriggerMenuContent>
+      </TriggerMenu>,
+    );
+
+    act(() => rawInput.focus());
+    typeText(rawInput, "@ad");
+    const row = view.container.querySelector<HTMLElement>('[role="option"]');
+    expect(row?.textContent).toBe("Ada");
+    act(() => {
+      row?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
+    expect(rawInput.value).toBe("@Ada ");
+    expect(rawInput.selectionStart).toBe(5);
   });
 
   it("uses a supplied session editor as the rich-editor seam", () => {

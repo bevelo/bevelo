@@ -72,6 +72,7 @@ import type {
   TriggerSessionEditor,
   TriggerSessionState,
 } from "@bevelo/core/trigger-session";
+export { textFieldAdapter } from "@bevelo/core/trigger-session";
 export type { TextOffsetRange, TriggerEditorChange } from "@bevelo/core/trigger-session";
 export type { TriggerSessionEditor };
 
@@ -160,8 +161,8 @@ export type TriggerMenuProps = {
   ref?: Ref<HTMLElement> | Ref<HTMLDivElement> | undefined;
   /** Receives the trigger's api while mounted. */
   controller?: Controller<TriggerMenuApi> | undefined;
-  /** Native field adapter or rich trigger-session editor for editor mode. */
-  editor?: TextEditorAdapter | TriggerSessionEditor | undefined;
+  /** Trigger-session editor for editor mode. */
+  editor?: TriggerSessionEditor | undefined;
   /** Trigger configurations (`{ char, items }`) for editor mode. */
   triggers?: readonly TriggerDefinition[] | undefined;
   /** Whether the first match is highlighted as the query changes. Defaults to true. */
@@ -170,32 +171,6 @@ export type TriggerMenuProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
-
-export interface TextEditorAdapter {
-  readonly element: HTMLInputElement | HTMLTextAreaElement;
-  getText(): string;
-  getCaret(): number;
-  insertText(text: string, replaceFrom?: number, replaceTo?: number): void;
-  focus(): void;
-}
-
-/** Wraps a native `<input>` or `<textarea>` for inline trigger detection in `<TriggerMenu>`. */
-export function textFieldAdapter(element: HTMLInputElement | HTMLTextAreaElement): TextEditorAdapter {
-  return {
-    element,
-    getText: () => element.value,
-    getCaret: () => element.selectionStart ?? element.value.length,
-    insertText(text, replaceFrom, replaceTo) {
-      const start = replaceFrom ?? element.selectionStart ?? element.value.length;
-      const end = replaceTo ?? element.selectionEnd ?? start;
-      element.value = element.value.slice(0, start) + text + element.value.slice(end);
-      const nextPos = start + text.length;
-      element.setSelectionRange(nextPos, nextPos);
-      element.dispatchEvent(new Event("input", { bubbles: true }));
-    },
-    focus: () => element.focus(),
-  };
-}
 
 type TriggerHandleInternals = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 

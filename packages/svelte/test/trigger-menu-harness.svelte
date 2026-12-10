@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
+  import type { TriggerDefinition } from "@bevelo/core";
   import type { TriggerSessionEditor } from "@bevelo/core/trigger-session";
   import TriggerMenu from "../src/trigger-menu.svelte";
   import TriggerMenuContent from "../src/trigger-menu-content.svelte";
@@ -20,7 +20,7 @@
   }: {
     triggers: readonly TriggerDefinition[];
     open?: boolean | undefined;
-    editor?: TextEditorAdapter | TriggerSessionEditor | undefined;
+    editor?: TriggerSessionEditor | undefined;
     autoHighlight?: boolean | undefined;
     onSelect?: (value: string, details: TriggerMenuSelectDetails) => void;
     onQueryChange?:

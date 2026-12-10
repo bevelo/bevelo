@@ -21,7 +21,7 @@
 //
 // @stable — follows semver.
 
-import type { TextEditorAdapter, TriggerDefinition, TriggerMenuDataItem } from "@bevelo/core";
+import type { TriggerDefinition, TriggerMenuDataItem } from "@bevelo/core";
 import {
   closedTriggerSession,
   createTriggerFieldEditor,
@@ -108,7 +108,7 @@ export class UiInlineTriggerMenuElement extends elementBase() {
   readonly #id = `bevelo-trigger-menu-${++triggerMenuCount}`;
   readonly #session: TriggerSession;
   #triggers: readonly TriggerDefinition[] = [];
-  #editor: TextEditorAdapter | TriggerSessionEditor | undefined;
+  #editor: TriggerSessionEditor | undefined;
   #renderItem: ((item: TriggerMenuDataItem) => Node | string) | undefined;
   #state: TriggerSessionState = closedTriggerSession;
   #statusText = "";
@@ -151,10 +151,10 @@ export class UiInlineTriggerMenuElement extends elementBase() {
   }
 
   /** The text editor the menu reads; the `[data-part=input]` field when unset. */
-  get editor(): TextEditorAdapter | TriggerSessionEditor | undefined {
+  get editor(): TriggerSessionEditor | undefined {
     return this.#editor;
   }
-  set editor(value: TextEditorAdapter | TriggerSessionEditor | undefined) {
+  set editor(value: TriggerSessionEditor | undefined) {
     this.#editor = value;
     this.#attach();
     this.#render();

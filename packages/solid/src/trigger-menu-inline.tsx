@@ -21,7 +21,7 @@ import {
 } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import type { Accessor, JSX } from "solid-js";
-import type { ChangeDetails, TextEditorAdapter, TriggerDefinition, TriggerMenuDataItem } from "@bevelo/core";
+import type { ChangeDetails, TriggerDefinition, TriggerMenuDataItem } from "@bevelo/core";
 import {
   closedTriggerSession,
   createTriggerFieldEditor,
@@ -97,7 +97,7 @@ const EditorContext = createContext<EditorScope>();
 /** Props the editor mode reads from `<TriggerMenu>`. */
 export interface EditorTriggerMenuProps {
   readonly open?: boolean | undefined;
-  readonly editor?: TextEditorAdapter | TriggerSessionEditor | undefined;
+  readonly editor?: TriggerSessionEditor | undefined;
   readonly triggers?: readonly TriggerDefinition[] | undefined;
   readonly autoHighlight?: boolean | undefined;
   readonly onSelect?: ((value: string, details: TriggerMenuSelectDetails) => unknown) | undefined;

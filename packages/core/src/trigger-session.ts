@@ -25,7 +25,7 @@ export type {
   TriggerMenuArgument,
   TriggerMenuDataItem,
 } from "./primitives/trigger-menu-logic";
-export { createTriggerFieldEditor } from "./bindings/trigger-field-editor";
+export { createTriggerFieldEditor, textFieldAdapter } from "./bindings/trigger-field-editor";
 export type { TriggerFieldElement } from "./bindings/trigger-field-editor";
 export { createTriggerPanel } from "./bindings/trigger-panel";
 export { diffText } from "./foundation/text-trigger";

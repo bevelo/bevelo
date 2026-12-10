@@ -1,7 +1,7 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { ChangeDetails, PrimitiveTriggerMenuOptions, TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
+  import type { ChangeDetails, PrimitiveTriggerMenuOptions, TriggerDefinition } from "@bevelo/core";
   import type { TriggerSessionEditor } from "@bevelo/core/trigger-session";
   import type { PrimitiveProps } from "./props.js";
   import type { MenuProps } from "./menu.svelte";
@@ -22,7 +22,7 @@
           | ((query: string, details: { readonly trigger?: string | undefined; readonly argument?: string | undefined }) => void)
           | undefined;
         /** Editor mode: the text editor the menu reads; `<TriggerMenuInput>` when absent. */
-        editor?: TextEditorAdapter | TriggerSessionEditor | undefined;
+        editor?: TriggerSessionEditor | undefined;
         /** Editor mode: the trigger characters the menu opens on. */
         triggers?: readonly TriggerDefinition[] | undefined;
         /** Editor mode: whether the first match is highlighted as the query changes. */

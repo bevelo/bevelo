@@ -8320,7 +8320,7 @@
       "name": "textFieldAdapter",
       "layer": "kernel",
       "signature": "textFieldAdapter(element)",
-      "text": "Wraps a native `<input>` or `<textarea>` as a `TextEditorAdapter`.",
+      "text": "Wraps a native `<input>` or `<textarea>` as a trigger-session editor.",
       "type": false,
       "experimental": false,
       "members": []
@@ -47267,41 +47267,6 @@
       "members": []
     },
     {
-      "name": "TextEditorAdapter",
-      "layer": "kernel",
-      "signature": "type TextEditorAdapter",
-      "text": "What a trigger menu needs from a text editor: its text, its caret, and an edit.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "element",
-          "type": "HTMLInputElement | HTMLTextAreaElement",
-          "text": ""
-        },
-        {
-          "name": "getText",
-          "type": "() => string",
-          "text": ""
-        },
-        {
-          "name": "getCaret",
-          "type": "() => number",
-          "text": ""
-        },
-        {
-          "name": "insertText",
-          "type": "(text: string, replaceFrom?: number | undefined, replaceTo?: number | undefined) => void",
-          "text": "Replaces `[replaceFrom, replaceTo)` (the selection when absent) with `text`."
-        },
-        {
-          "name": "focus",
-          "type": "() => void",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "TextFieldBinding",
       "layer": "kernel",
       "signature": "type TextFieldBinding",
@@ -53324,6 +53289,7 @@
         "closedTriggerSession",
         "isTriggerSessionEditor",
         "createTriggerFieldEditor",
+        "textFieldAdapter",
         "createTriggerPanel",
         "diffText"
       ]

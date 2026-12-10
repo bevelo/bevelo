@@ -296,7 +296,6 @@ export type {
 export type { TextOffsetRange, TriggerEditorChange, TriggerSessionEditor } from "@bevelo/core/trigger-session";
 export { textFieldAdapter } from "@bevelo/core";
 export type {
-  TextEditorAdapter,
   TriggerDefinition,
   TriggerItemsSource,
   TriggerMenuArgument,
