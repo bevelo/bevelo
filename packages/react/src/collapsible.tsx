@@ -166,17 +166,17 @@ export function Collapsible(props: CollapsibleProps): ReactNode {
 
   // Every part is read unconditionally: the hooks inside usePart cannot be
   // called conditionally, and a closed disclosure's panel simply renders null.
-  const trigger = usePart<CollapsiblePartState>(
+  const trigger = usePart(
     handle as unknown as Handle,
     "trigger",
     { children: label ?? "" },
   );
-  const panel = usePart<Record<string, unknown>>(
+  const panel = usePart(
     handle as unknown as Handle,
     "panel",
     isCompound || content === undefined ? {} : { children: content },
   );
-  const root = usePart<CollapsiblePartState>(
+  const root = usePart(
     handle as unknown as Handle,
     "root",
     {
@@ -217,7 +217,7 @@ export function CollapsibleTrigger({
       typeof children === "function"
         ? children({ open: false, state: "closed", disabled: false })
         : children;
-    return CollapsibleParts.CollapsibleTriggerPart({ render, children: fallbackChildren, ...rest } as never);
+    return CollapsibleParts.CollapsibleTriggerPart({ render, children: fallbackChildren, ...rest });
   }
   const s = handle.state as { readonly open?: boolean; readonly disabled?: boolean };
   const partState: CollapsiblePartState = {
@@ -227,10 +227,10 @@ export function CollapsibleTrigger({
   };
   const resolvedChildren = typeof children === "function" ? children(partState) : children;
   return usePart(
-    handle as never,
+    handle,
     "trigger",
     resolvedChildren === undefined ? rest : { ...rest, children: resolvedChildren },
-    render as never,
+    render,
   );
 }
 
@@ -261,7 +261,7 @@ export function CollapsiblePanel({
       typeof children === "function"
         ? children({ open: false, state: "closed", disabled: false })
         : children;
-    return CollapsibleParts.CollapsiblePanelPart({ render, children: fallbackChildren, ...rest } as never);
+    return CollapsibleParts.CollapsiblePanelPart({ render, children: fallbackChildren, ...rest });
   }
   const s = handle.state as { readonly open?: boolean; readonly disabled?: boolean };
   const partState: CollapsiblePartState = {
@@ -271,10 +271,10 @@ export function CollapsiblePanel({
   };
   const resolvedChildren = typeof children === "function" ? children(partState) : children;
   return usePart(
-    handle as never,
+    handle,
     "panel",
     resolvedChildren === undefined ? rest : { ...rest, children: resolvedChildren },
-    render as never,
+    render,
   );
 }
 

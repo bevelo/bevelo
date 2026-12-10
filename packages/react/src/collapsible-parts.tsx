@@ -33,7 +33,7 @@ export type CollapsibleRootPartProps = HeadlessRootPropsOf<typeof collapsiblePri
  * primitive describes as its root, with the host's children inside it.
  */
 export function CollapsibleRootPart(props: CollapsibleRootPartProps): ReactNode {
-  return createElement(parts.Root as never, props);
+  return createElement(parts.Root, props);
 }
 
 CollapsibleRootPart.displayName = "CollapsibleRootPart";

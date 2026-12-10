@@ -82,7 +82,7 @@ export function Sidebar(props: SidebarProps): ReactNode {
     { key: "slot", "data-slot": "content" },
     hostContent,
   );
-  const nav = usePart(handle as never, "nav", {
+  const nav = usePart(handle, "nav", {
     children: createElement(
       Fragment,
       null,
@@ -91,14 +91,14 @@ export function Sidebar(props: SidebarProps): ReactNode {
     ),
   });
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(record),
       ref: capture,
       children: nav,
     },
-    props.render as never,
+    props.render,
   );
 }
 

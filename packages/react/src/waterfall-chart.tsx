@@ -75,7 +75,7 @@ function WaterfallChartRowNode(props: {
   readonly index: number;
 }): ReactNode {
   const handle = props.handle;
-  const indicator = usePart<{ expanded: boolean; label: string; icon: Description }>(
+  const indicator = usePart(
     handle,
     "indicator",
     {
@@ -93,7 +93,7 @@ function WaterfallChartRowNode(props: {
     undefined,
     { index: props.index },
   );
-  const label = usePart<{ label: string }>(
+  const label = usePart(
     handle,
     "label",
     { children: (state: { label: string }) => state.label },
@@ -107,7 +107,7 @@ function WaterfallChartRowNode(props: {
     undefined,
     { index: props.index },
   );
-  const cell = usePart<{ label: string }>(
+  const cell = usePart(
     handle,
     "cell",
     { children: (state: { label: string }) => state.label },
@@ -130,7 +130,7 @@ function WaterfallChartTickNode(props: {
   readonly handle: WaterfallChartHandle;
   readonly index: number;
 }): ReactNode {
-  return usePart<{ label: string }>(
+  return usePart(
     props.handle,
     "tick",
     { children: (state: { label: string }) => state.label },
@@ -200,13 +200,13 @@ export function WaterfallChart(props: WaterfallChartProps): ReactNode {
     );
   }
 
-  const mark = usePart<{ label: string }>(handle, "mark", {
+  const mark = usePart(handle, "mark", {
     children: (state: { label: string }) => state.label,
   });
   const axis = usePart(handle, "axis", {
     children: createElement(Fragment, null, ...ticks, mark),
   });
-  const labelHeader = usePart<{ label: string }>(handle, "column-header", {
+  const labelHeader = usePart(handle, "column-header", {
     children: (state: { label: string }) => state.label,
   }, undefined, { index: 0 });
   const axisHeader = usePart(
@@ -219,7 +219,7 @@ export function WaterfallChart(props: WaterfallChartProps): ReactNode {
   const header = usePart(handle, "header-row", {
     children: createElement(Fragment, null, labelHeader, axisHeader),
   });
-  const empty = usePart<{ label: string }>(handle, "empty", {
+  const empty = usePart(handle, "empty", {
     children: (state: { label: string }) => createElement("span", { role: "status" }, state.label),
   });
 
@@ -231,7 +231,7 @@ export function WaterfallChart(props: WaterfallChartProps): ReactNode {
       ref: hostRef,
       children: createElement(Fragment, null, header, ...rows, empty),
     },
-    render as never,
+    render,
   ) as ReactNode;
 }
 

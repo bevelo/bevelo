@@ -113,7 +113,7 @@ function TreeGridDataCell(props: {
   const content =
     value === undefined ? undefined : typeof value === "string" ? value : descriptionNodes(value);
   return usePart(
-    props.handle as never,
+    props.handle,
     "cell",
     { children: content },
     undefined,
@@ -129,10 +129,10 @@ function TreeGridRow(props: {
   readonly columns: readonly TreeGridColumn[];
 }): ReactNode {
   const address = { index: props.index };
-  const toggle = usePart(props.handle as never, "toggle", {}, undefined, address);
-  const placeholder = usePart(props.handle as never, "toggle-placeholder", {}, undefined, address);
-  const indent = usePart<{ label: string }>(
-    props.handle as never,
+  const toggle = usePart(props.handle, "toggle", {}, undefined, address);
+  const placeholder = usePart(props.handle, "toggle-placeholder", {}, undefined, address);
+  const indent = usePart(
+    props.handle,
     "indent",
     {
       children: (partState: { readonly label: string }) =>
@@ -142,7 +142,7 @@ function TreeGridRow(props: {
     address,
   );
   const treeCell = usePart(
-    props.handle as never,
+    props.handle,
     "tree-cell",
     { children: indent },
     undefined,
@@ -164,7 +164,7 @@ function TreeGridRow(props: {
     }),
   );
   return usePart(
-    props.handle as never,
+    props.handle,
     "row",
     { children: createElement(Fragment, null, treeCell, cells) },
     undefined,
@@ -179,7 +179,7 @@ function TreeGridHeaderCell(props: {
   readonly column: TreeGridColumn;
 }): ReactNode {
   return usePart(
-    props.handle as never,
+    props.handle,
     "column",
     { children: props.column.header },
     undefined,
@@ -237,15 +237,15 @@ export function TreeGrid(props: TreeGridProps): ReactElement {
     }),
   );
 
-  const emptyStatus = usePart(handle as never, "empty-status", {
+  const emptyStatus = usePart(handle, "empty-status", {
     key: "empty-status",
     children: emptyLabel,
   });
-  const emptyCell = usePart(handle as never, "empty-cell", {
+  const emptyCell = usePart(handle, "empty-cell", {
     key: "empty-cell",
     children: emptyStatus,
   });
-  const emptyRow = usePart(handle as never, "empty-row", {
+  const emptyRow = usePart(handle, "empty-row", {
     key: "empty",
     children: emptyCell,
   });
@@ -266,15 +266,15 @@ export function TreeGrid(props: TreeGridProps): ReactElement {
       );
 
   const head = usePart(
-    handle as never,
+    handle,
     "head",
     { children: createElement("tr", { role: "row" }, headerCells) },
   );
-  const body = usePart(handle as never, "body", { children: bodyRows });
-  const captionPart = usePart(handle as never, "caption", { children: caption });
+  const body = usePart(handle, "body", { children: bodyRows });
+  const captionPart = usePart(handle, "caption", { children: caption });
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -283,7 +283,7 @@ export function TreeGrid(props: TreeGridProps): ReactElement {
       ref: hostRef,
       children: createElement(Fragment, null, captionPart, head, body),
     },
-    render as never,
+    render,
   ) as ReactElement;
 }
 

@@ -100,11 +100,11 @@ export function IconButton(props: IconButtonProps): ReactElement {
   const description = isDescriptionList(children) ? children : undefined;
   const hostChildren = description === undefined ? children : undefined;
 
-  const content = usePart(handle as never, "content", {
+  const content = usePart(handle, "content", {
     key: "content",
     children: hostChildren,
   });
-  const button = usePart(handle as never, "button", {
+  const button = usePart(handle, "button", {
     children: createElement(
       Fragment,
       null,
@@ -112,7 +112,7 @@ export function IconButton(props: IconButtonProps): ReactElement {
       description === undefined ? null : descriptionNodes(description),
     ),
   });
-  const host = usePart(handle as never, "host", { children: button });
+  const host = usePart(handle, "host", { children: button });
   const hostProps = hostChannelProps({
     className,
     style,
@@ -126,10 +126,10 @@ export function IconButton(props: IconButtonProps): ReactElement {
       ? hostChildren
       : undefined;
   return usePart(
-    handle as never,
+    handle,
     "root",
     { ...hostProps, children: render === undefined ? host : rendered, ref },
-    render as never,
+    render,
   ) as ReactElement;
 }
 

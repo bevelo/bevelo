@@ -263,8 +263,8 @@ export function HoverCardTrigger({
     };
     return renderElement(
       href === undefined ? "span" : "a",
-      part as never,
-      render as never,
+      part,
+      render,
       state,
     ) as ReactElement;
   }
@@ -565,8 +565,8 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
 
   return (
     <PortalTargetProvider container={containerElement}>
-      {usePart<HoverCardPartState>(
-        handle as never,
+      {usePart(
+        handle,
         "root",
         {
           ...element,
@@ -575,7 +575,7 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
           ...(ref === undefined ? {} : { ref }),
           children: state.showing ? content : null,
         },
-        render as never,
+        render,
         { portal: true, portalTarget: containerElement },
       )}
     </PortalTargetProvider>

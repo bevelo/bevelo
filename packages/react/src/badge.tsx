@@ -55,9 +55,9 @@ function BadgeSurface(props: BadgeProps): ReactNode {
   });
   const capture = props.ref;
   const content = contentOf(props.children);
-  const dotPart = usePart(handle as never, "dot", {});
+  const dotPart = usePart(handle, "dot", {});
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(record),
@@ -74,7 +74,7 @@ function BadgeSurface(props: BadgeProps): ReactNode {
         content === undefined && label !== "" ? label : null,
       ),
     },
-    props.render as never,
+    props.render,
   );
 }
 

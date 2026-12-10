@@ -678,7 +678,7 @@ function WaterfallMasonryRoot(props: WaterfallProps): ReactNode {
       ref: hostRef,
       children: createElement(Fragment, null, ...nodes, spacer),
     },
-    render as never,
+    render,
   ) as ReactNode;
 }
 

@@ -35,15 +35,15 @@ export function AspectRatio(props: AspectRatioProps): ReactNode {
     aspectRatioPrimitive,
     ratio === undefined ? {} : { ratio },
   );
-  const content = usePart(handle as never, "content", { children });
+  const content = usePart(handle, "content", { children });
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(props as unknown as Record<string, unknown>),
       children: content,
     },
-    props.render as never,
+    props.render,
   );
 }
 

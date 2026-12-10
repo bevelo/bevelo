@@ -177,7 +177,7 @@ export function ContextMenu(props: ContextMenuProps): ReactElement {
       ref: hostRef,
       children: createElement(Fragment, null, anchorPart as ReactNode, hostPart as ReactNode, panel as ReactNode),
     },
-    render as never,
+    render,
   ) as ReactElement;
 }
 

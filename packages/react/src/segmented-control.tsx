@@ -79,12 +79,12 @@ function SegmentedRow(props: {
   readonly item: PrimitiveSegmentedControlItem;
 }): ReactNode {
   const { handle, index, item } = props;
-  return usePart(handle as never, "control-item", { children: item.label }, undefined, { index });
+  return usePart(handle, "control-item", { children: item.label }, undefined, { index });
 }
 
 /** The hidden input a named control submits; nothing at all without a name. */
 function SegmentedInput(props: { readonly handle: SegmentedHandle }): ReactNode {
-  return usePart(props.handle as never, "input", {}, undefined);
+  return usePart(props.handle, "input", {}, undefined);
 }
 
 const SegmentedCompoundContext = createContext<{
@@ -199,7 +199,7 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
         },
       },
       usePart(
-        handle as never,
+        handle,
         "root",
         {
           ...element,
@@ -213,13 +213,13 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
             createElement(SegmentedInput, { handle: handle as unknown as SegmentedHandle }),
           ),
         },
-        render as never,
+        render,
       ) as ReactElement,
     );
   }
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -235,7 +235,7 @@ export function SegmentedControl(props: SegmentedControlProps): ReactElement {
         createElement(SegmentedInput, { handle: handle as unknown as SegmentedHandle }),
       ),
     },
-    render as never,
+    render,
   ) as ReactElement;
 }
 
@@ -302,7 +302,7 @@ function SegmentPart(props: {
   readonly index: number;
   readonly host: Record<string, unknown>;
 }): ReactNode {
-  return usePart(props.handle as never, "control-item", props.host, undefined, { index: props.index });
+  return usePart(props.handle, "control-item", props.host, undefined, { index: props.index });
 }
 
 /** Creates an imperative controller for a `SegmentedControl`. */

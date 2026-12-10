@@ -54,7 +54,7 @@ import type {
 } from "react";
 import { createDetails } from "@bevelo/core";
 import type { ChangeDetails, DismissAttemptDetails } from "@bevelo/core";
-import type { PrimitiveDialogInitialFocus } from "@bevelo/core/primitives/dialog";
+import type { PrimitiveDialogInitialFocus, PrimitiveDialogState } from "@bevelo/core/primitives/dialog";
 import { Dialog as DialogSurface } from "./dialog-surface";
 import { reactAttributes } from "./describe";
 import { renderElement } from "./primitive";
@@ -169,7 +169,7 @@ export interface DialogTriggerProps<TPayload = unknown>
   readonly children?: ReactNode;
   /** The class name, or a function of the dialog's open state. */
   readonly className?: DialogClassName | undefined;
-  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  readonly render?: RenderProp<PartElementProps<PrimitiveDialogState>, PrimitiveDialogState> | undefined;
   readonly shortcut?: string | undefined;
   readonly controller?: DialogController<TPayload, any> | undefined;
   readonly payload?: TPayload | undefined;
@@ -178,7 +178,7 @@ export interface DialogTriggerProps<TPayload = unknown>
 /** Props of the backdrop: the element it renders as, className, style and data attributes. */
 export interface DialogBackdropProps {
   /** The element the backdrop renders as, instead of a `div`. */
-  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | ReactElement | undefined;
+  readonly render?: RenderProp<PartElementProps<PrimitiveDialogState>, PrimitiveDialogState> | undefined;
   readonly className?: DialogClassName | undefined;
   readonly style?: CSSProperties | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
@@ -485,7 +485,7 @@ export function DialogTrigger<TPayload = unknown>(
       ref: setRef,
     };
     return withShortcut(
-      renderElement("button", part as never, render as never, triggerState) as ReactElement,
+      renderElement("button", part, render, triggerState) as ReactElement,
     );
   }
 
@@ -619,8 +619,8 @@ export function DialogTitle(props: DialogTitleProps): ReactNode {
       id,
       "data-part": "title",
       ...(children !== undefined ? { children } : {}),
-    } as never,
-    render as never,
+    },
+    render,
   );
 }
 DialogTitle.displayName = "DialogTitle";
@@ -639,8 +639,8 @@ export function DialogDescription(props: DialogDescriptionProps): ReactNode {
       id,
       "data-part": "description",
       ...(children !== undefined ? { children } : {}),
-    } as never,
-    render as never,
+    },
+    render,
   );
 }
 DialogDescription.displayName = "DialogDescription";
@@ -691,8 +691,8 @@ export function DialogClose(props: DialogCloseProps): ReactElement {
         onClick?.(event);
       },
       children: children ?? "Close",
-    } as never,
-    render as never,
+    },
+    render,
   ) as ReactElement;
 }
 DialogClose.displayName = "DialogClose";

@@ -137,14 +137,14 @@ export function ScrollArea(props: ScrollAreaProps): ReactNode {
   useControllerAttach(controller, handle.api);
   const state = useTrackedState(handle, typeof children === "function");
   const root = usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
       ref,
       children: typeof children === "function" ? children(state!) : children,
     },
-    render as never,
+    render,
   );
   return createElement(ScrollAreaContext.Provider, { value: handle }, root);
 }
@@ -166,13 +166,13 @@ function partProps(rest: Record<string, unknown>, children: ReactNode | undefine
  */
 export function ScrollAreaViewport({ render, children, ...rest }: ScrollAreaPartProps<ScrollAreaState>): ReactNode {
   const handle = useHandle("Viewport");
-  return usePart(handle as never, "viewport", partProps(rest, children), render as never);
+  return usePart(handle, "viewport", partProps(rest, children), render);
 }
 
 /** Wraps the content inside the viewport. */
 export function ScrollAreaContent({ render, children, ...rest }: ScrollAreaPartProps<ScrollAreaState>): ReactNode {
   const handle = useHandle("Content");
-  return usePart(handle as never, "content", partProps(rest, children), render as never);
+  return usePart(handle, "content", partProps(rest, children), render);
 }
 
 /** A scrollbar for one axis, over the viewport's edge. */
@@ -186,7 +186,7 @@ export function ScrollAreaScrollbar({
   readonly orientation?: "vertical" | "horizontal" | undefined;
 }): ReactNode {
   const handle = useHandle("Scrollbar");
-  const bar = usePart(handle as never, "scrollbar", partProps(rest, children), render as never, {
+  const bar = usePart(handle, "scrollbar", partProps(rest, children), render, {
     scope: orientation === "horizontal" ? "x" : "y",
   });
   return createElement(OrientationContext.Provider, { value: orientation }, bar);
@@ -196,7 +196,7 @@ export function ScrollAreaScrollbar({
 export function ScrollAreaThumb({ render, children, ...rest }: ScrollAreaPartProps<PrimitiveState>): ReactNode {
   const handle = useHandle("Thumb");
   const orientation = useContext(OrientationContext);
-  return usePart(handle as never, "thumb", partProps(rest, children), render as never, {
+  return usePart(handle, "thumb", partProps(rest, children), render, {
     scope: orientation === "horizontal" ? "x" : "y",
   });
 }
@@ -204,7 +204,7 @@ export function ScrollAreaThumb({ render, children, ...rest }: ScrollAreaPartPro
 /** Where the two scrollbars meet. */
 export function ScrollAreaCorner({ render, children, ...rest }: ScrollAreaPartProps<PrimitiveState>): ReactNode {
   const handle = useHandle("Corner");
-  return usePart(handle as never, "corner", partProps(rest, children), render as never);
+  return usePart(handle, "corner", partProps(rest, children), render);
 }
 
 /** A button that scrolls to the end, like "Jump to latest". Name it with its content. */
@@ -214,7 +214,7 @@ export function ScrollAreaScrollToEnd({
   ...rest
 }: Omit<ScrollAreaPartProps<PrimitiveState>, "ref"> & { readonly ref?: Ref<HTMLButtonElement> | undefined }): ReactNode {
   const handle = useHandle("ScrollToEnd");
-  return usePart(handle as never, "scroll-to-end", partProps(rest, children), render as never);
+  return usePart(handle, "scroll-to-end", partProps(rest, children), render);
 }
 
 /** A controller for a `ScrollArea`: it scrolls and reads the area from anywhere, once mounted. */

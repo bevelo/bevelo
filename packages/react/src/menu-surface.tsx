@@ -207,7 +207,7 @@ function useRowHost(
   handle: MenuHandleInternals,
   index: number,
   host: MenuRowHost | undefined,
-): { readonly props: Record<string, unknown>; readonly render: unknown } {
+): { readonly props: Record<string, unknown>; readonly render: RenderProp<PartElementProps<MenuItemState>, MenuItemState> | undefined } {
   const reads = useRef(false);
   const highlighted = (): boolean => handle.part("item", { index })?.state["highlighted"] === true;
   useSyncExternalStore(
@@ -346,7 +346,7 @@ function MenuItemNode(props: NodeProps & { readonly node: PrimitiveMenuCommandNo
       );
     }
   }
-  return usePart(handle, "item", { ...row.props, children }, row.render as never, { index: node.index });
+  return usePart(handle, "item", { ...row.props, children }, row.render, { index: node.index });
 }
 
 function MenuNodes(
@@ -515,7 +515,7 @@ export function Menu(props: MenuProps): ReactElement {
         ...(hostRef === undefined ? {} : { ref: hostRef }),
         children,
       },
-      render as never,
+      render,
       { portal: inline !== true, portalTarget: containerElement },
     ),
   );

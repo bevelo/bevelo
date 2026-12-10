@@ -525,7 +525,7 @@ function TreeRowView(props: {
     (props.handle.part("row", address)?.state as { readonly disabled?: boolean } | undefined)?.disabled ===
     true;
   const indicator = usePart(
-    props.handle as never,
+    props.handle,
     "indicator",
     {
       children: INDICATOR,
@@ -550,15 +550,15 @@ function TreeRowView(props: {
         },
       })
     : null;
-  const label = usePart<{ label: string }>(
-    props.handle as never,
+  const label = usePart(
+    props.handle,
     "label",
     { children: (partState: { readonly label: string }) => partState.label },
     undefined,
     address,
   );
   return usePart(
-    props.handle as never,
+    props.handle,
     "row",
     {
       "aria-selected": extras.selected ? "true" : "false",
@@ -827,10 +827,10 @@ function DataTree(props: TreeProps): ReactElement {
   );
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     { ...element, className, style, ref: mergedTreeRef, children: rows },
-    render as never,
+    render,
   ) as ReactElement;
 }
 

@@ -495,7 +495,7 @@ export function Combobox(props: ComboboxProps): ReactNode {
 
   // Every part is read unconditionally: a `when`-gated part renders null.
   const valueIconPart = usePart(
-    handle as never,
+    handle,
     "icon",
     selectedOption?.icon === undefined
       ? {}
@@ -503,9 +503,9 @@ export function Combobox(props: ComboboxProps): ReactNode {
     undefined,
     { scope: "value" },
   );
-  const labelPart = usePart(handle as never, "label", { children: label }, undefined);
+  const labelPart = usePart(handle, "label", { children: label }, undefined);
   const input = usePart(
-    handle as never,
+    handle,
     "input",
     {
       // A controlled field with no onChange warns in React; the primitive's own
@@ -518,20 +518,20 @@ export function Combobox(props: ComboboxProps): ReactNode {
     },
     undefined,
   );
-  const triggerPart = usePart(handle as never, "trigger", {
+  const triggerPart = usePart(handle, "trigger", {
     children: createElement("span", { "aria-hidden": "true" }, "\u25be"),
   });
-  const clearPart = usePart(handle as never, "clear", { children: "\u00d7" });
+  const clearPart = usePart(handle, "clear", { children: "\u00d7" });
 
   const rows = renderOptionSections(handle, sections);
 
-  const createRow = usePart(handle as never, "create", {
+  const createRow = usePart(handle, "create", {
     children: `Create \u201c${createText}\u201d`,
   });
-  const empty = usePart(handle as never, "empty", { children: "No results" });
-  const statusRegion = usePart(handle as never, "status", { children: status });
+  const empty = usePart(handle, "empty", { children: "No results" });
+  const statusRegion = usePart(handle, "status", { children: status });
 
-  const list = usePart(handle as never, "list", {
+  const list = usePart(handle, "list", {
     children: createElement(Fragment, null, rows, createRow),
   });
 
@@ -539,7 +539,7 @@ export function Combobox(props: ComboboxProps): ReactNode {
   const containerElement = resolvedContainer === null ? undefined : resolvedContainer;
 
   const content = usePart(
-    handle as never,
+    handle,
     "content",
     {
       style: PANEL_STYLE,
@@ -548,12 +548,12 @@ export function Combobox(props: ComboboxProps): ReactNode {
     undefined,
     { portal: true, portalTarget: containerElement },
   );
-  const carrier = usePart(handle as never, "carrier", {});
+  const carrier = usePart(handle, "carrier", {});
 
   return (
     <PortalTargetProvider container={containerElement}>
-      {usePart<ComboboxPartState>(
-        handle as never,
+      {usePart(
+        handle,
         "root",
         {
           ...element,
@@ -617,20 +617,20 @@ export function ComboboxTrigger({
   if (scope === null) {
     const content =
       typeof children === "function" ? children({ open: false, disabled: false }) : children;
-    return ComboboxParts.ComboboxTriggerPart({ children: content, ...rest } as never);
+    return ComboboxParts.ComboboxTriggerPart({ children: content, ...rest });
   }
   return createElement(FieldTrigger, { scope, ...rest, children });
 }
 
 export function ComboboxClear(props: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
   const scope = useListField();
-  if (scope === null) return ComboboxParts.ComboboxClearPart(props as never);
+  if (scope === null) return ComboboxParts.ComboboxClearPart(props);
   return createElement(FieldClear, { scope, ...props });
 }
 
 export function ComboboxLabel(props: ComponentPropsWithoutRef<"label">): ReactNode {
   const scope = useListField();
-  if (scope === null) return ComboboxParts.ComboboxLabelPart(props as never);
+  if (scope === null) return ComboboxParts.ComboboxLabelPart(props);
   return createElement(FieldLabel, { scope, ...props });
 }
 
@@ -646,7 +646,7 @@ export function ComboboxStatus({
       typeof children === "function"
         ? children({ status: "idle", loading: false, count: 0, query: "", empty: false })
         : children;
-    return ComboboxParts.ComboboxStatusPart({ ...rest, children: content } as never);
+    return ComboboxParts.ComboboxStatusPart({ ...rest, children: content });
   }
   return createElement(FieldStatus, { scope, ...rest, children });
 }
@@ -666,7 +666,7 @@ export function ComboboxCreate({
     const { minLength: _min, onCreate: _create, ...dom } = rest;
     const content =
       typeof children === "function" ? children({ query: "", pending: false, error: undefined }) : children;
-    return ComboboxParts.ComboboxCreatePart({ ...dom, children: content } as never);
+    return ComboboxParts.ComboboxCreatePart({ ...dom, children: content });
   }
   return createElement(FieldCreate, { scope, ...rest, children });
 }

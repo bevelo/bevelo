@@ -106,7 +106,7 @@ export function Item(props: ItemProps): ReactNode {
     });
   }
   const swipe = swipeRef.current;
-  useControllerAttach(props.controller, swipe.api as never);
+  useControllerAttach(props.controller, swipe.api);
   useIsomorphicLayoutEffect(() => {
     return () => {
       swipe.dispose();
@@ -144,14 +144,14 @@ export function Item(props: ItemProps): ReactNode {
 
   // Every part is read unconditionally: a part the shape excludes renders null,
   // and the swipe structure only exists when the host gave an action list.
-  const leading = usePart(handle as never, "leading", {
+  const leading = usePart(handle, "leading", {
     children: contentOf(props.leading),
   });
-  const title = usePart(handle as never, "title", { children: props.title ?? "" });
-  const description = usePart(handle as never, "description", {
+  const title = usePart(handle, "title", { children: props.title ?? "" });
+  const description = usePart(handle, "description", {
     children: props.description ?? "",
   });
-  const content = usePart(handle as never, "content", {
+  const content = usePart(handle, "content", {
     children: createElement(
       Fragment,
       null,
@@ -161,33 +161,33 @@ export function Item(props: ItemProps): ReactNode {
       descriptions === undefined ? null : descriptionNodes(descriptions),
     ),
   });
-  const meta = usePart(handle as never, "meta", { children: props.meta ?? "" });
-  const trailing = usePart(handle as never, "trailing", {
+  const meta = usePart(handle, "meta", { children: props.meta ?? "" });
+  const trailing = usePart(handle, "trailing", {
     children: createElement(Fragment, null, meta, contentOf(props.trailing)),
   });
   const trayStart = usePart(
-    handle as never,
+    handle,
     "swipe-actions",
     { children: contentOf(props.actionsStart) },
     undefined,
     { scope: "start" },
   );
   const trayEnd = usePart(
-    handle as never,
+    handle,
     "swipe-actions",
     { children: contentOf(props.actionsEnd) },
     undefined,
     { scope: "end" },
   );
-  const frame = usePart(handle as never, "swipe-content", {
+  const frame = usePart(handle, "swipe-content", {
     children: createElement(Fragment, null, leading, content, trailing),
   });
-  const swipeRow = usePart(handle as never, "swipe-row", {
+  const swipeRow = usePart(handle, "swipe-row", {
     children: createElement(Fragment, null, trayStart, frame, trayEnd),
   });
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(record),
@@ -196,7 +196,7 @@ export function Item(props: ItemProps): ReactNode {
         ? swipeRow
         : createElement(Fragment, null, leading, content, trailing),
     },
-    props.render as never,
+    props.render,
   );
 }
 

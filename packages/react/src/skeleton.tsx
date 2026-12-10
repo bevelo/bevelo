@@ -15,6 +15,7 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 import { skeletonPrimitive } from "@bevelo/core";
 import { hostElementProps } from "./compound-helpers";
 import { usePart, usePrimitive } from "./headless";
+import type { OpaqueHeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 export type SkeletonProps = {
@@ -36,8 +37,8 @@ export type SkeletonProps = {
 } & Record<`data-${string}`, string | number | boolean | undefined>;
 
 /** One line of a multi-line text skeleton, addressed by its position. */
-function SkeletonLinePart(props: { handle: unknown; index: number }): ReactNode {
-  return usePart(props.handle as never, "line", {}, undefined, { index: props.index });
+function SkeletonLinePart(props: { handle: OpaqueHeadlessHandle; index: number }): ReactNode {
+  return usePart(props.handle, "line", {}, undefined, { index: props.index });
 }
 
 export function Skeleton(props: SkeletonProps): ReactNode {
@@ -64,8 +65,8 @@ export function Skeleton(props: SkeletonProps): ReactNode {
     }
   }
 
-  return usePart<PrimitiveState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...hostElementProps(rest as Record<string, unknown>),

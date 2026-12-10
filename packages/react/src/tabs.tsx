@@ -31,7 +31,7 @@ import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { useIsomorphicLayoutEffect } from "./primitive";
-import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
+import type { OpaqueRenderProp, PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 import { asItemIcon, hasItemIcon, iconNode } from "./compound-helpers";
 import { useCollection, useCollectionItem } from "./compound-registry";
 import type { CollectionEntry, RegisterEntry } from "./compound-registry";
@@ -178,14 +178,14 @@ function TabRow(props: {
 }): ReactNode {
   const { handle, index, item } = props;
   const icon = usePart(
-    handle as never,
+    handle,
     "icon",
     { children: item.icon === undefined ? undefined : descriptionNodes(item.icon) },
     undefined,
     { index },
   );
   return usePart(
-    handle as never,
+    handle,
     "tab",
     {
       // A tab with no icon is the label alone; with one, the icon element sits
@@ -205,7 +205,7 @@ function PanelRow(props: {
 }): ReactNode {
   const { handle, index, item } = props;
   return usePart(
-    handle as never,
+    handle,
     "panel",
     { children: item.content === undefined ? undefined : descriptionNodes(item.content) },
     undefined,
@@ -242,9 +242,9 @@ function TabsWhole(props: ComposedTabsProps): ReactElement {
   const tabs = items.map((item, index) =>
     createElement(TabRow, { key: item.value, handle, index, item }),
   );
-  const indicator = usePart(handle as never, "indicator", {}) as ReactNode;
+  const indicator = usePart(handle, "indicator", {}) as ReactNode;
   const list = usePart(
-    handle as never,
+    handle,
     "list",
     {
       children: createElement(Fragment, null, tabs, indicator),
@@ -255,7 +255,7 @@ function TabsWhole(props: ComposedTabsProps): ReactElement {
   );
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -446,7 +446,7 @@ export function TabsList(props: TabsPartProps): ReactNode {
   const { handle } = useTabsScope("TabsList");
   const { render, ...rest } = props;
   const host = hasItemIcon(props.children as ReactNode) ? { "data-has-icons": "", ...rest } : rest;
-  return usePart(handle as never, "list", host, render);
+  return usePart(handle, "list", host, render);
 }
 
 /**
@@ -494,9 +494,9 @@ function TabPart(props: {
   readonly handle: TabsHandle;
   readonly index: number;
   readonly host: Record<string, unknown>;
-  readonly render: unknown;
+  readonly render?: OpaqueRenderProp | undefined;
 }): ReactNode {
-  return usePart(props.handle as never, "tab", props.host, props.render as never, { index: props.index });
+  return usePart(props.handle, "tab", props.host, props.render, { index: props.index });
 }
 
 /**
@@ -543,7 +543,7 @@ function PanelPart({
         ? undefined
         : descriptionNodes(item.content)
       : children;
-  return usePart(handle as never, "panel", { ...rest, children: content }, render, { index });
+  return usePart(handle, "panel", { ...rest, children: content }, render, { index });
 }
 
 /** Icon slot inside `<TabsTab>`. */
@@ -580,7 +580,7 @@ export function TabsIndicator(props: TabsIndicatorProps): ReactNode {
     setFollowHover(followHover);
     return () => setFollowHover(false);
   }, [followHover, setFollowHover]);
-  return usePart(handle as never, "indicator", rest, render);
+  return usePart(handle, "indicator", rest, render);
 }
 
 // Decoration, kept out of an item's label: see `asDecoration`.

@@ -230,7 +230,7 @@ export function Slider<Value extends number | number[] = number | number[]>(
         children: (state: SliderState) =>
           createElement(Fragment, null, typeof children === "function" ? (children as (s: SliderState) => ReactNode)(state) : children, hidden),
       },
-      props.render as never,
+      props.render,
     ),
   );
 }
@@ -240,19 +240,19 @@ Slider.displayName = "Slider";
 /** Where presses land. A press on the track moves the nearest thumb there. */
 export function SliderControl(props: SliderPartProps): ReactNode {
   const { render, ...element } = props;
-  return usePart(useSliderHandle("SliderControl"), "control", element as Record<string, unknown>, render as never);
+  return usePart(useSliderHandle("SliderControl"), "control", element as Record<string, unknown>, render);
 }
 
 /** The rail the thumbs move along. Positions are percentages of it. */
 export function SliderTrack(props: SliderPartProps): ReactNode {
   const { render, ...element } = props;
-  return usePart(useSliderHandle("SliderTrack"), "track", element as Record<string, unknown>, render as never);
+  return usePart(useSliderHandle("SliderTrack"), "track", element as Record<string, unknown>, render);
 }
 
 /** The filled part of the track: up to a single thumb, or between a range's thumbs. */
 export function SliderIndicator(props: SliderPartProps): ReactNode {
   const { render, ...element } = props;
-  return usePart(useSliderHandle("SliderIndicator"), "fill", element as Record<string, unknown>, render as never);
+  return usePart(useSliderHandle("SliderIndicator"), "fill", element as Record<string, unknown>, render);
 }
 
 /** The kit's own name for the filled part; see {@link SliderIndicator}. */
@@ -294,7 +294,7 @@ export function SliderThumb(props: SliderThumbProps): ReactNode {
       children: (state: SliderThumbState) =>
         createElement(Fragment, null, typeof children === "function" ? children(state) : children, input),
     },
-    render as never,
+    render,
     { index },
   );
 }
@@ -324,6 +324,6 @@ export function SliderValue(props: SliderPartProps<SliderValueState>): ReactNode
       ...element,
       children: (state: SliderValueState) => (children === undefined ? state.text : typeof children === "function" ? children(state) : children),
     },
-    render as never,
+    render,
   );
 }

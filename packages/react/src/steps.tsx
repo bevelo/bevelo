@@ -106,7 +106,7 @@ export function Steps(props: StepsProps): ReactNode {
   });
   const capture = props.ref;
   const interactive = props.onSelect !== undefined;
-  const list = usePart(handle as never, "list", {
+  const list = usePart(handle, "list", {
     children: items.map((item, index) =>
       createElement(StepsRow, {
         key: item.id,
@@ -118,14 +118,14 @@ export function Steps(props: StepsProps): ReactNode {
     ),
   });
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(record),
       ref: capture,
       children: list,
     },
-    props.render as never,
+    props.render,
   );
 }
 

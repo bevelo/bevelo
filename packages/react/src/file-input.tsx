@@ -40,7 +40,7 @@ import { elementRef, hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PrimitiveOptions } from "@bevelo/core";
-import type { PartElementProps, RenderProp } from "./primitive";
+import type { OpaqueRenderProp, PartElementProps, RenderProp } from "./primitive";
 
 /** The root's part state, as a render function sees it. */
 export interface FileInputPartState {
@@ -255,8 +255,8 @@ function ComposedFileInput(props: FileInputProps): ReactNode {
   return createElement(
     FileFieldContext.Provider,
     { value: handle },
-    usePart<FileFieldPartState>(
-      handle as never,
+    usePart(
+      handle,
       "root",
       {
         ...hostChannelProps(element as Record<string, unknown>),
@@ -271,7 +271,7 @@ function ComposedFileInput(props: FileInputProps): ReactNode {
             createElement(FilePart, { handle, name: "input", host: {} }),
           ),
       },
-      render as never,
+      render,
     ),
   );
 }
@@ -352,28 +352,28 @@ function WholeFileInput(props: FileInputProps): ReactNode {
   const files = state.files ?? [];
   const pickerLabel = multiple || directory ? "Choose files" : "Choose file";
 
-  const native = usePart(handle as never, "input-input", {
+  const native = usePart(handle, "input-input", {
     ref: elementRef(hidden, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
   });
 
   const rows = files.map((file, index) =>
     createElement(FileRow, {
       key: `${String(index)}:${file.name}`,
-      handle: handle as never,
+      handle: handle,
       index,
       file,
     }),
   );
-  const list = usePart(handle as never, "input-list", { children: rows });
-  const zone = usePart(handle as never, "input-dropzone", {
+  const list = usePart(handle, "input-list", { children: rows });
+  const zone = usePart(handle, "input-dropzone", {
     children: "Drop files here",
   });
-  const trigger = usePart(handle as never, "input-trigger", {
+  const trigger = usePart(handle, "input-trigger", {
     children: pickerLabel,
   });
 
-  return usePart<FileInputPartState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...hostChannelProps(element as Record<string, unknown>),
@@ -544,14 +544,14 @@ function FilePart(props: {
   readonly handle: FieldHandle;
   readonly name: string;
   readonly host: Record<string, unknown>;
-  readonly render?: unknown;
+  readonly render?: OpaqueRenderProp | undefined;
   readonly address?: { readonly index?: number; readonly scope?: string };
 }): ReactNode {
   return usePart(
-    props.handle as never,
+    props.handle,
     props.name,
     props.host,
-    props.render as never,
+    props.render,
     props.address,
   );
 }

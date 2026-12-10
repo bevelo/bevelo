@@ -19,7 +19,7 @@ import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { renderElement } from "./primitive";
-import type { PartElementProps, RenderProp } from "./primitive";
+import type { OpaqueRenderProp, PartElementProps, RenderProp } from "./primitive";
 import { asItemIcon, definedProps, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import { useCollection, useCollectionItem } from "./compound-registry";
@@ -122,21 +122,21 @@ function ListboxRow(props: RowProps): ReactNode {
   const { handle, entry } = props;
   const option = entry.option;
   const icon = usePart(
-    handle as never,
+    handle,
     "icon",
     option.icon === undefined ? {} : { children: descriptionNodes([option.icon]) },
     undefined,
     { index: entry.index },
   );
   const indicator = usePart(
-    handle as never,
+    handle,
     "indicator",
     { children: "\u2713" },
     undefined,
     { index: entry.index },
   );
   return usePart(
-    handle as never,
+    handle,
     "option",
     {
       children: createElement(Fragment, null, icon, option.label, indicator),
@@ -156,7 +156,7 @@ interface SectionProps {
 function ListboxSection(props: SectionProps): ReactNode {
   const { handle, section, index } = props;
   return usePart(
-    handle as never,
+    handle,
     "group",
     {
       children: section.options.map((entry) =>
@@ -346,8 +346,8 @@ export function Listbox(props: ListboxProps): ReactNode {
             }),
       );
 
-  const root = usePart<ListboxPartState>(
-    handle as never,
+  const root = usePart(
+    handle,
     "root",
     {
       ...element,
@@ -460,14 +460,14 @@ function OptionPart(props: {
   readonly handle: Handle;
   readonly index: number;
   readonly host: Record<string, unknown>;
-  readonly render: unknown;
+  readonly render?: OpaqueRenderProp | undefined;
 }): ReactNode {
   const { handle, index } = props;
   const { className, ...host } = props.host;
   const itemState = handle.part("option", { index })?.state as ListboxItemState | undefined;
   const selected = itemState?.selected === true;
   const node = usePart(
-    handle as never,
+    handle,
     "option",
     {
       ...host,
@@ -476,7 +476,7 @@ function OptionPart(props: {
           ? (className as (state: ListboxItemState) => string | undefined)(itemState)
           : className,
     },
-    props.render as never,
+    props.render,
     { index },
   );
   const item = useMemo(() => ({ selected }), [selected]);
@@ -485,14 +485,14 @@ function OptionPart(props: {
 
 /** One hidden input carrying a selected value to the form. */
 function ListboxCarrier(props: { readonly handle: Handle; readonly index: number }): ReactNode {
-  return usePart(props.handle as never, "carrier", {}, undefined, { index: props.index });
+  return usePart(props.handle, "carrier", {}, undefined, { index: props.index });
 }
 
 const keepValue = (): void => {};
 
 /** The input that blocks a form's submission while a required list has no selection. */
 function ListboxValidity(props: { readonly handle: Handle }): ReactNode {
-  return usePart(props.handle as never, "validity", { onChange: keepValue });
+  return usePart(props.handle, "validity", { onChange: keepValue });
 }
 
 export function ListboxItemIndicator({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {

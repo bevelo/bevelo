@@ -163,7 +163,7 @@ export function VirtualList(props: VirtualListProps): ReactNode {
       ref: capture,
       children: createElement(Fragment, null, ...rows, spacer, empty),
     },
-    render as never,
+    render,
   ) as ReactNode;
 }
 

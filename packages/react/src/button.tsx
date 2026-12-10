@@ -100,7 +100,7 @@ export function Button(props: ButtonProps): ReactElement {
 
   // The content part is always published by this wrapper's primitive options, so
   // the hook is unconditional; only its children differ.
-  const content = usePart(handle as never, "content", {
+  const content = usePart(handle, "content", {
     key: "content",
     children: hasHostChildren ? hostChildren : undefined,
   });
@@ -133,10 +133,10 @@ export function Button(props: ButtonProps): ReactElement {
     : rendered;
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     { children: rootChildren, className, style, ref },
-    render as never,
+    render,
   ) as ReactElement;
 }
 
@@ -191,7 +191,7 @@ export function InlineButton(props: ButtonProps): ReactNode {
         ? undefined
         : label;
 
-  return usePart(handle as never, "root", { children: content, className, style, ref }, render as never);
+  return usePart(handle, "root", { children: content, className, style, ref }, render);
 }
 
 InlineButton.displayName = "button-inline";

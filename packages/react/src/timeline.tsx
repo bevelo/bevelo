@@ -295,7 +295,7 @@ export function Timeline(props: TimelineProps): ReactNode {
   }
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...(feed ? { role: "feed" } : {}),
@@ -311,7 +311,7 @@ export function Timeline(props: TimelineProps): ReactNode {
         }),
       ),
     },
-    props.render as never,
+    props.render,
   );
 }
 
@@ -367,7 +367,7 @@ export function TimelineItem({
     ...rest,
   };
   if (!surface) {
-    return TimelineParts.TimelineItemPart({ ...itemProps, children } as never);
+    return TimelineParts.TimelineItemPart({ ...itemProps, children });
   }
   return createElement(
     TimelineItemContext.Provider,
@@ -399,7 +399,7 @@ export function TimelineConnector(props: ComponentPropsWithoutRef<"div">): React
       ...props,
     });
   }
-  return TimelineParts.TimelineConnectorPart(props as never);
+  return TimelineParts.TimelineConnectorPart(props);
 }
 export function TimelineTitle(props: ComponentPropsWithoutRef<"div">): ReactNode {
   const item = useRegisteredPart("title");
@@ -412,7 +412,7 @@ export function TimelineTitle(props: ComponentPropsWithoutRef<"div">): ReactNode
       ...props,
     });
   }
-  return TimelineParts.TimelineTitlePart(props as never);
+  return TimelineParts.TimelineTitlePart(props);
 }
 export function TimelineStatus(props: ComponentPropsWithoutRef<"div">): ReactNode {
   const item = useContext(TimelineItemContext);
@@ -424,7 +424,7 @@ export function TimelineStatus(props: ComponentPropsWithoutRef<"div">): ReactNod
       ...props,
     });
   }
-  return TimelineParts.TimelineStatusPart(props as never);
+  return TimelineParts.TimelineStatusPart(props);
 }
 export function TimelineTime(props: ComponentPropsWithoutRef<"time">): ReactNode {
   const item = useRegisteredPart("time");
@@ -437,7 +437,7 @@ export function TimelineTime(props: ComponentPropsWithoutRef<"time">): ReactNode
       ...props,
     });
   }
-  return TimelineParts.TimelineTimePart(props as never);
+  return TimelineParts.TimelineTimePart(props);
 }
 export function TimelineDescription(props: ComponentPropsWithoutRef<"div">): ReactNode {
   const item = useRegisteredPart("description");
@@ -450,7 +450,7 @@ export function TimelineDescription(props: ComponentPropsWithoutRef<"div">): Rea
       ...props,
     });
   }
-  return TimelineParts.TimelineDescriptionPart(props as never);
+  return TimelineParts.TimelineDescriptionPart(props);
 }
 export function TimelineMarker(props: ComponentPropsWithoutRef<"div">): ReactNode {
   const item = useContext(TimelineItemContext);

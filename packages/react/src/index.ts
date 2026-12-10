@@ -1219,6 +1219,9 @@ export type {
   HeadlessRootProps,
   HeadlessRootPropsOf,
   HeadlessPartProps,
+  OpaqueHeadlessPartProps,
+  HeadlessPartComponent,
+  OpaqueHeadlessHandle,
   HeadlessParts,
   HeadlessPartsOptions,
 } from "./headless";

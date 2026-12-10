@@ -113,7 +113,7 @@ function ImageCropperGripAt(props: {
   readonly handle: ImageCropperHandle_;
   readonly index: number;
 }): ReactNode {
-  return usePart(props.handle as never, "handle", {}, undefined, { index: props.index });
+  return usePart(props.handle, "handle", {}, undefined, { index: props.index });
 }
 
 /** The options the primitive takes, from the props both shapes share. */
@@ -175,18 +175,18 @@ export function ImageCropper(props: ImageCropperProps): ReactElement {
       ),
     [typed],
   );
-  const grid = usePart(typed as never, "grid");
-  const image = usePart(typed as never, "image", { alt: "" });
-  const selection = usePart(typed as never, "selection");
-  const viewport = usePart(typed as never, "viewport", {
+  const grid = usePart(typed, "grid");
+  const image = usePart(typed, "image", { alt: "" });
+  const selection = usePart(typed, "selection");
+  const viewport = usePart(typed, "viewport", {
     children: createElement(Fragment, null, image, grid, selection, ...grips),
   });
-  const zoom = usePart(typed as never, "zoom");
-  const rotate = usePart(typed as never, "rotate", { children: "Rotate" });
-  const flip = usePart(typed as never, "flip", { children: "Flip" });
+  const zoom = usePart(typed, "zoom");
+  const rotate = usePart(typed, "rotate", { children: "Rotate" });
+  const flip = usePart(typed, "flip", { children: "Flip" });
 
   const root = usePart(
-    typed as never,
+    typed,
     "root",
     {
       ...element,
@@ -197,7 +197,7 @@ export function ImageCropper(props: ImageCropperProps): ReactElement {
         ? children
         : createElement(Fragment, null, viewport, zoom, rotate, flip),
     },
-    render as never,
+    render,
   ) as ReactElement;
 
   return createElement(ImageCropperHandleContext.Provider, { value: typed }, root);
@@ -225,12 +225,12 @@ function useImageCropperPart(
   props: ImageCropperPartProps,
   options?: PartOptions,
 ): ReactNode {
-  const { render, children, ...rest } = props as Record<string, unknown>;
+  const { render, children, ...rest } = props;
   return usePart(
-    handle as never,
+    handle,
     name,
-    children === undefined ? rest : { ...rest, children },
-    render as never,
+    children === undefined ? { ...rest } : { ...rest, children },
+    render,
     options,
   );
 }

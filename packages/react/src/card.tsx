@@ -80,31 +80,31 @@ export function Card(props: CardProps): ReactNode {
     ...(props.footer === undefined ? {} : { footer: props.footer }),
   });
   const capture = props.ref;
-  const title = usePart(handle as never, "title", { children: props.title ?? "" });
-  const description = usePart(handle as never, "description", {
+  const title = usePart(handle, "title", { children: props.title ?? "" });
+  const description = usePart(handle, "description", {
     children: props.description ?? "",
   });
-  const action = usePart(handle as never, "action", { children: contentOf(props.action) });
-  const header = usePart(handle as never, "header", {
+  const action = usePart(handle, "action", { children: contentOf(props.action) });
+  const header = usePart(handle, "header", {
     children: createElement(Fragment, null, title, description, action),
   });
-  const content = usePart(handle as never, "content", {
+  const content = usePart(handle, "content", {
     children: createElement(
       "div",
       { key: "slot", "data-slot": "content" },
       contentOf(props.children),
     ),
   });
-  const footer = usePart(handle as never, "footer", { children: contentOf(props.footer) });
+  const footer = usePart(handle, "footer", { children: contentOf(props.footer) });
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(record),
       ref: capture,
       children: createElement(Fragment, null, header, content, footer),
     },
-    props.render as never,
+    props.render,
   );
 }
 

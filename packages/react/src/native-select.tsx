@@ -110,12 +110,12 @@ export function NativeSelect(props: NativeSelectProps): ReactNode {
 
   // Every part is read unconditionally: the hooks inside usePart cannot be
   // called conditionally, and a `when`-gated part simply renders null.
-  const marker = usePart(handle as never, "required-marker", { children: "*" });
-  const labelText = usePart<{ value: string }>(handle as never, "label", {
+  const marker = usePart(handle, "required-marker", { children: "*" });
+  const labelText = usePart(handle, "label", {
     children: createElement(Fragment, null, label, marker),
   });
   const prompt = nativeSelectPrompt({ options, placeholder });
-  const select = usePart<{ value: string }>(handle as never, "select", {
+  const select = usePart(handle, "select", {
     children: createElement(
       Fragment,
       null,
@@ -125,10 +125,10 @@ export function NativeSelect(props: NativeSelectProps): ReactNode {
       options.map(optionNode),
     ),
   });
-  const icon = usePart(handle as never, "icon", { children: "\u25be" });
+  const icon = usePart(handle, "icon", { children: "\u25be" });
 
-  return usePart<NativeSelectPartState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...element,

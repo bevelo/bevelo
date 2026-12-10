@@ -259,18 +259,18 @@ export function Input(props: InputProps): ReactNode {
 
   // The `×` is component-owned content, so it is placed here: the kernel has no
   // content slot.
-  const icon = usePart(handle as never, "clear-icon", { children: "\u00d7" });
-  const clear = usePart(handle as never, "clear", {
+  const icon = usePart(handle, "clear-icon", { children: "\u00d7" });
+  const clear = usePart(handle, "clear", {
     children: icon,
   });
-  const controlNode = usePart<InputPartState>(handle as never, "control", {
+  const controlNode = usePart(handle, "control", {
     ref: elementRef(control, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
     ...useTextControlProps(value),
     ...(group === null ? {} : { onKeyDown: onGroupEscape }),
   });
 
-  return usePart<InputPartState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...hostChannelProps(element as Record<string, unknown>),
@@ -312,8 +312,8 @@ export function InputClear({
   };
   return renderElement(
     "button",
-    { type: "button", "data-part": "clear", ...props, onClick: press, children: children ?? "\u00d7" } as never,
-    render as never,
+    { type: "button", "data-part": "clear", ...props, onClick: press, children: children ?? "\u00d7" },
+    render,
   );
 }
 

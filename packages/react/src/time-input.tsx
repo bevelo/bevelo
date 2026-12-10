@@ -220,7 +220,7 @@ function SingleFieldTimeInput(props: TimeInputProps): ReactNode {
   });
   const state = handle.state as unknown as TimeInputPartState;
 
-  const single = usePart(handle as never, "input", {});
+  const single = usePart(handle, "input", {});
   const hiddenInput = name
     ? createElement("input", {
         type: "hidden",
@@ -230,8 +230,8 @@ function SingleFieldTimeInput(props: TimeInputProps): ReactNode {
       })
     : null;
 
-  return usePart<TimeInputPartState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...element,

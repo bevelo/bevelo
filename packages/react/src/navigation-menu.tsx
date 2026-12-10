@@ -24,8 +24,9 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import { renderElement, useIsomorphicLayoutEffect, type PartElementProps, type PrimitiveState, type RenderProp } from "./primitive";
+import { resolveClassName } from "./state-class";
 import * as NavigationParts from "./navigation-menu-parts";
-import { asItemIcon, definedProps, iconNode, nodeText, renderMirrorIcon } from "./compound-helpers";
+import { asItemIcon, definedProps, iconNode, idlePartState, nodeText, renderMirrorIcon } from "./compound-helpers";
 import { useAnnounce, useCollection, useCollectionItem, usePresence } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
 
@@ -145,7 +146,7 @@ interface NavPanelEntry {
   readonly keepMounted: boolean;
   readonly hiddenUntilFound: boolean;
   readonly props: Record<string, unknown>;
-  readonly render: unknown;
+  readonly render: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
 }
 
 interface TriggerProps {
@@ -253,7 +254,7 @@ function readNavItem(id: string, children: ReactNode): NavItemRead {
       label = nodeText(innerEl.props["children"] as ReactNode) || label;
     } else if (innerEl.type === NavigationMenuContent) {
       hasContent = true;
-      entry = navPanelEntry(innerEl.props);
+      entry = navPanelEntry(innerEl.props as NavigationMenuContentProps);
     } else if (innerEl.props["children"] !== undefined) {
       walkItem(innerEl.props["children"] as ReactNode);
     }
@@ -263,7 +264,7 @@ function readNavItem(id: string, children: ReactNode): NavItemRead {
 }
 
 /** A content part's props, split into what the panel element takes and what the root needs. */
-function navPanelEntry(props: Record<string, unknown>): NavPanelEntry {
+function navPanelEntry(props: NavigationMenuContentProps): NavPanelEntry {
   const {
     children,
     keepMounted,
@@ -440,7 +441,7 @@ function NavPanelSlot(props: {
       ...(shown ? { hidden: false } : findable ? { hidden: "until-found" } : {}),
       children: mounted ? entry?.children : undefined,
     },
-    entry?.render as never,
+    entry?.render,
     { index },
   );
 }
@@ -642,7 +643,7 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
       createElement(
         NavCompoundContext.Provider,
         { value: scope },
-        usePart<NavigationPartState>(
+        usePart(
           loose,
           "root",
           {
@@ -652,7 +653,7 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
             ref,
             children,
           },
-          render as never,
+          render,
         ),
       ),
     ) as ReactElement;
@@ -686,7 +687,7 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
   return createElement(
     PortalTargetProvider,
     { container: containerElement },
-    usePart<NavigationPartState>(
+    usePart(
       loose,
       "root",
       {
@@ -696,7 +697,7 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
         ref,
         children: createElement(Fragment, null, list, indicator, viewportNode),
       },
-      render as never,
+      render,
     ),
   ) as ReactElement;
 }
@@ -730,7 +731,7 @@ export function NavigationMenuItem({
   const read = readNavItem(id, children);
   const itemRef = useCollectionItem(scope?.register, { value: id, label: read.label, kind: read.kind });
   if (scope === null) {
-    return NavigationParts.NavigationMenuItemPart({ children, ...rest } as never);
+    return NavigationParts.NavigationMenuItemPart({ children, ...rest });
   }
   const found = scope.items.findIndex((it) => it.id === id);
   // Until the root has this row's registration it has no index; a hidden
@@ -755,6 +756,7 @@ export function NavigationMenuTrigger({
   disabled = false,
   render,
   children,
+  className,
   ...rest
 }: NavPartProps<ComponentPropsWithoutRef<"button">> & {
   readonly disabled?: boolean | undefined;
@@ -770,20 +772,23 @@ export function NavigationMenuTrigger({
         disabled,
         ...(disabled ? { "aria-disabled": "true", "data-disabled": "" } : {}),
         ...rest,
+        ...(className === undefined ? {} : { className: resolveClassName(className, idlePartState()) }),
         ...(children === undefined ? {} : { children }),
       },
-      render as never,
+      render,
     );
   }
+  const state = scope.handle.part("trigger", { index })?.state as PrimitiveState | undefined;
   return usePart(
     scope.handle,
     "trigger",
     {
       ...rest,
+      ...(className === undefined ? {} : { className: resolveClassName(className, state ?? idlePartState()) }),
       ...(disabled ? { disabled: true, "aria-disabled": "true", "data-disabled": "" } : {}),
       ...(children === undefined ? {} : { children }),
     },
-    render as never,
+    render,
     { index },
   );
 }
@@ -823,7 +828,7 @@ export function NavigationMenuContent(props: NavigationMenuContentProps): ReactN
   const id = useContext(NavItemValueContext);
   const walked = scope === null || id === undefined || scope.walkedPanels.has(id);
   const setPanel = scope?.setPanel;
-  const entry = navPanelEntry(props as unknown as Record<string, unknown>);
+  const entry = navPanelEntry(props);
   const key = JSON.stringify([entry.keepMounted, entry.hiddenUntilFound, Object.keys(entry.props)]);
   const latest = useRef(entry);
   latest.current = entry;
@@ -883,7 +888,7 @@ export function NavigationMenuLink({
       ...(onKeyDown === undefined ? {} : { onKeyDown }),
       ...(children === undefined ? {} : { children }),
     },
-    render as never,
+    render,
     {
       state: "closed",
       disabled: false,
@@ -921,7 +926,7 @@ export function NavigationMenuIndicator({
   readonly followHover?: boolean | undefined;
 }): ReactNode {
   const scope = useContext(NavCompoundContext);
-  if (scope === null) return NavigationParts.NavigationMenuIndicatorPart(rest as never);
+  if (scope === null) return NavigationParts.NavigationMenuIndicatorPart(rest);
   return createElement(NavIndicator, { ...rest, scope, followHover });
 }
 
@@ -953,7 +958,7 @@ export function NavigationMenuViewport(
       boundary: _boundary,
       ...rest
     } = props;
-    return NavigationParts.NavigationMenuViewportPart(rest as never);
+    return NavigationParts.NavigationMenuViewportPart(rest);
   }
   return createElement(NavViewport, { ...props, scope, host: true });
 }

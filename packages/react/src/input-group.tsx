@@ -125,11 +125,11 @@ export function InputGroup(props: InputGroupProps): ReactElement {
         }),
   });
 
-  const content = usePart(handle as never, "content", {
+  const content = usePart(handle, "content", {
     key: "content",
     children: hostChildren,
   });
-  const control = usePart(handle as never, "control", {
+  const control = usePart(handle, "control", {
     children: createElement(
       Fragment,
       null,
@@ -137,12 +137,12 @@ export function InputGroup(props: InputGroupProps): ReactElement {
       description === undefined ? null : descriptionNodes(description),
     ),
   });
-  const addonStartPart = usePart(handle as never, "addon-start", { children: addonStart });
-  const addonEndPart = usePart(handle as never, "addon-end", { children: addonEnd });
-  const button = usePart(buttonHandle as never, "root", {
+  const addonStartPart = usePart(handle, "addon-start", { children: addonStart });
+  const addonEndPart = usePart(handle, "addon-end", { children: addonEnd });
+  const button = usePart(buttonHandle, "root", {
     children: buttonLabel === "" ? undefined : buttonLabel,
   });
-  const buttonMount = usePart(handle as never, "button", { children: button });
+  const buttonMount = usePart(handle, "button", { children: button });
 
   const hostProps = hostChannelProps({
     className,
@@ -163,7 +163,7 @@ export function InputGroup(props: InputGroupProps): ReactElement {
     scope.current?.focus();
   };
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       onClick: pressGroupText,
@@ -173,7 +173,7 @@ export function InputGroup(props: InputGroupProps): ReactElement {
         : rendered,
       ref,
     },
-    render as never,
+    render,
   ) as ReactElement;
 }
 

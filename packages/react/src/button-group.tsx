@@ -106,7 +106,7 @@ export function ButtonGroup({
   // class joins, the ref chains, and the group still has its role, name and
   // orientation even when a spread only carries data.
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...data,
@@ -114,6 +114,6 @@ export function ButtonGroup({
       ...(ref === undefined ? {} : { ref }),
       children,
     },
-    render as never,
+    render,
   ) as ReactElement;
 }

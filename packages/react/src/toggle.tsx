@@ -19,8 +19,9 @@ import type {
 } from "@bevelo/core";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
+import type { OpaqueHeadlessHandle } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import type { RenderProp } from "./primitive";
+import type { OpaqueRenderProp, RenderProp } from "./primitive";
 import { asItemIcon, iconNode, toggleGroupEntry, ToggleGroupScopeContext } from "./compound-helpers";
 import { useCollectionItem } from "./compound-registry";
 import { mergeRefs, useIsomorphicLayoutEffect } from "./primitive";
@@ -78,21 +79,21 @@ export function ToggleIcon(props: ToggleIconProps): ReactNode {
   const { render, children, ...rest } = props;
   if (groupItem !== null) {
     return usePart(
-      groupItem.handle as never,
+      groupItem.handle,
       "icon",
       children === undefined ? rest : { ...rest, children },
-      render as never,
+      render,
       { index: groupItem.index },
     );
   }
   if (handle === null) {
-    return createElement(TogglePartsIcon, { ...rest, children } as never);
+    return createElement(TogglePartsIcon, { ...rest, children });
   }
   return usePart(
-    handle as never,
+    handle,
     "icon",
     children === undefined ? rest : { ...rest, children },
-    render as never,
+    render,
   );
 }
 
@@ -171,12 +172,12 @@ function ToggleInGroup(props: {
 
 /** A grouped toggle's part as its own component, so a toggle with no index yet calls no part hooks. */
 function GroupTogglePart(props: {
-  readonly handle: unknown;
+  readonly handle: OpaqueHeadlessHandle;
   readonly index: number;
   readonly host: Record<string, unknown>;
-  readonly render: unknown;
+  readonly render?: OpaqueRenderProp | undefined;
 }): ReactNode {
-  return usePart(props.handle as never, "toggle", props.host, props.render as never, { index: props.index });
+  return usePart(props.handle, "toggle", props.host, props.render, { index: props.index });
 }
 
 /**
@@ -229,7 +230,7 @@ export function Toggle(props: ToggleProps): ReactNode {
     toolbarRefresh?.();
     return toolbarRefresh;
   }, [toolbarRefresh]);
-  const iconPart = usePart(handle as never, "icon", { children: iconContent(icon) });
+  const iconPart = usePart(handle, "icon", { children: iconContent(icon) });
   const content: ReactNode = (
     <>
       {hasIcon(icon) ? iconPart : null}
@@ -237,7 +238,7 @@ export function Toggle(props: ToggleProps): ReactNode {
     </>
   );
   const root = usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -245,7 +246,7 @@ export function Toggle(props: ToggleProps): ReactNode {
       ref,
       children: content,
     },
-    render as never,
+    render,
   );
   return createElement(
     ToggleCompoundContext.Provider,
