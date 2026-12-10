@@ -11,7 +11,7 @@
 import { announcement, defaultMessages } from "@bevelo/dnd/a11y";
 import type { DragMessages } from "@bevelo/dnd/a11y";
 import { autoscroll, boardZones, createDnd, selection, varsChannel, virtualZones } from "@bevelo/dnd/dom";
-import type { Dnd, DndPlugins, DndZone, ItemsShape, PreviewStrategy, SettleStrategy, SourceShape, ZoneSpecBase } from "@bevelo/dnd/dom";
+import type { Dnd, DndPlugins, DndZone, ItemsShape, PreviewStrategy, SettleStrategy, SourceShape, TreeSpec, ZoneSpecBase } from "@bevelo/dnd/dom";
 import type { DragState, DropResult } from "@bevelo/dnd/state";
 import type { TrackSource } from "@bevelo/runtime";
 import { defaultAutoscroll } from "@bevelo/runtime/geometry";
@@ -23,6 +23,8 @@ export interface SortableZoneInput {
   readonly items: readonly string[];
   readonly axis: "x" | "y";
   readonly source?: TrackSource | undefined;
+  /** Tree projection rules; a present value makes this zone hierarchical. */
+  readonly tree?: TreeSpec | undefined;
 }
 
 /** The engine settings a host derives from its primitive's options. */
@@ -44,6 +46,8 @@ export interface SortableEngineSettings {
   readonly board: boolean;
   /** Mirrors the keyboard's horizontal arrows. */
   readonly rtl?: boolean | undefined;
+  /** Extra coordinator plugins the host intentionally pays for, such as tree zones. */
+  readonly plugins?: DndPlugins | undefined;
 }
 
 export interface SortableEngineHost {
@@ -76,7 +80,9 @@ interface Registered {
   readonly off: () => void;
 }
 
-type SortableDndZoneSpec = ZoneSpecBase & (ItemsShape | SourceShape);
+type SortableDndZoneSpec = ZoneSpecBase & (ItemsShape | SourceShape) & {
+  readonly tree?: TreeSpec;
+};
 
 interface ZoneEntry {
   readonly zone: DndZone<SortableDndZoneSpec>;
@@ -101,6 +107,7 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
     const list: DndPlugins[number][] = [];
     if (current.board) list.push(boardZones());
     if (virtual) list.push(virtualZones());
+    if (current.plugins !== undefined) list.push(...current.plugins);
     if (current.selected !== undefined) list.push(selection(current.selected));
     const scroll = current.autoScroll;
     if (scroll === true || typeof scroll === "object") {
@@ -166,9 +173,10 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
     const seen = new Set<string>();
     for (const input of inputs) {
       seen.add(input.id);
+      const treeSpec = input.tree === undefined ? {} : { tree: input.tree };
       const spec = input.source === undefined
-        ? { id: input.id, axis: input.axis, items: input.items, disabled: settings.disabled }
-        : { id: input.id, axis: input.axis, source: input.source, disabled: settings.disabled };
+        ? { id: input.id, axis: input.axis, items: input.items, disabled: settings.disabled, ...treeSpec }
+        : { id: input.id, axis: input.axis, source: input.source, disabled: settings.disabled, ...treeSpec };
       let entry = zones.get(input.id);
       if (entry === undefined) {
         entry = { zone: dnd.zone(spec), el: null, detach: null };

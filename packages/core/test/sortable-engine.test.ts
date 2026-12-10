@@ -3,11 +3,15 @@
 // the board's lifted copy and an uncontrolled board adopting its drop. jsdom has no layout,
 // so every rect is declared.
 
+import { inPlacePreview, treeZones } from "@bevelo/dnd/dom";
+import type { DropResult } from "@bevelo/dnd/state";
+import { outline } from "@bevelo/dnd/tree";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { sortableStrictPrimitive } from "../src/primitives/sortable-strict";
 import { sortableBoardStrictPrimitive } from "../src/primitives/sortable-board-strict";
 import { bindSortableList } from "../src/bindings/sortable-list";
 import { bindSortableBoard } from "../src/bindings/sortable-board";
+import { createSortableEngine } from "../src/bindings/sortable-dnd";
 
 function box(x: number, y: number, width: number, height: number): DOMRect {
   return { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height, toJSON: () => ({}) } as DOMRect;
@@ -133,6 +137,63 @@ describe("sortable list on createDnd", () => {
     view.instance.api.cancel();
     expect(view.root.getAttribute("data-state")).not.toBe("dragging");
     view.unbind();
+  });
+});
+
+describe("sortable engine tree zones", () => {
+  it("projects a pointer drop through tree rules instead of list placement", async () => {
+    const ids = ["alpha", "alpha-child", "beta", "gamma"];
+    const depths: Record<string, number> = { alpha: 0, "alpha-child": 1, beta: 0, gamma: 0 };
+    const root = document.createElement("div");
+    root.getBoundingClientRect = () => box(0, 0, 200, 100);
+    for (const [index, id] of ids.entries()) {
+      const row = document.createElement("div");
+      row.setAttribute("data-id", id);
+      row.textContent = id;
+      row.getBoundingClientRect = () => box(0, index * 20, 200, 20);
+      root.append(row);
+    }
+    document.body.append(root);
+    const drops: DropResult<"move">[] = [];
+    const settings = {
+      disabled: false,
+      handleOnly: false,
+      preview: inPlacePreview,
+      commitTimeoutMs: 500,
+      board: false,
+      plugins: [treeZones(outline)],
+    } as const;
+    const engine = createSortableEngine({
+      root,
+      zones: () => [{
+        id: "tree",
+        el: root,
+        items: ids,
+        axis: "y",
+        tree: {
+          indent: 24,
+          depthOf: (id) => depths[id] ?? 0,
+          canNest: (parentId) => parentId === null || parentId === "alpha",
+        },
+      }],
+      rows: (zone) => [...zone.querySelectorAll<HTMLElement>("[data-id]")],
+      settings: () => settings,
+      announcer: () => undefined,
+      change: () => undefined,
+      drop: (result) => drops.push(result),
+    });
+
+    const gamma = root.querySelector<HTMLElement>('[data-id="gamma"]')!;
+    pointer(gamma, "pointerdown", 10, 70);
+    pointer(document, "pointermove", 10, 76);
+    pointer(document, "pointermove", 34, 39);
+    await frame();
+    pointer(document, "pointerup", 34, 39);
+
+    expect(drops).toHaveLength(1);
+    expect(drops[0]?.to).toEqual({ parentId: "alpha", before: null });
+    expect(drops[0]?.depth).toBe(1);
+    engine.dispose();
   });
 });
 

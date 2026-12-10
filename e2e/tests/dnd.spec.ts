@@ -237,6 +237,42 @@ test.describe("dnd table-axis overlap projection", () => {
   });
 });
 
+test.describe("dnd tree virtual composition", () => {
+  test("carries a selection through a large variable-height virtual tree", async ({ page }) => {
+    await openScenario(page, "dnd-tree-virtual", "react");
+    const zone = page.locator('[data-zone="tree-virtual"]');
+    const first = zone.locator('[data-key="root-0-child-0"]');
+    const second = zone.locator('[data-key="root-0-child-1"]');
+    await expect(first).toBeVisible();
+    expect(await zone.locator("[data-key]").count()).toBeLessThan(30);
+
+    await first.focus();
+    await page.keyboard.press("Space");
+    await expect(first).toHaveAttribute("data-dragging", "");
+    await expect(second).toHaveAttribute("data-dragging", "");
+    for (let step = 0; step < 18; step += 1) await page.keyboard.press("ArrowDown");
+    await expect.poll(() => zone.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+    await expect(first).toHaveCount(1);
+    await expect(second).toHaveCount(1);
+    expect(await zone.locator("[data-key]").count()).toBeLessThan(35);
+    await expect
+      .poll(() =>
+        zone.evaluate((el) => {
+          const frame = el.getBoundingClientRect();
+          return [...el.querySelectorAll<HTMLElement>("[data-key]")].filter((row) => {
+            const box = row.getBoundingClientRect();
+            return box.bottom > frame.top && box.top < frame.bottom;
+          }).length;
+        }),
+      )
+      .toBeGreaterThan(0);
+
+    await page.keyboard.press("Space");
+    await expect(stateText(page)).toHaveText("root-0-child-0:root-3@1#2,root-0-child-1:root-3@1#3");
+    await expectSettled(page, zone);
+  });
+});
+
 test.describe("dnd nested target resolution", () => {
   test("drops into the smaller overlapping zone instead of the surface behind it", async ({ page }) => {
     await openScenario(page, "dnd-nested", "react");
