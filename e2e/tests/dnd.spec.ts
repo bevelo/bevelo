@@ -376,7 +376,8 @@ test.describe("dnd nested target resolution", () => {
     const start = { x: handleBox.x + handleBox.width / 2, y: handleBox.y + handleBox.height / 2 };
     const centre = { x: target.x, y: target.y + 35 };
     const pointer = {
-      x: centre.x - rowBox.width / 2 + (start.x - rowBox.x),
+      // Zone ownership follows the true pointer, while the preview centre still projects the vertical slot.
+      x: target.x,
       y: centre.y - rowBox.height / 2 + (start.y - rowBox.y),
     };
     await drag(page, handle, pointer);
