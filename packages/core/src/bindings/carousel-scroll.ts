@@ -481,7 +481,7 @@ export function createCarouselEngine(host: CarouselEngineHost): CarouselEngine {
     if (track === null || page === undefined) return true;
     const at = position();
     const ahead = (index - nearestPage(layout, at) + layout.length) % layout.length;
-    const way = ahead === 0 ? Math.sign(page.position - at) : heading ?? (ahead <= layout.length / 2 ? 1 : -1);
+    const way = heading ?? (ahead === 0 ? Math.sign(page.position - at) : ahead <= layout.length / 2 ? 1 : -1);
     return rotate({ page: index, heading: way < 0 ? -1 : 1 }, true);
   }
 
