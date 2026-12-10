@@ -57,35 +57,35 @@ export function Card(props: CardProps): JSX.Element {
     ...(props.action === undefined ? {} : { action: props.action }),
     ...(props.footer === undefined ? {} : { footer: props.footer }),
   }));
-  const title = usePart(handle as never, "title", () => ({
+  const title = usePart(handle, "title", () => ({
     get children() {
       return props.title;
     },
   }));
-  const description = usePart(handle as never, "description", () => ({
+  const description = usePart(handle, "description", () => ({
     get children() {
       return props.description;
     },
   }));
-  const action = usePart(handle as never, "action", () => ({
+  const action = usePart(handle, "action", () => ({
     get children() {
       return contentOf(props.action);
     },
   }));
-  const header = usePart(handle as never, "header", () => ({
+  const header = usePart(handle, "header", () => ({
     children: [title, description, action],
   }));
   // The inner content element is part of the component's markup (stylesheets
   // select it), so it stays even when empty. It is
   // created once so a state change does not replace the host's nodes.
   const body = <div data-slot="content">{props.children}</div>;
-  const content = usePart(handle as never, "content", () => ({ children: body }));
-  const footer = usePart(handle as never, "footer", () => ({
+  const content = usePart(handle, "content", () => ({ children: body }));
+  const footer = usePart(handle, "footer", () => ({
     get children() {
       return contentOf(props.footer);
     },
   }));
-  return usePart(handle as never, "root", () => ({
+  return usePart(handle, "root", () => ({
     ...hostProps(props as unknown as Record<string, unknown>, CARD_OWNED),
     children: [header, content, footer],
   }));

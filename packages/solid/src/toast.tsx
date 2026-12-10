@@ -172,11 +172,11 @@ function ToastItem(props: {
     },
   };
 
-  const status = (): string => item()?.status ?? "info";
+  const status = (): PrimitiveToastItem["status"] => item()?.status ?? "info";
   const icon = usePart(
     props.handle,
     "icon",
-    () => ({ children: descriptionNodes([toastStatusGlyph(status() as never)]) }),
+    () => ({ children: descriptionNodes([toastStatusGlyph(status())]) }),
     undefined,
     address,
   );

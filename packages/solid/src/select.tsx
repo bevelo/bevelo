@@ -287,7 +287,7 @@ function SelectOptionRow(props: RowProps): JSX.Element {
       index: props.entry.index,
     });
   }
-  return <DefaultOptionRow handle={props.handle as never} entry={props.entry} />;
+  return <DefaultOptionRow handle={props.handle} entry={props.entry} />;
 }
 
 interface SectionProps {

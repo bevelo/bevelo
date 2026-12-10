@@ -67,7 +67,7 @@ export function IconButton(props: IconButtonProps): JSX.Element {
     onClick: primitivePressHandler(press),
   }));
 
-  const content = usePart(handle as never, "content", () => ({
+  const content = usePart(handle, "content", () => ({
     children: isDescriptionList(props.children) ? undefined : props.children,
   }));
 
@@ -76,9 +76,9 @@ export function IconButton(props: IconButtonProps): JSX.Element {
       ? [content, childNodes(props.children)]
       : [content];
 
-  const button = usePart(handle as never, "button", () => ({ children: children() }));
-  const host = usePart(handle as never, "host", () => ({ children: button }));
-  return usePart(handle as never, "root", () => ({ children: host }));
+  const button = usePart(handle, "button", () => ({ children: children() }));
+  const host = usePart(handle, "host", () => ({ children: button }));
+  return usePart(handle, "root", () => ({ children: host }));
 }
 
 Object.defineProperty(IconButton, "displayName", {

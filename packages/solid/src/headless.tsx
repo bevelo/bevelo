@@ -328,6 +328,16 @@ export type HeadlessPartRender<State> = (
   state: State,
 ) => JSX.Element;
 
+/** A handle whose exact primitive options, state and api are opaque at a part boundary. */
+export type OpaqueHeadlessHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
+
+/**
+ * A render function transported across a boundary whose exact part state is opaque.
+ * `never` is the bottom type here: every concrete state callback is assignable
+ * to it, while the invocation boundary re-establishes the runtime state shape.
+ */
+export type OpaqueHeadlessPartRender = HeadlessPartRender<never>;
+
 /**
  * Which part, and how, a caller means.
  *
@@ -702,7 +712,7 @@ function definitionPortal(
  * changes.
  */
 export function usePart<State = Record<string, unknown>>(
-  handle: HeadlessHandle<PrimitiveOptions, unknown, unknown>,
+  handle: OpaqueHeadlessHandle,
   name: string,
   props: HeadlessPropsSource = {},
   render?: HeadlessPartRender<State>,
@@ -947,20 +957,39 @@ export type HeadlessRootPropsOf<F> =
     ? HeadlessRootProps<Options>
     : HeadlessRootProps<PrimitiveOptions>;
 
-export type HeadlessPartProps = {
-  children?: JSX.Element | ((state: Record<string, unknown>) => JSX.Element);
-  render?: HeadlessPartRender<Record<string, unknown>>;
-  handle?: HeadlessHandle<PrimitiveOptions, unknown, unknown>;
+type HeadlessPartCommonProps = {
+  handle?: OpaqueHeadlessHandle | undefined;
   /** Which repetition, when the primitive renders this name more than once. */
-  index?: number;
+  index?: number | undefined;
   /** A caller label the slot receives alongside the repetition. */
-  scope?: string;
+  scope?: string | undefined;
   /** Render the part as this tag instead of the primitive's. */
-  tag?: string;
+  tag?: string | undefined;
   /** Render the part under the layer root. */
-  portal?: boolean;
+  portal?: boolean | undefined;
   ref?: unknown;
+};
+
+/**
+ * The contextual part surface. Until primitive definitions carry a slot-state
+ * map, the adapter can only offer the root record shape here; the second
+ * overload on HeadlessPartComponent transports a narrower host callback.
+ */
+export type HeadlessPartProps = HeadlessPartCommonProps & {
+  children?: JSX.Element | ((state: Record<string, unknown>) => JSX.Element);
+  render?: HeadlessPartRender<Record<string, unknown>> | undefined;
 } & Record<string, unknown>;
+
+/** The opaque overload: accepts a render or child written for any concrete part state. */
+export type OpaqueHeadlessPartProps = HeadlessPartCommonProps & {
+  children?: JSX.Element | ((state: never) => JSX.Element);
+  render?: OpaqueHeadlessPartRender | undefined;
+} & Record<string, unknown>;
+
+export type HeadlessPartComponent = {
+  (props: HeadlessPartProps): JSX.Element;
+  (props: OpaqueHeadlessPartProps): JSX.Element;
+};
 
 /** Component-specific DOM binding for a composition root. */
 export type HeadlessRootBinding<Options extends PrimitiveOptions, State, Api> = (
@@ -981,9 +1010,7 @@ export type HeadlessParts<
   Root: (props: HeadlessRootProps<Options>) => JSX.Element;
   useHandle: () => HeadlessHandle<Options, State, Api>;
 } & {
-  [K in keyof Tags as K extends "root" ? never : Pascal<K & string>]: (
-    props: HeadlessPartProps,
-  ) => JSX.Element;
+  [K in keyof Tags as K extends "root" ? never : Pascal<K & string>]: HeadlessPartComponent;
 };
 
 /**

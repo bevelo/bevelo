@@ -16,6 +16,7 @@ import { Index, Show, children, splitProps } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
 import { kbdPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
+import type { OpaqueHeadlessHandle } from "./headless";
 
 export type KbdProps = {
   /** A single key label, used when no keys are given. */
@@ -35,12 +36,12 @@ export type KbdProps = {
 
 /** One key of a chord, addressed by its position in the primitive. */
 function ChordKey(props: {
-  handle: unknown;
+  handle: OpaqueHeadlessHandle;
   index: number;
   text: Accessor<string>;
 }): JSX.Element {
   return usePart(
-    props.handle as never,
+    props.handle,
     "key",
     () => ({ children: <>{props.text()}</> }),
     undefined,
@@ -50,12 +51,12 @@ function ChordKey(props: {
 
 /** The decorative separator before a key of a chord. */
 function ChordSeparator(props: {
-  handle: unknown;
+  handle: OpaqueHeadlessHandle;
   index: number;
   text: Accessor<string>;
 }): JSX.Element {
   return usePart(
-    props.handle as never,
+    props.handle,
     "separator",
     () => ({ children: <>{props.text()}</> }),
     undefined,
@@ -102,7 +103,7 @@ export function Kbd(props: KbdProps): JSX.Element {
     </Index>
   );
 
-  return usePart(handle as never, "root", () => ({
+  return usePart(handle, "root", () => ({
     ...(element as Record<string, unknown>),
     children: (
       <Show

@@ -35,8 +35,8 @@ export type SpinnerProps = {
 export function Spinner(props: SpinnerProps): JSX.Element {
   const [options, host] = splitProps(props, ["size", "label", "decorative"]);
   const handle = usePrimitive(spinnerPrimitive, () => options as PrimitiveSpinnerOptions);
-  const ring = usePart(handle as never, "ring");
-  return usePart(handle as never, "root", () => ({
+  const ring = usePart(handle, "ring");
+  return usePart(handle, "root", () => ({
     ...hostDataProps(host as Record<string, unknown>, ["ref"]),
     children: ring,
   })) as JSX.Element;

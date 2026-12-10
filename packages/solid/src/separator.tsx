@@ -34,5 +34,5 @@ export function Separator(props: SeparatorProps): JSX.Element {
     ...(options.decorative === undefined ? {} : { decorative: options.decorative }),
     ...(options.label === undefined ? {} : { label: options.label }),
   }));
-  return usePart(handle as never, "root", () => element as Record<string, unknown>);
+  return usePart(handle, "root", () => element as Record<string, unknown>);
 }

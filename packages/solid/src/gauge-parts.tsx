@@ -7,7 +7,7 @@
 import { createContext, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { usePart } from "./headless";
-import type { HeadlessHandle } from "./headless";
+import type { OpaqueHeadlessHandle } from "./headless";
 import { requireScope, withState } from "./headless-props";
 
 /** What a progress bar's or meter's readout knows when the host renders it. */
@@ -24,7 +24,7 @@ export interface GaugePartState {
   readonly status?: "indeterminate" | "progress" | "complete";
 }
 
-type GaugeHandle = HeadlessHandle<never, unknown, unknown>;
+type GaugeHandle = OpaqueHeadlessHandle;
 
 interface GaugeScope {
   readonly handle: GaugeHandle;
@@ -50,7 +50,7 @@ interface RootProps {
 function GaugeRoot(props: RootProps): JSX.Element {
   // The content goes in as an accessor, so Solid inserts it once under this
   // owner instead of re-creating the host's parts on every attribute change.
-  return usePart(props.scope.handle as never, "root", () => ({ ...props.host(), children: props.content }));
+  return usePart(props.scope.handle, "root", () => ({ ...props.host(), children: props.content }));
 }
 
 /** Renders the root with its scope provided; `content` is read inside the provider. */
@@ -80,12 +80,12 @@ export type GaugeValueProps = Record<string, unknown> & {
 export function createGaugeParts(component: "Progress" | "Meter") {
   function Label(props: GaugePartProps): JSX.Element {
     const scope = useGauge(`${component}Label`);
-    return usePart(scope.handle as never, "label", () => ({ ...props }));
+    return usePart(scope.handle, "label", () => ({ ...props }));
   }
 
   function Track(props: GaugePartProps): JSX.Element {
     const scope = useGauge(`${component}Track`);
-    return usePart(scope.handle as never, "track", () => ({ ...props }));
+    return usePart(scope.handle, "track", () => ({ ...props }));
   }
 
   // Sized from the share here, because a stylesheet cannot turn
@@ -93,7 +93,7 @@ export function createGaugeParts(component: "Progress" | "Meter") {
   function Indicator(props: GaugeIndicatorProps): JSX.Element {
     const scope = useGauge(`${component}Indicator`);
     const [local, rest] = splitProps(props, ["style"]);
-    return usePart(scope.handle as never, "bar", () => {
+    return usePart(scope.handle, "bar", () => {
       const percent = scope.state().percent;
       return {
         ...rest,

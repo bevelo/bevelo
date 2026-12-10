@@ -16,6 +16,7 @@
 
 import { For, createEffect, onCleanup, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
+import type { PrimitiveSortableStrictRootPartState } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import type { HeadlessPartRender } from "./headless";
@@ -72,7 +73,7 @@ export type SortableEngineProps = {
   /** Where a keyboard move is announced. Defaults to the list's own live region. */
   announce?: ((message: string) => void) | undefined;
   /** Replace the list's element. It receives the part's props and state. */
-  render?: HeadlessPartRender<Record<string, unknown>>;
+  render?: HeadlessPartRender<PrimitiveSortableStrictRootPartState> | undefined;
   /** The list element. A function or a `{ current }` box. */
   ref?: unknown;
   /** Receives the component's api (`order`, `activeId`, `overId`, `cancel`) while mounted. */
@@ -104,7 +105,7 @@ function EngineBridge(props: {
     overId: () => instance.get().overId,
     cancel: () => instance.api.cancel(),
   };
-  useControllerAttach(props.controller as never, api as never);
+  useControllerAttach(props.controller, api);
 
   let seen = -1;
   createEffect(() => {
@@ -167,7 +168,7 @@ export function SortableEngine(props: SortableEngineProps): JSX.Element {
       gapDurationMs={local.gapDurationMs}
       reducedMotion={local.reducedMotion}
       {...element}
-      render={local.render as never}
+      render={local.render}
       ref={local.ref}
     >
       <EngineBridge controller={local.controller} announce={local.announce} />

@@ -11,6 +11,7 @@ import type {
   PrimitiveSortableStrictApi,
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictState,
+  PrimitiveSortableStrictRootPartState,
 } from "@bevelo/core/primitives/sortable-strict";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, HeadlessPropsSource, PartOptions } from "./headless";
@@ -70,7 +71,7 @@ export type SortableStrictRootProps = MaybeOptions<Omit<PrimitiveSortableStrictO
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
   /** Edge scrolling while a pointer drag is active. */
   readonly children?: JSX.Element;
-  readonly render?: HeadlessPartRender<Record<string, unknown>>;
+  readonly render?: HeadlessPartRender<PrimitiveSortableStrictRootPartState> | undefined;
   readonly tag?: string;
   readonly ref?: unknown;
   readonly [key: string]: unknown;
@@ -96,7 +97,7 @@ export function SortableStrictRoot(props: SortableStrictRootProps): JSX.Element 
 
 interface PartProps {
   readonly children?: JSX.Element | ((state: Record<string, unknown>) => JSX.Element);
-  readonly render?: HeadlessPartRender<Record<string, unknown>>;
+  readonly render?: HeadlessPartRender<Record<string, unknown>> | undefined;
   readonly tag?: string;
   readonly ref?: unknown;
   readonly [key: string]: unknown;

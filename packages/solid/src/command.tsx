@@ -317,7 +317,7 @@ function CommandPalette(props: CommandProps): JSX.Element {
       <Index each={matches()}>
         {(match, index) => (
           <CommandGroupRow
-            handle={handle as never}
+            handle={handle}
             groupIndex={index}
             match={match}
           />

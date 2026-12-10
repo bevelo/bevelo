@@ -94,6 +94,7 @@ export {
 export type {
   ComboboxProps,
   ComboboxApi,
+  ComboboxValueChangeHandler,
   ComboboxCreateState,
   ComboboxListData,
   ComboboxListItem,
@@ -221,7 +222,7 @@ export type { SeparatorProps } from "./separator";
 export { Slider, createSliderController } from "./slider";
 export type { SliderProps } from "./slider";
 export { Sortable } from "./sortable";
-export type { SortableProps } from "./sortable";
+export type { SortablePartState, SortableProps } from "./sortable";
 export { SortableEngine, createSortableEngineController } from "./sortable-engine";
 export type { SortableEngineApi, SortableEngineProps } from "./sortable-engine";
 export {

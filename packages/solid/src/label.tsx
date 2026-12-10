@@ -48,11 +48,11 @@ export function Label(props: LabelProps): JSX.Element {
 
   // The primitive hides the marker while the label is optional; usePart's own
   // Show renders nothing then, so the call is unconditional.
-  const marker = usePart(handle as never, "marker", () => ({
+  const marker = usePart(handle, "marker", () => ({
     children: <>{state().marker ?? "*"}</>,
   }));
 
-  return usePart(handle as never, "root", () => ({
+  return usePart(handle, "root", () => ({
     ...(element as Record<string, unknown>),
     children: (
       <>
