@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { entityZones } from "../src/pure/entity-zones";
+import type { EntityZoneRank } from "../src/pure/entity-zones";
 import { dragReducer, idle, noModifiers } from "../src/pure/state";
 import type { DragInput, DragLayout, EntityIdentity, Hit, Zone } from "../src/pure/state";
 import { ROW, WIDTH, layoutOf, listZone, rowCentre } from "./drag-fixtures";
@@ -55,6 +56,16 @@ describe("entityZones", () => {
     const previous: Hit = { zoneId: "prior", gap: 0, item: null };
     const chosen = collision(layout, { x: 151, y: ROW / 2 }, previous, (_source, target) => (target?.type === "board" ? 0 : 1));
     expect(chosen?.id).toBe("better");
+  });
+
+  it("does not let penetration into a worse-ranked overlapping zone break the sticky winner", () => {
+    const documentZone = zone("document", 0, 320, { type: "document" });
+    const board = zone("board", 220, 240, { type: "board" });
+    const layout = layoutOf(documentZone, board);
+    const previous: Hit = { zoneId: "board", gap: 0, item: null };
+    const rank: EntityZoneRank = (_source, target) => (target?.type === "board" ? 0 : 1);
+    expect(collision(layout, { x: 219, y: ROW / 2 }, previous, rank)?.id).toBe("board");
+    expect(collision(layout, { x: 211, y: ROW / 2 }, previous, rank)?.id).toBe("document");
   });
 
   it("skips ineligible zones for source-aware keyboard movement", () => {

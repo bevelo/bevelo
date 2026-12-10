@@ -9,7 +9,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import type { RefCallback } from "react";
 import { createDnd } from "@bevelo/dnd/dom";
-import type { Dnd, DndOptions, DndPlugins, DndZone, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
+import type { Dnd, DndItemOptions, DndOptions, DndPlugins, DndZone, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
 import { isDragged, placeholderOf, zoneFlags } from "@bevelo/dnd/state";
 import type { DragState, Operation, Placeholder } from "@bevelo/dnd/state";
 import { useEngine, useSelected } from "./engine";
@@ -150,11 +150,19 @@ const SETTLING = 1;
 const LIFTED = 2;
 
 /** Registers an item while its element is mounted. Renders only when this item's flags change. */
-export function useDragItem<Op extends Operation>(dnd: Dnd<Op>, key: string, options?: { readonly disabled?: boolean }): DragItem {
+export function useDragItem<Op extends Operation>(dnd: Dnd<Op>, key: string, options?: DndItemOptions): DragItem {
   const disabled = options?.disabled === true;
+  const entityType = options?.entity?.type;
+  const entityScope = options?.entity?.scope;
   const ref = useCallback<RefCallback<HTMLElement>>(
-    (el) => (el === null ? undefined : dnd.item(key, el, { disabled })),
-    [dnd, key, disabled],
+    (el) =>
+      el === null
+        ? undefined
+        : dnd.item(key, el, {
+            disabled,
+            ...(entityType === undefined ? {} : { entity: { type: entityType, ...(entityScope === undefined ? {} : { scope: entityScope }) } }),
+          }),
+    [dnd, key, disabled, entityType, entityScope],
   );
   const handleRef = useCallback<RefCallback<HTMLElement>>((el) => (el === null ? undefined : dnd.handle(key, el)), [dnd, key]);
   const flag = useSelected(dnd.state, (state) => (!isDragged(state, key) ? RESTING : state.phase === "dragging" ? LIFTED : SETTLING));

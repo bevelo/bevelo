@@ -88,7 +88,7 @@ export function entityZones(options: EntityZonesOptions): DragPlugin {
         const rank = rankOf(zone, source);
         return rank !== null && rank <= priorRank;
       });
-      const penetrates = under !== undefined && insideBy(under, point, hysteresis);
+      const penetrates = underRank !== null && underRank <= priorRank && under !== undefined && insideBy(under, point, hysteresis);
       if (!better && !smallerContains && !penetrates && rectContains(expandRect(prior.frame, hysteresis), point)) return prior;
       return under;
     },
