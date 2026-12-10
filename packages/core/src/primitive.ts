@@ -112,6 +112,17 @@ export interface PrimitiveBoundContext<Options extends PrimitiveOptions, State, 
   readonly onCommit?: (listener: () => void) => () => void;
 }
 
+/**
+ * The behavior-only portion of a bound context. Shared DOM behaviors observe
+ * state and invoke the primitive api, but do not update options or emit host
+ * callbacks; omitting those input-facing methods keeps the context assignable
+ * across a primitive family's more specific option types.
+ */
+export type PrimitiveBehaviorContext<Options extends PrimitiveOptions, State, Api> = Omit<
+  PrimitiveBoundContext<Options, State, Api>,
+  "emit" | "update"
+>;
+
 /** Agent integration metadata declared on a primitive. */
 export interface PrimitiveAgentConfig<State, Api = Record<string, unknown>> {
   /** Slot name(s) that anchor the agent component registration (defaults to `"root"` and portal slots). */

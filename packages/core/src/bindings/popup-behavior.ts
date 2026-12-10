@@ -10,7 +10,7 @@ import { resolveSource } from "../kernel/details";
 import type { DismissAttemptDetails } from "../kernel/details";
 import type { Alignment, LogicalSide, Placement, PopupPlacement, PositionAnchor, PositionOffset, PositionAnchorBox, PositionAnchorPoint, PositionAnchorReference, Rect, Side } from "../engines/positioning";
 import type { LayerPhase } from "../layer";
-import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
+import type { PrimitiveBehaviorContext, PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
 import type { AnchoredPanel, PopupFinalFocus, PopupInitialFocus } from "./anchored-panel";
 
@@ -66,10 +66,10 @@ interface PopupBehaviorConfig {
 
 interface PopupController {
   panelEl: HTMLElement | null;
-  lastCtx: PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>;
+  lastCtx: PrimitiveBehaviorContext<PopupBindOptions, unknown, PopupBindApi>;
   readonly binding: AnchoredPanel;
-  sync(ctx: PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>): void;
-  dispose(ctx: PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>): void;
+  sync(ctx: PrimitiveBehaviorContext<PopupBindOptions, unknown, PopupBindApi>): void;
+  dispose(ctx: PrimitiveBehaviorContext<PopupBindOptions, unknown, PopupBindApi>): void;
 }
 
 const controllers = new WeakMap<object, PopupController>();
@@ -134,10 +134,10 @@ function dismissalAllowed(
 }
 
 function controllerFor(
-  ctx: PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>,
+  ctx: PrimitiveBehaviorContext<PopupBindOptions, unknown, PopupBindApi>,
   config: PopupBehaviorConfig,
 ): PopupController {
-  const existing = controllers.get(ctx.api as unknown as object);
+  const existing = controllers.get(ctx.api);
   if (existing !== undefined) {
     existing.lastCtx = ctx;
     return existing;
@@ -232,7 +232,7 @@ function controllerFor(
     },
   };
 
-  controllers.set(ctx.api as unknown as object, controller);
+  controllers.set(ctx.api, controller);
   return controller;
 }
 
@@ -241,15 +241,14 @@ function bindPopupRoot<Options extends PopupBindOptions, State, Api extends Popu
   ctx: PrimitiveBoundContext<Options, State, Api>,
   config: PopupBehaviorConfig,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>;
-  const ctrl = controllerFor(typedCtx, config);
+  const ctrl = controllerFor(ctx, config);
   ctrl.panelEl = panelEl;
 
   if (panelEl.isConnected) {
-    ctrl.sync(typedCtx);
+    ctrl.sync(ctx);
   }
   const stopCommit = ctx.onCommit?.(() => {
-    ctrl.sync(typedCtx);
+    ctrl.sync(ctx);
   });
   const stopState = ctx.subscribeFirst?.(() => {
     if (ctrl.panelEl === panelEl && panelEl.isConnected) ctrl.binding.advance();
@@ -260,7 +259,7 @@ function bindPopupRoot<Options extends PopupBindOptions, State, Api extends Popu
     stopState?.();
     if (ctrl.panelEl === panelEl) {
       ctrl.panelEl = null;
-      ctrl.dispose(typedCtx);
+      ctrl.dispose(ctx);
     }
   };
 }

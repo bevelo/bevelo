@@ -2093,6 +2093,7 @@ export type {
   PartAddress,
   PrimitiveAgentConfig,
   PrimitiveApiContext,
+  PrimitiveBehaviorContext,
   PrimitiveBoundContext,
   PrimitiveDefinition,
   PrimitiveEmit,

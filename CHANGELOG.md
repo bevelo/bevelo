@@ -23,3 +23,4 @@ The first public release of Bevelo: a headless UI kit whose components are defin
 ### Type contracts
 
 - Overlay placement inputs (`side`, `align`, `padding`, `boundary`, `anchor` and `arrow`) are typed as the values the positioning engine accepts instead of `unknown`. Dialog-family dismissal reasons are modeled as shared base reasons plus component-specific extensions, so the core and React adapters no longer rely on `as never` at those boundaries. Solid composition uses explicit opaque handle/render boundary types, and its combobox and sortable props name the value and root-state types they transport.
+- Shared DOM behavior controllers use `PrimitiveBehaviorContext`, the portion of a bound primitive context that observes state and invokes its api without updating options or emitting host callbacks. Popup, list-popup, select, dialog and toast bindings now compose their concrete context types directly instead of erasing them through `as unknown as` casts.

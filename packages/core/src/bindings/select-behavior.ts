@@ -12,7 +12,7 @@
 
 import { resolvePlacement } from "../engines/placement-props";
 import type { PopupPlacement, PositionOffset, Rect } from "../engines/positioning";
-import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
+import type { PrimitiveBehaviorContext, PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
 import { inDisabledFieldset } from "./form-carrier";
 import type { AnchoredPanel } from "./anchored-panel";
@@ -53,7 +53,7 @@ interface SelectBindState {
   readonly focusToken: number;
 }
 
-type SelectContext = PrimitiveBoundContext<SelectBindOptions, SelectBindState, SelectBindApi>;
+type SelectContext = PrimitiveBehaviorContext<SelectBindOptions, SelectBindState, SelectBindApi>;
 
 interface SelectBindController {
   triggerEl: HTMLElement | null;
@@ -108,7 +108,7 @@ function alignedOffset(trigger: HTMLElement | null, panel: HTMLElement): number 
 }
 
 function controllerFor(ctx: SelectContext): SelectBindController {
-  const existing = controllers.get(ctx.api as unknown as object);
+  const existing = controllers.get(ctx.api);
   if (existing !== undefined) {
     return existing;
   }
@@ -237,7 +237,7 @@ function controllerFor(ctx: SelectContext): SelectBindController {
     },
   };
 
-  controllers.set(ctx.api as unknown as object, controller);
+  controllers.set(ctx.api, controller);
   return controller;
 }
 
@@ -262,21 +262,20 @@ export function bindSelectRoot<
   el: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as SelectContext;
-  const ctrl = controllerFor(typedCtx);
-  ctrl.syncDisabledDismiss(typedCtx);
-  const offSub = ctx.subscribe(() => ctrl.syncDisabledDismiss(typedCtx));
-  const offCommit = ctx.onCommit?.(() => ctrl.syncDisabledDismiss(typedCtx));
+  const ctrl = controllerFor(ctx);
+  ctrl.syncDisabledDismiss(ctx);
+  const offSub = ctx.subscribe(() => ctrl.syncDisabledDismiss(ctx));
+  const offCommit = ctx.onCommit?.(() => ctrl.syncDisabledDismiss(ctx));
 
   const doc = el.ownerDocument;
-  const id = typedCtx.options().form;
+  const id = ctx.options().form;
   const owner = id === undefined || id === "" ? el.closest("form") : doc.getElementById(id);
   const form = owner instanceof HTMLFormElement ? owner : null;
-  const onReset = (): void => typedCtx.api.reset();
+  const onReset = (): void => ctx.api.reset();
   form?.addEventListener("reset", onReset);
 
   const fieldset = el.parentElement?.closest("fieldset") ?? null;
-  const syncFieldset = (): void => typedCtx.api.setFormDisabled(inDisabledFieldset(el));
+  const syncFieldset = (): void => ctx.api.setFormDisabled(inDisabledFieldset(el));
   syncFieldset();
   const fieldsetObserver = new MutationObserver(syncFieldset);
   if (fieldset !== null) {
@@ -303,25 +302,24 @@ export function bindSelectButton<
   buttonEl: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as SelectContext;
-  const ctrl = controllerFor(typedCtx);
+  const ctrl = controllerFor(ctx);
   ctrl.triggerEl = buttonEl;
-  const sync = (): void => ctrl.syncFocus(typedCtx);
+  const sync = (): void => ctrl.syncFocus(ctx);
   sync();
   if (!buttonEl.isConnected) {
     queueMicrotask(sync);
   }
-  const off = follow(typedCtx, sync);
+  const off = follow(ctx, sync);
 
   const view = buttonEl.ownerDocument.defaultView;
   let offRelease: (() => void) | undefined;
   const onPointerDown = (down: PointerEvent): void => {
-    if (down.button !== 0 || down.pointerType !== "mouse" || down.defaultPrevented || typedCtx.api.isDisabled()) {
+    if (down.button !== 0 || down.pointerType !== "mouse" || down.defaultPrevented || ctx.api.isDisabled()) {
       return;
     }
     // The list takes focus on open, and the trigger on close: the press must not move it.
     down.preventDefault();
-    const opening = typedCtx.api.press();
+    const opening = ctx.api.press();
     offRelease?.();
     const onPointerUp = (up: PointerEvent): void => {
       offRelease?.();
@@ -329,7 +327,7 @@ export function bindSelectButton<
       const onTrigger = target instanceof Node && buttonEl.contains(target);
       // A release off the trigger sends it no click.
       if (!onTrigger) {
-        typedCtx.api.releasePress();
+        ctx.api.releasePress();
       }
       if (!opening || onTrigger || !(target instanceof Element)) {
         return;
@@ -349,7 +347,7 @@ export function bindSelectButton<
         ctrl.panelEl?.contains(option) === true &&
         option.getAttribute("aria-disabled") !== "true"
       ) {
-        typedCtx.api.select(value, up);
+        ctx.api.select(value, up);
       }
     };
     view?.addEventListener("pointerup", onPointerUp, true);
@@ -383,12 +381,11 @@ export function bindSelectContent<
   panelEl: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as SelectContext;
-  const ctrl = controllerFor(typedCtx);
+  const ctrl = controllerFor(ctx);
   ctrl.panelEl = panelEl;
   const sync = (): void => {
-    ctrl.syncPosition(typedCtx);
-    ctrl.syncFocus(typedCtx);
+    ctrl.syncPosition(ctx);
+    ctrl.syncFocus(ctx);
   };
   sync();
   if (!panelEl.isConnected) {
@@ -399,10 +396,10 @@ export function bindSelectContent<
   // A close that asks for focus moves it to the trigger before the panel
   // leaves the page, so it never falls to the body with the option it was on.
   const offFirst = ctx.subscribeFirst?.(() => {
-    const token = typedCtx.get().focusToken;
+    const token = ctx.get().focusToken;
     const trigger = ctrl.triggerEl;
     if (
-      typedCtx.api.isOpen() ||
+      ctx.api.isOpen() ||
       token === ctrl.lastFocus ||
       trigger === null ||
       !panelEl.contains(panelEl.ownerDocument.activeElement)
@@ -414,14 +411,14 @@ export function bindSelectContent<
   });
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key !== "Tab" || event.defaultPrevented || !typedCtx.api.isOpen()) {
+    if (event.key !== "Tab" || event.defaultPrevented || !ctx.api.isOpen()) {
       return;
     }
     ctrl.triggerEl?.focus({ preventScroll: true });
-    typedCtx.api.dismiss();
+    ctx.api.dismiss();
   };
   const onMouseDown = (event: MouseEvent): void => {
-    if (focusInList(typedCtx.options())) {
+    if (focusInList(ctx.options())) {
       return;
     }
     if (event.target !== ctrl.searchEl) {
@@ -452,10 +449,9 @@ export function bindSelectInput<
   inputEl: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as SelectContext;
-  const ctrl = controllerFor(typedCtx);
+  const ctrl = controllerFor(ctx);
   ctrl.searchEl = inputEl as HTMLInputElement;
-  const sync = (): void => ctrl.syncFocus(typedCtx);
+  const sync = (): void => ctrl.syncFocus(ctx);
   sync();
   if (!inputEl.isConnected) {
     queueMicrotask(sync);

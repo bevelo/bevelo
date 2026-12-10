@@ -9,7 +9,7 @@ import { prefersReducedMotion, resolveSource } from "@bevelo/dom";
 import type { DismissReason } from "@bevelo/dom";
 import type { ChangeSource } from "../kernel/details";
 import type { LayerPhase } from "../layer";
-import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
+import type { PrimitiveBehaviorContext, PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createModalPanel } from "./modal-panel";
 import type { ModalPanel } from "./modal-panel";
 
@@ -57,6 +57,12 @@ interface DialogBindApi {
   setBackdropPhase(phase: LayerPhase): void;
   dismiss(reason: DismissReason | "back", input?: { readonly source?: ChangeSource }): boolean | void;
   measure?(input: { container: number; content: number }): void;
+  /** Whether the panel is modal right now; a drawer above its modal point is not. */
+  modalNow?(): boolean;
+  /** The element promoted to the top layer instead of the panel. */
+  layerHost?(panel: HTMLElement): HTMLElement | null;
+  /** Animates an element's exit; see the modal panel's `exitMotion`. */
+  exitMotion?(element: HTMLElement, done: () => void): (() => void) | undefined;
 }
 
 interface DialogBindOptions extends PrimitiveOptions {
@@ -71,21 +77,11 @@ interface DialogBindOptions extends PrimitiveOptions {
   persistentElements?: (() => readonly (HTMLElement | null | undefined)[]) | undefined;
 }
 
-/** Optional hooks a primitive's api offers the panel binding, for a drawer in sheet mode. */
-interface LayerHooks {
-  /** Whether the panel is modal right now; a drawer above its modal point is not. */
-  modalNow?(): boolean;
-  /** The element promoted to the top layer instead of the panel. */
-  layerHost?(panel: HTMLElement): HTMLElement | null;
-  /** Animates an element's exit; see the modal panel's `exitMotion`. */
-  exitMotion?(element: HTMLElement, done: () => void): (() => void) | undefined;
-}
-
 interface DialogBindController {
   panelEl: HTMLElement | null;
   backdropEl: HTMLElement | null;
   disposePending: boolean;
-  lastCtx: PrimitiveBoundContext<DialogBindOptions, unknown, DialogBindApi>;
+  lastCtx: PrimitiveBehaviorContext<DialogBindOptions, unknown, DialogBindApi>;
   sync(): void;
   advance(): void;
   deferDispose(focusInside: boolean | undefined): void;
@@ -97,14 +93,9 @@ const controllers = new WeakMap<object, DialogBindController>();
 function controllerFor<Options extends DialogBindOptions, State, Api extends DialogBindApi>(
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): DialogBindController {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    DialogBindOptions,
-    unknown,
-    DialogBindApi
-  >;
-  const existing = controllers.get(ctx.api as unknown as object);
+  const existing = controllers.get(ctx.api);
   if (existing !== undefined) {
-    existing.lastCtx = typedCtx;
+    existing.lastCtx = ctx;
     return existing;
   }
 
@@ -125,14 +116,14 @@ function controllerFor<Options extends DialogBindOptions, State, Api extends Dia
     panelEl: null,
     backdropEl: null,
     disposePending: false,
-    lastCtx: typedCtx,
+    lastCtx: ctx,
     sync() {
       if (controller.panelEl === null || !controller.panelEl.isConnected) {
         return;
       }
       const opts = controller.lastCtx.options();
       const doc = controller.panelEl.ownerDocument;
-      const hooks = controller.lastCtx.api as unknown as LayerHooks;
+      const hooks = controller.lastCtx.api;
       panelBinding.sync(controller.panelEl, controller.backdropEl, {
         // A drawer in sheet mode can stop being modal while it rests above its modal point.
         modal: opts.modal !== false && (hooks.modalNow?.() ?? true),
@@ -166,7 +157,7 @@ function controllerFor<Options extends DialogBindOptions, State, Api extends Dia
     },
   };
 
-  controllers.set(ctx.api as unknown as object, controller);
+  controllers.set(ctx.api, controller);
   return controller;
 }
 
@@ -338,7 +329,7 @@ export function bindDrawerRoot<
 
 function measureSheetPanel(
   panelEl: HTMLElement,
-  ctx: PrimitiveBoundContext<DialogBindOptions, unknown, DialogBindApi>,
+  ctx: PrimitiveBehaviorContext<DialogBindOptions, unknown, DialogBindApi>,
 ): void {
   if (!panelEl.isConnected || !ctx.api.isOpen()) {
     return;
@@ -368,15 +359,10 @@ export function bindSheetRoot<
   panelEl: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    DialogBindOptions,
-    unknown,
-    DialogBindApi
-  >;
   const offDrawer = bindDrawerRoot(panelEl, ctx);
-  measureSheetPanel(panelEl, typedCtx);
+  measureSheetPanel(panelEl, ctx);
   const offCommit = ctx.onCommit?.(() => {
-    measureSheetPanel(panelEl, typedCtx);
+    measureSheetPanel(panelEl, ctx);
   });
   return () => {
     offCommit?.();

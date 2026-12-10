@@ -5,7 +5,7 @@
 // Internal module: not a public subpath.
 
 import { beginEnter, inputMovementStaysWithin, whenSettled } from "@bevelo/dom";
-import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
+import type { PrimitiveBehaviorContext, PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 
 type Cleanup = () => void;
 
@@ -33,9 +33,9 @@ interface ToastController {
   regionEl: HTMLElement | null;
   readonly entered: Set<string>;
   readonly watchers: Map<HTMLElement, ToastItemWatcher>;
-  lastCtx: PrimitiveBoundContext<ToastBindOptions, ToastBindState, ToastBindApi>;
-  syncRegion(ctx: PrimitiveBoundContext<ToastBindOptions, ToastBindState, ToastBindApi>): void;
-  syncItem(el: HTMLElement, ctx: PrimitiveBoundContext<ToastBindOptions, ToastBindState, ToastBindApi>): void;
+  lastCtx: PrimitiveBehaviorContext<ToastBindOptions, ToastBindState, ToastBindApi>;
+  syncRegion(ctx: PrimitiveBehaviorContext<ToastBindOptions, ToastBindState, ToastBindApi>): void;
+  syncItem(el: HTMLElement, ctx: PrimitiveBehaviorContext<ToastBindOptions, ToastBindState, ToastBindApi>): void;
   unmountItem(el: HTMLElement): void;
   disposeRegion(): void;
 }
@@ -48,9 +48,9 @@ export function isMovementWithinToastRegion(input: unknown): boolean {
 }
 
 function controllerFor(
-  ctx: PrimitiveBoundContext<ToastBindOptions, ToastBindState, ToastBindApi>,
+  ctx: PrimitiveBehaviorContext<ToastBindOptions, ToastBindState, ToastBindApi>,
 ): ToastController {
-  const existing = controllers.get(ctx.api as unknown as object);
+  const existing = controllers.get(ctx.api);
   if (existing !== undefined) {
     existing.lastCtx = ctx;
     return existing;
@@ -128,7 +128,7 @@ function controllerFor(
     },
   };
 
-  controllers.set(ctx.api as unknown as object, ctrl);
+  controllers.set(ctx.api, ctrl);
   return ctrl;
 }
 
@@ -141,18 +141,13 @@ export function bindToastRegion<
   regionEl: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    ToastBindOptions,
-    ToastBindState,
-    ToastBindApi
-  >;
-  const ctrl = controllerFor(typedCtx);
+  const ctrl = controllerFor(ctx);
   ctrl.regionEl = regionEl;
   if (regionEl.isConnected) {
-    ctrl.syncRegion(typedCtx);
+    ctrl.syncRegion(ctx);
   }
   const offCommit = ctx.onCommit?.(() => {
-    ctrl.syncRegion(typedCtx);
+    ctrl.syncRegion(ctx);
   });
   return () => {
     offCommit?.();
@@ -172,20 +167,15 @@ export function bindToastItem<
   itemEl: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    ToastBindOptions,
-    ToastBindState,
-    ToastBindApi
-  >;
-  const ctrl = controllerFor(typedCtx);
-  ctrl.syncItem(itemEl, typedCtx);
+  const ctrl = controllerFor(ctx);
+  ctrl.syncItem(itemEl, ctx);
   if (!itemEl.isConnected) {
     queueMicrotask(() => {
-      ctrl.syncItem(itemEl, typedCtx);
+      ctrl.syncItem(itemEl, ctx);
     });
   }
   const offCommit = ctx.onCommit?.(() => {
-    ctrl.syncItem(itemEl, typedCtx);
+    ctrl.syncItem(itemEl, ctx);
   });
   return () => {
     offCommit?.();

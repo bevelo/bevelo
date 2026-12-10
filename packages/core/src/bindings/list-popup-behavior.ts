@@ -7,7 +7,7 @@
 
 import { resolvePlacement } from "../engines/placement-props";
 import type { PopupPlacement, PositionOffset, Rect } from "../engines/positioning";
-import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
+import type { PrimitiveBehaviorContext, PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import { createAnchoredPanel } from "./anchored-panel";
 import type { AnchoredPanel } from "./anchored-panel";
 import { createCaretPanel } from "./caret-mirror";
@@ -56,22 +56,22 @@ interface ComboboxBindController {
   dismissedFor: boolean;
   readonly panelBinding: AnchoredPanel;
   syncPosition(
-    ctx: PrimitiveBoundContext<ComboboxBindOptions, ComboboxBindState, ComboboxBindApi>,
+    ctx: PrimitiveBehaviorContext<ComboboxBindOptions, ComboboxBindState, ComboboxBindApi>,
   ): void;
   syncInput(
-    ctx: PrimitiveBoundContext<ComboboxBindOptions, ComboboxBindState, ComboboxBindApi>,
+    ctx: PrimitiveBehaviorContext<ComboboxBindOptions, ComboboxBindState, ComboboxBindApi>,
   ): void;
   syncDisabledDismiss(
-    ctx: PrimitiveBoundContext<ComboboxBindOptions, ComboboxBindState, ComboboxBindApi>,
+    ctx: PrimitiveBehaviorContext<ComboboxBindOptions, ComboboxBindState, ComboboxBindApi>,
   ): void;
 }
 
 const comboboxControllers = new WeakMap<object, ComboboxBindController>();
 
 function comboboxControllerFor(
-  ctx: PrimitiveBoundContext<ComboboxBindOptions, ComboboxBindState, ComboboxBindApi>,
+  ctx: PrimitiveBehaviorContext<ComboboxBindOptions, ComboboxBindState, ComboboxBindApi>,
 ): ComboboxBindController {
-  const existing = comboboxControllers.get(ctx.api as unknown as object);
+  const existing = comboboxControllers.get(ctx.api);
   if (existing !== undefined) {
     return existing;
   }
@@ -158,7 +158,7 @@ function comboboxControllerFor(
     },
   };
 
-  comboboxControllers.set(ctx.api as unknown as object, controller);
+  comboboxControllers.set(ctx.api, controller);
   return controller;
 }
 
@@ -171,15 +171,10 @@ export function bindComboboxRoot<
   _el: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    ComboboxBindOptions,
-    ComboboxBindState,
-    ComboboxBindApi
-  >;
-  const ctrl = comboboxControllerFor(typedCtx);
-  ctrl.syncDisabledDismiss(typedCtx);
-  const offSub = ctx.subscribe(() => ctrl.syncDisabledDismiss(typedCtx));
-  const offCommit = ctx.onCommit?.(() => ctrl.syncDisabledDismiss(typedCtx));
+  const ctrl = comboboxControllerFor(ctx);
+  ctrl.syncDisabledDismiss(ctx);
+  const offSub = ctx.subscribe(() => ctrl.syncDisabledDismiss(ctx));
+  const offCommit = ctx.onCommit?.(() => ctrl.syncDisabledDismiss(ctx));
   return () => {
     offSub();
     offCommit?.();
@@ -195,17 +190,12 @@ export function bindComboboxInput<
   el: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    ComboboxBindOptions,
-    ComboboxBindState,
-    ComboboxBindApi
-  >;
-  const ctrl = comboboxControllerFor(typedCtx);
+  const ctrl = comboboxControllerFor(ctx);
   ctrl.inputEl = el instanceof HTMLInputElement ? el : null;
-  ctrl.syncInput(typedCtx);
-  ctrl.syncPosition(typedCtx);
+  ctrl.syncInput(ctx);
+  ctrl.syncPosition(ctx);
   const onSync = (): void => {
-    ctrl.syncInput(typedCtx);
+    ctrl.syncInput(ctx);
   };
   const offSub = ctx.subscribe(onSync);
   const offCommit = ctx.onCommit?.(onSync);
@@ -229,12 +219,7 @@ export function bindComboboxTrigger<
   el: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    ComboboxBindOptions,
-    ComboboxBindState,
-    ComboboxBindApi
-  >;
-  const ctrl = comboboxControllerFor(typedCtx);
+  const ctrl = comboboxControllerFor(ctx);
   const onClick = (): void => {
     ctrl.inputEl?.focus();
   };
@@ -253,15 +238,10 @@ export function bindComboboxContent<
   el: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    ComboboxBindOptions,
-    ComboboxBindState,
-    ComboboxBindApi
-  >;
-  const ctrl = comboboxControllerFor(typedCtx);
+  const ctrl = comboboxControllerFor(ctx);
   ctrl.panelEl = el;
-  ctrl.syncPosition(typedCtx);
-  const onSync = (): void => ctrl.syncPosition(typedCtx);
+  ctrl.syncPosition(ctx);
+  const onSync = (): void => ctrl.syncPosition(ctx);
   const offSub = ctx.subscribe(onSync);
   const offCommit = ctx.onCommit?.(onSync);
   return () => {
@@ -291,16 +271,16 @@ interface AutocompleteBindController {
   inputEl: HTMLInputElement | null;
   lastFocus: number;
   syncFocus(
-    ctx: PrimitiveBoundContext<PrimitiveOptions, AutocompleteBindState, AutocompleteBindApi>,
+    ctx: PrimitiveBehaviorContext<PrimitiveOptions, AutocompleteBindState, AutocompleteBindApi>,
   ): void;
 }
 
 const autocompleteControllers = new WeakMap<object, AutocompleteBindController>();
 
 function autocompleteControllerFor(
-  ctx: PrimitiveBoundContext<PrimitiveOptions, AutocompleteBindState, AutocompleteBindApi>,
+  ctx: PrimitiveBehaviorContext<PrimitiveOptions, AutocompleteBindState, AutocompleteBindApi>,
 ): AutocompleteBindController {
-  const existing = autocompleteControllers.get(ctx.api as unknown as object);
+  const existing = autocompleteControllers.get(ctx.api);
   if (existing !== undefined) {
     return existing;
   }
@@ -320,7 +300,7 @@ function autocompleteControllerFor(
       syncInputValue(controller.inputEl, currentCtx.api.text());
     },
   };
-  autocompleteControllers.set(ctx.api as unknown as object, controller);
+  autocompleteControllers.set(ctx.api, controller);
   return controller;
 }
 
@@ -355,15 +335,10 @@ export function bindAutocompleteInput<
   el: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    PrimitiveOptions,
-    AutocompleteBindState,
-    AutocompleteBindApi
-  >;
-  const ctrl = autocompleteControllerFor(typedCtx);
+  const ctrl = autocompleteControllerFor(ctx);
   ctrl.inputEl = el instanceof HTMLInputElement ? el : null;
-  ctrl.syncFocus(typedCtx);
-  const onSync = (): void => ctrl.syncFocus(typedCtx);
+  ctrl.syncFocus(ctx);
+  const onSync = (): void => ctrl.syncFocus(ctx);
   const offSub = ctx.subscribe(onSync);
   const offCommit = ctx.onCommit?.(onSync);
   const offComposition = bindComposition(el);
@@ -414,17 +389,17 @@ interface CommandBindController {
   shortcutRegistrar: CommandShortcutRegistrar | undefined;
   shortcutChord: string;
   readonly layerBinding: FocusLayer;
-  syncRoot(ctx: PrimitiveBoundContext<CommandBindOptions, CommandBindState, CommandBindApi>): void;
-  syncInput(ctx: PrimitiveBoundContext<CommandBindOptions, CommandBindState, CommandBindApi>): void;
+  syncRoot(ctx: PrimitiveBehaviorContext<CommandBindOptions, CommandBindState, CommandBindApi>): void;
+  syncInput(ctx: PrimitiveBehaviorContext<CommandBindOptions, CommandBindState, CommandBindApi>): void;
   dispose(): void;
 }
 
 const commandControllers = new WeakMap<object, CommandBindController>();
 
 function commandControllerFor(
-  ctx: PrimitiveBoundContext<CommandBindOptions, CommandBindState, CommandBindApi>,
+  ctx: PrimitiveBehaviorContext<CommandBindOptions, CommandBindState, CommandBindApi>,
 ): CommandBindController {
-  const existing = commandControllers.get(ctx.api as unknown as object);
+  const existing = commandControllers.get(ctx.api);
   if (existing !== undefined) {
     return existing;
   }
@@ -500,7 +475,7 @@ function commandControllerFor(
     },
   };
 
-  commandControllers.set(ctx.api as unknown as object, controller);
+  commandControllers.set(ctx.api, controller);
   return controller;
 }
 
@@ -513,15 +488,10 @@ export function bindCommandRoot<
   el: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    CommandBindOptions,
-    CommandBindState,
-    CommandBindApi
-  >;
-  const ctrl = commandControllerFor(typedCtx);
+  const ctrl = commandControllerFor(ctx);
   ctrl.panelEl = el;
-  ctrl.syncRoot(typedCtx);
-  const onSync = (): void => ctrl.syncRoot(typedCtx);
+  ctrl.syncRoot(ctx);
+  const onSync = (): void => ctrl.syncRoot(ctx);
   const offSub = ctx.subscribe(onSync);
   const offCommit = ctx.onCommit?.(onSync);
   return () => {
@@ -543,15 +513,10 @@ export function bindCommandInput<
   el: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    CommandBindOptions,
-    CommandBindState,
-    CommandBindApi
-  >;
-  const ctrl = commandControllerFor(typedCtx);
+  const ctrl = commandControllerFor(ctx);
   ctrl.inputEl = el instanceof HTMLInputElement ? el : null;
-  ctrl.syncInput(typedCtx);
-  const onSync = (): void => ctrl.syncInput(typedCtx);
+  ctrl.syncInput(ctx);
+  const onSync = (): void => ctrl.syncInput(ctx);
   const offSub = ctx.subscribe(onSync);
   const offCommit = ctx.onCommit?.(onSync);
   const offComposition = bindComposition(el);
@@ -597,16 +562,16 @@ interface MentionMenuBindController {
   appliedFocus: number;
   readonly panelBinding: CaretPanel;
   syncAll(
-    ctx: PrimitiveBoundContext<MentionMenuBindOptions, MentionMenuBindState, MentionMenuBindApi>,
+    ctx: PrimitiveBehaviorContext<MentionMenuBindOptions, MentionMenuBindState, MentionMenuBindApi>,
   ): void;
 }
 
 const mentionMenuControllers = new WeakMap<object, MentionMenuBindController>();
 
 function mentionMenuControllerFor(
-  ctx: PrimitiveBoundContext<MentionMenuBindOptions, MentionMenuBindState, MentionMenuBindApi>,
+  ctx: PrimitiveBehaviorContext<MentionMenuBindOptions, MentionMenuBindState, MentionMenuBindApi>,
 ): MentionMenuBindController {
-  const existing = mentionMenuControllers.get(ctx.api as unknown as object);
+  const existing = mentionMenuControllers.get(ctx.api);
   if (existing !== undefined) {
     return existing;
   }
@@ -663,7 +628,7 @@ function mentionMenuControllerFor(
       }
     },
   };
-  mentionMenuControllers.set(ctx.api as unknown as object, controller);
+  mentionMenuControllers.set(ctx.api, controller);
   return controller;
 }
 
@@ -676,12 +641,7 @@ export function bindMentionMenuPanel<
   el: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    MentionMenuBindOptions,
-    MentionMenuBindState,
-    MentionMenuBindApi
-  >;
-  const ctrl = mentionMenuControllerFor(typedCtx);
+  const ctrl = mentionMenuControllerFor(ctx);
   ctrl.panelEl = el;
   ctrl.panelBinding.sync(ctrl.panelEl, ctrl.fieldEl);
   const onSync = (): void => ctrl.panelBinding.sync(ctrl.panelEl, ctrl.fieldEl);
@@ -706,20 +666,15 @@ export function bindMentionMenuInput<
   el: HTMLElement,
   ctx: PrimitiveBoundContext<Options, State, Api>,
 ): () => void {
-  const typedCtx = ctx as unknown as PrimitiveBoundContext<
-    MentionMenuBindOptions,
-    MentionMenuBindState,
-    MentionMenuBindApi
-  >;
-  const ctrl = mentionMenuControllerFor(typedCtx);
+  const ctrl = mentionMenuControllerFor(ctx);
   const control =
     el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement ? el : null;
   ctrl.fieldEl = control;
-  if (control !== null && control.value !== typedCtx.api.text()) {
-    control.value = typedCtx.api.text();
+  if (control !== null && control.value !== ctx.api.text()) {
+    control.value = ctx.api.text();
   }
-  ctrl.syncAll(typedCtx);
-  const onSync = (): void => ctrl.syncAll(typedCtx);
+  ctrl.syncAll(ctx);
+  const onSync = (): void => ctrl.syncAll(ctx);
   const offSub = ctx.subscribe(onSync);
   const offCommit = ctx.onCommit?.(onSync);
   return () => {
