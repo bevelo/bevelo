@@ -100,7 +100,7 @@ export { announcement, defaultMessages, handleAttributes, keyboardInstructions }
 // preview and announcements out. Plugins add zones, operations, selection and autoscroll;
 // a channel decides where shifts are written.
 export type {
-  AnyZoneSpec, Dnd, DndOptions, DndPlugin, DndPlugins, DndZone, DragChannel, DragChannelFactory, ItemsShape, LiveDrag,
+  AnyZoneSpec, Dnd, DndItemOptions, DndOptions, DndPlugin, DndPlugins, DndZone, DragChannel, DragChannelFactory, ItemsShape, LiveDrag,
   OperationsOf, Preview, PreviewStrategy, SettleContext, SettleDrop, SettleRun, SettleStrategy, SourceShape, TreeSpec,
   ZoneSpec, ZoneSpecBase, ZoneSpecOf,
 } from "./live/index";

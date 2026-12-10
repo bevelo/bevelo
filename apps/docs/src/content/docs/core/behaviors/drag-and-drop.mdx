@@ -11,6 +11,7 @@ Drag and drop is a package: `@bevelo/dnd`. The drag is data. One reducer advance
 | Lifecycle | `@bevelo/dnd/lifecycle` | `dragTransitionEvent`. Start, update, end and settled as a projection of two states. |
 | Axis overlap | `@bevelo/dnd/axis-overlap` | `axisOverlap`. Table-like row and column reorder by dragged-band overlap, with pointer midpoint geometry as the fallback. |
 | Editor blocks | `@bevelo/dnd/editor-blocks` | `editorBlocks`. Block-editor before, after, interior and lateral-wrap intent from pointer-local item geometry. |
+| Entities | `@bevelo/dnd/entities` | `entityZones`, `EntityIdentity`. Cross-surface zone ownership by stable interaction type and scope, with rank, overlap and sticky rules. |
 | Monitor | `@bevelo/dnd/monitor` | `monitorDrag`. Lifecycle events from one coordinator's store, without changing the default coordinator path. |
 | Tree | `@bevelo/dnd/tree` | `projectTree`, `outline`, `subtreeEnd`. The parent, next sibling and depth a gap and horizontal travel project to. |
 | Apply | `@bevelo/dnd/apply` | `applyListDrop`, `applyBoardDrop`, `applyTreeDrop`. A drop result applied to app data by key. |
@@ -40,7 +41,15 @@ A pointer press past the activation distance lifts the item. Space or Enter on a
 
 `boardZones()` keeps target resolution in the same hit test as gap, item and tree placement. Overlapping zones choose the smallest containing frame by default, so nested targets win over the surface behind them. The previous zone remains sticky through hysteresis, but a strictly smaller containing zone wins immediately. `overlap: "registration"` restores registration-order overlap resolution, `outside: "nearest"` opts into nearest-frame targeting outside every zone, and `sticky: false` disables stickiness.
 
-`collision` is the product-specific extension point. It receives the zones, point, previous hit and drag source, and answers the zone before stickiness is applied. This supports cross-surface priority without replacing slot hit testing or hard-coding product zone types into the engine.
+`collision` is the product-specific extension point. It receives the zones, point, previous hit and drag source, and answers the zone before stickiness is applied. This supports custom priority without replacing slot hit testing or hard-coding product zone types into the engine.
+
+## Entity-aware cross-surface priority
+
+`EntityIdentity` is stable interaction identity, not a business payload: a `type` such as `block`, `board-card` or `board-group`, plus an optional `scope` such as one board id. Register it on a zone spec and on an item. The reducer snapshots the primary item's identity at lift, and a move or copy result can carry `sourceEntity` and `targetZoneEntity`. The destination identity names the zone/container; it does not model collection fields, permissions, persistence or transfer recovery.
+
+`entityZones({ rank })` from `@bevelo/dnd/entities` composes with `treeZones` and `editorBlocks` for cross-surface geometry. `rank(source, target, zone)` answers a number or `null`: lower rank wins, equal ranks use the ordinary smallest-or-registration overlap rule, and `null` makes the zone ineligible. A better-ranked zone breaks sticky ownership immediately. An equal-ranked smaller containing zone can also break it; penetration into a worse-ranked overlapping zone cannot. Keyboard cross-zone steps skip ineligible zones.
+
+Pointer drags use the true pointer for zone ownership. The preview centre still projects ordinary slots by default, because pointer grip offset must not teleport insertion across a lane. A zone can pass `hitPoint: "pointer"` when its slots intentionally follow the true pointer instead. A consumer that does not import `@bevelo/dnd/entities` ships none of the rank plugin's code.
 
 ## Table-axis target projection
 

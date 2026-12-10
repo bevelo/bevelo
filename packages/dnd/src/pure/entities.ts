@@ -4,3 +4,4 @@
 
 export { entityZones } from "./entity-zones";
 export type { EntityZoneRank, EntityZonesOptions } from "./entity-zones";
+export type { EntityIdentity } from "./state";
