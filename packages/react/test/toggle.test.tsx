@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Toggle } from "../src/toggle";
+import { ToggleRootPart } from "../src/toggle-parts";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -163,5 +164,44 @@ describe("Toggle", () => {
     );
     expect(markup).toContain("<svg");
     expect(markup).toContain("<path");
+  });
+});
+
+
+describe("ToggleRootPart generated content", () => {
+  it("lets host children replace the generated icon and label", () => {
+    const host = render(
+      <ToggleRootPart label="Bold" icon={<span data-glyph="">B</span>}>
+        <em data-custom="">Custom</em>
+      </ToggleRootPart>,
+    );
+    expect(host.querySelector("button")?.textContent).toBe("Custom");
+    expect(host.querySelector("[data-custom]")).not.toBeNull();
+    expect(host.querySelector("[data-glyph]")).toBeNull();
+  });
+
+  it("omits null, false and empty-array icon channels", () => {
+    const host = render(<ToggleRootPart label="Bold" icon={null} />);
+    expect(host.querySelector("button")?.textContent).toBe("Bold");
+    expect(host.querySelector("button")?.querySelector("span")).toBeNull();
+
+    rerender(<ToggleRootPart label="Bold" icon={false} />);
+    expect(host.querySelector("button")?.textContent).toBe("Bold");
+    expect(host.querySelector("button")?.querySelector("span")).toBeNull();
+
+    rerender(<ToggleRootPart label="Bold" icon={[]} />);
+    expect(host.querySelector("button")?.textContent).toBe("Bold");
+    expect(host.querySelector("button")?.querySelector("span")).toBeNull();
+  });
+
+  it("renders React and description icons in its icon part", () => {
+    const host = render(<ToggleRootPart label="Bold" icon={<span data-glyph="">B</span>} />);
+    expect(host.querySelector("[data-glyph]")?.textContent).toBe("B");
+
+    rerender(
+      <ToggleRootPart label="Bold" icon={[{ tag: "span", attrs: { "data-description": "d" }, children: ["D"] }]} />,
+    );
+    expect(host.querySelector("[data-description]")?.textContent).toBe("D");
+    expect(host.querySelector("button")?.textContent).toBe("DBold");
   });
 });

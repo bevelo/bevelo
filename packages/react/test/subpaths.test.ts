@@ -244,6 +244,9 @@ describe("text-match", () => {
     expect(textMatch.filterSuggestions(["alpha"], "")).toEqual([]);
     expect(textMatch.defaultOptionFilter({ value: "a", label: "Alpha" }, "alp")).toBe(true);
     expect(typeof textMatch.filterCommandGroups).toBe("function");
+    expect(textMatch.matchRanges("alpha beta", "a b")).toEqual([{ start: 4, end: 7 }]);
+    expect(textMatch.matchRanges("alpha beta", "")).toEqual([]);
+    expect(textMatch.matchRanges("alpha beta", "z")).toEqual([]);
   });
 });
 
