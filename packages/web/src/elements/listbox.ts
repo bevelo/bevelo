@@ -10,7 +10,7 @@
 // @stable — follows semver.
 
 import { listboxPrimitive } from "@bevelo/core/primitives/listbox";
-import type { Child, OptionSection, PrimitiveListboxApi } from "@bevelo/core";
+import type { OptionSection, PrimitiveListboxApi } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 import { optionRow, sectionRows } from "../strict/list-rows";
 import { formField } from "../strict/form-value";
@@ -33,7 +33,7 @@ export const UiListboxElement = defineStrictElement(listboxPrimitive, {
   bind: (_host, instance) => {
     const api = instance.api as PrimitiveListboxApi;
     const options = (): { onHighlight?: (value: string | undefined, details: { index: number }) => void } =>
-      instance.options() as never;
+      instance.options();
     // The keyboard's row changes on the live channel as well as the render one.
     let highlighted = api.activeValue();
     const report = (): void => {
@@ -55,7 +55,7 @@ export const UiListboxElement = defineStrictElement(listboxPrimitive, {
       (entry) => optionRow(part, entry, false),
       (group) =>
         extra.groupLabels === true
-          ? ({ tag: "div", key: "label", attrs: { "data-part": "label", "data-scope": "group", "aria-hidden": "true" }, children: [group] } as Child)
+          ? ({ tag: "div", key: "label", attrs: { "data-part": "label", "data-scope": "group", "aria-hidden": "true" }, children: [group] })
           : undefined,
     );
     return [part("root", rows)];

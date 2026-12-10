@@ -53,7 +53,12 @@ export const UiPasswordInputElement = defineStrictElement(passwordInputPrimitive
   },
   compose: ({ part, instance, options, slotted }) => {
     const state = instance.get() as { shown?: boolean };
-    const field: Record<string, unknown> = {};
+    const field: {
+      readonly?: true;
+      required?: true;
+      "aria-invalid"?: "true";
+      autocomplete?: string;
+    } = {};
     if (options.readOnly === true) field.readonly = true;
     if (options.required === true) field.required = true;
     if (options.invalid === true) field["aria-invalid"] = "true";

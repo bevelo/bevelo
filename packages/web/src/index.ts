@@ -160,11 +160,15 @@ export type {
   ReportDetail,
   StrictElementClass,
   StrictElementConstructor,
+  StrictElementDescription,
   StrictElementEvents,
   StrictElementInstance,
   StrictElementProps,
   StrictEventMap,
   StrictFormControl,
+  StrictPartDescription,
+  StrictPartExtraAttrs,
+  StrictTreeChild,
 } from "./strict/element";
 export { definePreferencesElements } from "./preferences";
 export type { UiPreferencesElement } from "./preferences";

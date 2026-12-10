@@ -20,13 +20,14 @@ import {
   carouselPlayingReason,
   scheduleWithTimeout,
 } from "@bevelo/core";
-import type { CarouselControllerMethods, Child, Schedule } from "@bevelo/core";
+import type { CarouselControllerMethods, Schedule } from "@bevelo/core";
 import { animate, createScheduler, easeOutCubic } from "@bevelo/motion";
 import type { Scheduler } from "@bevelo/motion";
 import { reportEvent } from "../runtime/index";
 import { defineStrictElement } from "../strict/element";
 import { withMethods } from "../strict/extend-api";
 import type { WithApi } from "../strict/extend-api";
+import type { StrictTreeChild } from "../strict/element";
 
 const SLIDE_MS = 300;
 
@@ -78,7 +79,7 @@ function slidesOf(slot: readonly Node[]): Node[] {
   return slot.filter((node) => node.nodeType === 1);
 }
 
-function chevron(direction: "previous" | "next"): Child {
+function chevron(direction: "previous" | "next"): StrictTreeChild {
   return {
     tag: "svg",
     attrs: {
@@ -114,7 +115,7 @@ const CarouselElement = defineStrictElement(carouselPrimitive, {
       return part("slide", content === undefined ? [] : [content], { key: `slide:${index}` }, { index });
     });
     const dots = Array.from({ length: state.count }, (_, index) => part("dot", [], { key: `dot:${index}` }, { index }));
-    const arrow = (direction: "previous" | "next"): (Child | Node)[] => {
+    const arrow = (direction: "previous" | "next"): StrictTreeChild[] => {
       const given = slotted(direction);
       return given.length > 0 ? [...given] : [chevron(direction)];
     };

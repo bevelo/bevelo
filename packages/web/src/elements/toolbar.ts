@@ -6,11 +6,12 @@
 // @stable — follows semver.
 
 import { toolbarPrimitive } from "@bevelo/core/primitives/toolbar";
-import type { Child, PrimitiveToolbarApi, ToolbarItem } from "@bevelo/core";
+import type { PrimitiveToolbarApi, ToolbarItem } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
 import type { StrictElementContext } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
-function renderItem(part: StrictElementContext["part"], item: ToolbarItem): Child {
+function renderItem(part: StrictElementContext["part"], item: ToolbarItem): StrictTreeChild {
   const address = { scope: item.value };
   if (item.kind === "group") return part("group", item.items.map((child) => renderItem(part, child)), { key: item.value }, address);
   if (item.kind === "separator" || item.kind === "input") return part(item.kind, [], { key: item.value }, address);

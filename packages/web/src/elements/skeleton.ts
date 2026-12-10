@@ -4,8 +4,8 @@
 // @stable — follows semver.
 
 import { skeletonPrimitive } from "@bevelo/core/primitives/skeleton";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiSkeletonElement = defineStrictElement(skeletonPrimitive, {
   tag: "bevelo-skeleton",
@@ -13,7 +13,7 @@ export const UiSkeletonElement = defineStrictElement(skeletonPrimitive, {
   compose: ({ part, instance }) => {
     const state = instance.get() as { shape?: string; lines?: number };
     const count = state.shape === "text" ? (state.lines ?? 1) : 1;
-    const lines: Child[] = [];
+    const lines: StrictTreeChild[] = [];
     if (count > 1) {
       for (let index = 0; index < count; index += 1) lines.push(part("line", [], {}, { index }));
     }

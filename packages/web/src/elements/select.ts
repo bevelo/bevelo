@@ -16,7 +16,6 @@ import { selectPrimitive } from "@bevelo/core/primitives/select";
 import { resolvePlacement } from "@bevelo/core";
 import type {
   Alignment,
-  Child,
   ListboxOption,
   Placement,
   PrimitiveFactory,
@@ -29,9 +28,10 @@ import { asChildren, defineStrictElement, portalContainerOf } from "../strict/el
 import type { StrictElementEvents } from "../strict/element";
 import { optionRow, sectionRows } from "../strict/list-rows";
 import { formField } from "../strict/form-value";
+import type { StrictTreeChild } from "../strict/element";
 
 /** Content a render property returns: a description, a node, or a list of either. */
-export type SelectRendered = Child | Node | readonly (Child | Node)[];
+export type SelectRendered = StrictTreeChild | readonly StrictTreeChild[];
 
 /** What `renderOption` receives beside the option. */
 export interface SelectOptionState {
@@ -273,8 +273,8 @@ const element = defineStrictElement(
         tag: "div",
         key: "trigger-group",
         attrs: { "data-slot": "select-trigger-group" },
-        children: [triggerButton, clearButton] as unknown as Child[],
-      } as unknown as Child;
+        children: [triggerButton, clearButton],
+      };
 
       const search = part("input");
       const selectAllText = typeof options.selectAllText === "string" ? options.selectAllText : "Select all";
@@ -282,7 +282,7 @@ const element = defineStrictElement(
 
       const api = instance.api as { sections(): readonly SelectSection[]; visible(): readonly unknown[] };
       const renderOption = select?.renderOption;
-      const renderRow = (entry: IndexedEntry): Child => {
+      const renderRow = (entry: IndexedEntry): StrictTreeChild => {
         if (renderOption === undefined) return optionRow(part, entry);
         const rowState = instance.part("option", { index: entry.index })?.state as
           | { selected?: boolean; active?: boolean }
@@ -320,7 +320,7 @@ const element = defineStrictElement(
               empty: true,
               loading: statusText === "loading",
             })),
-          } as unknown as Child);
+          });
       const content = part("content", [search, emptyNode, listbox, statusRegion], { style: PANEL_STYLE });
 
       const carriers = selected.map((value, index) =>

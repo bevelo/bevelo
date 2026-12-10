@@ -12,7 +12,7 @@ export const UiSidebarElement = defineStrictElement(sidebarPrimitive, {
     onOpenChange: "bevelo-open-change",
   },
   compose: ({ part, slot }) => [
-    part("root", [part("nav", [{ tag: "div", key: "slot", attrs: { "data-slot": "content" }, children: slot as never }])]),
+    part("root", [part("nav", [{ tag: "div", key: "slot", attrs: { "data-slot": "content" }, children: [...slot] }])]),
   ],
 });
 

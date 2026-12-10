@@ -18,7 +18,6 @@ import { autocompletePrimitive } from "@bevelo/core/primitives/autocomplete";
 import { autocompleteItemValues, autocompleteLoopStep, autocompleteSections, matchSegments } from "@bevelo/core";
 import type {
   AutocompleteItem,
-  Child,
   MatchSegment,
   PrimitiveAutocompleteApi,
   PrimitiveAutocompleteOptions,
@@ -27,11 +26,12 @@ import type {
 } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
 import type { FormAssociation, StrictElementEvents } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 export type { AutocompleteItem, MatchSegment } from "@bevelo/core";
 
 /** Content a render property returns: a description, a node, or a list of either. */
-export type AutocompleteRendered = Child | Node | readonly (Child | Node)[];
+export type AutocompleteRendered = StrictTreeChild | readonly StrictTreeChild[];
 
 /** What `renderOption` receives. */
 export interface AutocompleteOptionState {
@@ -250,7 +250,7 @@ export const UiAutocompleteElement = defineStrictElement(
         status: statusOf(options),
       };
       const renderOption = element?.renderOption;
-      const row = (option: string, index: number): Child => {
+      const row = (option: string, index: number): StrictTreeChild => {
         const active = (instance.part("option", { index })?.state as { active?: boolean } | undefined)?.active === true;
         const content =
           renderOption === undefined
@@ -262,15 +262,15 @@ export const UiAutocompleteElement = defineStrictElement(
         return part("option", content, { key: option }, { index });
       };
       const source = sourceOf(element, text);
-      let rows: Child[];
+      let rows: StrictTreeChild[];
       if (source === undefined) {
         rows = visible.map(row);
       } else {
         const groupId = api.listboxId() + "-group-";
-        rows = autocompleteSections(source, visible).map((section, index): Child => {
+        rows = autocompleteSections(source, visible).map((section, index): StrictTreeChild => {
           if (section.kind === "row") return row(section.row.option, section.row.index);
           if (section.kind === "separator") {
-            return { tag: "div", key: `separator:${index}`, attrs: { role: "separator", "data-part": "separator" }, children: [] } as unknown as Child;
+            return { tag: "div", key: `separator:${index}`, attrs: { role: "separator", "data-part": "separator" }, children: [] };
           }
           return {
             tag: "div",
@@ -280,7 +280,7 @@ export const UiAutocompleteElement = defineStrictElement(
               { tag: "div", attrs: { id: groupId + index, "data-part": "label", "data-scope": "group" }, children: [section.label] },
               ...section.rows.map((entry) => row(entry.option, entry.index)),
             ],
-          } as unknown as Child;
+          };
         });
       }
       const label = typeof options.label === "string" ? options.label : "";
@@ -293,12 +293,12 @@ export const UiAutocompleteElement = defineStrictElement(
               key: "status",
               attrs: { role: "status", "data-part": "status" },
               children: asChildren(renderStatus(status)),
-            } as unknown as Child);
+            });
       const renderEmpty = element?.renderEmpty;
       return [
         part("root", [
           part("label", [label]),
-          part("input", [], readOnly ? { readonly: true } : {}),
+          part("input", [], { ...(readOnly ? { readonly: true as const } : {}) }),
           part("trigger", [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["▾"] }]),
           readOnly ? null : part("clear", ["×"]),
           statusRegion,
@@ -307,7 +307,7 @@ export const UiAutocompleteElement = defineStrictElement(
             part("empty", renderEmpty === undefined ? ["No suggestions"] : asChildren(renderEmpty(status))),
             part("listbox", rows),
           ]),
-        ] as Child[]),
+        ]),
       ];
     },
   },

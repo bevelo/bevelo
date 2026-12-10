@@ -6,16 +6,16 @@
 // @stable — follows semver.
 
 import { inputGroupPrimitive } from "@bevelo/core/primitives/input-group";
-import type { Child } from "@bevelo/core";
 import { reportEvent } from "../runtime/index";
 import { defineStrictElement } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiInputGroupElement = defineStrictElement(inputGroupPrimitive, {
   tag: "bevelo-input-group",
   events: {},
   compose: ({ part, slot, options, host }) => {
     const buttonLabel = typeof options.buttonLabel === "string" ? options.buttonLabel : "";
-    const button: Child =
+    const button: StrictTreeChild =
       buttonLabel === ""
         ? null
         : {

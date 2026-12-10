@@ -33,8 +33,9 @@ import {
   treeSelectionIds,
   treeSelectStep,
 } from "@bevelo/core";
-import type { Child, TreeItem } from "@bevelo/core";
+import type { TreeItem } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 /** The element's api: the primitive's, plus whole-tree expansion, selection and reveal. */
 export type TreeApi = PrimitiveTreeApi & {
@@ -265,7 +266,7 @@ export const UiTreeElement = defineStrictElement(treePrimitive, {
       const loading = state.loading.includes(id);
       const failed = state.failed.includes(id);
       const checked = state.checked.includes(id);
-      const children: Child[] = [
+      const children: StrictTreeChild[] = [
         part("indicator", ["▸"], { "data-loading": loading ? "" : undefined, "data-failed": failed ? "" : undefined }, address),
       ];
       if (state.checkboxes) {

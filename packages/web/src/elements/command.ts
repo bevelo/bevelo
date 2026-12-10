@@ -6,8 +6,9 @@
 // @stable — follows semver.
 
 import { commandPrimitive } from "@bevelo/core/primitives/command";
-import type { Child, CommandItem } from "@bevelo/core";
+import type { CommandItem } from "@bevelo/core";
 import { asChildren, defineStrictElement, portalled } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 interface CommandMatch {
   readonly group: { readonly id: string; readonly label: string };
@@ -39,7 +40,7 @@ export const UiCommandElement = defineStrictElement(commandPrimitive, {
     const api = instance.api as { matches(): readonly CommandMatch[]; count(): number };
     const total = api.count();
     const count = total === 1 ? "1 command" : `${total} commands`;
-    const groups: Child[] = api.matches().map((match, groupIndex) => {
+    const groups: StrictTreeChild[] = api.matches().map((match, groupIndex) => {
       const items = match.items.map((item, index) => {
         const address = { index, scope: String(groupIndex) };
         return part(
@@ -57,7 +58,7 @@ export const UiCommandElement = defineStrictElement(commandPrimitive, {
       return part("group", [heading, ...items], { key: match.group.id }, { index: groupIndex });
     });
     const list = part("list", [...groups, total === 0 ? part("empty", ["No commands found"]) : null]);
-    const body: Child = { tag: "div", key: "body", attrs: { "data-slot": "panel-content", style: "display: contents" }, children: slot as never };
+    const body: StrictTreeChild = { tag: "div", key: "body", attrs: { "data-slot": "panel-content", style: "display: contents" }, children: [...slot] };
     return [portalled(part("root", [part("input"), part("status", total > 0 ? [count] : []), list, body]))];
   },
 });

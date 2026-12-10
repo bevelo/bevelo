@@ -5,8 +5,8 @@
 // @stable — follows semver.
 
 import { alertPrimitive } from "@bevelo/core/primitives/alert";
-import type { Child } from "@bevelo/core";
 import { asChildren, defineStrictElement, hasContent } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiAlertElement = defineStrictElement(alertPrimitive, {
   tag: "bevelo-alert",
@@ -17,7 +17,7 @@ export const UiAlertElement = defineStrictElement(alertPrimitive, {
   compose: ({ part, slot, options }) => {
     const title = typeof options.title === "string" ? options.title : "";
     const description = typeof options.description === "string" ? options.description : "";
-    const children: Child[] = [];
+    const children: StrictTreeChild[] = [];
     if (hasContent(options.leading)) children.push(part("icon", asChildren(options.leading)));
     if (title !== "") children.push(part("title", [title]));
     if (description !== "") children.push(part("description", [description]));

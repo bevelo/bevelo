@@ -5,8 +5,8 @@
 // @stable — follows semver.
 
 import { emptyStatePrimitive } from "@bevelo/core/primitives/empty-state";
-import type { Child } from "@bevelo/core";
 import { asChildren, defineStrictElement, hasContent } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiEmptyStateElement = defineStrictElement(emptyStatePrimitive, {
   tag: "bevelo-empty-state",
@@ -15,7 +15,7 @@ export const UiEmptyStateElement = defineStrictElement(emptyStatePrimitive, {
   compose: ({ part, slot, options }) => {
     const title = typeof options.title === "string" ? options.title : "";
     const description = typeof options.description === "string" ? options.description : "";
-    const children: Child[] = [];
+    const children: StrictTreeChild[] = [];
     if (hasContent(options.icon)) children.push(part("icon", asChildren(options.icon)));
     if (title !== "") children.push(part("title", [title]));
     children.push(part("content", slot));

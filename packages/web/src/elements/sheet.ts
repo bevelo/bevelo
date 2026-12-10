@@ -6,7 +6,6 @@
 // @stable — follows semver.
 
 import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement, portalled } from "../strict/element";
 
 export const UiSheetElement = defineStrictElement(sheetPrimitive, {
@@ -49,8 +48,8 @@ export const UiSheetElement = defineStrictElement(sheetPrimitive, {
       tag: "div",
       key: "content",
       attrs: { "data-slot": "content" },
-      children: [...slot] as unknown as readonly Child[],
-    } as unknown as Child;
+      children: [...slot],
+    };
     const body = part("body", [contentSlot]);
     const root = part("root", [
       part("handle"),

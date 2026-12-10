@@ -20,12 +20,12 @@ import type {
   PrimitiveMenuGroupNode,
   PrimitiveMenuSeparatorNode,
   PrimitiveMenuPanelNode,
-  Child,
 } from "@bevelo/core";
 import { reportEvent } from "../runtime/index";
 import { defineStrictElement, portalled } from "../strict/element";
 import type { StrictElementEvents } from "../strict/element";
 import { PLACEMENT_BINDINGS, PLACEMENT_PROPERTIES, foldPlacement } from "../strict/placement";
+import type { StrictTreeChild } from "../strict/element";
 
 const BASE_STYLE = "position: fixed; left: 0; top: 0;";
 
@@ -76,20 +76,20 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
   compose: ({ part, instance, options }) => {
     const api = instance.api as unknown as PrimitiveMenuApi;
     const rootState = (instance.part("root") as { state?: { showing?: boolean } } | undefined)?.state ?? {};
-    const submenuPanels: Child[] = [];
+    const submenuPanels: StrictTreeChild[] = [];
 
-    const renderNodes = (nodes: readonly PrimitiveMenuTreeNode[]): Child[] =>
+    const renderNodes = (nodes: readonly PrimitiveMenuTreeNode[]): StrictTreeChild[] =>
       nodes.map((node) => {
         if (node.kind === "group") return renderGroup(node as PrimitiveMenuGroupNode);
         if (node.kind === "separator") return renderSeparator(node as PrimitiveMenuSeparatorNode);
         return renderItem(node as PrimitiveMenuCommandNode);
       });
 
-    const renderSeparator = (node: PrimitiveMenuSeparatorNode): Child =>
+    const renderSeparator = (node: PrimitiveMenuSeparatorNode): StrictTreeChild =>
       part("separator", [], { key: "separator:" + node.key }, { index: node.index });
 
-    const renderGroup = (node: PrimitiveMenuGroupNode): Child => {
-      const children: Child[] = [];
+    const renderGroup = (node: PrimitiveMenuGroupNode): StrictTreeChild => {
+      const children: StrictTreeChild[] = [];
       if (node.item.label !== "") {
         children.push(part("label", [node.item.label], {}, { index: node.index }));
       }
@@ -97,7 +97,7 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
       return part("group", children, { key: "group:" + node.key }, { index: node.index });
     };
 
-    const renderSubmenuPanel = (panel: PrimitiveMenuPanelNode, itemKey: string): Child => {
+    const renderSubmenuPanel = (panel: PrimitiveMenuPanelNode, itemKey: string): StrictTreeChild => {
       return portalled(part(
         "submenu",
         renderNodes(panel.children),
@@ -106,21 +106,21 @@ export const UiMenuElement = defineStrictElement(menuPrimitive, {
       ));
     };
 
-    const renderItem = (node: PrimitiveMenuCommandNode): Child => {
-      const children: Child[] = [];
+    const renderItem = (node: PrimitiveMenuCommandNode): StrictTreeChild => {
+      const children: StrictTreeChild[] = [];
       if (node.kind === "checkbox" || node.kind === "radio") {
         children.push(part("indicator", [node.kind === "radio" ? "•" : "✓"], {}, { index: node.index }));
       }
       const icon = node.item.icon;
-      if (icon !== undefined && (icon as readonly Child[]).length > 0) {
-        children.push(part("icon", [...(icon as readonly Child[])], {}, { index: node.index }));
+      if (icon !== undefined && icon.length > 0) {
+        children.push(part("icon", [...icon], {}, { index: node.index }));
       }
       children.push({
         tag: "span",
         key: "label",
         attrs: { "data-menu-label": "" },
         children: [node.item.label],
-      } as unknown as Child);
+      });
       if ((node.item.shortcut ?? "") !== "") {
         children.push(part("shortcut", [node.item.shortcut ?? ""], {}, { index: node.index }));
       }

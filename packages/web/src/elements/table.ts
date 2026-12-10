@@ -6,8 +6,9 @@
 // @stable — follows semver.
 
 import { tableCellValue, tablePrimitive } from "@bevelo/core/primitives/table";
-import type { Child, TableColumn, TableRow } from "@bevelo/core";
+import type { TableColumn, TableRow } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiTableElement = defineStrictElement(tablePrimitive, {
   tag: "bevelo-table",
@@ -19,7 +20,7 @@ export const UiTableElement = defineStrictElement(tablePrimitive, {
   compose: ({ part, options }) => {
     const columns = (options.columns ?? []) as readonly TableColumn[];
     const rows = (options.rows ?? []) as readonly TableRow[];
-    const bodyRows: Child[] =
+    const bodyRows: StrictTreeChild[] =
       rows.length === 0
         ? [part("empty-row", [part("empty-cell", asChildren(options.emptyLabel))], { key: "empty" })]
         : rows.map((row, index) => {

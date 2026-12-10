@@ -8,11 +8,12 @@
 
 import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import { resizableController } from "@bevelo/core";
-import type { Child, PrimitiveResizableApi, ResizableController, ResizablePanel } from "@bevelo/core";
+import type { PrimitiveResizableApi, ResizableController, ResizablePanel } from "@bevelo/core";
 import { reportEvent } from "../runtime/index";
 import { defineStrictElement } from "../strict/element";
 import { withMethods } from "../strict/extend-api";
 import type { WithApi } from "../strict/extend-api";
+import type { StrictTreeChild } from "../strict/element";
 
 /** The `detail` of `bevelo-layout-change` and `bevelo-layout-commit`: the layout and why it changed. */
 export type ResizableLayoutDetail = [layout: number[], details: { readonly reason: string }];
@@ -25,7 +26,7 @@ const ResizableElement = defineStrictElement(resizablePrimitive, {
   compose: ({ part, slot, options }) => {
     const panels = (options.panels ?? []) as readonly ResizablePanel[];
     const contents = slot.filter((node) => node.nodeType === 1);
-    const children: Child[] = [];
+    const children: StrictTreeChild[] = [];
     panels.forEach((panel, index) => {
       if (index > 0) children.push(part("handle", [], { key: `separator:${index - 1}` }, { index: index - 1 }));
       const content = contents[index];

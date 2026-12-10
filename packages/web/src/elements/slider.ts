@@ -8,9 +8,9 @@
 
 import { sliderPrimitive } from "@bevelo/core/primitives/slider";
 import type { PrimitiveSliderApi } from "@bevelo/core/primitives/slider";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiSliderElement = defineStrictElement(sliderPrimitive, {
   tag: "bevelo-slider",
@@ -46,7 +46,7 @@ export const UiSliderElement = defineStrictElement(sliderPrimitive, {
     const value = (instance.api as PrimitiveSliderApi).value;
     const count = Array.isArray(value) ? Math.max(1, value.length) : 1;
     const content = slotted("thumb");
-    const thumbs: Child[] = [];
+    const thumbs: StrictTreeChild[] = [];
     for (let index = 0; index < count; index += 1) {
       thumbs.push(part("thumb", [...(index === 0 ? content : []), part("thumb-input", [], {}, { index })], {}, { index }));
     }

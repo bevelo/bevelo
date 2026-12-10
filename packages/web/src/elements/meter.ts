@@ -33,7 +33,7 @@ export const UiMeterElement = defineStrictElement(meterPrimitive, {
       part(
         "root",
         [part("label", [state.label ?? "Meter"]), part("track", [part("bar")])],
-        text === undefined ? {} : { "aria-valuetext": text },
+        { ...(text === undefined ? {} : { "aria-valuetext": text }) },
       ),
     ];
   },

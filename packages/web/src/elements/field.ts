@@ -6,8 +6,9 @@
 // @stable — follows semver.
 
 import { fieldPrimitive } from "@bevelo/core/primitives/field";
-import type { Child, PrimitiveFieldApi } from "@bevelo/core";
+import type { PrimitiveFieldApi } from "@bevelo/core";
 import { defineStrictElement, provideField, writeControlledAttrs } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 interface FieldState {
   label: string;
@@ -77,33 +78,33 @@ export const UiFieldElement = defineStrictElement(fieldPrimitive, {
   compose: ({ part, slot, instance, options, host }) => {
     if (host !== undefined) provideField(host, instance, instance.api as PrimitiveFieldApi);
     const state = instance.get() as unknown as FieldState;
-    const labelChildren: Child[] = [state.label];
+    const labelChildren: StrictTreeChild[] = [state.label];
     if (state.required === true) {
       labelChildren.push({
         tag: "span",
         key: "required",
         attrs: { "aria-hidden": "true", "data-required-marker": "" },
         children: ["*"],
-      } as unknown as Child);
+      });
     }
     const label = part("label", labelChildren);
     const description = part("description", state.hint === "" ? [] : [state.hint]);
     const error = part("error", state.error === "" ? [] : [state.error]);
-    const items = options.items as readonly Child[] | undefined;
+    const items = options.items as readonly StrictTreeChild[] | undefined;
     const legend = part("legend", [state.label]);
     const group = part("group", Array.isArray(items) ? [...items] : []);
-    const setContent: Child[] = [
+    const setContent: StrictTreeChild[] = [
       legend,
       group,
       ...(shown(state, state.hint) ? [description] : []),
       ...(shown(state, state.error) ? [error] : []),
     ];
     const set = part("set", setContent);
-    const content: Child[] = state.set === true
+    const content: StrictTreeChild[] = state.set === true
       ? [set]
       : [
           ...(shown(state, state.label) ? [label] : []),
-          ...slot as unknown as Child[],
+          ...slot,
           ...(shown(state, state.hint) ? [description] : []),
           ...(shown(state, state.error) ? [error] : []),
         ];

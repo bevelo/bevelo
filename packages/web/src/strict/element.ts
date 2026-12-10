@@ -14,20 +14,20 @@
 import { bindPart, propKindOf, unwatched } from "@bevelo/core";
 import type {
   BoundPartHandle,
-  Child,
   PartAddress,
   PrimitiveFactory,
   PrimitiveFieldApi,
-  PrimitiveInput,
   PrimitiveInstance,
   PrimitiveOptions,
+  AttrValue,
   PropSpec,
 } from "@bevelo/core";
 import { attributeNameFor, codecFor, createReporter, elementBase, hasElementRegistry, registerElement, reportEvent } from "../runtime/index";
 import type { Coercion } from "../runtime/index";
 import { layerRoot } from "@bevelo/dom";
 import { detachAll, patch, serialize } from "./render";
-import type { Rendered } from "./render";
+import type { Rendered, StrictPartDescription, StrictTreeChild } from "./render";
+export type { StrictElementDescription, StrictPartDescription, StrictTreeChild } from "./render";
 
 const hostPortalContainers = new WeakMap<HTMLElement, HTMLElement>();
 const portalContainerHosts = new WeakMap<HTMLElement, HTMLElement>();
@@ -111,7 +111,7 @@ export interface StrictElementContext {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly instance: PrimitiveInstance<any, any, any>;
   /** One part's description node, with children inside. */
-  part(name: string, children?: readonly (Child | Node)[], extraAttrs?: Record<string, unknown>, address?: number | { index?: number; scope?: string }): Child;
+  part<Input extends Record<string, unknown>>(name: string, children?: readonly StrictTreeChild[], extraAttrs?: StrictPartExtraAttrs<Input>, address?: number | { index?: number; scope?: string }): StrictPartDescription | null;
   /** The captured default-slot nodes (children without a `slot` attribute), in document order. */
   readonly slot: readonly Node[];
   /** The captured children whose `slot` attribute names `name`, in document order. */
@@ -153,7 +153,7 @@ export interface DefineStrictElementOptions<Events extends Record<string, string
    */
   readonly form?: FormAssociation;
   /** The composition: parts and state in, description tree out. */
-  readonly compose: (context: StrictElementContext) => readonly Child[];
+  readonly compose: (context: StrictElementContext) => readonly StrictTreeChild[];
   /** Constant options folded into every read — platform functions and static
    * wiring the attribute channel cannot carry. Host attributes win on a clash. */
   readonly extraOptions?: Record<string, unknown>;
@@ -237,15 +237,34 @@ function elementAt(root: Element, path: readonly number[]): HTMLElement | undefi
   return current instanceof HTMLElement ? current : undefined;
 }
 
+type StrictPartExtraValue<Key> = Key extends "tag"
+  ? string
+  : Key extends "key"
+    ? string | number
+    : Key extends "on"
+      ? never
+      : Key extends `on${string}`
+        ? AttrValue | ((event: Event) => void)
+        : AttrValue;
+
+/** Extra values accepted when composing one part. `tag` and `key` are renderer metadata, `onX` chains a listener, and every other key is a scalar DOM attribute. */
+export type StrictPartExtraAttrs<Input extends Record<string, unknown>> = {
+  [Key in keyof Input]: StrictPartExtraValue<Key>;
+};
+
+function isAttrValue(value: unknown): value is AttrValue {
+  return value === null || value === undefined || typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+}
+
 /** Content an option or slot holds, as children: a list spreads, a single value wraps, nothing is empty. */
-export function asChildren(value: unknown): (Child | Node)[] {
+export function asChildren(value: unknown): StrictTreeChild[] {
   if (value === undefined || value === null || value === false || value === "") return [];
-  if (Array.isArray(value)) return [...(value as readonly (Child | Node)[])];
-  return [value as Child | Node];
+  if (Array.isArray(value)) return [...(value as readonly StrictTreeChild[])];
+  return [value as StrictTreeChild];
 }
 
 /** Marks a description to render under the layer root instead of under its parent. */
-export function portalled(child: Child): Child {
+export function portalled<T extends StrictTreeChild>(child: T): T {
   if (child !== null && typeof child === "object") {
     (child as { portal?: boolean }).portal = true;
   }
@@ -327,26 +346,29 @@ function isNode(value: unknown): value is Node {
 
 /** Builds the description node for one part: tag, attrs and listeners the
  * primitive wrote, with the composition's children inside. */
-export function partChild(
+export function partChild<Input extends Record<string, unknown>>(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   instance: PrimitiveInstance<any, any, any>,
   name: string,
-  children: readonly (Child | Node)[] = [],
-  extraAttrs: Record<string, unknown> = {},
+  children: readonly StrictTreeChild[] = [],
+  extraAttrs?: StrictPartExtraAttrs<Input>,
   address?: number | { index?: number; scope?: string },
-): Child {
+): StrictPartDescription | null {
   const part = instance.part(name, address);
-  if (part === undefined) return null as unknown as Child;
-  const attrs: Record<string, unknown> = {};
+  if (part === undefined) return null;
+  const attrs: Record<string, AttrValue> = {};
   const chained: Record<string, (event: Event) => void> = {};
   let tag = part.tag;
-  for (const [key, value] of Object.entries(extraAttrs)) {
+  let explicitKey: string | number | undefined;
+  for (const [key, value] of Object.entries(extraAttrs ?? {})) {
     if (key === "tag" && typeof value === "string") {
       tag = value;
-    } else if (/^on[A-Z]/.test(key) && typeof value === "function") {
+    } else if (key === "key" && (typeof value === "string" || typeof value === "number")) {
+      explicitKey = value;
+    } else if (/^on[A-Za-z]/.test(key) && typeof value === "function") {
       chained[key.slice(2).toLowerCase()] = value as (event: Event) => void;
     } else {
-      attrs[key] = value;
+      if (isAttrValue(value)) attrs[key] = value;
     }
   }
   const on: Record<string, (event: Event) => void> = { ...(part.on as Record<string, (event: Event) => void>) };
@@ -366,11 +388,11 @@ export function partChild(
   return {
     tag,
     ...(part.portal === true ? { portal: true } : {}),
-    key: addressKey === undefined ? `${name}:${addressObj?.scope ?? ""}` : `${name}:${addressKey}`,
+    key: explicitKey ?? (addressKey === undefined ? `${name}:${addressObj?.scope ?? ""}` : `${name}:${addressKey}`),
     attrs: { ...part.attrs, ...attrs },
-    on: on as never,
-    children: children as readonly Child[],
-  } as Child;
+    on,
+    children,
+  };
 }
 
 /** A `container` property: where the element portals its overlay parts instead of the layer root. */
@@ -559,7 +581,7 @@ export function defineStrictElement<
     /** Re-reads the options into the live instance, for state `mapOptions` holds. */
     private readonly refreshOptions = (): void => {
       if (this.inner === undefined) return;
-      this.instance.update(this.readOptions() as never);
+      this.instance.update(this.readOptions());
       // The state may live beside the options, so the composition runs even
       // when the primitive saw nothing change.
       this.renderNow();
@@ -606,7 +628,7 @@ export function defineStrictElement<
 
     formDisabledCallback(disabled: boolean): void {
       this.formDisabled = disabled;
-      if (this.inner !== undefined) this.instance.update(this.readOptions() as never);
+      if (this.inner !== undefined) this.instance.update(this.readOptions());
     }
 
     formResetCallback(): void {
@@ -671,7 +693,7 @@ export function defineStrictElement<
             );
       }
       this.inner = unwatched(() =>
-        (primitive as (input?: PrimitiveInput<never>) => Instance)(this.readOptions() as never),
+        primitive(this.readOptions()),
       );
       this.inner.keep();
       this.unsubscribe = (this.inner as Instance).subscribe(() => this.renderNow());
@@ -730,7 +752,7 @@ export function defineStrictElement<
 
     attributeChangedCallback(): void {
       if (this.inner === undefined) return;
-      this.instance.update(this.readOptions() as never);
+      this.instance.update(this.readOptions());
     }
 
     private readOptions(): Record<string, unknown> {
@@ -827,12 +849,7 @@ export function defineStrictElement<
       return {
         instance,
         part: (name, children, extraAttrs, address) => {
-          const child = partChild(instance, name, children, extraAttrs, address) as {
-            tag: string;
-            attrs: Record<string, unknown>;
-            on?: Record<string, (event: Event) => void>;
-            ref?: (el: HTMLElement | null) => void;
-          } | null;
+          const child = partChild(instance, name, children, extraAttrs, address);
           if (child !== null) {
             // A control inside a field with no name of its own is named and described by it.
             if (field !== undefined && field.instance !== instance) {
@@ -848,7 +865,7 @@ export function defineStrictElement<
             }
             child.ref = this.partRefFor(name, address);
           }
-          return child as never;
+          return child;
         },
         slot: this.slotNodes.filter((node) => !isNamedSlot(node)),
         host: this,
@@ -947,7 +964,7 @@ export function defineStrictElement<
           this["propertyOverrides"].set(optionName, value);
         }
         if ((this as unknown as { inner: unknown }).inner !== undefined) {
-          this.instance.update(this["readOptions"]() as never);
+          this.instance.update(this["readOptions"]());
         }
       },
     });
@@ -994,7 +1011,7 @@ export function defineStrictElement<
         } else {
           this["propertyOverrides"].set(prop, value);
           if ((this as unknown as { inner: unknown }).inner !== undefined) {
-            this.instance.update(this["readOptions"]() as never);
+            this.instance.update(this["readOptions"]());
           }
         }
       },
@@ -1009,7 +1026,7 @@ export function defineStrictElement<
       delete given[callback];
     }
     const input = definition.mapOptions === undefined ? given : definition.mapOptions(given, undefined, undefined, () => {});
-    const instance = (primitive as (input?: PrimitiveInput<never>) => Instance)(input as never);
+    const instance = primitive(input);
     let inner = "";
     const context: StrictElementContext = {
       instance,
@@ -1046,7 +1063,7 @@ export function defineStrictElement<
   };
 
   if (hasElementRegistry()) {
-    registerElement(definition.tag, constructor as never);
+    registerElement(definition.tag, constructor);
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return constructor as any;

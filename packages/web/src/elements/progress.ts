@@ -36,7 +36,7 @@ export const UiProgressElement = defineStrictElement(progressPrimitive, {
           part("track", [part("bar")]),
           part("value", [text ?? state.shown ?? ""]),
         ],
-        text === undefined ? {} : { "aria-valuetext": text },
+        { ...(text === undefined ? {} : { "aria-valuetext": text }) },
       ),
     ];
   },

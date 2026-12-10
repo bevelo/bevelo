@@ -9,9 +9,10 @@
 // attributes are never touched. Listeners live behind one invoker per node,
 // so a re-render replaces behavior without re-attaching.
 //
-// Internal: not exported from any public subpath.
+// The tree types are public composition contracts; the patching implementation
+// is internal.
 
-import type { Child } from "@bevelo/core";
+import type { AttrValue, Child } from "@bevelo/core";
 
 export interface Rendered {
   readonly node: HTMLElement | Text;
@@ -25,7 +26,24 @@ export interface Rendered {
   children: Rendered[];
 }
 
-type TreeChild = Child | Node | null | undefined | false;
+/** One element in a strict composition tree. Attributes are scalar DOM values; listeners live in `on`. */
+export interface StrictElementDescription {
+  tag: string;
+  attrs?: Record<string, AttrValue>;
+  on?: Record<string, (event: Event) => void>;
+  children?: readonly StrictTreeChild[];
+  key?: string | number;
+  ref?: (el: HTMLElement | null) => void;
+  portal?: boolean;
+}
+
+/** A part-backed strict description. Part construction always carries an attribute map. */
+export interface StrictPartDescription extends StrictElementDescription {
+  attrs: Record<string, AttrValue>;
+}
+
+/** A child the strict renderer can place: a kernel description, a live DOM node, or a strict element description. */
+export type StrictTreeChild = Child | Node | StrictElementDescription;
 
 function isText(child: unknown): child is string | number {
   return typeof child === "string" || typeof child === "number";
@@ -35,16 +53,7 @@ function isLiveNode(child: unknown): child is Node {
   return typeof Node !== "undefined" && child instanceof Node;
 }
 
-interface ElementDescription {
-  tag: string;
-  attrs?: Record<string, unknown>;
-  on?: Record<string, (event: never) => void>;
-  children?: readonly TreeChild[];
-  key?: string | number;
-  ref?: (el: HTMLElement | null) => void;
-}
-
-function isElementDescription(child: unknown): child is ElementDescription {
+function isElementDescription(child: unknown): child is StrictElementDescription {
   return (
     child !== null &&
     child !== undefined &&
@@ -52,7 +61,7 @@ function isElementDescription(child: unknown): child is ElementDescription {
     !isText(child) &&
     !isLiveNode(child) &&
     typeof child === "object" &&
-    typeof (child as ElementDescription).tag === "string"
+    typeof (child as StrictElementDescription).tag === "string"
   );
 }
 
@@ -84,7 +93,7 @@ function syncAttrs(rendered: Rendered, attrs: Record<string, unknown>): void {
   }
 }
 
-function syncListeners(rendered: Rendered, on: Record<string, (event: never) => void>): void {
+function syncListeners(rendered: Rendered, on: Record<string, (event: Event) => void>): void {
   const node = rendered.node as HTMLElement;
   for (const name of Object.keys(rendered.listeners)) {
     if (!(name in on)) {
@@ -171,7 +180,7 @@ function createRendered(child: unknown, doc: Document): Rendered | null {
     children: [],
   };
   syncAttrs(rendered, child.attrs ?? {});
-  syncListeners(rendered, (child.on ?? {}) as never);
+  syncListeners(rendered, child.on ?? {});
   syncProperties(rendered, child.attrs ?? {});
   rendered.children = mountChildren(node, child.children ?? [], doc);
   rendered.ref?.(node);
@@ -206,7 +215,7 @@ function updateRendered(rendered: Rendered, child: unknown, doc: Document): void
   }
   if (!isElementDescription(child)) return;
   syncAttrs(rendered, child.attrs ?? {});
-  syncListeners(rendered, (child.on ?? {}) as never);
+  syncListeners(rendered, child.on ?? {});
   syncProperties(rendered, child.attrs ?? {});
   patchChildren(rendered, child.children ?? [], doc);
   if (child.ref !== rendered.ref) {

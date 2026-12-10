@@ -10,11 +10,11 @@
 // @stable — follows semver.
 
 import { accordionPrimitive } from "@bevelo/core/primitives/accordion";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 import { withMethods } from "../strict/extend-api";
 import type { WithApi } from "../strict/extend-api";
 import type { PrimitiveAccordionApi } from "@bevelo/core";
+import type { StrictTreeChild } from "../strict/element";
 
 const AccordionElement = defineStrictElement(accordionPrimitive, {
   tag: "bevelo-accordion",
@@ -31,7 +31,7 @@ const AccordionElement = defineStrictElement(accordionPrimitive, {
     onChange: "bevelo-change",
   },
   compose: ({ part, slotted, options }) => {
-    const items = (options.items ?? []) as readonly { value: string; label: string; content?: readonly Child[] }[];
+    const items = (options.items ?? []) as readonly { value: string; label: string; content?: readonly StrictTreeChild[] }[];
     const rows = items.map((item, index) => {
       const address = { index };
       const label = slotted("trigger-" + item.value);

@@ -18,10 +18,10 @@
 import { colorPickerPrimitive } from "@bevelo/core/primitives/color-picker";
 import type { PrimitiveColorPickerApi } from "@bevelo/core/primitives/color-picker";
 import { hexToRgb, parseColor, rgbToHsv } from "@bevelo/core/foundation/color";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement, portalled } from "../strict/element";
 import type { StrictElementContext } from "../strict/element";
 import { formField } from "../strict/form-value";
+import type { StrictTreeChild } from "../strict/element";
 
 const PANEL_STYLE = "position: fixed; left: 0; top: 0;";
 
@@ -67,7 +67,7 @@ function partFor(
   element: Element,
   context: StrictElementContext,
   presets: readonly string[],
-): Child {
+): StrictTreeChild {
   const written = element.getAttribute(PART_ATTRIBUTE) ?? "";
   const channel = element.getAttribute("data-channel");
   let name = PART_SLOTS[written];
@@ -105,8 +105,8 @@ function composedChildren(
   nodes: Iterable<Node>,
   context: StrictElementContext,
   presets: readonly string[],
-): Child[] {
-  const out: Child[] = [];
+): StrictTreeChild[] {
+  const out: StrictTreeChild[] = [];
   for (const node of nodes) {
     if (node.nodeType === 3) {
       out.push(node.textContent ?? "");
@@ -152,7 +152,7 @@ export const UiColorPickerElement = defineStrictElement(colorPickerPrimitive, {
     const open = (instance.get() as { open?: boolean }).open === true;
     const text = (instance.part("value")?.state as { text?: string } | undefined)?.text ?? "";
     const row = part("row", [part("trigger", [part("trigger-swatch")]), part("value", [text])]);
-    const body: Child[] = open
+    const body: StrictTreeChild[] = open
       ? [
           part("area", [part("area-thumb")]),
           part("slider", [part("slider-thumb")]),

@@ -19,7 +19,7 @@ export const UiCardElement = defineStrictElement(cardPrimitive, {
       part("description", description),
       part("action", asChildren(options.action)),
     ]);
-    const body = { tag: "div", key: "body", attrs: { "data-slot": "content" }, children: slot as never };
+    const body = { tag: "div", key: "body", attrs: { "data-slot": "content" }, children: [...slot] };
     return [part("root", [header, part("content", [body]), part("footer", asChildren(options.footer))])];
   },
 });

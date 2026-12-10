@@ -23,7 +23,6 @@ import {
   toCivilDate,
 } from "@bevelo/core";
 import type {
-  Child,
   DateGranularity,
   DateSegment,
   DateSegmentBuffer,
@@ -34,6 +33,7 @@ import type {
 import { defineStrictElement } from "../strict/element";
 import type { FormAssociation, StrictElementContext } from "../strict/element";
 import { toFormValue } from "../strict/form-value";
+import type { StrictElementDescription, StrictTreeChild } from "../strict/element";
 
 /** The kernel api plus the methods that need the element. */
 export interface DateInputApi extends PrimitiveDateInputApi {
@@ -46,7 +46,7 @@ export interface DateInputApi extends PrimitiveDateInputApi {
 export interface DateInputSegmentRender {
   readonly segment: DateSegment;
   /** The attributes and listeners of the default element; spread them on your own. */
-  readonly element: Child;
+  readonly element: StrictTreeChild;
 }
 
 interface Segmented {
@@ -126,7 +126,7 @@ const dateField: FormAssociation = {
   },
 };
 
-function composeSegmented({ instance, host, options }: StrictElementContext): readonly Child[] {
+function composeSegmented({ instance, host, options }: StrictElementContext): readonly StrictTreeChild[] {
   const field = fieldOf(instance);
   if (typeof options.rawValue === "string") field.values = parseDateSegments(options.rawValue);
   const locale = (options.locale as string | undefined) ?? "en-US";
@@ -137,10 +137,10 @@ function composeSegmented({ instance, host, options }: StrictElementContext): re
   const disabled = options.disabled === true;
   const iso = currentIso(instance);
   const invalid = invalidOf(instance);
-  const render = (host as unknown as { renderSegment?: (input: DateInputSegmentRender) => Child } | undefined)
+  const render = (host as unknown as { renderSegment?: (input: DateInputSegmentRender) => StrictTreeChild } | undefined)
     ?.renderSegment;
 
-  const segmentNode = (segment: DateSegment): Child => {
+  const segmentNode = (segment: DateSegment): StrictElementDescription => {
     if (!segment.editable) {
       return {
         tag: "span",

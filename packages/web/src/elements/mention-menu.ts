@@ -6,11 +6,11 @@
 // @stable — follows semver.
 
 import { mentionMenuPrimitive } from "@bevelo/core/primitives/mention-menu";
-import type { Child } from "@bevelo/core";
 import { asChildren, defineStrictElement, portalled } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 interface MentionEntry {
-  readonly item: { readonly id: string; readonly label: string; readonly description?: string; readonly icon?: Child };
+  readonly item: { readonly id: string; readonly label: string; readonly description?: string; readonly icon?: StrictTreeChild };
 }
 
 interface MentionSection {
@@ -28,7 +28,7 @@ export const UiMentionMenuElement = defineStrictElement(mentionMenuPrimitive, {
   compose: ({ part, instance, options }) => {
     const api = instance.api as { entries(): readonly MentionEntry[]; sections(): readonly MentionSection[] };
     const entries = api.entries();
-    const sections: Child[] = api.sections().map((section, sectionIndex) => {
+    const sections: StrictTreeChild[] = api.sections().map((section, sectionIndex) => {
       const rows = section.options.map((option) => {
         const entry = entries[option.index];
         if (entry === undefined) return null;

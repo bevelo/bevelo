@@ -6,11 +6,11 @@
 // @stable — follows semver.
 
 import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
-import type { Child } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 /** Builds one row's content from its index. */
-export type VirtualListRowRenderer = (index: number) => Child | Node | readonly (Child | Node)[];
+export type VirtualListRowRenderer = (index: number) => StrictTreeChild | readonly StrictTreeChild[];
 
 export const UiVirtualListElement = defineStrictElement(virtualListPrimitive, {
   tag: "bevelo-virtual-list",
@@ -19,7 +19,7 @@ export const UiVirtualListElement = defineStrictElement(virtualListPrimitive, {
   compose: ({ part, instance, host }) => {
     const state = instance.get() as { start?: number; end?: number };
     const renderRow = (host as { renderRow?: VirtualListRowRenderer } | undefined)?.renderRow;
-    const rows: Child[] = [];
+    const rows: StrictTreeChild[] = [];
     for (let index = state.start ?? 0; index < (state.end ?? 0); index += 1) {
       rows.push(part("row", renderRow === undefined ? [String(index)] : asChildren(renderRow(index)), { key: `row:${index}` }, { index }));
     }

@@ -26,9 +26,10 @@ import {
   waterfallTraceRange,
   waterfallTraceTicks,
 } from "@bevelo/core";
-import type { Child, WaterfallData } from "@bevelo/core";
+import type { WaterfallData } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 import { elementBase, hasElementRegistry, registerElement, reportEvent } from "../runtime/index";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiWaterfallElement = defineStrictElement(waterfallPrimitive, {
   tag: "bevelo-waterfall",
@@ -38,7 +39,7 @@ export const UiWaterfallElement = defineStrictElement(waterfallPrimitive, {
   compose: ({ part, slot, instance }) => {
     const placements = (instance.api as { placements(): readonly { id: string }[] }).placements();
     const contents = slot.filter((node) => node.nodeType === 1);
-    const items: Child[] = placements.map((placement, index) => {
+    const items: StrictTreeChild[] = placements.map((placement, index) => {
       const content = contents[index];
       return part("item", content === undefined ? [] : [content], { key: placement.id }, { index });
     });

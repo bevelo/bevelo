@@ -32,7 +32,7 @@ export const UiDrawerElement = defineStrictElement(drawerPrimitive, {
   },
 });
 
-const drawerOverlay = overlayController((api: { open(): void; closeWith(reason: string): void }, open, reason) => {
+const drawerOverlay = overlayController<{ open(): void; closeWith(reason: string): void }>((api, open, reason) => {
   if (open) api.open();
   else api.closeWith(reason);
 });

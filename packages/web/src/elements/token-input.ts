@@ -31,11 +31,11 @@ import type {
   TokenSegmentsStore,
 } from "@bevelo/core";
 import type { PrimitiveToken, PrimitiveTokenInputApi } from "@bevelo/core";
-import type { Child } from "@bevelo/core";
 import { reportEvent } from "../runtime/events";
 import { elementBase, registerElement } from "../runtime/index";
 import { asChildren, defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
+import type { StrictTreeChild } from "../strict/element";
 
 const tokenValues = (tokens: readonly PrimitiveToken[]) =>
   tokens.map((token) => ({ id: token.id, type: "token", value: token.id, label: token.label }));
@@ -96,7 +96,7 @@ export const UiTokenInputElement = defineStrictElement(tokenInputPrimitive, {
   compose: ({ part, instance, options, host }) => {
     const readOnly = options.readOnly === true;
     const renderToken = (host as unknown as { renderToken?: unknown } | undefined)?.renderToken;
-    const content = (token: PrimitiveToken, index: number): (Child | Node)[] =>
+    const content = (token: PrimitiveToken, index: number): StrictTreeChild[] =>
       typeof renderToken === "function"
         ? asChildren((renderToken as (token: PrimitiveToken, index: number) => unknown)(token, index))
         : [token.label];
@@ -105,8 +105,8 @@ export const UiTokenInputElement = defineStrictElement(tokenInputPrimitive, {
       part(
         "input-token",
         [
-          { tag: "span", key: "label", attrs: { "data-token-label": "" }, children: content(token, index) as Child[] },
-          part("input-token-remove", ["×"], readOnly ? { disabled: true } : {}, { index }),
+          { tag: "span", key: "label", attrs: { "data-token-label": "" }, children: content(token, index) },
+          part("input-token-remove", ["×"], { ...(readOnly ? { disabled: true as const } : {}) }, { index }),
         ],
         { key: token.id },
         { index },
@@ -114,7 +114,7 @@ export const UiTokenInputElement = defineStrictElement(tokenInputPrimitive, {
     );
     const visible = (instance.api as { visibleOptions(): readonly string[] }).visibleOptions();
     const suggestions = visible.map((option, index) => part("option", [option], { key: option }, { index }));
-    return [part("root", [part("chips", chips), part("input-editor", [], readOnly ? { readonly: true } : {}), part("listbox", suggestions)])];
+    return [part("root", [part("chips", chips), part("input-editor", [], { ...(readOnly ? { readonly: true as const } : {}) }), part("listbox", suggestions)])];
   },
 });
 

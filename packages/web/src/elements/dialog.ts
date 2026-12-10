@@ -5,23 +5,23 @@
 // @stable — follows semver.
 
 import { dialogPrimitive } from "@bevelo/core/primitives/dialog";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 import type { StrictElementContext } from "../strict/element";
 import { defineOverlayCloseElement, defineOverlayTriggerElement } from "../strict/overlay-parts";
 import { overlayController } from "../strict/overlay-controller";
 import type { OverlayControllerProperties } from "../strict/overlay-controller";
+import type { StrictTreeChild } from "../strict/element";
 
 export function composeDialogParts(
   context: StrictElementContext,
   options: { readonly defaultLabel: string; readonly alert?: boolean },
-): readonly Child[] {
+): readonly StrictTreeChild[] {
   const { part, slot, options: props } = context;
   const label = typeof props.label === "string" && props.label !== "" ? props.label : options.defaultLabel;
   const description = typeof props.description === "string" ? props.description : "";
   const cancelLabel = typeof props.cancelLabel === "string" && props.cancelLabel !== "" ? props.cancelLabel : "Cancel";
   const confirmLabel = typeof props.confirmLabel === "string" && props.confirmLabel !== "" ? props.confirmLabel : "Confirm";
-  const body: Child[] = [
+  const body: StrictTreeChild[] = [
     part("content", [...slot]),
     part("panel"),
     part("title", [label]),
@@ -57,7 +57,7 @@ export const UiDialogElement = defineStrictElement(dialogPrimitive, {
   compose: (context) => composeDialogParts(context, { defaultLabel: "Dialog" }),
 });
 
-const dialogOverlay = overlayController((api: { open(reason?: string): void; close(reason?: string): boolean }, open, reason) => {
+const dialogOverlay = overlayController<{ open(reason?: string): void; close(reason?: string): boolean }>((api, open, reason) => {
   if (open) api.open(reason);
   else api.close(reason);
 });

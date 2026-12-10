@@ -4,7 +4,6 @@
 // @stable — follows semver.
 
 import { popoverPrimitive } from "@bevelo/core/primitives/popover";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement, portalled } from "../strict/element";
 import { defineOverlayTriggerElement } from "../strict/overlay-parts";
 import { overlayController } from "../strict/overlay-controller";
@@ -40,14 +39,14 @@ export const UiPopoverElement = defineStrictElement(popoverPrimitive, {
       tag: "div",
       key: "content",
       attrs: { "data-slot": "content" },
-      children: [...slot] as unknown as readonly Child[],
-    } as unknown as Child;
+      children: [...slot],
+    };
     const panelBody = {
       tag: "div",
       key: "panel",
       attrs: { "data-slot": "panel-content" },
       children: [],
-    } as unknown as Child;
+    };
     return [portalled(part("root", [contentSlot, panelBody], {
       style: "position: absolute; margin: 0;",
     }))];
@@ -56,8 +55,8 @@ export const UiPopoverElement = defineStrictElement(popoverPrimitive, {
   properties: ["container"],
 });
 
-const popoverOverlay = overlayController(
-  (api: { open(): void; close(): void }, open) => {
+const popoverOverlay = overlayController<{ open(): void; close(): void }>(
+  (api, open) => {
     if (open) api.open();
     else api.close();
   },

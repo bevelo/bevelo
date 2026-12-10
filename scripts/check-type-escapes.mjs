@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const protectedDirs = ["packages/core/src", "packages/react/src", "packages/solid/src", "packages/vue/src", "packages/query/src", "packages/testing/src", "packages/svelte/src"];
+const protectedDirs = ["packages/core/src", "packages/react/src", "packages/solid/src", "packages/vue/src", "packages/query/src", "packages/testing/src", "packages/svelte/src", "packages/web/src"];
 
 function filesIn(dir) {
   const full = join(root, dir);

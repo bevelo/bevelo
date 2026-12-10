@@ -6,8 +6,8 @@
 // @stable — follows semver.
 
 import { errorStatePrimitive } from "@bevelo/core/primitives/error-state";
-import type { Child } from "@bevelo/core";
 import { asChildren, defineStrictElement, hasContent } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiErrorStateElement = defineStrictElement(errorStatePrimitive, {
   tag: "bevelo-error-state",
@@ -20,7 +20,7 @@ export const UiErrorStateElement = defineStrictElement(errorStatePrimitive, {
     const description = typeof options.description === "string" ? options.description : "";
     const retryLabel = typeof options.retryLabel === "string" ? options.retryLabel : "";
     const showRetry = host?.hasAttribute("retry-label") === true;
-    const children: Child[] = [];
+    const children: StrictTreeChild[] = [];
     if (hasContent(options.icon)) children.push(part("icon", asChildren(options.icon)));
     if (title !== "") children.push(part("title", [title]));
     children.push(part("content", slot));

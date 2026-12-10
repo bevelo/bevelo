@@ -14,13 +14,13 @@ interface OverlayElementApi {
   isOpen(): boolean;
 }
 
-type OverlayElement = HTMLElement & {
-  readonly instance: { readonly api: OverlayElementApi } | undefined;
+type OverlayElement<Api extends OverlayElementApi = OverlayElementApi> = HTMLElement & {
+  readonly instance: { readonly api: Api } | undefined;
   anchor?: unknown;
 };
 
 /** How an element asks its primitive to open or close. */
-export type OverlayRequest = (api: never, open: boolean, reason: string) => void;
+export type OverlayRequest<Api> = (api: Api, open: boolean, reason: string) => void;
 
 interface Connected {
   controller: OverlayController<unknown, unknown> | undefined;
@@ -57,7 +57,7 @@ function disconnect(host: HTMLElement): void {
   current.connection = undefined;
 }
 
-function connect(host: OverlayElement, request: OverlayRequest, anchored: boolean): void {
+function connect<Api>(host: OverlayElement<Api & OverlayElementApi>, request: OverlayRequest<Api>, anchored: boolean): void {
   disconnect(host);
   const current = entry(host);
   const api = host.instance?.api;
@@ -65,7 +65,7 @@ function connect(host: OverlayElement, request: OverlayRequest, anchored: boolea
   current.payload = current.controller?._getState().payload;
   const connection = connectOverlay(current.controller, {
     isOpen: () => api.isOpen(),
-    request: (open, reason) => request(api as never, open, reason),
+    request: (open, reason) => request(api, open, reason),
     payloadChanged: (payload) => {
       current.payload = payload;
       host.dispatchEvent(new CustomEvent("bevelo-payload-change", { bubbles: true, detail: payload }));
@@ -85,11 +85,11 @@ function connect(host: OverlayElement, request: OverlayRequest, anchored: boolea
 }
 
 /** What `overlayController` returns: the element definition's `bind`, and the properties to install on its class. */
-export interface OverlayControllerSupport {
+export interface OverlayControllerSupport<Api = unknown> {
   /** Connects an assigned controller once the element renders; disconnects when it leaves. */
   readonly bind: (host: HTMLElement) => () => void;
   /** Gives the element class `controller` and `payload` properties. */
-  readonly install: (element: CustomElementConstructor) => void;
+  readonly install: (element: CustomElementConstructor & { new (): OverlayElement<Api & OverlayElementApi> }) => void;
 }
 
 /**
@@ -98,25 +98,25 @@ export interface OverlayControllerSupport {
  * strict element's own `bind` hook rather than a patched callback. `anchored`
  * overlays (popover, tooltip) move to the anchor an open names.
  */
-export function overlayController(request: OverlayRequest, anchored = false): OverlayControllerSupport {
+export function overlayController<Api>(request: OverlayRequest<Api>, anchored = false): OverlayControllerSupport<Api> {
   return {
     bind(host) {
-      if (entry(host).controller !== undefined) connect(host as OverlayElement, request, anchored);
+      if (entry(host).controller !== undefined) connect(host as OverlayElement<Api & OverlayElementApi>, request, anchored);
       return () => disconnect(host);
     },
     install(element) {
-      defineProperties(element.prototype as object, request, anchored);
+      defineProperties<Api>(element.prototype as object, request, anchored);
     },
   };
 }
 
-function defineProperties(prototype: object, request: OverlayRequest, anchored: boolean): void {
+function defineProperties<Api>(prototype: object, request: OverlayRequest<Api>, anchored: boolean): void {
   Object.defineProperty(prototype, "controller", {
     configurable: true,
-    get(this: OverlayElement): OverlayController<unknown, unknown> | undefined {
+    get(this: OverlayElement<Api & OverlayElementApi>): OverlayController<unknown, unknown> | undefined {
       return entry(this).controller;
     },
-    set(this: OverlayElement, value: OverlayController<unknown, unknown> | undefined): void {
+    set(this: OverlayElement<Api & OverlayElementApi>, value: OverlayController<unknown, unknown> | undefined): void {
       entry(this).controller = value;
       if (this.instance === undefined) return;
       if (value === undefined) disconnect(this);

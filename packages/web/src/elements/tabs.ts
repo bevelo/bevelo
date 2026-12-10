@@ -6,14 +6,14 @@
 // @stable — follows semver.
 
 import { tabsPrimitive } from "@bevelo/core/primitives/tabs";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 interface TabsItem {
   value: string;
   label: string;
-  icon?: readonly Child[];
-  content?: readonly Child[];
+  icon?: readonly StrictTreeChild[];
+  content?: readonly StrictTreeChild[];
 }
 
 export const UiTabsElement = defineStrictElement(tabsPrimitive, {

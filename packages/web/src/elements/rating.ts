@@ -6,9 +6,9 @@
 
 import { ratingPrimitive } from "@bevelo/core/primitives/rating";
 import type { PrimitiveRatingApi } from "@bevelo/core/primitives/rating";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
+import type { StrictTreeChild } from "../strict/element";
 
 const starClones = new WeakMap<HTMLElement, Node[][]>();
 
@@ -57,9 +57,9 @@ export const UiRatingElement = defineStrictElement(ratingPrimitive, {
     const glyph = slotted("star");
     const state = instance.get() as { readOnly?: boolean };
     const options = instance.options() as { max?: number; readOnly?: boolean };
-    const stars: Child[] = [];
+    const stars: StrictTreeChild[] = [];
     for (let index = 0; index < (options.max ?? 5); index += 1) {
-      stars.push(part("star", glyph.length > 0 && host !== undefined ? starContent(host, glyph, index) : ["★"], options.readOnly === true || state.readOnly === true ? { tag: "span" } : {}, { index }));
+      stars.push(part("star", glyph.length > 0 && host !== undefined ? starContent(host, glyph, index) : ["★"], { ...(options.readOnly === true || state.readOnly === true ? { tag: "span" as const } : {}) }, { index }));
     }
     return [part("root", stars)];
   },

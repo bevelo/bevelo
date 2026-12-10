@@ -5,9 +5,9 @@
 // @stable — follows semver.
 
 import { otpInputPrimitive } from "@bevelo/core/primitives/otp-input";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
 import { formField } from "../strict/form-value";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiOtpInputElement = defineStrictElement(otpInputPrimitive, {
   tag: "bevelo-otp-input",
@@ -20,7 +20,7 @@ export const UiOtpInputElement = defineStrictElement(otpInputPrimitive, {
     const state = instance.get() as { length: number; groupSize: number };
     const cells = Array.from({ length: state.length }, (_, index) => part("cell", [], {}, { index }));
     if (!(state.groupSize > 0 && state.length > state.groupSize)) return [part("root", cells)];
-    const runs: Child[] = [];
+    const runs: StrictTreeChild[] = [];
     for (let start = 0, run = 0; start < state.length; start += state.groupSize, run += 1) {
       if (run > 0) runs.push(part("separator", ["–"], {}, { index: run }));
       runs.push(part("group", cells.slice(start, start + state.groupSize), {}, { index: run }));

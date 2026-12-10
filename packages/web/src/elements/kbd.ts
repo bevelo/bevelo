@@ -5,8 +5,8 @@
 // @stable — follows semver.
 
 import { kbdPrimitive } from "@bevelo/core/primitives/kbd";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiKbdElement = defineStrictElement(kbdPrimitive, {
   tag: "bevelo-kbd",
@@ -16,7 +16,7 @@ export const UiKbdElement = defineStrictElement(kbdPrimitive, {
     const state = instance.get() as { label?: string; keys?: readonly string[]; separator?: string };
     const keys = state.keys ?? [];
     if (keys.length === 0) return [part("root", [state.label ?? ""])];
-    const nodes: Child[] = [];
+    const nodes: StrictTreeChild[] = [];
     keys.forEach((key, index) => {
       if (index > 0) nodes.push(part("separator", [state.separator ?? "+"], {}, { index }));
       nodes.push(part("key", [key], {}, { index }));

@@ -6,9 +6,8 @@
 // @stable — follows semver.
 
 import { toastPrimitive, toastStatusGlyph } from "@bevelo/core/primitives/toast";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement, portalled } from "../strict/element";
-import type { Toaster, ToasterItem } from "@bevelo/core/primitives/toast";
+import type { PrimitiveToastItem, Toaster, ToasterItem } from "@bevelo/core/primitives/toast";
 
 /** What `renderItem` receives next to the message. */
 export interface ToastItemControls {
@@ -109,13 +108,6 @@ function attachToaster(host: ToastHost, toaster: Toaster | undefined): void {
   sync();
 }
 
-interface ToastItem {
-  id: string;
-  phase?: string;
-  status?: string;
-  message: { title: string; description?: string; action?: { label: string } };
-}
-
 export const UiToastElement = defineStrictElement(toastPrimitive, {
   tag: "bevelo-toast",
   bindings: {
@@ -132,13 +124,13 @@ export const UiToastElement = defineStrictElement(toastPrimitive, {
     const custom = host === undefined ? undefined : customItem(host, instance);
     // The item list is the root part's computed state, not instance state:
     // messages are an option, and the primitive derives open/closing rows from it.
-    const rootState = (instance.part("root") as { state?: { items?: readonly ToastItem[] } } | undefined)?.state;
-    const items = (rootState?.items ?? []) as readonly ToastItem[];
+    const rootState = (instance.part("root") as { state?: { items?: readonly PrimitiveToastItem[] } } | undefined)?.state;
+    const items = rootState?.items ?? [];
     const rendered = items.map((item, index) => {
       const own = custom?.(item.id);
       if (own !== undefined) return part("toast", [own], { key: item.id }, { index });
       const address = { index };
-      const glyph = toastStatusGlyph((item.status ?? "info") as never) as unknown as string;
+      const glyph = toastStatusGlyph(item.status);
       const icon = part("icon", [glyph], {}, address);
       const title = part("title", [icon, item.message.title], {}, address);
       const description = part("description", item.message.description === undefined ? [] : [item.message.description], {}, address);
@@ -161,8 +153,8 @@ export const UiToastElement = defineStrictElement(toastPrimitive, {
             children: [],
           },
           ringFill,
-        ] as unknown as Child[],
-      } as unknown as Child;
+        ],
+      };
       const ring = part("timer-ring", [svg], {}, address);
       const action = part("action", item.message.action?.label === undefined ? [] : [item.message.action.label], {}, address);
       const actions = part("actions", [ring, action], {}, address);

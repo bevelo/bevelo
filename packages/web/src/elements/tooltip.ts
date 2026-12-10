@@ -5,10 +5,10 @@
 
 import { tooltipPrimitive } from "@bevelo/core/primitives/tooltip";
 import { hoverCapability } from "@bevelo/dom";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement, portalled } from "../strict/element";
 import { overlayController } from "../strict/overlay-controller";
 import type { OverlayControllerProperties } from "../strict/overlay-controller";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiTooltipElement = defineStrictElement(tooltipPrimitive, {
   tag: "bevelo-tooltip",
@@ -31,15 +31,15 @@ export const UiTooltipElement = defineStrictElement(tooltipPrimitive, {
   compose: ({ part, slot, options }) => {
     const label = typeof options.label === "string" ? options.label : "";
     const content = part("content", [...slot]);
-    const children: Child[] = label === "" ? [content] : [content, label];
+    const children: StrictTreeChild[] = label === "" ? [content] : [content, label];
     return [portalled(part("root", children, {
       style: "position: absolute; margin: 0;",
     }))];
   },
 });
 
-const tooltipOverlay = overlayController(
-  (api: { show(): void; hide(): void }, open) => {
+const tooltipOverlay = overlayController<{ show(): void; hide(): void }>(
+  (api, open) => {
     if (open) api.show();
     else api.hide();
   },

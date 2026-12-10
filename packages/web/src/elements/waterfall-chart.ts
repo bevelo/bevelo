@@ -5,8 +5,8 @@
 // @stable — follows semver.
 
 import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart";
-import type { Child } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiWaterfallChartElement = defineStrictElement(waterfallChartPrimitive, {
   tag: "bevelo-waterfall-chart",
@@ -18,7 +18,7 @@ export const UiWaterfallChartElement = defineStrictElement(waterfallChartPrimiti
     const stateOf = (name: string, address?: { index: number }): Record<string, unknown> =>
       (instance.part(name, address)?.state ?? {}) as Record<string, unknown>;
     const ids = (instance.api as { visibleIds(): readonly string[] }).visibleIds();
-    const rows: Child[] = ids.map((id, index) => {
+    const rows: StrictTreeChild[] = ids.map((id, index) => {
       const address = { index };
       const indicator = part("indicator", asChildren(stateOf("indicator", address).icon), { onClick: (event: Event) => event.stopPropagation() }, address);
       const header = part("row-header", [indicator, part("label", [String(stateOf("label", address).label ?? "")], {}, address)], {}, address);

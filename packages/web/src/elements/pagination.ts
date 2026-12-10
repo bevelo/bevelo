@@ -11,8 +11,8 @@
 
 import { paginationPrimitive } from "@bevelo/core/primitives/pagination";
 import { paginationRange } from "@bevelo/core";
-import type { Child } from "@bevelo/core";
 import { defineStrictElement } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 /** What the `item` property receives for one page button. */
 export interface PaginationItemState {
@@ -20,7 +20,7 @@ export interface PaginationItemState {
   readonly current: boolean;
 }
 
-function row(key: string, child: Child): Child {
+function row(key: string, child: StrictTreeChild): StrictTreeChild {
   return { tag: "li", key, attrs: { "data-slot": "pagination-item" }, children: [child] };
 }
 
@@ -37,21 +37,21 @@ export const UiPaginationElement = defineStrictElement(paginationPrimitive, {
     // the root part's resolved copies.
     const state = (instance.part("root")?.state ?? {}) as { page: number; pageCount: number; siblingCount: number };
     const item = (host as { item?: unknown } | undefined)?.item;
-    const step = (direction: keyof typeof STEPS): Child => {
+    const step = (direction: keyof typeof STEPS): StrictTreeChild => {
       const given = slotted(direction);
       return row(direction, part(direction, given.length > 0 ? given : [STEPS[direction]]));
     };
-    const rows: Child[] = [step("first"), step("previous")];
+    const rows: StrictTreeChild[] = [step("first"), step("previous")];
     for (const entry of paginationRange(state.page, state.pageCount, state.siblingCount)) {
       if (entry.type === "page") {
         const content =
           typeof item === "function"
-            ? (item as (state: PaginationItemState) => Child | Node)({ page: entry.page, current: entry.page === state.page })
+            ? (item as (state: PaginationItemState) => StrictTreeChild)({ page: entry.page, current: entry.page === state.page })
             : String(entry.page);
-        rows.push(row("page:" + entry.page, part("page", [content as Child], {}, { scope: String(entry.page) })));
+        rows.push(row("page:" + entry.page, part("page", [content], {}, { scope: String(entry.page) })));
         continue;
       }
-      const glyph: Child = { tag: "span", attrs: { "aria-hidden": "true", "data-ellipsis": entry.side }, children: ["…"] };
+      const glyph: StrictTreeChild = { tag: "span", attrs: { "aria-hidden": "true", "data-ellipsis": entry.side }, children: ["…"] };
       rows.push(part("ellipsis", [glyph], { key: "ellipsis:" + entry.side }, { scope: entry.side }));
     }
     rows.push(step("next"), step("last"));
@@ -88,7 +88,7 @@ for (const name of ["total", "pageSize"] as const) {
 declare global {
   interface HTMLElementTagNameMap {
     "bevelo-pagination": InstanceType<typeof UiPaginationElement> & {
-      item: ((state: PaginationItemState) => Child | Node) | undefined;
+      item: ((state: PaginationItemState) => StrictTreeChild) | undefined;
       total: number | undefined;
       pageSize: number;
     };

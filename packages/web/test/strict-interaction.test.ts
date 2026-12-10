@@ -142,15 +142,18 @@ describe("strict element interactions", () => {
 
     const instance = testPrimitive();
     const child = partChild(instance, "root", ["Tap"], {
+      key: "stable-root",
       onClick: (event: Event) => {
         calls.push("host");
         event.preventDefault();
       },
     });
-    if (typeof child !== "object" || child === null || !("on" in child)) {
-      throw new Error("expected part description");
+    expect(child?.key).toBe("stable-root");
+    expect(child?.attrs["key"]).toBeUndefined();
+    const clickHandler = child?.on?.["click"];
+    if (clickHandler === undefined) {
+      throw new Error("expected part click listener");
     }
-    const clickHandler = (child.on as Record<string, (e: Event) => void>)["click"]!;
     const event = new MouseEvent("click", { cancelable: true });
     clickHandler(event);
     expect(calls).toEqual(["host"]);

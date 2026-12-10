@@ -30,12 +30,12 @@ import type {
   CalendarSelectValue,
   CalendarValueInput,
   CalendarWeekdayLabel,
-  Child,
   DateMatcher,
   PrimitiveCalendarApi,
 } from "@bevelo/core";
 import { createHostState, defineStrictElement } from "../strict/element";
 import type { StrictElementContext } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 interface CivilDay {
   readonly year: number;
@@ -80,9 +80,9 @@ type Host = HTMLElement & {
   value?: CalendarValueInput;
   defaultValue?: CalendarValueInput;
   unavailable?: DateMatcher | readonly DateMatcher[];
-  renderDay?: (state: CalendarDayRender) => Child;
-  renderHeading?: (heading: { label: string; month: number; year: number }) => Child;
-  renderWeekday?: (weekday: CalendarWeekdayLabel) => Child;
+  renderDay?: (state: CalendarDayRender) => StrictTreeChild;
+  renderHeading?: (heading: { label: string; month: number; year: number }) => StrictTreeChild;
+  renderWeekday?: (weekday: CalendarWeekdayLabel) => StrictTreeChild;
   renderNow(): void;
   instance: StrictElementContext["instance"];
 };
@@ -156,7 +156,7 @@ function addMonths(date: CivilDay, delta: number): CivilDay {
   return { year: Math.floor(total / 12), month: (total % 12) + 1, day: 1 };
 }
 
-function composeCalendar({ part, instance, options, host }: StrictElementContext): readonly Child[] {
+function composeCalendar({ part, instance, options, host }: StrictElementContext): readonly StrictTreeChild[] {
   const element = host as Host | undefined;
   if (element === undefined) return [];
   const api = instance.api as PrimitiveCalendarApi;
@@ -180,7 +180,7 @@ function composeCalendar({ part, instance, options, host }: StrictElementContext
   const today = options.today as CivilDay | undefined;
   const headingLabel = calendarHeadingText(shown, count, locale, (options.monthFormat as "long" | undefined) ?? "long");
 
-  const dayContent = (date: CivilDay, outside: boolean): { attrs: Record<string, unknown>; content: Child } => {
+  const dayContent = (date: CivilDay, outside: boolean): { attrs: Record<string, unknown>; content: StrictTreeChild } => {
     const dayIso = iso(date);
     const marks = calendarDayMarks(dayIso, selection, mode, state.hovered);
     const unavailable = matchesDate(date, element.unavailable);
@@ -212,7 +212,7 @@ function composeCalendar({ part, instance, options, host }: StrictElementContext
       content: element.renderDay?.(render) ?? String(date.day),
     };
   };
-  const weekdayContent = (label: CalendarWeekdayLabel): Child =>
+  const weekdayContent = (label: CalendarWeekdayLabel): StrictTreeChild =>
     element.renderWeekday?.(label) ?? { tag: "abbr", attrs: { title: label.name }, children: [label.label] };
 
   const weekdays = part(
@@ -229,7 +229,7 @@ function composeCalendar({ part, instance, options, host }: StrictElementContext
     });
     return part("week", days, { key: `week:${week[0] === undefined ? index : iso(week[0].date)}` }, { index });
   });
-  const grids: Child[] = [part("root", [weekdays, ...weeks])];
+  const grids: StrictTreeChild[] = [part("root", [weekdays, ...weeks])];
   for (let at = 1; at < count; at += 1) {
     const target = addMonths(shown, at);
     grids.push({
@@ -261,13 +261,13 @@ function composeCalendar({ part, instance, options, host }: StrictElementContext
               },
               on: { click: () => api.select(cell.date) },
               children: [content],
-            } as Child;
+            };
           }),
         })),
       ],
     });
   }
-  const stepButton = (delta: number, name: "previous" | "next"): Child => {
+  const stepButton = (delta: number, name: "previous" | "next"): StrictTreeChild => {
     const off = delta < 0 ? !bounds.backward : !bounds.forward;
     return {
       tag: "button",
@@ -396,13 +396,13 @@ export const UiCalendarElement = defineStrictElement(calendarPrimitive, {
     });
     const grid = part("root", [weekdays, ...weeks]);
     if (options.header !== true) return [grid];
-    const months: Child[] = api.months().map((choice) => ({
+    const months: StrictTreeChild[] = api.months().map((choice) => ({
       tag: "option",
       key: choice.value,
       attrs: { value: String(choice.value), disabled: choice.disabled === true ? true : undefined },
       children: [choice.label],
     }));
-    const years: Child[] = api.years().map((year) => ({ tag: "option", key: year, attrs: { value: String(year) }, children: [String(year)] }));
+    const years: StrictTreeChild[] = api.years().map((year) => ({ tag: "option", key: year, attrs: { value: String(year) }, children: [String(year)] }));
     const header = part("header", [part("heading", [String(stateOfPart("heading").text ?? "")]), part("month", months), part("year", years)]);
     return [part("frame", [header, grid])];
   },

@@ -17,12 +17,24 @@
 // @stable — follows semver.
 
 import { datePickerPrimitive } from "@bevelo/core/primitives/date-picker";
-import { calendarSelection, datePlaceholder, longDateText, positionElement, resolvePlacement, toCivilDate } from "@bevelo/core";
-import type { CalendarSelectValue, Child, PositionBinding, PrimitiveDatePickerApi } from "@bevelo/core";
+import { calendarSelection, datePlaceholder, longDateText, PLACEMENTS, positionElement, resolvePlacement, toCivilDate } from "@bevelo/core";
+import type {
+  Alignment,
+  CalendarSelectValue,
+  CalendarValueInput,
+  LogicalSide,
+  PopupPlacement,
+  PositionBinding,
+  PositionOffset,
+  PrimitiveDatePickerApi,
+  Rect,
+  Side,
+} from "@bevelo/core";
 import { createHostState, defineStrictElement, portalContainerOf, portalled } from "../strict/element";
 import type { FormAssociation } from "../strict/element";
 import { toFormValue } from "../strict/form-value";
 import "./calendar";
+import type { StrictTreeChild } from "../strict/element";
 
 interface CivilDay {
   readonly year: number;
@@ -51,9 +63,45 @@ interface Composed {
   reason: string;
 }
 
+type DateInputValue = CivilDay | string | null | undefined;
+
+function isCivilDay(value: unknown): value is CivilDay {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const candidate = value as { year?: unknown; month?: unknown; day?: unknown };
+  return typeof candidate.year === "number" && typeof candidate.month === "number" && typeof candidate.day === "number";
+}
+
+function dateInputValue(value: unknown): DateInputValue {
+  if (value === null || value === undefined || typeof value === "string") return value;
+  return isCivilDay(value) ? value : undefined;
+}
+
+const LOGICAL_SIDES = ["inline-start", "inline-end"] as const;
+const SIDE_VALUES: readonly (Side | LogicalSide)[] = ["top", "bottom", "left", "right", ...LOGICAL_SIDES];
+const ALIGN_VALUES: readonly Alignment[] = ["start", "center", "end"];
+const PLACEMENT_VALUES: readonly PopupPlacement[] = [
+  ...PLACEMENTS,
+  ...LOGICAL_SIDES.flatMap((side): readonly PopupPlacement[] => [side, `${side}-start`, `${side}-end`]),
+];
+
+function stringAmong<T extends string>(value: unknown, values: readonly T[]): T | undefined {
+  return typeof value === "string" ? values.find((candidate) => candidate === value) : undefined;
+}
+
+function positionOffset(value: unknown): PositionOffset | undefined {
+  if (typeof value === "number") return value;
+  if (typeof value === "function") return value as PositionOffset;
+  return undefined;
+}
+
 type Host = HTMLElement & {
   instance: { api: PrimitiveDatePickerApi; options(): Record<string, unknown> };
   renderNow(): void;
+  value?: CalendarValueInput;
+  defaultValue?: CalendarValueInput;
+  boundary?: (() => Rect | undefined) | undefined;
+  arrow?: (() => Element | undefined) | undefined;
+  arrowPadding?: number | undefined;
   [key: string]: unknown;
 };
 
@@ -84,7 +132,7 @@ function composedOf(host: Host, options: Record<string, unknown>): boolean {
 }
 
 const stateOf = createHostState<Host, Composed>((host) => {
-  const initial = calendarSelection((host.value ?? host.defaultValue ?? host.getAttribute("default-value")) as never, "range");
+  const initial = calendarSelection(host.value ?? host.defaultValue ?? host.getAttribute("default-value"), "range");
   const start = toCivilDate(initial.start);
   const end = toCivilDate(initial.end);
   return { start, end, startText: iso(start), endText: iso(end), visible: undefined, reason: "change" };
@@ -152,7 +200,7 @@ function onCalendarChange(host: Host, detail: { value: CalendarSelectValue; reas
   host.renderNow();
 }
 
-function rangeField(host: Host, end: boolean, options: Record<string, unknown>, open: boolean): Child {
+function rangeField(host: Host, end: boolean, options: Record<string, unknown>, open: boolean): StrictTreeChild {
   const state = stateOf(host);
   return {
     tag: "input",
@@ -235,14 +283,14 @@ export const UiDatePickerElement = defineStrictElement(datePickerPrimitive, {
     onOpenChange: "bevelo-open-change",
   },
   mapOptions: (options, host) => {
-    if (host === undefined) return { ...options, value: toCivilDate(options.value as never), defaultValue: toCivilDate(options.defaultValue as never) };
+    if (host === undefined) return { ...options, value: toCivilDate(dateInputValue(options.value)), defaultValue: toCivilDate(dateInputValue(options.defaultValue)) };
     const element = host as Host;
     const mapped: Record<string, unknown> = {
       ...options,
       rawValue: options.value,
       rawDefault: options.defaultValue,
-      value: toCivilDate(options.value as never),
-      defaultValue: toCivilDate(options.defaultValue as never),
+      value: toCivilDate(dateInputValue(options.value)),
+      defaultValue: toCivilDate(dateInputValue(options.defaultValue)),
       closeOnSelect: host.hasAttribute("close-on-select") ? host.getAttribute("close-on-select") !== "false" : undefined,
       dismissible: host.hasAttribute("dismissible") ? host.getAttribute("dismissible") !== "false" : undefined,
     };
@@ -274,22 +322,22 @@ export const UiDatePickerElement = defineStrictElement(datePickerPrimitive, {
           part("previous", [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["‹"] }]),
           part("next", [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["›"] }]),
         ]);
-    const calendar: Child = open ? { tag: "bevelo-calendar", key: composed ? "composed-calendar" : "calendar", attrs: {}, children: [] } : null;
+    const calendar: StrictTreeChild = open ? { tag: "bevelo-calendar", key: composed ? "composed-calendar" : "calendar", attrs: {}, children: [] } : null;
     const rows = presets.map((preset, index) =>
       part("preset", [preset.label], { key: `preset:${preset.label}:${preset.value.year}-${preset.value.month}-${preset.value.day}` }, { index }),
     );
     const panel = part("panel", [nav, part("calendar-host", [calendar]), ...rows, part("panel-content", slot)], { style: PANEL_STYLE });
     const range = composed && options.mode === "range";
-    let hint: Child[] = typeof options.hint === "string" ? [options.hint] : [];
+    let hint: StrictTreeChild[] = typeof options.hint === "string" ? [options.hint] : [];
     if (composed) {
       const value = range ? stateOf(element).start : (instance.api as PrimitiveDatePickerApi).value();
       const locale = (options.locale as string | undefined) ?? "en-US";
       const example = (options.hint as string | undefined) || datePlaceholder(locale);
-      const render = element.renderHint as ((state: { example: string }) => Child) | undefined;
+      const render = element.renderHint as ((state: { example: string }) => StrictTreeChild) | undefined;
       hint = [render?.({ example }) ?? (value === undefined ? example : longDateText(value, locale))];
     }
     const state = element === undefined ? undefined : stateOf(element);
-    const fields: Child[] = range
+    const fields: StrictTreeChild[] = range
       ? [
           rangeField(element, false, options, open),
           rangeField(element, true, options, open),
@@ -297,7 +345,7 @@ export const UiDatePickerElement = defineStrictElement(datePickerPrimitive, {
             [(options.startName as string | undefined) ?? (host?.getAttribute("name") ?? ""), state?.start],
             [(options.endName as string | undefined) ?? (host?.getAttribute("name") ?? ""), state?.end],
           ].map(([name, day], index) =>
-            name ? ({ tag: "input", key: `carrier:${index}`, attrs: { type: "hidden", name: name as string, value: iso(day as CivilDay | undefined) } } as Child) : null,
+            name ? ({ tag: "input", key: `carrier:${index}`, attrs: { type: "hidden", name: name as string, value: iso(day as CivilDay | undefined) } }) : null,
           ),
         ]
       : [part("input")];
@@ -385,13 +433,13 @@ export const UiDatePickerElement = defineStrictElement(datePickerPrimitive, {
     }
     const anchor = host.querySelector("input") ?? host.firstElementChild;
     const resolved = resolvePlacement({
-      placement: options.placement as never,
-      side: options.side as never,
-      align: options.align as never,
-      offset: options.offset as number | undefined,
-      alignOffset: options.alignOffset as number | undefined,
+      placement: stringAmong(options.placement, PLACEMENT_VALUES),
+      side: stringAmong(options.side, SIDE_VALUES),
+      align: stringAmong(options.align, ALIGN_VALUES),
+      offset: positionOffset(options.offset),
+      alignOffset: positionOffset(options.alignOffset),
       padding: options.padding as number | undefined,
-      boundary: element.boundary as never,
+      boundary: element.boundary,
       defaultPlacement: "bottom-start",
       defaultOffset: 4,
     });
@@ -406,12 +454,12 @@ export const UiDatePickerElement = defineStrictElement(datePickerPrimitive, {
       binding: positionElement(anchor, panel, {
         placement: resolved.placement,
         offset: resolved.offset,
-        alignOffset: options.alignOffset as number | undefined,
+        alignOffset: positionOffset(options.alignOffset),
         padding: resolved.padding,
         boundary: resolved.boundary,
-        arrow: element.arrow as never,
+        arrow: element.arrow,
         arrowPadding: element.arrowPadding as number | undefined,
-      } as never),
+      }),
     });
   },
   extendApi: (base, host): DatePickerApi => {
@@ -428,7 +476,7 @@ export const UiDatePickerElement = defineStrictElement(datePickerPrimitive, {
       setValue: (next) => {
         const options = instance.options() as Record<string, unknown>;
         if (options.mode === "range") {
-          const pair = calendarSelection(next as never, "range");
+          const pair = calendarSelection(next, "range");
           emitRange(element, toCivilDate(pair.start), toCivilDate(pair.end), "imperative");
           return;
         }

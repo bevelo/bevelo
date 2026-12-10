@@ -4,8 +4,9 @@
 // @stable — follows semver.
 
 import { treeGridCellValue, treeGridColumns, treeGridPrimitive } from "@bevelo/core/primitives/tree-grid";
-import type { Child, TreeGridColumn, TreeItem } from "@bevelo/core";
+import type { TreeGridColumn, TreeItem } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 export const UiTreeGridElement = defineStrictElement(treeGridPrimitive, {
   tag: "bevelo-tree-grid",
@@ -18,7 +19,7 @@ export const UiTreeGridElement = defineStrictElement(treeGridPrimitive, {
       items: (options.items ?? []) as readonly TreeItem[],
     });
     const ids = (instance.api as { visibleIds(): readonly string[] }).visibleIds();
-    const bodyRows: Child[] =
+    const bodyRows: StrictTreeChild[] =
       ids.length === 0
         ? [part("empty-row", [part("empty-cell", [part("empty-status", asChildren(options.emptyLabel))])], { key: "empty" })]
         : ids.map((id, index) => {

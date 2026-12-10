@@ -11,8 +11,8 @@
 import { itemPrimitive } from "@bevelo/core/primitives/item";
 import { createSwipeActions } from "@bevelo/core/interactions";
 import type { SwipeActions } from "@bevelo/core/interactions";
-import type { Child } from "@bevelo/core";
 import { asChildren, defineStrictElement } from "../strict/element";
+import type { StrictTreeChild } from "../strict/element";
 
 interface SwipeBinding {
   readonly row: Element;
@@ -26,9 +26,9 @@ export const UiItemElement = defineStrictElement(itemPrimitive, {
   events: {},
   slots: { leading: "leading", trailing: "trailing", actionsStart: "actions-start", actionsEnd: "actions-end" },
   compose: ({ part, slot, instance, options }) => {
-    const text = (value: unknown): Child[] => (typeof value === "string" && value !== "" ? [value] : []);
+    const text = (value: unknown): StrictTreeChild[] => (typeof value === "string" && value !== "" ? [value] : []);
     const content = part("content", [
-      { tag: "div", key: "slot", attrs: { "data-slot": "content" }, children: slot as never },
+      { tag: "div", key: "slot", attrs: { "data-slot": "content" }, children: [...slot] },
       part("title", text(options.title)),
       part("description", text(options.description)),
     ]);
