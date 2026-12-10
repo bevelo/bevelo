@@ -345,7 +345,7 @@ export const CalendarDay = defineComponent({
 });
 
 /** The default composition: previous, heading, next, then one grid per shown month. */
-export function defaultCalendarParts(count: number): VNodeChild {
+export function defaultCalendarParts(count: number): VNodeChild[] {
   return [
     h("div", { key: "nav", "data-slot": "row" }, [h(CalendarPrevious), h(CalendarHeading), h(CalendarNext)]),
     h(

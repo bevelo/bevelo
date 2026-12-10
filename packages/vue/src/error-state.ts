@@ -5,8 +5,9 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import type { VNodeChild } from "vue";
+import type { PropType, VNodeChild } from "vue";
 import { errorStatePrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 import { contentOf, present, slotOrProp } from "./vue-helpers";
@@ -21,9 +22,9 @@ export const ErrorState = defineComponent({
     title: { type: String, required: false },
     description: { type: String, required: false },
     headingLevel: { type: Number, required: false },
-    icon: { type: [String, Object, Array], required: false },
+    icon: { type: [String, Object, Array] as PropType<VNodeChild | readonly Child[]>, required: false },
     retryLabel: { type: String, required: false },
-    action: { type: [String, Object, Array], required: false },
+    action: { type: [String, Object, Array] as PropType<VNodeChild | readonly Child[]>, required: false },
   },
   emits: schema.emits,
   setup(props, { attrs, slots }) {

@@ -5,6 +5,7 @@
 //
 // @stable — follows semver.
 
+import type { VNodeChild } from "vue";
 import { defineComponent, h, Fragment, onBeforeUnmount } from "vue";
 import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
 import type { PrimitiveSheetApi } from "@bevelo/core/primitives/sheet";
@@ -115,11 +116,11 @@ export const Sheet = defineComponent({
         { key: "content" },
         descriptionList === undefined ? (hostContent) : null,
       );
-      const bodyChildren: unknown[] = [content];
+      const bodyChildren: VNodeChild[] = [content];
       if (descriptionList !== undefined) {
         bodyChildren.push(h(Fragment, { key: "descriptions" }, descriptionNodes(descriptionList)));
       }
-      const bodyPart = renderPart(handle, "body", { key: "body" }, bodyChildren as never);
+      const bodyPart = renderPart(handle, "body", { key: "body" }, bodyChildren);
       const panelContent = renderPart(handle, "panel-content", { key: "panel-content" });
       const title = renderPart(handle, "title", { key: "title" }, props.label ?? "Sheet");
       const descriptionPart = renderPart(

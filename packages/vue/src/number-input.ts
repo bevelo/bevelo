@@ -124,7 +124,7 @@ export const NumberInputScrubArea = defineComponent({
       };
       if (target !== null) {
         const state = (target.instance.part("scrub-area")?.state ?? {}) as Record<string, unknown>;
-        return renderPart(target as never, "scrub-area", props.as === undefined ? own : { ...own, tag: props.as }, slots.default?.(state));
+        return renderPart(target, "scrub-area", props.as === undefined ? own : { ...own, tag: props.as }, slots.default?.(state));
       }
       return h(
         props.as ?? "span",

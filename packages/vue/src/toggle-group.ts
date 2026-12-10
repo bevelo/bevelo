@@ -6,6 +6,7 @@
 //
 // @stable — follows semver.
 
+import type { PropType } from "vue";
 import { defineComponent } from "vue";
 import { toggleGroupPrimitive } from "@bevelo/core";
 import type { PrimitiveToggleGroupItem } from "@bevelo/core";
@@ -35,7 +36,7 @@ export const ToggleGroup = defineComponent({
     disabled: { type: Boolean, default: false },
     label: { type: String, default: "" },
     id: { type: String, required: false },
-    items: { type: Array, default: () => [] },
+    items: { type: Array as PropType<readonly PrimitiveToggleGroupItem[]>, default: () => [] },
   },
   emits: schema.emits,
   setup(props, { attrs }) {
@@ -43,12 +44,12 @@ export const ToggleGroup = defineComponent({
       defaultValue: props.defaultValue ?? EMPTY_DEFAULT,
     })));
     return () => {
-      const rows = (props.items as readonly PrimitiveToggleGroupItem[]).map((item, index) => {
+      const rows = props.items.map((item, index) => {
         const icon = renderPart(
           handle,
           "icon",
           { key: "icon" },
-          item.icon === undefined || item.icon.length === 0 ? undefined : (descriptionNodes(item.icon as never) as never),
+          item.icon === undefined || item.icon.length === 0 ? undefined : (descriptionNodes(item.icon)),
           { index },
         );
         return renderPart(handle, "toggle", { key: item.value }, [icon, item.label], { index });

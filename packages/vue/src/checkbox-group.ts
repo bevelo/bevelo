@@ -13,7 +13,7 @@ import {
   toggleCheckboxGroupAll,
   toggleCheckboxGroupId,
 } from "@bevelo/core";
-import type { CheckboxGroupItem, CheckboxGroupParentState } from "@bevelo/core";
+import type { ChangeDetails, CheckboxGroupChangeReason, CheckboxGroupItem, CheckboxGroupParentState } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 
@@ -51,7 +51,11 @@ export const CheckboxGroup = defineComponent({
     /** The field name each checkbox in the default slot submits under, unless it sets its own. */
     name: { type: String, required: false },
   },
-  emits: schema.emits,
+  emits: {
+    change: (_ids: string[], _details?: ChangeDetails<CheckboxGroupChangeReason>) => true,
+    "update:modelValue": (_ids: string[]) => true,
+    "update:value": (_ids: string[]) => true,
+  },
   setup(props, { attrs, slots, emit }) {
     const handle = usePrimitive(checkboxGroupPrimitive, schema.bind(props));
 
@@ -65,7 +69,9 @@ export const CheckboxGroup = defineComponent({
     const commit = (next: string[] | undefined): void => {
       if (next === undefined || props.disabled) return;
       if (controlled() === undefined) uncontrolled.value = next;
-      for (const event of ["change", "update:modelValue", "update:value"]) emit(event as never, next as never);
+      emit("change", next);
+      emit("update:modelValue", next);
+      emit("update:value", next);
     };
     provide(checkboxGroupScopeKey, {
       isChecked: (id) => chosen().includes(id),

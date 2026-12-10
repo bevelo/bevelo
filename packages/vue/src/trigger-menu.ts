@@ -12,10 +12,11 @@
 import { defineComponent, h, Fragment, onBeforeUnmount, ref } from "vue";
 import type { PropType } from "vue";
 import { triggerMenuPrimitive } from "@bevelo/core";
-import type { PrimitiveMenuApi, TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
+import type { PopupPlacement, PrimitiveMenuApi, Schedule, TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { Menu } from "./menu";
 import { vueOptions } from "./options";
+import { compactProps } from "./vue-helpers";
 import { setupEditorTriggerMenu } from "./trigger-menu-inline";
 import type { TriggerMenuApi, TriggerMenuSelectDetails } from "./trigger-menu-inline";
 
@@ -35,13 +36,13 @@ export const TriggerMenu = defineComponent({
     ...schema.props,
     triggerLabel: { type: String, default: "Menu" },
     items: { type: Array, required: false },
-    placement: { type: String, required: false },
+    placement: { type: String as PropType<PopupPlacement>, required: false },
     label: { type: String, default: "" },
     open: { type: Boolean, required: false, default: undefined },
     defaultOpen: { type: Boolean, required: false, default: undefined },
     closeOnSelect: { type: Boolean, required: false, default: undefined },
     hoverDelay: { type: Number, required: false },
-    schedule: { type: Function, required: false },
+    schedule: { type: Function as PropType<Schedule>, required: false },
     disabled: { type: Boolean, required: false, default: undefined },
     id: { type: String, required: false },
     /** The text editor the editor mode reads; `<TriggerMenuInput>` when absent. */
@@ -117,7 +118,7 @@ export const TriggerMenu = defineComponent({
     return () => {
       void handle.revision.value;
       const panelLabel = props.label === "" ? props.triggerLabel : props.label;
-      const panel = h(Menu as never, {
+      const panel = h(Menu, compactProps({
         controller: menuController,
         anchor: () => buttonElement.value ?? undefined,
         items: props.items,
@@ -141,7 +142,7 @@ export const TriggerMenu = defineComponent({
             buttonElement.value?.focus();
           }
         },
-      });
+      }));
       const triggerPart = renderPart(handle, "trigger", {
         key: "trigger",
         ref: (node: unknown) => {

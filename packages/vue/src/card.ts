@@ -4,8 +4,10 @@
 //
 // @stable — follows semver.
 
+import type { PropType, VNodeChild } from "vue";
 import { defineComponent, h } from "vue";
 import { cardPrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 import { contentOf, slotOrProp } from "./vue-helpers";
@@ -20,8 +22,8 @@ export const Card = defineComponent({
     title: { type: String, required: false },
     description: { type: String, required: false },
     size: { type: String, required: false },
-    action: { type: [String, Object, Array], required: false },
-    footer: { type: [String, Object, Array], required: false },
+    action: { type: [String, Object, Array] as PropType<VNodeChild | readonly Child[]>, required: false },
+    footer: { type: [String, Object, Array] as PropType<VNodeChild | readonly Child[]>, required: false },
   },
   emits: schema.emits,
   setup(props, { attrs, slots }) {
