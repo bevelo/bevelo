@@ -11,6 +11,7 @@ import "../src/elements/trigger-menu";
 import "../src/elements/mention-menu";
 import type { InlineCommandApi, InlineCommandRunDetail } from "../src/elements/inline-command";
 import type { InlineTriggerMenuApi } from "../src/elements/inline-trigger-menu";
+import type { TriggerEditorChange, TriggerSessionEditor } from "@bevelo/core/trigger-session";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -208,38 +209,134 @@ const PEOPLE = `
   </div>
 </bevelo-inline-trigger-menu>`;
 
+function memoryEditor() {
+  const element = document.createElement("div");
+  element.contentEditable = "true";
+  document.body.append(element);
+  let text = "";
+  let caret = 0;
+  let composing = false;
+  let replacements = 0;
+  const listeners = new Set<(change: TriggerEditorChange) => void>();
+  const editor: TriggerSessionEditor = {
+    element,
+    textBefore(length) {
+      const value = text.slice(Math.max(0, caret - length), caret);
+      return { text: value, offset: caret - value.length };
+    },
+    caret: () => caret,
+    rectAt: () => ({ x: 0, y: 0, height: 20 }),
+    replace(range, replacement) {
+      replacements += 1;
+      text = text.slice(0, range.start) + replacement + text.slice(range.end);
+      caret = range.start + replacement.length;
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    composing: () => composing,
+    submit() {},
+    focus() {
+      element.focus();
+    },
+  };
+  return {
+    editor,
+    get text() {
+      return text;
+    },
+    get caret() {
+      return caret;
+    },
+    get replacements() {
+      return replacements;
+    },
+    setComposing(next: boolean) {
+      composing = next;
+    },
+    write(inserted: string, user = true) {
+      const start = caret;
+      text = text.slice(0, caret) + inserted + text.slice(caret);
+      caret += inserted.length;
+      for (const listener of listeners) listener({ type: "input", range: { start, end: start }, inserted, user });
+    },
+  };
+}
+
 describe("<bevelo-inline-trigger-menu>", () => {
-  it("capability(trigger-menu.editor) opens on a trigger, filters, and writes the chosen item into the field", () => {
-    const menu = mount<HTMLElement & { triggers: unknown }>(PEOPLE);
+  it("capability(trigger-menu.editor) opens through the controller, filters, and writes the chosen item into the field", () => {
+    const menu = mount<HTMLElement & { triggers: unknown; api: InlineTriggerMenuApi }>(PEOPLE);
     const queries = vi.fn();
     const selects = vi.fn();
     menu.addEventListener("bevelo-query-change", (event) => queries((event as CustomEvent).detail));
     menu.addEventListener("bevelo-select", (event) => selects((event as CustomEvent).detail));
     menu.triggers = [{ char: "@", items: ["Ada", "Grace", "Linus"] }];
+    const input = field();
+    input.value = "hi ";
+    input.setSelectionRange(3, 3);
     const content = document.body.querySelector<HTMLElement>("[data-slot='content']")!;
     expect(content.hidden).toBe(true);
-    type("hi @gr");
-    expect(queries).toHaveBeenLastCalledWith({ query: "gr", trigger: "@" });
+    menu.api.open();
+    expect(input.value).toBe("hi @");
     expect(content.hidden).toBe(false);
+    expect(options().map((row) => row.textContent)).toEqual(["Ada", "Grace", "Linus"]);
+    input.value = "hi @gr";
+    input.setSelectionRange(6, 6);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(queries).toHaveBeenLastCalledWith({ query: "gr", trigger: "@", argument: undefined });
     expect(options().map((row) => row.textContent)).toEqual(["Grace"]);
-    type("hi @zz");
-    expect(document.body.querySelector<HTMLElement>("[data-part='empty']")!.hidden).toBe(false);
-    type("hi @gr");
     options()[0]!.click();
-    expect(field().value).toBe("hi Grace ");
+    expect(field().value).toBe("hi @Grace ");
     expect(selects).toHaveBeenCalledWith(expect.objectContaining({ value: "Grace", trigger: "@", arguments: {} }));
     expect(content.hidden).toBe(true);
   });
 
   it("capability(trigger-menu.editor) loads a trigger's items and reports loading", async () => {
-    const menu = mount<HTMLElement & { triggers: unknown }>(PEOPLE);
+    const menu = mount<HTMLElement & { triggers: unknown; api: InlineTriggerMenuApi }>(PEOPLE);
     let answer: (items: string[]) => void = () => {};
     menu.triggers = [{ char: "/", items: () => new Promise<string[]>((resolve) => (answer = resolve)) }];
-    type("/he");
+    menu.api.open();
     expect(document.body.querySelector("[data-part='status']")!.hasAttribute("data-loading")).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 180));
     answer(["help", "heading"]);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(options().map((row) => row.textContent)).toEqual(["help", "heading"]);
+  });
+
+  it("uses a supplied session editor as the rich-editor seam", () => {
+    const host = memoryEditor();
+    const menu = mount<HTMLElement & { triggers: unknown; editor: unknown }>(PEOPLE);
+    menu.triggers = [{ char: "@", items: ["Ada", "Grace"] }];
+    menu.editor = host.editor;
+    host.write("@ad");
+    expect(options().map((row) => row.textContent)).toEqual(["Ada"]);
+    options()[0]!.click();
+    expect(host.text).toBe("@Ada ");
+    expect(host.caret).toBe(5);
+    expect(host.replacements).toBe(1);
+  });
+
+  it("does not open from a supplied editor while composition is active", () => {
+    const host = memoryEditor();
+    host.setComposing(true);
+    const menu = mount<HTMLElement & { triggers: unknown; editor: unknown }>(PEOPLE);
+    menu.triggers = [{ char: "@", items: ["Ada"] }];
+    menu.editor = host.editor;
+    host.write("@");
+    expect(options()).toEqual([]);
+    host.setComposing(false);
+    host.write("a");
+    expect(options().map((row) => row.textContent)).toEqual(["Ada"]);
+  });
+
+  it("respects a controlled editor open value", () => {
+    const menu = mount<HTMLElement & { triggers: unknown; api: InlineTriggerMenuApi; open: boolean | undefined }>(PEOPLE);
+    menu.triggers = [{ char: "@", items: ["Ada"] }];
+    menu.open = false;
+    menu.api.open();
+    expect(menu.api.isOpen()).toBe(false);
+    expect(document.body.querySelector<HTMLElement>("[data-slot='content']")!.hidden).toBe(true);
   });
 
   it("capability(trigger-menu.controller) opens, closes, focuses and inserts through api", () => {
@@ -252,6 +349,7 @@ describe("<bevelo-inline-trigger-menu>", () => {
     expect(menu.api.isOpen()).toBe(false);
     menu.api.focus();
     expect(document.activeElement).toBe(field());
+    menu.api.open();
     menu.api.insert("hello");
     expect(field().value).toBe("hello");
   });

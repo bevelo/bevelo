@@ -1,11 +1,11 @@
 ---
 title: "Trigger menu"
-description: "A button that opens a menu of actions — the menu button pattern. The trigger is part of the component; items are the same MenuItem model menu uses."
+description: "A button menu, or an editor trigger session for slash commands and mentions. The editor mode keeps focus in the field while the popup shows suggestions."
 ---
 
 <ComponentMeta component="trigger-menu" />
 
-TriggerMenu is a button that opens a menu of actions — the menu button pattern. The trigger is part of the component; `items` are the same `MenuItem` model [menu](/docs/components/menu) uses.
+TriggerMenu is a button that opens a menu of actions — the menu button pattern. The trigger is part of the component; `items` are the same `MenuItem` model [menu](/docs/components/menu) uses. For slash commands, mentions and token suggestions in a text field, use `<bevelo-inline-trigger-menu>`.
 
 ## Usage
 
@@ -17,6 +17,36 @@ TriggerMenu is a button that opens a menu of actions — the menu button pattern
 ## The Trigger Is Built In
 
 Unlike [menu](/docs/components/menu), which anchors to a host-owned trigger, TriggerMenu renders its own button — `triggerLabel` is its text. Everything else is the same: `items` model, `onSelect`/`onOpenChange`, `closeOnSelect`, submenus, typeahead. Use menu when the trigger is custom (an icon, a split button); use this when a labelled button is enough.
+
+
+## Editor Trigger Sessions
+
+`<bevelo-inline-trigger-menu>` is the web-component form of the editor mode. The host writes the field and panel parts in light DOM; `triggers` configures the characters that open the menu. The field keeps focus, the keyboard moves a virtual highlight, and choosing an item replaces the trigger and query as one undoable edit. Trigger items can declare ordered arguments, and an items function loads asynchronously with stale responses discarded.
+
+```html
+<bevelo-inline-trigger-menu id="composer-menu">
+  <input data-part="input" aria-label="Message" />
+  <div data-part="hint"></div>
+  <div data-part="status"></div>
+  <div data-slot="content">
+    <div data-part="empty">No matches</div>
+    <div data-part="list"></div>
+  </div>
+</bevelo-inline-trigger-menu>
+```
+
+```js
+const menu = document.querySelector("#composer-menu");
+menu.triggers = [
+  { char: "@", items: ["Ada", "Grace"] },
+  { char: "/", items: [{ value: "model", label: "model" }] },
+];
+menu.addEventListener("bevelo-select", (event) => {
+  console.log(event.detail.value, event.detail.arguments);
+});
+```
+
+`autoHighlight` controls whether the first match is highlighted before an arrow key. `open` can control the panel as a property or attribute, `api` exposes `open`, `close`, `toggle`, `focus` and `insert`, and `renderItem` replaces a row's content. `editor` accepts a `TriggerSessionEditor` for a rich text editor; without it the element reads its `[data-part="input"]` input or textarea. The shared behavior and rich-editor contract are documented under [trigger sessions](/docs/core/behaviors/trigger-sessions).
 
 ## Keyboard
 

@@ -916,6 +916,18 @@
         "motion",
         "canvas"
       ]
+    },
+    "web/inline-trigger-menu": {
+      "pkg": "web",
+      "subpath": "./elements/inline-trigger-menu",
+      "maxGzipBytes": 15900,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
     }
   },
   "comparisons": {
