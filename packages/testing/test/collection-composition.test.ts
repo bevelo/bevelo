@@ -310,6 +310,18 @@ describe("collection composition pilot", () => {
     expect(view.logicalRows().slice(0, 41).every((row) => selected.includes(row.id))).toBe(true);
   });
 
+  it("tree refresh does not overwrite externally owned selection attributes", () => {
+    const view = pilot();
+    view.select(["root-0", "root-0-child-0"]);
+
+    expect(view.row("root-0").getAttribute("aria-selected")).toBe("true");
+    expect(view.row("root-0-child-0").getAttribute("aria-selected")).toBe("true");
+    view.tree.refresh();
+    expect(view.row("root-0").getAttribute("aria-selected")).toBe("true");
+    expect(view.row("root-0-child-0").getAttribute("aria-selected")).toBe("true");
+    expect(view.row("root-0-child-0").hasAttribute("data-selected")).toBe(true);
+  });
+
   it("keyboard focus movement reveals an unmounted row before real DOM focus lands", () => {
     const view = pilot();
     const first = view.row("root-0");

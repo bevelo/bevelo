@@ -1,7 +1,7 @@
 // Click-to-select as a DOM binding: what a press does to the selection is the
 // foundation's pure `selectRow`/`toggleRow`/`extendSelection`; this module owns
 // what pure logic cannot — the click delegation, the modifier reading, the
-// Selection state between presses, and the `aria-selected` attributes.
+// Selection state between presses, and the selection attributes.
 //
 // The attributes are the binding's to write, like the roving engine's tabindex:
 // a view that renders aria-selected itself fights the binding on the next
@@ -38,7 +38,7 @@ export interface SelectionBinding {
   readonly selection: () => Selection;
   /** Replaces the selection (host-controlled data) and rewrites the attributes. */
   readonly set: (selection: Selection) => void;
-  /** Re-reads the items and rewrites aria-selected from the current state. */
+  /** Re-reads the items and rewrites selection attributes from the current state. */
   readonly sync: () => void;
   /** Removes the listener; the attributes written so far stay, as the DOM's facts. */
   readonly release: () => void;
@@ -65,11 +65,9 @@ export function bindSelection(
   const write = (): void => {
     const chosen = new Set(selection.ids);
     for (const { element, id } of items()) {
-      if (chosen.has(id)) {
-        element.setAttribute("aria-selected", "true");
-      } else {
-        element.setAttribute("aria-selected", "false");
-      }
+      const selected = chosen.has(id);
+      element.setAttribute("aria-selected", selected ? "true" : "false");
+      element.toggleAttribute("data-selected", selected);
     }
   };
 
