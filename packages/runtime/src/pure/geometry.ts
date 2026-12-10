@@ -157,6 +157,8 @@ export interface ItemTrack {
   startOf(index: number): number;
   /** The main-axis size of slot `index`. */
   sizeOf(index: number): number;
+  /** The full content rect of slot `index`, when the track keeps exact measured geometry. */
+  rectOf?(index: number): Rect;
   /** The first slot of the row containing `offset`, clamped to the track; -1 when empty. */
   indexAt(offset: number): number;
 }
@@ -203,6 +205,7 @@ export function trackFromRects(
   const slotKeys: string[] = [];
   const starts: number[] = [];
   const sizes: number[] = [];
+  const cross: number[] = [];
   const indexes = new Map<string, number>();
   for (let i = 0; i < keys.length; i += 1) {
     const key = keys[i]!;
@@ -216,6 +219,7 @@ export function trackFromRects(
     slotKeys.push(key);
     starts.push(start);
     sizes.push(size);
+    cross.push(axis === "x" ? rect.y : rect.x, axis === "x" ? rect.height : rect.width);
   }
   const count = slotKeys.length;
   if (count === 0) return { ...emptyTrack, version };
@@ -252,6 +256,15 @@ export function trackFromRects(
     indexOf: (key) => indexes.get(key) ?? -1,
     startOf: (index) => rowStarts[Math.floor(index / lanes)] ?? 0,
     sizeOf: (index) => sizes[index] ?? 0,
+    rectOf(index: number): Rect {
+      const start = starts[index];
+      const size = sizes[index];
+      if (start === undefined || size === undefined) throw outOfRange(index, count);
+      const at = index * 2;
+      const crossStart = cross[at]!;
+      const crossSize = cross[at + 1]!;
+      return axis === "x" ? { x: start, y: crossStart, width: size, height: crossSize } : { x: crossStart, y: start, width: crossSize, height: size };
+    },
     indexAt(offset: number): number {
       // Last row whose start is at or before the offset; row 0 when the offset precedes it.
       let low = 0;

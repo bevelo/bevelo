@@ -45,6 +45,18 @@ describe("trackFromRects", () => {
     expect(() => track.keyAt(2)).toThrow(RangeError);
   });
 
+  it("keeps exact measured content rects for target projections", () => {
+    const rects = new Map<string, Rect>([
+      ["a", { x: 24, y: 10, width: 176, height: 10 }],
+      ["b", { x: 48, y: 30, width: 152, height: 20 }],
+    ]);
+    const track = trackFromRects(["a", "b"], (key) => rects.get(key), "y", 1);
+
+    expect(track.rectOf?.(0)).toEqual({ x: 24, y: 10, width: 176, height: 10 });
+    expect(track.rectOf?.(1)).toEqual({ x: 48, y: 30, width: 152, height: 20 });
+    expect(() => track.rectOf?.(2)).toThrow(RangeError);
+  });
+
   it("answers indexAt with the row containing the offset, clamped at both ends", () => {
     const rects = stacked({ a: 10, b: 20, c: 30 });
     const track = trackFromRects(["a", "b", "c"], (key) => rects.get(key), "y", 1);
