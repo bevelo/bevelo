@@ -66,6 +66,10 @@ test.describe("property menu pilot", () => {
 
     await page.locator("[data-item-names-trigger]").click();
     await expect(page.locator("[data-item-names-popup]")).toBeVisible();
+    await page.locator("[data-close-item-names]").click();
+    await expect(page.locator("[data-item-names-popup]")).toBeHidden();
+    await expect(page.locator("[data-property-root]")).toBeVisible();
+    await expect(page.locator("[data-type-screen]")).toBeHidden();
   });
 
   test("replaces the menu with an editor screen and returns with Back", async ({ page }) => {
