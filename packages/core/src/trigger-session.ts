@@ -6,7 +6,7 @@
 //
 // @stable
 
-export { createTriggerSession, closedTriggerSession } from "./bindings/trigger-session";
+export { createTriggerSession, closedTriggerSession, isTriggerSessionEditor } from "./bindings/trigger-session";
 export type {
   TriggerChosenToken,
   TriggerEditorChange,

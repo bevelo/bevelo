@@ -15,6 +15,7 @@ import {
   createTriggerFieldEditor,
   createTriggerPanel,
   createTriggerSession,
+  isTriggerSessionEditor,
 } from "@bevelo/core/trigger-session";
 import type {
   TriggerFieldElement,
@@ -102,18 +103,6 @@ function listNaming(field: HTMLElement, id: string): Record<string, string> {
   return label === null ? {} : { "aria-label": label };
 }
 
-function isSessionEditor(editor: TextEditorAdapter | TriggerSessionEditor): editor is TriggerSessionEditor {
-  const candidate = editor as Partial<TriggerSessionEditor>;
-  return (
-    typeof candidate.textBefore === "function" &&
-    typeof candidate.caret === "function" &&
-    typeof candidate.rectAt === "function" &&
-    typeof candidate.replace === "function" &&
-    typeof candidate.subscribe === "function" &&
-    typeof candidate.composing === "function"
-  );
-}
-
 /** The editor mode's state and the operations its parts call. */
 export class TriggerMenuEditorScope {
   #options: () => TriggerMenuEditorOptions;
@@ -189,7 +178,7 @@ export class TriggerMenuEditorScope {
     }
     this.#fieldReference = node;
     const supplied = this.#options().editor;
-    const richEditor = supplied !== undefined && isSessionEditor(supplied) ? supplied : undefined;
+    const richEditor = supplied !== undefined && isTriggerSessionEditor(supplied) ? supplied : undefined;
     this.#editorReference = richEditor ?? createTriggerFieldEditor(node as TriggerFieldElement);
     const stop = this.session.attach();
     const document = node.ownerDocument;

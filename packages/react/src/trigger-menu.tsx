@@ -59,6 +59,7 @@ import {
   createTriggerFieldEditor,
   createTriggerPanel,
   createTriggerSession,
+  isTriggerSessionEditor,
 } from "@bevelo/core/trigger-session";
 import { TriggerEditorContext, TriggerTokenContext } from "./trigger-field-context";
 import type { TriggerTokenSink } from "@bevelo/core/trigger-session";
@@ -71,6 +72,8 @@ import type {
   TriggerSessionEditor,
   TriggerSessionState,
 } from "@bevelo/core/trigger-session";
+export type { TextOffsetRange, TriggerEditorChange } from "@bevelo/core/trigger-session";
+export type { TriggerSessionEditor };
 
 /** The root part's state, as a render function sees it. */
 // Shared with every omitting render: the kernel diffs payloads by identity,
@@ -157,8 +160,8 @@ export type TriggerMenuProps = {
   ref?: Ref<HTMLElement> | Ref<HTMLDivElement> | undefined;
   /** Receives the trigger's api while mounted. */
   controller?: Controller<TriggerMenuApi> | undefined;
-  /** Text editor adapter when triggering inline from an input or textarea. */
-  editor?: TextEditorAdapter | undefined;
+  /** Native field adapter or rich trigger-session editor for editor mode. */
+  editor?: TextEditorAdapter | TriggerSessionEditor | undefined;
   /** Trigger configurations (`{ char, items }`) for editor mode. */
   triggers?: readonly TriggerDefinition[] | undefined;
   /** Whether the first match is highlighted as the query changes. Defaults to true. */
@@ -468,6 +471,7 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
 
   // An own field (the `editor` prop or a field among the children) wins over the host's editor.
   const hostEditor = useContext(TriggerEditorContext);
+  const richEditor = editor !== undefined && isTriggerSessionEditor(editor) ? editor : undefined;
   const ownField = editor?.element ?? resolveField(field);
   const target: HTMLElement | null = ownField ?? hostEditor?.element ?? null;
   fieldRef.current = target;
@@ -482,7 +486,7 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
       editorRef.current = undefined;
       return;
     }
-    editorRef.current = ownField === null && hostEditor !== null ? hostEditor : createTriggerFieldEditor(target as TriggerFieldElement);
+    editorRef.current = richEditor ?? (ownField === null && hostEditor !== null ? hostEditor : createTriggerFieldEditor(target as TriggerFieldElement));
     const stop = session.attach();
     const document = target.ownerDocument;
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -495,7 +499,7 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
       stop();
       editorRef.current = undefined;
     };
-  }, [target, session, ownField, hostEditor]);
+  }, [target, session, ownField, hostEditor, richEditor]);
 
   // The field's fixed ARIA. An <input> is a combobox; a <textarea> stays a
   // textbox, which ARIA forbids `aria-expanded` on.

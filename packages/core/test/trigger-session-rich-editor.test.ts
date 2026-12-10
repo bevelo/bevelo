@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { createTriggerSession } from "../src/trigger-session";
+import { createTriggerSession, isTriggerSessionEditor } from "../src/trigger-session";
 import type { TriggerEditorChange, TriggerSessionEditor } from "../src/trigger-session";
 
 function blockEditor(blocks: readonly string[]) {
@@ -60,6 +60,13 @@ function blockEditor(blocks: readonly string[]) {
 }
 
 describe("trigger session rich editor seam", () => {
+  it("recognizes the complete editor contract", () => {
+    const target = blockEditor([""]);
+    expect(isTriggerSessionEditor(target.editor)).toBe(true);
+    expect(isTriggerSessionEditor({ ...target.editor, submit: undefined })).toBe(false);
+    expect(isTriggerSessionEditor(null)).toBe(false);
+  });
+
   it("uses a block editor's offsets, replacement transaction and geometry", () => {
     const target = blockEditor(["hello", "@ad"]);
     const session = createTriggerSession({

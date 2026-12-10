@@ -3156,6 +3156,7 @@ export {
 export {
   createTriggerSession,
   closedTriggerSession,
+  isTriggerSessionEditor,
   createTriggerFieldEditor,
   createTriggerPanel,
   diffText,

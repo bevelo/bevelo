@@ -23,6 +23,7 @@ import {
   createTriggerSession,
 } from "@bevelo/core/trigger-session";
 import type { TriggerDefinition } from "@bevelo/core";
+import type { TriggerEditorChange, TriggerSessionEditor } from "@bevelo/core/trigger-session";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -63,6 +64,57 @@ function key(target: EventTarget, k: string, init: KeyboardEventInit = {}): void
   act(() => {
     target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...init }));
   });
+}
+
+function memoryEditor() {
+  const element = document.createElement("div");
+  element.contentEditable = "true";
+  document.body.append(element);
+  let text = "";
+  let caret = 0;
+  let replacements = 0;
+  const listeners = new Set<(change: TriggerEditorChange) => void>();
+  const editor: TriggerSessionEditor = {
+    element,
+    textBefore(length) {
+      const value = text.slice(Math.max(0, caret - length), caret);
+      return { text: value, offset: caret - value.length };
+    },
+    caret: () => caret,
+    rectAt: () => ({ x: 0, y: 0, height: 20 }),
+    replace(range, replacement) {
+      replacements += 1;
+      text = text.slice(0, range.start) + replacement + text.slice(range.end);
+      caret = range.start + replacement.length;
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    composing: () => false,
+    submit() {},
+    focus() {
+      element.focus();
+    },
+  };
+  return {
+    editor,
+    get text() {
+      return text;
+    },
+    get caret() {
+      return caret;
+    },
+    get replacements() {
+      return replacements;
+    },
+    write(inserted: string, user = true) {
+      const start = caret;
+      text = text.slice(0, caret) + inserted + text.slice(caret);
+      caret += inserted.length;
+      for (const listener of listeners) listener({ type: "input", range: { start, end: start }, inserted, user });
+    },
+  };
 }
 
 describe("TriggerMenu editor mode + parts", () => {
@@ -198,6 +250,29 @@ describe("TriggerMenu editor mode + parts", () => {
     vi.runAllTimers();
     await Promise.resolve();
     await Promise.resolve();
+  });
+
+  it("uses a supplied session editor as the rich-editor seam", () => {
+    const host = memoryEditor();
+    const view = render(
+      <TriggerMenu editor={host.editor} triggers={[{ char: "@", items: ["Ada", "Grace"] }]}>
+        <TriggerMenuContent>
+          <TriggerMenuList>
+            {(state) => state.items.map((item) => <TriggerMenuItem key={item.value} value={item.value}>{item.label}</TriggerMenuItem>)}
+          </TriggerMenuList>
+        </TriggerMenuContent>
+      </TriggerMenu>,
+    );
+
+    act(() => host.write("@ad"));
+    const row = view.container.querySelector<HTMLElement>('[role="option"]');
+    expect(row?.textContent).toBe("Ada");
+    act(() => {
+      row?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
+    expect(host.text).toBe("@Ada ");
+    expect(host.caret).toBe(5);
+    expect(host.replacements).toBe(1);
   });
 });
 

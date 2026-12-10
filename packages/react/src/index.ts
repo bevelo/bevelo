@@ -851,12 +851,15 @@ export {
 } from "./trigger-menu";
 export type {
   TextEditorAdapter,
+  TextOffsetRange,
   TriggerDefinition,
+  TriggerEditorChange,
   TriggerItemsSource,
   TriggerMenuArgument,
   TriggerMenuDataItem,
   TriggerMenuProps,
   TriggerMenuSelectHandler,
+  TriggerSessionEditor,
 } from "./trigger-menu";
 export { VirtualList } from "./virtual-list";
 export { useInputHistory } from "./use-input-history";

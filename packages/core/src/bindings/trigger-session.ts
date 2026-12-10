@@ -51,6 +51,22 @@ export interface TriggerSessionEditor {
   focus(): void;
 }
 
+/** Whether an editor object implements the rich trigger-session seam. */
+export function isTriggerSessionEditor(editor: unknown): editor is TriggerSessionEditor {
+  if (typeof editor !== "object" || editor === null) return false;
+  const candidate = editor as Partial<TriggerSessionEditor>;
+  return (
+    typeof candidate.textBefore === "function" &&
+    typeof candidate.caret === "function" &&
+    typeof candidate.rectAt === "function" &&
+    typeof candidate.replace === "function" &&
+    typeof candidate.subscribe === "function" &&
+    typeof candidate.composing === "function" &&
+    typeof candidate.submit === "function" &&
+    typeof candidate.focus === "function"
+  );
+}
+
 /** A token a trigger menu's choice becomes, when its host takes tokens. */
 export interface TriggerChosenToken {
   readonly type: string | undefined;

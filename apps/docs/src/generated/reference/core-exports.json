@@ -4762,6 +4762,15 @@
       "members": []
     },
     {
+      "name": "isTriggerSessionEditor",
+      "layer": "kernel",
+      "signature": "isTriggerSessionEditor(editor)",
+      "text": "Whether an editor object implements the rich trigger-session seam.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "isTypeaheadKey",
       "layer": "lists",
       "signature": "isTypeaheadKey(stroke)",
@@ -53405,6 +53414,7 @@
       "names": [
         "createTriggerSession",
         "closedTriggerSession",
+        "isTriggerSessionEditor",
         "createTriggerFieldEditor",
         "createTriggerPanel",
         "diffText"
