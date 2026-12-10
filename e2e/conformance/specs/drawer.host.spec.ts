@@ -234,7 +234,7 @@ for (const driver of ["pointer", "scroll-snap"] as const) {
       await at(page, 0.5)
       await swipe(page, context, -height(page) * 0.25)
       await at(page, 0.8)
-      expect(await log(page)).toEqual(["snap:0.8:handle-key", "snap:0.5:imperative", "snap:0.8:swipe"])
+      await expect.poll(() => log(page)).toEqual(["snap:0.8:handle-key", "snap:0.5:imperative", "snap:0.8:swipe"])
       await expect(first(page)).not.toHaveAttribute("data-dragging")
     })
 
