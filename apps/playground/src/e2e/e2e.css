@@ -70,7 +70,8 @@ html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-cont
 .e2e-property-rename-row input { min-width: 0; flex: 1; }
 .e2e-property-field { display: grid; gap: 4px; margin: 8px 0; font-size: 12px; }
 .e2e-property-screen-header { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-[data-e2e="property-menu"] [data-slot="menu-content"] { display: grid; gap: 2px; min-width: 150px; padding: 4px; border: 1px solid #ccc; border-radius: 6px; background: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }
-[data-e2e="property-menu"] .e2e-property-popup [data-slot="menu-content"] { min-width: 0; padding: 0; border: 0; box-shadow: none; }
-[data-e2e="property-menu"] [role^="menuitem"] { padding: 4px 6px; border-radius: 4px; }
-[data-e2e="property-menu"] [data-highlighted] { background: #e0edff; }
+.e2e-property-popup [data-slot="menu-content"], .e2e-property-submenu { display: grid; gap: 2px; }
+.e2e-property-submenu { min-width: 150px; padding: 4px; border: 1px solid #ccc; border-radius: 6px; background: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }
+
+.e2e-property-popup [role^="menuitem"], .e2e-property-submenu [role^="menuitem"] { padding: 4px 6px; border-radius: 4px; }
+.e2e-property-popup [data-highlighted], .e2e-property-submenu [data-highlighted] { background: #e0edff; }

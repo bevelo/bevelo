@@ -139,7 +139,7 @@ function PropertyMenuPilot() {
                   <MenuSeparator />
                   <MenuSub>
                     <MenuSubTrigger value="insert">Insert</MenuSubTrigger>
-                    <MenuSubContent>
+                    <MenuSubContent className="e2e-property-submenu">
                       <MenuItem value="insert-left">Insert left</MenuItem>
                       <MenuItem value="insert-right">Insert right</MenuItem>
                     </MenuSubContent>

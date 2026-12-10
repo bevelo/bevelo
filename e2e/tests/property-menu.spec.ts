@@ -38,7 +38,9 @@ test.describe("property menu pilot", () => {
   test("closes a submenu when interacting elsewhere in the same host without closing the host", async ({ page }) => {
     await openPropertyMenu(page);
     await page.locator('[data-value="insert"]').click();
-    await expect(page.locator('[role="menu"][data-depth="1"]')).toBeVisible();
+    const submenu = page.locator('[role="menu"][data-depth="1"]');
+    await expect(submenu).toBeVisible();
+    expect(await submenu.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
 
     await page.locator("[data-rename-input]").click();
     await expect(page.locator('[data-value="insert"]')).toHaveAttribute("aria-expanded", "false");
