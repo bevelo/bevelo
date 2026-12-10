@@ -11,8 +11,8 @@ import type {
   QuerySpec,
 } from "../pure/types";
 import { MutationCache } from "./cache";
-import type { FetchBehavior } from "./cache";
 import { createInfiniteBehavior } from "./observers";
+import { infiniteBaseQuerySpec } from "./observers/infinite-base";
 import {
   QueryCoreClient,
   matchDefaults,
@@ -79,10 +79,7 @@ export class QueryClient extends QueryCoreClient {
       () => options as unknown as InfiniteQuerySpec<TQueryFnData, TError, unknown, TQueryKey, TPageParam>,
       options.pages,
     );
-    return this.fetchQuery(
-      options as unknown as QuerySpec<PageData<TQueryFnData, TPageParam>, TError, PageData<TQueryFnData, TPageParam>, TQueryKey>,
-      { behavior: behavior as FetchBehavior<unknown> },
-    );
+    return this.fetchQuery(infiniteBaseQuerySpec(options, behavior));
   }
 
   async ensureInfiniteQueryData<

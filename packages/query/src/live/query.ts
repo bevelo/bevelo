@@ -5,4 +5,4 @@ export type { QueryClientCore, QueryClientMutations } from "./client-types";
 export { createQueryWatcher, QueryObserver } from "./observers/query";
 export type { QueryWatcherHandle } from "./observers/query";
 export { QueryCache, QueryEntry } from "./cache/query";
-export type { FetchBehavior, FetchCallOptions, QueryCacheEvent, QueryWatcherRef } from "./cache/query";
+export type { FetchStrategy, FetchCallOptions, QueryCacheEvent, QueryWatcherRef } from "./cache/query";

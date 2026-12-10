@@ -155,6 +155,25 @@ describe("Query watchers & reactive optimizations", () => {
     unsub();
   });
 
+  it("uses pagination behavior when an active infinite query is invalidated", async () => {
+    const client = new QueryClient({ clock: createManualClock(1000) });
+    const watcher = watchInfiniteQuery(client, {
+      queryKey: ["invalidated-feed"],
+      initialPageParam: 0,
+      queryFn: async ({ pageParam }) => `page-${pageParam}`,
+      getNextPageParam: (_last, _all, param) => (param < 2 ? param + 1 : undefined),
+    });
+
+    const unsub = watcher.subscribe(() => undefined);
+    await flushMicrotasks();
+    expect(watcher.get().data).toEqual({ pages: ["page-0"], pageParams: [0] });
+
+    await client.invalidateQueries({ queryKey: ["invalidated-feed"] });
+    await flushMicrotasks();
+    expect(watcher.get().data).toEqual({ pages: ["page-0"], pageParams: [0] });
+    unsub();
+  });
+
   it("combines parallel queries via createQueriesWatcher", async () => {
     const clock = createManualClock(1000);
     const client = new QueryClient({ clock });

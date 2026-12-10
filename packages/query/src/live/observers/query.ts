@@ -13,7 +13,7 @@ import {
   type RefetchTrigger,
 } from "../../pure/types";
 import type { ReadableStore } from "@bevelo/runtime/store";
-import type { FetchBehavior, QueryEntry, QueryWatcherRef } from "../cache";
+import type { QueryEntry, QueryWatcherRef } from "../cache";
 import type { QueryClientCore } from "../client-types";
 import type { ClockTimerHandle } from "../drivers";
 import {
@@ -66,7 +66,6 @@ export function createQueryWatcher<
 >(
   client: QueryClientCore,
   initialOptions: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
-  behavior?: FetchBehavior<TQueryFnData>,
 ): QueryWatcherHandle<TQueryFnData, TError, TData, TQueryKey> {
   let options = normalizeSpec(client.defaultQueryOptions(initialOptions));
   const resolveEntry = (spec: typeof options) =>
@@ -255,7 +254,6 @@ export function createQueryWatcher<
     try {
       await entry.fetch(options as unknown as QuerySpec<TQueryFnData, TError, unknown, QueryKey>, {
         cancelRefetch: opts?.cancelRefetch ?? true,
-        ...(behavior ? { behavior: behavior as FetchBehavior<unknown> } : {}),
       });
       fetchedAfterMount = true;
       updateResult();
@@ -402,12 +400,7 @@ export function createQueryWatcher<
           target as unknown as QueryLike<TQueryFnData, TError, TQueryKey>,
         )
       ) {
-        const fetchPromise = behavior
-          ? target.fetch(merged as unknown as QuerySpec<TQueryFnData, TError, unknown, QueryKey>, {
-              behavior: behavior as FetchBehavior<unknown>,
-            })
-          : target.fetch(merged as unknown as QuerySpec<TQueryFnData, TError, unknown, QueryKey>);
-        await fetchPromise.catch(() => undefined);
+        await target.fetch(merged as unknown as QuerySpec<TQueryFnData, TError, unknown, QueryKey>).catch(() => undefined);
       }
       return computeResult(target, merged, true);
     },

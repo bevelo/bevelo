@@ -11,11 +11,11 @@ import {
   type QueryLike,
   type QueryRefetchOptions,
   type QuerySnapshot,
-  type QuerySpec,
 } from "../../pure/types";
 import type { ReadableStore } from "@bevelo/runtime/store";
-import type { FetchBehavior, QueryEntry } from "../cache";
+import type { FetchStrategy, QueryEntry } from "../cache";
 import type { QueryClientCore } from "../client-types";
+import { infiniteBaseQuerySpec } from "./infinite-base";
 import { createQueryWatcher } from "./query";
 import { notifyListeners, shallowInfiniteEqual, shareValue } from "./shared";
 
@@ -62,7 +62,7 @@ export function createInfiniteBehavior<
 >(
   getSpec: () => InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
   targetPages?: number,
-): FetchBehavior<PageData<TQueryFnData, TPageParam>> {
+): FetchStrategy<PageData<TQueryFnData, TPageParam>> {
   return {
     async onFetch(ctx) {
       const spec = getSpec();
@@ -75,7 +75,7 @@ export function createInfiniteBehavior<
       const dir = ctx.direction;
 
       const fetchPage = (pageParam: TPageParam, d?: FetchDirection): Promise<TQueryFnData> =>
-        Promise.resolve(queryFn({ queryKey: spec.queryKey, signal: ctx.signal, meta: spec.meta, client: ctx.client, pageParam: pageParam as never, direction: d }));
+        Promise.resolve(queryFn({ queryKey: spec.queryKey, signal: ctx.signal, meta: spec.meta, client: ctx.client, pageParam, direction: d }));
 
       if (dir === "forward" && oldPages.length > 0) {
         const nextParam = spec.getNextPageParam(oldPages[oldPages.length - 1]!, oldPages, oldParams[oldParams.length - 1]!, oldParams);
@@ -129,13 +129,9 @@ export function createInfiniteWatcher<
   let lastSelected: TData | undefined;
   const listeners = new Set<() => void>();
 
-  const toBase = (input: typeof spec) => {
-    const { select: _, ...rest } = input;
-    return rest as unknown as QuerySpec<PageData<TQueryFnData, TPageParam>, TError, PageData<TQueryFnData, TPageParam>, TQueryKey>;
-  };
-
   const behavior = createInfiniteBehavior(() => spec);
-  const baseWatcher = createQueryWatcher(client, toBase(spec), behavior);
+  const toBase = (input: typeof spec) => infiniteBaseQuerySpec(input, behavior);
+  const baseWatcher = createQueryWatcher(client, toBase(spec));
 
   const wrappedRefetch = async (opts?: QueryRefetchOptions) => {
     currentDir = undefined;
@@ -230,10 +226,9 @@ export function createInfiniteWatcher<
     currentDir = direction;
     errDir = undefined;
     try {
-      await entry.fetch(toBase(client.defaultQueryOptions(spec as unknown as QuerySpec<unknown, TError, unknown, QueryKey>) as unknown as typeof spec) as never, {
+      await entry.fetch(client.defaultQueryOptions(toBase(spec)), {
         cancelRefetch: opts?.cancelRefetch ?? true,
         direction,
-        behavior: behavior as FetchBehavior<unknown>,
       });
       currentDir = undefined;
       currentSnap = compute(baseWatcher.get(), spec, false);

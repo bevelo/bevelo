@@ -96,18 +96,22 @@ export interface QueryClientLike {
   clear(): void;
 }
 
-export interface QueryFnContext<
-  TQueryKey extends QueryKey = QueryKey,
-  TPageParam = never,
-> {
+export interface QueryFnContext<TQueryKey extends QueryKey = QueryKey> {
   readonly queryKey: TQueryKey;
   readonly signal: AbortSignal;
   readonly meta: QueryMeta | undefined;
   readonly client: QueryClientLike;
-  readonly pageParam: [TPageParam] extends [never] ? undefined : TPageParam;
-  readonly direction: FetchDirection | undefined;
   /** Optional progressive commit hook used by streaming query functions. */
   readonly commitChunk?: ((data: unknown) => void) | undefined;
+}
+
+/** Fetch context for one page of an infinite query. */
+export interface InfiniteQueryFnContext<
+  TQueryKey extends QueryKey = QueryKey,
+  TPageParam = unknown,
+> extends QueryFnContext<TQueryKey> {
+  readonly pageParam: TPageParam;
+  readonly direction: FetchDirection | undefined;
 }
 
 export type BivariantFn<TArgs extends readonly unknown[], TReturn> = {
@@ -120,8 +124,13 @@ export type NonFunctionGuard<T> = T extends Function ? never : T;
 export type QueryFn<
   TData = unknown,
   TQueryKey extends QueryKey = QueryKey,
-  TPageParam = never,
-> = BivariantFn<[context: QueryFnContext<TQueryKey, TPageParam>], TData | Promise<TData>>;
+> = BivariantFn<[context: QueryFnContext<TQueryKey>], TData | Promise<TData>>;
+
+export type InfiniteQueryFn<
+  TData = unknown,
+  TQueryKey extends QueryKey = QueryKey,
+  TPageParam = unknown,
+> = BivariantFn<[context: InfiniteQueryFnContext<TQueryKey, TPageParam>], TData | Promise<TData>>;
 
 export type RetryPolicy<TError = Error> =
   | boolean
@@ -541,10 +550,7 @@ export interface QueryBehaviorContext<
   readonly setData: (data: TQueryFnData) => void;
 }
 
-/**
- * Custom query fetch behavior accepted for TanStack Query compatibility.
- * Accepted by the option types; Bevelo watchers currently do not dispatch it.
- */
+/** Custom query fetch behavior accepted for TanStack Query compatibility. */
 export interface QueryBehavior {
   onFetch(context: QueryBehaviorContext): unknown;
 }
@@ -556,11 +562,10 @@ export interface QueryBehavior {
 export type QueryPersister<
   TQueryFnData = unknown,
   TQueryKey extends QueryKey = QueryKey,
-  TPageParam = never,
 > = BivariantFn<
   [
-    queryFn: QueryFn<TQueryFnData, TQueryKey, TPageParam>,
-    context: QueryFnContext<TQueryKey, TPageParam>,
+    queryFn: QueryFn<TQueryFnData, TQueryKey>,
+    context: QueryFnContext<TQueryKey>,
     query: QueryLike<TQueryFnData, Error, TQueryKey>,
   ],
   TQueryFnData | Promise<TQueryFnData>
@@ -570,11 +575,11 @@ export type QueryPersister<
 export type InfiniteQueryPersister<
   TQueryFnData = unknown,
   TQueryKey extends QueryKey = QueryKey,
-  TPageParam = never,
+  TPageParam = unknown,
 > = BivariantFn<
   [
-    queryFn: QueryFn<TQueryFnData, TQueryKey, TPageParam>,
-    context: QueryFnContext<TQueryKey, TPageParam>,
+    queryFn: InfiniteQueryFn<TQueryFnData, TQueryKey, TPageParam>,
+    context: InfiniteQueryFnContext<TQueryKey, TPageParam>,
     query: QueryLike<PageData<TQueryFnData, TPageParam>, Error, TQueryKey>,
   ],
   TQueryFnData | Promise<TQueryFnData>
@@ -597,9 +602,8 @@ export interface QuerySpec<
    */
   readonly queryHash?: string | undefined;
   /**
-   * Custom fetch behavior accepted for TanStack Query compatibility. Accepted
-   * by the option type but not dispatched by Bevelo watchers; infinite
-   * pagination uses the internal behavior instead.
+   * Custom fetch behavior accepted for TanStack Query compatibility.
+   * Infinite pagination uses the entry-owned fetch strategy instead.
    */
   readonly behavior?: QueryBehavior | undefined;
   /**
@@ -670,7 +674,7 @@ export interface InfiniteQuerySpec<
     QuerySpec<PageData<TQueryFnData, TPageParam>, TError, TData, TQueryKey>,
     "queryFn" | "initialData" | "placeholderData" | "persister" | "trackedProps" | "notifyOnChangeProps"
   > {
-  readonly queryFn?: QueryFn<TQueryFnData, TQueryKey, TPageParam> | SkipToken | undefined;
+  readonly queryFn?: InfiniteQueryFn<TQueryFnData, TQueryKey, TPageParam> | SkipToken | undefined;
   readonly persister?: InfiniteQueryPersister<TQueryFnData, TQueryKey, TPageParam> | undefined;
   readonly initialPageParam: TPageParam;
   readonly getNextPageParam: (
