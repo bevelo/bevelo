@@ -548,7 +548,7 @@ export function createInfiniteBehavior<
             queryKey: spec.queryKey,
             signal: ctx.signal,
             meta: spec.meta,
-            pageParam: pageParam as never,
+            pageParam,
             direction: dir,
           }),
         );

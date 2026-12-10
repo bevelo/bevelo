@@ -100,7 +100,7 @@ function pressIn(
   const html = document.documentElement;
   const previous = html.getAttribute("dir");
   html.setAttribute("dir", dir);
-  const mounted = mount(factory, props as never);
+  const mounted = mount(factory, props);
   try {
     // The root can be the item itself (a slider's thumb IS the component), but a
     // container that carries `data-value` for its own state must not be mistaken
