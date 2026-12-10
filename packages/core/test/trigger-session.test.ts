@@ -2,9 +2,8 @@
 // text when `onSelect` calls `insert`, for text fields and token hosts alike.
 
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createTriggerSession } from "../src/trigger-menu-session";
-import type { TriggerSelectDetails, TriggerSessionEditor } from "../src/trigger-menu-session";
-import type { TriggerTokenSink } from "../src/trigger-field-context";
+import { createTriggerSession } from "../src/trigger-session";
+import type { TriggerSelectDetails, TriggerSessionEditor, TriggerTokenSink } from "../src/trigger-session";
 
 function choose(onSelect?: (value: string, details: TriggerSelectDetails) => unknown, sink?: TriggerTokenSink): string {
   let text = "hi @ad";

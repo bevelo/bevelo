@@ -48,9 +48,8 @@ import { useTextControlProps } from "./text-control";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 import { TriggerEditorContext, TriggerTokenContext } from "./trigger-field-context";
-import type { TriggerTokenSink } from "./trigger-field-context";
-import { diffText } from "./trigger-menu-match";
-import type { TriggerSessionEditor } from "./trigger-menu-session";
+import type { TriggerSessionEditor, TriggerTokenSink } from "@bevelo/core/trigger-session";
+import { diffText } from "@bevelo/core/trigger-session";
 
 // The headless path for a token input.
 //

@@ -3154,6 +3154,27 @@ export {
   triggerMenuPrimitive,
 } from "./primitives/trigger-menu";
 export {
+  createTriggerSession,
+  closedTriggerSession,
+  createTriggerFieldEditor,
+  createTriggerPanel,
+  diffText,
+  type TriggerChosenToken,
+  type TriggerEditorChange,
+  type TriggerFieldElement,
+  type TriggerLoadStatus,
+  type TriggerOpenReason,
+  type TriggerPanel,
+  type TriggerPanelApi,
+  type TriggerSelectDetails,
+  type TriggerSession,
+  type TriggerSessionEditor,
+  type TriggerSessionOptions,
+  type TriggerSessionState,
+  type TriggerTokenSink,
+  type TextOffsetRange,
+} from "./trigger-session";
+export {
   type PrimitiveVirtualListOptions,
   type PrimitiveVirtualListState,
   type PrimitiveVirtualListApi,

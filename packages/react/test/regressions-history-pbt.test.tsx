@@ -13,7 +13,7 @@ import { Field, FieldLabel } from "../src/field";
 import { usePrimitive } from "../src/headless";
 import { Input } from "../src/input";
 import { Textarea } from "../src/textarea";
-import { createTriggerSession } from "../src/trigger-menu-session";
+import { createTriggerSession } from "@bevelo/core/trigger-session";
 import { Meter } from "../src/meter";
 import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from "../src/otp-input";
 import { PasswordInput } from "../src/password-input";

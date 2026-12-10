@@ -3,6 +3,7 @@
   "pages": [
     "index",
     "focus",
+    "trigger-sessions",
     "selection",
     "drag-and-drop",
     "direct-manipulation",

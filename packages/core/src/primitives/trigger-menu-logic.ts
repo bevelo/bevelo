@@ -7,6 +7,9 @@
 //
 // Internal module: not a public subpath.
 
+import { matchesQuery } from "../foundation/lists/filter";
+import { findTriggerMatch } from "../foundation/text-trigger";
+
 /** Argument metadata a command item carries for a host that prompts for it. */
 export interface TriggerMenuArgument {
   readonly name: string;
@@ -71,37 +74,18 @@ export interface TriggerMatch {
   readonly query: string;
 }
 
-const WHITESPACE = /\s/u;
-
 /**
- * The trigger the caret is inside, if any. The text before the caret is read
- * back to the trigger's last occurrence; the first trigger, in the host's
- * order, whose boundary, space and length rules hold wins.
+ * The trigger whose query reaches the caret, if any. The scan runs backward
+ * from the caret, so the nearest trigger whose boundary, space and length
+ * rules hold wins.
  */
 export function matchTrigger(
   text: string,
   caret: number,
   triggers: readonly TriggerDefinition[],
 ): TriggerMatch | undefined {
-  const before = text.slice(0, caret);
-  for (const trigger of triggers) {
-    if (trigger.char === "") continue;
-    const start = before.lastIndexOf(trigger.char);
-    if (start === -1) continue;
-    const boundary = trigger.boundary ?? "word";
-    const atBoundary =
-      boundary === "any" ||
-      start === 0 ||
-      (boundary === "word" && WHITESPACE.test(before[start - 1] ?? ""));
-    if (!atBoundary) continue;
-    const query = before.slice(start + trigger.char.length);
-    const spaces = query.match(/\s/gu)?.length ?? 0;
-    if (spaces > (trigger.spaces ?? 0)) continue;
-    if (trigger.maxLength !== undefined && query.length > trigger.maxLength) continue;
-    if (trigger.pattern !== undefined && query !== "" && !trigger.pattern.test(query)) continue;
-    return { trigger, start, query };
-  }
-  return undefined;
+  const found = findTriggerMatch(text.slice(0, caret), 0, triggers);
+  return found === undefined ? undefined : { trigger: found.trigger, start: found.start, query: found.query };
 }
 
 /** Strings become `{ value, label }` items; objects pass through. */
@@ -120,14 +104,13 @@ export function filterTriggerItems(
 ): readonly TriggerMenuDataItem[] {
   if (filter === false) return items;
   if (typeof filter === "function") return items.filter((item) => filter(item, query));
-  const needle = query.toLowerCase();
-  const pieces = (item: TriggerMenuDataItem): readonly string[] => [
-    (item.label ?? item.value).toLowerCase(),
-    ...(item.keywords ?? []).map((keyword) => keyword.toLowerCase()),
-  ];
-  return items.filter((item) =>
-    pieces(item).some((piece) => (filter === "startsWith" ? piece.startsWith(needle) : piece.includes(needle))),
-  );
+  if (query === "") return items;
+  const pieces = (item: TriggerMenuDataItem): readonly string[] => [item.label ?? item.value, ...(item.keywords ?? [])];
+  if (filter === "startsWith") {
+    const needle = query.toLowerCase();
+    return items.filter((item) => pieces(item).some((piece) => piece.toLowerCase().startsWith(needle)));
+  }
+  return items.filter((item) => pieces(item).some((piece) => matchesQuery(piece, query)));
 }
 
 /** The text a chosen item writes over the trigger and its query: the trigger's `insert`, else the label and a space. */

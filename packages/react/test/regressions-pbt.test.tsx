@@ -49,7 +49,6 @@ import {
 } from "../src/resizable";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip";
 import { treeFromPaths, visibleTreeRows, type VisibleTreeNode } from "../src/tree";
-import { createTriggerFieldEditor } from "../src/trigger-menu-session";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "../src/command";
 import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem, ComboboxItemText, ComboboxList } from "../src/combobox";
 import { createToaster } from "../src/toast";
@@ -505,25 +504,6 @@ describe("React historical fix regressions (PBT)", { timeout: 60_000 }, () => {
       },
       { runs: 10, seed: 0x2c717e },
     );
-  });
-
-  it("createTriggerFieldEditor emits input edits after bubbling to window (8a596019)", async () => {
-    const input = document.createElement("input");
-    document.body.append(input);
-    const editor = createTriggerFieldEditor(input);
-    const seen: string[] = [];
-    const unsub = editor.subscribe((change) => {
-      if (change.type === "input") seen.push(change.inserted);
-    });
-
-    const letters = ["a", "b", "c"];
-    for (const ch of letters) {
-      input.value += ch;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    await Promise.resolve();
-    expect(seen).toEqual(letters);
-    unsub();
   });
 
   it("treeFromPaths builds prefix-closed unique-sibling trees and visibleTreeRows respects expanded ancestors", () => {

@@ -673,6 +673,12 @@
       "import": "./dist/primitives/trigger-menu.js",
       "require": "./dist/primitives/trigger-menu.cjs"
     },
+    "./trigger-session": {
+      "dev": "./src/trigger-session.ts",
+      "types": "./dist/trigger-session.d.ts",
+      "import": "./dist/trigger-session.js",
+      "require": "./dist/trigger-session.cjs"
+    },
     "./virtual-list": {
       "dev": "./src/primitives/virtual-list.ts",
       "types": "./dist/primitives/virtual-list.d.ts",

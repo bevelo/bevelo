@@ -1,41 +1,25 @@
 // A trigger menu's session in a text field: the levels it collects, what the
 // list shows for the current one, and what a chosen item writes back.
 //
-// Everything here derives from the field. A session is a stack of levels, each
-// one a query the menu is collecting:
-//
-// - a **trigger level**, the text after a character like "@" or "/";
-// - an **argument level**, the text for one argument of a chosen command, with
-//   the values already collected beside it.
-//
-// A level is entered, followed as the caret and the text move, and ended. A
-// level opens only when a person's own edit touched its match: never on focus,
-// a caret move or a program's write, which is why `writing` guards the edits
-// the menu makes itself. Escape remembers the match as dismissed so it stays
-// closed until its trigger is deleted or retyped.
-//
-// The field itself is reached through an editor, so one engine reads an
-// <input>, a <textarea> or a host's own adapter. The editor owns the facts only
-// the DOM knows: the caret, the box at an offset, and an edit the browser can
-// undo.
+// The state machine is editor-independent. The editor owns text, caret,
+// geometry, composition state and undo grouping; this module owns trigger and
+// argument levels, dismissal memory, loading order, keyboard highlight and the
+// edit a choice asks the editor to write. Creation installs nothing: attach()
+// is what subscribes to the editor.
 //
 // Internal module: not a public subpath.
 
-import { bindDismissals, layerRoot } from "@bevelo/dom";
-import type { DismissReason } from "@bevelo/dom";
-import { createDetails, matchesQuery, normalizeTriggerItems, positionElement } from "@bevelo/core";
-import type { ChangeDetails, PositionBinding } from "@bevelo/core";
-import type { TriggerDefinition, TriggerMenuArgument, TriggerMenuDataItem } from "@bevelo/core";
-import { caretBoxAt, createCaretAnchor } from "@bevelo/core/bindings/caret-mirror";
+import { createDetails } from "../kernel/details";
+import type { ChangeDetails } from "../kernel/details";
+import { filterTriggerItems, normalizeTriggerItems } from "../primitives/trigger-menu-logic";
+import type { TriggerDefinition, TriggerMenuArgument, TriggerMenuDataItem } from "../primitives/trigger-menu-logic";
 import {
-  diffText,
   findTriggerMatch,
   mapDismissedMatch,
   triggerArgumentHints,
   triggerLookBehind,
-} from "./trigger-menu-match";
-import type { DismissedMatch, TextOffsetRange, TriggerTextMatch } from "./trigger-menu-match";
-import type { TriggerTokenSink } from "./trigger-field-context";
+} from "../foundation/text-trigger";
+import type { DismissedMatch, TextOffsetRange, TriggerTextMatch } from "../foundation/text-trigger";
 
 /** A field edit or caret move the session follows. */
 export type TriggerEditorChange =
@@ -66,6 +50,21 @@ export interface TriggerSessionEditor {
   submit(): void;
   focus(): void;
 }
+
+/** A token a trigger menu's choice becomes, when its host takes tokens. */
+export interface TriggerChosenToken {
+  readonly type: string | undefined;
+  readonly value: string;
+  readonly label: string;
+  /** The trigger character the choice was made under. */
+  readonly trigger: string;
+}
+
+/** Writes a chosen token over the match's range. `resolve` settles a pending choice. */
+export type TriggerTokenSink = (
+  token: TriggerChosenToken,
+  options: { readonly range: TextOffsetRange; readonly resolve?: Promise<unknown> | undefined },
+) => void;
 
 /** Why a trigger menu opened or closed. */
 export type TriggerOpenReason =
@@ -150,7 +149,7 @@ interface TriggerLevel {
 }
 
 export interface TriggerSession {
-  /** Follows an editor's edits, caret and keys. Returns the unbind. */
+  /** Follows an editor's edits and caret. Returns the unbind; the host forwards keys to `onKeyDown`. */
   attach(): () => void;
   /** Handles the field's keys: the arrows, Enter, Tab, Escape and the shortcut. */
   onKeyDown(event: KeyboardEvent): void;
@@ -211,23 +210,6 @@ const levelFromMatch = (match: TriggerTextMatch): TriggerLevel => ({
 const sameLevel = (a: TriggerLevel | null, b: TriggerLevel): boolean =>
   a !== null && a.rule === b.rule && a.item === b.item && a.starts.length === b.starts.length && a.queryStart === b.queryStart;
 
-/** The items a query keeps, folding case and accents, under the trigger's filter. */
-function filterItems(
-  items: readonly TriggerMenuDataItem[],
-  query: string,
-  filter: TriggerDefinition["filter"],
-): readonly TriggerMenuDataItem[] {
-  if (filter === false) return items;
-  if (typeof filter === "function") return items.filter((item) => filter(item, query));
-  if (query === "") return items;
-  const pieces = (item: TriggerMenuDataItem): readonly string[] => [item.label ?? item.value, ...(item.keywords ?? [])];
-  if (filter === "startsWith") {
-    const needle = query.toLowerCase();
-    return items.filter((item) => pieces(item).some((piece) => piece.toLowerCase().startsWith(needle)));
-  }
-  return items.filter((item) => pieces(item).some((piece) => matchesQuery(piece, query)));
-}
-
 function isThenable(value: unknown): value is PromiseLike<unknown> {
   return typeof value === "object" && value !== null && typeof (value as { then?: unknown }).then === "function";
 }
@@ -242,6 +224,11 @@ function insertionFor(item: TriggerMenuDataItem, level: TriggerLevel, trigger: T
   return `${[`${level.char}${label}`, ...values].join(" ")} `;
 }
 
+/**
+ * Creates an editor-independent trigger session. Creation installs nothing;
+ * `attach()` subscribes to the editor, and the host forwards the field's keydown
+ * events so the field keeps focus while the session owns the virtual highlight.
+ */
 export function createTriggerSession(options: TriggerSessionOptions): TriggerSession {
   let level: TriggerLevel | null = null;
   let dismissed: DismissedMatch[] = [];
@@ -368,7 +355,7 @@ export function createTriggerSession(options: TriggerSessionOptions): TriggerSes
       requested = null;
       const list = isFreeText() ? [] : normalizeTriggerItems(source as readonly (string | TriggerMenuDataItem)[] | undefined);
       const rule = level === null ? undefined : triggers()[level.rule];
-      items = level?.item === undefined ? filterItems(list, next, rule?.filter) : filterItems(list, next, "contains");
+      items = level?.item === undefined ? filterTriggerItems(list, next, rule?.filter) : filterTriggerItems(list, next, "contains");
       status = "idle";
       return;
     }
@@ -809,285 +796,6 @@ export function createTriggerSession(options: TriggerSessionOptions): TriggerSes
     dispose: () => {
       cancelLoad();
       clearTimeout(statusTimer);
-    },
-  };
-}
-
-/** What a trigger menu's field must be for the session to read its caret. */
-export type TriggerFieldElement = HTMLInputElement | HTMLTextAreaElement;
-
-/**
- * The session's editor for an `<input>` or a `<textarea>`. Its `replace` goes
- * through the browser's own insertion command, so one Undo takes the whole
- * insertion back and the typing before it stays on the undo stack.
- */
-export function createTriggerFieldEditor(field: TriggerFieldElement): TriggerSessionEditor {
-  const listeners = new Set<(change: TriggerEditorChange) => void>();
-  let previous = field.value;
-  let composing = false;
-  let programmatic = false;
-  let lastSelection = "";
-
-  const focused = (): boolean => field.ownerDocument.activeElement === field;
-  const emit = (change: TriggerEditorChange): void => {
-    for (const listener of Array.from(listeners)) listener(change);
-  };
-
-  function noteSelection(): void {
-    const key = `${field.selectionStart}:${field.selectionEnd}`;
-    if (key === lastSelection) return;
-    lastSelection = key;
-    emit({ type: "selection" });
-  }
-
-  function onBeforeInput(): void {
-    if (!composing) previous = field.value;
-  }
-
-  function readInput(event: Event, user: boolean): void {
-    if ((event as InputEvent).isComposing !== true) composing = false;
-    if (composing) return;
-    const value = field.value;
-    const { range, inserted } = diffText(previous, value);
-    previous = value;
-    emit({ type: "input", range, inserted, user });
-    noteSelection();
-  }
-
-  // React reads a controlled field in its own listener at the root, after this
-  // one, and microtasks run between a real event's listeners: a render the menu
-  // set off first would put the old value back. So the change waits until the
-  // event has reached the window.
-  function onInput(event: Event): void {
-    const user = !programmatic && event.isTrusted;
-    const view = field.ownerDocument.defaultView;
-    if (view === null || !event.bubbles || !field.isConnected) {
-      readInput(event, user);
-      return;
-    }
-    let done = false;
-    const run = (seen?: Event): void => {
-      if (done || (seen !== undefined && seen !== event)) return;
-      done = true;
-      view.removeEventListener("input", run);
-      readInput(event, user);
-    };
-    view.addEventListener("input", run);
-    // A listener that stopped the event keeps it from the window.
-    setTimeout(run);
-  }
-
-  function onCompositionStart(): void {
-    composing = true;
-    previous = field.value;
-  }
-
-  function onCompositionEnd(): void {
-    composing = false;
-    const value = field.value;
-    const { range, inserted } = diffText(previous, value);
-    previous = value;
-    if (range.start !== range.end || inserted !== "") {
-      emit({ type: "input", range, inserted, user: true });
-    }
-  }
-
-  function onBlur(): void {
-    composing = false;
-    lastSelection = "";
-    emit({ type: "selection" });
-  }
-
-  const SELECTION_EVENTS = ["selectionchange", "keyup", "pointerup", "focus"] as const;
-
-  function attach(): void {
-    field.addEventListener("beforeinput", onBeforeInput);
-    field.addEventListener("input", onInput);
-    field.addEventListener("compositionstart", onCompositionStart);
-    field.addEventListener("compositionend", onCompositionEnd);
-    field.addEventListener("blur", onBlur);
-    for (const type of SELECTION_EVENTS) field.addEventListener(type, noteSelection);
-  }
-
-  function detach(): void {
-    field.removeEventListener("beforeinput", onBeforeInput);
-    field.removeEventListener("input", onInput);
-    field.removeEventListener("compositionstart", onCompositionStart);
-    field.removeEventListener("compositionend", onCompositionEnd);
-    field.removeEventListener("blur", onBlur);
-    for (const type of SELECTION_EVENTS) field.removeEventListener(type, noteSelection);
-  }
-
-  return {
-    element: field,
-    textBefore(length) {
-      if (!focused()) return null;
-      const at = field.selectionEnd ?? 0;
-      const offset = Math.max(0, at - length);
-      return { text: field.value.slice(offset, at), offset };
-    },
-    caret: () => (focused() && field.selectionStart !== null && field.selectionStart === field.selectionEnd ? field.selectionEnd : null),
-    rectAt: (offset) => caretBoxAt(field, offset),
-    replace(range, text) {
-      programmatic = true;
-      try {
-        insertFieldText(field, range, text);
-      } finally {
-        programmatic = false;
-      }
-      previous = field.value;
-    },
-    subscribe(listener) {
-      if (listeners.size === 0) attach();
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-        if (listeners.size === 0) detach();
-      };
-    },
-    composing: () => composing,
-    submit: () => field.form?.requestSubmit(),
-    focus: () => field.focus(),
-  };
-}
-
-/**
- * Replaces a range as one native edit, so one Undo takes it back and the typing
- * before it stays. Writing `value` would empty the browser's undo stack;
- * `execCommand` is the only path all three engines undo, and `setRangeText` is
- * the fallback where it is refused.
- */
-function insertFieldText(field: TriggerFieldElement, range: TextOffsetRange, text: string): void {
-  if (field.ownerDocument.activeElement !== field) field.focus({ preventScroll: true });
-  field.setSelectionRange(range.start, range.end);
-  let inserted = false;
-  try {
-    inserted =
-      text === "" && range.start !== range.end
-        ? field.ownerDocument.execCommand("delete", false)
-        : field.ownerDocument.execCommand("insertText", false, text);
-  } catch {
-    inserted = false;
-  }
-  if (inserted) return;
-  field.setRangeText(text, range.start, range.end, "end");
-  field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
-}
-
-/** What a trigger menu's panel needs from the session that owns it. */
-export interface TriggerPanelApi {
-  isOpen(): boolean;
-  /** The text offset the panel anchors to, or null while there is no session. */
-  anchorOffset(): number | null;
-  field(): HTMLElement | null;
-  /** The box at a text offset in the field, in viewport coordinates. */
-  rectAt(offset: number): { readonly x: number; readonly y: number; readonly height: number } | null;
-  dismiss(reason: DismissReason, event: Event): void;
-}
-
-export interface TriggerPanel {
-  /** Applies one commit: the panel and the field as rendered now. */
-  sync(panel: HTMLElement | null): void;
-  dispose(): void;
-}
-
-/** How far below the trigger's line the panel starts, in pixels. */
-const PANEL_OFFSET = 4;
-
-/**
- * The panel a trigger menu floats under its match. While open it keeps a
- * zero-size marker on the trigger's box — not the caret's, so the list stays
- * where it opened as the query grows — positions the panel against it, follows
- * scrolls and resizes, and closes on a press outside the field and the panel.
- */
-export function createTriggerPanel(api: TriggerPanelApi): TriggerPanel {
-  let marker: HTMLElement | undefined;
-  let panel: HTMLElement | undefined;
-  let binding: PositionBinding | undefined;
-  let releaseDismissals: (() => void) | undefined;
-  let stopFollowing: (() => void) | undefined;
-
-  const place = (): void => {
-    const field = api.field();
-    const offset = api.anchorOffset();
-    if (panel === undefined || field === null || offset === null || marker === undefined) return;
-    const box = api.rectAt(offset);
-    const rect = field.getBoundingClientRect();
-    const x = box === null ? rect.left : box.x;
-    const y = box === null ? rect.top + rect.height : box.y;
-    marker.style.left = `${x}px`;
-    marker.style.top = `${y}px`;
-    marker.style.height = `${Math.max(box?.height ?? 1, 1)}px`;
-    if (binding === undefined) {
-      binding = positionElement(marker, panel, { placement: "bottom-start", offset: PANEL_OFFSET });
-      return;
-    }
-    binding.update();
-  };
-
-  const unposition = (): void => {
-    binding?.destroy();
-    binding = undefined;
-  };
-
-  const follow = (view: Window): void => {
-    if (stopFollowing !== undefined) return;
-    const onMove = (): void => {
-      if (api.isOpen()) place();
-    };
-    view.addEventListener("scroll", onMove, true);
-    view.addEventListener("resize", onMove);
-    stopFollowing = () => {
-      view.removeEventListener("scroll", onMove, true);
-      view.removeEventListener("resize", onMove);
-      stopFollowing = undefined;
-    };
-  };
-
-  return {
-    sync(next) {
-      if (!api.isOpen() || next === null) {
-        releaseDismissals?.();
-        releaseDismissals = undefined;
-        unposition();
-        panel = undefined;
-        return;
-      }
-      const document = next.ownerDocument;
-      if (marker === undefined) {
-        marker = createCaretAnchor(document);
-        layerRoot(document).append(marker);
-      }
-      if (panel !== next) {
-        unposition();
-        panel = next;
-        // The engine writes a transform in viewport coordinates, so the panel is
-        // an overlay: position fixed is what makes those coordinates mean what
-        // the engine measured.
-        next.style.position = "fixed";
-        next.style.left = "0";
-        next.style.top = "0";
-      }
-      if (releaseDismissals === undefined) {
-        releaseDismissals = bindDismissals(next, (reason, event) => api.dismiss(reason, event), {
-          // A press in the field moves the caret, which decides on its own.
-          inside: () => [api.field()],
-          consume: "none",
-          // Escape reaches the session through the field's keys.
-          takesEscape: () => false,
-        });
-      }
-      if (document.defaultView !== null) follow(document.defaultView);
-      place();
-    },
-    dispose() {
-      releaseDismissals?.();
-      releaseDismissals = undefined;
-      unposition();
-      stopFollowing?.();
-      marker?.remove();
-      marker = undefined;
-      panel = undefined;
     },
   };
 }

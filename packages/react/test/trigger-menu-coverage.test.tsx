@@ -21,7 +21,7 @@ import {
 import {
   createTriggerFieldEditor,
   createTriggerSession,
-} from "../src/trigger-menu-session";
+} from "@bevelo/core/trigger-session";
 import type { TriggerDefinition } from "@bevelo/core";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

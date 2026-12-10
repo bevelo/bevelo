@@ -59,9 +59,9 @@ import {
   createTriggerFieldEditor,
   createTriggerPanel,
   createTriggerSession,
-} from "./trigger-menu-session";
+} from "@bevelo/core/trigger-session";
 import { TriggerEditorContext, TriggerTokenContext } from "./trigger-field-context";
-import type { TriggerTokenSink } from "./trigger-field-context";
+import type { TriggerTokenSink } from "@bevelo/core/trigger-session";
 import type {
   TriggerFieldElement,
   TriggerLoadStatus,
@@ -70,7 +70,7 @@ import type {
   TriggerSession,
   TriggerSessionEditor,
   TriggerSessionState,
-} from "./trigger-menu-session";
+} from "@bevelo/core/trigger-session";
 
 /** The root part's state, as a render function sees it. */
 // Shared with every omitting render: the kernel diffs payloads by identity,

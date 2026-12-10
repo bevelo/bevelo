@@ -1378,6 +1378,15 @@
       "members": []
     },
     {
+      "name": "closedTriggerSession",
+      "layer": "kernel",
+      "signature": "closedTriggerSession",
+      "text": "The state a session reports while nothing is active.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "closeQueuedToast",
       "layer": "kernel",
       "signature": "closeQueuedToast(queue, id, reason, event?)",
@@ -2224,6 +2233,33 @@
       "members": []
     },
     {
+      "name": "createTriggerFieldEditor",
+      "layer": "kernel",
+      "signature": "createTriggerFieldEditor(field)",
+      "text": "The session's editor for an `<input>` or a `<textarea>`. Its `replace` goes through the browser's own insertion command, so one Undo takes the whole insertion back and the typing before it stays on the undo stack.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "createTriggerPanel",
+      "layer": "kernel",
+      "signature": "createTriggerPanel(api)",
+      "text": "The panel a trigger menu floats under its match. While open it keeps a zero-size marker on the trigger's box — not the caret's, so the list stays where it opened as the query grows — positions the panel against it, follows scrolls and resizes, and closes on a press outside the field and the panel.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "createTriggerSession",
+      "layer": "kernel",
+      "signature": "createTriggerSession(options)",
+      "text": "Creates an editor-independent trigger session. Creation installs nothing; `attach()` subscribes to the editor, and the host forwards the field's keydown events so the field keeps focus while the session owns the virtual highlight.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createUndoStack",
       "layer": "foundation",
       "signature": "createUndoStack(options?)",
@@ -2786,6 +2822,15 @@
       "layer": "kernel",
       "signature": "dialogPrimitive(options?)",
       "text": "A dialog: one modal panel over the page.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "diffText",
+      "layer": "foundation",
+      "signature": "diffText(before, after)",
+      "text": "Where two texts differ: the range of `before` that was replaced, and what replaced it.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5179,7 +5224,7 @@
       "name": "matchTrigger",
       "layer": "kernel",
       "signature": "matchTrigger(text, caret, triggers)",
-      "text": "The trigger the caret is inside, if any. The text before the caret is read back to the trigger's last occurrence; the first trigger, in the host's order, whose boundary, space and length rules hold wins.",
+      "text": "The trigger whose query reaches the caret, if any. The scan runs backward from the caret, so the nearest trigger whose boundary, space and length rules hold wins.",
       "type": false,
       "experimental": false,
       "members": []
@@ -38536,7 +38581,7 @@
         },
         {
           "name": "drop",
-          "type": "(result: { readonly operation: \"move\"; readonly zone: string; readonly ids: readonly string[]; readonly from: readonly Placement[]; readonly to: Placement; readonly depth: number; readonly facts?: TargetFacts | undefined; }) => void",
+          "type": "(result: DropResultEntities & { readonly operation: \"move\"; readonly zone: string; readonly ids: readonly string[]; readonly from: readonly Placement[]; readonly to: Placement; readonly depth: number; readonly facts?: TargetFacts | undefined; }) => void",
           "text": "Commits a drop: the host hears the new board, and an uncontrolled board adopts it."
         },
         {
@@ -47528,6 +47573,26 @@
       "members": []
     },
     {
+      "name": "TextOffsetRange",
+      "layer": "foundation",
+      "signature": "type TextOffsetRange",
+      "text": "A range of text offsets, start inclusive and end exclusive.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "start",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "end",
+          "type": "number",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "TextRule",
       "layer": "forms",
       "signature": "type TextRule",
@@ -50529,6 +50594,36 @@
       ]
     },
     {
+      "name": "TriggerChosenToken",
+      "layer": "kernel",
+      "signature": "type TriggerChosenToken",
+      "text": "A token a trigger menu's choice becomes, when its host takes tokens.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "type",
+          "type": "string | undefined",
+          "text": ""
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "trigger",
+          "type": "string",
+          "text": "The trigger character the choice was made under."
+        }
+      ]
+    },
+    {
       "name": "TriggerDefinition",
       "layer": "kernel",
       "signature": "type TriggerDefinition",
@@ -50582,6 +50677,24 @@
           "text": "The text a chosen item writes in place of the trigger and query."
         }
       ]
+    },
+    {
+      "name": "TriggerEditorChange",
+      "layer": "kernel",
+      "signature": "type TriggerEditorChange",
+      "text": "A field edit or caret move the session follows.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TriggerFieldElement",
+      "layer": "kernel",
+      "signature": "type TriggerFieldElement",
+      "text": "What a trigger menu's field must be for the session to read its caret.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "TriggerFieldOptions",
@@ -50653,6 +50766,15 @@
       "layer": "kernel",
       "signature": "type TriggerItemsSource",
       "text": "A trigger's items: a fixed list, or a loader called with the query.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TriggerLoadStatus",
+      "layer": "kernel",
+      "signature": "type TriggerLoadStatus",
+      "text": "What the list is loading, if anything.",
       "type": true,
       "experimental": false,
       "members": []
@@ -50756,6 +50878,359 @@
           "text": ""
         }
       ]
+    },
+    {
+      "name": "TriggerOpenReason",
+      "layer": "kernel",
+      "signature": "type TriggerOpenReason",
+      "text": "Why a trigger menu opened or closed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TriggerPanel",
+      "layer": "kernel",
+      "signature": "type TriggerPanel",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "sync",
+          "type": "(panel: HTMLElement | null) => void",
+          "text": "Applies one commit: the panel and the field as rendered now."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TriggerPanelApi",
+      "layer": "kernel",
+      "signature": "type TriggerPanelApi",
+      "text": "What a trigger menu's panel needs from the session that owns it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "isOpen",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "anchorOffset",
+          "type": "() => number | null",
+          "text": "The text offset the panel anchors to, or null while there is no session."
+        },
+        {
+          "name": "field",
+          "type": "() => HTMLElement | null",
+          "text": ""
+        },
+        {
+          "name": "rectAt",
+          "type": "(offset: number) => { readonly x: number; readonly y: number; readonly height: number; } | null",
+          "text": "The box at a text offset in the field, in viewport coordinates."
+        },
+        {
+          "name": "dismiss",
+          "type": "(reason: DismissReason, event: Event) => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TriggerSelectDetails",
+      "layer": "kernel",
+      "signature": "type TriggerSelectDetails",
+      "text": "The details a trigger menu's `onSelect` receives.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "trigger?",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "arguments",
+          "type": "Record<string, string>",
+          "text": ""
+        },
+        {
+          "name": "insert",
+          "type": "(text: string) => void",
+          "text": "Replaces the match with this text now, instead of the default insertion."
+        }
+      ]
+    },
+    {
+      "name": "TriggerSession",
+      "layer": "kernel",
+      "signature": "type TriggerSession",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "attach",
+          "type": "() => () => void",
+          "text": "Follows an editor's edits and caret. Returns the unbind; the host forwards keys to `onKeyDown`."
+        },
+        {
+          "name": "onKeyDown",
+          "type": "(event: KeyboardEvent) => void",
+          "text": "Handles the field's keys: the arrows, Enter, Tab, Escape and the shortcut."
+        },
+        {
+          "name": "choose",
+          "type": "(value: string, event?: Event | undefined) => void",
+          "text": "Chooses an item by value, as a press on its row does."
+        },
+        {
+          "name": "highlight",
+          "type": "(value: string) => void",
+          "text": "Moves the highlight to an item, as a pointer over its row does."
+        },
+        {
+          "name": "close",
+          "type": "(reason?: TriggerOpenReason | undefined, event?: Event | undefined) => void",
+          "text": "Ends the session and closes the list."
+        },
+        {
+          "name": "reopen",
+          "type": "(reason?: TriggerOpenReason | undefined, event?: Event | undefined) => boolean",
+          "text": "Opens the match at the caret, even one that was dismissed."
+        },
+        {
+          "name": "openAt",
+          "type": "(char?: string | undefined) => boolean",
+          "text": "Types a trigger character at the caret, unless its match is already there, and opens it."
+        },
+        {
+          "name": "insert",
+          "type": "(text: string) => void",
+          "text": "Writes text at the caret, replacing the active match if there is one."
+        },
+        {
+          "name": "notifyEmptyPart",
+          "type": "() => void",
+          "text": "Remembers that an empty part is rendered, which keeps the list open with no matches."
+        },
+        {
+          "name": "state",
+          "type": "() => TriggerSessionState",
+          "text": ""
+        },
+        {
+          "name": "anchorOffset",
+          "type": "() => number | null",
+          "text": "The offset the list anchors to, or null without a session."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TriggerSessionEditor",
+      "layer": "kernel",
+      "signature": "type TriggerSessionEditor",
+      "text": "What a trigger menu reads and writes through.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "element",
+          "type": "HTMLElement | undefined",
+          "text": ""
+        },
+        {
+          "name": "textBefore",
+          "type": "(length: number) => { readonly text: string; readonly offset: number; } | null",
+          "text": "Up to `length` characters before the caret, and where they start. Null while unfocused."
+        },
+        {
+          "name": "caret",
+          "type": "() => number | null",
+          "text": "The caret, or null while the field is unfocused or holds a selection."
+        },
+        {
+          "name": "rectAt",
+          "type": "(offset: number) => { readonly x: number; readonly y: number; readonly height: number; } | null",
+          "text": "The box at a text offset, in viewport coordinates."
+        },
+        {
+          "name": "replace",
+          "type": "(range: TextOffsetRange, text: string) => void",
+          "text": "Replaces a range as one undoable step and leaves the caret after it."
+        },
+        {
+          "name": "subscribe",
+          "type": "(listener: (change: TriggerEditorChange) => void) => () => void",
+          "text": ""
+        },
+        {
+          "name": "composing",
+          "type": "() => boolean",
+          "text": ""
+        },
+        {
+          "name": "submit",
+          "type": "() => void",
+          "text": "Sends what is typed, for an item whose `after` is `\"submit\"`."
+        },
+        {
+          "name": "focus",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "TriggerSessionOptions",
+      "layer": "kernel",
+      "signature": "type TriggerSessionOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "triggers",
+          "type": "() => readonly TriggerDefinition[]",
+          "text": ""
+        },
+        {
+          "name": "editor",
+          "type": "() => TriggerSessionEditor | undefined",
+          "text": ""
+        },
+        {
+          "name": "autoHighlight?",
+          "type": "() => boolean",
+          "text": "Whether the first match is highlighted as the query changes. Defaults to true."
+        },
+        {
+          "name": "shortcut?",
+          "type": "() => string | false",
+          "text": "The keys that reopen a dismissed match. `false` turns the shortcut off."
+        },
+        {
+          "name": "onState",
+          "type": "(state: TriggerSessionState) => void",
+          "text": "Reports the state after every change."
+        },
+        {
+          "name": "onOpenChange?",
+          "type": "(open: boolean, details: ChangeDetails<TriggerOpenReason>) => void",
+          "text": ""
+        },
+        {
+          "name": "onQueryChange?",
+          "type": "(query: string, details: { readonly trigger?: string | undefined; readonly argument?: string | undefined; }) => void",
+          "text": ""
+        },
+        {
+          "name": "onSelect?",
+          "type": "(value: string, details: TriggerSelectDetails) => unknown",
+          "text": "Reports the choice. A returned promise marks the choice as pending when the host inserts it as a token."
+        },
+        {
+          "name": "tokenSink?",
+          "type": "() => TriggerTokenSink | undefined",
+          "text": "The token sink when the host takes tokens for choices. Read at each choice."
+        },
+        {
+          "name": "onStatus?",
+          "type": "(message: string) => void",
+          "text": "Reports the polite status message, a moment after typing pauses."
+        }
+      ]
+    },
+    {
+      "name": "TriggerSessionState",
+      "layer": "kernel",
+      "signature": "type TriggerSessionState",
+      "text": "Where a session stands, as a renderer reads it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "text": "Whether the list is on screen."
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "text": "Whether a level is collecting a query, open or not."
+        },
+        {
+          "name": "char",
+          "type": "string | null",
+          "text": "The active trigger's character."
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "items",
+          "type": "readonly TriggerMenuDataItem[]",
+          "text": ""
+        },
+        {
+          "name": "status",
+          "type": "TriggerLoadStatus",
+          "text": ""
+        },
+        {
+          "name": "argument",
+          "type": "string | null",
+          "text": "The argument being typed, if the session is in one."
+        },
+        {
+          "name": "hint",
+          "type": "string",
+          "text": "The hints for the arguments still to type, like `\"<model> <effort>\"`."
+        },
+        {
+          "name": "inArguments",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "highlighted",
+          "type": "string | null",
+          "text": "The highlighted item's value."
+        },
+        {
+          "name": "navigated",
+          "type": "boolean",
+          "text": "Whether an arrow key moved the highlight since the last edit."
+        },
+        {
+          "name": "anchor",
+          "type": "number",
+          "text": "The offset the list anchors to: the trigger, or an argument's start."
+        }
+      ]
+    },
+    {
+      "name": "TriggerTokenSink",
+      "layer": "kernel",
+      "signature": "type TriggerTokenSink",
+      "text": "Writes a chosen token over the match's range. `resolve` settles a pending choice.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "TruncateToWidthOptions",
@@ -52924,6 +53399,16 @@
       "page": "trigger-menu",
       "href": "/docs/react/components/trigger-menu",
       "names": []
+    },
+    {
+      "entry": "@bevelo/core/trigger-session",
+      "names": [
+        "createTriggerSession",
+        "closedTriggerSession",
+        "createTriggerFieldEditor",
+        "createTriggerPanel",
+        "diffText"
+      ]
     },
     {
       "entry": "@bevelo/core/virtual-list",

@@ -13,6 +13,12 @@
 //
 // Internal module: not a public subpath.
 
+/** A range of text offsets, start inclusive and end exclusive. */
+export interface TextOffsetRange {
+  readonly start: number;
+  readonly end: number;
+}
+
 /** What matching needs to know about one trigger. */
 export interface TriggerRule {
   readonly char: string;
@@ -30,10 +36,10 @@ export interface TriggerHintArgument {
 }
 
 /** A trigger and the text after it, up to the caret. */
-export interface TriggerTextMatch {
+export interface TriggerTextMatch<Rule extends TriggerRule = TriggerRule> {
   /** The trigger's position in the host's list. */
   readonly rule: number;
-  readonly trigger: TriggerRule;
+  readonly trigger: Rule;
   /** Where the trigger's character sits. */
   readonly start: number;
   /** Where the query ends, which is the caret. */
@@ -45,12 +51,6 @@ export interface TriggerTextMatch {
 /** A match someone dismissed, which later edits move along. */
 export interface DismissedMatch {
   readonly char: string;
-  readonly start: number;
-  readonly end: number;
-}
-
-/** A range of text offsets, start inclusive and end exclusive. */
-export interface TextOffsetRange {
   readonly start: number;
   readonly end: number;
 }
@@ -171,11 +171,11 @@ export function triggerLookBehind(triggers: readonly TriggerRule[]): number {
  * caret and `offset` where that text starts in the field. The scan runs back
  * from the caret, so the nearest trigger wins.
  */
-export function findTriggerMatch(
+export function findTriggerMatch<Rule extends TriggerRule>(
   text: string,
   offset: number,
-  triggers: readonly TriggerRule[],
-): TriggerTextMatch | undefined {
+  triggers: readonly Rule[],
+): TriggerTextMatch<Rule> | undefined {
   if (triggers.length === 0) {
     return undefined;
   }

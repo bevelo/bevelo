@@ -1,0 +1,86 @@
+---
+title: Trigger sessions
+description: Slash, mention and token suggestion behavior for text fields and rich text editors, shared by the framework components.
+---
+
+A trigger session is the behavior behind slash commands, mentions and token suggestions: the field keeps focus, the popup only shows what can be chosen, and the keyboard moves a virtual highlight instead of focus. It is not the button-menu pattern. The session is editor-independent; a native input or textarea is only one editor adapter.
+
+`@bevelo/core/trigger-session` ships three pieces:
+
+- `createTriggerSession` owns trigger and argument levels, dismissal memory, loading order, keyboard highlight, insertion and token insertion.
+- `createTriggerFieldEditor` adapts an `<input>` or `<textarea>` with DOM event timing, composition state, selection notification and undo-preserving replacement.
+- `createTriggerPanel` anchors a floating panel to the trigger and owns outside dismissal and scroll/resize following.
+
+## A native field
+
+```ts
+import {
+  createTriggerFieldEditor,
+  createTriggerSession,
+} from "@bevelo/core/trigger-session";
+
+const editor = createTriggerFieldEditor(field);
+const session = createTriggerSession({
+  triggers: () => [{ char: "@", items: ["Ada", "Grace"] }],
+  editor: () => editor,
+  onState(state) {
+    render(state, session);
+  },
+});
+const detach = session.attach();
+
+field.addEventListener("keydown", (event) => session.onKeyDown(event));
+// On teardown: detach(); session.dispose();
+```
+
+The session opens only from a person's edit. Moving the caret into old text or writing that text programmatically does not reopen a menu. Escape dismisses the current match without deleting text; typing inside that match keeps it closed, deleting and retyping the trigger clears the dismissal, and Ctrl+Space reopens it.
+
+## Arguments and asynchronous items
+
+A trigger item can declare ordered arguments. After the item is chosen, the session collects each argument in the same field, filters fixed argument items, accepts free text where no item list exists, and finishes once required arguments are complete. The default insertion is command text; a host can replace it in `onSelect` with `details.insert()` or write tokens through `tokenSink`.
+
+A trigger's `items` may be a loader. The session debounces it, aborts the previous request when the query changes, and ignores a late answer from an aborted request. The renderer reads `state.status` and `state.items`; it must not keep a second query or loading state machine.
+
+## The panel
+
+The panel is separate because rendering belongs to the host or framework adapter. After each render commit, pass the current panel element to `sync`:
+
+```ts
+const panelBinding = createTriggerPanel({
+  isOpen: () => state.open,
+  anchorOffset: () => session.anchorOffset(),
+  field: () => editor.element ?? null,
+  rectAt: (offset) => editor.rectAt(offset),
+  dismiss: () => session.close("outside-press"),
+});
+
+panelBinding.sync(panelElement);
+// On teardown: panelBinding.dispose();
+```
+
+The anchor is the trigger or argument start, not the moving caret, so the popup does not drift while the query grows. When the editor cannot measure an offset, the panel falls back to the field's box.
+
+## Rich text editors
+
+A rich editor implements the same `TriggerSessionEditor` seam instead of using `createTriggerFieldEditor`:
+
+- `textBefore` and `caret` report plain-text offsets around the caret;
+- `rectAt` measures the box at an offset in viewport coordinates;
+- `replace` performs one undoable editor transaction and leaves the caret after the inserted text;
+- `subscribe` reports input diffs and selection changes;
+- `composing`, `submit` and `focus` expose editor state and actions.
+
+This seam keeps document structure, token meaning, permissions, persistence and command execution in the host. The session owns only interaction state. A rich editor adapter must therefore provide correct offset arithmetic and undo grouping; it must not reimplement trigger matching, dismissal memory or asynchronous loading order.
+
+## Honest limits
+
+- The session works in plain-text offsets. Editors whose document model cannot expose a stable plain-text offset mapping need that mapping before they can use the behavior.
+- `createTriggerFieldEditor` handles native input and textarea behavior. It is not a contenteditable implementation.
+- The panel positions in one document and follows window scroll/resize. It does not implement collision behavior beyond the shared positioning engine's flip-and-clamp rules.
+- Matching helpers are not the public unit of composition. Hosts should compose the session, editor and panel rather than rebuilding trigger state from matching arithmetic.
+
+## Read next
+
+- [Popups](./popups) — the positioning and dismissal machinery the panel uses.
+- [Lists](./lists) — filtering and keyboard highlight conventions.
+- [Focus](./focus) — why the field keeps focus while the list is active.
