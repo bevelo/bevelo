@@ -7,6 +7,8 @@ import type {
   MutationSnapshot,
   PageData,
   QueryEntryState,
+  QueryKey,
+  QueryLike,
   QueryMeta,
   QueryRefetchOptions,
   QuerySnapshot,
@@ -21,10 +23,10 @@ export function initialQueryState<TData = unknown, TError = Error>(
     readonly status?: "pending" | "success" | undefined;
   },
 ): QueryEntryState<TData, TError> {
-  const hasSeedData = seed !== undefined && seed.data !== undefined;
+  const hasSeedData = seed?.data !== undefined;
   return {
-    data: hasSeedData ? seed.data : undefined,
-    dataUpdatedAt: hasSeedData ? (seed.dataUpdatedAt ?? 0) : 0,
+    data: hasSeedData ? seed!.data : undefined,
+    dataUpdatedAt: hasSeedData ? (seed!.dataUpdatedAt ?? 0) : 0,
     dataUpdateCount: hasSeedData ? 1 : 0,
     error: null,
     errorUpdatedAt: 0,
@@ -33,8 +35,10 @@ export function initialQueryState<TData = unknown, TError = Error>(
     fetchFailureReason: null,
     fetchMeta: null,
     invalidated: false,
-    status: hasSeedData ? "success" : (seed?.status ?? "pending"),
+    isInvalidated: false,
+    status: hasSeedData ? "success" : seed?.status ?? "pending",
     fetchPhase: "idle",
+    fetchStatus: "idle",
   };
 }
 
@@ -43,11 +47,31 @@ export type QueryAction<TData = unknown, TError = Error> =
   | { readonly type: "pause" }
   | { readonly type: "continue" }
   | { readonly type: "fail"; readonly error: TError }
-  | { readonly type: "success"; readonly data: TData; readonly updatedAt: number; readonly structuralSharing: boolean }
+  | {
+      readonly type: "success";
+      readonly data: TData;
+      readonly updatedAt: number;
+      readonly structuralSharing: boolean | ((oldData: unknown, newData: unknown) => unknown);
+    }
   | { readonly type: "error"; readonly error: TError; readonly updatedAt: number }
   | { readonly type: "cancel"; readonly revert?: QueryEntryState<TData, TError> }
   | { readonly type: "invalidate" }
-  | { readonly type: "setData"; readonly data: TData; readonly updatedAt: number; readonly structuralSharing: boolean };
+  | { readonly type: "reset" }
+  | {
+      readonly type: "setData";
+      readonly data: TData;
+      readonly updatedAt: number;
+      readonly structuralSharing: boolean | ((oldData: unknown, newData: unknown) => unknown);
+    };
+
+function applyStructuralSharing<TData>(
+  prevData: TData | undefined,
+  nextData: TData,
+  sharing: boolean | ((oldData: unknown, newData: unknown) => unknown),
+): TData {
+  if (typeof sharing === "function") return sharing(prevData, nextData) as TData;
+  return sharing ? keepEqual(prevData, nextData) : nextData;
+}
 
 /** Pure state transition function for a `QueryEntry`. */
 export function reduceQueryState<TData, TError>(
@@ -59,17 +83,18 @@ export function reduceQueryState<TData, TError>(
       return {
         ...state,
         fetchPhase: "fetching",
+        fetchStatus: "fetching",
         fetchMeta: action.meta ?? null,
         fetchFailureCount: 0,
         fetchFailureReason: null,
       };
     case "pause":
       return state.fetchPhase === "fetching"
-        ? { ...state, fetchPhase: "paused" }
+        ? { ...state, fetchPhase: "paused", fetchStatus: "paused" }
         : state;
     case "continue":
       return state.fetchPhase === "paused"
-        ? { ...state, fetchPhase: "fetching" }
+        ? { ...state, fetchPhase: "fetching", fetchStatus: "fetching" }
         : state;
     case "fail":
       return {
@@ -78,22 +103,20 @@ export function reduceQueryState<TData, TError>(
         fetchFailureReason: action.error,
       };
     case "success": {
-      const nextData = action.structuralSharing
-        ? keepEqual(state.data, action.data)
-        : action.data;
-      const keepPrevData = nextData === undefined;
+      const nextData = applyStructuralSharing(state.data, action.data, action.structuralSharing);
       return {
         ...state,
-        data: keepPrevData ? state.data : nextData,
+        data: nextData === undefined ? state.data : nextData,
         dataUpdatedAt: action.updatedAt,
         dataUpdateCount: state.dataUpdateCount + 1,
         error: null,
-        errorUpdatedAt: state.errorUpdatedAt,
         fetchFailureCount: 0,
         fetchFailureReason: null,
         invalidated: false,
+        isInvalidated: false,
         status: "success",
         fetchPhase: "idle",
+        fetchStatus: "idle",
       };
     }
     case "error":
@@ -106,21 +129,16 @@ export function reduceQueryState<TData, TError>(
         fetchFailureReason: action.error,
         status: "error",
         fetchPhase: "idle",
+        fetchStatus: "idle",
       };
     case "cancel":
-      return action.revert ?? {
-        ...state,
-        fetchPhase: "idle",
-      };
+      return action.revert ?? { ...state, fetchPhase: "idle", fetchStatus: "idle" };
     case "invalidate":
-      return {
-        ...state,
-        invalidated: true,
-      };
+      return { ...state, invalidated: true, isInvalidated: true };
+    case "reset":
+      return initialQueryState<TData, TError>();
     case "setData": {
-      const nextData = action.structuralSharing
-        ? keepEqual(state.data, action.data)
-        : action.data;
+      const nextData = applyStructuralSharing(state.data, action.data, action.structuralSharing);
       return {
         ...state,
         data: nextData,
@@ -128,33 +146,40 @@ export function reduceQueryState<TData, TError>(
         dataUpdateCount: state.dataUpdateCount + 1,
         error: null,
         invalidated: false,
+        isInvalidated: false,
         status: "success",
       };
     }
   }
 }
 
-export interface DeriveSnapshotInput<TQueryFnData, TData, TError> {
+export interface DeriveSnapshotInput<TQueryFnData, TData, TError, TQueryKey extends QueryKey = QueryKey> {
   readonly state: QueryEntryState<TQueryFnData, TError>;
   readonly selectedData: TData | undefined;
   readonly isPlaceholder: boolean;
   readonly isFetchedAfterMount: boolean;
-  readonly staleTime: StaleWindow<TQueryFnData, TError> | undefined;
+  readonly isEnabled?: boolean | undefined;
+  readonly selectError?: TError | null | undefined;
+  readonly staleTime: StaleWindow<TQueryFnData, TError, TQueryKey> | undefined;
+  readonly query?: QueryLike<TQueryFnData, TError, TQueryKey> | undefined;
   readonly now: number;
   readonly refetch: (options?: QueryRefetchOptions) => Promise<QuerySnapshot<TData, TError>>;
   readonly promise: Promise<TData>;
 }
 
 /** Builds a discriminated `QuerySnapshot` from raw entry state and selected data. */
-export function deriveQuerySnapshot<TQueryFnData, TData, TError>(
-  input: DeriveSnapshotInput<TQueryFnData, TData, TError>,
+export function deriveQuerySnapshot<TQueryFnData, TData, TError, TQueryKey extends QueryKey = QueryKey>(
+  input: DeriveSnapshotInput<TQueryFnData, TData, TError, TQueryKey>,
 ): QuerySnapshot<TData, TError> {
   const {
     state,
     selectedData,
     isPlaceholder,
     isFetchedAfterMount,
+    isEnabled = true,
+    selectError = null,
     staleTime,
+    query,
     now,
     refetch,
     promise,
@@ -162,165 +187,57 @@ export function deriveQuerySnapshot<TQueryFnData, TData, TError>(
 
   const isFetching = state.fetchPhase === "fetching";
   const isPaused = state.fetchPhase === "paused";
-  const isStale = isPlaceholder || isEntryStale(state, staleTime, now);
+  const isStale = isPlaceholder || isEntryStale(state, staleTime, now, query);
   const isFetched = state.dataUpdateCount > 0 || state.errorUpdateCount > 0;
-  const hasError = state.status === "error" && state.error !== null;
-  const effectiveData = selectedData;
+  const effectiveError = selectError ?? (state.status === "error" ? state.error : null);
+  const effectiveData = selectError !== null ? undefined : selectedData;
   const hasData = effectiveData !== undefined;
 
-  if (isPlaceholder && hasData) {
-    return {
-      status: "success",
-      data: effectiveData,
-      error: null,
-      dataUpdatedAt: state.dataUpdatedAt,
-      errorUpdatedAt: state.errorUpdatedAt,
-      failureCount: state.fetchFailureCount,
-      failureReason: state.fetchFailureReason,
-      errorUpdateCount: state.errorUpdateCount,
-      fetchPhase: state.fetchPhase,
-      isPending: false,
-      isLoading: false,
-      isInitialLoading: false,
-      isError: false,
-      isLoadingError: false,
-      isRefetchError: false,
-      isSuccess: true,
-      isFetching,
-      isPaused,
-      isPlaceholderData: true,
-      isRefetching: isFetching,
-      isStale,
-      isFetched,
-      isFetchedAfterMount,
-      refetch,
-      promise,
-    };
-  }
+  const isPlaceholderActive = isPlaceholder && hasData;
+  const isError = !isPlaceholderActive && effectiveError !== null;
+  const isSuccess = isPlaceholderActive || (!isError && state.status === "success" && hasData);
+  const isPending = !isError && !isSuccess;
+  const isLoading = isPending && isFetching;
 
-  if (hasError && !hasData) {
-    return {
-      status: "error",
-      data: undefined,
-      error: state.error as TError,
-      dataUpdatedAt: state.dataUpdatedAt,
-      errorUpdatedAt: state.errorUpdatedAt,
-      failureCount: state.fetchFailureCount,
-      failureReason: state.fetchFailureReason,
-      errorUpdateCount: state.errorUpdateCount,
-      fetchPhase: state.fetchPhase,
-      isPending: false,
-      isLoading: false,
-      isInitialLoading: false,
-      isError: true,
-      isLoadingError: true,
-      isRefetchError: false,
-      isSuccess: false,
-      isFetching,
-      isPaused,
-      isPlaceholderData: false,
-      isRefetching: isFetching,
-      isStale,
-      isFetched,
-      isFetchedAfterMount,
-      refetch,
-      promise,
-    };
-  }
-
-  if (hasError && hasData) {
-    return {
-      status: "error",
-      data: effectiveData,
-      error: state.error as TError,
-      dataUpdatedAt: state.dataUpdatedAt,
-      errorUpdatedAt: state.errorUpdatedAt,
-      failureCount: state.fetchFailureCount,
-      failureReason: state.fetchFailureReason,
-      errorUpdateCount: state.errorUpdateCount,
-      fetchPhase: state.fetchPhase,
-      isPending: false,
-      isLoading: false,
-      isInitialLoading: false,
-      isError: true,
-      isLoadingError: false,
-      isRefetchError: true,
-      isSuccess: false,
-      isFetching,
-      isPaused,
-      isPlaceholderData: false,
-      isRefetching: isFetching,
-      isStale,
-      isFetched,
-      isFetchedAfterMount,
-      refetch,
-      promise,
-    };
-  }
-
-  if (state.status === "success" && hasData) {
-    return {
-      status: "success",
-      data: effectiveData,
-      error: null,
-      dataUpdatedAt: state.dataUpdatedAt,
-      errorUpdatedAt: state.errorUpdatedAt,
-      failureCount: state.fetchFailureCount,
-      failureReason: state.fetchFailureReason,
-      errorUpdateCount: state.errorUpdateCount,
-      fetchPhase: state.fetchPhase,
-      isPending: false,
-      isLoading: false,
-      isInitialLoading: false,
-      isError: false,
-      isLoadingError: false,
-      isRefetchError: false,
-      isSuccess: true,
-      isFetching,
-      isPaused,
-      isPlaceholderData: false,
-      isRefetching: isFetching,
-      isStale,
-      isFetched,
-      isFetchedAfterMount,
-      refetch,
-      promise,
-    };
-  }
-
-  const isLoading = isFetching;
   return {
-    status: "pending",
-    data: undefined,
-    error: null,
+    status: isSuccess ? "success" : isError ? "error" : "pending",
+    data: effectiveData,
+    error: isError ? effectiveError : null,
     dataUpdatedAt: state.dataUpdatedAt,
     errorUpdatedAt: state.errorUpdatedAt,
     failureCount: state.fetchFailureCount,
     failureReason: state.fetchFailureReason,
     errorUpdateCount: state.errorUpdateCount,
     fetchPhase: state.fetchPhase,
-    isPending: true,
+    fetchStatus: state.fetchPhase,
+    isEnabled,
+    isPending,
     isLoading,
     isInitialLoading: isLoading,
-    isError: false,
-    isLoadingError: false,
-    isRefetchError: false,
-    isSuccess: false,
+    isError,
+    isLoadingError: isError && !hasData,
+    isRefetchError: isError && hasData,
+    isSuccess,
     isFetching,
     isPaused,
-    isPlaceholderData: false,
-    isRefetching: false,
+    isPlaceholderData: isPlaceholderActive,
+    isRefetching: isFetching && !isPending,
     isStale,
     isFetched,
     isFetchedAfterMount,
     refetch,
     promise,
-  };
+  } as QuerySnapshot<TData, TError>;
 }
 
 /** Derives an `InfiniteSnapshot` from a base snapshot plus pagination flags. */
-export function deriveInfiniteSnapshot<TPage, TParam, TError>(
-  base: QuerySnapshot<PageData<TPage, TParam>, TError>,
+export function deriveInfiniteSnapshot<
+  TPage,
+  TParam,
+  TError,
+  TData = PageData<TPage, TParam>,
+>(
+  base: QuerySnapshot<TData, TError>,
   pagination: {
     readonly hasNextPage: boolean;
     readonly hasPreviousPage: boolean;
@@ -328,14 +245,11 @@ export function deriveInfiniteSnapshot<TPage, TParam, TError>(
     readonly isFetchingPreviousPage: boolean;
     readonly isFetchNextPageError: boolean;
     readonly isFetchPreviousPageError: boolean;
-    readonly fetchNextPage: (options?: QueryRefetchOptions) => Promise<InfiniteSnapshot<TPage, TParam, TError>>;
-    readonly fetchPreviousPage: (options?: QueryRefetchOptions) => Promise<InfiniteSnapshot<TPage, TParam, TError>>;
+    readonly fetchNextPage: (options?: QueryRefetchOptions) => Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
+    readonly fetchPreviousPage: (options?: QueryRefetchOptions) => Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
   },
-): InfiniteSnapshot<TPage, TParam, TError> {
-  return {
-    ...base,
-    ...pagination,
-  };
+): InfiniteSnapshot<TPage, TParam, TError, TData> {
+  return { ...base, ...pagination };
 }
 
 /** Creates initial state for a `Mutation`. */
@@ -395,11 +309,7 @@ export function reduceMutationState<TData, TError, TVariables, TContext>(
       return { ...state, context: action.context };
     case "fail":
       return state.status === "pending"
-        ? {
-            ...state,
-            failureCount: state.failureCount + 1,
-            failureReason: action.error,
-          }
+        ? { ...state, failureCount: state.failureCount + 1, failureReason: action.error }
         : state;
     case "pause":
       return state.status === "pending" ? { ...state, isPaused: true } : state;
@@ -433,66 +343,25 @@ export function deriveMutationSnapshot<TData, TError, TVariables, TContext>(
   state: MutationEntryState<TData, TError, TVariables, TContext>,
   commands: Pick<MutationSnapshot<TData, TError, TVariables, TContext>, "reset" | "mutate" | "mutateAsync">,
 ): MutationSnapshot<TData, TError, TVariables, TContext> {
-  const shared = {
+  const { status } = state;
+  const isIdle = status === "idle";
+  const isPending = status === "pending";
+  const isError = status === "error";
+  const isSuccess = status === "success";
+  return {
+    status,
+    data: isSuccess ? state.data : undefined,
+    error: isError ? state.error : null,
     variables: state.variables,
     context: state.context,
     failureCount: state.failureCount,
     failureReason: state.failureReason,
     isPaused: state.isPaused,
     submittedAt: state.submittedAt,
+    isIdle,
+    isPending,
+    isError,
+    isSuccess,
     ...commands,
-  };
-
-  if (state.status === "pending") {
-    return {
-      ...shared,
-      status: "pending",
-      data: undefined,
-      error: null,
-      isIdle: false,
-      isPending: true,
-      isError: false,
-      isSuccess: false,
-      variables: state.variables as TVariables,
-    };
-  }
-
-  if (state.status === "error") {
-    return {
-      ...shared,
-      status: "error",
-      data: undefined,
-      error: state.error as TError,
-      isIdle: false,
-      isPending: false,
-      isError: true,
-      isSuccess: false,
-      variables: state.variables as TVariables,
-    };
-  }
-
-  if (state.status === "success") {
-    return {
-      ...shared,
-      status: "success",
-      data: state.data as TData,
-      error: null,
-      isIdle: false,
-      isPending: false,
-      isError: false,
-      isSuccess: true,
-      variables: state.variables as TVariables,
-    };
-  }
-
-  return {
-    ...shared,
-    status: "idle",
-    data: undefined,
-    error: null,
-    isIdle: true,
-    isPending: false,
-    isError: false,
-    isSuccess: false,
-  };
+  } as MutationSnapshot<TData, TError, TVariables, TContext>;
 }

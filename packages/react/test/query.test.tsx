@@ -2,7 +2,7 @@ import { Component, Suspense, act, createElement, useState } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { QueryClient, createManualClock } from "@bevelo/query";
+import { QueryClient, createManualClock, dehydrate } from "@bevelo/query";
 import {
   HydrationBoundary,
   QueryClientProvider,
@@ -17,7 +17,7 @@ import {
   useSuspenseQuery,
 } from "../src/query";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: ReturnType<typeof createRoot> | undefined;
 
@@ -70,7 +70,7 @@ describe("@bevelo/react query adapter", () => {
     const clock = createManualClock(1000);
     const serverClient = new QueryClient({ clock });
     await serverClient.fetchQuery({ queryKey: ["greeting"], queryFn: async () => "hello-ssr" });
-    const dehydrated = serverClient.dehydrate();
+    const dehydrated = dehydrate(serverClient);
 
     const browserClient = new QueryClient({ clock });
     const fetchTodo = vi.fn(async (id: number) => `todo-${id}`);

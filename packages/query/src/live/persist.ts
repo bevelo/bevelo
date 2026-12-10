@@ -4,6 +4,7 @@
 import type { DehydratedCache, DehydrateOptions, HydrateOptions } from "../pure/types";
 import type { ClockTimerHandle } from "./drivers";
 import type { QueryClient } from "./client";
+import { dehydrate, hydrate } from "./hydration-client";
 
 export interface StorageLike {
   getItem(key: string): string | null | Promise<string | null>;
@@ -98,7 +99,7 @@ export function persistQueryClient(options: PersistClientOptions): PersistClient
     const envelope: PersistedCacheEnvelope = {
       timestamp: env.clock.now(),
       buster,
-      clientState: queryClient.dehydrate(dehydrateOptions),
+      clientState: dehydrate(queryClient, dehydrateOptions),
     };
     void Promise.resolve(persister.persistClient(envelope)).catch(() => undefined);
   };
@@ -132,7 +133,7 @@ export function persistQueryClient(options: PersistClientOptions): PersistClient
         await persister.removeClient();
         return;
       }
-      queryClient.hydrate(envelope.clientState, hydrateOptions);
+      hydrate(queryClient, envelope.clientState, hydrateOptions);
     })
     .finally(() => {
       subscribe();

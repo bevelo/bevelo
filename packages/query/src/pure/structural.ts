@@ -36,13 +36,12 @@ export function keepEqual<T>(prev: unknown, next: T): T {
   if (!prevArray && !nextArray && isPlainObject(prev) && isPlainObject(next)) {
     const pObj = prev as Record<string, unknown>;
     const nObj = next as Record<string, unknown>;
-    const pKeys = Object.keys(pObj);
     const nKeys = Object.keys(nObj);
-    let result: Record<string, unknown> | undefined = pKeys.length === nKeys.length ? undefined : {};
+    let result: Record<string, unknown> | undefined = Object.keys(pObj).length === nKeys.length ? undefined : {};
 
     for (let i = 0; i < nKeys.length; i += 1) {
       const k = nKeys[i]!;
-      const hasPrev = Object.prototype.hasOwnProperty.call(pObj, k);
+      const hasPrev = Object.hasOwn(pObj, k);
       const merged = hasPrev ? keepEqual(pObj[k], nObj[k]) : nObj[k];
       if (result !== undefined) {
         result[k] = merged;
@@ -61,3 +60,6 @@ export function keepEqual<T>(prev: unknown, next: T): T {
 
   return next;
 }
+
+/** Recursively preserves equal subtrees between `prev` and `next`. */
+export const replaceEqualDeep = keepEqual;

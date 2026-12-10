@@ -11,6 +11,12 @@ description: Framework-free async server-state caching, deduplication, retry, st
 | --- | --- | --- |
 | `@bevelo/query` | `QueryClient`, caches, watchers, `streamedQuery`, drivers, `persist`, `broadcast`, and pure helpers | Main live entry |
 | `@bevelo/query/core` | Key serialization, structural sharing, retry/stale policy math, pure reducers, hydration | DOM-free, zero timers |
+| `@bevelo/query/query` | `QueryCoreClient`, `createQueryCoreClient`, `createQueryWatcher`, `QueryObserver`, `QueryEntry`, `QueryCache` | Single-query surface |
+| `@bevelo/query/infinite` | `createInfiniteBehavior`, `createInfiniteWatcher`, `InfiniteQueryObserver` | Pagination surface |
+| `@bevelo/query/mutations` | `createMutationWatcher`, `MutationObserver`, `MutationEntry`, `MutationCache` | Mutation surface |
+| `@bevelo/query/queries` | `createQueriesWatcher`, `QueriesObserver` | Parallel-query surface |
+| `@bevelo/query/stream` | `streamedQuery` | Progressive `AsyncIterable` queries |
+| `@bevelo/query/cache` | Both caches and entries, without the observers | Cache-only surface |
 | `@bevelo/query/persist` | `createStoragePersister`, `persistQueryClient` | Sync or async storage persistence |
 | `@bevelo/query/broadcast` | `syncQueryClientAcrossTabs` | Cross-tab sync over `BroadcastChannel` |
 
@@ -116,6 +122,28 @@ const client = createQueryClient({ clock, focus, online });
 // Advance clock.tick(ms) or flip focus.set(false) / online.set(false) directly.
 ```
 
+## Lean query-only client
+
+`QueryCoreClient` has only the query cache, defaults, and fetch/refetch methods; it does not import the mutation cache or the infinite-query helpers. Use it directly when an app only reads and prefetches queries, or through the lean React entry:
+
+```ts
+import { createQueryCoreClient, createQueryWatcher } from "@bevelo/query/query";
+
+const client = createQueryCoreClient();
+const user = createQueryWatcher(client, {
+  queryKey: ["user", 1],
+  queryFn: ({ signal }) => fetch("/api/users/1", { signal }).then((response) => response.json()),
+});
+```
+
+```tsx
+import { QueryClientProvider, QueryCoreClient, useQuery } from "@bevelo/react/query-basic";
+
+const client = new QueryCoreClient();
+```
+
+The full `QueryClient` from `@bevelo/query` and `@bevelo/react/query` keeps the same API as before; the core client is an additional, smaller entry.
+
 ## Framework adapters
 
 Each adapter exports thin bindings over the same `QueryClient`:
@@ -123,6 +151,7 @@ Each adapter exports thin bindings over the same `QueryClient`:
 | Adapter | Package | Key exports |
 | --- | --- | --- |
 | React | `@bevelo/react/query` | `QueryClientProvider`, `useQuery`, `useSuspenseQuery`, `useInfiniteQuery`, `useQueries`, `useMutation`, `HydrationBoundary`, `QueryErrorResetBoundary` |
+| React (query only) | `@bevelo/react/query-basic` | `QueryCoreClient`, `createQueryCoreClient`, `QueryClientProvider`, `useQuery`, `useSuspenseQuery`, `queryOptions` |
 | Vue | `@bevelo/vue/query` | `VueQueryPlugin`, `provideQueryClient`, `useQuery`, `useInfiniteQuery`, `useQueries`, `useMutation`, `useIsFetching`, `useIsMutating` |
 | Solid | `@bevelo/solid/query` | `QueryClientProvider`, `createQuery`, `createInfiniteQuery`, `createQueries`, `createMutation`, `createIsFetching`, `createIsMutating` |
 | Svelte | `@bevelo/svelte/query` | `setQueryClient`, `getQueryClient`, `createQuery`, `createInfiniteQuery`, `createQueries`, `createMutation`, `useIsFetching`, `useIsMutating` |

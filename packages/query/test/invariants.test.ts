@@ -3,6 +3,8 @@ import {
   createBatchScheduler,
   createDemandAbortHandle,
   createQueriesWatcher,
+  dehydrate,
+  hydrate,
   initialMutationState,
   initialQueryState,
   keepEqual,
@@ -10,6 +12,8 @@ import {
   reduceMutationState,
   reduceQueryState,
   serializeKey,
+  watchMutation,
+  watchQuery,
   type QueryAction,
   type QueryEntryState,
   type QueryKey,
@@ -155,7 +159,7 @@ describe("query state machine & cache invariants", () => {
     const order: number[] = [];
 
     const tasks = Array.from({ length: 8 }, (_, idx) => {
-      const watcher = client.watchMutation({
+      const watcher = watchMutation(client, {
         scope: { id: "serial-scope" },
         mutationFn: async (n: number) => {
           active += 1;
@@ -182,11 +186,11 @@ describe("query state machine & cache invariants", () => {
     src.setQueryData(["stale-src"], "old", { updatedAt: 100 });
     src.setQueryData(["fresh-src"], { n: 2 }, { updatedAt: 500 });
 
-    const snap = src.dehydrate();
+    const snap = dehydrate(src);
     const dst = new QueryClient();
     dst.setQueryData(["stale-src"], "newer-in-dst", { updatedAt: 200 });
 
-    dst.hydrate(snap);
+    hydrate(dst, snap);
     expect(dst.getQueryData(["stale-src"])).toBe("newer-in-dst");
     expect(dst.getQueryData(["fresh-src"])).toEqual({ n: 2 });
     src.dispose();
@@ -296,7 +300,7 @@ describe("query state machine & cache invariants", () => {
       staleTime: 60_000,
     }));
 
-    const unsubs = specs.map((spec) => client.watchQuery(spec).subscribe(() => undefined));
+    const unsubs = specs.map((spec) => watchQuery(client, spec).subscribe(() => undefined));
     while (gates.length < 3) await Promise.resolve();
     while (gates.length > 0) gates.shift()!();
     await Promise.resolve();

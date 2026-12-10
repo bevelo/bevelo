@@ -1,11 +1,20 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
+  InfiniteQueryObserver,
+  MutationObserver,
+  QueriesObserver,
   QueryClient,
+  QueryObserver,
   createManualClock,
   createManualSignal,
   keepPrevious,
   skipToken,
+  watchInfiniteQuery,
+  watchMutation,
+  watchQueries,
+  watchQuery,
 } from "../src/live/index";
+import type { PageData } from "../src/live/index";
 
 const flushMicrotasks = async (): Promise<void> => {
   for (let i = 0; i < 8; i += 1) {
@@ -19,7 +28,7 @@ describe("Query watchers & reactive optimizations", () => {
     const client = new QueryClient({ clock });
     let count = 0;
 
-    const watcher = client.watchQuery({
+    const watcher = watchQuery(client, {
       queryKey: ["tracked"],
       staleTime: 0,
       queryFn: async () => ({ constant: "same", seq: ++count }),
@@ -50,7 +59,7 @@ describe("Query watchers & reactive optimizations", () => {
   it("preserves previous key data as placeholder when using keepPrevious", async () => {
     const clock = createManualClock(1000);
     const client = new QueryClient({ clock });
-    const watcher = client.watchQuery({
+    const watcher = watchQuery(client, {
       queryKey: ["page", 1],
       placeholderData: keepPrevious,
       queryFn: async ({ queryKey }) => `data-${String(queryKey[1])}`,
@@ -85,7 +94,7 @@ describe("Query watchers & reactive optimizations", () => {
     const client = new QueryClient({ clock, focus });
     const fn = vi.fn(async () => "tick");
 
-    const skipped = client.watchQuery({
+    const skipped = watchQuery(client, {
       queryKey: ["skipped"],
       queryFn: skipToken,
     });
@@ -94,7 +103,7 @@ describe("Query watchers & reactive optimizations", () => {
     expect(skipped.get().isFetching).toBe(false);
     unsubSkipped();
 
-    const polling = client.watchQuery({
+    const polling = watchQuery(client, {
       queryKey: ["poll"],
       refetchInterval: 500,
       queryFn: fn,
@@ -119,7 +128,7 @@ describe("Query watchers & reactive optimizations", () => {
     const clock = createManualClock(1000);
     const client = new QueryClient({ clock });
 
-    const watcher = client.watchInfiniteQuery({
+    const watcher = watchInfiniteQuery(client, {
       queryKey: ["feed"],
       initialPageParam: 1,
       maxPages: 2,
@@ -150,7 +159,7 @@ describe("Query watchers & reactive optimizations", () => {
     const clock = createManualClock(1000);
     const client = new QueryClient({ clock });
 
-    const combined = client.watchQueries(
+    const combined = watchQueries(client,
       [
         { queryKey: ["q", 1], queryFn: async () => 1 },
         { queryKey: ["q", 2], queryFn: async () => 2 },
@@ -162,7 +171,7 @@ describe("Query watchers & reactive optimizations", () => {
     await new Promise((r) => setTimeout(r, 15));
     expect(combined.get()).toBe(3);
 
-    const plain = client.watchQueries([
+    const plain = watchQueries(client, [
       { queryKey: ["q", 1], queryFn: async () => 1 },
     ]);
     const unsubPlain = plain.subscribe(() => undefined);
@@ -184,7 +193,7 @@ describe("Query watchers & reactive optimizations", () => {
     const client = new QueryClient({ clock });
     const events: string[] = [];
 
-    const mut = client.watchMutation<string, Error, number, string>({
+    const mut = watchMutation<string, Error, number, string>(client, {
       onMutate: (n) => {
         events.push(`mut:${n}`);
         return `ctx:${n}`;
@@ -234,7 +243,7 @@ describe("Query watchers & reactive optimizations", () => {
     unsubMut();
 
     let round = 0;
-    const inf = client.watchInfiniteQuery({
+    const inf = watchInfiniteQuery(client, {
       queryKey: ["inf-refetch"],
       initialPageParam: 1,
       queryFn: async ({ pageParam }) => `${round}:${pageParam}`,
@@ -249,5 +258,291 @@ describe("Query watchers & reactive optimizations", () => {
     await inf.refetch();
     expect(inf.get().data?.pages).toEqual(["1:1", "1:2"]);
     unsubInf();
+  });
+});
+
+describe("Observer class and option compatibility", () => {
+  it("exposes TanStack observer methods with stable function identity", async () => {
+    const clock = createManualClock(1000);
+    const client = new QueryClient({ clock });
+
+    const queryObserver = new QueryObserver(client, {
+      queryKey: ["observer-methods"],
+      queryFn: async () => "ok",
+    });
+    const queryMethods = [
+      "bindMethods",
+      "createResult",
+      "fetch",
+      "hasListeners",
+      "onQueryUpdate",
+      "onSubscribe",
+      "onUnsubscribe",
+      "shouldFetchOnReconnect",
+      "shouldFetchOnWindowFocus",
+      "trackProp",
+      "updateResult",
+    ] as const;
+    for (const name of queryMethods) {
+      expect(typeof (queryObserver as unknown as Record<string, unknown>)[name], name).toBe("function");
+    }
+    const fetchRef = queryObserver.fetch;
+    expect(queryObserver.fetch).toBe(fetchRef);
+    expect(queryObserver.hasListeners()).toBe(false);
+
+    const infiniteObserver = new InfiniteQueryObserver<number, Error, PageData<number, number>, readonly ["observer-inf"], number>(
+      client,
+      {
+        queryKey: ["observer-inf"],
+        initialPageParam: 0,
+        queryFn: async ({ pageParam }) => pageParam,
+        getNextPageParam: () => undefined,
+      },
+    );
+    for (const name of [...queryMethods, "fetchOptimistic"] as const) {
+      expect(typeof (infiniteObserver as unknown as Record<string, unknown>)[name], name).toBe("function");
+    }
+
+    const queriesObserver = new QueriesObserver(client, [
+      { queryKey: ["observer-q1"], queryFn: async () => 1 },
+    ]);
+    for (const name of ["getObservers", "getQueries", "hasListeners", "onSubscribe", "onUnsubscribe"] as const) {
+      expect(typeof (queriesObserver as unknown as Record<string, unknown>)[name], name).toBe("function");
+    }
+    expect(queriesObserver.hasListeners()).toBe(false);
+
+    const mutationObserver = new MutationObserver(client, { mutationFn: async () => "m" });
+    for (const name of ["bindMethods", "hasListeners", "onMutationUpdate", "onSubscribe", "onUnsubscribe"] as const) {
+      expect(typeof (mutationObserver as unknown as Record<string, unknown>)[name], name).toBe("function");
+    }
+    expect(mutationObserver.hasListeners()).toBe(false);
+
+    queryObserver.destroy();
+    infiniteObserver.destroy();
+    queriesObserver.destroy();
+    mutationObserver.destroy();
+  });
+
+  it("uses queryHash as the cache key for watcher-created entries", async () => {
+    const clock = createManualClock(1000);
+    const client = new QueryClient({ clock });
+
+    const observer = new QueryObserver(client, {
+      queryKey: ["hashed", 1] as const,
+      queryHash: "synthetic:hash",
+      queryFn: async () => "hashed-value",
+    });
+    const unsub = observer.subscribe(() => undefined);
+    await flushMicrotasks();
+
+    const entry = client.getQueryCache().get("synthetic:hash");
+    expect(entry).toBeDefined();
+    expect(entry).toBe(observer.getCurrentQuery());
+    expect(entry?.queryKey).toEqual(["hashed", 1]);
+    expect(entry?.state.data).toBe("hashed-value");
+    // The default serialized key does not alias the custom hash.
+    expect(client.getQueryData(["hashed", 1])).toBeUndefined();
+
+    // A second observer with a different key but the same custom hash reuses the entry.
+    const shared = new QueryObserver(client, {
+      queryKey: ["hashed", 2] as const,
+      queryHash: "synthetic:hash",
+      queryFn: async () => "ignored",
+    });
+    expect(shared.getCurrentQuery()).toBe(entry);
+    expect(shared.getCurrentResult().data).toBe("hashed-value");
+
+    shared.destroy();
+    unsub();
+  });
+
+  it("delegates createResult, trackProp, updateResult, shouldFetch, and fetch to the watcher", async () => {
+    const clock = createManualClock(1000);
+    const client = new QueryClient({ clock });
+    const observer = new QueryObserver(client, {
+      queryKey: ["observer-delegates"],
+      staleTime: Number.POSITIVE_INFINITY,
+      refetchOnWindowFocus: "always",
+      refetchOnReconnect: false,
+      queryFn: async () => 1,
+    });
+    const unsub = observer.subscribe(() => undefined);
+    await flushMicrotasks();
+
+    const created = observer.createResult(observer.getCurrentQuery(), {
+      queryKey: ["observer-delegates"],
+      staleTime: 0,
+      queryFn: async () => 1,
+    });
+    expect(created.data).toBe(1);
+    expect(created.isStale).toBe(true);
+
+    expect(observer.shouldFetchOnWindowFocus()).toBe(true);
+    expect(observer.shouldFetchOnReconnect()).toBe(false);
+    expect(observer.hasListeners()).toBe(true);
+
+    observer.trackProp("data");
+    client.setQueryData(["observer-delegates"], 2);
+    observer.updateResult();
+    expect(observer.getCurrentResult().data).toBe(2);
+
+    expect((await observer.fetch()).data).toBe(1);
+    unsub();
+    expect(observer.hasListeners()).toBe(false);
+  });
+
+  it("consumes suspense by defaulting throwOnError and skipping optional refetch of errored entries", async () => {
+    const clock = createManualClock(1000);
+    const client = new QueryClient({ clock });
+
+    const suspenseObserver = new QueryObserver(client, {
+      queryKey: ["suspense-flag"],
+      suspense: true,
+      queryFn: async () => "ok",
+    });
+    expect(suspenseObserver.getCurrentQuery().options.throwOnError).toBe(true);
+    expect(suspenseObserver.getCurrentQuery().options.suspense).toBe(true);
+
+    let errorFetches = 0;
+    await expect(
+      client.fetchQuery({
+        queryKey: ["suspense-error"],
+        retry: 0,
+        queryFn: async () => {
+          errorFetches += 1;
+          throw new Error("boom");
+        },
+      }),
+    ).rejects.toThrow("boom");
+    expect(errorFetches).toBe(1);
+
+    const guarded = new QueryObserver(client, {
+      queryKey: ["suspense-start"],
+      suspense: true,
+      queryFn: async () => "ok",
+    });
+    const unsubGuarded = guarded.subscribe(() => undefined);
+    await flushMicrotasks();
+    guarded.setOptions({
+      queryKey: ["suspense-error"],
+      suspense: true,
+      retry: 0,
+      queryFn: async () => {
+        errorFetches += 1;
+        throw new Error("boom");
+      },
+    });
+    await flushMicrotasks();
+    expect(errorFetches).toBe(1);
+    expect(guarded.getCurrentResult().isError).toBe(true);
+
+    // Without suspense, switching to an errored entry triggers the optional refetch.
+    const plain = new QueryObserver(client, {
+      queryKey: ["plain-start"],
+      queryFn: async () => "ok",
+    });
+    const unsubPlain = plain.subscribe(() => undefined);
+    await flushMicrotasks();
+    plain.setOptions({
+      queryKey: ["suspense-error"],
+      retry: 0,
+      queryFn: async () => {
+        errorFetches += 1;
+        throw new Error("boom");
+      },
+    });
+    await flushMicrotasks();
+    expect(errorFetches).toBe(2);
+
+    unsubPlain();
+    unsubGuarded();
+    suspenseObserver.destroy();
+    guarded.destroy();
+    plain.destroy();
+  });
+
+  it("exposes getObservers, getQueries, and listener state on QueriesObserver", async () => {
+    const clock = createManualClock(1000);
+    const client = new QueryClient({ clock });
+    const observer = new QueriesObserver(
+      client,
+      [
+        { queryKey: ["multi-a"], queryFn: async () => "a" },
+        { queryKey: ["multi-b"], queryFn: async () => "b" },
+      ],
+      { combine: (results) => `${String(results[0]?.data)}:${String(results[1]?.data)}` },
+    );
+
+    expect(observer.hasListeners()).toBe(false);
+    const unsub = observer.subscribe(() => undefined);
+    expect(observer.hasListeners()).toBe(true);
+    await flushMicrotasks();
+
+    const observers = observer.getObservers();
+    expect(observers).toHaveLength(2);
+    expect(observers[0]).toBeInstanceOf(QueryObserver);
+    expect(observer.getQueries().map((query) => query.queryKey)).toEqual([["multi-a"], ["multi-b"]]);
+    expect(observer.getCurrentResult()).toBe("a:b");
+
+    unsub();
+    expect(observer.hasListeners()).toBe(false);
+    observer.destroy();
+  });
+
+  it("supports InfiniteQueryObserver.fetchOptimistic and MutationObserver parity methods", async () => {
+    const clock = createManualClock(1000);
+    const client = new QueryClient({ clock });
+
+    const spec = {
+      queryKey: ["infinite-fetch-optimistic"] as const,
+      initialPageParam: 0,
+      queryFn: async ({ pageParam }: { readonly pageParam: number }) => pageParam * 10,
+      getNextPageParam: () => undefined,
+    };
+    const infinite = new InfiniteQueryObserver<
+      number,
+      Error,
+      PageData<number, number>,
+      readonly ["infinite-fetch-optimistic"],
+      number
+    >(client, spec);
+    const optimistic = await infinite.fetchOptimistic(spec);
+    expect(optimistic.data).toEqual({ pages: [0], pageParams: [0] });
+    expect(optimistic.hasNextPage).toBe(false);
+    infinite.destroy();
+
+    const mutation = new MutationObserver<number, Error, number>(client, {
+      mutationFn: async (variables) => variables * 2,
+      _defaulted: true,
+    });
+    const unsub = mutation.subscribe(() => undefined);
+    expect(mutation.hasListeners()).toBe(true);
+    await mutation.mutate(2);
+    expect(mutation.getCurrentResult().data).toBe(4);
+    mutation.onMutationUpdate({ type: "continue" });
+    expect(mutation.getCurrentResult().isSuccess).toBe(true);
+    unsub();
+    expect(mutation.hasListeners()).toBe(false);
+    mutation.destroy();
+  });
+
+  it("dispatches TanStack-compatible behavior and persister options", async () => {
+    const clock = createManualClock(1000);
+    const client = new QueryClient({ clock });
+    const observer = new QueryObserver(client, {
+      queryKey: ["compat-options"],
+      queryFn: async () => "actual",
+      _defaulted: true,
+      _optimisticResults: "optimistic",
+      experimental_prefetchInRender: true,
+      suspense: false,
+      behavior: { onFetch: (context) => context.fetchFn() },
+      persister: async () => "persisted",
+    });
+    const unsub = observer.subscribe(() => undefined);
+    await flushMicrotasks();
+    expect(observer.getCurrentResult().data).toBe("persisted");
+    unsub();
+    observer.destroy();
   });
 });

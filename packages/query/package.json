@@ -19,6 +19,42 @@
       "import": "./dist/pure/index.js",
       "require": "./dist/pure/index.cjs"
     },
+    "./query": {
+      "dev": "./src/live/query.ts",
+      "types": "./dist/live/query.d.ts",
+      "import": "./dist/live/query.js",
+      "require": "./dist/live/query.cjs"
+    },
+    "./infinite": {
+      "dev": "./src/live/infinite.ts",
+      "types": "./dist/live/infinite.d.ts",
+      "import": "./dist/live/infinite.js",
+      "require": "./dist/live/infinite.cjs"
+    },
+    "./mutations": {
+      "dev": "./src/live/mutations.ts",
+      "types": "./dist/live/mutations.d.ts",
+      "import": "./dist/live/mutations.js",
+      "require": "./dist/live/mutations.cjs"
+    },
+    "./queries": {
+      "dev": "./src/live/queries.ts",
+      "types": "./dist/live/queries.d.ts",
+      "import": "./dist/live/queries.js",
+      "require": "./dist/live/queries.cjs"
+    },
+    "./stream": {
+      "dev": "./src/live/stream.ts",
+      "types": "./dist/live/stream.d.ts",
+      "import": "./dist/live/stream.js",
+      "require": "./dist/live/stream.cjs"
+    },
+    "./cache": {
+      "dev": "./src/live/cache.ts",
+      "types": "./dist/live/cache.d.ts",
+      "import": "./dist/live/cache.js",
+      "require": "./dist/live/cache.cjs"
+    },
     "./persist": {
       "dev": "./src/live/persist.ts",
       "types": "./dist/live/persist.d.ts",

@@ -6,7 +6,7 @@
     "dnd": 53500,
     "virtual": 25400,
     "date": 24900,
-    "react": 500267,
+    "react": 550164,
     "web": 114900,
     "shortcuts": 8300,
     "testing": 17100,
@@ -641,6 +641,149 @@
         "date",
         "canvas"
       ]
+    },
+    "query/core": {
+      "pkg": "query",
+      "subpath": "./core",
+      "maxGzipBytes": 4000,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "query/engine": {
+      "pkg": "query",
+      "subpath": ".",
+      "maxGzipBytes": 17800,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "query/query": {
+      "pkg": "query",
+      "subpath": "./query",
+      "maxGzipBytes": 10600,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "query/infinite": {
+      "pkg": "query",
+      "subpath": "./infinite",
+      "maxGzipBytes": 5650,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "query/mutations": {
+      "pkg": "query",
+      "subpath": "./mutations",
+      "maxGzipBytes": 5350,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "query/queries": {
+      "pkg": "query",
+      "subpath": "./queries",
+      "maxGzipBytes": 5150,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "query/stream": {
+      "pkg": "query",
+      "subpath": "./stream",
+      "maxGzipBytes": 260,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "query/cache": {
+      "pkg": "query",
+      "subpath": "./cache",
+      "maxGzipBytes": 8200,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "react/query": {
+      "pkg": "react",
+      "subpath": "./query",
+      "maxGzipBytes": 18000,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "react/query-app": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-query.tsx",
+      "maxGzipBytes": 18000,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
+    },
+    "react/query-basic": {
+      "pkg": "react",
+      "fixture": "packages/react/size-fixtures/react-query-basic.tsx",
+      "maxGzipBytes": 11100,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "motion",
+        "dom",
+        "date",
+        "canvas"
+      ]
     }
   },
   "comparisons": {
@@ -659,6 +802,14 @@
     "motion/presence": {
       "framework": "react",
       "fixture": "bench/size/fixtures/motion-presence.tsx"
+    },
+    "tanstack-query/react": {
+      "framework": "react",
+      "fixture": "bench/size/fixtures/tanstack-react-query.tsx"
+    },
+    "tanstack-query/react-basic": {
+      "framework": "react",
+      "fixture": "bench/size/fixtures/tanstack-react-query-basic.tsx"
     }
   }
 }

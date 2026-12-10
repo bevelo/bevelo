@@ -666,6 +666,12 @@
       "import": "./dist/query.js",
       "require": "./dist/query.cjs"
     },
+    "./query-basic": {
+      "dev": "./src/query-basic.tsx",
+      "types": "./dist/query-basic.d.ts",
+      "import": "./dist/query-basic.js",
+      "require": "./dist/query-basic.cjs"
+    },
     "./radio": {
       "dev": "./src/radio.tsx",
       "types": "./dist/radio.d.ts",

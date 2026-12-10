@@ -1,14 +1,18 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { defineComponent, h, nextTick, ref } from "vue";
-import { QueryClient, createManualClock } from "@bevelo/query";
+import { createManualClock } from "@bevelo/query";
 import {
+  QueryClient,
   VueQueryPlugin,
+  keepPreviousData,
   provideQueryClient,
+  queryOptions,
   useInfiniteQuery,
   useIsFetching,
   useIsMutating,
   useMutation,
+  useMutationState,
   useQueries,
   useQuery,
   useQueryClient,
@@ -31,14 +35,17 @@ describe("@bevelo/vue query adapter", () => {
     const App = defineComponent({
       setup() {
         const id = ref(1);
-        const query = useQuery(() => ({
-          queryKey: ["item", id.value] as const,
-          queryFn: () => fetcher(id.value),
-        }));
+        const query = useQuery(() =>
+          queryOptions({
+            queryKey: ["item", id.value] as const,
+            placeholderData: keepPreviousData,
+            queryFn: () => fetcher(id.value),
+          }),
+        );
         const fetching = useIsFetching();
         return () =>
           h("div", [
-            h("span", { "data-val": true }, query.data.value ?? "pending"),
+            h("span", { "data-val": true }, `${query.data.value ?? "pending"}:${query.fetchStatus.value}`),
             h("span", { "data-fetching": true }, String(fetching.value)),
             h("button", { onClick: () => (id.value = 2) }, "switch"),
           ]);
@@ -52,15 +59,15 @@ describe("@bevelo/vue query adapter", () => {
     });
     await flush();
 
-    expect(wrapper.find("[data-val]").text()).toBe("item-1");
+    expect(wrapper.find("[data-val]").text()).toBe("item-1:idle");
     await wrapper.find("button").trigger("click");
     await flush();
-    expect(wrapper.find("[data-val]").text()).toBe("item-2");
+    expect(wrapper.find("[data-val]").text()).toBe("item-2:idle");
     expect(fetcher).toHaveBeenCalledTimes(2);
     wrapper.unmount();
   });
 
-  it("supports provideQueryClient, useInfiniteQuery, useQueries, and useMutation", async () => {
+  it("supports provideQueryClient, useInfiniteQuery, useQueries, useMutation, and useMutationState", async () => {
     const client = new QueryClient({ clock: createManualClock(1000) });
 
     const Child = defineComponent({
@@ -84,15 +91,17 @@ describe("@bevelo/vue query adapter", () => {
         }));
 
         const mut = useMutation({
+          mutationKey: ["vue-save"],
           mutationFn: async (v: string) => `done:${v}`,
         });
         const mutating = useIsMutating();
+        const mutStates = useMutationState({ filters: { mutationKey: ["vue-save"] }, select: (s) => s.status });
 
         return () =>
           h("div", [
             h("span", { "data-pages": true }, (inf.data.value?.pages ?? []).join(",")),
             h("span", { "data-sum": true }, String(sum.value)),
-            h("span", { "data-mut": true }, `${mut.data.value ?? "idle"}:${mutating.value}`),
+            h("span", { "data-mut": true }, `${mut.data.value ?? "idle"}:${mutating.value}:${mutStates.value.join(",")}`),
             h("button", { "data-next": true, onClick: () => void inf.fetchNextPage() }, "next"),
             h("button", { "data-run": true, onClick: () => mut.mutate("vue") }, "run"),
           ]);
@@ -117,7 +126,7 @@ describe("@bevelo/vue query adapter", () => {
     await flush();
 
     expect(wrapper.find("[data-pages]").text()).toBe("page-1,page-2");
-    expect(wrapper.find("[data-mut]").text()).toBe("done:vue:0");
+    expect(wrapper.find("[data-mut]").text()).toBe("done:vue:0:success");
     wrapper.unmount();
   });
 });

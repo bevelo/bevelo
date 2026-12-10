@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { QueryClient, createManualClock } from "@bevelo/query";
+import { createManualClock } from "@bevelo/query";
 import {
+  QueryClient,
   createInfiniteQueryController,
   createMutationController,
   createQueriesController,
   createQueryController,
+  keepPreviousData,
   provideQueryClient,
+  queryOptions,
   resolveQueryClient,
 } from "../src/query";
 
@@ -30,18 +33,20 @@ describe("@bevelo/web query adapter", () => {
 
     const fetcher = vi.fn(async (id: number) => `web-${id}`);
     const updates: (string | undefined)[] = [];
+    const webKey = (id: number) => ["web", id] as const;
     const ctrl = createQueryController(
       childEl,
-      { queryKey: ["web", 1], queryFn: () => fetcher(1) },
+      queryOptions({ queryKey: webKey(1), placeholderData: keepPreviousData, queryFn: () => fetcher(1) }),
       (snap) => updates.push(snap.data),
     );
 
     ctrl.connect();
     await flush();
     expect(ctrl.snapshot.data).toBe("web-1");
+    expect(ctrl.snapshot.fetchStatus).toBe("idle");
     expect(updates).toContain("web-1");
 
-    ctrl.update({ queryKey: ["web", 2], queryFn: () => fetcher(2) });
+    ctrl.update({ queryKey: webKey(2), queryFn: () => fetcher(2) });
     await flush();
     expect(ctrl.snapshot.data).toBe("web-2");
     expect(fetcher).toHaveBeenCalledTimes(2);

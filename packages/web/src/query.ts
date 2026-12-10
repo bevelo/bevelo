@@ -2,27 +2,100 @@
 // @experimental
 
 import {
+  CancelledError,
+  InfiniteQueryObserver,
+  MutationCache,
+  MutationObserver,
+  QueriesObserver,
+  QueryCache,
   QueryClient,
+  QueryObserver,
+  TaskCancelledError,
   createInfiniteWatcher,
   createMutationWatcher,
   createQueriesWatcher,
+  createQueryClient,
   createQueryWatcher,
+  defaultShouldDehydrateMutation,
+  defaultShouldDehydrateQuery,
+  dehydrate,
+  environmentManager,
+  focusManager,
+  hashKey,
+  hydrate,
+  infiniteQueryOptions,
+  infiniteQuerySpec,
+  isCancelledError,
+  isTaskCancelled,
+  keepEqual,
+  keepPrevious,
+  keepPreviousData,
+  matchMutation,
+  matchQuery,
+  mutationOptions,
+  mutationSpec,
+  notifyManager,
+  onlineManager,
+  partialMatchKey,
+  partialMatchValue,
+  queryOptions,
+  querySpec,
+  replaceEqualDeep,
+  serializeKey,
+  skipToken,
+  streamedQuery,
+  timeoutManager,
 } from "@bevelo/query";
 import type {
+  CancelOptions,
+  DefaultOptions,
+  DehydratedCache,
+  DehydratedState,
+  DehydrateOptions,
+  FetchInfiniteQueryOptions,
+  FetchPhase,
+  FetchStatus,
+  HydrateOptions,
+  InfiniteData,
+  InfiniteQueryObserverOptions,
+  InfiniteQueryObserverResult,
   InfiniteQuerySpec,
   InfiniteSnapshot,
   InfiniteWatcherHandle,
+  InvalidateOptions,
+  InvalidateQueryFilters,
+  MutateAsyncFunction,
   MutateCallOptions,
+  MutateFunction,
+  MutateOptions,
+  MutationCacheConfig,
+  MutationFilter,
+  MutationFilters,
+  MutationObserverOptions,
+  MutationObserverResult,
   MutationSnapshot,
   MutationSpec,
   MutationWatcherHandle,
   PageData,
+  PrefetchInfiniteQueryOptions,
   QueriesWatcherHandle,
+  QueryCacheConfig,
+  QueryClientConfig,
+  QueryFilter,
+  QueryFilters,
   QueryKey,
+  QueryLike,
+  QueryObserverOptions,
+  QueryObserverResult,
   QueryRefetchOptions,
   QuerySnapshot,
   QuerySpec,
   QueryWatcherHandle,
+  RefetchOptions,
+  RefetchQueryFilters,
+  ResetOptions,
+  ResetQueryFilters,
+  SetDataOptions,
 } from "@bevelo/query";
 
 export const QUERY_CLIENT_REQUEST_EVENT = "bevelo-query-client-request";
@@ -128,13 +201,13 @@ export function createQueryController<
 }
 
 export interface WebInfiniteQueryController<TPage, TParam, TError, TData = PageData<TPage, TParam>, TQueryKey extends QueryKey = QueryKey> {
-  readonly snapshot: InfiniteSnapshot<TPage, TParam, TError>;
+  readonly snapshot: InfiniteSnapshot<TPage, TParam, TError, TData>;
   connect(): void;
   disconnect(): void;
   update(options: InfiniteQuerySpec<TPage, TError, TData, TQueryKey, TParam>): void;
-  fetchNextPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
-  fetchPreviousPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
-  refetch(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
+  fetchNextPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
+  fetchPreviousPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
+  refetch(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
 }
 
 /** Binds an infinite query watcher to a custom element host lifecycle. */
@@ -147,7 +220,7 @@ export function createInfiniteQueryController<
 >(
   host: QueryHost,
   initialOptions: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
-  onUpdate: (snapshot: InfiniteSnapshot<TQueryFnData, TPageParam, TError>) => void,
+  onUpdate: (snapshot: InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>) => void,
   explicitClient?: QueryClient,
 ): WebInfiniteQueryController<TQueryFnData, TPageParam, TError, TData, TQueryKey> {
   let options = initialOptions;
@@ -258,8 +331,8 @@ export interface WebMutationController<TData, TError, TVariables, TContext> {
   connect(): void;
   disconnect(): void;
   update(options: MutationSpec<TData, TError, TVariables, TContext>): void;
-  mutate(variables: TVariables, callOptions?: MutateCallOptions<TData, TError, TVariables, TContext>): void;
-  mutateAsync(variables: TVariables, callOptions?: MutateCallOptions<TData, TError, TVariables, TContext>): Promise<TData>;
+  readonly mutate: MutateFunction<TData, TError, TVariables, TContext>;
+  readonly mutateAsync: MutateAsyncFunction<TData, TError, TVariables, TContext>;
   reset(): void;
 }
 
@@ -309,8 +382,100 @@ export function createMutationController<
       options = nextOptions;
       watcher?.update(nextOptions);
     },
-    mutate: (v, c) => ensureWatcher().mutate(v, c),
-    mutateAsync: (v, c) => ensureWatcher().mutateAsync(v, c),
+    mutate: ((v?: TVariables, c?: MutateCallOptions<TData, TError, TVariables, TContext>) =>
+      ensureWatcher().mutate(v as TVariables, c)) as MutateFunction<TData, TError, TVariables, TContext>,
+    mutateAsync: ((v?: TVariables, c?: MutateCallOptions<TData, TError, TVariables, TContext>) =>
+      ensureWatcher().mutateAsync(v as TVariables, c)) as MutateAsyncFunction<TData, TError, TVariables, TContext>,
     reset: () => ensureWatcher().reset(),
   };
 }
+
+export {
+  CancelledError,
+  InfiniteQueryObserver,
+  MutationCache,
+  MutationObserver,
+  QueriesObserver,
+  QueryCache,
+  QueryClient,
+  QueryObserver,
+  TaskCancelledError,
+  createQueryClient,
+  defaultShouldDehydrateMutation,
+  defaultShouldDehydrateQuery,
+  dehydrate,
+  environmentManager,
+  focusManager,
+  hashKey,
+  hydrate,
+  infiniteQueryOptions,
+  infiniteQuerySpec,
+  isCancelledError,
+  isTaskCancelled,
+  keepEqual,
+  keepPrevious,
+  keepPreviousData,
+  matchMutation,
+  matchQuery,
+  mutationOptions,
+  mutationSpec,
+  notifyManager,
+  onlineManager,
+  partialMatchKey,
+  partialMatchValue,
+  queryOptions,
+  querySpec,
+  replaceEqualDeep,
+  serializeKey,
+  skipToken,
+  streamedQuery,
+  timeoutManager,
+};
+
+export type {
+  CancelOptions,
+  DefaultOptions,
+  DehydratedCache,
+  DehydratedState,
+  DehydrateOptions,
+  FetchInfiniteQueryOptions,
+  FetchPhase,
+  FetchStatus,
+  HydrateOptions,
+  InfiniteData,
+  InfiniteQueryObserverOptions,
+  InfiniteQueryObserverResult,
+  InfiniteQuerySpec,
+  InfiniteSnapshot,
+  InvalidateOptions,
+  InvalidateQueryFilters,
+  MutateAsyncFunction,
+  MutateCallOptions,
+  MutateFunction,
+  MutateOptions,
+  MutationCacheConfig,
+  MutationFilter,
+  MutationFilters,
+  MutationObserverOptions,
+  MutationObserverResult,
+  MutationSnapshot,
+  MutationSpec,
+  PageData,
+  PrefetchInfiniteQueryOptions,
+  QueryCacheConfig,
+  QueryClientConfig,
+  QueryFilter,
+  QueryFilters,
+  QueryKey,
+  QueryLike,
+  QueryObserverOptions,
+  QueryObserverResult,
+  QueryRefetchOptions,
+  QuerySnapshot,
+  QuerySpec,
+  RefetchOptions,
+  RefetchQueryFilters,
+  ResetOptions,
+  ResetQueryFilters,
+  SetDataOptions,
+};

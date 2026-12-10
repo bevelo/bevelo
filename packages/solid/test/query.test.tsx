@@ -1,15 +1,19 @@
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { QueryClient, createManualClock } from "@bevelo/query";
+import { createManualClock } from "@bevelo/query";
 import {
+  QueryClient,
   QueryClientProvider,
   createInfiniteQuery,
   createIsFetching,
   createIsMutating,
   createMutation,
+  createMutationState,
   createQueries,
   createQuery,
+  keepPreviousData,
+  queryOptions,
 } from "../src/query";
 
 let dispose: (() => void) | undefined;
@@ -33,10 +37,13 @@ describe("@bevelo/solid query adapter", () => {
 
     function App() {
       const [id, setId] = createSignal(1);
-      const q = createQuery(() => ({
-        queryKey: ["solid", id()] as const,
-        queryFn: () => fetcher(id()),
-      }));
+      const q = createQuery(() =>
+        queryOptions({
+          queryKey: ["solid", id()] as const,
+          placeholderData: keepPreviousData,
+          queryFn: () => fetcher(id()),
+        }),
+      );
       const inf = createInfiniteQuery(() => ({
         queryKey: ["solid-inf"],
         initialPageParam: 1,
@@ -51,18 +58,23 @@ describe("@bevelo/solid query adapter", () => {
         combine: (items) => items.reduce((a, b) => a + (Number(b.data) || 0), 0),
       }));
       const mut = createMutation(() => ({
+        mutationKey: ["solid-save"],
         mutationFn: async (v: string) => `mut:${v}`,
       }));
       const fetching = createIsFetching();
       const mutating = createIsMutating();
+      const mutStates = createMutationState(() => ({
+        filters: { mutationKey: ["solid-save"] },
+        select: (s) => s.status,
+      }));
 
       return (
         <div>
-          <span data-q>{q.data ?? "pending"}</span>
+          <span data-q>{`${q.data ?? "pending"}:${q.fetchStatus}`}</span>
           <span data-pages>{(inf.data?.pages ?? []).join(",")}</span>
           <span data-total>{String(total())}</span>
           <span data-mut>{mut.data ?? "idle"}</span>
-          <span data-counts>{`${fetching()}:${mutating()}`}</span>
+          <span data-counts>{`${fetching()}:${mutating()}:${mutStates().join(",")}`}</span>
           <button data-switch onClick={() => setId(2)}>switch</button>
           <button data-more onClick={() => void inf.fetchNextPage()}>more</button>
           <button data-run onClick={() => mut.mutate("yes")}>run</button>
@@ -77,7 +89,7 @@ describe("@bevelo/solid query adapter", () => {
     ), host);
 
     await flush();
-    expect(host.querySelector("[data-q]")?.textContent).toBe("solid-1");
+    expect(host.querySelector("[data-q]")?.textContent).toBe("solid-1:idle");
     expect(host.querySelector("[data-pages]")?.textContent).toBe("sp-1");
     expect(host.querySelector("[data-total]")?.textContent).toBe("11");
 
@@ -86,10 +98,10 @@ describe("@bevelo/solid query adapter", () => {
     host.querySelector<HTMLButtonElement>("[data-run]")?.click();
     await flush();
 
-    expect(host.querySelector("[data-q]")?.textContent).toBe("solid-2");
+    expect(host.querySelector("[data-q]")?.textContent).toBe("solid-2:idle");
     expect(host.querySelector("[data-pages]")?.textContent).toBe("sp-1,sp-2");
     expect(host.querySelector("[data-mut]")?.textContent).toBe("mut:yes");
-    expect(host.querySelector("[data-counts]")?.textContent).toBe("0:0");
+    expect(host.querySelector("[data-counts]")?.textContent).toBe("0:0:success");
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });

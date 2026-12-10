@@ -2,7 +2,18 @@ import { defaultClientConditions, defaultServerConditions, defineConfig } from "
 
 export default defineConfig({
   pack: {
-    entry: ["src/live/index.ts", "src/pure/index.ts", "src/live/persist.ts", "src/live/broadcast.ts"],
+    entry: [
+      "src/live/index.ts",
+      "src/pure/index.ts",
+      "src/live/persist.ts",
+      "src/live/broadcast.ts",
+      "src/live/query.ts",
+      "src/live/infinite.ts",
+      "src/live/mutations.ts",
+      "src/live/queries.ts",
+      "src/live/stream.ts",
+      "src/live/cache.ts",
+    ],
     format: ["esm", "cjs"],
     dts: true,
     clean: true,

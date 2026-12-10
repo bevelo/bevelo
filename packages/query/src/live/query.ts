@@ -1,0 +1,8 @@
+// Single-query entry: client, watcher, observer, entry, and cache.
+export { QueryCoreClient, createQueryCoreClient } from "./client-core";
+export type { QueryActivity, QueryCoreClientConfig, QueryDefaultOptions } from "./client-core";
+export type { QueryClientCore, QueryClientMutations } from "./client-types";
+export { createQueryWatcher, QueryObserver } from "./observers/query";
+export type { QueryWatcherHandle } from "./observers/query";
+export { QueryCache, QueryEntry } from "./cache/query";
+export type { FetchBehavior, FetchCallOptions, QueryCacheEvent, QueryWatcherRef } from "./cache/query";

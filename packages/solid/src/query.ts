@@ -13,28 +13,98 @@ import {
 } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
 import {
+  CancelledError,
+  InfiniteQueryObserver,
+  MutationCache,
+  MutationObserver,
+  QueriesObserver,
+  QueryCache,
   QueryClient,
+  QueryObserver,
+  TaskCancelledError,
   createInfiniteWatcher,
   createMutationWatcher,
   createQueriesWatcher,
+  createQueryClient,
   createQueryWatcher,
+  defaultShouldDehydrateMutation,
+  defaultShouldDehydrateQuery,
+  dehydrate,
+  environmentManager,
+  focusManager,
+  hashKey,
+  hydrate,
+  infiniteQueryOptions,
+  infiniteQuerySpec,
+  isCancelledError,
+  isTaskCancelled,
+  keepEqual,
+  keepPrevious,
+  keepPreviousData,
+  matchMutation,
+  matchQuery,
+  mutationOptions,
+  mutationSpec,
+  notifyManager,
+  onlineManager,
+  partialMatchKey,
+  partialMatchValue,
+  queryOptions,
+  querySpec,
+  replaceEqualDeep,
+  serializeKey,
+  skipToken,
+  streamedQuery,
+  timeoutManager,
 } from "@bevelo/query";
 import type {
+  CancelOptions,
+  DefaultOptions,
+  DehydratedCache,
+  DehydratedState,
+  DehydrateOptions,
+  FetchInfiniteQueryOptions,
   FetchPhase,
+  FetchStatus,
+  HydrateOptions,
+  InfiniteData,
+  InfiniteQueryObserverOptions,
+  InfiniteQueryObserverResult,
   InfiniteQuerySpec,
   InfiniteSnapshot,
+  InvalidateOptions,
+  InvalidateQueryFilters,
+  MutateAsyncFunction,
   MutateCallOptions,
+  MutateFunction,
+  MutateOptions,
+  MutationCacheConfig,
   MutationFilter,
+  MutationFilters,
+  MutationObserverOptions,
+  MutationObserverResult,
   MutationSnapshot,
   MutationSpec,
   MutationStatus,
   PageData,
+  PrefetchInfiniteQueryOptions,
+  QueryCacheConfig,
+  QueryClientConfig,
   QueryFilter,
+  QueryFilters,
   QueryKey,
+  QueryLike,
+  QueryObserverOptions,
+  QueryObserverResult,
   QueryRefetchOptions,
   QuerySnapshot,
   QuerySpec,
   QueryStatus,
+  RefetchOptions,
+  RefetchQueryFilters,
+  ResetOptions,
+  ResetQueryFilters,
+  SetDataOptions,
 } from "@bevelo/query";
 import { storeSignal } from "./engine-signal";
 
@@ -68,6 +138,8 @@ export interface SolidQueryResult<TData, TError> {
   readonly error: TError | null;
   readonly status: QueryStatus;
   readonly fetchPhase: FetchPhase;
+  readonly fetchStatus: FetchStatus;
+  readonly isEnabled: boolean;
   readonly isPending: boolean;
   readonly isLoading: boolean;
   readonly isError: boolean;
@@ -110,6 +182,12 @@ export function createQuery<
     get fetchPhase() {
       return sig().fetchPhase;
     },
+    get fetchStatus() {
+      return sig().fetchStatus;
+    },
+    get isEnabled() {
+      return sig().isEnabled;
+    },
     get isPending() {
       return sig().isPending;
     },
@@ -144,16 +222,16 @@ export function createQuery<
 
 export const useQuery = createQuery;
 
-export interface SolidInfiniteQueryResult<TPage, TParam, TError>
-  extends Omit<SolidQueryResult<PageData<TPage, TParam>, TError>, "snapshot" | "refetch"> {
+export interface SolidInfiniteQueryResult<TPage, TParam, TError, TData = PageData<TPage, TParam>>
+  extends Omit<SolidQueryResult<TData, TError>, "snapshot" | "refetch"> {
   readonly hasNextPage: boolean;
   readonly hasPreviousPage: boolean;
   readonly isFetchingNextPage: boolean;
   readonly isFetchingPreviousPage: boolean;
-  readonly snapshot: Accessor<InfiniteSnapshot<TPage, TParam, TError>>;
-  fetchNextPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
-  fetchPreviousPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
-  refetch(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
+  readonly snapshot: Accessor<InfiniteSnapshot<TPage, TParam, TError, TData>>;
+  fetchNextPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
+  fetchPreviousPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
+  refetch(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
 }
 
 /** Creates an infinite query primitive in Solid. */
@@ -166,7 +244,7 @@ export function createInfiniteQuery<
 >(
   options: Accessor<InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>>,
   explicitClient?: QueryClient,
-): SolidInfiniteQueryResult<TQueryFnData, TPageParam, TError> {
+): SolidInfiniteQueryResult<TQueryFnData, TPageParam, TError, TData> {
   const client = useQueryClient(explicitClient);
   const watcher = createInfiniteWatcher(client, untrack(options));
   const sig = storeSignal(watcher);
@@ -185,6 +263,12 @@ export function createInfiniteQuery<
     },
     get fetchPhase() {
       return sig().fetchPhase;
+    },
+    get fetchStatus() {
+      return sig().fetchStatus;
+    },
+    get isEnabled() {
+      return sig().isEnabled;
     },
     get isPending() {
       return sig().isPending;
@@ -266,8 +350,8 @@ export interface SolidMutationResult<TData, TError, TVariables, TContext> {
   readonly isSuccess: boolean;
   readonly variables: TVariables | undefined;
   readonly snapshot: Accessor<MutationSnapshot<TData, TError, TVariables, TContext>>;
-  mutate(variables: TVariables, options?: MutateCallOptions<TData, TError, TVariables, TContext>): void;
-  mutateAsync(variables: TVariables, options?: MutateCallOptions<TData, TError, TVariables, TContext>): Promise<TData>;
+  readonly mutate: MutateFunction<TData, TError, TVariables, TContext>;
+  readonly mutateAsync: MutateAsyncFunction<TData, TError, TVariables, TContext>;
   reset(): void;
 }
 
@@ -348,3 +432,141 @@ export function createIsMutating(filters?: Accessor<MutationFilter | undefined>,
 }
 
 export const useIsMutating = createIsMutating;
+
+const NOOP_MUTATE = (): void => undefined;
+
+/** Tracks projected state slices across matching cached mutations in Solid. */
+export function createMutationState<TResult = MutationSnapshot<unknown, unknown, unknown, unknown>>(
+  options?: Accessor<{
+    readonly filters?: MutationFilter | undefined;
+    readonly select?: ((state: MutationSnapshot<unknown, unknown, unknown, unknown>) => TResult) | undefined;
+  }>,
+  explicitClient?: QueryClient,
+): Accessor<readonly TResult[]> {
+  const client = useQueryClient(explicitClient);
+  const read = (): readonly TResult[] => {
+    const resolved = options?.();
+    return client.getMutationCache().findAll(resolved?.filters).map((m) => {
+      const snap = {
+        status: m.state.status,
+        data: m.state.data,
+        error: m.state.error,
+        variables: m.state.variables,
+        context: m.state.context,
+        failureCount: m.state.failureCount,
+        failureReason: m.state.failureReason,
+        isPaused: m.state.isPaused,
+        submittedAt: m.state.submittedAt,
+        isIdle: m.state.status === "idle",
+        isPending: m.state.status === "pending",
+        isError: m.state.status === "error",
+        isSuccess: m.state.status === "success",
+        reset: NOOP_MUTATE,
+        mutate: NOOP_MUTATE,
+        mutateAsync: async () => m.state.data,
+      } as unknown as MutationSnapshot<unknown, unknown, unknown, unknown>;
+      return resolved?.select ? resolved.select(snap) : (snap as unknown as TResult);
+    });
+  };
+  const [state, setState] = createSignal<readonly TResult[]>(read());
+  const sync = (): void => {
+    setState(() => read());
+  };
+  createRenderEffect(sync);
+  onCleanup(client.getMutationCache().subscribe(sync));
+  return state;
+}
+
+export const useMutationState = createMutationState;
+
+export {
+  CancelledError,
+  InfiniteQueryObserver,
+  MutationCache,
+  MutationObserver,
+  QueriesObserver,
+  QueryCache,
+  QueryClient,
+  QueryObserver,
+  TaskCancelledError,
+  createQueryClient,
+  defaultShouldDehydrateMutation,
+  defaultShouldDehydrateQuery,
+  dehydrate,
+  environmentManager,
+  focusManager,
+  hashKey,
+  hydrate,
+  infiniteQueryOptions,
+  infiniteQuerySpec,
+  isCancelledError,
+  isTaskCancelled,
+  keepEqual,
+  keepPrevious,
+  keepPreviousData,
+  matchMutation,
+  matchQuery,
+  mutationOptions,
+  mutationSpec,
+  notifyManager,
+  onlineManager,
+  partialMatchKey,
+  partialMatchValue,
+  queryOptions,
+  querySpec,
+  replaceEqualDeep,
+  serializeKey,
+  skipToken,
+  streamedQuery,
+  timeoutManager,
+};
+
+export type {
+  CancelOptions,
+  DefaultOptions,
+  DehydratedCache,
+  DehydratedState,
+  DehydrateOptions,
+  FetchInfiniteQueryOptions,
+  FetchPhase,
+  FetchStatus,
+  HydrateOptions,
+  InfiniteData,
+  InfiniteQueryObserverOptions,
+  InfiniteQueryObserverResult,
+  InfiniteQuerySpec,
+  InfiniteSnapshot,
+  InvalidateOptions,
+  InvalidateQueryFilters,
+  MutateAsyncFunction,
+  MutateCallOptions,
+  MutateFunction,
+  MutateOptions,
+  MutationCacheConfig,
+  MutationFilter,
+  MutationFilters,
+  MutationObserverOptions,
+  MutationObserverResult,
+  MutationSnapshot,
+  MutationSpec,
+  MutationStatus,
+  PageData,
+  PrefetchInfiniteQueryOptions,
+  QueryCacheConfig,
+  QueryClientConfig,
+  QueryFilter,
+  QueryFilters,
+  QueryKey,
+  QueryLike,
+  QueryObserverOptions,
+  QueryObserverResult,
+  QueryRefetchOptions,
+  QuerySnapshot,
+  QuerySpec,
+  QueryStatus,
+  RefetchOptions,
+  RefetchQueryFilters,
+  ResetOptions,
+  ResetQueryFilters,
+  SetDataOptions,
+};

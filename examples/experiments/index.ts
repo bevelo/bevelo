@@ -12,9 +12,10 @@ import { EXPERIMENTS as CANVAS } from "./canvas/index";
 import { EXPERIMENTS as BEHAVIORS } from "./behaviors/index";
 import { EXPERIMENTS as EFFECTS } from "./effects/index";
 import { EXPERIMENTS as VIRTUAL } from "./virtual/index";
+import { EXPERIMENTS as QUERY } from "./query/index";
 
 /** All of them, in reading order. */
-export const EXPERIMENTS: readonly Experiment[] = [...MOTION, ...DND, ...CANVAS, ...BEHAVIORS, ...EFFECTS, ...VIRTUAL];
+export const EXPERIMENTS: readonly Experiment[] = [...MOTION, ...DND, ...CANVAS, ...BEHAVIORS, ...EFFECTS, ...VIRTUAL, ...QUERY];
 
 /** The groups, with the sentence that says what each half is. */
 export const EXPERIMENT_GROUPS: readonly { id: ExperimentGroup; label: string; blurb: string }[] = [
@@ -24,6 +25,7 @@ export const EXPERIMENT_GROUPS: readonly { id: ExperimentGroup; label: string; b
   { id: "behaviors", label: "Behaviours", blurb: "The interaction factories on plain DOM: move, lasso, repeat." },
   { id: "effects", label: "Effects", blurb: "Design-tip demonstrations: materials, media that reads pixels, motion that never touches layout." },
   { id: "virtual", label: "Virtual lists", blurb: "Windowed scrolling contracts: chat anchoring, grids, and the seams hosts compose with." },
+  { id: "query", label: "Query", blurb: "Async server-state caching, pagination, optimistic mutations, and observer contracts." },
 ];
 
 /** One experiment by id, for a page that takes it from the URL. */

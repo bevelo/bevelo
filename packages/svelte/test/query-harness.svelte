@@ -1,14 +1,17 @@
 <script lang="ts">
-  import type { QueryClient } from "@bevelo/query";
   import {
+    QueryClient,
     createInfiniteQuery,
     createMutation,
     createQueries,
     createQuery,
     getQueryClient,
+    keepPreviousData,
+    queryOptions,
     setQueryClient,
     useIsFetching,
     useIsMutating,
+    useMutationState,
   } from "../src/query.svelte.js";
 
   let {
@@ -26,10 +29,13 @@
 
   let id = $state(1);
 
-  const item = createQuery(() => ({
-    queryKey: ["svelte-item", id] as const,
-    queryFn: () => fetcher(id),
-  }));
+  const item = createQuery(() =>
+    queryOptions({
+      queryKey: ["svelte-item", id] as const,
+      placeholderData: keepPreviousData,
+      queryFn: () => fetcher(id),
+    }),
+  );
 
   const inf = createInfiniteQuery(() => ({
     queryKey: ["svelte-inf"],
@@ -47,19 +53,24 @@
   }));
 
   const mut = createMutation(() => ({
+    mutationKey: ["svelte-save"],
     mutationFn: async (v: string) => `saved:${v}`,
   }));
 
   const fetching = useIsFetching();
   const mutating = useIsMutating();
+  const mutStates = useMutationState(() => ({
+    filters: { mutationKey: ["svelte-save"] },
+    select: (s) => s.status,
+  }));
 </script>
 
 <div>
-  <span data-item>{item.data ?? "loading"}</span>
+  <span data-item>{`${item.data ?? "loading"}:${item.fetchStatus}`}</span>
   <span data-pages>{(inf.data?.pages ?? []).join(",")}</span>
   <span data-sum>{String(sum.current)}</span>
   <span data-mut>{mut.data ?? "idle"}</span>
-  <span data-counts>{`${fetching.current}:${mutating.current}`}</span>
+  <span data-counts>{`${fetching.current}:${mutating.current}:${mutStates.current.join(",")}`}</span>
   <button data-switch onclick={() => (id = 2)}>switch</button>
   <button data-more onclick={() => void inf.fetchNextPage()}>more</button>
   <button data-run onclick={() => mut.mutate("svelte")}>run</button>

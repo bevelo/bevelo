@@ -30,7 +30,7 @@ describe("@bevelo/svelte query adapter", () => {
     flushSync();
     await flush();
 
-    expect(target.querySelector("[data-item]")?.textContent).toBe("item-1");
+    expect(target.querySelector("[data-item]")?.textContent).toBe("item-1:idle");
     expect(target.querySelector("[data-pages]")?.textContent).toBe("sv-1");
     expect(target.querySelector("[data-sum]")?.textContent).toBe("10");
 
@@ -40,10 +40,10 @@ describe("@bevelo/svelte query adapter", () => {
     flushSync();
     await flush();
 
-    expect(target.querySelector("[data-item]")?.textContent).toBe("item-2");
+    expect(target.querySelector("[data-item]")?.textContent).toBe("item-2:idle");
     expect(target.querySelector("[data-pages]")?.textContent).toBe("sv-1,sv-2");
     expect(target.querySelector("[data-mut]")?.textContent).toBe("saved:svelte");
-    expect(target.querySelector("[data-counts]")?.textContent).toBe("0:0");
+    expect(target.querySelector("[data-counts]")?.textContent).toBe("0:0:success");
     expect(fetcher).toHaveBeenCalledTimes(2);
 
     unmount(app);

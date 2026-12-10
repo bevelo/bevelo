@@ -4,28 +4,98 @@
 import { inject, onScopeDispose, provide, shallowRef, toValue, watch } from "vue";
 import type { App, InjectionKey, MaybeRefOrGetter, ShallowRef } from "vue";
 import {
+  CancelledError,
+  InfiniteQueryObserver,
+  MutationCache,
+  MutationObserver,
+  QueriesObserver,
+  QueryCache,
   QueryClient,
+  QueryObserver,
+  TaskCancelledError,
   createInfiniteWatcher,
   createMutationWatcher,
   createQueriesWatcher,
+  createQueryClient,
   createQueryWatcher,
+  defaultShouldDehydrateMutation,
+  defaultShouldDehydrateQuery,
+  dehydrate,
+  environmentManager,
+  focusManager,
+  hashKey,
+  hydrate,
+  infiniteQueryOptions,
+  infiniteQuerySpec,
+  isCancelledError,
+  isTaskCancelled,
+  keepEqual,
+  keepPrevious,
+  keepPreviousData,
+  matchMutation,
+  matchQuery,
+  mutationOptions,
+  mutationSpec,
+  notifyManager,
+  onlineManager,
+  partialMatchKey,
+  partialMatchValue,
+  queryOptions,
+  querySpec,
+  replaceEqualDeep,
+  serializeKey,
+  skipToken,
+  streamedQuery,
+  timeoutManager,
 } from "@bevelo/query";
 import type {
+  CancelOptions,
+  DefaultOptions,
+  DehydratedCache,
+  DehydratedState,
+  DehydrateOptions,
+  FetchInfiniteQueryOptions,
   FetchPhase,
+  FetchStatus,
+  HydrateOptions,
+  InfiniteData,
+  InfiniteQueryObserverOptions,
+  InfiniteQueryObserverResult,
   InfiniteQuerySpec,
   InfiniteSnapshot,
+  InvalidateOptions,
+  InvalidateQueryFilters,
+  MutateAsyncFunction,
   MutateCallOptions,
+  MutateFunction,
+  MutateOptions,
+  MutationCacheConfig,
   MutationFilter,
+  MutationFilters,
+  MutationObserverOptions,
+  MutationObserverResult,
   MutationSnapshot,
   MutationSpec,
   MutationStatus,
   PageData,
+  PrefetchInfiniteQueryOptions,
+  QueryCacheConfig,
+  QueryClientConfig,
   QueryFilter,
+  QueryFilters,
   QueryKey,
+  QueryLike,
+  QueryObserverOptions,
+  QueryObserverResult,
   QueryRefetchOptions,
   QuerySnapshot,
   QuerySpec,
   QueryStatus,
+  RefetchOptions,
+  RefetchQueryFilters,
+  ResetOptions,
+  ResetQueryFilters,
+  SetDataOptions,
 } from "@bevelo/query";
 import { storeRef } from "./engine-refs";
 
@@ -70,6 +140,8 @@ export interface VueQueryReturn<TData, TError> {
   readonly error: Readonly<ShallowRef<TError | null>>;
   readonly status: Readonly<ShallowRef<QueryStatus>>;
   readonly fetchPhase: Readonly<ShallowRef<FetchPhase>>;
+  readonly fetchStatus: Readonly<ShallowRef<FetchStatus>>;
+  readonly isEnabled: Readonly<ShallowRef<boolean>>;
   readonly isPending: Readonly<ShallowRef<boolean>>;
   readonly isLoading: Readonly<ShallowRef<boolean>>;
   readonly isError: Readonly<ShallowRef<boolean>>;
@@ -111,6 +183,8 @@ export function useQuery<
     error: field("error") as Readonly<ShallowRef<TError | null>>,
     status: field("status"),
     fetchPhase: field("fetchPhase"),
+    fetchStatus: field("fetchStatus"),
+    isEnabled: field("isEnabled"),
     isPending: field("isPending"),
     isLoading: field("isLoading"),
     isError: field("isError"),
@@ -131,15 +205,15 @@ export function useQuery<
   };
 }
 
-export interface VueInfiniteQueryReturn<TPage, TParam, TError>
-  extends Omit<VueQueryReturn<PageData<TPage, TParam>, TError>, "refetch" | "suspense"> {
+export interface VueInfiniteQueryReturn<TPage, TParam, TError, TData = PageData<TPage, TParam>>
+  extends Omit<VueQueryReturn<TData, TError>, "refetch" | "suspense"> {
   readonly hasNextPage: Readonly<ShallowRef<boolean>>;
   readonly hasPreviousPage: Readonly<ShallowRef<boolean>>;
   readonly isFetchingNextPage: Readonly<ShallowRef<boolean>>;
   readonly isFetchingPreviousPage: Readonly<ShallowRef<boolean>>;
-  fetchNextPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
-  fetchPreviousPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
-  refetch(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
+  fetchNextPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
+  fetchPreviousPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
+  refetch(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
 }
 
 /** Reactive infinite query composable for Vue 3. */
@@ -152,7 +226,7 @@ export function useInfiniteQuery<
 >(
   options: MaybeRefOrGetter<InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>>,
   explicitClient?: QueryClient,
-): VueInfiniteQueryReturn<TQueryFnData, TPageParam, TError> {
+): VueInfiniteQueryReturn<TQueryFnData, TPageParam, TError, TData> {
   const client = useQueryClient(explicitClient);
   const watcher = createInfiniteWatcher(client, toValue(options));
 
@@ -163,14 +237,16 @@ export function useInfiniteQuery<
 
   onScopeDispose(() => watcher.dispose());
 
-  const field = <K extends keyof InfiniteSnapshot<TQueryFnData, TPageParam, TError>>(key: K) =>
-    storeRef(watcher, (s) => s[key]) as Readonly<ShallowRef<InfiniteSnapshot<TQueryFnData, TPageParam, TError>[K]>>;
+  const field = <K extends keyof InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>>(key: K) =>
+    storeRef(watcher, (s) => s[key]) as Readonly<ShallowRef<InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>[K]>>;
 
   return {
-    data: field("data") as Readonly<ShallowRef<PageData<TQueryFnData, TPageParam> | undefined>>,
+    data: field("data") as Readonly<ShallowRef<TData | undefined>>,
     error: field("error") as Readonly<ShallowRef<TError | null>>,
     status: field("status"),
     fetchPhase: field("fetchPhase"),
+    fetchStatus: field("fetchStatus"),
+    isEnabled: field("isEnabled"),
     isPending: field("isPending"),
     isLoading: field("isLoading"),
     isError: field("isError"),
@@ -220,8 +296,8 @@ export interface VueMutationReturn<TData, TError, TVariables, TContext> {
   readonly isError: Readonly<ShallowRef<boolean>>;
   readonly isSuccess: Readonly<ShallowRef<boolean>>;
   readonly variables: Readonly<ShallowRef<TVariables | undefined>>;
-  mutate(variables: TVariables, options?: MutateCallOptions<TData, TError, TVariables, TContext>): void;
-  mutateAsync(variables: TVariables, options?: MutateCallOptions<TData, TError, TVariables, TContext>): Promise<TData>;
+  readonly mutate: MutateFunction<TData, TError, TVariables, TContext>;
+  readonly mutateAsync: MutateAsyncFunction<TData, TError, TVariables, TContext>;
   reset(): void;
 }
 
@@ -264,7 +340,10 @@ export function useMutation<
 }
 
 /** Returns a shallowRef tracking active query count. */
-export function useIsFetching(filters?: MaybeRefOrGetter<QueryFilter | undefined>, explicitClient?: QueryClient): Readonly<ShallowRef<number>> {
+export function useIsFetching(
+  filters?: MaybeRefOrGetter<QueryFilter | undefined>,
+  explicitClient?: QueryClient,
+): Readonly<ShallowRef<number>> {
   const client = useQueryClient(explicitClient);
   const count = shallowRef(client.isFetching(toValue(filters)));
   const sync = (): void => {
@@ -277,7 +356,10 @@ export function useIsFetching(filters?: MaybeRefOrGetter<QueryFilter | undefined
 }
 
 /** Returns a shallowRef tracking active mutation count. */
-export function useIsMutating(filters?: MaybeRefOrGetter<MutationFilter | undefined>, explicitClient?: QueryClient): Readonly<ShallowRef<number>> {
+export function useIsMutating(
+  filters?: MaybeRefOrGetter<MutationFilter | undefined>,
+  explicitClient?: QueryClient,
+): Readonly<ShallowRef<number>> {
   const client = useQueryClient(explicitClient);
   const count = shallowRef(client.isMutating(toValue(filters)));
   const sync = (): void => {
@@ -288,3 +370,140 @@ export function useIsMutating(filters?: MaybeRefOrGetter<MutationFilter | undefi
   onScopeDispose(unsub);
   return count;
 }
+
+const NOOP_MUTATE = (): void => undefined;
+
+/** Tracks projected state slices across matching cached mutations in Vue 3. */
+export function useMutationState<TResult = MutationSnapshot<unknown, unknown, unknown, unknown>>(
+  options?: MaybeRefOrGetter<{
+    readonly filters?: MutationFilter | undefined;
+    readonly select?: ((state: MutationSnapshot<unknown, unknown, unknown, unknown>) => TResult) | undefined;
+  }>,
+  explicitClient?: QueryClient,
+): Readonly<ShallowRef<readonly TResult[]>> {
+  const client = useQueryClient(explicitClient);
+  const read = (): readonly TResult[] => {
+    const resolved = toValue(options);
+    return client.getMutationCache().findAll(resolved?.filters).map((m) => {
+      const snap = {
+        status: m.state.status,
+        data: m.state.data,
+        error: m.state.error,
+        variables: m.state.variables,
+        context: m.state.context,
+        failureCount: m.state.failureCount,
+        failureReason: m.state.failureReason,
+        isPaused: m.state.isPaused,
+        submittedAt: m.state.submittedAt,
+        isIdle: m.state.status === "idle",
+        isPending: m.state.status === "pending",
+        isError: m.state.status === "error",
+        isSuccess: m.state.status === "success",
+        reset: NOOP_MUTATE,
+        mutate: NOOP_MUTATE,
+        mutateAsync: async () => m.state.data,
+      } as unknown as MutationSnapshot<unknown, unknown, unknown, unknown>;
+      return resolved?.select ? resolved.select(snap) : (snap as unknown as TResult);
+    });
+  };
+  const state = shallowRef<readonly TResult[]>(read());
+  const sync = (): void => {
+    state.value = read();
+  };
+  const unsub = client.getMutationCache().subscribe(sync);
+  watch(() => toValue(options), sync);
+  onScopeDispose(unsub);
+  return state;
+}
+
+export {
+  CancelledError,
+  InfiniteQueryObserver,
+  MutationCache,
+  MutationObserver,
+  QueriesObserver,
+  QueryCache,
+  QueryClient,
+  QueryObserver,
+  TaskCancelledError,
+  createQueryClient,
+  defaultShouldDehydrateMutation,
+  defaultShouldDehydrateQuery,
+  dehydrate,
+  environmentManager,
+  focusManager,
+  hashKey,
+  hydrate,
+  infiniteQueryOptions,
+  infiniteQuerySpec,
+  isCancelledError,
+  isTaskCancelled,
+  keepEqual,
+  keepPrevious,
+  keepPreviousData,
+  matchMutation,
+  matchQuery,
+  mutationOptions,
+  mutationSpec,
+  notifyManager,
+  onlineManager,
+  partialMatchKey,
+  partialMatchValue,
+  queryOptions,
+  querySpec,
+  replaceEqualDeep,
+  serializeKey,
+  skipToken,
+  streamedQuery,
+  timeoutManager,
+};
+
+export type {
+  CancelOptions,
+  DefaultOptions,
+  DehydratedCache,
+  DehydratedState,
+  DehydrateOptions,
+  FetchInfiniteQueryOptions,
+  FetchPhase,
+  FetchStatus,
+  HydrateOptions,
+  InfiniteData,
+  InfiniteQueryObserverOptions,
+  InfiniteQueryObserverResult,
+  InfiniteQuerySpec,
+  InfiniteSnapshot,
+  InvalidateOptions,
+  InvalidateQueryFilters,
+  MutateAsyncFunction,
+  MutateCallOptions,
+  MutateFunction,
+  MutateOptions,
+  MutationCacheConfig,
+  MutationFilter,
+  MutationFilters,
+  MutationObserverOptions,
+  MutationObserverResult,
+  MutationSnapshot,
+  MutationSpec,
+  MutationStatus,
+  PageData,
+  PrefetchInfiniteQueryOptions,
+  QueryCacheConfig,
+  QueryClientConfig,
+  QueryFilter,
+  QueryFilters,
+  QueryKey,
+  QueryLike,
+  QueryObserverOptions,
+  QueryObserverResult,
+  QueryRefetchOptions,
+  QuerySnapshot,
+  QuerySpec,
+  QueryStatus,
+  RefetchOptions,
+  RefetchQueryFilters,
+  ResetOptions,
+  ResetQueryFilters,
+  SetDataOptions,
+};

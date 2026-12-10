@@ -3,8 +3,12 @@ import {
   QueryClient,
   createManualClock,
   createManualSignal,
+  dehydrate,
+  hydrate,
   isTaskCancelled,
   streamedQuery,
+  watchMutation,
+  watchQuery,
 } from "../src/live/index";
 
 const flushMicrotasks = async (): Promise<void> => {
@@ -87,7 +91,7 @@ describe("QueryClient core behavior", () => {
 
     let signalAbortedOnNoRead = false;
     let resolveNoRead!: (val: string) => void;
-    const w1 = client.watchQuery({
+    const w1 = watchQuery(client, {
       queryKey: ["no-signal"],
       queryFn: () =>
         new Promise<string>((res) => {
@@ -101,7 +105,7 @@ describe("QueryClient core behavior", () => {
     await Promise.resolve();
 
     let signalAborted = false;
-    const w2 = client.watchQuery({
+    const w2 = watchQuery(client, {
       queryKey: ["with-signal"],
       queryFn: ({ signal }) =>
         new Promise<string>((_res, rej) => {
@@ -146,7 +150,7 @@ describe("QueryClient core behavior", () => {
     const order: string[] = [];
     let releaseFirst!: () => void;
 
-    const m1 = client.watchMutation<number, Error, number, { prev: number | undefined }>({
+    const m1 = watchMutation<number, Error, number, { prev: number | undefined }>(client, {
       scope: { id: "counter" },
       onMutate: (delta) => {
         const prev = client.getQueryData<readonly [string], number>(["count"]);
@@ -163,7 +167,7 @@ describe("QueryClient core behavior", () => {
       },
     });
 
-    const m2 = client.watchMutation<number, Error, number, unknown>({
+    const m2 = watchMutation<number, Error, number, unknown>(client, {
       scope: { id: "counter" },
       mutationFn: async (delta) => {
         order.push(`start-${delta}`);
@@ -196,7 +200,7 @@ describe("QueryClient core behavior", () => {
     const client = new QueryClient({ clock });
     const snapshots: (readonly string[] | undefined)[] = [];
 
-    const watcher = client.watchQuery({
+    const watcher = watchQuery(client, {
       queryKey: ["stream"],
       queryFn: streamedQuery({
         streamFn: async function* () {
@@ -223,10 +227,10 @@ describe("QueryClient core behavior", () => {
     const clock = createManualClock(2000);
     const serverClient = new QueryClient({ clock });
     await serverClient.fetchQuery({ queryKey: ["post", 1], queryFn: async () => ({ title: "Hi" }) });
-    const dehydrated = serverClient.dehydrate();
+    const dehydrated = dehydrate(serverClient);
 
     const browserClient = new QueryClient({ clock });
-    browserClient.hydrate(dehydrated);
+    hydrate(browserClient, dehydrated);
     expect(browserClient.getQueryData(["post", 1])).toEqual({ title: "Hi" });
   });
 
@@ -282,7 +286,7 @@ describe("QueryClient core behavior", () => {
     expect(client.getQueryData(["posts", 1])).toBe("post-1-fresh-edited");
 
     let resetRound = 0;
-    const watcher = client.watchQuery({
+    const watcher = watchQuery(client, {
       queryKey: ["posts", 2],
       queryFn: async () => `reset-val-${++resetRound}`,
     });
@@ -330,7 +334,7 @@ describe("QueryClient core behavior", () => {
     expect(infFetcher).toHaveBeenCalledTimes(1);
 
     let focusCalls = 0;
-    const focusWatcher = client.watchQuery({
+    const focusWatcher = watchQuery(client, {
       queryKey: ["focus-sync"],
       staleTime: 0,
       refetchOnFocus: true,
@@ -347,7 +351,7 @@ describe("QueryClient core behavior", () => {
     unsubFocus();
 
     online.set(false);
-    const m = client.watchMutation({
+    const m = watchMutation(client, {
       mutationKey: ["offline-mut"],
       networkMode: "online",
       mutationFn: async (v: string) => `saved:${v}`,

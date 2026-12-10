@@ -1,4 +1,8 @@
-// Injectable clock, focus, online, and batching drivers with SSR-safe browser defaults.
+// Injectable clock, focus, online, and batching drivers bridged to global managers by default.
+import { environmentManager } from "./manager/environment";
+import { focusManager } from "./manager/focus";
+import { onlineManager } from "./manager/online";
+import { timeoutManager } from "./manager/timeout";
 
 export interface ClockTimerHandle {
   cancel(): void;
@@ -13,51 +17,39 @@ export interface ClockDriver {
 
 const MAX_32_BIT_TIMEOUT = 2_147_483_647;
 
-/** Real host clock backed by `Date.now` and chunked `globalThis.setTimeout`. */
+/** Real host clock backed by `Date.now` and `timeoutManager`. */
 export function createSystemClock(options?: { readonly isServer?: boolean }): ClockDriver {
-  const isServer = options?.isServer ?? typeof window === "undefined";
   return {
-    isServer,
+    get isServer(): boolean {
+      return options?.isServer ?? environmentManager.isServer();
+    },
     now: () => Date.now(),
     setTimeout(callback: () => void, delayMs: number): ClockTimerHandle {
-      let activeTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
+      let activeTimer: ReturnType<typeof timeoutManager.setTimeout> | undefined;
       let cancelled = false;
       const targetAt = Date.now() + Math.max(0, delayMs);
 
-      const scheduleStep = (): void => {
+      const step = (): void => {
         if (cancelled) return;
-        const remaining = targetAt - Date.now();
-        if (remaining <= 0) {
+        const remaining = Math.max(0, targetAt - Date.now());
+        if (remaining === 0 && activeTimer !== undefined) {
           callback();
           return;
         }
         const chunk = Math.min(remaining, MAX_32_BIT_TIMEOUT);
-        activeTimer = globalThis.setTimeout(() => {
+        activeTimer = timeoutManager.setTimeout(() => {
           if (cancelled) return;
-          if (targetAt - Date.now() <= 0) {
-            callback();
-          } else {
-            scheduleStep();
-          }
+          if (targetAt - Date.now() <= 0) callback();
+          else step();
         }, chunk);
       };
 
-      const initialRemaining = Math.max(0, delayMs);
-      if (initialRemaining <= MAX_32_BIT_TIMEOUT) {
-        activeTimer = globalThis.setTimeout(() => {
-          if (!cancelled) callback();
-        }, initialRemaining);
-      } else {
-        scheduleStep();
-      }
-
+      step();
       return {
         cancel() {
           cancelled = true;
-          if (activeTimer !== undefined) {
-            globalThis.clearTimeout(activeTimer);
-            activeTimer = undefined;
-          }
+          timeoutManager.clearTimeout(activeTimer);
+          activeTimer = undefined;
         },
       };
     },
@@ -101,11 +93,7 @@ export function createManualClock(startMs = 1_000): ManualClockDriver {
       const id = nextId++;
       const fireAt = currentNow + Math.max(0, delayMs);
       timers.set(id, { id, fireAt, callback });
-      return {
-        cancel() {
-          timers.delete(id);
-        },
-      };
+      return { cancel: () => timers.delete(id) };
     },
     advanceBy(ms: number): void {
       runDue(currentNow + Math.max(0, ms));
@@ -118,7 +106,7 @@ export function createManualClock(startMs = 1_000): ManualClockDriver {
   };
 }
 
-/** Observable boolean signal used for window focus and network connectivity drivers. */
+/** Observable value signal used for window focus and network connectivity drivers. */
 export interface SignalSource<T> {
   get(): T;
   subscribe(listener: () => void): () => void;
@@ -136,9 +124,7 @@ export function createManualSignal<T>(initial: T): ManualSignalSource<T> {
     get: () => value,
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
+      return () => listeners.delete(listener);
     },
     set(next: T): void {
       if (Object.is(value, next)) return;
@@ -150,93 +136,104 @@ export function createManualSignal<T>(initial: T): ManualSignalSource<T> {
   };
 }
 
-/** Tracks page visibility in browsers; inert `true` when rendered on a server. */
-export function createBrowserFocusDriver(): SignalSource<boolean> {
-  if (typeof window === "undefined" || typeof document === "undefined") {
-    return createManualSignal(true);
-  }
+function createDomEventSignal(
+  hasDom: () => boolean,
+  readValue: () => boolean,
+  attachEvents: (sync: () => void) => () => void,
+): SignalSource<boolean> {
+  if (!hasDom()) return createManualSignal(true);
   const listeners = new Set<() => void>();
-  let focused = document.visibilityState !== "hidden";
-
-  const onVisibilityChange = (): void => {
-    const next = document.visibilityState !== "hidden";
-    if (next === focused) return;
-    focused = next;
+  let current = readValue();
+  let cleanup: (() => void) | undefined;
+  const sync = (): void => {
+    const next = readValue();
+    if (next === current) return;
+    current = next;
     for (const listener of Array.from(listeners)) {
       if (listeners.has(listener)) listener();
     }
   };
-
-  let attached = false;
-  const attach = (): void => {
-    if (attached) return;
-    attached = true;
-    document.addEventListener("visibilitychange", onVisibilityChange, false);
-  };
-  const detachIfUnused = (): void => {
-    if (attached && listeners.size === 0) {
-      attached = false;
-      document.removeEventListener("visibilitychange", onVisibilityChange, false);
-    }
-  };
-
   return {
-    get: () => focused,
+    get: () => current,
     subscribe(listener: () => void): () => void {
+      const first = listeners.size === 0;
       listeners.add(listener);
-      attach();
+      if (first) cleanup = attachEvents(sync);
       return () => {
         listeners.delete(listener);
-        detachIfUnused();
+        if (listeners.size === 0) {
+          cleanup?.();
+          cleanup = undefined;
+        }
       };
     },
   };
 }
 
+/** Tracks page visibility in browsers; inert `true` when rendered on a server. */
+export function createBrowserFocusDriver(): SignalSource<boolean> {
+  return createDomEventSignal(
+    () => typeof window !== "undefined" && typeof document !== "undefined",
+    () => document.visibilityState !== "hidden",
+    (sync) => {
+      document.addEventListener("visibilitychange", sync, false);
+      return () => document.removeEventListener("visibilitychange", sync, false);
+    },
+  );
+}
+
 /** Tracks browser online status; inert `true` when rendered on a server. */
 export function createBrowserOnlineDriver(): SignalSource<boolean> {
-  if (typeof window === "undefined" || typeof navigator === "undefined") {
-    return createManualSignal(true);
-  }
+  if (typeof window === "undefined" || typeof navigator === "undefined") return createManualSignal(true);
   const listeners = new Set<() => void>();
   let online = navigator.onLine ?? true;
-
-  const notify = (next: boolean): void => {
+  let cleanup: (() => void) | undefined;
+  const sync = (next: boolean): void => {
     if (next === online) return;
     online = next;
     for (const listener of Array.from(listeners)) {
       if (listeners.has(listener)) listener();
     }
   };
-
-  const onOnline = (): void => notify(true);
-  const onOffline = (): void => notify(false);
-
-  let attached = false;
-  const attach = (): void => {
-    if (attached) return;
-    attached = true;
-    window.addEventListener("online", onOnline, false);
-    window.addEventListener("offline", onOffline, false);
-  };
-  const detachIfUnused = (): void => {
-    if (attached && listeners.size === 0) {
-      attached = false;
-      window.removeEventListener("online", onOnline, false);
-      window.removeEventListener("offline", onOffline, false);
-    }
-  };
-
+  const up = (): void => sync(true);
+  const down = (): void => sync(false);
   return {
     get: () => online,
     subscribe(listener: () => void): () => void {
+      const first = listeners.size === 0;
       listeners.add(listener);
-      attach();
+      if (first) {
+        window.addEventListener("online", up, false);
+        window.addEventListener("offline", down, false);
+        cleanup = () => {
+          window.removeEventListener("online", up, false);
+          window.removeEventListener("offline", down, false);
+        };
+      }
       return () => {
         listeners.delete(listener);
-        detachIfUnused();
+        if (listeners.size === 0) {
+          cleanup?.();
+          cleanup = undefined;
+        }
       };
     },
+  };
+}
+
+/** Adapts global `focusManager` into a `SignalSource<boolean>`. */
+export function createGlobalFocusSignal(): SignalSource<boolean> {
+  return {
+    get: () => focusManager.isFocused(),
+    subscribe: (listener) => focusManager.subscribe(() => listener()),
+  };
+}
+
+/** Adapts global `onlineManager` into a `SignalSource<boolean>`. */
+export function createGlobalOnlineSignal(): SignalSource<boolean> {
+  return {
+    get: () => onlineManager.isOnline(),
+    subscribe: (listener) => onlineManager.subscribe(() => listener()),
   };
 }
 
@@ -258,14 +255,7 @@ export function createBatchScheduler(): BatchScheduler {
     const items = queue;
     queue = [];
     if (items.length === 0) return;
-    const run = (): void => {
-      for (const item of items) item();
-    };
-    if (items.length === 1) {
-      notifyWrapper(items[0]!);
-    } else {
-      notifyWrapper(run);
-    }
+    notifyWrapper(items.length === 1 ? items[0]! : () => { for (const item of items) item(); });
   };
 
   const schedule = (callback: () => void): void => {
@@ -294,9 +284,7 @@ export function createBatchScheduler(): BatchScheduler {
       }
     },
     batchCalls<TArgs extends readonly unknown[]>(fn: (...args: TArgs) => void): (...args: TArgs) => void {
-      return (...args: TArgs) => {
-        schedule(() => fn(...args));
-      };
+      return (...args: TArgs) => schedule(() => fn(...args));
     },
     setNotifyWrapper(wrapper: (fn: () => void) => void): void {
       notifyWrapper = wrapper;

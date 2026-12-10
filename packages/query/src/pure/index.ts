@@ -2,6 +2,7 @@
 // @experimental
 
 export * from "./types";
+export * from "./tags";
 export * from "./key";
 export * from "./structural";
 export * from "./policy";

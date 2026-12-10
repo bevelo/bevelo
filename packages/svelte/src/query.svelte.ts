@@ -3,27 +3,98 @@
 
 import { getContext, setContext, untrack } from "svelte";
 import {
+  CancelledError,
+  InfiniteQueryObserver,
+  MutationCache,
+  MutationObserver,
+  QueriesObserver,
+  QueryCache,
   QueryClient,
+  QueryObserver,
+  TaskCancelledError,
   createInfiniteWatcher,
   createMutationWatcher,
   createQueriesWatcher,
+  createQueryClient,
   createQueryWatcher,
+  defaultShouldDehydrateMutation,
+  defaultShouldDehydrateQuery,
+  dehydrate,
+  environmentManager,
+  focusManager,
+  hashKey,
+  hydrate,
+  infiniteQueryOptions,
+  infiniteQuerySpec,
+  isCancelledError,
+  isTaskCancelled,
+  keepEqual,
+  keepPrevious,
+  keepPreviousData,
+  matchMutation,
+  matchQuery,
+  mutationOptions,
+  mutationSpec,
+  notifyManager,
+  onlineManager,
+  partialMatchKey,
+  partialMatchValue,
+  queryOptions,
+  querySpec,
+  replaceEqualDeep,
+  serializeKey,
+  skipToken,
+  streamedQuery,
+  timeoutManager,
 } from "@bevelo/query";
 import type {
+  CancelOptions,
+  DefaultOptions,
+  DehydratedCache,
+  DehydratedState,
+  DehydrateOptions,
+  FetchInfiniteQueryOptions,
   FetchPhase,
+  FetchStatus,
+  HydrateOptions,
+  InfiniteData,
+  InfiniteQueryObserverOptions,
+  InfiniteQueryObserverResult,
   InfiniteQuerySpec,
   InfiniteSnapshot,
+  InvalidateOptions,
+  InvalidateQueryFilters,
+  MutateAsyncFunction,
   MutateCallOptions,
+  MutateFunction,
+  MutateOptions,
+  MutationCacheConfig,
   MutationFilter,
+  MutationFilters,
+  MutationObserverOptions,
+  MutationObserverResult,
+  MutationSnapshot,
   MutationSpec,
   MutationStatus,
   PageData,
+  PrefetchInfiniteQueryOptions,
+  QueryCacheConfig,
+  QueryClientConfig,
   QueryFilter,
+  QueryFilters,
   QueryKey,
+  QueryLike,
+  QueryObserverOptions,
+  QueryObserverResult,
   QueryRefetchOptions,
   QuerySnapshot,
   QuerySpec,
   QueryStatus,
+  RefetchOptions,
+  RefetchQueryFilters,
+  ResetOptions,
+  ResetQueryFilters,
+  SetDataOptions,
 } from "@bevelo/query";
 import { fromStore } from "./engine-state.svelte.js";
 
@@ -52,6 +123,8 @@ export interface SvelteQueryResult<TData, TError> {
   readonly error: TError | null;
   readonly status: QueryStatus;
   readonly fetchPhase: FetchPhase;
+  readonly fetchStatus: FetchStatus;
+  readonly isEnabled: boolean;
   readonly isPending: boolean;
   readonly isLoading: boolean;
   readonly isError: boolean;
@@ -93,6 +166,12 @@ export function createQuery<
     get fetchPhase() {
       return snapshot.current.fetchPhase;
     },
+    get fetchStatus() {
+      return snapshot.current.fetchStatus;
+    },
+    get isEnabled() {
+      return snapshot.current.isEnabled;
+    },
     get isPending() {
       return snapshot.current.isPending;
     },
@@ -124,15 +203,15 @@ export function createQuery<
   };
 }
 
-export interface SvelteInfiniteQueryResult<TPage, TParam, TError>
-  extends Omit<SvelteQueryResult<PageData<TPage, TParam>, TError>, "refetch"> {
+export interface SvelteInfiniteQueryResult<TPage, TParam, TError, TData = PageData<TPage, TParam>>
+  extends Omit<SvelteQueryResult<TData, TError>, "refetch"> {
   readonly hasNextPage: boolean;
   readonly hasPreviousPage: boolean;
   readonly isFetchingNextPage: boolean;
   readonly isFetchingPreviousPage: boolean;
-  fetchNextPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
-  fetchPreviousPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
-  refetch(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError>>;
+  fetchNextPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
+  fetchPreviousPage(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
+  refetch(options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TPage, TParam, TError, TData>>;
 }
 
 /** Rune-based infinite query helper in Svelte 5. */
@@ -145,7 +224,7 @@ export function createInfiniteQuery<
 >(
   options: () => InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
   explicitClient?: QueryClient,
-): SvelteInfiniteQueryResult<TQueryFnData, TPageParam, TError> {
+): SvelteInfiniteQueryResult<TQueryFnData, TPageParam, TError, TData> {
   const client = getQueryClient(explicitClient);
   const watcher = createInfiniteWatcher(client, untrack(options));
   $effect(() => watcher.update(options()));
@@ -164,6 +243,12 @@ export function createInfiniteQuery<
     },
     get fetchPhase() {
       return snapshot.current.fetchPhase;
+    },
+    get fetchStatus() {
+      return snapshot.current.fetchStatus;
+    },
+    get isEnabled() {
+      return snapshot.current.isEnabled;
     },
     get isPending() {
       return snapshot.current.isPending;
@@ -238,8 +323,8 @@ export interface SvelteMutationResult<TData, TError, TVariables, TContext> {
   readonly isError: boolean;
   readonly isSuccess: boolean;
   readonly variables: TVariables | undefined;
-  mutate(variables: TVariables, options?: MutateCallOptions<TData, TError, TVariables, TContext>): void;
-  mutateAsync(variables: TVariables, options?: MutateCallOptions<TData, TError, TVariables, TContext>): Promise<TData>;
+  readonly mutate: MutateFunction<TData, TError, TVariables, TContext>;
+  readonly mutateAsync: MutateAsyncFunction<TData, TError, TVariables, TContext>;
   reset(): void;
 }
 
@@ -291,7 +376,10 @@ export function createMutation<
 }
 
 /** Reactive counter of active queries matching `filters`. */
-export function useIsFetching(filters?: () => QueryFilter | undefined, explicitClient?: QueryClient): { readonly current: number } {
+export function useIsFetching(
+  filters?: () => QueryFilter | undefined,
+  explicitClient?: QueryClient,
+): { readonly current: number } {
   const client = getQueryClient(explicitClient);
   let count = $state(client.isFetching(filters ? untrack(filters) : undefined));
   $effect(() => {
@@ -309,7 +397,10 @@ export function useIsFetching(filters?: () => QueryFilter | undefined, explicitC
 }
 
 /** Reactive counter of active mutations matching `filters`. */
-export function useIsMutating(filters?: () => MutationFilter | undefined, explicitClient?: QueryClient): { readonly current: number } {
+export function useIsMutating(
+  filters?: () => MutationFilter | undefined,
+  explicitClient?: QueryClient,
+): { readonly current: number } {
   const client = getQueryClient(explicitClient);
   let count = $state(client.isMutating(filters ? untrack(filters) : undefined));
   $effect(() => {
@@ -325,3 +416,147 @@ export function useIsMutating(filters?: () => MutationFilter | undefined, explic
     },
   };
 }
+
+const NOOP_MUTATE = (): void => undefined;
+
+/** Reactive projection of matching cached mutations in Svelte 5. */
+export function useMutationState<TResult = MutationSnapshot<unknown, unknown, unknown, unknown>>(
+  options?: () => {
+    readonly filters?: MutationFilter | undefined;
+    readonly select?: ((state: MutationSnapshot<unknown, unknown, unknown, unknown>) => TResult) | undefined;
+  },
+  explicitClient?: QueryClient,
+): { readonly current: readonly TResult[] } {
+  const client = getQueryClient(explicitClient);
+  const read = (resolved?: {
+    readonly filters?: MutationFilter | undefined;
+    readonly select?: ((state: MutationSnapshot<unknown, unknown, unknown, unknown>) => TResult) | undefined;
+  }): readonly TResult[] =>
+    client.getMutationCache().findAll(resolved?.filters).map((m) => {
+      const snap = {
+        status: m.state.status,
+        data: m.state.data,
+        error: m.state.error,
+        variables: m.state.variables,
+        context: m.state.context,
+        failureCount: m.state.failureCount,
+        failureReason: m.state.failureReason,
+        isPaused: m.state.isPaused,
+        submittedAt: m.state.submittedAt,
+        isIdle: m.state.status === "idle",
+        isPending: m.state.status === "pending",
+        isError: m.state.status === "error",
+        isSuccess: m.state.status === "success",
+        reset: NOOP_MUTATE,
+        mutate: NOOP_MUTATE,
+        mutateAsync: async () => m.state.data,
+      } as unknown as MutationSnapshot<unknown, unknown, unknown, unknown>;
+      return resolved?.select ? resolved.select(snap) : (snap as unknown as TResult);
+    });
+
+  let state = $state.raw<readonly TResult[]>(read(options ? untrack(options) : undefined));
+  $effect(() => {
+    const sync = (): void => {
+      state = read(options?.());
+    };
+    sync();
+    return client.getMutationCache().subscribe(sync);
+  });
+  return {
+    get current() {
+      return state;
+    },
+  };
+}
+
+export {
+  CancelledError,
+  InfiniteQueryObserver,
+  MutationCache,
+  MutationObserver,
+  QueriesObserver,
+  QueryCache,
+  QueryClient,
+  QueryObserver,
+  TaskCancelledError,
+  createQueryClient,
+  defaultShouldDehydrateMutation,
+  defaultShouldDehydrateQuery,
+  dehydrate,
+  environmentManager,
+  focusManager,
+  hashKey,
+  hydrate,
+  infiniteQueryOptions,
+  infiniteQuerySpec,
+  isCancelledError,
+  isTaskCancelled,
+  keepEqual,
+  keepPrevious,
+  keepPreviousData,
+  matchMutation,
+  matchQuery,
+  mutationOptions,
+  mutationSpec,
+  notifyManager,
+  onlineManager,
+  partialMatchKey,
+  partialMatchValue,
+  queryOptions,
+  querySpec,
+  replaceEqualDeep,
+  serializeKey,
+  skipToken,
+  streamedQuery,
+  timeoutManager,
+};
+
+export type {
+  CancelOptions,
+  DefaultOptions,
+  DehydratedCache,
+  DehydratedState,
+  DehydrateOptions,
+  FetchInfiniteQueryOptions,
+  FetchPhase,
+  FetchStatus,
+  HydrateOptions,
+  InfiniteData,
+  InfiniteQueryObserverOptions,
+  InfiniteQueryObserverResult,
+  InfiniteQuerySpec,
+  InfiniteSnapshot,
+  InvalidateOptions,
+  InvalidateQueryFilters,
+  MutateAsyncFunction,
+  MutateCallOptions,
+  MutateFunction,
+  MutateOptions,
+  MutationCacheConfig,
+  MutationFilter,
+  MutationFilters,
+  MutationObserverOptions,
+  MutationObserverResult,
+  MutationSnapshot,
+  MutationSpec,
+  MutationStatus,
+  PageData,
+  PrefetchInfiniteQueryOptions,
+  QueryCacheConfig,
+  QueryClientConfig,
+  QueryFilter,
+  QueryFilters,
+  QueryKey,
+  QueryLike,
+  QueryObserverOptions,
+  QueryObserverResult,
+  QueryRefetchOptions,
+  QuerySnapshot,
+  QuerySpec,
+  QueryStatus,
+  RefetchOptions,
+  RefetchQueryFilters,
+  ResetOptions,
+  ResetQueryFilters,
+  SetDataOptions,
+};

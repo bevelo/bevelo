@@ -54,10 +54,28 @@ const persistence = persistQueryClient({ queryClient, persister, maxAge: 86_400_
 const stopSync = syncQueryClientAcrossTabs({ queryClient });
 ```
 
+## Subpath entries
+
+Each feature can be imported on its own, so a `useQuery` consumer does not pay for infinite queries or mutations:
+
+| Entry | Contents |
+| --- | --- |
+| `@bevelo/query` | The whole live surface |
+| `@bevelo/query/core` | Pure key, policy, state, and hydration math; no DOM, no timers |
+| `@bevelo/query/query` | `QueryCoreClient`, `createQueryCoreClient`, `createQueryWatcher`, `QueryObserver`, `QueryEntry`, `QueryCache` |
+| `@bevelo/query/infinite` | `createInfiniteBehavior`, `createInfiniteWatcher`, `InfiniteQueryObserver` |
+| `@bevelo/query/mutations` | `createMutationWatcher`, `MutationObserver`, `MutationEntry`, `MutationCache` |
+| `@bevelo/query/queries` | `createQueriesWatcher`, `QueriesObserver` |
+| `@bevelo/query/stream` | `streamedQuery` |
+| `@bevelo/query/cache` | Both caches and entries without the observers |
+| `@bevelo/query/persist` | `createStoragePersister`, `persistQueryClient` |
+| `@bevelo/query/broadcast` | `syncQueryClientAcrossTabs` |
+
 ## Framework adapters
 
 | Package | Exports |
 | --- | --- |
+| `@bevelo/react/query-basic` | `QueryCoreClient`, `createQueryCoreClient`, `QueryClientProvider`, `useQuery`, `useSuspenseQuery`, `queryOptions` |
 | `@bevelo/react/query` | `QueryClientProvider`, `useQuery`, `useSuspenseQuery`, `useInfiniteQuery`, `useQueries`, `useMutation`, `HydrationBoundary`, `QueryErrorResetBoundary` |
 | `@bevelo/vue/query` | `VueQueryPlugin`, `provideQueryClient`, `useQuery`, `useInfiniteQuery`, `useQueries`, `useMutation` |
 | `@bevelo/solid/query` | `QueryClientProvider`, `createQuery`, `createInfiniteQuery`, `createQueries`, `createMutation` |

@@ -42,13 +42,6 @@ function normalizeForKey(val: unknown): unknown {
   const keys = Object.keys(val);
   const len = keys.length;
   if (len === 0) return val;
-  if (len === 1) {
-    const k0 = keys[0]!;
-    const v0 = val[k0];
-    const next0 = normalizeForKey(v0);
-    return Object.is(next0, v0) ? val : { [k0]: next0 };
-  }
-
   let sorted = true;
   for (let i = 1; i < len; i += 1) {
     if (keys[i - 1]! > keys[i]!) {
@@ -56,111 +49,62 @@ function normalizeForKey(val: unknown): unknown {
       break;
     }
   }
-
-  if (sorted) {
-    let out: Record<string, unknown> | undefined;
-    for (let i = 0; i < len; i += 1) {
-      const k = keys[i]!;
-      const v = val[k];
-      const next = normalizeForKey(v);
-      if (out !== undefined) {
-        out[k] = next;
-      } else if (!Object.is(next, v)) {
-        out = {};
-        for (let j = 0; j < i; j += 1) {
-          const prevK = keys[j]!;
-          out[prevK] = val[prevK];
-        }
-        out[k] = next;
-      }
-    }
-    return out ?? val;
-  }
-
-  keys.sort();
-  const out: Record<string, unknown> = {};
+  if (!sorted) keys.sort();
+  let out: Record<string, unknown> | undefined;
   for (let i = 0; i < len; i += 1) {
     const k = keys[i]!;
-    out[k] = normalizeForKey(val[k]);
-  }
-  return out;
-}
-
-function isSimpleJsonString(value: string): boolean {
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
-    if (code < 0x20 || code === 0x22 || code === 0x5c || (code >= 0xd800 && code <= 0xdfff)) {
-      return false;
+    const v = val[k];
+    const next = normalizeForKey(v);
+    if (out !== undefined) {
+      out[k] = next;
+    } else if (!sorted || !Object.is(next, v)) {
+      out = {};
+      for (let j = 0; j < i; j += 1) {
+        const prevK = keys[j]!;
+        out[prevK] = val[prevK];
+      }
+      out[k] = next;
     }
   }
-  return true;
+  return out ?? val;
 }
 
 function fastJsonScalar(value: unknown): string | undefined {
   if (typeof value === "string") {
-    return isSimpleJsonString(value) ? `"${value}"` : undefined;
+    return JSON.stringify(value);
   }
   if (typeof value === "number") {
-    return Number.isFinite(value) ? (value === 0 ? "0" : String(value)) : "null";
+    return Number.isFinite(value) ? String(value) : "null";
   }
   if (typeof value === "boolean") {
     return value ? "true" : "false";
   }
-  if (value === null) {
+  if (value === null || value === undefined) {
     return "null";
   }
   return undefined;
-}
-
-function fastJsonPrimitive(value: unknown): string | undefined {
-  return value === undefined ? "null" : fastJsonScalar(value);
 }
 
 function stringifySimplePlainObject(obj: Record<string, unknown>): string | undefined {
   const keys = Object.keys(obj);
   const len = keys.length;
   if (len === 0) return "{}";
-  if (len === 2) {
-    if (keys[0]! > keys[1]!) {
-      const tmp = keys[0]!;
-      keys[0] = keys[1]!;
-      keys[1] = tmp;
-    }
-  } else if (len === 3) {
-    if (keys[0]! > keys[1]!) {
-      const tmp = keys[0]!;
-      keys[0] = keys[1]!;
-      keys[1] = tmp;
-    }
-    if (keys[1]! > keys[2]!) {
-      const tmp = keys[1]!;
-      keys[1] = keys[2]!;
-      keys[2] = tmp;
-    }
-    if (keys[0]! > keys[1]!) {
-      const tmp = keys[0]!;
-      keys[0] = keys[1]!;
-      keys[1] = tmp;
-    }
-  } else if (len > 3) {
-    let sorted = true;
-    for (let i = 1; i < len; i += 1) {
-      if (keys[i - 1]! > keys[i]!) {
-        sorted = false;
-        break;
-      }
-    }
-    if (!sorted) keys.sort();
+  if (len === 2 && keys[0]! > keys[1]!) {
+    const tmp = keys[0]!;
+    keys[0] = keys[1]!;
+    keys[1] = tmp;
+  } else if (len > 2) {
+    keys.sort();
   }
   let body = "";
   for (let i = 0; i < len; i += 1) {
     const k = keys[i]!;
-    if (!isSimpleJsonString(k)) return undefined;
     const v = obj[k];
     if (v === undefined) continue;
     const valStr = fastJsonScalar(v);
     if (valStr === undefined) return undefined;
-    body = body === "" ? `"${k}":${valStr}` : `${body},"${k}":${valStr}`;
+    const keyStr = JSON.stringify(k);
+    body = body === "" ? `${keyStr}:${valStr}` : `${body},${keyStr}:${valStr}`;
   }
   return `{${body}}`;
 }
@@ -171,27 +115,19 @@ function stringifySimplePlainObject(obj: Record<string, unknown>): string | unde
  */
 export function serializeKey(key: QueryKey): string {
   const len = key.length;
-  if (len === 1) {
-    const p0 = fastJsonPrimitive(key[0]);
-    if (p0 !== undefined) return `[${p0}]`;
-  } else if (len === 2) {
-    const p0 = fastJsonPrimitive(key[0]);
+  if (len >= 1 && len <= 3) {
+    const p0 = fastJsonScalar(key[0]);
     if (p0 !== undefined) {
+      if (len === 1) return `[${p0}]`;
       const k1 = key[1];
-      const p1 = fastJsonPrimitive(k1);
-      if (p1 !== undefined) return `[${p0},${p1}]`;
-      if (isPlainObject(k1)) {
+      const p1 = fastJsonScalar(k1);
+      if (p1 !== undefined) {
+        if (len === 2) return `[${p0},${p1}]`;
+        const p2 = fastJsonScalar(key[2]);
+        if (p2 !== undefined) return `[${p0},${p1},${p2}]`;
+      } else if (len === 2 && isPlainObject(k1)) {
         const objStr = stringifySimplePlainObject(k1);
         if (objStr !== undefined) return `[${p0},${objStr}]`;
-      }
-    }
-  } else if (len === 3) {
-    const p0 = fastJsonPrimitive(key[0]);
-    if (p0 !== undefined) {
-      const p1 = fastJsonPrimitive(key[1]);
-      if (p1 !== undefined) {
-        const p2 = fastJsonPrimitive(key[2]);
-        if (p2 !== undefined) return `[${p0},${p1},${p2}]`;
       }
     }
   }
@@ -207,6 +143,17 @@ export function serializeKey(key: QueryKey): string {
     }
   }
   return JSON.stringify(key);
+}
+
+/** Serializes a `QueryKey` using canonical plain-object ordering. */
+export const hashKey = serializeKey;
+
+/** Hashes a key with an options-like custom hash function when one is provided. */
+export function hashQueryKeyByOptions<TQueryKey extends QueryKey = QueryKey>(
+  queryKey: TQueryKey,
+  options?: { readonly queryKeyHashFn?: ((queryKey: TQueryKey) => string) | undefined } | undefined,
+): string {
+  return options?.queryKeyHashFn !== undefined ? options.queryKeyHashFn(queryKey) : serializeKey(queryKey);
 }
 
 /** Deep prefix comparison between a candidate value and a filter pattern. */
@@ -225,7 +172,7 @@ export function partialMatchValue(target: unknown, pattern: unknown): boolean {
 
   if (isPlainObject(target) && isPlainObject(pattern)) {
     for (const key of Object.keys(pattern)) {
-      if (!Object.prototype.hasOwnProperty.call(target, key)) return false;
+      if (!Object.hasOwn(target, key)) return false;
       if (!partialMatchValue(target[key], pattern[key])) return false;
     }
     return true;
@@ -234,17 +181,17 @@ export function partialMatchValue(target: unknown, pattern: unknown): boolean {
   return false;
 }
 
+/** Matches a query key or nested value partially by structural prefix. */
+export const partialMatchKey = partialMatchValue;
+
 /** Returns true when `target` begins with `prefix` under structural matching. */
-export function keyStartsWith(target: QueryKey, prefix: QueryKey): boolean {
-  return partialMatchValue(target, prefix);
-}
+export const keyStartsWith: (target: QueryKey, prefix: QueryKey) => boolean = partialMatchValue;
 
 /** Evaluates whether a query record matches a `QueryFilter`. */
 export function matchesQueryFilter(
   record: QueryFilterRecord,
   filter: QueryFilter | undefined,
   now: number,
-  precomputedExactHash?: string,
 ): boolean {
   if (!filter) return true;
 
@@ -254,12 +201,20 @@ export function matchesQueryFilter(
     type = "all",
     stale,
     fetchPhase,
+    fetchStatus,
     predicate,
   } = filter;
 
   if (queryKey !== undefined) {
     if (exact) {
-      if (record.queryHash !== (precomputedExactHash ?? serializeKey(queryKey))) return false;
+      const options = record.options as
+        | {
+            readonly queryHash?: string | undefined;
+            readonly queryKeyHashFn?: ((queryKey: QueryKey) => string) | undefined;
+          }
+        | undefined;
+      const exactHash = options?.queryHash ?? hashQueryKeyByOptions(queryKey, options);
+      if (record.queryHash !== exactHash) return false;
     } else if (!keyStartsWith(record.queryKey, queryKey)) {
       return false;
     }
@@ -269,16 +224,20 @@ export function matchesQueryFilter(
   if (type === "inactive" && record.observerCount > 0) return false;
 
   if (stale !== undefined) {
-    const entryIsStale = isEntryStale(record.state, record.staleTime ?? 0, now);
+    const entryIsStale = isEntryStale(record.state, record.staleTime, now);
     if (entryIsStale !== stale) return false;
   }
 
-  if (fetchPhase !== undefined && record.state.fetchPhase !== fetchPhase) return false;
+  const phaseFilter = fetchStatus ?? fetchPhase;
+  if (phaseFilter !== undefined && record.state.fetchPhase !== phaseFilter) return false;
 
   if (predicate && !predicate(record)) return false;
 
   return true;
 }
+
+/** Evaluates whether a query record matches a `QueryFilter`. */
+export const matchQuery = matchesQueryFilter;
 
 /** Evaluates whether a mutation record matches a `MutationFilter`. */
 export function matchesMutationFilter(
@@ -307,3 +266,6 @@ export function matchesMutationFilter(
 
   return true;
 }
+
+/** Evaluates whether a mutation record matches a `MutationFilter`. */
+export const matchMutation = matchesMutationFilter;

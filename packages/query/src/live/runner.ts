@@ -1,13 +1,13 @@
 // Async execution runner with retry backoff, offline pause/resume, and abort cancellation.
 import { computeBackoffMs, resolveNetworkAction, shouldRetryAttempt } from "../pure/policy";
-import type { NetworkPolicy, RetryDelay, RetryPolicy } from "../pure/types";
+import type { CancelOptions, NetworkPolicy, RetryDelay, RetryPolicy } from "../pure/types";
 import type { ClockDriver, ClockTimerHandle, SignalSource } from "./drivers";
 
 export class TaskCancelledError extends Error {
   readonly revert: boolean;
   readonly silent: boolean;
 
-  constructor(options?: { readonly revert?: boolean; readonly silent?: boolean }) {
+  constructor(options?: CancelOptions) {
     super("Query task was cancelled");
     this.name = "TaskCancelledError";
     this.revert = options?.revert === true;
@@ -18,6 +18,12 @@ export class TaskCancelledError extends Error {
 export function isTaskCancelled(value: unknown): value is TaskCancelledError {
   return value instanceof TaskCancelledError;
 }
+
+/** Error class thrown when an in-flight query task is cancelled. */
+export const CancelledError = TaskCancelledError;
+
+/** Type guard returning true for `CancelledError` / `TaskCancelledError` instances. */
+export const isCancelledError = isTaskCancelled;
 
 /** Wraps an `AbortController` lazily to record whether consumer code accessed `.signal`. */
 export function createDemandAbortHandle(): {
@@ -73,7 +79,7 @@ export interface TaskRunnerConfig<TData = unknown, TError = Error> {
 
 export interface TaskRunner<TData = unknown> {
   readonly promise: Promise<TData>;
-  cancel(options?: { readonly silent?: boolean; readonly revert?: boolean }): void;
+  cancel(options?: import("../pure/types").CancelOptions): void;
   cancelRetry(): void;
   continueRetry(): void;
   continue(): Promise<unknown>;
@@ -213,13 +219,17 @@ export function createTaskRunner<TData = unknown, TError = Error>(
     continueRetry(): void {
       retryCancelled = false;
     },
-    continue(): Promise<unknown> {
+    async continue(): Promise<unknown> {
       const wake = pausedWaiting;
       if (wake && canRunNow()) {
         wake();
         config.onContinue?.();
       }
-      return outerPromise.catch(() => undefined);
+      try {
+        return await outerPromise;
+      } catch {
+        return undefined;
+      }
     },
     canStart: () => resolveNetworkAction(config.networkMode, config.online.get(), hasStartedRun) === "run",
     start(): Promise<TData> {

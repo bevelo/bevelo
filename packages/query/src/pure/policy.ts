@@ -7,6 +7,7 @@ import type {
   PageData,
   QueryEntryState,
   QueryKey,
+  QueryLike,
   QuerySpec,
   RetryDelay,
   RetryPolicy,
@@ -14,25 +15,43 @@ import type {
   TaggedKey,
 } from "./types";
 
-/** Resolves dynamic or static staleness window into milliseconds (`Infinity` for static). */
-export function resolveStaleMs<TData, TError>(
-  staleTime: StaleWindow<TData, TError> | undefined,
+function asQueryLike<TData, TError, TQueryKey extends QueryKey>(
   state: QueryEntryState<TData, TError>,
+  query?: QueryLike<TData, TError, TQueryKey>,
+): QueryLike<TData, TError, TQueryKey> {
+  if (query !== undefined) return query;
+  return {
+    queryKey: [] as unknown as TQueryKey,
+    queryHash: "",
+    state,
+    meta: undefined,
+    options: {},
+    isStale: () => isEntryStale(state, 0, 0),
+    isStaleByTime: (staleTime = 0) => isEntryStale(state, staleTime, 0),
+  };
+}
+
+/** Resolves dynamic or static staleness window into milliseconds (`Infinity` for static). */
+export function resolveStaleMs<TData, TError, TQueryKey extends QueryKey = QueryKey>(
+  staleTime: StaleWindow<TData, TError, TQueryKey> | undefined,
+  state: QueryEntryState<TData, TError>,
+  query?: QueryLike<TData, TError, TQueryKey>,
 ): number {
-  const resolved = typeof staleTime === "function" ? staleTime(state) : staleTime;
+  const resolved = typeof staleTime === "function" ? staleTime(asQueryLike(state, query)) : staleTime;
   if (resolved === "static") return Infinity;
   return resolved ?? 0;
 }
 
 /** Returns true when a query entry must be treated as stale at `now`. */
-export function isEntryStale<TData, TError>(
+export function isEntryStale<TData, TError, TQueryKey extends QueryKey = QueryKey>(
   state: QueryEntryState<TData, TError>,
-  staleTime: StaleWindow<TData, TError> | undefined,
+  staleTime: StaleWindow<TData, TError, TQueryKey> | undefined,
   now: number,
+  query?: QueryLike<TData, TError, TQueryKey>,
 ): boolean {
   if (state.data === undefined && state.status === "pending") return true;
   if (state.invalidated) return true;
-  const windowMs = resolveStaleMs(staleTime, state);
+  const windowMs = resolveStaleMs(staleTime, state, query);
   if (windowMs === Infinity) return false;
   if (windowMs <= 0) return true;
   if (state.dataUpdatedAt === 0) return true;
@@ -49,8 +68,7 @@ export function shouldRetryAttempt<TError>(
   if (policy === false) return false;
   if (typeof policy === "function") return policy(failureCount, error);
   if (policy === true) return true;
-  const maxRetries = typeof policy === "number" ? policy : isServer ? 0 : 3;
-  return failureCount <= maxRetries;
+  return failureCount <= (typeof policy === "number" ? policy : isServer ? 0 : 3);
 }
 
 /** Computes exponential backoff in milliseconds, capped at 30 seconds by default. */
@@ -111,16 +129,16 @@ export function querySpec<
   TQueryKey extends QueryKey = QueryKey,
 >(
   spec: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
-): Omit<QuerySpec<TQueryFnData, TError, TData, TaggedKey<TQueryKey, TQueryFnData, TError>>, "queryKey"> & {
+): Omit<QuerySpec<TQueryFnData, TError, TData, TQueryKey>, "queryKey"> & {
   readonly queryKey: TaggedKey<TQueryKey, TQueryFnData, TError>;
 } {
-  return spec as Omit<
-    QuerySpec<TQueryFnData, TError, TData, TaggedKey<TQueryKey, TQueryFnData, TError>>,
-    "queryKey"
-  > & {
+  return spec as Omit<QuerySpec<TQueryFnData, TError, TData, TQueryKey>, "queryKey"> & {
     readonly queryKey: TaggedKey<TQueryKey, TQueryFnData, TError>;
   };
 }
+
+/** Creates a strongly typed query configuration object with tagged `queryKey` inference. */
+export const queryOptions = querySpec;
 
 /** Reusable infinite query builder that tags `queryKey` with `PageData` types. */
 export function infiniteQuerySpec<
@@ -131,31 +149,16 @@ export function infiniteQuerySpec<
   TPageParam = unknown,
 >(
   spec: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
-): Omit<
-  InfiniteQuerySpec<
-    TQueryFnData,
-    TError,
-    TData,
-    TaggedKey<TQueryKey, PageData<TQueryFnData, TPageParam>, TError>,
-    TPageParam
-  >,
-  "queryKey"
-> & {
+): Omit<InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>, "queryKey"> & {
   readonly queryKey: TaggedKey<TQueryKey, PageData<TQueryFnData, TPageParam>, TError>;
 } {
-  return spec as Omit<
-    InfiniteQuerySpec<
-      TQueryFnData,
-      TError,
-      TData,
-      TaggedKey<TQueryKey, PageData<TQueryFnData, TPageParam>, TError>,
-      TPageParam
-    >,
-    "queryKey"
-  > & {
+  return spec as Omit<InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>, "queryKey"> & {
     readonly queryKey: TaggedKey<TQueryKey, PageData<TQueryFnData, TPageParam>, TError>;
   };
 }
+
+/** Creates a strongly typed infinite query configuration object with tagged `queryKey` inference. */
+export const infiniteQueryOptions = infiniteQuerySpec;
 
 /** Identity helper for typing reusable mutation specifications. */
 export function mutationSpec<
@@ -168,3 +171,6 @@ export function mutationSpec<
 ): MutationSpec<TData, TError, TVariables, TContext> {
   return spec;
 }
+
+/** Creates a strongly typed mutation configuration object. */
+export const mutationOptions = mutationSpec;
