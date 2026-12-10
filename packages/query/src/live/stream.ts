@@ -1,4 +1,5 @@
 // Helper for turning an AsyncIterable stream into a progressive QueryFn.
+// @experimental
 import type { QueryFn, QueryFnContext, QueryKey } from "../pure/types";
 
 export interface SimpleStreamConfig<TChunk, TQueryKey extends QueryKey> {

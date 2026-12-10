@@ -1,4 +1,5 @@
 // Lean query-only React entry: core client, provider, and the single-query hooks.
+// @experimental
 import { useContext } from "react";
 import type { QueryCoreClient } from "@bevelo/query/query";
 import { QueryClientContext } from "./query";
