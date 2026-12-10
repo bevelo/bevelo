@@ -563,6 +563,9 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
   sync();
   cover();
   runtime.resyncPanel = sync;
+  // A panel can mount already open, as an inline screen does when its host
+  // returns to it; there is no later menu state commit to serve the request.
+  applyPendingFocus(el, ctx, runtime);
   const offCommit = ctx.onCommit?.(() => {
     followFocus();
     presence.update();
