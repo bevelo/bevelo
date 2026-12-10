@@ -313,13 +313,17 @@ export {
 } from "./trigger-menu";
 export type {
   TextEditorAdapter,
+  TextOffsetRange,
   TriggerDefinition,
+  TriggerEditorChange,
   TriggerItemsSource,
   TriggerMenuApi,
   TriggerMenuArgument,
   TriggerMenuDataItem,
+  TriggerMenuItemsState,
   TriggerMenuListState,
   TriggerMenuSelectDetails,
+  TriggerSessionEditor,
 } from "./trigger-menu";
 export { VirtualList } from "./virtual-list";
 export type { VirtualListApi, VirtualListProps } from "./virtual-list";

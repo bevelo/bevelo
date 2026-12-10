@@ -892,6 +892,18 @@
         "motion",
         "canvas"
       ]
+    },
+    "vue/trigger-menu": {
+      "pkg": "vue",
+      "subpath": "./trigger-menu",
+      "maxGzipBytes": 37800,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
     }
   },
   "comparisons": {

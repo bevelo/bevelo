@@ -13,6 +13,7 @@ import { defineComponent, h, Fragment, onBeforeUnmount, ref } from "vue";
 import type { PropType } from "vue";
 import { triggerMenuPrimitive } from "@bevelo/core";
 import type { PopupPlacement, PrimitiveMenuApi, Schedule, TextEditorAdapter, TriggerDefinition } from "@bevelo/core";
+import type { TriggerSessionEditor } from "@bevelo/core/trigger-session";
 import { usePrimitive, renderPart } from "./headless";
 import { Menu } from "./menu";
 import { vueOptions } from "./options";
@@ -46,16 +47,21 @@ export const TriggerMenu = defineComponent({
     disabled: { type: Boolean, required: false, default: undefined },
     id: { type: String, required: false },
     /** The text editor the editor mode reads; `<TriggerMenuInput>` when absent. */
-    editor: { type: Object as PropType<TextEditorAdapter>, required: false },
+    editor: { type: Object as PropType<TextEditorAdapter | TriggerSessionEditor>, required: false },
     /** The trigger characters the editor mode opens on. */
     triggers: { type: Array as PropType<readonly TriggerDefinition[]>, required: false },
+    /** Whether the first match is highlighted as the query changes. */
+    autoHighlight: { type: Boolean, required: false, default: undefined },
     /** Receives `api` while mounted. */
     controller: { type: Object as PropType<{ api?: TriggerMenuApi }>, required: false },
   },
   emits: {
     ...schema.emits,
     select: (_value: string, _details?: TriggerMenuSelectDetails) => true,
-    queryChange: (_query: string, _details: { readonly trigger?: string | undefined }) => true,
+    queryChange: (
+      _query: string,
+      _details: { readonly trigger?: string | undefined; readonly argument?: string | undefined },
+    ) => true,
   },
   setup(props, { attrs, emit, slots, expose }) {
     if (slots.default !== undefined) {
@@ -173,7 +179,13 @@ export {
   TriggerMenuSeparator,
   TriggerMenuStatus,
 } from "./trigger-menu-inline";
-export type { TriggerMenuApi, TriggerMenuListState, TriggerMenuSelectDetails } from "./trigger-menu-inline";
+export type {
+  TriggerMenuApi,
+  TriggerMenuItemsState,
+  TriggerMenuListState,
+  TriggerMenuSelectDetails,
+} from "./trigger-menu-inline";
+export type { TextOffsetRange, TriggerEditorChange, TriggerSessionEditor } from "@bevelo/core/trigger-session";
 export { textFieldAdapter } from "@bevelo/core";
 export type {
   TextEditorAdapter,
