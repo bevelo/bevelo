@@ -4,7 +4,8 @@
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import type { SortableItem as SortableItemData } from "@bevelo/core";
-import type { RenderProp } from "./primitive";
+import type { PrimitiveSortableStrictRootPartState } from "@bevelo/core/primitives/sortable-strict";
+import type { PartElementProps, RenderProp } from "./primitive";
 import {
   SortableRoot,
   SortableInstructions,
@@ -28,14 +29,7 @@ import {
 // patience budget expires.
 
 /** The root part's state, as a render function sees it. */
-interface SortablePartState {
-  readonly phase: "idle" | "pending" | "dragging" | "settling";
-  readonly activeId: string | undefined;
-  readonly overId: string | undefined;
-  readonly orientation: "vertical" | "horizontal";
-  readonly disabled: boolean;
-  readonly instructionsId: string;
-}
+type SortablePartState = PrimitiveSortableStrictRootPartState;
 
 /**
  * Props for `Sortable`.
@@ -68,17 +62,11 @@ export type SortableProps = {
   className?: string;
   style?: CSSProperties;
   /** Replace the list element; the attributes, listeners and behaviour stay the kit's. */
-  render?: RenderProp<PartElementPropsShim, SortablePartState>;
+  render?: RenderProp<PartElementProps<SortablePartState>, SortablePartState>;
   /** The list element. */
   ref?: Ref<HTMLElement>;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
-};
-
-/** The root's render prop is loosely typed; the facade narrows it. */
-type PartElementPropsShim = Record<string, unknown> & {
-  children?: ReactNode;
-  ref?: Ref<HTMLElement>;
 };
 
 /**
@@ -122,7 +110,7 @@ export function Sortable(props: SortableProps): ReactNode {
       ...(style === undefined ? {} : { style }),
       // The facade's render contract is narrower than the root's loose
       // one; the part props and state the host sees are unchanged.
-      ...(render === undefined ? {} : { render: render as never }),
+      ...(render === undefined ? {} : { render: render }),
       ...(ref === undefined ? {} : { ref }),
     },
     content,

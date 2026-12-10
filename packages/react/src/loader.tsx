@@ -81,13 +81,13 @@ export function Loader(props: LoaderProps): ReactNode {
   // The words the label part renders follow the primitive's default, so the
   // wrapper and the primitive cannot disagree about the copy.
   const text = label ?? (loaderPrimitive.defaults.label as string | undefined) ?? "";
-  const spinner = usePart(handle as never, "spinner");
-  const words = usePart(handle as never, "label", { children: text });
-  const status = usePart(handle as never, "status", {
+  const spinner = usePart(handle, "spinner");
+  const words = usePart(handle, "label", { children: text });
+  const status = usePart(handle, "status", {
     children: createElement(Fragment, null, spinner, words),
   });
 
-  return usePart(handle as never, "root", {
+  return usePart(handle, "root", {
     ...element,
     className,
     style,

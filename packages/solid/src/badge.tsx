@@ -41,7 +41,7 @@ export function Badge(props: BadgeProps): JSX.Element {
     ...(props.size === undefined ? {} : { size: props.size }),
     dot: props.dot === true,
   }));
-  const dot = usePart(handle as never, "dot", () => ({}));
+  const dot = usePart(handle, "dot", () => ({}));
   // Created once: the function child is cached by its identity, and everything
   // reactive is read inside the JSX it returns.
   const content = (): JSX.Element => (
@@ -51,7 +51,7 @@ export function Badge(props: BadgeProps): JSX.Element {
       <Show when={props.children === undefined}>{props.label ?? ""}</Show>
     </>
   );
-  return usePart(handle as never, "root", () => ({
+  return usePart(handle, "root", () => ({
     ...hostProps(props as unknown as Record<string, unknown>, BADGE_OWNED),
     children: content,
   }));

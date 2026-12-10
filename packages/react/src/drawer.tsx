@@ -548,7 +548,7 @@ export function DrawerContent(props: {
   }, [bindApi, handle.api]);
 
   const backdrop = usePart(
-    handle as never,
+    handle,
     "backdrop",
     {
       ...ctx.backdrop?.attrs,
@@ -558,8 +558,8 @@ export function DrawerContent(props: {
     undefined,
     { portal: true },
   );
-  const panel = usePart<DrawerPartState>(
-    handle as never,
+  const panel = usePart(
+    handle,
     "root",
     {
       ...pickDOMAttrs(rest),
@@ -587,7 +587,7 @@ DrawerContent.displayName = "DrawerContent";
  * is, which is what a drawer without sheet mode is.
  */
 function wrapInViewport(handle: DrawerPanelInstance, panel: ReactNode, rtl: boolean): ReactNode {
-  const viewport = usePart(handle as never, "viewport", { ...(rtl ? { dir: "rtl" } : {}), children: panel }, undefined, {
+  const viewport = usePart(handle, "viewport", { ...(rtl ? { dir: "rtl" } : {}), children: panel }, undefined, {
     portal: true,
   });
   return viewport ?? panel;
@@ -645,7 +645,7 @@ DrawerDescription.displayName = "DrawerDescription";
 export function DrawerHandle(props: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
   const panel = useContext(DrawerPanelContext);
   if (panel === null) {
-    return DrawerParts.DrawerHandlePart(props as never);
+    return DrawerParts.DrawerHandlePart(props);
   }
   return createElement(DrawerGrabber, { panel, props });
 }
@@ -659,7 +659,7 @@ function DrawerGrabber({
   readonly panel: DrawerPanelInstance;
   readonly props: Record<string, unknown>;
 }): ReactNode {
-  return usePart(panel as never, "handle", props);
+  return usePart(panel, "handle", props);
 }
 
 /**
@@ -719,7 +719,7 @@ export function DrawerClose({
 }): ReactNode {
   const ctx = useContext(DrawerCompoundContext);
   if (ctx === null) {
-    return DrawerParts.DrawerClosePart({ children, onClick, ...rest } as never);
+    return DrawerParts.DrawerClosePart({ children, onClick, ...rest });
   }
   return (
     <button
@@ -798,20 +798,20 @@ function DrawerWhole(
 
   // Every part is read unconditionally: the hooks inside usePart cannot be
   // called conditionally, and a part the options exclude renders null.
-  const backdropPart = usePart(handle as never, "backdrop", {}, undefined, {
+  const backdropPart = usePart(handle, "backdrop", {}, undefined, {
     portal: true,
   });
-  const content = usePart(handle as never, "content", {
+  const content = usePart(handle, "content", {
     children: descriptionChildren === undefined ? (children as ReactNode) : null,
   });
-  const panelContent = usePart(handle as never, "panel-content", {});
-  const title = usePart(handle as never, "title", { children: label });
-  const descriptionPart = usePart(handle as never, "description", { children: description });
-  const grabber = usePart(handle as never, "handle", {});
-  const close = usePart(handle as never, "close", { children: "×" });
+  const panelContent = usePart(handle, "panel-content", {});
+  const title = usePart(handle, "title", { children: label });
+  const descriptionPart = usePart(handle, "description", { children: description });
+  const grabber = usePart(handle, "handle", {});
+  const close = usePart(handle, "close", { children: "×" });
 
-  const panel = usePart<DrawerPartState>(
-    handle as never,
+  const panel = usePart(
+    handle,
     "root",
     {
       ...element,
@@ -832,7 +832,7 @@ function DrawerWhole(
         close,
       ),
     },
-    render as never,
+    render,
     { portal: false },
   );
 

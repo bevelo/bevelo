@@ -33,8 +33,8 @@ export function Separator(props: SeparatorProps): ReactNode {
     ...(decorative === undefined ? {} : { decorative }),
     ...(label === undefined ? {} : { label }),
   });
-  return usePart<PrimitiveState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     hostElementProps(rest as Record<string, unknown>),
     render,

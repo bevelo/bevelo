@@ -40,7 +40,7 @@
 import { definePrimitive } from "../primitive";
 import { generateId } from "../id";
 import type { AttrValue } from "../description";
-import type { PopupPlacement, PositionAnchor, PositionOffset } from "../engines/positioning";
+import type { Alignment, LogicalSide, PopupPlacement, PositionAnchor, PositionOffset, Rect, Side } from "../engines/positioning";
 import { bindTooltipRoot } from "../bindings/popup-behavior";
 import { delayOf, hoverAvailable, resolveSchedule, scheduleWithTimeout } from "./tooltip-logic";
 import { isKeyboardFocus, pointerBridge, trackKeyboardFocus } from "./hover-popup-shared";
@@ -117,21 +117,21 @@ export type PrimitiveTooltipOptions = {
   /** Preferred side; the adapter's engine flips it when there is no room. */
   placement?: PopupPlacement;
   /** Side shorthand accepted alongside `placement`. */
-  side?: unknown;
+  side?: Side | LogicalSide;
   /** Alignment shorthand accepted alongside `placement`. */
-  align?: unknown;
+  align?: Alignment;
   /** Gap between the anchor and the bubble, in pixels. */
   offset?: PositionOffset;
   /** Cross-axis offset, in pixels. */
   alignOffset?: PositionOffset;
   /** Viewport edge inset passed to the positioning engine. */
-  padding?: unknown;
+  padding?: number;
   /** Custom overflow boundary passed to the positioning engine. */
-  boundary?: unknown;
+  boundary?: () => Rect | undefined;
   /** The anchor element, rectangle, point, selector or probe. */
   anchor?: PositionAnchor;
   /** Probe returning the arrow element inside the bubble. */
-  arrow?: () => unknown;
+  arrow?: () => HTMLElement | undefined;
   /** Edge padding around the arrow element, in pixels. */
   arrowPadding?: number;
 };

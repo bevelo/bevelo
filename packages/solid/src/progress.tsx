@@ -99,20 +99,20 @@ export function Progress(props: ProgressProps): JSX.Element {
     };
   };
 
-  const bar = usePart(handle as never, "bar");
-  const track = usePart(handle as never, "track", { children: bar });
+  const bar = usePart(handle, "bar");
+  const track = usePart(handle, "track", { children: bar });
   // Both are optional parts; usePart renders nothing when the primitive hides
   // them, so no extra Show is needed here.
-  const labelPart = usePart(handle as never, "label", () => ({
+  const labelPart = usePart(handle, "label", () => ({
     children: <>{state().label ?? "Progress"}</>,
   }));
-  const valuePart = usePart(handle as never, "value", () => ({
+  const valuePart = usePart(handle, "value", () => ({
     children: <>{state().shown ?? ""}</>,
   }));
 
   return (
     <GaugeProvider
-      scope={{ handle: handle as never, state: partState }}
+      scope={{ handle: handle, state: partState }}
       host={() => element as Record<string, unknown>}
       content={() => {
         const children = options.children;

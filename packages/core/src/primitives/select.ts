@@ -45,7 +45,7 @@ import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
-import type { PopupPlacement, PositionOffset } from "../engines/positioning";
+import type { PopupPlacement, PositionOffset, Rect } from "../engines/positioning";
 import {
   bindSelectButton,
   bindSelectContent,
@@ -146,11 +146,11 @@ export type PrimitiveSelectOptions = {
   /** Cross-axis panel alignment offset in pixels. */
   alignOffset?: PositionOffset;
   /** Collision padding against the visible viewport boundary. */
-  padding?: unknown;
-  /** Optional collision boundary element(s). */
-  boundary?: unknown;
+  padding?: number;
+  /** Probe returning the collision boundary rectangle. */
+  boundary?: () => Rect | undefined;
   /** Optional arrow element getter for floating positioning. */
-  arrow?: () => unknown;
+  arrow?: () => HTMLElement | undefined;
   /** Arrow inset padding from the floating panel edges. */
   arrowPadding?: number;
   /** Controlled panel state; leave out for the select to own it. */

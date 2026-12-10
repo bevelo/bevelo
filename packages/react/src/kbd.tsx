@@ -16,6 +16,7 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 import { kbdPrimitive } from "@bevelo/core";
 import { hostElementProps } from "./compound-helpers";
 import { usePart, usePrimitive } from "./headless";
+import type { OpaqueHeadlessHandle } from "./headless";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 export type KbdProps = {
@@ -37,19 +38,19 @@ export type KbdProps = {
 } & Record<`data-${string}`, string | number | boolean | undefined>;
 
 /** One key of a chord, addressed by its position in the primitive. */
-function ChordKey(props: { handle: unknown; index: number; children: string }): ReactNode {
-  return usePart(props.handle as never, "key", { children: props.children }, undefined, {
+function ChordKey(props: { handle: OpaqueHeadlessHandle; index: number; children: string }): ReactNode {
+  return usePart(props.handle, "key", { children: props.children }, undefined, {
     index: props.index,
   });
 }
 
 /** The decorative separator before a key of a chord. */
 function ChordSeparator(props: {
-  handle: unknown;
+  handle: OpaqueHeadlessHandle;
   index: number;
   children: string;
 }): ReactNode {
-  return usePart(props.handle as never, "separator", { children: props.children }, undefined, {
+  return usePart(props.handle, "separator", { children: props.children }, undefined, {
     index: props.index,
   });
 }
@@ -100,8 +101,8 @@ export function Kbd(props: KbdProps): ReactNode {
     content = nodes;
   }
 
-  return usePart<PrimitiveState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     { ...hostElementProps(rest as Record<string, unknown>), children: content },
     render,

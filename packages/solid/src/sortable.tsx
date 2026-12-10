@@ -19,7 +19,7 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { SortableItem } from "@bevelo/core";
+import type { PrimitiveSortableStrictRootPartState, SortableItem } from "@bevelo/core";
 import type { HeadlessPartRender } from "./headless";
 import {
   SortableStrictRoot,
@@ -36,14 +36,7 @@ type SortableScheduler = {
 };
 
 /** The root part's state, as a render function sees it. */
-interface SortablePartState {
-  readonly phase: "idle" | "pending" | "dragging" | "settling";
-  readonly activeId: string | undefined;
-  readonly overId: string | undefined;
-  readonly orientation: "vertical" | "horizontal";
-  readonly disabled: boolean;
-  readonly instructionsId: string;
-}
+export type SortablePartState = PrimitiveSortableStrictRootPartState;
 
 export type SortableProps = {
   /** The rows, in the order to render them; the host owns this order. */
@@ -123,7 +116,7 @@ export function Sortable(props: SortableProps): JSX.Element {
       gapDurationMs={local.gapDurationMs}
       reducedMotion={local.reducedMotion}
       {...element}
-      render={props.render as never}
+      render={props.render}
       ref={props.ref}
     >
       <SortableStrictInstructions />

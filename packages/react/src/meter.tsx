@@ -153,8 +153,8 @@ export function Meter(props: MeterProps): ReactNode {
     return createElement(
       MeterCompoundContext.Provider,
       { value: { handle, state: partState, labelId, setLabelled } },
-      usePart<MeterPartState>(
-        handle as never,
+      usePart(
+        handle,
         "root",
         {
           ...rootProps,
@@ -166,14 +166,14 @@ export function Meter(props: MeterProps): ReactNode {
     );
   }
 
-  const labelPart = usePart(handle as never, "label", {
+  const labelPart = usePart(handle, "label", {
     children: state.label ?? "Meter",
   });
-  const bar = usePart(handle as never, "bar");
-  const track = usePart(handle as never, "track", { children: bar });
+  const bar = usePart(handle, "bar");
+  const track = usePart(handle, "track", { children: bar });
 
-  return usePart<MeterPartState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...rootProps,

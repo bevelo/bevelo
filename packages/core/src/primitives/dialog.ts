@@ -59,6 +59,7 @@ import type { InitialFocusResolver, PersistentElements } from "../bindings/modal
 export type PrimitiveDialogReason =
   | "escape-key"
   | "outside-press"
+  | "back"
   | "close-press"
   | "confirm-press"
   | "trigger-press"

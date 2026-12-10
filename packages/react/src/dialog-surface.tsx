@@ -1,12 +1,13 @@
 // The element layer under the compound `Dialog` in ./dialog.
 //
 // Internal: not exported from any public subpath.
-import type { CSSProperties, FormEvent, ReactElement, ReactNode, Ref } from "react";
+import type { CSSProperties, FormEvent, ReactNode, Ref } from "react";
 import type { Child } from "@bevelo/core";
 import type {
   PrimitiveDialogChangeDetails,
   PrimitiveDialogDismissAttemptDetails,
   PrimitiveDialogInitialFocus,
+  PrimitiveDialogState,
 } from "@bevelo/core/primitives/dialog";
 import { DialogSurface } from "./dialog-view";
 import type { DialogRenderState } from "./dialog-view";
@@ -38,7 +39,7 @@ export type DialogProps = {
   backdropStyle?: CSSProperties | undefined;
   backdropElement?: Record<string, unknown> | undefined;
   /** The element the backdrop renders as, instead of its default. */
-  backdropRender?: RenderProp<never, never> | ReactElement | undefined;
+  backdropRender?: RenderProp<PartElementProps<PrimitiveDialogState>, PrimitiveDialogState> | undefined;
   ref?: Ref<HTMLElement> | undefined;
   onSubmit?: ((event: FormEvent<HTMLElement>) => void) | undefined;
   /** Rendered last inside the panel, after every part of the content. */

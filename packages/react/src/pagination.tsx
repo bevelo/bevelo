@@ -102,7 +102,7 @@ function PaginationPageNode(props: {
   readonly page: number;
 }): ReactNode {
   return usePart(
-    props.handle as never,
+    props.handle,
     "page",
     { children: String(props.page) },
     undefined,
@@ -116,7 +116,7 @@ function PaginationEllipsisNode(props: {
   readonly side: "start" | "end";
 }): ReactNode {
   return usePart(
-    props.handle as never,
+    props.handle,
     "ellipsis",
     {
       children: createElement(
@@ -136,7 +136,7 @@ function PaginationStepNode(props: {
   readonly direction: "first" | "previous" | "next" | "last";
   readonly label: string;
 }): ReactNode {
-  return usePart(props.handle as never, props.direction, { children: props.label });
+  return usePart(props.handle, props.direction, { children: props.label });
 }
 
 /** One `li[data-slot=pagination-item]` row. */
@@ -303,7 +303,7 @@ export function Pagination(props: PaginationProps): ReactElement | null {
         );
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -312,15 +312,15 @@ export function Pagination(props: PaginationProps): ReactElement | null {
       ref: mergedRef,
       children: content,
     },
-    render as never,
+    render,
   ) as ReactElement | null;
 }
 
 /** The whole component's rows: the steps around the page range, from the primitive's parts. */
-function wholeRows(handle: unknown, state: PaginationRootState, boundaryCount: number): ReactNode[] {
+function wholeRows(handle: PaginationPrimitiveHandle, state: PaginationRootState, boundaryCount: number): ReactNode[] {
   const step = (direction: PaginationStep, text: string): ReactNode =>
     createElement(PaginationStepNode, {
-      handle: handle as never,
+      handle,
       direction,
       label: text,
     });
@@ -333,7 +333,7 @@ function wholeRows(handle: unknown, state: PaginationRootState, boundaryCount: n
           "page:" + entry.page,
           createElement(PaginationPageNode, {
             page: entry.page,
-            handle: handle as never,
+            handle,
           }),
         ),
       );
@@ -343,7 +343,7 @@ function wholeRows(handle: unknown, state: PaginationRootState, boundaryCount: n
     rows.push(
       createElement(PaginationEllipsisNode, {
         key: "ellipsis:" + entry.side,
-        handle: handle as never,
+        handle,
         side: entry.side,
       }),
     );
@@ -438,8 +438,8 @@ export function PaginationLink({
         ctx.press("link", { page, disabled }, event);
       },
       children: content,
-    } as never,
-    render as never,
+    },
+    render,
     linkState,
   );
 }
@@ -517,8 +517,8 @@ function stepPart(slot: PaginationStep) {
           ctx.press(slot, { page: target.page, disabled }, event);
         },
         children: content,
-      } as never,
-      render as never,
+      },
+      render,
       stepState,
     );
   }

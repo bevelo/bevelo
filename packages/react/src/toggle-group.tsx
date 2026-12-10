@@ -103,14 +103,14 @@ function ToggleRow(props: {
   // Every part is called unconditionally: the icon is `when`-gated in the primitive,
   // and an icon appearing later must not change the hook order.
   const icon = usePart(
-    handle as never,
+    handle,
     "icon",
     item.icon === undefined || item.icon.length === 0 ? {} : { children: descriptionNodes(item.icon) },
     undefined,
     { index },
   );
   return usePart(
-    handle as never,
+    handle,
     "toggle",
     { children: createElement(Fragment, null, icon, item.label) },
     undefined,
@@ -212,9 +212,9 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
   if (isCompound) {
     return createElement(
       ToggleGroupScopeContext.Provider,
-      { value: { handle: handle as never, indexByValue, register: collection.register } },
+      { value: { handle: handle, indexByValue, register: collection.register } },
       usePart(
-        handle as never,
+        handle,
         "root",
         {
           ...(hasItemIcon(children) ? { "data-has-icons": "" } : {}),
@@ -224,13 +224,13 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
           ref,
           children,
         },
-        render as never,
+        render,
       ) as ReactElement,
     );
   }
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -241,7 +241,7 @@ export function ToggleGroup(props: ToggleGroupProps): ReactElement {
         createElement(ToggleRow, { key: item.value, handle, index, item }),
       ),
     },
-    render as never,
+    render,
   ) as ReactElement;
 }
 

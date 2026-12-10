@@ -70,6 +70,7 @@ import {
 import type {
   ComponentPropsWithoutRef,
   CSSProperties,
+  ElementType,
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
   ReactElement,
@@ -831,7 +832,7 @@ function readItems(
 // from an element tree rebuilt out of the registrations, in mount order.
 
 interface MenuPartRegistration {
-  readonly type: unknown;
+  readonly type: ElementType;
   props: Record<string, unknown>;
   readonly parent: object | null;
 }
@@ -845,11 +846,11 @@ const MenuPartRegistryContext = createContext<MenuPartRegistry | null>(null);
 const MenuPartParentContext = createContext<object | null>(null);
 
 /** The types whose children are parts, rebuilt from their registered descendants. */
-function isContainerPart(type: unknown): boolean {
+function isContainerPart(type: ElementType): boolean {
   return type === MenuGroup || type === MenuRadioGroup || type === MenuSub || type === MenuSubContent;
 }
 
-function useMenuPart(type: unknown, props: Record<string, unknown>): object {
+function useMenuPart(type: ElementType, props: Record<string, unknown>): object {
   const registry = useContext(MenuPartRegistryContext);
   const parent = useContext(MenuPartParentContext);
   const [token] = useState(() => ({}));
@@ -883,7 +884,7 @@ function useMenuPart(type: unknown, props: Record<string, unknown>): object {
   return token;
 }
 
-function useMenuContainer(type: unknown, props: Record<string, unknown>): ReactNode {
+function useMenuContainer(type: ElementType, props: Record<string, unknown>): ReactNode {
   const token = useMenuPart(type, props);
   const registry = useContext(MenuPartRegistryContext);
   if (registry === null) return null;
@@ -901,7 +902,7 @@ function rebuildParts(registrations: ReadonlyMap<object, MenuPartRegistration>):
   let key = 0;
   const build = (parent: object | null): ReactNode[] =>
     (byParent.get(parent) ?? []).map(([token, registration]) =>
-      createElement(registration.type as never, {
+      createElement(registration.type, {
         ...registration.props,
         key: (key += 1),
         ...(isContainerPart(registration.type) ? { children: build(token) } : {}),
@@ -1443,7 +1444,7 @@ export function MenuContextTrigger(props: MenuContextTriggerProps): ReactElement
         ...reactAttributes("div", { "data-slot": "menu-context-trigger" }),
         ref: (el: unknown) => root.registerContextTrigger(el instanceof HTMLElement ? el : null),
       },
-      render as never,
+      render,
       triggerState(root.open, false),
     ) as ReactElement;
   }

@@ -168,17 +168,17 @@ function AvatarWhole(props: ComposedAvatarProps): ReactElement {
   });
   const capture = props.ref;
   const initials = (handle.api as PrimitiveAvatarApi).initials;
-  const image = usePart(handle as never, "image", {});
-  const fallback = usePart(handle as never, "initials", { children: initials });
+  const image = usePart(handle, "image", {});
+  const fallback = usePart(handle, "initials", { children: initials });
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(record),
       ref: capture,
       children: createElement(Fragment, null, image, fallback),
     },
-    props.render as never,
+    props.render,
   ) as ReactElement;
 }
 
@@ -197,8 +197,8 @@ function AvatarComposition(props: ComposedAvatarProps): ReactElement {
     src: src ?? image.src ?? reported.src ?? "",
     alt: alt ?? image.alt ?? reported.alt ?? "",
     parts: true,
-  } as never);
-  const root = usePart(handle as never, "root", {
+  });
+  const root = usePart(handle, "root", {
     ...hostChannelProps(record),
     children,
   });
@@ -242,8 +242,8 @@ export function AvatarImage(props: AvatarPartProps): ReactNode {
   return usePart(
     useAvatarHandle("AvatarImage"),
     "image",
-    rest as never,
-    render as never,
+    rest,
+    render,
   );
 }
 
@@ -281,7 +281,7 @@ export function AvatarFallback(props: AvatarFallbackProps): ReactNode {
       ...rest,
       ...(waited ? {} : { hidden: true }),
       children: props.children === undefined ? initials : props.children,
-    } as never,
-    render as never,
+    },
+    render,
   );
 }

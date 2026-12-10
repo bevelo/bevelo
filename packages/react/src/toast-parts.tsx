@@ -41,7 +41,7 @@ const parts = createParts(toastPrimitive, {
  * primitive describes, with the host's children inside it.
  */
 export function ToastRootPart(props: ToastRootPartProps): ReactNode {
-  return createElement(parts.Root as never, props as never);
+  return createElement(parts.Root, props);
 }
 
 ToastRootPart.displayName = "ToastRootPart";

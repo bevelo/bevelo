@@ -130,7 +130,7 @@ export function Breadcrumb(props: BreadcrumbProps): ReactNode {
   const entries = state.entries ?? [];
   const lastIndex = state.lastIndex ?? -1;
   const separator = state.separator ?? "/";
-  const list = usePart(handle as never, "list", {
+  const list = usePart(handle, "list", {
     children: entries.map((entry, position) =>
       createElement(BreadcrumbEntryView, {
         key: entry.kind === "gap" ? "gap" : "item-" + String(entry.index),
@@ -143,13 +143,13 @@ export function Breadcrumb(props: BreadcrumbProps): ReactNode {
     ),
   });
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(record),
       ref: capture,
       children: list,
     },
-    props.render as never,
+    props.render,
   );
 }

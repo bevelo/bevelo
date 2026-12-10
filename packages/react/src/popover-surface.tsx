@@ -212,8 +212,8 @@ export function Popover(props: PopoverProps): ReactNode {
   const containerElement =
     typeof container === "function" ? container() : container;
 
-  const part = usePart<PopoverPartState>(
-    handle as never,
+  const part = usePart(
+    handle,
     "root",
     {
       ...element,
@@ -234,7 +234,7 @@ export function Popover(props: PopoverProps): ReactNode {
         <div key="panel" data-slot="panel-content" />,
       ],
     },
-    render as never,
+    render,
     { portal: inline !== true, portalTarget: containerElement },
   );
 

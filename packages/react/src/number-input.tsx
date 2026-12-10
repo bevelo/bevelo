@@ -202,7 +202,7 @@ export function NumberInput(props: NumberInputProps): ReactElement {
             hidden,
           ),
       },
-      props.render as never,
+      props.render,
     ),
   );
 }
@@ -212,13 +212,13 @@ NumberInput.displayName = "NumberInput";
 /** Holds the field and its buttons. */
 export function NumberInputGroup(props: NumberInputPartProps): ReactNode {
   const { render, ...element } = props;
-  return usePart(useNumberInputHandle("NumberInputGroup"), "group", element as Record<string, unknown>, render as never);
+  return usePart(useNumberInputHandle("NumberInputGroup"), "group", element as Record<string, unknown>, render);
 }
 
 /** The text field. It's named by a `FieldLabel`, or by its own `aria-label`. */
 export function NumberInputControl(props: NumberInputPartProps): ReactNode {
   const { render, ...element } = props;
-  return usePart(useNumberInputHandle("NumberInputControl"), "control", element as Record<string, unknown>, render as never);
+  return usePart(useNumberInputHandle("NumberInputControl"), "control", element as Record<string, unknown>, render);
 }
 
 /** The props a step button takes. */
@@ -255,7 +255,7 @@ function StepButton(props: NumberInputButtonProps & { readonly part: "increment"
     (typeof render === "function"
       ? (renderProps: PartElementProps<NumberInputButtonState>, state: NumberInputButtonState) =>
           (render as (p: PartElementProps<NumberInputButtonState>, s: NumberInputButtonState) => ReactNode)(renderProps, own(state))
-      : render) as never,
+      : render),
   );
 }
 
@@ -305,7 +305,7 @@ function InsideScrubArea(props: {
   readonly host: Record<string, unknown>;
   readonly render: NumberInputScrubAreaProps["render"];
 }): ReactNode {
-  return usePart(props.handle, "scrub-area", props.host, props.render as never);
+  return usePart(props.handle, "scrub-area", props.host, props.render);
 }
 
 /** A scrub area outside the number input, driving it through its controller. */
@@ -365,5 +365,5 @@ function OutsideScrubArea(props: {
 /** Stands in for the mouse cursor while a scrub has the pointer locked. */
 export function NumberInputScrubAreaCursor(props: NumberInputPartProps): ReactNode {
   const { render, ...element } = props;
-  return usePart(useNumberInputHandle("NumberInputScrubAreaCursor"), "scrub-area-cursor", element as Record<string, unknown>, render as never);
+  return usePart(useNumberInputHandle("NumberInputScrubAreaCursor"), "scrub-area-cursor", element as Record<string, unknown>, render);
 }

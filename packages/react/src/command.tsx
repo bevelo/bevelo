@@ -727,7 +727,7 @@ function CommandInline(props: CommandProps): ReactNode {
     }),
     [setQuery, query, highlighted, runnable.length, pushPage, popPage, highlight, listId, baseId],
   );
-  useControllerAttach(controller, controllerApi as never);
+  useControllerAttach(controller, controllerApi);
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
@@ -909,26 +909,26 @@ export function Command(props: CommandProps): ReactNode {
     }),
     [api],
   );
-  useControllerAttach(controller, controllerApi as never);
+  useControllerAttach(controller, controllerApi);
   const matched = api.matches();
   const total = api.count();
 
   const countText =
     total === 0 ? "No commands" : total === 1 ? "1 command" : String(total) + " commands";
 
-  const input = usePart(handle as never, "input", { onChange: noop, ...useTextControlProps(query) });
-  const status = usePart(handle as never, "status", {
+  const input = usePart(handle, "input", { onChange: noop, ...useTextControlProps(query) });
+  const status = usePart(handle, "status", {
     children: total > 0 ? countText : null,
   });
-  const empty = usePart(handle as never, "empty", { children: "No commands found" });
-  const list = usePart(handle as never, "list", {
+  const empty = usePart(handle, "empty", { children: "No commands found" });
+  const list = usePart(handle, "list", {
     children: createElement(
       Fragment,
       null,
       ...matched.map((match, groupIndex) =>
         createElement(CommandGroupRow, {
           key: match.group.id,
-          handle: handle as never,
+          handle: handle,
           groupIndex,
           label: match.group.label,
           rows: match.items,
@@ -943,8 +943,8 @@ export function Command(props: CommandProps): ReactNode {
     children,
   );
 
-  return usePart<CommandPartState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...element,
@@ -953,7 +953,7 @@ export function Command(props: CommandProps): ReactNode {
       ref,
       children: createElement(Fragment, null, input, status, list, body),
     },
-    render as never,
+    render,
     { portal: true },
   );
 }
@@ -1001,7 +1001,7 @@ function CommandInlineInput({
 export function CommandInput(props: ComponentPropsWithoutRef<"input">): ReactNode {
   const ctx = useContext(CommandInlineContext);
   if (ctx === null) {
-    return createElement(CommandParts.CommandInputPart as never, props as never);
+    return createElement(CommandParts.CommandInputPart, props);
   }
   return createElement(CommandInlineInput, { ...props, scope: ctx });
 }
@@ -1023,7 +1023,7 @@ export function CommandList({
       typeof children === "function"
         ? children({ items: [], highlightedValue: undefined })
         : children;
-    return CommandParts.CommandListPart({ ...rest, children: content } as never);
+    return CommandParts.CommandListPart({ ...rest, children: content });
   }
   const content =
     typeof children === "function"
@@ -1068,7 +1068,7 @@ export function CommandEmpty({
       typeof children === "function"
         ? children({ empty: false, loading: false, count: 0, query: "", status: "idle" })
         : children;
-    return CommandParts.CommandEmptyPart({ ...rest, children: content } as never);
+    return CommandParts.CommandEmptyPart({ ...rest, children: content });
   }
   if (typeof children === "function") {
     const content = children({
@@ -1089,7 +1089,7 @@ export function CommandGroupLabel(props: ComponentPropsWithoutRef<"div">): React
   const ctx = useContext(CommandInlineContext);
   const group = useContext(CommandGroupContext);
   if (ctx === null) {
-    return CommandParts.CommandGroupLabelPart(props as never);
+    return CommandParts.CommandGroupLabelPart(props);
   }
   return createElement("div", {
     ...(group === null ? {} : { id: group.labelId }),
@@ -1108,7 +1108,7 @@ export function CommandItemIcon({
   const ctx = useContext(CommandInlineContext);
   const props = mirror ? { "data-mirror": "", ...rest } : rest;
   if (ctx === null) {
-    return CommandParts.CommandItemIconPart(props as never);
+    return CommandParts.CommandItemIconPart(props);
   }
   return renderMirrorIcon(mirror, rest as Record<string, unknown>, {
     "data-part": "item-icon",
@@ -1266,7 +1266,7 @@ export function CommandItem({
   let rendered: ReactNode;
   if (render !== undefined) {
     if (typeof render === "function") {
-      rendered = render(elementProps as never, itemState);
+      rendered = render(elementProps, itemState);
     } else if (isValidElement(render)) {
       rendered = cloneElement(render as ReactElement<Record<string, unknown>>, elementProps, body);
     } else {
@@ -1374,7 +1374,7 @@ export function CommandStatus({
       typeof children === "function"
         ? children({ loading: false, count: 0, query: "", empty: false, status: "idle" })
         : children;
-    return createElement(CommandParts.CommandStatusPart, { ...rest, children: content } as never);
+    return createElement(CommandParts.CommandStatusPart, { ...rest, children: content });
   }
   const content =
     typeof children === "function"

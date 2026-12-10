@@ -176,7 +176,7 @@ function FieldRoot(props: {
   readonly host: FieldHost;
   readonly children: JSX.Element;
 }): JSX.Element {
-  return usePart(props.handle as never, "root", () => ({
+  return usePart(props.handle, "root", () => ({
     ...rootProps(props.host),
     children: props.children,
   })) as JSX.Element;
@@ -193,18 +193,18 @@ function WholeField(props: {
   const state = (): PrimitiveFieldState => props.handle.state() as unknown as PrimitiveFieldState;
   // The parts are built once; `Show` decides whether they are in the tree. A
   // part's children are getters, so their text still follows the state.
-  const label = usePart(props.handle as never, "label", () => ({
+  const label = usePart(props.handle, "label", () => ({
     children: labelContent(state()),
   }));
-  const description = usePart(props.handle as never, "description", () => ({
+  const description = usePart(props.handle, "description", () => ({
     children: state().hint,
   }));
-  const error = usePart(props.handle as never, "error", () => ({ children: state().error }));
-  const legend = usePart(props.handle as never, "legend", () => ({ children: state().label }));
-  const group = usePart(props.handle as never, "group", () => ({
+  const error = usePart(props.handle, "error", () => ({ children: state().error }));
+  const legend = usePart(props.handle, "legend", () => ({ children: state().label }));
+  const group = usePart(props.handle, "group", () => ({
     children: controlContent(props.items()),
   }));
-  const set = usePart(props.handle as never, "set", () => ({
+  const set = usePart(props.handle, "set", () => ({
     children: (
       <>
         {legend}
@@ -215,7 +215,7 @@ function WholeField(props: {
     ),
   }));
 
-  return usePart(props.handle as never, "root", () => ({
+  return usePart(props.handle, "root", () => ({
     ...rootProps(props.host),
     children: state().set ? (
       set
@@ -244,7 +244,7 @@ function useFieldHandle(part: string): FieldHandle {
 export function FieldLabel(props: FieldPartProps): JSX.Element {
   const handle = useFieldHandle("FieldLabel");
   const [local, rest] = splitProps(props, ["children"]);
-  return usePart(handle as never, "label", () => ({
+  return usePart(handle, "label", () => ({
     ...hostDataProps(rest as Record<string, unknown>),
     children:
       local.children !== undefined
@@ -257,7 +257,7 @@ export function FieldLabel(props: FieldPartProps): JSX.Element {
 export function FieldDescription(props: FieldPartProps): JSX.Element {
   const handle = useFieldHandle("FieldDescription");
   const [local, rest] = splitProps(props, ["children"]);
-  return usePart(handle as never, "description", () => ({
+  return usePart(handle, "description", () => ({
     ...hostDataProps(rest as Record<string, unknown>),
     children:
       local.children !== undefined
@@ -270,7 +270,7 @@ export function FieldDescription(props: FieldPartProps): JSX.Element {
 export function FieldError(props: FieldPartProps): JSX.Element {
   const handle = useFieldHandle("FieldError");
   const [local, rest] = splitProps(props, ["children"]);
-  return usePart(handle as never, "error", () => ({
+  return usePart(handle, "error", () => ({
     ...hostDataProps(rest as Record<string, unknown>),
     children:
       local.children !== undefined

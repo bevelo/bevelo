@@ -214,14 +214,14 @@ export function Textarea(props: TextareaProps): ReactNode {
   const counterState = handle.part("counter")?.state as
     | { readonly text?: string }
     | undefined;
-  const icon = usePart(handle as never, "clear-icon", { children: "\u00d7" });
-  const counter = usePart(handle as never, "counter", {
+  const icon = usePart(handle, "clear-icon", { children: "\u00d7" });
+  const counter = usePart(handle, "counter", {
     children: counterState?.text ?? "",
   });
-  const clear = usePart(handle as never, "clear", {
+  const clear = usePart(handle, "clear", {
     children: icon,
   });
-  const controlNode = usePart<TextareaPartState>(handle as never, "control", {
+  const controlNode = usePart(handle, "control", {
     ref: elementRef(
       control,
       (node): node is HTMLTextAreaElement => node instanceof HTMLTextAreaElement,
@@ -229,8 +229,8 @@ export function Textarea(props: TextareaProps): ReactNode {
     ...useTextControlProps(value),
   });
 
-  return usePart<TextareaPartState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...hostChannelProps(element as Record<string, unknown>),

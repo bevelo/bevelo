@@ -75,9 +75,9 @@ export function Toggle(props: ToggleProps): JSX.Element {
   const [options, host] = splitProps(props, [...OPTION_NAMES]);
   const handle = usePrimitive(togglePrimitive, () => options as PrimitiveToggleOptions);
   const icon = (): ToggleProps["icon"] => (host as Record<string, unknown>)["icon"] as ToggleProps["icon"];
-  const iconPart = usePart(handle as never, "icon", () => ({ children: iconContent(icon()) }));
+  const iconPart = usePart(handle, "icon", () => ({ children: iconContent(icon()) }));
   const ref = (): unknown => (host as Record<string, unknown>)["ref"];
-  return usePart(handle as never, "root", () => ({
+  return usePart(handle, "root", () => ({
     ...(ref() === undefined ? {} : { ref: ref() }),
     children: (
       <>

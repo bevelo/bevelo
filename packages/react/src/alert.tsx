@@ -75,16 +75,16 @@ export function Alert(props: AlertProps): ReactNode {
   const showDescription = sentenceText !== "";
   const showClose = dismissible === true;
 
-  const icon = usePart(handle as never, "icon", { children: leading });
-  const heading = usePart(handle as never, "title", { children: headingText });
-  const sentence = usePart(handle as never, "description", { children: sentenceText });
-  const content = usePart(handle as never, "content", { children });
-  const close = usePart(handle as never, "close", {
+  const icon = usePart(handle, "icon", { children: leading });
+  const heading = usePart(handle, "title", { children: headingText });
+  const sentence = usePart(handle, "description", { children: sentenceText });
+  const content = usePart(handle, "content", { children });
+  const close = usePart(handle, "close", {
     children: createElement("span", { "aria-hidden": "true" }, CLOSE_GLYPH),
   });
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(props as unknown as Record<string, unknown>),
@@ -100,7 +100,7 @@ export function Alert(props: AlertProps): ReactNode {
         showClose ? close : null,
       ),
     },
-    props.render as never,
+    props.render,
   );
 }
 

@@ -766,7 +766,7 @@ export function TooltipTrigger<TPayload = unknown>(
       ref: setRef,
     };
     return withKeys(
-      renderElement("button", part as never, render as never, triggerState(isTriggerOpen)) as ReactElement,
+      renderElement("button", part, render, triggerState(isTriggerOpen)) as ReactElement,
     );
   }
   if (cloneTarget) {

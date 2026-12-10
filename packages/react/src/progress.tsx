@@ -164,8 +164,8 @@ export function Progress(props: ProgressProps): ReactNode {
     return createElement(
       ProgressCompoundContext.Provider,
       { value: { handle, state: partState, labelId, setLabelled } },
-      usePart<ProgressPartState>(
-        handle as never,
+      usePart(
+        handle,
         "root",
         {
           ...rootProps,
@@ -177,19 +177,19 @@ export function Progress(props: ProgressProps): ReactNode {
     );
   }
 
-  const labelPart = usePart(handle as never, "label", {
+  const labelPart = usePart(handle, "label", {
     ...flags,
     children: state.label ?? "Progress",
   });
-  const bar = usePart(handle as never, "bar", flags);
-  const track = usePart(handle as never, "track", { ...flags, children: bar });
-  const valuePart = usePart(handle as never, "value", {
+  const bar = usePart(handle, "bar", flags);
+  const track = usePart(handle, "track", { ...flags, children: bar });
+  const valuePart = usePart(handle, "value", {
     ...flags,
     children: shownText,
   });
 
-  return usePart<ProgressPartState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...rootProps,

@@ -185,7 +185,7 @@ function RadioInput(props: {
   readonly index: number;
   readonly form: string | undefined;
 }): ReactNode {
-  return usePart<{ checked: boolean }>(
+  return usePart(
     props.handle,
     "input",
     props.form === undefined ? {} : { form: props.form },
@@ -394,7 +394,7 @@ export function RadioGroup(props: RadioProps): ReactElement {
       ...(hostRef === undefined ? {} : { ref: hostRef }),
       children: createElement(Fragment, null, body, ...inputs),
     },
-    render as never,
+    render,
   ) as ReactElement;
 }
 RadioGroup.displayName = "RadioGroup";
@@ -492,7 +492,7 @@ function RadioItemInGroup(props: {
       },
       ...(inner !== null ? { children: inner } : {}),
     },
-    render as never,
+    render,
     address,
   );
   return radioPart as ReactElement;
@@ -524,7 +524,7 @@ export function RadioIndicator(
   const ctx = useContext(RadioItemIndicatorContext);
   useAnnounce(ctx?.claim);
   if (ctx === null) {
-    return RadioParts.RadioIndicatorPart(props as never);
+    return RadioParts.RadioIndicatorPart(props);
   }
   return createElement(BoundRadioIndicator, { ...props, scope: ctx });
 }
@@ -535,7 +535,7 @@ function BoundRadioIndicator(
   const { scope, render, keepMounted = false, children, ...rest } = props;
   const checked = (scope.handle.api as PrimitiveRadioApi).value() === scope.value;
   const presence = useMarkPresence(checked, keepMounted);
-  const mark = usePart<{ checked: boolean; state: string }>(
+  const mark = usePart(
     scope.handle,
     "indicator",
     {
@@ -550,7 +550,7 @@ function BoundRadioIndicator(
         "data-unchecked": state.checked ? undefined : "",
         "data-ending-style": presence.exiting ? "" : undefined,
       };
-      return renderElement("span", nextProps, render as never, state);
+      return renderElement("span", nextProps, render, state);
     },
     { index: scope.index },
   );

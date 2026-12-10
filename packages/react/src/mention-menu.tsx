@@ -281,7 +281,7 @@ export function MentionMenu(props: MentionMenuProps): ReactElement {
     { portal: true },
   );
 
-  return usePart<MentionPartState>(
+  return usePart(
     loose,
     "root",
     {
@@ -291,7 +291,7 @@ export function MentionMenu(props: MentionMenuProps): ReactElement {
       ref,
       children: createElement(Fragment, null, fieldPart, panelPart),
     },
-    render as never,
+    render,
   ) as ReactElement;
 }
 

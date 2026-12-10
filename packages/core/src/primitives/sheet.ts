@@ -72,8 +72,9 @@ import type { AttrValue } from "../description";
 
 /** Why a sheet closed: the dialog family's reasons, plus the one a drag adds. */
 export type PrimitiveSheetDismissReason = DialogFamilyReason | "drag";
+type PrimitiveSheetExtraDismissReason = "drag";
 
-export type PrimitiveSheetOptions = DialogFamilyOptions<PrimitiveSheetDismissReason> & {
+export type PrimitiveSheetOptions = DialogFamilyOptions<PrimitiveSheetExtraDismissReason> & {
   /** The edge the sheet comes from. Physical, like the foundation's. */
   side?: SheetDirection;
   /**
@@ -129,7 +130,7 @@ export type PrimitiveSheetState = DialogFamilyState & {
   content: number;
 };
 
-export type PrimitiveSheetApi = DialogFamilyApi<PrimitiveSheetDismissReason> & {
+export type PrimitiveSheetApi = DialogFamilyApi<PrimitiveSheetExtraDismissReason> & {
   /**
    * Resolves the places against the adapter's measurements and puts the sheet
    * on the one it opens at. Called once per open, before any inline size.
@@ -356,7 +357,7 @@ function createSheetApi(
   const family = createDialogFamilyApi<
     PrimitiveSheetOptions,
     PrimitiveSheetState,
-    PrimitiveSheetDismissReason
+    PrimitiveSheetExtraDismissReason
   >(context, (open, reason) => {
     context.emit("onOpenChange", open, reason);
     // Every close path reports once here: a dismissal, the component's own

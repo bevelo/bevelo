@@ -6,6 +6,7 @@ import { createElement } from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { idlePartState } from "./compound-helpers";
 import { usePart } from "./headless";
+import type { OpaqueHeadlessHandle } from "./headless";
 import { cachedNumberFormat } from "./intl-cache";
 import {
   renderElement,
@@ -21,7 +22,7 @@ export type GaugeFormatOptions =
   | Record<string, unknown>;
 
 export interface GaugeScope<State> {
-  readonly handle: unknown;
+  readonly handle: OpaqueHeadlessHandle;
   readonly state: State;
   readonly labelId: string;
   readonly setLabelled: (labelled: boolean) => void;
@@ -123,7 +124,7 @@ export function renderGaugeLabel<State>(
   const part =
     ctx === null
       ? null
-      : usePart(ctx.handle as never, "label", {
+      : usePart(ctx.handle, "label", {
           id: ctx.labelId,
           ...extraAttrs,
           ...props,
@@ -151,13 +152,13 @@ export function renderGaugeTrack<State>(
   const { render, ...rest } = props;
   if (ctx !== null) {
     return usePart(
-      ctx.handle as never,
+      ctx.handle,
       "track",
       { ...extraAttrs, ...rest },
-      withState(render, ctx.state) as never,
+      withState(render, ctx.state),
     );
   }
-  return renderElement("div", { "data-part": "track", ...rest } as never, render as never);
+  return renderElement("div", { "data-part": "track", ...rest }, render);
 }
 
 /** Shared compound/standalone indicator part for ProgressIndicator and MeterIndicator. */
@@ -174,13 +175,13 @@ export function renderGaugeIndicator<State extends { readonly percent: number | 
     const barStyle =
       ctx.state.percent === undefined ? style : { width: sharePercent(ctx.state.percent), ...style };
     return usePart(
-      ctx.handle as never,
+      ctx.handle,
       "bar",
       { ...extraAttrs, ...rest, style: barStyle },
-      withState(render, ctx.state) as never,
+      withState(render, ctx.state),
     );
   }
-  return renderElement("div", { "data-part": "bar", style, ...rest } as never, render as never);
+  return renderElement("div", { "data-part": "bar", style, ...rest }, render);
 }
 
 /** Shared compound/standalone value readout part for ProgressValue and MeterValue. */

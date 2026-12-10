@@ -34,15 +34,15 @@ export function Direction(props: DirectionProps): ReactNode {
     directionPrimitive,
     direction === undefined ? {} : { direction },
   );
-  const content = usePart(handle as never, "content", { children });
+  const content = usePart(handle, "content", { children });
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(props as unknown as Record<string, unknown>),
       children: content,
     },
-    props.render as never,
+    props.render,
   );
 }
 

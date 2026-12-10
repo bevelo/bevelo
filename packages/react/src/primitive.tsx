@@ -65,10 +65,14 @@ export interface PartElementProps<_State = PrimitiveState> {
  * Separate from PartElementProps because a function child is a kit idea, not an
  * element attribute: a function spread on an <a> would be a React warning.
  */
-export type PartHostProps<State = PrimitiveState> = Omit<PartElementProps<State>, "children"> & {
+export type PartHostBaseProps<State = PrimitiveState> = {
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
   children?: ReactNode | ((state: State) => ReactNode);
   render?: RenderProp<PartElementProps<State>, State> | undefined;
 };
+
+export type PartHostProps<State = PrimitiveState> = PartHostBaseProps<State> & Record<string, unknown>;
 
 /** The props a component built on the primitive layer inherits. */
 export type PartProps<Tag extends ElementType = "div", State = PrimitiveState> = Omit<
@@ -83,8 +87,16 @@ export type PartProps<Tag extends ElementType = "div", State = PrimitiveState> =
 /** An element or function that replaces a part's element. */
 
 export type RenderProp<TProps = PartElementProps, TState = PrimitiveState> =
-  | ReactElement<Record<string, unknown>>
+  | ReactElement
   | ((props: TProps, state: TState) => ReactNode);
+
+/**
+ * A render value transported across a boundary whose exact part state is opaque.
+ * `never` is the bottom type here: every concrete render function is assignable
+ * to it, while the single invocation boundary in renderElement re-establishes
+ * the concrete state the adapter already carries at runtime.
+ */
+export type OpaqueRenderProp = RenderProp<PartElementProps<never>, never>;
 
 function resolveLazy<T>(value: T): T {
   let current = value;
@@ -99,13 +111,18 @@ function resolveLazy<T>(value: T): T {
 export function renderElement<State = PrimitiveState>(
   tag: string,
   partProps: PartHostProps<State>,
-  render?: RenderProp<PartElementProps<State>, State> | undefined,
+  render?: OpaqueRenderProp | undefined,
   state?: State,
 ): ReactNode {
   if (typeof render === "function") {
     // The host's element receives the props to spread; a function child is the
-    // default view's business, not the render function's.
-    return render(partProps as PartElementProps<State>, state as State);
+    // default view's business, not the render function's. TypeScript has no
+    // existential type for "the state this opaque render was written for";
+    // this is the adapter's single invocation boundary for that limitation.
+    return (render as (props: PartElementProps<State>, state: State) => ReactNode)(
+      partProps as PartElementProps<State>,
+      state as State,
+    );
   }
   const props = partProps as Record<string, unknown>;
   const { children, render: _ignored, style, ...rest } = props;

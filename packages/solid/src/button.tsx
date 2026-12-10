@@ -60,7 +60,7 @@ export type ButtonProps = {
   /**
    * Replace the element; the headless adapter renders it in place of the button.
    */
-  render?: (props: Record<string, unknown>, state: Record<string, unknown>) => unknown;
+  render?: (props: Record<string, unknown>, state: Record<string, unknown>) => JSX.Element;
 };
 
 export function Button(props: ButtonProps): JSX.Element {
@@ -89,7 +89,7 @@ export function Button(props: ButtonProps): JSX.Element {
 
   // Host nodes land in the component's content slot; a description list is not
   // host markup and is rendered beside the slot below.
-  const content = usePart(handle as never, "content", () => ({
+  const content = usePart(handle, "content", () => ({
     children: isDescriptionList(props.children) ? undefined : props.children,
   }));
 
@@ -107,10 +107,10 @@ export function Button(props: ButtonProps): JSX.Element {
   };
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     () => ({ children: children() }),
-    props.render as never,
+    props.render,
   );
 }
 

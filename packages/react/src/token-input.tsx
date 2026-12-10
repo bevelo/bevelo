@@ -187,14 +187,14 @@ function TokenChip(props: {
 }): ReactNode {
   const { handle, index, label } = props;
   const remove = usePart(
-    handle as never,
+    handle,
     "input-token-remove",
     { children: "\u00d7" },
     undefined,
     { index },
   );
   return usePart(
-    handle as never,
+    handle,
     "input-token",
     {
       children: createElement(
@@ -213,7 +213,7 @@ function TokenChip(props: {
 function TokenOption(props: { readonly handle: TokenHandle; readonly index: number }): ReactNode {
   const { handle, index } = props;
   const option = handle.api.visibleOptions()[index];
-  return usePart(handle as never, "option", { children: option }, undefined, { index });
+  return usePart(handle, "option", { children: option }, undefined, { index });
 }
 
 /** Parses plain text into `TokenInputValue` segments using a `TokenCodec` or delimiter. */
@@ -559,7 +559,7 @@ export function TokenInput(props: TokenInputProps): ReactElement {
   }, [handle.api, reportTokens]);
   useControllerAttach(controller, controllerApi);
 
-  const chips = usePart(handle as never, "chips", {
+  const chips = usePart(handle, "chips", {
     children: tokens.map((token, index) =>
       createElement(TokenChip, {
         key: token.id,
@@ -570,16 +570,16 @@ export function TokenInput(props: TokenInputProps): ReactElement {
     ),
   });
 
-  const editor = usePart(handle as never, "input-editor", { ref: editorRef, ...useTextControlProps(inputValue) });
+  const editor = usePart(handle, "input-editor", { ref: editorRef, ...useTextControlProps(inputValue) });
   const visibleCount = handle.api.visibleOptions().length;
-  const listbox = usePart(handle as never, "listbox", {
+  const listbox = usePart(handle, "listbox", {
     children: Array.from({ length: visibleCount }, (_unused, index) =>
       createElement(TokenOption, { key: index, handle, index }),
     ),
   });
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -588,7 +588,7 @@ export function TokenInput(props: TokenInputProps): ReactElement {
       ref,
       children: createElement(Fragment, null, chips, editor, listbox),
     },
-    render as never,
+    render,
   ) as ReactElement;
 }
 

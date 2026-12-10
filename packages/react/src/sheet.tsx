@@ -163,13 +163,13 @@ export function Sheet(props: SheetProps): ReactNode {
     onDismiss,
   }));
 
-  const backdropPart = usePart(handle as never, "backdrop", {}, undefined, {
+  const backdropPart = usePart(handle, "backdrop", {}, undefined, {
     portal: true,
   });
-  const content = usePart(handle as never, "content", {
+  const content = usePart(handle, "content", {
     children: descriptionChildren === undefined ? (children as ReactNode) : null,
   });
-  const body = usePart(handle as never, "body", {
+  const body = usePart(handle, "body", {
     children: createElement(
       Fragment,
       null,
@@ -178,14 +178,14 @@ export function Sheet(props: SheetProps): ReactNode {
       descriptionChildren === undefined ? null : descriptionNodes(descriptionChildren),
     ),
   });
-  const panelContent = usePart(handle as never, "panel-content", {});
-  const title = usePart(handle as never, "title", { children: label });
-  const descriptionPart = usePart(handle as never, "description", { children: description });
-  const grabber = usePart(handle as never, "handle", {});
-  const close = usePart(handle as never, "close", { children: "\u00d7" });
+  const panelContent = usePart(handle, "panel-content", {});
+  const title = usePart(handle, "title", { children: label });
+  const descriptionPart = usePart(handle, "description", { children: description });
+  const grabber = usePart(handle, "handle", {});
+  const close = usePart(handle, "close", { children: "\u00d7" });
 
-  const panel = usePart<SheetPartState>(
-    handle as never,
+  const panel = usePart(
+    handle,
     "root",
     {
       ...element,
@@ -203,7 +203,7 @@ export function Sheet(props: SheetProps): ReactNode {
         close,
       ),
     },
-    render as never,
+    render,
     { portal: true },
   );
 

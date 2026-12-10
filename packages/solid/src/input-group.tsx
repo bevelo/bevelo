@@ -64,29 +64,29 @@ export function InputGroup(props: InputGroupProps): JSX.Element {
     onClick: (event: unknown) => pressButton(event instanceof Event ? event : undefined),
   }));
 
-  const content = usePart(handle as never, "content", () => ({
+  const content = usePart(handle, "content", () => ({
     children: isDescriptionList(props.children) ? undefined : props.children,
   }));
-  const control = usePart(handle as never, "control", () => ({
+  const control = usePart(handle, "control", () => ({
     children: isDescriptionList(props.children)
       ? [content, childNodes(props.children)]
       : [content],
   }));
-  const addonStartPart = usePart(handle as never, "addon-start", () => ({
+  const addonStartPart = usePart(handle, "addon-start", () => ({
     children: props.addonStart,
   }));
-  const addonEndPart = usePart(handle as never, "addon-end", () => ({
+  const addonEndPart = usePart(handle, "addon-end", () => ({
     children: props.addonEnd,
   }));
-  const button = usePart(buttonHandle as never, "root", () => ({
+  const button = usePart(buttonHandle, "root", () => ({
     children:
       props.buttonLabel === undefined || props.buttonLabel === ""
         ? undefined
         : props.buttonLabel,
   }));
-  const buttonMount = usePart(handle as never, "button", () => ({ children: button }));
+  const buttonMount = usePart(handle, "button", () => ({ children: button }));
 
-  return usePart(handle as never, "root", () => ({
+  return usePart(handle, "root", () => ({
     children: [addonStartPart, control, addonEndPart, buttonMount],
   }));
 }

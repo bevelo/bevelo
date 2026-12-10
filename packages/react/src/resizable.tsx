@@ -279,7 +279,7 @@ function ResizableHandleAt(props: {
   readonly hostProps?: Record<string, unknown> | undefined;
   readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
 }): ReactNode {
-  return usePart(props.handle, "handle", props.hostProps ?? {}, props.render as never, {
+  return usePart(props.handle, "handle", props.hostProps ?? {}, props.render, {
     index: props.index,
   });
 }
@@ -394,7 +394,7 @@ function ComposedHandle(props: HandleProps & { readonly walkIndex?: number | und
   return createElement(ResizableHandleAt, {
     handle: ctx.handle,
     index,
-    ...(render === undefined ? {} : { render: render as never }),
+    ...(render === undefined ? {} : { render: render }),
     hostProps: {
       ...rest,
       ref: ref === undefined ? partRef : mergeRefs(partRef, ref),
@@ -565,7 +565,7 @@ export function Resizable(props: ResizableProps): ReactNode {
           panels,
         },
       },
-      usePart(handle, "root", { ...element, className, style, ref, children: nodes }, render as never),
+      usePart(handle, "root", { ...element, className, style, ref, children: nodes }, render),
     );
   }
 
@@ -595,7 +595,7 @@ export function Resizable(props: ResizableProps): ReactNode {
     handle,
     "root",
     { ...element, className, style, ref, children: parts },
-    render as never,
+    render,
   );
 }
 
@@ -619,7 +619,7 @@ export function ResizablePanel(props: PanelProps): ReactNode {
       ? {}
       : { className: typeof className === "function" ? className(state) : className }),
     children: typeof children === "function" ? children(state) : children,
-  } as never);
+  });
 }
 
 export function ResizableHandle(props: HandleProps): ReactNode {
@@ -641,7 +641,7 @@ export function ResizableHandle(props: HandleProps): ReactNode {
         ? {}
         : { className: typeof className === "function" ? className(state) : className }),
       ...(content === undefined ? {} : { children: content }),
-    } as never,
-    render as never,
+    },
+    render,
   );
 }

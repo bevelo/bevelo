@@ -11,10 +11,11 @@ import type {
   PrimitiveSortableStrictApi,
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictState,
+  PrimitiveSortableStrictRootPartState,
 } from "@bevelo/core/primitives/sortable-strict";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import type { RenderProp } from "./primitive";
+import type { PartElementProps, RenderProp } from "./primitive";
 
 type SortableInstance = HeadlessHandle<
   PrimitiveSortableStrictOptions,
@@ -64,7 +65,7 @@ export type SortableRootProps = Omit<PrimitiveSortableStrictOptions, "onSortChan
   readonly onSortChange?: ((ids: string[]) => void) | undefined;
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
   readonly children?: ReactNode;
-  readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
+  readonly render?: RenderProp<PartElementProps<PrimitiveSortableStrictRootPartState>, PrimitiveSortableStrictRootPartState>;
   readonly tag?: string;
   readonly ref?: Ref<HTMLElement>;
   readonly [key: string]: unknown;

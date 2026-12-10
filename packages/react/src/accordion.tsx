@@ -27,7 +27,7 @@ import {
   renderElement,
   useIsomorphicLayoutEffect,
   type PartElementProps,
-  type PartHostProps,
+  type PartHostBaseProps,
   type RenderProp,
 } from "./primitive";
 import * as AccordionParts from "./accordion-parts";
@@ -123,14 +123,14 @@ function AccordionRow(props: {
   const { handle, index, item } = props;
   const address = { index };
 
-  const trigger = usePart<AccordionRowState>(
+  const trigger = usePart(
     handle,
     "trigger",
     { children: item.label },
     undefined,
     address,
   );
-  const header = usePart<Record<string, unknown>>(
+  const header = usePart(
     handle,
     "header",
     { children: trigger },
@@ -139,7 +139,7 @@ function AccordionRow(props: {
   );
   const content =
     item.content === undefined ? undefined : descriptionNodes(item.content);
-  const panel = usePart<Record<string, unknown>>(
+  const panel = usePart(
     handle,
     "panel",
     content === undefined ? {} : { children: content },
@@ -147,7 +147,7 @@ function AccordionRow(props: {
     address,
   );
 
-  return usePart<Record<string, unknown>>(
+  return usePart(
     handle,
     "item",
     { children: createElement(Fragment, null, header, panel) },
@@ -299,7 +299,7 @@ export function Accordion(props: AccordionProps): ReactNode {
         }),
       );
 
-  return usePart<Record<string, unknown>>(
+  return usePart(
     handle as unknown as Handle,
     "root",
     {
@@ -313,7 +313,7 @@ export function Accordion(props: AccordionProps): ReactNode {
   );
 }
 
-export interface AccordionItemProps extends Omit<PartHostProps<AccordionRowState>, "className"> {
+export type AccordionItemProps = Omit<PartHostBaseProps<AccordionRowState>, "className"> & Record<string, unknown> & {
   readonly value?: string | undefined;
   readonly disabled?: boolean | undefined;
   /** A class name, or a function of the item's state that returns one. */
@@ -321,7 +321,7 @@ export interface AccordionItemProps extends Omit<PartHostProps<AccordionRowState
   /** Reports that this item's panel finished opening or closing, after any animation. */
   readonly onOpenChangeComplete?: OpenChangeComplete | undefined;
   readonly ref?: Ref<HTMLDivElement> | undefined;
-}
+};
 
 export function AccordionItem({ value, disabled, onOpenChangeComplete, ...props }: AccordionItemProps): ReactNode {
   const scope = useContext(AccordionCompoundContext);
@@ -339,22 +339,22 @@ export function AccordionItem({ value, disabled, onOpenChangeComplete, ...props 
     accordionEntry(value ?? "", props.children, disabled),
   );
   if (scope === null) {
-    return AccordionParts.AccordionItemPart(props as never);
+    return AccordionParts.AccordionItemPart(props);
   }
   const index = value !== undefined ? (scope.indexByValue.get(value) ?? 0) : 0;
   const { render, ref, ...rest } = props;
-  const part = usePart<Record<string, unknown>>(
+  const part = usePart(
     scope.handle,
     "item",
     { ...rest, ref: ref === undefined ? itemRef : mergeRefs(itemRef, ref) },
-    render as never,
+    render,
     { index },
   );
   return createElement(AccordionItemIndexContext.Provider, { value: index }, part);
 }
 
 export type AccordionPartProps<State extends Record<string, unknown> = AccordionRowState> =
-  Omit<PartHostProps<State>, "render"> & {
+  Omit<PartHostBaseProps<State>, "render"> & Record<string, unknown> & {
     readonly render?: RenderProp<PartElementProps<State>, State> | ReactElement | undefined;
   };
 
@@ -363,17 +363,17 @@ export function AccordionHeader(props: AccordionPartProps<Record<string, unknown
   const index = useContext(AccordionItemIndexContext);
   if (scope === null || index === null) {
     const { render, ...rest } = props;
-    return renderElement("h3", { "data-part": "header", ...rest } as never, render as never);
+    return renderElement("h3", { "data-part": "header", ...rest }, render);
   }
   const { render, ...rest } = props;
-  return usePart<Record<string, unknown>>(scope.handle, "header", rest, render as never, { index });
+  return usePart(scope.handle, "header", rest, render, { index });
 }
 
 export function AccordionTrigger(props: AccordionPartProps<AccordionRowState>): ReactNode {
   const scope = useContext(AccordionCompoundContext);
   const index = useContext(AccordionItemIndexContext);
   if (scope === null || index === null) {
-    return AccordionParts.AccordionTriggerPart(props as never);
+    return AccordionParts.AccordionTriggerPart(props);
   }
   const { render, ...rest } = props;
   const wrappedRender =
@@ -381,11 +381,11 @@ export function AccordionTrigger(props: AccordionPartProps<AccordionRowState>): 
       ? (partProps: PartElementProps<AccordionRowState>, rowState: AccordionRowState) =>
           render(partProps, { ...rowState, index })
       : render;
-  return usePart<AccordionRowState>(
+  return usePart(
     scope.handle,
     "trigger",
     rest,
-    wrappedRender as never,
+    wrappedRender,
     { index },
   );
 }
@@ -394,9 +394,9 @@ export function AccordionPanel(props: AccordionPartProps<Record<string, unknown>
   const scope = useContext(AccordionCompoundContext);
   const index = useContext(AccordionItemIndexContext);
   if (scope === null || index === null) {
-    return AccordionParts.AccordionPanelPart(props as never);
+    return AccordionParts.AccordionPanelPart(props);
   }
   const { render, ...rest } = props;
-  return usePart<Record<string, unknown>>(scope.handle, "panel", rest, render as never, { index });
+  return usePart(scope.handle, "panel", rest, render, { index });
 }
 

@@ -134,7 +134,7 @@ function TreeGridDataCell(props: {
         ? value
         : (childNodes(value) as JSX.Element);
   return usePart(
-    props.handle as never,
+    props.handle,
     "cell",
     () => ({ children: content as JSX.Element }),
     undefined,
@@ -150,10 +150,10 @@ function TreeGridRow(props: {
   readonly columns: readonly TreeGridColumn[];
 }): JSX.Element {
   const address = { index: props.index };
-  const toggle = usePart(props.handle as never, "toggle", {}, undefined, address);
-  const placeholder = usePart(props.handle as never, "toggle-placeholder", {}, undefined, address);
+  const toggle = usePart(props.handle, "toggle", {}, undefined, address);
+  const placeholder = usePart(props.handle, "toggle-placeholder", {}, undefined, address);
   const indent = usePart<{ label: string }>(
-    props.handle as never,
+    props.handle,
     "indent",
     () => ({
       children: (partState: { readonly label: string }) => (
@@ -168,7 +168,7 @@ function TreeGridRow(props: {
     address,
   );
   const treeCell = usePart(
-    props.handle as never,
+    props.handle,
     "tree-cell",
     () => ({ children: indent }),
     undefined,
@@ -181,7 +181,7 @@ function TreeGridRow(props: {
     | undefined;
   const item = rowState?.item;
   return usePart(
-    props.handle as never,
+    props.handle,
     "row",
     () => ({
       children: (
@@ -212,7 +212,7 @@ function TreeGridHeaderCell(props: {
   readonly column: TreeGridColumn;
 }): JSX.Element {
   return usePart(
-    props.handle as never,
+    props.handle,
     "column",
     () => ({ children: props.column.header }),
     undefined,
@@ -280,11 +280,11 @@ export function TreeGrid(props: TreeGridProps): JSX.Element {
 
   // Both empty parts are read unconditionally — `when` decides whether they
   // render — so the part set does not depend on the row count.
-  const emptyStatus = usePart(handle as never, "empty-status", () => ({
+  const emptyStatus = usePart(handle, "empty-status", () => ({
     children: local.emptyLabel ?? "No rows",
   }));
-  const emptyCell = usePart(handle as never, "empty-cell", () => ({ children: emptyStatus }));
-  const emptyRow = usePart(handle as never, "empty-row", () => ({ children: emptyCell }));
+  const emptyCell = usePart(handle, "empty-cell", () => ({ children: emptyStatus }));
+  const emptyRow = usePart(handle, "empty-row", () => ({ children: emptyCell }));
 
   // Built once at setup: a part's host accessor is read more than once per
   // render, and each read that builds JSX moves the nodes already placed in
@@ -296,9 +296,9 @@ export function TreeGrid(props: TreeGridProps): JSX.Element {
       {bodyRows()}
     </Show>
   );
-  const head = usePart(handle as never, "head", { children: headerRow });
-  const body = usePart(handle as never, "body", { children: bodyContent });
-  const captionPart = usePart(handle as never, "caption", () => ({
+  const head = usePart(handle, "head", { children: headerRow });
+  const body = usePart(handle, "body", { children: bodyContent });
+  const captionPart = usePart(handle, "caption", () => ({
     children: local.caption ?? "",
   }));
 

@@ -241,7 +241,7 @@ export function OtpInput(props: OtpInputProps): ReactNode {
             control,
           ),
       },
-      render as never,
+      render,
     ),
   );
 }
@@ -254,7 +254,7 @@ export type OTPInputApi = OtpInputApi;
 /** Lays out a run of slots. Drawn only: the field is what's announced. */
 export function OTPInputGroup(props: PartProps<OtpInputState> & { readonly children?: ReactNode | ((state: OtpInputState) => ReactNode) }): ReactNode {
   const { render, ...element } = props;
-  return usePart(useOtpHandle("OTPInputGroup"), "group", element as Record<string, unknown>, render as never);
+  return usePart(useOtpHandle("OTPInputGroup"), "group", element as Record<string, unknown>, render);
 }
 
 const showChar = (slot: OtpSlotState): ReactNode => slot.char;
@@ -272,7 +272,7 @@ export function OTPInputSlot(
     useOtpHandle("OTPInputSlot"),
     "slot",
     { ...element, children } as Record<string, unknown>,
-    render as never,
+    render,
     { index },
   );
 }
@@ -280,5 +280,5 @@ export function OTPInputSlot(
 /** Drawn between groups, like a dash. */
 export function OTPInputSeparator(props: PartProps<OtpInputState> & { readonly children?: ReactNode }): ReactNode {
   const { render, children = "–", ...element } = props;
-  return usePart(useOtpHandle("OTPInputSeparator"), "separator", { ...element, children } as Record<string, unknown>, render as never);
+  return usePart(useOtpHandle("OTPInputSeparator"), "separator", { ...element, children } as Record<string, unknown>, render);
 }

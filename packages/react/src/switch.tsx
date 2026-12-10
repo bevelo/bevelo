@@ -141,14 +141,14 @@ export function SwitchThumb(props: SwitchThumbProps): ReactNode {
   useAnnouncePart(SwitchPartPresence);
   const handle = useContext(SwitchCompoundContext);
   if (handle === null) {
-    return createElement(SwitchPartsThumb, props as never);
+    return createElement(SwitchPartsThumb, props);
   }
   const { render, children, ...rest } = props;
-  return usePart<SwitchPartState>(
-    handle as never,
+  return usePart(
+    handle,
     "thumb",
     children === undefined ? rest : { ...rest, children },
-    render as never,
+    render,
   );
 }
 
@@ -219,8 +219,8 @@ export function Switch(props: SwitchProps): ReactNode {
     : indicator === undefined
       ? children
       : markContent(indicator);
-  const thumb = usePart<SwitchPartState>(
-    handle as never,
+  const thumb = usePart(
+    handle,
     "thumb",
     mark === undefined ? {} : { children: mark },
   );
@@ -228,7 +228,7 @@ export function Switch(props: SwitchProps): ReactNode {
   // kernel's `checked` attribute as initial state, so the wrapper drops the
   // translated `defaultChecked` and binds the live value; a hidden field needs
   // a change handler to be controlled, and this one has nothing to do.
-  const input = usePart<{ checked: boolean }>(handle as never, "input", {}, (partProps, partState) => {
+  const input = usePart(handle, "input", {}, (partProps, partState) => {
     const { defaultChecked: _initial, ...rest } = partProps as Record<string, unknown>;
     return createElement("input", {
       ...rest,
@@ -237,8 +237,8 @@ export function Switch(props: SwitchProps): ReactNode {
       onChange: noop,
     });
   });
-  const control = usePart<SwitchPartState>(
-    handle as never,
+  const control = usePart(
+    handle,
     "root",
     {
       ...element,
@@ -250,8 +250,8 @@ export function Switch(props: SwitchProps): ReactNode {
     },
     render,
   );
-  const text = usePart<{ label: string }>(handle as never, "label-text", { children: label });
-  const row = usePart<SwitchPartState>(handle as never, "label", {
+  const text = usePart(handle, "label-text", { children: label });
+  const row = usePart(handle, "label", {
     children: createElement(Fragment, null, text, control),
   });
   return createElement(

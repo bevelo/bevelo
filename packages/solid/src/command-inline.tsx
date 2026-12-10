@@ -308,7 +308,7 @@ const renderChildren = renderUntrackedChildren;
 /** The search field. Outside an inline list it is the palette's `input` part. */
 export function CommandInput(props: JSX.InputHTMLAttributes<HTMLInputElement>): JSX.Element {
   const scope = useContext(InlineContext);
-  if (scope === undefined) return CommandInputPart(props as never);
+  if (scope === undefined) return CommandInputPart({ ...props });
   const [own, rest] = splitProps(props, ["onInput"]);
   return (
     <input
@@ -336,7 +336,7 @@ export function CommandList(
   const scope = useContext(InlineContext);
   const [own, rest] = splitProps(props, ["children"]);
   if (scope === undefined) {
-    return CommandListPart({ ...rest, children: renderChildren(own.children, { items: NO_ITEMS }) } as never);
+    return CommandListPart({ ...rest, children: renderChildren(own.children, { items: NO_ITEMS }) });
   }
   return (
     <div role="listbox" data-part="list" {...rest}>
@@ -362,7 +362,7 @@ export function CommandEmpty(
 ): JSX.Element {
   const scope = useContext(InlineContext);
   const [own, rest] = splitProps(props, ["children"]);
-  if (scope === undefined) return CommandEmptyPart({ ...rest, children: own.children } as never);
+  if (scope === undefined) return CommandEmptyPart({ ...rest, children: own.children });
   const content = createMemo(() => {
     const children = own.children;
     if (typeof children === "function") return children(scope.state);
@@ -383,7 +383,7 @@ export function CommandStatus(
 ): JSX.Element {
   const scope = useContext(InlineContext);
   const [own, rest] = splitProps(props, ["children"]);
-  if (scope === undefined) return CommandStatusPart({ ...rest, children: own.children } as never);
+  if (scope === undefined) return CommandStatusPart({ ...rest, children: own.children });
   return (
     <div role="status" aria-live="polite" data-part="status" {...rest}>
       {withState(own.children, scope.state)}
@@ -420,7 +420,7 @@ export function CommandGroup(
 /** A group's heading. Outside an inline list it is the palette's `group-label` part. */
 export function CommandGroupLabel(props: DivProps): JSX.Element {
   const scope = useContext(InlineContext);
-  if (scope === undefined) return CommandGroupLabelPart(props as never);
+  if (scope === undefined) return CommandGroupLabelPart({ ...props });
   return <div data-part="group-label" {...props} />;
 }
 
@@ -428,7 +428,7 @@ export function CommandGroupLabel(props: DivProps): JSX.Element {
 export function CommandItemIcon(props: JSX.HTMLAttributes<HTMLSpanElement> & { readonly mirror?: boolean | undefined }): JSX.Element {
   const scope = useContext(InlineContext);
   const [own, rest] = splitProps(props, ["mirror"]);
-  if (scope === undefined) return CommandItemIconPart({ ...rest, ...(own.mirror === true ? { "data-mirror": "" } : {}) } as never);
+  if (scope === undefined) return CommandItemIconPart({ ...rest, ...(own.mirror === true ? { "data-mirror": "" } : {}) });
   return <span data-part="item-icon" aria-hidden="true" data-mirror={own.mirror === true ? "" : undefined} {...rest} />;
 }
 

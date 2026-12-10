@@ -60,6 +60,16 @@ export type PrimitiveSortableStrictOptions = {
   keyboardInstructions?: string;
 };
 
+/** The root part state exposed to render functions. */
+export type PrimitiveSortableStrictRootPartState = {
+  readonly phase: "idle" | "dragging" | "settling";
+  readonly activeId: string | undefined;
+  readonly overId: string | undefined;
+  readonly order: readonly string[];
+  readonly orientation: PrimitiveSortableStrictOrientation;
+  readonly disabled: boolean;
+};
+
 export type PrimitiveSortableStrictState = {
   phase: "idle" | "dragging" | "settling";
   activeId: string | undefined;
@@ -294,7 +304,7 @@ export const sortableStrictPrimitive = definePrimitive<
           opts.label,
         ],
         bind: (el, ctx) => bindSortableList(el, ctx),
-        state: (current, opts) => ({
+        state: (current, opts): PrimitiveSortableStrictRootPartState => ({
           phase: current.phase,
           activeId: current.activeId,
           overId: current.overId,

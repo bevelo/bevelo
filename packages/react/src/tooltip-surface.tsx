@@ -188,7 +188,7 @@ export function Tooltip(props: TooltipProps): ReactNode {
 
   // The content slot is always rendered, even while the bubble is hidden, so a
   // portal target exists before the tooltip ever opens.
-  const slot = usePart<Record<string, unknown>>(handle as never, "content", {
+  const slot = usePart(handle, "content", {
     children: content,
   });
 
@@ -205,8 +205,8 @@ export function Tooltip(props: TooltipProps): ReactNode {
 
   return (
     <PortalTargetProvider container={containerElement}>
-      {usePart<TooltipPartState>(
-        handle as never,
+      {usePart(
+        handle,
         "root",
         {
           ...element,
@@ -215,7 +215,7 @@ export function Tooltip(props: TooltipProps): ReactNode {
           ...(ref === undefined ? {} : { ref }),
           children: createElement(Fragment, null, slot, text),
         },
-        render as never,
+        render,
         { portal: true, portalTarget: containerElement },
       )}
     </PortalTargetProvider>

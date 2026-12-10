@@ -206,7 +206,7 @@ function ToolbarNode(props: {
   }
 
   return usePart(
-    props.handle as never,
+    props.handle,
     kind,
     {
       children,
@@ -356,7 +356,7 @@ function ToolbarComposed(props: ToolbarProps): ReactElement {
   );
 
   const root = usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -365,7 +365,7 @@ function ToolbarComposed(props: ToolbarProps): ReactElement {
       ref: mergeRefs(hostRef, rootEl, rootRef),
       children,
     },
-    render as never,
+    render,
   ) as ReactElement;
 
   return createElement(ToolbarScopeContext.Provider, { value: scope }, root);
@@ -409,13 +409,13 @@ function ToolbarItems(props: ToolbarProps): ReactElement | null {
   const entries: ReactNode[] = (items ?? []).map((item) =>
     createElement(ToolbarNode, {
       key: item.value,
-      handle: handle as never,
+      handle: handle,
       item,
     }),
   );
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -424,7 +424,7 @@ function ToolbarItems(props: ToolbarProps): ReactElement | null {
       ref: mergeRefs(hostRef, rootElRef),
       children: entries,
     },
-    render as never,
+    render,
   ) as ReactElement | null;
 }
 
@@ -596,8 +596,8 @@ export function ToolbarButton(props: ToolbarButtonProps): ReactNode {
   };
   return renderElement(
     "button",
-    { ...mergeProps(kit, rest, ref === undefined ? {} : { ref }), children } as never,
-    render as never,
+    { ...mergeProps(kit, rest, ref === undefined ? {} : { ref }), children },
+    render,
     item.state,
   );
 }
@@ -629,8 +629,8 @@ export function ToolbarLink(props: ToolbarLinkProps): ReactNode {
   };
   return renderElement(
     "a",
-    { ...mergeProps(kit, rest, ref === undefined ? {} : { ref }), children } as never,
-    render as never,
+    { ...mergeProps(kit, rest, ref === undefined ? {} : { ref }), children },
+    render,
     item.state,
   );
 }
@@ -666,8 +666,8 @@ export function ToolbarInput(props: ToolbarInputProps): ReactNode {
     {
       ...mergeProps(kit, rest, ref === undefined ? {} : { ref }),
       ...(children === undefined ? {} : { children }),
-    } as never,
-    render as never,
+    },
+    render,
     item.state,
   );
 }
@@ -701,8 +701,8 @@ export function ToolbarGroup(props: ToolbarGroupProps): ReactNode {
   };
   const content = renderElement(
     "div",
-    { ...mergeProps(kit, rest), children } as never,
-    render as never,
+    { ...mergeProps(kit, rest), children },
+    render,
     state,
   );
   return createElement(ToolbarGroupDisabledContext.Provider, { value: groupDisabled }, content);
@@ -732,8 +732,8 @@ export function ToolbarSeparator(props: ToolbarSeparatorProps): ReactNode {
     {
       ...mergeProps(kit, rest),
       ...(children === undefined ? {} : { children }),
-    } as never,
-    render as never,
+    },
+    render,
     state,
   );
 }

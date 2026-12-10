@@ -232,7 +232,7 @@ export function bindTreeReorder<Node extends TreeNode<Node>>(
       },
     };
   };
-  const zone: DndZone<ReturnType<typeof spec>> = dnd.zone(spec()) as never;
+  const zone: DndZone<ReturnType<typeof spec>> = dnd.zone(spec());
   const detachZone = zone.attach(container);
   const registered = new Map<string, { readonly el: HTMLElement; readonly disabled: boolean; readonly off: () => void }>();
 

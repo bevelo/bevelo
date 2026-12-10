@@ -227,7 +227,7 @@ function TreeRowView(props: {
     return render === undefined ? INDICATOR : render(rowState());
   });
   const indicator = usePart(
-    props.handle as never,
+    props.handle,
     "indicator",
     () => ({
       "data-loading": scope.loading().includes(id) ? "" : undefined,
@@ -242,7 +242,7 @@ function TreeRowView(props: {
     return render === undefined ? rowState().label : render(rowState());
   });
   const label = usePart(
-    props.handle as never,
+    props.handle,
     "label",
     () => ({ children: labelContent() }),
     undefined,
@@ -276,7 +276,7 @@ function TreeRowView(props: {
     </>
   );
   return usePart(
-    props.handle as never,
+    props.handle,
     "row",
     () => {
       const selected = scope.selected().includes(id);

@@ -640,15 +640,15 @@ export function Calendar(props: CalendarProps): ReactElement {
     );
   }
 
-  const previousButton = usePart(handle as never, "previous", {
+  const previousButton = usePart(handle, "previous", {
     children: createElement("span", { "aria-hidden": "true" }, "\u2039"),
   });
   const heading = usePart(
-    handle as never,
+    handle,
     "heading",
     { children: (partState: { text?: string }) => partState.text ?? "" },
   );
-  const monthSelect = usePart(handle as never, "month", {
+  const monthSelect = usePart(handle, "month", {
     children: api.months().map((choice) =>
       createElement(
         "option",
@@ -661,15 +661,15 @@ export function Calendar(props: CalendarProps): ReactElement {
       ),
     ),
   });
-  const yearSelect = usePart(handle as never, "year", {
+  const yearSelect = usePart(handle, "year", {
     children: api.years().map((year) =>
       createElement("option", { key: year, value: String(year) }, String(year)),
     ),
   });
-  const nextButton = usePart(handle as never, "next", {
+  const nextButton = usePart(handle, "next", {
     children: createElement("span", { "aria-hidden": "true" }, "\u203a"),
   });
-  const headerRow = usePart(handle as never, "header", {
+  const headerRow = usePart(handle, "header", {
     children: createElement(
       Fragment,
       null,
@@ -696,7 +696,7 @@ export function Calendar(props: CalendarProps): ReactElement {
   });
 
   const grid = usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -713,10 +713,10 @@ export function Calendar(props: CalendarProps): ReactElement {
         ...weekRows,
       ),
     },
-    render as never,
+    render,
   );
 
-  const frame = usePart(handle as never, "frame", {
+  const frame = usePart(handle, "frame", {
     children: createElement(Fragment, null, headerRow, grid),
   });
   if (!header) {
@@ -805,7 +805,7 @@ export function CalendarPrevious({
     },
     children: content,
   };
-  return renderElement("button", buttonProps, render as never, { month: monthText });
+  return renderElement("button", buttonProps, render, { month: monthText });
 }
 
 export function CalendarNext({
@@ -839,7 +839,7 @@ export function CalendarNext({
     },
     children: content,
   };
-  return renderElement("button", buttonProps, render as never, { month: monthText });
+  return renderElement("button", buttonProps, render, { month: monthText });
 }
 
 export function CalendarHeading({
@@ -853,7 +853,7 @@ export function CalendarHeading({
     return CalendarParts.CalendarHeadingPart({
       children: typeof children === "function" ? undefined : children,
       ...rest,
-    } as never);
+    });
   }
   const headingLabel = formatMonthHeadingText(
     scope.month,
@@ -1025,7 +1025,7 @@ export function CalendarGrid({
     return CalendarParts.CalendarGridPart({
       children: typeof children === "function" ? undefined : children,
       ...rest,
-    } as never);
+    });
   }
   const gridOffset = offset ?? 0;
   const targetMonth = addMonths(scope.month, gridOffset);
@@ -1284,7 +1284,7 @@ export function CalendarDay({
     return CalendarParts.CalendarDayPart({
       children: typeof children === "function" ? undefined : children,
       ...rest,
-    } as never);
+    });
   }
   const index = ctxDay?.index ?? 0;
   const gridOffset = ctxDay?.offset ?? 0;

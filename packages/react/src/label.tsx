@@ -78,9 +78,9 @@ export function Label(props: LabelProps): ReactNode {
 
   // Always asked for: the primitive hides the part while the label is optional,
   // so this returns null then. Asking conditionally would break the hook order.
-  const marker = usePart(handle as never, "marker", { children: state.marker ?? "*" });
-  return usePart<PrimitiveState>(
-    handle as never,
+  const marker = usePart(handle, "marker", { children: state.marker ?? "*" });
+  return usePart(
+    handle,
     "root",
     {
       ...hostElementProps(rest as Record<string, unknown>),

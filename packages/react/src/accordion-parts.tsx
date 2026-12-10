@@ -39,7 +39,7 @@ export type AccordionRootPartProps = HeadlessRootPropsOf<typeof accordionPrimiti
  * primitive describes as its root, with the host's children inside it.
  */
 export function AccordionRootPart(props: AccordionRootPartProps): ReactNode {
-  return createElement(parts.Root as never, props);
+  return createElement(parts.Root, props);
 }
 
 AccordionRootPart.displayName = "AccordionRootPart";

@@ -330,15 +330,15 @@ function LegacyDateInput(props: DateInputProps): ReactElement {
 
   // The `▾` is component-owned content, so it is placed here: the kernel has no
   // content slot.
-  const icon = usePart(handle as never, "picker-icon", { children: "\u25be" });
-  const picker = usePart(handle as never, "picker", { children: icon });
-  const field = usePart<DateInputPartState>(handle as never, "input", {
+  const icon = usePart(handle, "picker-icon", { children: "\u25be" });
+  const picker = usePart(handle, "picker", { children: icon });
+  const field = usePart(handle, "input", {
     id,
     ref: elementRef(control, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
   });
 
-  return usePart<DateInputPartState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...element,
@@ -347,7 +347,7 @@ function LegacyDateInput(props: DateInputProps): ReactElement {
       ref,
       children: createElement(Fragment, null, field, picker),
     },
-    render as never,
+    render,
   ) as ReactElement;
 }
 

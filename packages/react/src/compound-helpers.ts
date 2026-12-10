@@ -496,31 +496,27 @@ export function joinClassNames(...parts: ReadonlyArray<string | undefined | fals
   return kept.length > 0 ? kept.join(" ") : undefined;
 }
 
+/** Object option descriptor shared across `items` props and list data builders. */
+export type ListDataOptionObject = {
+  readonly value: string;
+  readonly label?: string | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly group?: string | undefined;
+  readonly type?: string | undefined;
+  readonly [key: string]: unknown;
+};
+
+/** Option descriptor shared across `items` props and list data builders. */
+export type ListDataOption = string | ListDataOptionObject;
+
 /** Item descriptor shared across `items` props and list data builders. */
 export type ListDataItem =
-  | string
-  | {
-      readonly value: string;
-      readonly label?: string | undefined;
-      readonly disabled?: boolean | undefined;
-      readonly group?: string | undefined;
-      readonly type?: string | undefined;
-      readonly [key: string]: unknown;
-    }
+  | ListDataOption
   | { readonly type: "separator" }
   | {
       readonly type: "group";
       readonly label?: string | undefined;
-      readonly items: readonly (
-        | string
-        | {
-            readonly value: string;
-            readonly label?: string | undefined;
-            readonly disabled?: boolean | undefined;
-            readonly group?: string | undefined;
-            readonly [key: string]: unknown;
-          }
-      )[];
+      readonly items: readonly ListDataOption[];
     };
 
 /** A run of an item's label, marked when the query matched it. */

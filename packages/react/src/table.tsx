@@ -173,7 +173,7 @@ function TableDataCell(props: {
 }): ReactNode {
   const value = tableCellValue(props.row, props.column, props.columnIndex);
   return usePart(
-    props.handle as never,
+    props.handle,
     "cell",
     { children: cellContent(value) },
     undefined,
@@ -189,9 +189,9 @@ function TableBodyRow(props: {
   readonly columns: readonly TableColumn[];
 }): ReactNode {
   const address = { index: props.index };
-  const checkbox = usePart(props.handle as never, "row-selection", {}, undefined, address);
+  const checkbox = usePart(props.handle, "row-selection", {}, undefined, address);
   const selectionCell = usePart(
-    props.handle as never,
+    props.handle,
     "selection-cell",
     { children: checkbox },
     undefined,
@@ -208,7 +208,7 @@ function TableBodyRow(props: {
     }),
   );
   return usePart(
-    props.handle as never,
+    props.handle,
     "row",
     { children: createElement(Fragment, null, selectionCell, cells) },
     undefined,
@@ -224,14 +224,14 @@ function TableHeaderCell(props: {
 }): ReactNode {
   const address = { index: props.index };
   const sortButton = usePart(
-    props.handle as never,
+    props.handle,
     "sort-button",
     { children: props.column.header },
     undefined,
     address,
   );
   return usePart(
-    props.handle as never,
+    props.handle,
     "column",
     { children: props.column.sortable === true ? sortButton : props.column.header },
     undefined,
@@ -279,9 +279,9 @@ export function Table(props: TableProps): ReactElement {
     ...(selectionLabel === undefined ? {} : { selectionLabel }),
   });
 
-  const selectAll = usePart(handle as never, "select-all", {});
+  const selectAll = usePart(handle, "select-all", {});
   const selectionHeader = usePart(
-    handle as never,
+    handle,
     "selection-header",
     { children: selectAll },
   );
@@ -297,11 +297,11 @@ export function Table(props: TableProps): ReactElement {
 
   // Both empty parts are read unconditionally — `when` decides whether they
   // render — so the hook order does not depend on the row count.
-  const emptyStatus = usePart(handle as never, "empty-cell", {
+  const emptyStatus = usePart(handle, "empty-cell", {
     key: "empty-cell",
     children: emptyLabel,
   });
-  const emptyRow = usePart(handle as never, "empty-row", {
+  const emptyRow = usePart(handle, "empty-row", {
     key: "empty",
     children: emptyStatus,
   });
@@ -319,15 +319,15 @@ export function Table(props: TableProps): ReactElement {
       );
 
   const head = usePart(
-    handle as never,
+    handle,
     "head",
     { children: createElement("tr", null, selectionHeader, headerCells) },
   );
-  const body = usePart(handle as never, "body", { children: bodyRows });
-  const captionPart = usePart(handle as never, "caption", { children: caption });
+  const body = usePart(handle, "body", { children: bodyRows });
+  const captionPart = usePart(handle, "caption", { children: caption });
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -336,7 +336,7 @@ export function Table(props: TableProps): ReactElement {
       ref: hostRef,
       children: createElement(Fragment, null, captionPart, head, body),
     },
-    render as never,
+    render,
   ) as ReactElement;
 }
 

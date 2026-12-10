@@ -67,14 +67,14 @@ export function EmptyState(props: EmptyStateProps): ReactNode {
   const showDescription = sentenceText !== "";
   const showAction = hasContent(action);
 
-  const iconPart = usePart(handle as never, "icon", { children: iconContent });
-  const titlePart = usePart(handle as never, "title", { children: headingText });
-  const contentPart = usePart(handle as never, "content", { children });
-  const descriptionPart = usePart(handle as never, "description", { children: sentenceText });
-  const actionPart = usePart(handle as never, "action", { children: actionContent });
+  const iconPart = usePart(handle, "icon", { children: iconContent });
+  const titlePart = usePart(handle, "title", { children: headingText });
+  const contentPart = usePart(handle, "content", { children });
+  const descriptionPart = usePart(handle, "description", { children: sentenceText });
+  const actionPart = usePart(handle, "action", { children: actionContent });
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(props as unknown as Record<string, unknown>),
@@ -89,7 +89,7 @@ export function EmptyState(props: EmptyStateProps): ReactNode {
         showAction ? actionPart : null,
       ),
     },
-    props.render as never,
+    props.render,
   );
 }
 

@@ -968,8 +968,8 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       createElement(
         DatePickerCompoundContext.Provider,
         { value: scope },
-        usePart<DatePickerPartState>(
-          handle as never,
+        usePart(
+          handle,
           "root",
           {
             ...element,
@@ -978,36 +978,36 @@ export function DatePicker(props: DatePickerProps): ReactElement {
             ref: assignRootRef,
             children: createElement(Fragment, null, children, startCarrier, endCarrier),
           },
-          render as never,
+          render,
         ),
       ),
     ) as ReactElement;
   }
 
   // Non-compound DatePicker (unchanged contract for date-picker.test.tsx).
-  const fieldNode = usePart<DatePickerPartState>(handle as never, "input", {
+  const fieldNode = usePart(handle, "input", {
     id,
     ref: elementRef(field, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
   });
-  const clearIcon = usePart(handle as never, "clear-icon", { children: "\u00d7" });
-  const clear = usePart(handle as never, "clear", { children: clearIcon });
-  const triggerIcon = usePart(handle as never, "trigger-icon", { children: "\u25be" });
-  const triggerNode = usePart(handle as never, "trigger", {
+  const clearIcon = usePart(handle, "clear-icon", { children: "\u00d7" });
+  const clear = usePart(handle, "clear", { children: clearIcon });
+  const triggerIcon = usePart(handle, "trigger-icon", { children: "\u25be" });
+  const triggerNode = usePart(handle, "trigger", {
     ref: elementRef(trigger, (node): node is HTMLButtonElement => node instanceof HTMLButtonElement),
     children: triggerIcon,
   });
-  const hintNode = usePart(handle as never, "hint", { children: hint });
+  const hintNode = usePart(handle, "hint", { children: hint });
 
-  const previous = usePart(handle as never, "previous", {
+  const previous = usePart(handle, "previous", {
     children: createElement("span", { "aria-hidden": "true" }, "\u2039"),
   });
-  const panelHeading = usePart(handle as never, "panel-heading", {
+  const panelHeading = usePart(handle, "panel-heading", {
     children: (partState: { text?: string }) => partState.text ?? "",
   });
-  const next = usePart(handle as never, "next", {
+  const next = usePart(handle, "next", {
     children: createElement("span", { "aria-hidden": "true" }, "\u203a"),
   });
-  const nav = usePart(handle as never, "panel-nav", {
+  const nav = usePart(handle, "panel-nav", {
     children: createElement(Fragment, null, previous, panelHeading, next),
   });
   const selectedValue = kernel.value();
@@ -1023,7 +1023,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
         ...(today === undefined ? {} : { today }),
       })
     : null;
-  const calendarHost = usePart(handle as never, "calendar-host", { children: calendar });
+  const calendarHost = usePart(handle, "calendar-host", { children: calendar });
   const presetRows = presets.map((preset, index) =>
     createElement(DatePickerPresetRow, {
       key: `preset:${preset.label}:${String(preset.value.year)}-${String(preset.value.month)}-${String(preset.value.day)}`,
@@ -1032,9 +1032,9 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       label: preset.label,
     }),
   );
-  const panelContent = usePart(handle as never, "panel-content", { children });
+  const panelContent = usePart(handle, "panel-content", { children });
   const panel = usePart(
-    handle as never,
+    handle,
     "panel",
     {
       ref: panelRef,
@@ -1044,14 +1044,14 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     undefined,
     { portal: true, portalTarget: containerElement },
   );
-  const carrier = usePart(handle as never, "carrier", {});
+  const carrier = usePart(handle, "carrier", {});
   const row = createElement("div", { "data-slot": "row" }, fieldNode, clear, triggerNode);
 
   return createElement(
     PortalTargetProvider,
     { container: containerElement },
-    usePart<DatePickerPartState>(
-      handle as never,
+    usePart(
+      handle,
       "root",
       {
         ...element,
@@ -1060,7 +1060,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
         ref: assignRootRef,
         children: createElement(Fragment, null, row, hintNode, panel, carrier),
       },
-      render as never,
+      render,
     ),
   ) as ReactElement;
 }
@@ -1126,7 +1126,7 @@ export function DatePickerInput({
       },
     });
   }
-  return usePart<DatePickerPartState>(scope.handle as never, "input", {
+  return usePart(scope.handle, "input", {
     placeholder: datePlaceholder(scope.locale),
     ...(fieldInvalid ? { "aria-invalid": "true" } : {}),
     ...props,
@@ -1150,7 +1150,7 @@ export function DatePickerTrigger({ children, ...rest }: ComponentPropsWithoutRe
   if (scope === null) {
     return createElement("button", { type: "button", "data-part": "trigger", ...rest }, children);
   }
-  return usePart(scope.handle as never, "trigger", {
+  return usePart(scope.handle, "trigger", {
     ...(scope.triggerLabel === undefined ? {} : { "aria-label": scope.triggerLabel }),
     ...rest,
     ref: elementRef(scope.trigger, (node): node is HTMLButtonElement => node instanceof HTMLButtonElement),
@@ -1332,7 +1332,7 @@ export function DatePickerContent({
 
   const content = createElement(DatePickerCalendarProvider, { scope, children });
   return usePart(
-    scope.handle as never,
+    scope.handle,
     "panel",
     {
       ...(scope.mode === "range" ? { "aria-label": "Choose dates" } : {}),
@@ -1359,14 +1359,14 @@ export function DatePickerHint({
     return DatePickerParts.DatePickerHintPart({
       children: typeof children === "function" ? children({ example: "", placeholder: "" }) : children,
       ...rest,
-    } as never);
+    });
   }
   const placeholder = datePlaceholder(scope.locale);
   const content =
     typeof children === "function"
       ? children({ example: placeholder, placeholder })
       : (children ?? (scope.hint === "" ? placeholder : scope.hint));
-  return usePart(scope.handle as never, "hint", { ...rest, children: content });
+  return usePart(scope.handle, "hint", { ...rest, children: content });
 }
 
 export function DatePickerClear({
@@ -1376,7 +1376,7 @@ export function DatePickerClear({
 }: ComponentPropsWithoutRef<"button">): ReactNode {
   const scope = useContext(DatePickerCompoundContext);
   if (scope === null) {
-    return DatePickerParts.DatePickerClearPart({ children, onClick, ...rest } as never);
+    return DatePickerParts.DatePickerClearPart({ children, onClick, ...rest });
   }
   return createElement(
     "button",
@@ -1409,7 +1409,7 @@ export function DatePickerPreset({
 }): ReactNode {
   const scope = useContext(DatePickerCompoundContext);
   if (scope === null) {
-    return DatePickerParts.DatePickerPresetPart({ value, children, onClick, ...rest } as never);
+    return DatePickerParts.DatePickerPresetPart({ value, children, onClick, ...rest });
   }
   let selected = false;
   if (Array.isArray(value)) {

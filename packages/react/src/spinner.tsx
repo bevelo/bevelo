@@ -52,12 +52,12 @@ export function Spinner(props: SpinnerProps): ReactNode {
     style,
     ...rest,
   });
-  const ring = usePart(handle as never, "ring");
+  const ring = usePart(handle, "ring");
   return usePart(
-    handle as never,
+    handle,
     "root",
     { ...channels, ref, children: ring },
-    render as never,
+    render,
   );
 }
 

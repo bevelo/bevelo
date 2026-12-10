@@ -180,14 +180,14 @@ export function Checkbox(props: CheckboxProps): ReactNode {
 
   // Every part is read unconditionally; a part the shape excludes renders null.
   const mark = indicator === undefined ? undefined : markContent(indicator);
-  const markElement = usePart<CheckboxPartState>(
-    handle as never,
+  const markElement = usePart(
+    handle,
     "indicator",
     mark === undefined ? {} : { children: mark },
   );
 
-  const inputElement = usePart<{ checked: boolean; indeterminate: boolean }>(
-    handle as never,
+  const inputElement = usePart(
+    handle,
     "input",
     {
       // The live value; `defaultChecked` below is the primitive's attribute
@@ -216,8 +216,8 @@ export function Checkbox(props: CheckboxProps): ReactNode {
   const markSlot = ownMark ? children : markElement;
   const controlContent = asButton ? markSlot : createElement(Fragment, null, inputElement, markSlot);
 
-  const box = usePart<CheckboxPartState>(
-    handle as never,
+  const box = usePart(
+    handle,
     asButton ? "control" : "root",
     {
       ...(fieldId === undefined || !asButton ? {} : { id: fieldId }),
@@ -234,8 +234,8 @@ export function Checkbox(props: CheckboxProps): ReactNode {
 
   // The row: the convenience shape. `label` and `label-text` are `when`-gated in
   // the primitive, so they render nothing in the bare-control shape.
-  const text = usePart<{ label: string }>(handle as never, "label-text", { children: label });
-  const row = usePart<CheckboxPartState>(handle as never, "label", {
+  const text = usePart(handle, "label-text", { children: label });
+  const row = usePart(handle, "label", {
     children: createElement(Fragment, null, control, text),
   });
   return createElement(
@@ -255,7 +255,7 @@ export function CheckboxIndicator(
   const handle = useContext(CheckboxCompoundContext);
   if (handle === null) {
     const { keepMounted: _keepMounted, ...partProps } = props;
-    return CheckboxParts.CheckboxIndicatorPart(partProps as never);
+    return CheckboxParts.CheckboxIndicatorPart(partProps);
   }
   return createElement(BoundCheckboxIndicator, { ...props, handle });
 }
@@ -266,8 +266,8 @@ function BoundCheckboxIndicator(
   const { handle, render, children, keepMounted = false, ...rest } = props;
   const state = handle.instance.get() as { checked?: boolean; indeterminate?: boolean };
   const presence = useMarkPresence(state.checked === true || state.indeterminate === true, keepMounted);
-  const mark = usePart<CheckboxPartState>(
-    handle as never,
+  const mark = usePart(
+    handle,
     "indicator",
     {
       ...rest,

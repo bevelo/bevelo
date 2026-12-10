@@ -80,15 +80,6 @@ type MenubarPrimitiveHandle = HeadlessHandle<
   PrimitiveMenubarApi
 >;
 
-/** The item's part state, as a render function would see it. */
-interface MenubarItemState {
-  readonly value: string;
-  readonly label: string;
-  readonly disabled: boolean;
-  readonly open: boolean;
-  readonly state: "open" | "closed" | "disabled";
-}
-
 /**
  * One menu button. A component of its own because `usePart` is a hook and the
  * list length changes: a hook cannot live in the parent's map.
@@ -98,8 +89,8 @@ function MenubarItemNode(props: {
   readonly index: number;
   readonly item: MenubarItem;
 }): ReactNode {
-  return usePart<MenubarItemState>(
-    props.handle as never,
+  return usePart(
+    props.handle,
     "menu-trigger",
     { children: props.item.label },
     undefined,
@@ -192,14 +183,14 @@ function MenubarItems(props: MenubarProps): ReactElement | null {
   const buttons: ReactNode[] = (items ?? []).map((item, index) =>
     createElement(MenubarItemNode, {
       key: item.value,
-      handle: handle as never,
+      handle: handle,
       index,
       item,
     }),
   );
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -208,7 +199,7 @@ function MenubarItems(props: MenubarProps): ReactElement | null {
       ref: hostRef,
       children: createElement(Fragment, null, ...buttons),
     },
-    render as never,
+    render,
   ) as ReactElement | null;
 }
 

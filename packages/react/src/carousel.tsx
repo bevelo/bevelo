@@ -297,7 +297,7 @@ export function Carousel(props: CarouselProps): ReactElement {
       ];
 
   const root = usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...element,
@@ -308,7 +308,7 @@ export function Carousel(props: CarouselProps): ReactElement {
       ref,
       children: content,
     },
-    render as never,
+    render,
   ) as ReactElement;
 
   return createElement(
@@ -349,7 +349,7 @@ export type CarouselViewportState = { readonly orientation: CarouselOrientation;
 /** The scrolling window onto the slides. Touch, wheels and keys scroll it natively. */
 export function CarouselViewport({ render, ...rest }: DivPartProps<CarouselViewportState>): ReactNode {
   const { handle } = useCarousel("CarouselViewport");
-  return usePart(handle as never, "viewport", rest, render as never);
+  return usePart(handle, "viewport", rest, render);
 }
 
 export type CarouselContentState = { readonly orientation: CarouselOrientation };
@@ -357,7 +357,7 @@ export type CarouselContentState = { readonly orientation: CarouselOrientation }
 /** The row, or column, of slides inside the viewport. */
 export function CarouselContent({ render, ...rest }: DivPartProps<CarouselContentState>): ReactNode {
   const { handle } = useCarousel("CarouselContent");
-  return usePart(handle as never, "content", rest, render as never);
+  return usePart(handle, "content", rest, render);
 }
 
 export type CarouselItemState = { readonly index: number; readonly active: boolean; readonly count: number };
@@ -384,10 +384,10 @@ export function CarouselItem({
     });
   }
   return usePart(
-    context.handle as never,
+    context.handle,
     "item",
     { ...rest, ref, ...(content === undefined ? {} : { children: content }) },
-    render as never,
+    render,
     { index },
   );
 }
@@ -423,10 +423,10 @@ function stepPart(part: "previous" | "next", Name: string) {
     const state = context.handle.instance.get();
     const content = typeof children === "function" ? children({ disabled: !stepState(state, part === "next" ? 1 : -1) }) : children;
     return usePart(
-      context.handle as never,
+      context.handle,
       part,
       { ...rest, ...(onClick === undefined ? {} : { onClick }), ...(content === undefined ? {} : { children: content }) },
-      render as never,
+      render,
     );
   };
 }
@@ -453,7 +453,7 @@ export function CarouselPlayToggle({ render, children, ...rest }: ButtonPartProp
     typeof children === "function"
       ? children({ playing: state.playing, paused: state.paused })
       : children ?? (state.playing ? "Pause" : "Play");
-  return usePart(handle as never, "play-toggle", { ...rest, children: content }, render as never);
+  return usePart(handle, "play-toggle", { ...rest, children: content }, render);
 }
 
 export type CarouselIndicatorGroupState = { readonly page: number; readonly pageCount: number | null };
@@ -469,7 +469,7 @@ export function CarouselIndicatorGroup({
   const { handle } = useCarousel("CarouselIndicatorGroup");
   const state = handle.instance.get();
   const content = typeof children === "function" ? children({ page: state.page, pageCount: state.pageCount }) : children;
-  return usePart(handle as never, "indicator-group", content === undefined ? rest : { ...rest, children: content }, render as never);
+  return usePart(handle, "indicator-group", content === undefined ? rest : { ...rest, children: content }, render);
 }
 
 export type CarouselIndicatorState = { readonly page: number; readonly selected: boolean };
@@ -491,10 +491,10 @@ export function CarouselIndicator({
   const state = context.handle.instance.get();
   const content = typeof children === "function" ? children({ page: resolved, selected: resolved === state.page }) : children;
   return usePart(
-    context.handle as never,
+    context.handle,
     "indicator",
     { ...element, ref, ...(content === undefined ? {} : { children: content }) },
-    render as never,
+    render,
     { index: resolved - 1 },
   );
 }

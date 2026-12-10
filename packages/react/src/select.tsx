@@ -36,12 +36,13 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
+import type { OpaqueHeadlessHandle } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
 import { useIsomorphicLayoutEffect } from "./primitive";
-import type { PartElementProps, RenderProp } from "./primitive";
+import type { OpaqueRenderProp, PartElementProps, RenderProp } from "./primitive";
 import { asDecoration, asItemIcon, assignRef, buildMatchSegments, definedProps, iconNode, markSegments, nodeText, renderMirrorIcon } from "./compound-helpers";
-import type { ListDataItem } from "./compound-helpers";
+import type { ListDataItem, ListDataOptionObject } from "./compound-helpers";
 import { renderOptionSections } from "./option-rows";
 import { useAnnounce, useCollection, useCollectionItem, usePresence } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
@@ -168,7 +169,7 @@ interface CarrierProps {
 
 /** One hidden form input per selected value; a component keeps its hook order. */
 function SelectCarrier(props: CarrierProps): ReactNode {
-  return usePart(props.handle as never, "carrier", {}, undefined, { index: props.index });
+  return usePart(props.handle, "carrier", {}, undefined, { index: props.index });
 }
 
 /** What the content part says about where the list goes. */
@@ -274,7 +275,7 @@ function dataOptions(items: ListData): ListboxOption[] {
 
 /** The rows on show as list data, grouped as the primitive groups them. */
 function sectionData(sections: readonly OptionSection[]): ListData {
-  const row = (entry: IndexedOption): ListDataItem => ({
+  const row = (entry: IndexedOption): ListDataOptionObject => ({
     value: entry.option.value,
     label: entry.option.label,
     ...(entry.option.disabled === undefined ? {} : { disabled: entry.option.disabled }),
@@ -282,7 +283,7 @@ function sectionData(sections: readonly OptionSection[]): ListData {
   return sections.flatMap((section): ListDataItem[] =>
     section.group === undefined
       ? section.options.map(row)
-      : [{ type: "group", label: section.group, items: section.options.map(row) as never }],
+      : [{ type: "group", label: section.group, items: section.options.map(row) }],
   );
 }
 
@@ -567,7 +568,7 @@ function SelectCompound(props: SelectProps): ReactNode {
     <SelectCarrier key={"carrier:" + v + ":" + String(index)} handle={handle} index={index} />
   ));
   const instanceId = api.instanceId();
-  const validity = usePart(handle as never, "validity");
+  const validity = usePart(handle, "validity");
 
   return createElement(
     PortalTargetProvider,
@@ -602,8 +603,8 @@ function SelectCompound(props: SelectProps): ReactNode {
           loadingMoreLabel: loadingMoreLabel ?? "Loading more\u2026",
         },
       },
-      usePart<SelectPartState>(
-        handle as never,
+      usePart(
+        handle,
         "root",
         {
           ...element,
@@ -755,9 +756,9 @@ export function Select(props: SelectProps): ReactNode {
     selected.length === 1 ? resolvedOptions.find((option) => option.value === selected[0]) : undefined;
   const sections = api.sections() as readonly OptionSection[];
 
-  const valueText = usePart(handle as never, "value", { children: state.text });
+  const valueText = usePart(handle, "value", { children: state.text });
   const valueIconPart = usePart(
-    handle as never,
+    handle,
     "icon",
     selectedOption?.icon === undefined
       ? {}
@@ -765,9 +766,9 @@ export function Select(props: SelectProps): ReactNode {
     undefined,
     { scope: "value" },
   );
-  const clearButton = usePart(handle as never, "clear", { children: "\u00d7" });
+  const clearButton = usePart(handle, "clear", { children: "\u00d7" });
   const triggerButton = usePart(
-    handle as never,
+    handle,
     "button",
     {
       ref: (node: HTMLButtonElement | null) => {
@@ -784,20 +785,20 @@ export function Select(props: SelectProps): ReactNode {
     clearButton,
   );
 
-  const search = usePart(handle as never, "input", { onChange: noop }, undefined);
-  const selectAllRow = usePart(handle as never, "all", { children: "Select all" });
+  const search = usePart(handle, "input", { onChange: noop }, undefined);
+  const selectAllRow = usePart(handle, "all", { children: "Select all" });
   const carriers = selected.map((v, index) => (
     <SelectCarrier key={"carrier:" + v + ":" + String(index)} handle={handle} index={index} />
   ));
   const rows = renderOptionSections(handle, sections);
-  const listbox = usePart(handle as never, "listbox", {
+  const listbox = usePart(handle, "listbox", {
     children: createElement(Fragment, null, selectAllRow, rows),
   });
-  const statusRegion = usePart(handle as never, "status", { children: status });
+  const statusRegion = usePart(handle, "status", { children: status });
   const resolvedContainer = typeof container === "function" ? container() : container;
   const containerElement = resolvedContainer === null ? undefined : resolvedContainer;
   const content = usePart(
-    handle as never,
+    handle,
     "content",
     {
       style: PANEL_STYLE,
@@ -810,8 +811,8 @@ export function Select(props: SelectProps): ReactNode {
   return createElement(
     PortalTargetProvider,
     { container: containerElement },
-    usePart<SelectPartState>(
-      handle as never,
+    usePart(
+      handle,
       "root",
       {
         ...element,
@@ -873,7 +874,7 @@ export function SelectTrigger({
         ),
       );
     }
-    return SelectParts.SelectButtonPart({ render, children, onClick, className: plainClass, ...rest } as never);
+    return SelectParts.SelectButtonPart({ render, children, onClick, className: plainClass, ...rest });
   }
   const triggerState: TriggerState = {
     open: scope.state.open,
@@ -881,7 +882,7 @@ export function SelectTrigger({
     value: scope.state.value,
   };
   return usePart(
-    scope.handle as never,
+    scope.handle,
     "button",
     {
       id: scope.triggerId,
@@ -897,7 +898,7 @@ export function SelectTrigger({
       },
       children,
     },
-    render as never,
+    render,
   );
 }
 
@@ -913,7 +914,7 @@ export function SelectClear({
 }): ReactNode {
   const scope = useContext(SelectCompoundContext);
   if (scope === null) {
-    return SelectParts.SelectClearPart({ render, children, ...rest } as never);
+    return SelectParts.SelectClearPart({ render, children, ...rest });
   }
   return createElement(ClearPart, { scope, host: { ...rest, children: children ?? "\u00d7" }, render });
 }
@@ -922,10 +923,10 @@ export function SelectClear({
 function ClearPart(props: {
   readonly scope: SelectCompoundScope;
   readonly host: Record<string, unknown>;
-  readonly render: unknown;
+  readonly render?: OpaqueRenderProp | undefined;
 }): ReactNode {
   useAnnounce(props.scope.announceClear);
-  return usePart(props.scope.handle as never, "clear", props.host, props.render as never);
+  return usePart(props.scope.handle, "clear", props.host, props.render);
 }
 
 type SelectValueState = {
@@ -969,7 +970,15 @@ export function SelectValue({
         content,
       );
     }
-    return SelectParts.SelectValuePart({ children, ...rest } as never);
+    const emptyState: SelectValueState = {
+      label: "",
+      labels: [],
+      value: null,
+      values: [],
+      placeholder: true,
+    };
+    const content = typeof children === "function" ? children(emptyState) : children;
+    return SelectParts.SelectValuePart({ children: content, ...rest });
   }
   const hasSelection = scope.state.values.length > 0;
   const labels = scope.state.values.map((v) => scope.labelByValue.get(v) ?? v);
@@ -989,7 +998,7 @@ export function SelectValue({
         : hasSelection
           ? label
           : placeholder ?? scope.placeholder;
-  return usePart(scope.handle as never, "value", {
+  return usePart(scope.handle, "value", {
     ...rest,
     "data-placeholder": !hasSelection ? "" : undefined,
     children: display,
@@ -999,7 +1008,7 @@ export function SelectValue({
 /** The listbox part around the rows, named by the select's label. */
 function ListboxPart(props: { readonly scope: SelectCompoundScope; readonly host: Record<string, unknown> }): ReactNode {
   const { scope, host } = props;
-  return usePart(scope.handle as never, "listbox", {
+  return usePart(scope.handle, "listbox", {
     ...(scope.labelId === undefined ? {} : { "aria-labelledby": scope.labelId }),
     ...host,
   });
@@ -1036,7 +1045,7 @@ export function SelectContent({
     return () => setContentPlacement(undefined);
   }, [setContentPlacement, side, align, offset, alignOffset, padding, boundary, alignItemWithTrigger]);
   if (scope === null) {
-    return SelectParts.SelectContentPart({ children, style, ...domProps } as never);
+    return SelectParts.SelectContentPart({ children, style, ...domProps });
   }
   const body = children === undefined ? createElement(DataRows, { scope }) : children;
   if (!scope.state.open) {
@@ -1076,7 +1085,7 @@ function ContentPart(props: {
     ? createElement("div", { "data-part": "loading", "data-slot": "select-loading" }, scope.loadingMoreLabel)
     : null;
   return usePart(
-    scope.handle as never,
+    scope.handle,
     "content",
     {
       ...domProps,
@@ -1154,12 +1163,12 @@ type SelectItemState = { readonly selected: boolean; readonly disabled: boolean;
 
 /** An option part as its own component, so an item that has no index yet calls no part hooks. */
 function OptionPart(props: {
-  readonly handle: unknown;
+  readonly handle: OpaqueHeadlessHandle;
   readonly index: number;
   readonly host: Record<string, unknown>;
-  readonly render: unknown;
+  readonly render?: OpaqueRenderProp | undefined;
 }): ReactNode {
-  return usePart(props.handle as never, "option", props.host, props.render as never, { index: props.index });
+  return usePart(props.handle, "option", props.host, props.render, { index: props.index });
 }
 
 export function SelectItemIndicator({
@@ -1331,8 +1340,8 @@ export function SelectInput({
   return createElement(InputPart, { handle: scope.handle, host: rest, render });
 }
 
-function InputPart(props: { readonly handle: Handle; readonly host: Record<string, unknown>; readonly render: unknown }): ReactNode {
-  return usePart(props.handle as never, "input", props.host, props.render as never);
+function InputPart(props: { readonly handle: Handle; readonly host: Record<string, unknown>; readonly render?: OpaqueRenderProp | undefined }): ReactNode {
+  return usePart(props.handle, "input", props.host, props.render);
 }
 
 export function SelectArrow({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
@@ -1368,7 +1377,7 @@ export function SelectSelectAll({
 }
 
 function SelectAllPart(props: { readonly handle: Handle; readonly host: Record<string, unknown> }): ReactNode {
-  return usePart(props.handle as never, "all", props.host);
+  return usePart(props.handle, "all", props.host);
 }
 
 /** The select's label, which names its trigger and its list. A press on it focuses the trigger. */
@@ -1376,7 +1385,7 @@ export function SelectLabel({ children, onClick, ...rest }: ComponentPropsWithou
   const scope = useContext(SelectCompoundContext);
   useAnnounce(scope?.announceLabel);
   if (scope === null) {
-    return SelectParts.SelectLabelPart({ children, onClick, ...rest } as never);
+    return SelectParts.SelectLabelPart({ children, onClick, ...rest });
   }
   return createElement(
     "label",
@@ -1403,7 +1412,7 @@ export function SelectGroup({
   const scope = useContext(SelectCompoundContext);
   const labelId = useId();
   if (scope === null) {
-    return SelectParts.SelectGroupPart({ children, ...rest } as never);
+    return SelectParts.SelectGroupPart({ children, ...rest });
   }
   const name = selectGroupLabel(label, children);
   const hasLabelPart = name !== undefined && typeof label !== "string";

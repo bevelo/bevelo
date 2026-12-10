@@ -352,7 +352,7 @@ function TriggerMenuButton(props: TriggerMenuProps): ReactElement {
         panel as ReactNode,
       ),
     },
-    render as never,
+    render,
   ) as ReactElement;
 }
 

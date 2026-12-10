@@ -41,7 +41,7 @@ import { reportTypedText } from "../bindings/typed-text";
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
-import type { PopupPlacement, PositionOffset } from "../engines/positioning";
+import type { PopupPlacement, PositionOffset, Rect } from "../engines/positioning";
 import { generateId } from "../id";
 import {
   bindComboboxContent,
@@ -139,9 +139,9 @@ export type PrimitiveComboboxOptions = {
   placement?: PopupPlacement;
   offset?: PositionOffset;
   alignOffset?: PositionOffset;
-  padding?: unknown;
-  boundary?: unknown;
-  arrow?: () => unknown;
+  padding?: number;
+  boundary?: () => Rect | undefined;
+  arrow?: () => HTMLElement | undefined;
   arrowPadding?: number;
 };
 

@@ -2771,6 +2771,7 @@ export {
   type PrimitiveSortableStrictOrientation,
   type PrimitiveSortableStrictOptions,
   type PrimitiveSortableStrictState,
+  type PrimitiveSortableStrictRootPartState,
   type PrimitiveSortableStrictKeyInput,
   type PrimitiveSortableStrictEffects,
   type PrimitiveSortableStrictApi,
@@ -3175,6 +3176,13 @@ export {
   waterfallPrimitive,
 } from "./primitives/waterfall";
 
+
+export type {
+  DialogFamilyApi,
+  DialogFamilyOptions,
+  DialogFamilyReason,
+  DialogFamilyState,
+} from "./primitives/dialog-family";
 
 // Kernel details and placement props, from the modules that define them.
 export {

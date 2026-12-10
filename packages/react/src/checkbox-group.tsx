@@ -26,14 +26,6 @@ import type { PartElementProps, RenderProp } from "./primitive";
 // calling `usePart` once per item in the group's body would break the rules of
 // hooks as soon as the item list changes length.
 
-/** The control's part state, as a render function sees it. */
-interface CheckboxGroupControlState {
-  readonly id: string;
-  readonly checked: boolean;
-  readonly disabled: boolean;
-  readonly state: "checked" | "unchecked";
-}
-
 export type CheckboxGroupProps = {
   /** The host's chosen ids. A present value makes the group controlled. */
   value?: readonly string[];
@@ -83,7 +75,7 @@ function CheckboxGroupRow(props: {
   const { handle, index, item } = props;
   const address = { index };
   const mark = usePart(handle, "indicator", {}, undefined, address);
-  const control = usePart<CheckboxGroupControlState>(
+  const control = usePart(
     handle,
     "checkbox",
     {
@@ -102,7 +94,7 @@ function CheckboxGroupRow(props: {
     undefined,
     address,
   );
-  return usePart<Record<string, unknown>>(
+  return usePart(
     handle,
     "item",
     { children: createElement(Fragment, null, control, text, description) },
@@ -214,8 +206,8 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
           }),
         );
 
-  const root = usePart<Record<string, unknown>>(
-    handle as never,
+  const root = usePart(
+    handle,
     "root",
     { ...element, className, style, ref: mergeRefs(rootRef, hostRef), children: rows },
     render,

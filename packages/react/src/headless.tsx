@@ -84,11 +84,12 @@ import type {
   PrimitiveFactory,
   PrimitiveInstance,
   PrimitiveOptions,
+  PrimitiveInput,
   PrimitivePart,
 } from "@bevelo/core";
 import { mergeProps, renderElement } from "./primitive";
 export { mergeProps };
-import type { PartElementProps, RenderProp } from "./primitive";
+import type { OpaqueRenderProp, PartElementProps, RenderProp } from "./primitive";
 import { reactAttributes } from "./describe";
 import { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
 import { usePortalTarget } from "./portal-context";
@@ -114,6 +115,9 @@ export interface HeadlessHandle<
   readonly isClient: boolean;
 }
 
+/** A handle whose concrete primitive type is intentionally opaque across a component boundary. */
+export type OpaqueHeadlessHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
+
 /** One instance plus the facts its lifetime rules need. */
 interface Entry<Options extends PrimitiveOptions, State, Api> {
   readonly instance: PrimitiveInstance<Options, State, Api>;
@@ -138,7 +142,7 @@ function usePrimitiveCore<
   Api,
 >(
   primitive: PrimitiveFactory<Options, State, Api>,
-  options: Partial<Options> = {},
+  options: PrimitiveInput<Options> = {},
 ): HeadlessHandle<Options, State, Api> {
   const idSeed = useIdSeed();
   const isClient = useIsClient();
@@ -186,7 +190,7 @@ function usePrimitiveCore<
     if (seeded) {
       initial["idSeed"] = idSeed;
     }
-    const instance = unwatched(() => primitive(initial as Partial<Options>));
+    const instance = unwatched(() => primitive(initial as PrimitiveInput<Options>));
     const handle: HeadlessHandle<Options, State, Api> = {
       instance,
       api: instance.api,
@@ -211,7 +215,7 @@ function usePrimitiveCore<
   const instance = entry.instance;
 
   useIsomorphicLayoutEffect(() => {
-    instance.update(payload as Partial<Options>);
+    instance.update(payload as PrimitiveInput<Options>);
   });
   useIsomorphicLayoutEffect(() => {
     entry.instance.keep();
@@ -246,7 +250,7 @@ export function usePrimitive<
   Api,
 >(
   primitive: PrimitiveFactory<Options, State, Api>,
-  options: Partial<Options> = {},
+  options: PrimitiveInput<Options> = {},
 ): HeadlessHandle<Options, State, Api> {
   const handle = usePrimitiveCore(primitive, options);
   const instance = handle.instance;
@@ -476,10 +480,26 @@ function resolvePartOptions(
  * that is not the one calling usePrimitive still re-renders on state changes.
  */
 export function usePart<State = Record<string, unknown>>(
-  handle: HeadlessHandle<PrimitiveOptions, unknown, unknown>,
+  handle: OpaqueHeadlessHandle,
+  name: string,
+  props: Record<string, unknown>,
+  render: RenderProp<PartElementProps<State>, State>,
+  tagOrOptions?: string | PartOptions,
+  extraOptions?: PartOptions,
+): ReactNode;
+export function usePart(
+  handle: OpaqueHeadlessHandle,
+  name: string,
+  props?: Record<string, unknown>,
+  render?: OpaqueRenderProp,
+  tagOrOptions?: string | PartOptions,
+  extraOptions?: PartOptions,
+): ReactNode;
+export function usePart(
+  handle: OpaqueHeadlessHandle,
   name: string,
   props: Record<string, unknown> = {},
-  render?: RenderProp<PartElementProps<State>, State>,
+  render?: OpaqueRenderProp,
   tagOrOptions?: string | PartOptions,
   extraOptions?: PartOptions,
 ): ReactNode {
@@ -618,9 +638,9 @@ export function usePart<State = Record<string, unknown>>(
   }
   const content = renderElement(
     resolved.tag ?? part.tag,
-    merged as PartElementProps<State> & { children?: ReactNode },
+    merged as PartElementProps<Record<string, unknown>> & { children?: ReactNode },
     render,
-    part.state as State,
+    part.state,
   );
   const portal = resolved.portal ?? isPortalPart(part);
   // A server render cannot move a node to the layer root, and the first
@@ -649,35 +669,54 @@ export type HeadlessPartDefinition = string | {
   readonly portal?: boolean;
 };
 
-export type HeadlessRootProps<Options extends PrimitiveOptions> = Partial<Options> & {
-  children?: ReactNode | ((state: Record<string, unknown>) => ReactNode);
-  render?: RenderProp<PartElementProps<Record<string, unknown>>, Record<string, unknown>>;
+export type HeadlessRootProps<Options extends PrimitiveOptions> = PrimitiveInput<Options> & {
+  children?: ReactNode | ((state: Record<string, unknown>) => ReactNode) | undefined;
+  render?: RenderProp<PartElementProps<Record<string, unknown>>, Record<string, unknown>> | undefined;
   /** Render the root as this tag instead of the primitive's. */
-  tag?: string;
+  tag?: string | undefined;
   /** Render the root under the layer root (an overlay's own root). */
-  portal?: boolean;
+  portal?: boolean | undefined;
   // Open on purpose: the part's tag is the host's choice, so the ref's element
   // type is not knowable here. Ref<unknown> would refuse every callback ref
   // that names its node.
-  ref?: Ref<any>;
+  ref?: Ref<any> | undefined;
   [key: string]: unknown;
 };
 
-export type HeadlessPartProps = {
-  children?: ReactNode | ((state: Record<string, unknown>) => ReactNode);
-  render?: RenderProp<PartElementProps<Record<string, unknown>>, Record<string, unknown>>;
-  handle?: HeadlessHandle<PrimitiveOptions, unknown, unknown>;
+type HeadlessPartCommonProps = {
+  handle?: OpaqueHeadlessHandle | undefined;
   /** Which repetition, when the primitive renders this name more than once. */
-  index?: number;
+  index?: number | undefined;
   /** A caller label the slot receives alongside the repetition. */
-  scope?: string;
+  scope?: string | undefined;
   /** Render the part as this tag instead of the primitive's. */
-  tag?: string;
+  tag?: string | undefined;
   /** Render the part under the layer root. */
-  portal?: boolean;
+  portal?: boolean | undefined;
   // See HeadlessRootProps.ref: the tag is the host's choice.
-  ref?: Ref<any>;
+  ref?: Ref<any> | undefined;
+};
+
+/**
+ * The contextual part surface. Until primitive definitions carry a slot-state
+ * map, the adapter can only offer the root record shape here; the second
+ * overload on HeadlessPartComponent transports a narrower host callback.
+ */
+export type HeadlessPartProps = HeadlessPartCommonProps & {
+  children?: ReactNode | ((state: Record<string, unknown>) => ReactNode) | undefined;
+  render?: RenderProp<PartElementProps<Record<string, unknown>>, Record<string, unknown>> | undefined;
 } & Record<string, unknown>;
+
+/** The opaque overload: accepts a render or child written for any concrete part state. */
+export type OpaqueHeadlessPartProps = HeadlessPartCommonProps & {
+  children?: ReactNode | ((state: never) => ReactNode) | undefined;
+  render?: OpaqueRenderProp | undefined;
+} & Record<string, unknown>;
+
+export type HeadlessPartComponent = {
+  (props: HeadlessPartProps): ReactNode;
+  (props: OpaqueHeadlessPartProps): ReactNode;
+};
 
 /** Component-specific DOM binding for a composition root. */
 export type HeadlessRootBinding<Options extends PrimitiveOptions, State, Api> = (
@@ -705,9 +744,7 @@ export type HeadlessParts<
   Root: (props: HeadlessRootProps<Options>) => ReactNode;
   useHandle: () => HeadlessHandle<Options, State, Api>;
 } & {
-  [K in keyof Tags as K extends "root" ? never : Pascal<K & string>]: (
-    props: HeadlessPartProps,
-  ) => ReactNode;
+  [K in keyof Tags as K extends "root" ? never : Pascal<K & string>]: HeadlessPartComponent;
 };
 
 function definitionTag(definition: HeadlessPartDefinition | undefined): string | undefined {
@@ -763,7 +800,7 @@ export function createParts<
         elementProps[key] = value;
       }
     }
-    const handle = usePrimitiveCore(primitive, options as Partial<Options>);
+    const handle = usePrimitiveCore(primitive, options as PrimitiveInput<Options>);
     const useBinding = partsOptions.useRootBinding ?? useNoopRootBinding;
     const bindingRef = useBinding(handle);
     const definition = definitions["root"];

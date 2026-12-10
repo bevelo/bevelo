@@ -289,34 +289,34 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
   const colors = presets ?? [];
   // Every part is read unconditionally: the hooks inside usePart cannot be
   // called conditionally, and a part the shape excludes simply renders null.
-  const triggerSwatch = usePart(handle as never, "trigger-swatch");
-  const valueNode = usePart(handle as never, "value", {
+  const triggerSwatch = usePart(handle, "trigger-swatch");
+  const valueNode = usePart(handle, "value", {
     children: (partState: unknown) => (partState as { text: string }).text,
   });
-  const trigger = usePart(handle as never, "trigger", {
+  const trigger = usePart(handle, "trigger", {
     children: triggerSwatch,
   });
   // The marks live inside their tracks; the
   // primitive names them as parts, the adapter nests them.
-  const areaThumb = usePart(handle as never, "area-thumb");
-  const area = usePart(handle as never, "area", { children: areaThumb });
-  const sliderThumb = usePart(handle as never, "slider-thumb");
-  const slider = usePart(handle as never, "slider", { children: sliderThumb });
-  const input = usePart(handle as never, "input");
-  const preview = usePart(handle as never, "preview");
-  const panelContent = usePart(handle as never, "panel-content");
-  const formValue = usePart(handle as never, "form-value");
-  const swatches = usePart(handle as never, "swatches", {
+  const areaThumb = usePart(handle, "area-thumb");
+  const area = usePart(handle, "area", { children: areaThumb });
+  const sliderThumb = usePart(handle, "slider-thumb");
+  const slider = usePart(handle, "slider", { children: sliderThumb });
+  const input = usePart(handle, "input");
+  const preview = usePart(handle, "preview");
+  const panelContent = usePart(handle, "panel-content");
+  const formValue = usePart(handle, "form-value");
+  const swatches = usePart(handle, "swatches", {
     children: colors.map((preset, index) =>
       createElement(ColorPickerPreset, {
         key: preset + ":" + String(index),
-        handle: handle as never,
+        handle: handle,
         index,
       }),
     ),
   });
   const panel = usePart(
-    handle as never,
+    handle,
     "panel",
     {
       style: BASE_STYLE,
@@ -341,8 +341,8 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     { portal: true },
   );
 
-  const root = usePart<ColorPickerRootState>(
-    handle as never,
+  const root = usePart(
+    handle,
     "root",
     {
       ...element,
@@ -353,7 +353,7 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
         Fragment,
         null,
         usePart(
-          handle as never,
+          handle,
           "row",
           { children: createElement(Fragment, null, trigger, valueNode) },
         ),
@@ -361,7 +361,7 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
         formValue,
       ),
     },
-    render as never,
+    render,
   );
 
   return root as ReactElement;
@@ -372,7 +372,7 @@ function ColorPickerPreset(props: {
   readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
   readonly index: number;
 }): ReactNode {
-  return usePart(props.handle as never, "swatch-item", {}, undefined, {
+  return usePart(props.handle, "swatch-item", {}, undefined, {
     index: props.index,
   });
 }
@@ -452,8 +452,8 @@ function ColorPickerComposition(props: ComposedColorPickerProps): ReactElement {
   // parts are what it holds. The instance's own element is never inserted.
   // A named picker carries its colour in a hidden input of its own: the host's
   // parts are the visible markup, so there is nowhere else for it to go.
-  const formValue = usePart(typed as never, "form-value");
-  const root = usePart(typed as never, "root", {
+  const formValue = usePart(typed, "form-value");
+  const root = usePart(typed, "root", {
     ...element,
     className,
     style,
@@ -491,12 +491,12 @@ function useColorPickerPart(
   props: ColorPickerPartProps,
   options?: PartOptions,
 ): ReactNode {
-  const { render, children, ...rest } = props as Record<string, unknown>;
+  const { render, children, ...rest } = props;
   return usePart(
-    handle as never,
+    handle,
     name,
-    children === undefined ? rest : { ...rest, children },
-    render as never,
+    children === undefined ? { ...rest } : { ...rest, children },
+    render,
     options,
   );
 }

@@ -141,7 +141,7 @@ function RegionToast({
   render,
   ...element
 }: ToastProps & { readonly scope: ToastScope }): ReactNode {
-  return usePart(scope.region as never, "toast", element, render as never, { scope: scope.toast.id });
+  return usePart(scope.region, "toast", element, render, { scope: scope.toast.id });
 }
 
 function MessagesToast(props: ToastProps): ReactNode {
@@ -179,8 +179,8 @@ function MessagesToast(props: ToastProps): ReactNode {
   const state = handle.state as unknown as ToastRegionState;
   const items = state.items ?? [];
 
-  return usePart<ToastRegionState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...element,
@@ -190,13 +190,13 @@ function MessagesToast(props: ToastProps): ReactNode {
       children: items.map((item, index) => (
         <ToastItem
           key={item.id}
-          handle={handle as never}
+          handle={handle}
           item={item}
           index={index}
         />
       )),
     },
-    render as never,
+    render,
     { portal: true },
   );
 }
@@ -412,10 +412,10 @@ export function ToastRegion({
     expanded,
     shortcut,
     label: ariaLabel ?? label,
-  } as never) as unknown as RegionHandle;
+  }) as unknown as RegionHandle;
   const state = region.state as { readonly items?: readonly ToastRegionItem<ReactNode>[]; readonly expanded?: boolean };
   const items = state.items ?? [];
-  const list = usePart(region as never, "list", {
+  const list = usePart(region, "list", {
     children: items.map((item) => {
       const toast = item.toast;
       const data: ToasterItemState = { ...toast, index: item.index, leaving: item.leaving, expanded: state.expanded === true };
@@ -426,7 +426,7 @@ export function ToastRegion({
       );
     }),
   });
-  return usePart(region as never, "root", { ...element, children: list });
+  return usePart(region, "root", { ...element, children: list });
 }
 
 // A toast rendered from its data, with the parts.
@@ -448,7 +448,7 @@ function TextPart({
   scope,
   ...rest
 }: ComponentPropsWithoutRef<"div"> & { readonly slot: "title" | "description"; readonly scope: ToastScope }): ReactNode {
-  return usePart(scope.region as never, slot, rest, undefined, { scope: scope.toast.id });
+  return usePart(scope.region, slot, rest, undefined, { scope: scope.toast.id });
 }
 
 /** The toast's title: its `title` when it has no children, and nothing when it has neither. */
@@ -458,7 +458,7 @@ export function ToastTitle({ children, ...rest }: ComponentPropsWithoutRef<"div"
     const content = children ?? scope.toast.title;
     return content == null ? null : createElement(TextPart, { ...rest, slot: "title", scope, children: content });
   }
-  return ToastParts.ToastTitlePart({ children, ...rest } as never);
+  return ToastParts.ToastTitlePart({ children, ...rest });
 }
 
 /** The toast's description: its `description` when it has no children, and nothing when it has neither. */
@@ -468,7 +468,7 @@ export function ToastDescription({ children, ...rest }: ComponentPropsWithoutRef
     const content = children ?? scope.toast.description;
     return content == null ? null : createElement(TextPart, { ...rest, slot: "description", scope, children: content });
   }
-  return ToastParts.ToastDescriptionPart({ children, ...rest } as never);
+  return ToastParts.ToastDescriptionPart({ children, ...rest });
 }
 
 type ButtonChildren = ReactNode | ((state: ToastButtonState) => ReactNode);
@@ -514,7 +514,7 @@ function RegionButton({
       );
     },
   };
-  return usePart(scope.region as never, slot, props, undefined, { scope: key, ...(href ? { tag: "a" } : {}) });
+  return usePart(scope.region, slot, props, undefined, { scope: key, ...(href ? { tag: "a" } : {}) });
 }
 
 /** Closes the toast. With an `action`, runs it first; a returned Promise keeps the toast open until it settles. */
@@ -536,7 +536,7 @@ export function ToastClose({
       children: children ?? "×",
     });
   }
-  return ToastParts.ToastClosePart({ onClick, children, ...rest } as never);
+  return ToastParts.ToastClosePart({ onClick, children, ...rest });
 }
 
 /**
@@ -574,7 +574,7 @@ export function ToastAction({
       children: children ?? own?.label,
     });
   }
-  return ToastParts.ToastActionPart({ onClick, children, ...rest } as never);
+  return ToastParts.ToastActionPart({ onClick, children, ...rest });
 }
 
 /** A controller for a `Toast`: its api, once the region is mounted. */

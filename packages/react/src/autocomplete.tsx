@@ -450,8 +450,8 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
   useControllerAttach(controller, controllerApi);
   const visible = api.visible();
 
-  const labelNode = usePart(handle as never, "label", { children: label });
-  const input = usePart(handle as never, "input", {
+  const labelNode = usePart(handle, "label", { children: label });
+  const input = usePart(handle, "input", {
     ...fieldAttributes(name, form, required),
     // React needs a change handler beside a controlled `value`; the primitive's
     // own listener is the `onInput` one.
@@ -465,29 +465,29 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
       if (openOnFocus) api.open();
     },
   });
-  const triggerNode = usePart(handle as never, "trigger", {
+  const triggerNode = usePart(handle, "trigger", {
     children: createElement("span", { "aria-hidden": "true" }, "\u25be"),
   });
-  const clearNode = usePart(handle as never, "clear", { children: "\u00d7" });
-  const loadingNode = usePart(handle as never, "loading", { children: "Loading" });
-  const emptyNode = usePart(handle as never, "empty", { children: "No suggestions" });
-  const listbox = usePart(handle as never, "listbox", {
+  const clearNode = usePart(handle, "clear", { children: "\u00d7" });
+  const loadingNode = usePart(handle, "loading", { children: "Loading" });
+  const emptyNode = usePart(handle, "empty", { children: "No suggestions" });
+  const listbox = usePart(handle, "listbox", {
     children: visible.map((option, index) =>
       createElement(AutocompleteOptionRow, {
         key: option + ":" + String(index),
-        handle: handle as never,
+        handle: handle,
         index,
         option,
         icon: optionIcons?.[option],
       }),
     ),
   });
-  const popup = usePart(handle as never, "popup", {
+  const popup = usePart(handle, "popup", {
     children: createElement(Fragment, null, loadingNode, emptyNode, listbox),
   });
 
-  return usePart<AutocompletePartState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...element,
@@ -496,7 +496,7 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
       ref,
       children: createElement(Fragment, null, labelNode, input, triggerNode, clearNode, popup),
     },
-    render as never,
+    render,
   );
 }
 
@@ -547,7 +547,7 @@ export function AutocompleteInput(
     return AutocompleteParts.AutocompleteInputPart({
       ...rest,
       className: typeof className === "function" ? className({ open: false, disabled: false }) : className,
-    } as never);
+    });
   }
   return createElement(FieldInput, { scope, ...props });
 }
@@ -561,20 +561,20 @@ export function AutocompleteTrigger({
   const scope = useListField();
   if (scope === null) {
     const content = typeof children === "function" ? children({ open: false, disabled: false }) : children;
-    return AutocompleteParts.AutocompleteTriggerPart({ ...rest, children: content } as never);
+    return AutocompleteParts.AutocompleteTriggerPart({ ...rest, children: content });
   }
   return createElement(FieldTrigger, { scope, ...rest, children });
 }
 
 export function AutocompleteClear(props: ComponentPropsWithoutRef<"button">): ReactNode {
   const scope = useListField();
-  if (scope === null) return AutocompleteParts.AutocompleteClearPart(props as never);
+  if (scope === null) return AutocompleteParts.AutocompleteClearPart(props);
   return createElement(FieldClear, { scope, ...props });
 }
 
 export function AutocompleteLabel(props: ComponentPropsWithoutRef<"label">): ReactNode {
   const scope = useListField();
-  if (scope === null) return AutocompleteParts.AutocompleteLabelPart(props as never);
+  if (scope === null) return AutocompleteParts.AutocompleteLabelPart(props);
   return createElement(FieldLabel, { scope, ...props });
 }
 
@@ -590,7 +590,7 @@ export function AutocompleteEmpty({
       typeof children === "function"
         ? children({ empty: false, loading: false, count: 0, query: "", status: "idle" })
         : children;
-    return AutocompleteParts.AutocompleteEmptyPart({ ...rest, children: content } as never);
+    return AutocompleteParts.AutocompleteEmptyPart({ ...rest, children: content });
   }
   return createElement(FieldEmpty, { scope, ...rest, children });
 }

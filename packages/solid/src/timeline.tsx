@@ -128,7 +128,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
       {(item, index) => timelineRow(handle as unknown as PartHandle, item, index())}
     </For>
   );
-  return usePart(handle as never, "root", () => ({
+  return usePart(handle, "root", () => ({
     ...(props.feed === true ? { role: "feed" } : {}),
     ...(props.busy === undefined ? {} : { "aria-busy": props.busy ? "true" : "false" }),
     ...hostProps(props as unknown as Record<string, unknown>, TIMELINE_OWNED),

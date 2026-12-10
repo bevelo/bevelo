@@ -343,23 +343,23 @@ function WholeField(props: FieldProps): ReactElement {
   const handle = usePrimitive(fieldPrimitive, {
     ...optionsOf(props),
     ...validityOptionsOf(props, validity),
-  } as never);
+  });
   controlId.current = handle.api.controlId();
   const fieldRef = useMemo(() => mergeRefs<HTMLElement>(element, ref), [ref]);
   useControllerAttach(controller, handle.api);
   const state = stateOf(handle);
   const channels = hostChannelProps(props as unknown as Record<string, unknown>);
 
-  const label = usePart(handle as never, "label", { children: labelContent(state) });
-  const description = usePart(handle as never, "description", {
+  const label = usePart(handle, "label", { children: labelContent(state) });
+  const description = usePart(handle, "description", {
     children: state.hint === "" ? undefined : state.hint,
   });
-  const error = usePart(handle as never, "error", {
+  const error = usePart(handle, "error", {
     children: state.error === "" ? undefined : state.error,
   });
-  const legend = usePart(handle as never, "legend", { children: state.label });
-  const group = usePart(handle as never, "group", { children: renderChildren(items) });
-  const set = usePart(handle as never, "set", {
+  const legend = usePart(handle, "legend", { children: state.label });
+  const group = usePart(handle, "group", { children: renderChildren(items) });
+  const set = usePart(handle, "set", {
     children: (
       <>
         {legend}
@@ -382,10 +382,10 @@ function WholeField(props: FieldProps): ReactElement {
   );
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     { ...channels, ref: fieldRef, children: content },
-    render as never,
+    render,
   ) as ReactElement;
 }
 
@@ -399,7 +399,7 @@ function FieldComposition(props: FieldProps): ReactElement {
     ...optionsOf(props),
     ...validityOptionsOf(props, validity),
     parts: true,
-  } as never);
+  });
   controlId.current = handle.api.controlId();
   const fieldRef = useMemo(() => mergeRefs<HTMLElement>(element, ref), [ref]);
   useControllerAttach(controller, handle.api);
@@ -414,7 +414,7 @@ function FieldComposition(props: FieldProps): ReactElement {
       createElement(
         FieldValidityContext.Provider,
         { value: published },
-        usePart(handle as never, "root", { ...channels, ...(dir === undefined ? {} : { dir }), ref: fieldRef, children }) as ReactNode,
+        usePart(handle, "root", { ...channels, ...(dir === undefined ? {} : { dir }), ref: fieldRef, children }) as ReactNode,
       ),
     ),
   ) as ReactElement;
@@ -447,7 +447,7 @@ export function FieldLabel(props: FieldPartProps): ReactNode {
   }
   const handle = useFieldHandle("FieldLabel");
   const { children, ...rest } = props;
-  return usePart(handle as never, "label", {
+  return usePart(handle, "label", {
     ...rest,
     children:
       children !== undefined
@@ -485,13 +485,13 @@ export function FieldDescription(props: FieldPartProps): ReactNode {
   const content =
     children !== undefined ? children : (handle.state as { hint?: string }).hint ?? "";
   return usePart(
-    handle as never,
+    handle,
     "description",
     {
       ...rest,
       children: content,
     },
-    render as never,
+    render,
   );
 }
 
@@ -582,8 +582,8 @@ export function FieldLegend(
   const { children, render, id, ...rest } = props;
   return renderElement(
     "legend",
-    { "data-slot": "field-legend", "data-part": "legend", id: id ?? legendId, ...rest, children } as never,
-    render as never,
+    { "data-slot": "field-legend", "data-part": "legend", id: id ?? legendId, ...rest, children },
+    render,
   );
 }
 
@@ -629,5 +629,5 @@ function FieldErrorPart({
   readonly handle: FieldHandleOf;
   readonly props: Record<string, unknown>;
 }): ReactNode {
-  return usePart(handle as never, "error", props);
+  return usePart(handle, "error", props);
 }

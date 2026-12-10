@@ -16,6 +16,7 @@ import { Index, Show, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import { skeletonPrimitive } from "@bevelo/core";
 import { usePart, usePrimitive } from "./headless";
+import type { OpaqueHeadlessHandle } from "./headless";
 
 export type SkeletonProps = {
   shape?: "text" | "rectangular" | "circular";
@@ -34,8 +35,8 @@ export type SkeletonProps = {
 } & Record<`data-${string}`, string | number | boolean | undefined>;
 
 /** One line of a multi-line text skeleton, addressed by its position. */
-function SkeletonLinePart(props: { handle: unknown; index: number }): JSX.Element {
-  return usePart(props.handle as never, "line", {}, undefined, { index: props.index });
+function SkeletonLinePart(props: { handle: OpaqueHeadlessHandle; index: number }): JSX.Element {
+  return usePart(props.handle, "line", {}, undefined, { index: props.index });
 }
 
 export function Skeleton(props: SkeletonProps): JSX.Element {
@@ -78,7 +79,7 @@ export function Skeleton(props: SkeletonProps): JSX.Element {
     return { ...declared, ...given };
   };
 
-  return usePart(handle as never, "root", () => ({
+  return usePart(handle, "root", () => ({
     ...(element as Record<string, unknown>),
     style: style(),
     children: (

@@ -47,7 +47,7 @@ import { descriptionNodes, hostProps } from "./headless-props";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { ComboboxCompoundRoot } from "./combobox-compound";
-import type { ComboboxListData } from "./combobox-compound";
+import type { ComboboxListData, ComboboxValueChangeHandler } from "./combobox-compound";
 import {
   DefaultOptionRow,
   EMPTY_LISTBOX_OPTIONS as EMPTY_OPTIONS,
@@ -78,6 +78,8 @@ export interface ComboboxHandle {
  * composed form's) plus focus, value and query helpers.
  */
 export type ComboboxApi = ComboboxCompoundApi;
+
+export type { ComboboxValueChangeHandler } from "./combobox-compound";
 
 export interface ComboboxProps {
   /** A string, or the list of values when `multiple`. */
@@ -135,9 +137,7 @@ export interface ComboboxProps {
   /** A predicate; the composed form also takes `false`, `"contains"`, `"startsWith"` or `"fuzzy"`. */
   filter?: ComboboxFilterSpec | undefined;
   /** Reports the value: a string, or the list of values when `multiple`. */
-  onChange?:
-    | ((value: never, details: ChangeDetails<string>) => void)
-    | undefined;
+  onChange?: ComboboxValueChangeHandler | undefined;
   onInput?: PrimitiveComboboxValueChange | undefined;
   onOpenChange?:
     | ((open: boolean, details: ChangeDetails<string>) => void)
@@ -230,7 +230,7 @@ function ComboboxGroup(props: SectionProps): JSX.Element {
         <>
           {label}
           <For each={props.section.options}>
-            {(entry) => <DefaultOptionRow handle={props.handle as never} entry={entry} />}
+            {(entry) => <DefaultOptionRow handle={props.handle} entry={entry} />}
           </For>
         </>
       ),
@@ -243,7 +243,7 @@ function ComboboxGroup(props: SectionProps): JSX.Element {
 export function Combobox(props: ComboboxProps): JSX.Element {
   // `in` reads the presence without evaluating the children outside the root.
   if ("children" in props || props.items !== undefined) {
-    return ComboboxCompoundRoot(props as never);
+    return ComboboxCompoundRoot(props);
   }
   return ComboboxData(props);
 }
@@ -399,7 +399,7 @@ function ComboboxData(props: ComboboxProps): JSX.Element {
             {(section, index) =>
               section.group === undefined ? (
                 <For each={section.options}>
-                  {(entry) => <DefaultOptionRow handle={handle as never} entry={entry} />}
+                  {(entry) => <DefaultOptionRow handle={handle} entry={entry} />}
                 </For>
               ) : (
                 <ComboboxGroup handle={handle} section={section} index={index()} />

@@ -85,17 +85,17 @@ export function Image(props: ImageProps): ReactNode {
   // The alternative is the root's name in the failed state, so the visible copy
   // would repeat it — but it is still better than an unlabelled empty box.
   const fallbackContent = hasContent(fallback) ? fallback : altText === "" ? undefined : altText;
-  const picture = usePart(handle as never, "image", {});
-  const fallbackPart = usePart(handle as never, "fallback", { children: fallbackContent });
+  const picture = usePart(handle, "image", {});
+  const fallbackPart = usePart(handle, "fallback", { children: fallbackContent });
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(props as unknown as Record<string, unknown>),
       children: createElement(Fragment, null, picture, fallbackPart),
     },
-    props.render as never,
+    props.render,
   );
 }
 

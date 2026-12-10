@@ -497,7 +497,7 @@ export function PopoverTrigger<TPayload = unknown>(
       ref: setRef,
     };
     return withShortcut(
-      renderElement("button", part as never, render as never, triggerState(isTriggerOpen)) as ReactElement,
+      renderElement("button", part, render, triggerState(isTriggerOpen)) as ReactElement,
     );
   }
   if (cloneTarget) {
@@ -669,8 +669,8 @@ export function PopoverTitle({ children, render, ...props }: PopoverTitleProps):
       id,
       "data-part": "title",
       ...(children !== undefined ? { children } : {}),
-    } as never,
-    render as never,
+    },
+    render,
   ) as ReactElement;
 }
 PopoverTitle.displayName = "PopoverTitle";
@@ -727,8 +727,8 @@ export function PopoverClose({ children, render, onClick, ...props }: PopoverClo
         onClick?.(e);
       },
       children: children ?? "Close",
-    } as never,
-    render as never,
+    },
+    render,
   ) as ReactElement;
 }
 PopoverClose.displayName = "PopoverClose";

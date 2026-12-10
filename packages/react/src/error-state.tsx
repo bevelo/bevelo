@@ -69,17 +69,17 @@ export function ErrorState(props: ErrorStateProps): ReactNode {
   const showRetry = onRetry !== undefined;
   const showAction = showRetry || hasContent(action);
 
-  const iconPart = usePart(handle as never, "icon", { children: iconContent });
-  const titlePart = usePart(handle as never, "title", { children: headingText });
-  const contentPart = usePart(handle as never, "content", { children });
-  const descriptionPart = usePart(handle as never, "description", { children: sentenceText });
-  const retry = usePart(handle as never, "retry", { children: retryText });
-  const actionPart = usePart(handle as never, "action", {
+  const iconPart = usePart(handle, "icon", { children: iconContent });
+  const titlePart = usePart(handle, "title", { children: headingText });
+  const contentPart = usePart(handle, "content", { children });
+  const descriptionPart = usePart(handle, "description", { children: sentenceText });
+  const retry = usePart(handle, "retry", { children: retryText });
+  const actionPart = usePart(handle, "action", {
     children: createElement(Fragment, null, showRetry ? retry : null, actionContent),
   });
 
   return usePart(
-    handle as never,
+    handle,
     "root",
     {
       ...hostChannelProps(props as unknown as Record<string, unknown>),
@@ -93,7 +93,7 @@ export function ErrorState(props: ErrorStateProps): ReactNode {
         showAction ? actionPart : null,
       ),
     },
-    props.render as never,
+    props.render,
   );
 }
 

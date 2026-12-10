@@ -38,7 +38,7 @@ import { mergeProps } from "./primitive";
 import { useTextControlProps } from "./text-control";
 import type { HeadlessHandle } from "./headless";
 import type { PrimitiveOptions } from "@bevelo/core";
-import type { PartElementProps, RenderProp } from "./primitive";
+import type { OpaqueRenderProp, PartElementProps, RenderProp } from "./primitive";
 
 export type {
   PasswordFieldPartState,
@@ -240,8 +240,8 @@ function ComposedPasswordInput(props: PasswordInputProps): ReactNode {
     createElement(
       PasswordValueContext.Provider,
       { value },
-      usePart<PasswordFieldPartState>(
-        handle as never,
+      usePart(
+        handle,
         "root",
         {
           ...hostChannelProps(element as Record<string, unknown>),
@@ -250,7 +250,7 @@ function ComposedPasswordInput(props: PasswordInputProps): ReactNode {
           ref,
           children,
         },
-        render as never,
+        render,
       ),
     ),
   );
@@ -356,28 +356,28 @@ function WholePasswordInput(props: PasswordInputProps): ReactNode {
     | { readonly text?: string }
     | undefined;
 
-  const strength = usePart(handle as never, "strength", {
+  const strength = usePart(handle, "strength", {
     children: [0, 1, 2, 3].map((index) =>
-      createElement(StrengthBar, { key: index, handle: handle as never, index }),
+      createElement(StrengthBar, { key: index, handle: handle, index }),
     ),
   });
-  const capsLock = usePart(handle as never, "caps-lock", {
+  const capsLock = usePart(handle, "caps-lock", {
     children: "Caps Lock is on.",
   });
-  const hint = usePart(handle as never, "hint", {
+  const hint = usePart(handle, "hint", {
     children: hintState?.text ?? "",
   });
-  const toggle = usePart(handle as never, "toggle", {
+  const toggle = usePart(handle, "toggle", {
     children: state.shown ? "Hide" : "Show",
   });
-  const controlNode = usePart<PasswordInputPartState>(handle as never, "control", {
+  const controlNode = usePart(handle, "control", {
     ref: elementRef(control, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
     ...nativeFieldProps({ name, form, required, readOnly, autoComplete, invalid }),
     ...useTextControlProps(value),
   });
 
-  return usePart<PasswordInputPartState>(
-    handle as never,
+  return usePart(
+    handle,
     "root",
     {
       ...hostChannelProps(element as Record<string, unknown>),
@@ -427,7 +427,7 @@ export function PasswordInputControl(props: PasswordPartProps<"input">): ReactNo
 function PasswordControl(props: {
   readonly handle: FieldHandle;
   readonly host: Record<string, unknown>;
-  readonly render: unknown;
+  readonly render?: OpaqueRenderProp | undefined;
 }): ReactNode {
   const text = useTextControlProps(useContext(PasswordValueContext));
   return createElement(PasswordPart, { ...props, name: "control", host: mergeProps(text, props.host) });
@@ -462,7 +462,7 @@ function PasswordPart(props: {
   readonly handle: FieldHandle;
   readonly name: string;
   readonly host: Record<string, unknown>;
-  readonly render: unknown;
+  readonly render?: OpaqueRenderProp | undefined;
 }): ReactNode {
-  return usePart<PasswordFieldPartState>(props.handle as never, props.name, props.host, props.render as never);
+  return usePart(props.handle, props.name, props.host, props.render);
 }
