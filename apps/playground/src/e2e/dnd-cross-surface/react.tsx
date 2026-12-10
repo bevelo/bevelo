@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyListDrop, applyTreeDrop } from "@bevelo/dnd/apply";
-import { treeZones } from "@bevelo/dnd/dom";
+import { clonePreview, treeZones } from "@bevelo/dnd/dom";
 import { editorBlocks } from "@bevelo/dnd/editor-blocks";
 import { entityZones } from "@bevelo/dnd/entities";
 import type { EntityZoneRank } from "@bevelo/dnd/entities";
@@ -78,6 +78,7 @@ function CrossSurface() {
   );
   const dnd = useDnd({
     plugins,
+    preview: clonePreview,
     label,
     onDrop: (result) => {
       setTransfer(transferText(result));
