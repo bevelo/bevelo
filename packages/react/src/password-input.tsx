@@ -38,7 +38,7 @@ import { mergeProps } from "./primitive";
 import { useTextControlProps } from "./text-control";
 import type { HeadlessHandle } from "./headless";
 import type { PrimitiveOptions } from "@bevelo/core";
-import type { OpaqueRenderProp, PartElementProps, RenderProp } from "./primitive";
+import type { PartElementProps, RenderProp } from "./primitive";
 
 export type {
   PasswordFieldPartState,
@@ -64,7 +64,7 @@ export interface PasswordInputApi extends PrimitivePasswordInputApi {
   capsLock(): boolean;
 }
 
-export type PasswordInputProps = {
+type PasswordInputBaseProps = {
   /** Controlled value. When left out, the input keeps its own copy. */
   value?: string | undefined;
   defaultValue?: string | undefined;
@@ -99,11 +99,8 @@ export type PasswordInputProps = {
   showStrength?: boolean | undefined;
   /** Overrides the adapter's generated id seed (stable server output). */
   idSeed?: string | undefined;
-  /** The composed form's parts. Without children, the whole field is drawn. */
-  children?: ReactNode | ((state: PasswordFieldPartState) => ReactNode);
   className?: string | undefined;
   style?: CSSProperties | undefined;
-  render?: RenderProp<PartElementProps<PasswordInputPartState>, PasswordInputPartState> | undefined;
   /** The root element. */
   ref?: Ref<HTMLElement> | undefined;
   /** Receives the component's api (`reveal`, `hide`, `revealed`, ...) while mounted. */
@@ -111,6 +108,29 @@ export type PasswordInputProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
+
+/** The whole field: no parts are placed, so the primitive draws every part. */
+export type PasswordInputWholeProps = PasswordInputBaseProps & {
+  readonly children?: null | undefined;
+  /** Replace the root element. It receives the whole field's state. */
+  readonly render?: RenderProp<PartElementProps<PasswordInputPartState>, PasswordInputPartState> | undefined;
+};
+
+/** The composed field: the host places the control and the toggle. */
+export type PasswordInputComposedProps = PasswordInputBaseProps & {
+  readonly children:
+    | Exclude<ReactNode, null | undefined>
+    | ((state: PasswordFieldPartState) => ReactNode);
+  /** Replace the root element. It receives the composed field's state. */
+  readonly render?: RenderProp<PartElementProps<PasswordFieldPartState>, PasswordFieldPartState> | undefined;
+};
+
+/**
+ * The whole field and the composed field do not share a root state, so the mode
+ * is the discriminant: children select the composed form and its render channel;
+ * their absence selects the whole form and its render channel.
+ */
+export type PasswordInputProps = PasswordInputWholeProps | PasswordInputComposedProps;
 
 /** The native input attributes the root's field props become. */
 function nativeFieldProps(field: {
@@ -149,16 +169,19 @@ const PasswordFieldContext = createContext<FieldHandle | null>(null);
 /** The value the host controls the field with, for the control to render as given. */
 const PasswordValueContext = createContext<string | undefined>(undefined);
 
+/** Whether the host placed parts, rather than leaving the whole field to the kit. */
+function isComposedPasswordInput(props: PasswordInputProps): props is PasswordInputComposedProps {
+  return props.children !== undefined && props.children !== null;
+}
+
 export function PasswordInput(props: PasswordInputProps): ReactNode {
-  return props.children === undefined
-    ? createElement(WholePasswordInput, props)
-    : createElement(ComposedPasswordInput, props);
+  return isComposedPasswordInput(props) ? ComposedPasswordInput(props) : WholePasswordInput(props);
 }
 
 PasswordInput.displayName = "PasswordInput";
 
 /** The composed form: the host places the control and the toggle. */
-function ComposedPasswordInput(props: PasswordInputProps): ReactNode {
+function ComposedPasswordInput(props: PasswordInputComposedProps): ReactNode {
   const {
     value,
     defaultValue,
@@ -240,7 +263,7 @@ function ComposedPasswordInput(props: PasswordInputProps): ReactNode {
     createElement(
       PasswordValueContext.Provider,
       { value },
-      usePart(
+      usePart<PasswordFieldPartState>(
         handle,
         "root",
         {
@@ -257,7 +280,7 @@ function ComposedPasswordInput(props: PasswordInputProps): ReactNode {
 }
 
 /** The whole form: the primitive draws every part. */
-function WholePasswordInput(props: PasswordInputProps): ReactNode {
+function WholePasswordInput(props: PasswordInputWholeProps): ReactNode {
   const {
     value,
     defaultValue = "",
@@ -370,13 +393,13 @@ function WholePasswordInput(props: PasswordInputProps): ReactNode {
   const toggle = usePart(handle, "toggle", {
     children: state.shown ? "Hide" : "Show",
   });
-  const controlNode = usePart(handle, "control", {
+  const controlNode = usePart<PasswordInputPartState>(handle, "control", {
     ref: elementRef(control, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
     ...nativeFieldProps({ name, form, required, readOnly, autoComplete, invalid }),
     ...useTextControlProps(value),
   });
 
-  return usePart(
+  return usePart<PasswordInputPartState>(
     handle,
     "root",
     {
@@ -427,7 +450,7 @@ export function PasswordInputControl(props: PasswordPartProps<"input">): ReactNo
 function PasswordControl(props: {
   readonly handle: FieldHandle;
   readonly host: Record<string, unknown>;
-  readonly render?: OpaqueRenderProp | undefined;
+  readonly render: PasswordPartProps<"input">["render"];
 }): ReactNode {
   const text = useTextControlProps(useContext(PasswordValueContext));
   return createElement(PasswordPart, { ...props, name: "control", host: mergeProps(text, props.host) });
@@ -462,7 +485,10 @@ function PasswordPart(props: {
   readonly handle: FieldHandle;
   readonly name: string;
   readonly host: Record<string, unknown>;
-  readonly render?: OpaqueRenderProp | undefined;
+  readonly render: RenderProp<PartElementProps<PasswordFieldPartState>, PasswordFieldPartState> | undefined;
 }): ReactNode {
-  return usePart(props.handle, props.name, props.host, props.render);
+  return usePart<PasswordFieldPartState>(props.handle, props.name, props.host, props.render);
 }
+
+// The compatibility names for this entry.
+export * from "./compat/password-input";

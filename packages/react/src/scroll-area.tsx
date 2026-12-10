@@ -221,3 +221,6 @@ export function ScrollAreaScrollToEnd({
 export function createScrollAreaController(): Controller<ScrollAreaApi> {
   return createController<ScrollAreaApi>();
 }
+
+// The compatibility names for this entry.
+export * from "./compat/scroll-area";

@@ -185,3 +185,6 @@ export async function cropImage(
   return blob ?? new Blob();
 }
 
+
+// The compatibility names for this entry.
+export * from "./compat/image";

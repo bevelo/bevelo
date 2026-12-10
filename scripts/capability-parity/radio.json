@@ -30,6 +30,7 @@
   },
   "reactOnly": {
     "id": "an ordinary attribute: Vue attrs, Svelte and Solid rest props and the Web host element carry it",
-    "RadioIndicator": "custom mark content; every adapter takes `indicator`, one mark for every radio, and the indicator part carries `data-state` for the checked look a stylesheet draws"
+    "RadioIndicator": "custom mark content; every adapter takes `indicator`, one mark for every radio, and the indicator part carries `data-state` for the checked look a stylesheet draws",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

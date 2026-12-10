@@ -12,7 +12,7 @@ import { Select, SelectTrigger, SelectContent, SelectValue } from "../src/select
 import { SelectListboxPart, SelectOptionPart, SelectRootPart } from "../src/select-parts";
 import type { ListboxOption } from "@bevelo/core";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement | undefined;
 let unmount: (() => void) | undefined;

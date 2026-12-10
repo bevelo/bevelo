@@ -17,7 +17,7 @@ import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { mergeRefs } from "./primitive";
-import type { PartElementProps, PartHostBaseProps, PrimitiveState, RenderProp } from "./primitive";
+import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 
 // The headless path for a rating: a radio group with one radio per star, or per
 // half star.
@@ -106,8 +106,9 @@ export type RatingProps = {
 };
 
 /** The props one star takes: a part's, plus its content as a function of state. */
-export type RatingItemProps = Omit<PartHostBaseProps<RatingItemState>, "children"> & Record<string, unknown> & {
+export type RatingItemProps = Omit<PartHostProps<RatingItemState>, "children" | "render"> & {
   children?: ReactNode | ((state: RatingItemState) => ReactNode);
+  render?: RenderProp<PartElementProps<RatingItemState>, RatingItemState> | undefined;
 };
 
 type RatingHandle = HeadlessHandle<
@@ -228,7 +229,7 @@ export function RatingItem({ children, render, ...rest }: RatingItemProps): Reac
       index: item.index * scores.length + part,
     }),
   );
-  return usePart(
+  return usePart<RatingItemState>(
     item.handle,
     "item",
     {
@@ -260,3 +261,6 @@ function RatingScore(props: {
 export function createRatingController(): Controller<RatingApi> {
   return createController<RatingApi>();
 }
+
+// The compatibility names for this entry.
+export * from "./compat/rating";

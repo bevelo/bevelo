@@ -1,3 +1,5 @@
+import type { ListDataItem } from "./compound-helpers";
+import { ListItems, type ListParts } from "./list-items";
 // The React adapter for the autocomplete primitive.
 //
 // `autocompletePrimitive` owns the value/text split, the controlled props, the
@@ -41,7 +43,14 @@ import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, PartOptions } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { asItemIcon, asListItem, definedProps, nodeText, renderMirrorIcon } from "./compound-helpers";
+import {
+  asItemIcon,
+  asListItem,
+  definedProps,
+  nodeText,
+  renderMirrorIcon,
+  useOpenChangeComplete,
+} from "./compound-helpers";
 import {
   FieldClear,
   FieldContent,
@@ -141,6 +150,8 @@ export type AutocompleteProps = PopupPlacementProps & {
   /** Reports every keystroke, including text the host controls. */
   onInput?: ((query: string) => void) | undefined;
   onOpenChange?: ((open: boolean, details: ChangeDetails<string>) => void) | undefined;
+  /** Reports a controlled open change once its render has settled. */
+  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
   /** Asks for the next page when the highlight reaches the last row or the list is scrolled near its end. Pass `undefined` on the last page. Needs composed parts or `items`. */
   onLoadMore?: (() => void | Promise<void>) | undefined;
@@ -260,6 +271,7 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
     onChange,
     onInput,
     onOpenChange,
+    onOpenChangeComplete,
     onHighlight,
     onLoadMore,
     loadingMoreLabel,
@@ -321,6 +333,7 @@ function AutocompleteCompound(props: AutocompleteProps): ReactNode {
     getRemovedLabel,
     children,
   });
+  useOpenChangeComplete(scope.open, onOpenChangeComplete);
 
   const controllerApi = useMemo<AutocompleteApi>(
     () => ({
@@ -468,7 +481,7 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
   const triggerNode = usePart(handle, "trigger", {
     children: createElement("span", { "aria-hidden": "true" }, "\u25be"),
   });
-  const clearNode = usePart(handle, "clear", { children: "\u00d7" });
+  const clearNode = usePart(handle , "clear", { children: "\u00d7" });
   const loadingNode = usePart(handle, "loading", { children: "Loading" });
   const emptyNode = usePart(handle, "empty", { children: "No suggestions" });
   const listbox = usePart(handle, "listbox", {
@@ -486,7 +499,7 @@ export function Autocomplete(props: AutocompleteProps): ReactNode {
     children: createElement(Fragment, null, loadingNode, emptyNode, listbox),
   });
 
-  return usePart(
+  return usePart<AutocompletePartState>(
     handle,
     "root",
     {
@@ -566,10 +579,13 @@ export function AutocompleteTrigger({
   return createElement(FieldTrigger, { scope, ...rest, children });
 }
 
-export function AutocompleteClear(props: ComponentPropsWithoutRef<"button">): ReactNode {
+export function AutocompleteClear(
+  props: ComponentPropsWithoutRef<"button"> & { readonly keepMounted?: boolean | undefined },
+): ReactNode {
+  const { keepMounted: _keepMounted, ...rest } = props;
   const scope = useListField();
-  if (scope === null) return AutocompleteParts.AutocompleteClearPart(props);
-  return createElement(FieldClear, { scope, ...props });
+  if (scope === null) return AutocompleteParts.AutocompleteClearPart(rest);
+  return createElement(FieldClear, { scope, ...rest });
 }
 
 export function AutocompleteLabel(props: ComponentPropsWithoutRef<"label">): ReactNode {
@@ -705,3 +721,25 @@ export function AutocompleteItem({
 asItemIcon(AutocompleteItemIcon);
 
 asListItem(AutocompleteItem);
+
+/** Renders this list's data with its own parts, for custom layouts. */
+export function AutocompleteItems({ items }: { readonly items: readonly ListDataItem[] }) {
+  return ListItems({
+    items,
+    parts: {
+      Item: AutocompleteItem,
+      Group: AutocompleteGroup,
+      GroupLabel: AutocompleteGroupLabel,
+      Separator: AutocompleteSeparator,
+    } satisfies ListParts,
+  });
+}
+
+
+/** The arrow drawn beside an autocomplete trigger. */
+export function AutocompleteArrow(props: ComponentPropsWithoutRef<"span">) {
+  return createElement("span", { "aria-hidden": "true", "data-part": "arrow", ...props });
+}
+
+// Compatibility names for this entry.
+export * from "./compat/autocomplete";

@@ -95,6 +95,7 @@ import {
   usePanelLabelling,
   useRegisteredSurface,
   useSurfaceRegistration,
+  useOpenChangeComplete,
   type OverlayController,
   type PanelLabelling,
   type SurfaceProps,
@@ -134,6 +135,8 @@ export type DrawerProps = {
   children?: ReactNode | readonly Child[] | undefined;
   /** Reports every request, widened with the reason a swipe adds. */
   onOpenChange?: ((open: boolean, reason: PrimitiveDrawerDismissReason) => void) | undefined;
+  /** Reports once the drawer has finished opening or closing, after its motion. */
+  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   /** The viewport edge the drawer is anchored to. */
   side?: DrawerSide | undefined;
   /** Length in px; 0 leaves it to the stylesheet. */
@@ -437,6 +440,7 @@ export function DrawerTrigger<Payload = unknown>(props: DrawerTriggerProps<Paylo
   const open =
     controller === undefined ? ctx?.open === true : remote.open && (remote.anchor === null || remote.anchor === element.current);
   const attrs = {
+    "data-slot": "drawer-trigger",
     "aria-haspopup": "dialog",
     "aria-expanded": open ? "true" : "false",
     "data-state": open ? "open" : "closed",
@@ -558,7 +562,7 @@ export function DrawerContent(props: {
     undefined,
     { portal: true },
   );
-  const panel = usePart(
+  const panel = usePart<DrawerPartState>(
     handle,
     "root",
     {
@@ -709,29 +713,79 @@ export function DrawerOutlet({
 }
 DrawerOutlet.displayName = "DrawerOutlet";
 
+export type DrawerCloseState = {
+  /** The action is still running; the drawer waits for it. */
+  readonly pending: boolean;
+  /** Why the last action failed, or undefined. */
+  readonly error: unknown;
+};
+
 export function DrawerClose({
   children,
   value,
+  action,
   onClick,
   ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
+}: Omit<ComponentPropsWithoutRef<"button">, "type" | "action"> & {
   readonly value?: string | undefined;
+  /** Runs first; a Promise keeps the drawer open until it settles. */
+  readonly action?: ((event: Event) => unknown) | undefined;
+  readonly children?: ReactNode | ((state: DrawerCloseState) => ReactNode) | undefined;
 }): ReactNode {
   const ctx = useContext(DrawerCompoundContext);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<unknown>(undefined);
+  const state: DrawerCloseState = { pending, error };
+  const content = typeof children === "function" ? children(state) : (children ?? "Close");
+  const press = (event: React.MouseEvent<HTMLButtonElement>): void => {
+    onClick?.(event);
+    if (event.defaultPrevented) return;
+    if (action === undefined) {
+      ctx?.close(value);
+      return;
+    }
+    // One action at a time: a second press while the first is waiting does nothing.
+    if (pending) {
+      event.preventDefault();
+      return;
+    }
+    let outcome: unknown;
+    try {
+      outcome = action(event.nativeEvent);
+    } catch (reason) {
+      setError(reason);
+      return;
+    }
+    setError(undefined);
+    if (outcome === undefined || (typeof outcome !== "object" && typeof outcome !== "function")) {
+      ctx?.close(value);
+      return;
+    }
+    setPending(true);
+    Promise.resolve(outcome).then(
+      () => {
+        setPending(false);
+        ctx?.close(value);
+      },
+      (reason: unknown) => {
+        setPending(false);
+        setError(reason);
+      },
+    );
+  };
   if (ctx === null) {
-    return DrawerParts.DrawerClosePart({ children, onClick, ...rest });
+    return DrawerParts.DrawerClosePart({ children: content, onClick: press, ...rest });
   }
   return (
     <button
       {...rest}
       type="button"
       data-part="close"
-      onClick={(e) => {
-        ctx.close(value);
-        onClick?.(e);
-      }}
+      data-pending={pending ? "" : undefined}
+      aria-busy={pending ? "true" : undefined}
+      onClick={press}
     >
-      {children ?? "Close"}
+      {content}
     </button>
   );
 }
@@ -810,7 +864,7 @@ function DrawerWhole(
   const grabber = usePart(handle, "handle", {});
   const close = usePart(handle, "close", { children: "×" });
 
-  const panel = usePart(
+  const panel = usePart<DrawerPartState>(
     handle,
     "root",
     {
@@ -853,6 +907,7 @@ export function Drawer(props: DrawerProps): ReactNode {
     defaultOpen = false,
     controller,
     onOpenChange,
+    onOpenChangeComplete,
     snapPoints = DEFAULT_SNAP_POINTS,
     snapPoint,
     defaultSnapPoint,
@@ -881,6 +936,7 @@ export function Drawer(props: DrawerProps): ReactNode {
   const shape = useCompoundShape(children);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = controlledOpen ?? uncontrolledOpen;
+  useOpenChangeComplete(open, onOpenChangeComplete);
   const titleId = "ui-drawer-title-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const descriptionId = "ui-drawer-desc-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const labelling = usePanelLabelling();
@@ -1076,3 +1132,5 @@ SheetDrawer.displayName = "SheetDrawer";
 // The reason a drawer or a sheet closed, widened with the gesture that is its own.
 export type { SheetDismissReason } from "./sheet";
 
+// The compatibility names for this entry.
+export * from "./compat/drawer";

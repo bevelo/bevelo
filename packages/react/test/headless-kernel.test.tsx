@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { definePrimitive } from "@bevelo/core";
 import { createParts, usePart, usePrimitive } from "../src/headless";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let host: HTMLDivElement | undefined;
 let root: ReturnType<typeof createRoot> | undefined;

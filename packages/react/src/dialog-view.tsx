@@ -65,7 +65,7 @@ export interface DialogSurfaceProps {
   readonly after?: ReactNode | undefined;
 }
 
-type DialogPrimitiveHandle = HeadlessHandle<
+export type DialogPrimitiveHandle = HeadlessHandle<
   PrimitiveDialogOptions,
   PrimitiveDialogState,
   PrimitiveDialogApi
@@ -242,7 +242,7 @@ export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {
 
 /** Shared root part renderer for `DialogRootPart` and `AlertDialogRootPart`. */
 export function renderDialogRootPart<Options extends PrimitiveOptions>(
-  context: Context<HeadlessHandle<PrimitiveOptions, unknown, unknown> | null>,
+  context: Context<HeadlessHandle<Options, PrimitiveDialogState, PrimitiveDialogApi> | null>,
   primitive: PrimitiveFactory<Options, PrimitiveDialogState, PrimitiveDialogApi>,
   optionNames: ReadonlySet<string>,
   alert: boolean,
@@ -275,14 +275,14 @@ export function renderDialogRootPart<Options extends PrimitiveOptions>(
   });
   return createElement(
     context.Provider,
-    { value: handle as HeadlessHandle<PrimitiveOptions, unknown, unknown> },
+    { value: handle },
     panel,
   );
 }
 
 /** Shared part renderer for `Dialog*Part` and `AlertDialog*Part` slots. */
 export function renderDialogPart(
-  handle: HeadlessHandle<PrimitiveOptions, unknown, unknown>,
+  handle: DialogPrimitiveHandle,
   partName: string,
   fallbackTag: string,
   props: Record<string, unknown>,

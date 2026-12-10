@@ -9,6 +9,8 @@
     }
   },
   "reactOnly": {
+    "DialogViewport": "a placement wrapper for a host-owned shell; the other adapters place the panel through their portal and container options",
+
     "DialogBackdrop": "registers className/style for the core backdrop; the other adapters render the same backdrop part and style it through its data-part/data-slot attributes",
     "DialogTitle": "renders the panel's h2; the other adapters render the title part from `label` (Vue and Svelte also take a title slot)",
     "DialogDescription": "renders the panel's description; the other adapters render the description part from `description` (Vue also takes a description slot)",

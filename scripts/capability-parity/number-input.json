@@ -35,6 +35,8 @@
     "NumberInputGroup": "places the group in hand-built markup; every adapter renders the same group part, and the Vue and Solid parts layers export NumberInputGroupPart",
     "NumberInputControl": "places the text field in hand-built markup; every adapter renders the same control part",
     "NumberInputIncrement": "places the step-up button in hand-built markup; every adapter renders the same increment part with the same press and focus behavior",
-    "NumberInputDecrement": "places the step-down button in hand-built markup; every adapter renders the same decrement part with the same press and focus behavior"
+    "NumberInputDecrement": "places the step-down button in hand-built markup; every adapter renders the same decrement part with the same press and focus behavior",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onValueCommit": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

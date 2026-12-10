@@ -443,8 +443,11 @@ export function DialogTrigger<TPayload = unknown>(
     element.setAttribute("aria-haspopup", "dialog");
     if (expanded !== undefined) element.setAttribute("aria-expanded", expanded);
     if (keyshortcuts !== undefined) element.setAttribute("aria-keyshortcuts", keyshortcuts);
+    const ownsTriggerSlot = !element.hasAttribute("data-slot");
+    if (ownsTriggerSlot) element.setAttribute("data-slot", "dialog-trigger");
     element.setAttribute("data-state", open ? "open" : "closed");
     return () => {
+      if (ownsTriggerSlot) element.removeAttribute("data-slot");
       element.removeAttribute("data-state");
       element.removeAttribute("aria-keyshortcuts");
       element.removeAttribute("aria-expanded");
@@ -603,6 +606,14 @@ DialogContent.displayName = "DialogContent";
 function PanelLabelsSettled({ labelling }: { readonly labelling: PanelLabelling }): null {
   usePanelLabelsSettled(labelling);
   return null;
+}
+
+/**
+ * A place the app puts around a dialog's content, for a shell that lays dialogs
+ * out itself. A dialog without one renders its content directly.
+ */
+export function DialogViewport(props: ComponentPropsWithoutRef<"div">): ReactElement {
+  return <div data-slot="dialog-viewport" data-part="viewport" {...props} />;
 }
 
 /** The visible title: an h2 whose id names the panel. */
@@ -883,3 +894,6 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
   );
 }
 Dialog.displayName = "Dialog";
+
+// The compatibility names for this entry.
+export * from "./compat/dialog";

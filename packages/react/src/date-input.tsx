@@ -332,12 +332,12 @@ function LegacyDateInput(props: DateInputProps): ReactElement {
   // content slot.
   const icon = usePart(handle, "picker-icon", { children: "\u25be" });
   const picker = usePart(handle, "picker", { children: icon });
-  const field = usePart(handle, "input", {
+  const field = usePart<DateInputPartState>(handle, "input", {
     id,
     ref: elementRef(control, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
   });
 
-  return usePart(
+  return usePart<DateInputPartState>(
     handle,
     "root",
     {
@@ -358,3 +358,5 @@ export function createDateInputController(): Controller<DateInputApi> {
   return createController<DateInputApi>();
 }
 
+// The compatibility names for this entry.
+export * from "./compat/date-input";

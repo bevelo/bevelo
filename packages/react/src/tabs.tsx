@@ -31,7 +31,7 @@ import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { useIsomorphicLayoutEffect } from "./primitive";
-import type { OpaqueRenderProp, PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
+import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 import { asItemIcon, hasItemIcon, iconNode } from "./compound-helpers";
 import { useCollection, useCollectionItem } from "./compound-registry";
 import type { CollectionEntry, RegisterEntry } from "./compound-registry";
@@ -83,7 +83,7 @@ export type TabsProps = {
   /** The host's selected value. A present value makes the tabs controlled. */
   value?: string | null | undefined;
   /** What is selected when the host does not control it. */
-  defaultValue?: string;
+  defaultValue?: string | null;
   orientation?: "horizontal" | "vertical";
   activationMode?: "automatic" | "manual";
   /** Whether every panel stays mounted, with the inactive ones hidden. */
@@ -374,7 +374,7 @@ function TabsComposition(props: ComposedTabsProps): ReactElement {
         setFollowHover,
       },
     },
-    children,
+    createElement("div", { "data-slot": "tabs", style: { display: "contents" } }, children),
   );
 }
 
@@ -494,7 +494,7 @@ function TabPart(props: {
   readonly handle: TabsHandle;
   readonly index: number;
   readonly host: Record<string, unknown>;
-  readonly render?: OpaqueRenderProp | undefined;
+  readonly render: PartHostProps<PrimitiveState>["render"];
 }): ReactNode {
   return usePart(props.handle, "tab", props.host, props.render, { index: props.index });
 }
@@ -585,3 +585,6 @@ export function TabsIndicator(props: TabsIndicatorProps): ReactNode {
 
 // Decoration, kept out of an item's label: see `asDecoration`.
 asItemIcon(TabsTabIcon);
+
+// The compatibility names for this entry.
+export * from "./compat/tabs";

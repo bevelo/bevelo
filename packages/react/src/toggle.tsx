@@ -2,6 +2,7 @@
  * @stable
  */
 import {
+  Fragment,
   createContext,
   createElement,
   useContext,
@@ -17,17 +18,40 @@ import type {
   PrimitiveToggleOptions,
   ToggleChangeReason,
 } from "@bevelo/core";
+import { useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
 import { usePart, usePrimitive } from "./headless";
-import type { OpaqueHeadlessHandle } from "./headless";
-import type { HeadlessHandle } from "./headless";
-import type { OpaqueRenderProp, RenderProp } from "./primitive";
+import type { HeadlessHandle, PartHandle } from "./headless";
+import type { RenderProp } from "./primitive";
 import { asItemIcon, iconNode, toggleGroupEntry, ToggleGroupScopeContext } from "./compound-helpers";
 import { useCollectionItem } from "./compound-registry";
 import { mergeRefs, useIsomorphicLayoutEffect } from "./primitive";
 import type { ToggleGroupScope } from "./compound-helpers";
 import { TOOLBAR_ITEM_ATTRIBUTE, useToolbarMembership } from "./toolbar-context";
 import { ToggleIconPart as TogglePartsIcon } from "./toggle-parts";
+
+/** The controller a `Toggle` accepts. */
+export interface ToggleControllerApi {
+  /** Whether it is pressed now. */
+  isPressed(): boolean;
+  /** Presses or unpresses it. */
+  setPressed(
+    pressed: boolean,
+    details?: { readonly event?: Event | undefined },
+  ): boolean;
+  /** Toggles it. */
+  toggle(details?: { readonly event?: Event | undefined }): boolean;
+  /** Moves focus to the toggle. */
+  focus(): void;
+}
+
+/** What a toggle's function child receives: its pressed state. */
+type ToggleRootState = {
+  readonly pressed: boolean;
+  readonly disabled: boolean;
+  readonly state: "on" | "off";
+};
 
 /** The props a toggle takes. */
 export type ToggleProps = {
@@ -50,13 +74,17 @@ export type ToggleProps = {
   icon?: ReactNode | readonly Child[];
   /** Reports the next value; `details.cancel()` keeps the current one. */
   onChange?: (pressed: boolean, details: ChangeDetails<ToggleChangeReason>) => void;
+  /** Keeps a disabled toggle focusable, with `aria-disabled`. */
+  focusableWhenDisabled?: boolean;
+  /** Imperative controller handle. */
+  controller?: Controller<ToggleControllerApi> | undefined;
   /** Optional item value when used inside a toggle group. */
   value?: string;
   id?: string;
   className?: string;
   style?: CSSProperties;
   render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
-  children?: ReactNode;
+  children?: ReactNode | ((state: ToggleRootState) => ReactNode);
   /** The button element. */
   ref?: Ref<HTMLElement>;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
@@ -151,11 +179,14 @@ function ToggleInGroup(props: {
     label: _label,
     labelledBy: _labelledBy,
     icon: _icon,
+    focusableWhenDisabled: _focusableWhenDisabled,
+    controller: _controller,
     onChange: _onChange,
     ...attributes
   } = element;
+  const childIcon = typeof children === "function" ? undefined : iconNode(children);
   const partProps = {
-    ...(iconNode(children) === undefined ? {} : { "data-has-icon": "" }),
+    ...(childIcon === undefined ? {} : { "data-has-icon": "" }),
     ...attributes,
     ...(resolvedAriaLabel === undefined ? {} : { "aria-label": resolvedAriaLabel }),
     ...(toolbar === null ? {} : { [TOOLBAR_ITEM_ATTRIBUTE]: "" }),
@@ -172,10 +203,10 @@ function ToggleInGroup(props: {
 
 /** A grouped toggle's part as its own component, so a toggle with no index yet calls no part hooks. */
 function GroupTogglePart(props: {
-  readonly handle: OpaqueHeadlessHandle;
+  readonly handle: PartHandle;
   readonly index: number;
   readonly host: Record<string, unknown>;
-  readonly render?: OpaqueRenderProp | undefined;
+  readonly render: ToggleProps["render"];
 }): ReactNode {
   return usePart(props.handle, "toggle", props.host, props.render, { index: props.index });
 }
@@ -201,6 +232,8 @@ export function Toggle(props: ToggleProps): ReactNode {
     disabled,
     ariaLabel,
     labelledBy,
+    focusableWhenDisabled,
+    controller,
     onChange,
     value: _value,
     render,
@@ -218,25 +251,54 @@ export function Toggle(props: ToggleProps): ReactNode {
     ...(pressed === undefined ? {} : { pressed }),
     ...(defaultPressed === undefined ? {} : { defaultPressed }),
     disabled: disabled === true || (toolbar?.disabled ?? false),
-    focusableWhenDisabled: toolbar !== null,
+    focusableWhenDisabled: toolbar !== null || focusableWhenDisabled === true,
     label: label ?? "",
     ariaLabel: resolvedAriaLabel,
     labelledBy: labelledBy ?? "",
     ...(onChange === undefined ? {} : { onChange }),
   };
   const handle = usePrimitive(togglePrimitive, options);
+  useControllerAttach(controller, {
+    isPressed: () => handle.api.pressed,
+    setPressed: (next) => {
+      handle.api.setPressed(next);
+      return true;
+    },
+    toggle: (details) => {
+      handle.api.press(details?.event);
+      return true;
+    },
+    focus: () => {},
+  } satisfies ToggleControllerApi);
   const toolbarRefresh = toolbar?.refresh;
   useIsomorphicLayoutEffect(() => {
     toolbarRefresh?.();
     return toolbarRefresh;
   }, [toolbarRefresh]);
   const iconPart = usePart(handle, "icon", { children: iconContent(icon) });
-  const content: ReactNode = (
-    <>
-      {hasIcon(icon) ? iconPart : null}
-      {children !== undefined ? children : label ?? ""}
-    </>
-  );
+  const iconNode = hasIcon(icon) ? iconPart : null;
+  // A function child is the root part's state function: it stays a function so
+  // the adapter calls it with the part's state, rather than nesting it in a
+  // fragment where React would warn that a function is not a child.
+  const content: ReactNode | ((state: ToggleRootState) => ReactNode) =
+    typeof children === "function"
+      ? (state: ToggleRootState) =>
+          createElement(Fragment, null, iconNode, (children as (current: ToggleRootState) => ReactNode)(state))
+      : createElement(Fragment, null, iconNode, children !== undefined ? children : label ?? "");
+  // A render function gets the part's props; resolve a function child for it,
+  // the way the element path does.
+  const resolvedRender =
+    typeof render === "function"
+      ? (partProps: Record<string, unknown>, state: Record<string, unknown>): ReactNode => {
+          const childFn = partProps["children"];
+          return (render as (props: Record<string, unknown>, current: Record<string, unknown>) => ReactNode)(
+            typeof childFn === "function"
+              ? { ...partProps, children: (childFn as (current: Record<string, unknown>) => ReactNode)(state) }
+              : partProps,
+            state,
+          );
+        }
+      : render;
   const root = usePart(
     handle,
     "root",
@@ -246,7 +308,7 @@ export function Toggle(props: ToggleProps): ReactNode {
       ref,
       children: content,
     },
-    render,
+    resolvedRender,
   );
   return createElement(
     ToggleCompoundContext.Provider,
@@ -265,3 +327,6 @@ export {
 
 // Decoration, kept out of an item's label: see `asDecoration`.
 asItemIcon(ToggleIcon);
+
+// The compatibility names for this entry.
+export * from "./compat/toggle";

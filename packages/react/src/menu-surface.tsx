@@ -207,7 +207,10 @@ function useRowHost(
   handle: MenuHandleInternals,
   index: number,
   host: MenuRowHost | undefined,
-): { readonly props: Record<string, unknown>; readonly render: RenderProp<PartElementProps<MenuItemState>, MenuItemState> | undefined } {
+): {
+  readonly props: Record<string, unknown>;
+  readonly render: RenderProp<PartElementProps<MenuItemState>, MenuItemState> | undefined;
+} {
   const reads = useRef(false);
   const highlighted = (): boolean => handle.part("item", { index })?.state["highlighted"] === true;
   useSyncExternalStore(

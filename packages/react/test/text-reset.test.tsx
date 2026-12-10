@@ -12,7 +12,7 @@ import { OTPInput } from "../src/otp-input";
 import { PasswordInput, PasswordInputControl } from "../src/password-input";
 import { Textarea } from "../src/textarea";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | undefined;
 afterEach(() => {

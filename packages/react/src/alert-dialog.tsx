@@ -132,6 +132,7 @@ export function AlertDialogTrigger({
   // An alert dialog is modal: its trigger is inert while it is open, so it
   // reports what it opens and no expanded state.
   const triggerAttrs = {
+    "data-slot": "alert-dialog-trigger",
     "aria-haspopup": "dialog",
     ...(hint.ariaKeyshortcuts === "" ? {} : { "aria-keyshortcuts": hint.ariaKeyshortcuts }),
   } as const;
@@ -614,3 +615,6 @@ export function AlertDialog(props: AlertDialogProps): ReactNode {
 }
 
 AlertDialog.displayName = "alert-dialog";
+
+// The compatibility names for this entry.
+export * from "./compat/alert-dialog";

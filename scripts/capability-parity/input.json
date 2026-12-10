@@ -13,6 +13,7 @@
   "reactOnly": {
     "autoComplete": "React's camelCase spelling of the `autocomplete` option, which every adapter already accepts",
     "InputClear": "a plain `button[data-part=clear]` for hand-built markup; the other adapters render the clear part from `clearable`, and a host writes the same button directly",
-    "InputGroup": "a re-export of InputGroup, which every adapter ships as its own component"
+    "InputGroup": "a re-export of InputGroup, which every adapter ships as its own component",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

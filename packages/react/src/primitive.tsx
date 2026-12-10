@@ -87,7 +87,7 @@ export type PartProps<Tag extends ElementType = "div", State = PrimitiveState> =
 /** An element or function that replaces a part's element. */
 
 export type RenderProp<TProps = PartElementProps, TState = PrimitiveState> =
-  | ReactElement
+  | ReactElement<unknown>
   | ((props: TProps, state: TState) => ReactNode);
 
 /**

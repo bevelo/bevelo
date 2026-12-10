@@ -21,11 +21,17 @@
       "web": true
     },
     "controller": {
-      "react": ["controller"],
+      "react": [
+        "controller"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     }
+  },
+  "reactOnly": {
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onValueCommit": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

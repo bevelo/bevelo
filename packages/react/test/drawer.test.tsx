@@ -24,7 +24,7 @@ import {
 import { DrawerClosePart, DrawerHandlePart, DrawerRootPart } from "../src/drawer-parts";
 import { SheetBodyPart, SheetClosePart, SheetRootPart } from "../src/sheet-parts";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // jsdom has no PointerEvent, and a press is a pointer press or it is not a drag.
 if (typeof globalThis.PointerEvent === "undefined") {

@@ -968,7 +968,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       createElement(
         DatePickerCompoundContext.Provider,
         { value: scope },
-        usePart(
+        usePart<DatePickerPartState>(
           handle,
           "root",
           {
@@ -985,7 +985,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
   }
 
   // Non-compound DatePicker (unchanged contract for date-picker.test.tsx).
-  const fieldNode = usePart(handle, "input", {
+  const fieldNode = usePart<DatePickerPartState>(handle, "input", {
     id,
     ref: elementRef(field, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
   });
@@ -1050,7 +1050,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
   return createElement(
     PortalTargetProvider,
     { container: containerElement },
-    usePart(
+    usePart<DatePickerPartState>(
       handle,
       "root",
       {
@@ -1126,7 +1126,8 @@ export function DatePickerInput({
       },
     });
   }
-  return usePart(scope.handle, "input", {
+  return usePart<DatePickerPartState>(scope.handle, "input", {
+    "aria-expanded": scope.panelOpen ? "true" : "false",
     placeholder: datePlaceholder(scope.locale),
     ...(fieldInvalid ? { "aria-invalid": "true" } : {}),
     ...props,
@@ -1446,7 +1447,9 @@ export function DatePickerPreset({
 }
 
 export {
+  CalendarMonthSelect,
   CalendarPrevious,
+  CalendarYearSelect,
   CalendarHeading,
   CalendarNext,
   CalendarGrid,
@@ -1456,3 +1459,5 @@ export {
   CalendarDay,
 } from "./calendar";
 
+// The compatibility names for this entry.
+export * from "./compat/date-picker";

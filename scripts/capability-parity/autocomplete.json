@@ -1,51 +1,120 @@
 {
   "capabilities": {
     "read-only": {
-      "react": ["readOnly"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "readOnly"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "status": {
-      "react": ["status", "AutocompleteStatus", "AutocompleteEmpty"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "status",
+        "AutocompleteStatus",
+        "AutocompleteEmpty"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "open": {
-      "react": ["open", "defaultOpen", "onOpenChange"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "open",
+        "defaultOpen",
+        "onOpenChange"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "loop": {
-      "react": ["loop"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "loop"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "submit": {
-      "react": ["submitOnSelect", "onSubmit"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "submitOnSelect",
+        "onSubmit"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "items": {
-      "react": ["items", "emptyItems", "AutocompleteGroup", "AutocompleteGroupLabel", "AutocompleteSeparator"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "items",
+        "emptyItems",
+        "AutocompleteGroup",
+        "AutocompleteGroupLabel",
+        "AutocompleteSeparator"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "form": {
-      "react": ["name", "form", "required"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "name",
+        "form",
+        "required"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "highlight": {
-      "react": ["onHighlight"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "onHighlight"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "controller": {
-      "react": ["controller"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "controller"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "custom-rendering": {
-      "react": ["AutocompleteItem", "AutocompleteItemText", "AutocompleteItemIcon", "AutocompleteList"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "AutocompleteItem",
+        "AutocompleteItemText",
+        "AutocompleteItemIcon",
+        "AutocompleteList"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "async": {
       "react": [],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     }
   },
   "reactOnly": {
+    "AutocompleteItems": "renders a data list; the other adapters render the same rows from their items option and slots",
+    "AutocompleteArrow": "the visual arrow of the popup; the other adapters expose the same arrow through their popup part and a slot",
     "inlineComplete": "React's list field completes the typed text inline; the autocomplete primitive the other adapters drive has no inline completion",
     "autoHighlight": "React's list field highlights the first match as the query changes; the autocomplete primitive has no such option",
     "container": "the portal target of React's list field popup; the other adapters portal the popup part through their own portal option",
@@ -65,6 +134,11 @@
     "onLoadMore": "React's list watches its end and asks for the next page; the other adapters have no paged list yet",
     "loadingMoreLabel": "names the row React shows while a page loads (see onLoadMore)",
     "getCountLabel": "words React's list field announces with the number of matches; the other adapters announce no count",
-    "getRemovedLabel": "words React's shared list field announces when a chip is removed; an autocomplete has no chips in any adapter"
+    "getRemovedLabel": "words React's shared list field announces when a chip is removed; an autocomplete has no chips in any adapter",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onQueryChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onOpenChangeComplete": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "debug": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "modal": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

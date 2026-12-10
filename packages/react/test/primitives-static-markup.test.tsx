@@ -16,7 +16,7 @@ import { Progress } from "../src/progress";
 import { Separator } from "../src/separator";
 import { Skeleton } from "../src/skeleton";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 
 function render(node: ReactNode): {

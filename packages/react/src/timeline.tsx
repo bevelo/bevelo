@@ -463,3 +463,5 @@ export function TimelineMarker(props: ComponentPropsWithoutRef<"div">): ReactNod
   });
 }
 
+// The compatibility names for this entry.
+export * from "./compat/timeline";

@@ -40,7 +40,7 @@ import { elementRef, hostChannelProps } from "./host-channels";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PrimitiveOptions } from "@bevelo/core";
-import type { OpaqueRenderProp, PartElementProps, RenderProp } from "./primitive";
+import type { PartElementProps, RenderProp } from "./primitive";
 
 /** The root's part state, as a render function sees it. */
 export interface FileInputPartState {
@@ -70,7 +70,7 @@ export interface FileInputApi extends PrimitiveFileInputApi {
   open(event?: Event): void;
 }
 
-export type FileInputProps = {
+type FileInputBaseProps = {
   /** HTML accept syntax: extensions, exact MIME types, or type wildcards. */
   accept?: string;
   multiple?: boolean;
@@ -109,11 +109,8 @@ export type FileInputProps = {
   onReject?: (rejected: readonly FileRejection[], details: FileFieldRejectDetails) => void;
   /** In the composed form, what screen readers hear after a change. Return null for nothing. */
   announcement?: (change: FileFieldChange) => string | null | undefined;
-  /** The composed form's parts. Without children, the whole control is drawn. */
-  children?: ReactNode | ((state: FileFieldPartState) => ReactNode);
   className?: string;
   style?: CSSProperties;
-  render?: RenderProp<PartElementProps<FileInputPartState>, FileInputPartState>;
   /** The root element. */
   ref?: Ref<HTMLElement>;
   /** Receives the component's api (`open`, `files`, `clear`, ...) while mounted. */
@@ -121,6 +118,29 @@ export type FileInputProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
+
+/** The whole control: no parts are placed, so the primitive draws every part. */
+export type FileInputWholeProps = FileInputBaseProps & {
+  readonly children?: null | undefined;
+  /** Replace the root element. It receives the whole control's state. */
+  readonly render?: RenderProp<PartElementProps<FileInputPartState>, FileInputPartState> | undefined;
+};
+
+/** The composed control: the host places the trigger, drop zones and the list. */
+export type FileInputComposedProps = FileInputBaseProps & {
+  readonly children:
+    | Exclude<ReactNode, null | undefined>
+    | ((state: FileFieldPartState) => ReactNode);
+  /** Replace the root element. It receives the composed field's state. */
+  readonly render?: RenderProp<PartElementProps<FileFieldPartState>, FileFieldPartState> | undefined;
+};
+
+/**
+ * The whole control and the composed control do not share a root state, so the
+ * mode is the discriminant: children select the composed form and its render
+ * channel; their absence selects the whole form and its render channel.
+ */
+export type FileInputProps = FileInputWholeProps | FileInputComposedProps;
 
 /**
  * One chosen file's row. A component of its own so each row registers its parts
@@ -164,16 +184,19 @@ const FileFieldContext = createContext<FieldHandle | null>(null);
 /** The file a repetition of the list's children shows, and where it is. */
 const FileItemContext = createContext<{ readonly file: File; readonly index: number } | null>(null);
 
+/** Whether the host placed parts, rather than leaving the whole control to the kit. */
+function isComposedFileInput(props: FileInputProps): props is FileInputComposedProps {
+  return props.children !== undefined && props.children !== null;
+}
+
 export function FileInput(props: FileInputProps): ReactNode {
-  return props.children === undefined
-    ? createElement(WholeFileInput, props)
-    : createElement(ComposedFileInput, props);
+  return isComposedFileInput(props) ? ComposedFileInput(props) : WholeFileInput(props);
 }
 
 FileInput.displayName = "FileInput";
 
 /** The composed form: the host places the trigger, drop zones and the list. */
-function ComposedFileInput(props: FileInputProps): ReactNode {
+function ComposedFileInput(props: FileInputComposedProps): ReactNode {
   const {
     accept,
     multiple,
@@ -255,7 +278,7 @@ function ComposedFileInput(props: FileInputProps): ReactNode {
   return createElement(
     FileFieldContext.Provider,
     { value: handle },
-    usePart(
+    usePart<FileFieldPartState>(
       handle,
       "root",
       {
@@ -268,7 +291,7 @@ function ComposedFileInput(props: FileInputProps): ReactNode {
             Fragment,
             null,
             typeof children === "function" ? children(state) : children,
-            createElement(FilePart, { handle, name: "input", host: {} }),
+            FilePart<FileFieldPartState>({ handle, name: "input", host: {} }),
           ),
       },
       render,
@@ -277,7 +300,7 @@ function ComposedFileInput(props: FileInputProps): ReactNode {
 }
 
 /** The whole form: the primitive draws every part. */
-function WholeFileInput(props: FileInputProps): ReactNode {
+function WholeFileInput(props: FileInputWholeProps): ReactNode {
   const {
     accept = "",
     multiple = false,
@@ -372,7 +395,7 @@ function WholeFileInput(props: FileInputProps): ReactNode {
     children: pickerLabel,
   });
 
-  return usePart(
+  return usePart<FileInputPartState>(
     handle,
     "root",
     {
@@ -392,6 +415,16 @@ export function createFileInputController(): Controller<FileInputApi> {
 }
 
 export { formatFileSize };
+
+/** Where a file sat inside the folder it came from, or just its name. */
+export function relativePath(file: {
+  readonly name: string;
+  readonly webkitRelativePath?: string | undefined;
+}): string {
+  return file.webkitRelativePath !== undefined && file.webkitRelativePath !== ""
+    ? file.webkitRelativePath
+    : file.name;
+}
 
 type FilePartProps<Tag extends "button" | "div" | "ul" | "li", State> = Omit<
   ComponentPropsWithoutRef<Tag>,
@@ -429,7 +462,7 @@ export function FileInputTrigger(
       host["aria-describedby"] = described;
     }
   }
-  return createElement(FilePart, { handle, name: "trigger", host, render });
+  return FilePart<FileFieldPartState>({ handle, name: "trigger", host, render });
 }
 
 /**
@@ -455,7 +488,7 @@ export function FileInputDropzone(
     ...(target === undefined ? {} : { target }),
     ...(pasteTarget === undefined ? {} : { pasteTarget }),
   });
-  return createElement(FilePart, { handle, name: "dropzone", host: rest, render, address: { scope: key } });
+  return FilePart<FileFieldDropzoneState>({ handle, name: "dropzone", host: rest, render, address: { scope: key } });
 }
 
 /** The files, as a list. Its children render once for each file, so put a FileInputItem in it. */
@@ -467,7 +500,7 @@ export function FileInputList(
   if (handle === null) {
     return createElement("ul", { "data-part": "input-list", ...rest } as Record<string, unknown>, children);
   }
-  return createElement(FilePart, {
+  return FilePart<FileFieldPartState>({
     handle,
     name: "list",
     host: {
@@ -508,7 +541,7 @@ export function FileInputItem(
       ),
     );
   }
-  return createElement(FilePart, {
+  return FilePart<FileFieldItemState>({
     handle,
     name: "item",
     host: { ...rest, children },
@@ -531,7 +564,7 @@ export function FileInputItemRemove(
       children ?? "×",
     );
   }
-  return createElement(FilePart, {
+  return FilePart<{ readonly disabled: boolean }>({
     handle,
     name: "item-remove",
     host: { ...rest, children: children ?? "×" },
@@ -540,14 +573,14 @@ export function FileInputItemRemove(
   });
 }
 
-function FilePart(props: {
+function FilePart<State>(props: {
   readonly handle: FieldHandle;
   readonly name: string;
   readonly host: Record<string, unknown>;
-  readonly render?: OpaqueRenderProp | undefined;
+  readonly render?: RenderProp<PartElementProps<State>, State> | undefined;
   readonly address?: { readonly index?: number; readonly scope?: string };
 }): ReactNode {
-  return usePart(
+  return usePart<State>(
     props.handle,
     props.name,
     props.host,
@@ -555,3 +588,6 @@ function FilePart(props: {
     props.address,
   );
 }
+
+// The compatibility names for this entry.
+export * from "./compat/file-input";

@@ -22,7 +22,7 @@ import { Textarea } from "../src/textarea";
 import { Toggle } from "../src/toggle";
 import { TokenInput } from "../src/token-input";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement | undefined;
 

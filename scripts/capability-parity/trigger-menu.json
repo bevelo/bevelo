@@ -25,6 +25,8 @@
     "controller": { "react": ["controller"], "vue": true, "svelte": true, "solid": true, "web": true }
   },
   "reactOnly": {
+    "TriggerMenuItems": "renders a data list; the other adapters render the same rows from their items option and slots",
+
     "autoHighlight": "highlights the first match of React's editor session as the query changes; the other adapters leave the highlight to a press or an arrow key"
   }
 }

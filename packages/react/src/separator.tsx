@@ -33,7 +33,7 @@ export function Separator(props: SeparatorProps): ReactNode {
     ...(decorative === undefined ? {} : { decorative }),
     ...(label === undefined ? {} : { label }),
   });
-  return usePart(
+  return usePart<PrimitiveState>(
     handle,
     "root",
     hostElementProps(rest as Record<string, unknown>),
@@ -41,3 +41,6 @@ export function Separator(props: SeparatorProps): ReactNode {
   );
 }
 
+
+// The compatibility names for this entry.
+export * from "./compat/separator";

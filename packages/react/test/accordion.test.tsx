@@ -16,7 +16,7 @@ import {
 } from "../src/accordion";
 import { AccordionRootPart, AccordionSurfacePart } from "../src/accordion-parts";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: ReturnType<typeof createRoot> | undefined;
 

@@ -7,7 +7,7 @@ import { DialogSurface } from "../src/dialog-view";
 import { SegmentedControl } from "../src/segmented-control";
 import { ToggleGroup } from "../src/toggle-group";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let unmountRoot: (() => void) | undefined;
 

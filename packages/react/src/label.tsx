@@ -79,7 +79,7 @@ export function Label(props: LabelProps): ReactNode {
   // Always asked for: the primitive hides the part while the label is optional,
   // so this returns null then. Asking conditionally would break the hook order.
   const marker = usePart(handle, "marker", { children: state.marker ?? "*" });
-  return usePart(
+  return usePart<PrimitiveState>(
     handle,
     "root",
     {
@@ -90,3 +90,6 @@ export function Label(props: LabelProps): ReactNode {
     render,
   );
 }
+
+// The compatibility names for this entry.
+export * from "./compat/label";

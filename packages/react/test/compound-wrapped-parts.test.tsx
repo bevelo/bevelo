@@ -30,7 +30,7 @@ import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "../src/drawer
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "../src/hover-card";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "../src/tabs";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement | undefined;
 let unmount: (() => void) | undefined;

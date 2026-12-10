@@ -25,7 +25,8 @@ import type { Controller } from "./controller";
 import { descriptionNode } from "./describe";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import type { PartElementProps, RenderProp } from "./primitive";
+import { renderElement, type PartElementProps, type RenderProp } from "./primitive";
+import { resolveClassName } from "./state-class";
 import { useCollection, useCollectionItem } from "./compound-registry";
 import type { CollectionEntry, RegisterEntry } from "./compound-registry";
 
@@ -462,14 +463,38 @@ export type CarouselIndicatorGroupState = { readonly page: number; readonly page
 export function CarouselIndicatorGroup({
   render,
   children,
+  className,
   ...rest
 }: Omit<DivPartProps<CarouselIndicatorGroupState>, "children"> & {
   readonly children?: ReactNode | ((state: CarouselIndicatorGroupState) => ReactNode);
 }): ReactNode {
-  const { handle } = useCarousel("CarouselIndicatorGroup");
-  const state = handle.instance.get();
+  const context = useContext(CarouselContext);
+  if (context === null) {
+    // Outside its carousel, the group is a plain element until a controller's
+    // carousel mounts; the sibling kit renders the same fallback.
+    const fallbackState: CarouselIndicatorGroupState = { page: 1, pageCount: null };
+    const content = typeof children === "function" ? children(fallbackState) : children;
+    return renderElement(
+      "div",
+      {
+        "data-part": "indicator-group",
+        "data-slot": "carousel-indicator-group",
+        ...rest,
+        ...(className === undefined ? {} : { className: resolveClassName(className, fallbackState) }),
+        ...(content === undefined ? {} : { children: content }),
+      },
+      render,
+      fallbackState,
+    );
+  }
+  const state = context.handle.instance.get();
   const content = typeof children === "function" ? children({ page: state.page, pageCount: state.pageCount }) : children;
-  return usePart(handle, "indicator-group", content === undefined ? rest : { ...rest, children: content }, render);
+  return usePart(
+    context.handle,
+    "indicator-group",
+    content === undefined ? rest : { ...rest, children: content },
+    render,
+  );
 }
 
 export type CarouselIndicatorState = { readonly page: number; readonly selected: boolean };
@@ -478,22 +503,42 @@ export type CarouselIndicatorState = { readonly page: number; readonly selected:
 export function CarouselIndicator({
   page,
   render,
+  className,
+  children,
   ...rest
 }: ButtonPartProps<CarouselIndicatorState> & {
   /** The page it shows and selects, from 1. Inferred from the indicators' order when left out. */
   readonly page?: number | undefined;
 }): ReactNode {
-  const context = useCarousel("CarouselIndicator");
+  const context = useContext(CarouselContext);
   const token = useId();
-  const ref = useCollectionItem(context.registerIndicator, { value: token });
+  const ref = useCollectionItem(context?.registerIndicator ?? undefined, { value: token });
+  if (context === null) {
+    // Inside a group outside its carousel: a plain button, as in the sibling kit.
+    const resolved = page ?? 0;
+    const fallbackState: CarouselIndicatorState = { page: resolved, selected: false };
+    const content = typeof children === "function" ? children(fallbackState) : children;
+    return renderElement(
+      "button",
+      {
+        type: "button",
+        "data-part": "indicator",
+        "data-slot": "carousel-indicator",
+        ...rest,
+        ...(className === undefined ? {} : { className: resolveClassName(className, fallbackState) }),
+        ...(content === undefined ? {} : { children: content }),
+      },
+      render,
+      fallbackState,
+    );
+  }
   const resolved = page ?? (context.indicatorIndex.get(token) ?? 0) + 1;
-  const { children, ...element } = rest;
   const state = context.handle.instance.get();
   const content = typeof children === "function" ? children({ page: resolved, selected: resolved === state.page }) : children;
   return usePart(
     context.handle,
     "indicator",
-    { ...element, ref, ...(content === undefined ? {} : { children: content }) },
+    { ...rest, ref, ...(className === undefined ? {} : { className }), ...(content === undefined ? {} : { children: content }) },
     render,
     { index: resolved - 1 },
   );
@@ -523,3 +568,6 @@ for (const part of [
 export function createCarouselController(): Controller<CarouselApi> {
   return createController<CarouselApi>();
 }
+
+// The compatibility names for this entry.
+export * from "./compat/carousel";

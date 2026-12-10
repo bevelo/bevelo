@@ -313,7 +313,7 @@ export function RadioGroup(props: RadioProps): ReactElement {
     if (details.reason === "reset" && isControlled && props.defaultValue === undefined) {
       return;
     }
-    props.onChange?.(next, details);
+    _onChange?.(next, details);
     if (!isControlled && !details.canceled) {
       setOwnValue(next);
     }
@@ -409,7 +409,7 @@ function RadioItemInGroup(props: {
   readonly render?: RadioProps["render"];
   readonly [key: string]: unknown;
 }): ReactElement {
-  const { scope, value, disabled: ownDisabled = false, children, render, onClick, ref: hostRef, ...rest } = props;
+  const { scope, value, disabled: ownDisabled = false, children, render, onClick, ref: hostRef, onChange: _oc, ...rest } = props;
   // A field around this radio alone names it, and disables it with the field.
   const nearest = useContext(FieldContext);
   const field = nearest !== null && nearest !== scope.field ? nearest : null;
@@ -535,7 +535,7 @@ function BoundRadioIndicator(
   const { scope, render, keepMounted = false, children, ...rest } = props;
   const checked = (scope.handle.api as PrimitiveRadioApi).value() === scope.value;
   const presence = useMarkPresence(checked, keepMounted);
-  const mark = usePart(
+  const mark = usePart<PrimitiveState>(
     scope.handle,
     "indicator",
     {
@@ -562,3 +562,6 @@ export function createRadioGroupController<_Value = string>(): Controller<RadioG
   return createController<RadioGroupApi>();
 }
 
+
+// The compatibility names for this entry.
+export * from "./compat/radio";

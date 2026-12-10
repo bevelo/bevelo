@@ -16,6 +16,9 @@
     }
   },
   "reactOnly": {
+    "activation": "React chooses whether keyboard focus selects; the other adapters follow the APG automatic activation the primitive implements",
+    "onValueChange": "the compatibility callback name; the other adapters report the chosen tab through their own change event",
+
     "TabsTabIcon": "markup only: a span with data-slot=tabs-tab-icon, aria-hidden and an optional data-mirror, carrying no primitive state; the other adapters' tab content takes the same span, and items[].icon renders the primitive's own icon part"
   }
 }

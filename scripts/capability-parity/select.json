@@ -1,24 +1,50 @@
 {
   "capabilities": {
     "placement": {
-      "react": ["side", "align"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "side",
+        "align"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "query-change": {
-      "react": ["onQueryChange"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "onQueryChange"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "highlight": {
-      "react": ["onHighlight"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "onHighlight"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "container": {
-      "react": ["container"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "container"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "controller": {
-      "react": ["controller"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "controller"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "custom-rendering": {
       "react": [
@@ -31,22 +57,43 @@
         "SelectList",
         "SelectSelectAll"
       ],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "groups": {
-      "react": ["SelectGroup", "SelectGroupLabel"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "SelectGroup",
+        "SelectGroupLabel"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "empty": {
-      "react": ["SelectEmpty"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "SelectEmpty"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "async": {
       "react": [],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     }
   },
   "reactOnly": {
+    "SelectItems": "renders a data list; the other adapters render the same rows from their items option and slots",
+    "SelectStatus": "a live status line; the other adapters render the same words through their status slot",
+    "SelectScrollUpArrow": "a scroll affordance; the other adapters style the scroll part through its data attributes",
+    "SelectScrollDownArrow": "a scroll affordance; the other adapters style the scroll part through its data attributes",
     "emptyOptions": "what React's SelectEmpty shows when a search matches nothing; only React's select has a search field",
     "SelectInput": "the search field inside React's select panel; the other adapters have no select search",
     "SelectTrigger": "places the trigger button; the other adapters render it from the button part and expose it through their select/parts composition surface (SelectButtonPart)",
@@ -57,6 +104,15 @@
     "SelectLabel": "a span for the field's visible label; every adapter takes the core `label` option and the Field component's label",
     "onLoadMore": "React's list watches its end and asks for the next page; the other adapters have no paged list yet",
     "loadingMoreLabel": "names the row React shows while a page loads (see onLoadMore)",
-    "getCountLabel": "words React's select announces with the number of matches of its search; only React's select has a search field"
+    "getCountLabel": "words React's select announces with the number of matches of its search; only React's select has a search field",
+    "items": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "emptyItems": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "itemToValue": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "itemToLabel": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "loop": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onOpenChangeComplete": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "debug": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "modal": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

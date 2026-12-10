@@ -1,6 +1,7 @@
 // The option model an asynchronously loaded list feeds, plus React's `useAsyncOptions` hook.
 //
 // @stable — follows semver.
+import { createAsyncOptions } from "@bevelo/core";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export {
@@ -125,3 +126,6 @@ export function useAsyncOptions<Item>(
 
   return { ...state, setQuery, reload, loadMore };
 }
+
+export { createAsyncOptions };
+export type AsyncOptions = ReturnType<typeof createAsyncOptions>;

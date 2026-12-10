@@ -164,7 +164,7 @@ export function Progress(props: ProgressProps): ReactNode {
     return createElement(
       ProgressCompoundContext.Provider,
       { value: { handle, state: partState, labelId, setLabelled } },
-      usePart(
+      usePart<ProgressPartState>(
         handle,
         "root",
         {
@@ -188,7 +188,7 @@ export function Progress(props: ProgressProps): ReactNode {
     children: shownText,
   });
 
-  return usePart(
+  return usePart<ProgressPartState>(
     handle,
     "root",
     {
@@ -253,3 +253,6 @@ export function ProgressValue(
     ctx === null ? undefined : statusAttrs(ctx.state.status),
   );
 }
+
+// The compatibility names for this entry.
+export * from "./compat/progress";

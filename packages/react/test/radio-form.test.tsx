@@ -7,7 +7,7 @@ import type { Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { RadioGroup } from "../src/radio";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | undefined;
 afterEach(() => {

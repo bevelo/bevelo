@@ -12,22 +12,20 @@
 
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
-import type { PrimitiveOptions } from "@bevelo/core";
 import { alertDialogPrimitive } from "@bevelo/core/primitives/dialog";
 import { requireScope } from "./compound-helpers";
 import { renderDialogPart, renderDialogRootPart } from "./dialog-view";
-import type { HeadlessHandle, HeadlessRootPropsOf } from "./headless";
+import type { DialogPrimitiveHandle } from "./dialog-view";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
 export type AlertDialogRootPartProps = HeadlessRootPropsOf<typeof alertDialogPrimitive>;
 
-const AlertDialogContext = createContext<
-  HeadlessHandle<PrimitiveOptions, unknown, unknown> | null
->(null);
+const AlertDialogContext = createContext<DialogPrimitiveHandle | null>(null);
 
 const optionNames = new Set<string>(alertDialogPrimitive.optionNames);
 
-function partHandle(part: string): HeadlessHandle<PrimitiveOptions, unknown, unknown> {
+function partHandle(part: string): DialogPrimitiveHandle {
   return requireScope(useContext(AlertDialogContext), part, "AlertDialogRootPart");
 }
 

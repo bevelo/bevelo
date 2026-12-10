@@ -1,4 +1,4 @@
-import { formatISODate, parseDate } from "@bevelo/react/date";
+import { dateParts, formatISODate } from "@bevelo/react/date";
 
 /** Returns today's ISO YYYY-MM-DD date string. */
 export function todayDate(): string {
@@ -15,7 +15,7 @@ function toISOStringOrSelf(d: string): string {
 }
 
 export function addDays(iso: string, delta: number): string {
-  const parsed = parseDate(iso);
+  const parsed = dateParts(iso);
   if (!parsed) return toISOStringOrSelf(iso);
   const d = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day + delta));
   return formatISODate({
@@ -26,13 +26,13 @@ export function addDays(iso: string, delta: number): string {
 }
 
 export function startOfMonth(iso: string): string {
-  const parsed = parseDate(iso);
+  const parsed = dateParts(iso);
   if (!parsed) return toISOStringOrSelf(iso);
   return formatISODate({ year: parsed.year, month: parsed.month, day: 1 });
 }
 
 export function endOfMonth(iso: string): string {
-  const parsed = parseDate(iso);
+  const parsed = dateParts(iso);
   if (!parsed) return toISOStringOrSelf(iso);
   const d = new Date(Date.UTC(parsed.year, parsed.month, 0));
   return formatISODate({

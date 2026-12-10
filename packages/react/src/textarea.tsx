@@ -221,7 +221,7 @@ export function Textarea(props: TextareaProps): ReactNode {
   const clear = usePart(handle, "clear", {
     children: icon,
   });
-  const controlNode = usePart(handle, "control", {
+  const controlNode = usePart<TextareaPartState>(handle, "control", {
     ref: elementRef(
       control,
       (node): node is HTMLTextAreaElement => node instanceof HTMLTextAreaElement,
@@ -229,7 +229,7 @@ export function Textarea(props: TextareaProps): ReactNode {
     ...useTextControlProps(value),
   });
 
-  return usePart(
+  return usePart<TextareaPartState>(
     handle,
     "root",
     {
@@ -252,3 +252,6 @@ export function createTextareaController(): Controller<TextareaApi> {
 }
 
 export { createInputController } from "./input";
+
+// The compatibility names for this entry.
+export * from "./compat/textarea";

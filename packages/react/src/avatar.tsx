@@ -185,7 +185,19 @@ function AvatarWhole(props: ComposedAvatarProps): ReactElement {
 /** The composition root: the host's parts are the root's children. */
 function AvatarComposition(props: ComposedAvatarProps): ReactElement {
   const record = props as unknown as Record<string, unknown>;
-  const { children, render: _render, ref: _ref, src, alt, ...options } = props;
+  const {
+    children,
+    render: _render,
+    ref: _ref,
+    src,
+    alt,
+    name,
+    size,
+    status,
+    loading,
+    onStatusChange,
+    ...options
+  } = props;
   const image = imageFromParts(children);
   const [reported, setReported] = useState<AvatarImageSource>({});
   const [report] = useState(() => (source: AvatarImageSource) => {
@@ -194,11 +206,15 @@ function AvatarComposition(props: ComposedAvatarProps): ReactElement {
   });
   const handle = usePrimitive(avatarPrimitive, {
     ...options,
+    ...(name === undefined ? {} : { name }),
+    ...(size === undefined ? {} : { size }),
+    ...(status === undefined ? {} : { status }),
+    ...(loading === undefined ? {} : { loading }),
+    ...(onStatusChange === undefined ? {} : { onStatusChange }),
     src: src ?? image.src ?? reported.src ?? "",
     alt: alt ?? image.alt ?? reported.alt ?? "",
     parts: true,
-  });
-  const root = usePart(handle, "root", {
+  });  const root = usePart(handle, "root", {
     ...hostChannelProps(record),
     children,
   });
@@ -285,3 +301,6 @@ export function AvatarFallback(props: AvatarFallbackProps): ReactNode {
     render,
   );
 }
+
+// The compatibility names for this entry.
+export * from "./compat/avatar";

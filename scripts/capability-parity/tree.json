@@ -1,42 +1,60 @@
 {
   "capabilities": {
     "checked": {
-      "react": ["checkboxes", "checked", "defaultChecked", "onCheckedChange", "TreeItemCheckbox"],
+      "react": [
+        "checkboxes",
+        "checked",
+        "defaultChecked",
+        "onCheckedChange",
+        "TreeItemCheckbox"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "loadChildren": {
-      "react": ["loadChildren", "TreeItemIndicator"],
+      "react": [
+        "loadChildren",
+        "TreeItemIndicator"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "selection": {
-      "react": ["mode", "defaultValue"],
+      "react": [
+        "mode",
+        "defaultValue"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "onAction": {
-      "react": ["onAction"],
+      "react": [
+        "onAction"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "paths": {
-      "react": ["paths"],
+      "react": [
+        "paths"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "controller": {
-      "react": ["controller"],
+      "react": [
+        "controller"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
@@ -44,6 +62,7 @@
     }
   },
   "reactOnly": {
+    "TreeItems": "renders tree data with the compound parts; the other adapters render the same rows from their items option",
     "TreeItem": "React's compound markup for the rows; the other adapters render the same rows (role, level, expanded, selected, disabled) from `items`, with `branch: true` marking an unloaded branch",
     "TreeGroup": "nests a branch's children in React's compound markup; the other adapters render the same visible rows flat with aria-level from the item's `children`",
     "TreeItemLabel": "a custom row label; Vue's `row` slot, Svelte's `item` snippet, Solid's `renderLabel` cover it with the row's selected, expanded, checked and loading state; `<bevelo-tree>` writes the item's label text into `[data-part=label]`, styled through the row's data attributes",
@@ -51,6 +70,11 @@
     "activation": "React's composed tree can select the row the keyboard moves to; the other adapters select on Enter, Space or a press",
     "expandOnPress": "React's composed tree can leave a branch's expansion to its indicator; the other adapters expand a branch when its row is pressed",
     "current": "React's composed tree marks the current page's row with aria-current, gives it the first tab stop and expands its ancestors; the other adapters render rows from items with no current page",
-    "keepMounted": "React's composed tree can keep a collapsed branch's group in the page, hidden; the other adapters render the visible rows flat, so a collapsed branch has no group"
+    "keepMounted": "React's composed tree can keep a collapsed branch's group in the page, hidden; the other adapters render the visible rows flat, so a collapsed branch has no group",
+    "onExpandedChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "value": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "checkable": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "checkStrategy": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "hiddenUntilFound": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

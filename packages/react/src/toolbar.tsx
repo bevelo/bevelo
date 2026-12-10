@@ -745,3 +745,6 @@ export function createToolbarController(): Controller<ToolbarApi> {
 }
 
 export type { ToolbarOrientation } from "./toolbar-context";
+
+// The compatibility names for this entry.
+export * from "./compat/toolbar";

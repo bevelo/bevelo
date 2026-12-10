@@ -1,7 +1,12 @@
 {
   "capabilities": {
     "controller": {
-      "react": ["controller", "DrawerTrigger", "DrawerContent", "DrawerClose"],
+      "react": [
+        "controller",
+        "DrawerTrigger",
+        "DrawerContent",
+        "DrawerClose"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
@@ -15,6 +20,11 @@
     "DrawerHandle": "the grabber part; every adapter renders the primitive's handle part with its swipe wiring",
     "DrawerOutlet": "a div carrying data-open and data-state, plus keyframes and a controller connection that move it with the drawer's progress; the other adapters' hosts hold the open value (v-model, bind:open, a signal, the open attribute) and render it themselves",
     "DrawerShortcut": "renders the trigger's `shortcut` string in an aria-hidden kbd and binds no key; the DrawerTrigger `shortcut` prop binds it, and host markup in the trigger produces the same element",
-    "SheetDrawer": "a Sheet preset (side left/right, one detent); every adapter's Sheet takes the same `side` and `detents`"
+    "SheetDrawer": "a Sheet preset (side left/right, one detent); every adapter's Sheet takes the same `side` and `detents`",
+    "onOpenChangeComplete": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "container": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "closeOnOutsidePress": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "preventEdgeSwipe": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "physics": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

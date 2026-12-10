@@ -12,6 +12,9 @@ import { createElement, Fragment, useCallback, useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { createDetails, timeInputPrimitive } from "@bevelo/core";
 import type { ChangeDetails, TimeValue } from "@bevelo/core";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+import type { TimeInputApi } from "./compat/time-input";
 import { usePart, usePrimitive } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { useSegmentedInput } from "./segmented-input";
@@ -80,11 +83,11 @@ export type TimeInputProps = {
   granularity?: "hour" | "minute" | "second" | undefined;
   /** Render one "HH:MM" text field instead of segments. */
   singleField?: boolean | undefined;
-  /**
-   * Reports the time: `"HH:mm"` or `null` when the host passed a string or
-   * `null`, a `TimeValue` or `undefined` otherwise.
-   */
+  /** Reports the time: `"HH:mm"` or `null` when the host passed a string or
+   * `null`, a `TimeValue` or `undefined` otherwise. */
   onChange?: ((value: any, details: TimeInputChangeDetails) => void) | undefined;
+  /** Drives the time from outside, once it is mounted. */
+  controller?: Controller<TimeInputApi> | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
   /** Replace the root's element in the single-field shape. It receives the part's props and state. */
@@ -125,6 +128,7 @@ function SegmentedTimeInput(props: TimeInputProps): ReactNode {
     granularity = "minute",
     singleField: _singleField,
     onChange,
+    controller,
     className,
     style,
     render: _render,
@@ -139,7 +143,7 @@ function SegmentedTimeInput(props: TimeInputProps): ReactNode {
     },
     [onChange, strings],
   );
-  const { element: group } = useSegmentedInput({
+  const { api, element: group } = useSegmentedInput({
     kind: "time",
     value: toSegmentValue(value),
     defaultValue: toSegmentValue(defaultValue),
@@ -163,6 +167,7 @@ function SegmentedTimeInput(props: TimeInputProps): ReactNode {
     ref: ref as Ref<HTMLElement> | undefined,
     element,
   });
+  useControllerAttach(controller, api);
   return group;
 }
 
@@ -182,6 +187,7 @@ function SingleFieldTimeInput(props: TimeInputProps): ReactNode {
     granularity,
     singleField = true,
     onChange,
+    controller,
     className,
     style,
     render,
@@ -219,6 +225,27 @@ function SingleFieldTimeInput(props: TimeInputProps): ReactNode {
     ...(onChange === undefined ? {} : { onChange: stableOnChange }),
   });
   const state = handle.state as unknown as TimeInputPartState;
+  useControllerAttach(controller, {
+    getValue: () => (state.value === undefined ? null : toTimeString(state.value, withSeconds)),
+    setValue: (next) => {
+      if (next === null) {
+        handle.api.setSingleText("");
+        handle.api.commit();
+        return true;
+      }
+      const parsed = toTimeValue(next);
+      if (parsed === undefined) return false;
+      handle.api.setSingleText(toTimeString(parsed, withSeconds));
+      handle.api.commit();
+      return true;
+    },
+    clear: () => {
+      handle.api.setSingleText("");
+      handle.api.commit();
+      return true;
+    },
+    focus: () => {},
+  } satisfies TimeInputApi);
 
   const single = usePart(handle, "input", {});
   const hiddenInput = name
@@ -230,7 +257,7 @@ function SingleFieldTimeInput(props: TimeInputProps): ReactNode {
       })
     : null;
 
-  return usePart(
+  return usePart<TimeInputPartState>(
     handle,
     "root",
     {
@@ -242,4 +269,14 @@ function SingleFieldTimeInput(props: TimeInputProps): ReactNode {
     },
     render,
   );
+}
+
+// The compatibility names for this entry.
+export * from "./compat/time-input";
+
+export { DateInputSegment as TimeInputSegment } from "./date-input";
+
+/** A controller for a time input, attached while its field is mounted. */
+export function createTimeInputController(): Controller<TimeInputApi> {
+  return createController<TimeInputApi>();
 }

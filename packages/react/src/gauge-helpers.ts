@@ -6,7 +6,7 @@ import { createElement } from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { idlePartState } from "./compound-helpers";
 import { usePart } from "./headless";
-import type { OpaqueHeadlessHandle } from "./headless";
+import type { PartHandle } from "./headless";
 import { cachedNumberFormat } from "./intl-cache";
 import {
   renderElement,
@@ -22,7 +22,7 @@ export type GaugeFormatOptions =
   | Record<string, unknown>;
 
 export interface GaugeScope<State> {
-  readonly handle: OpaqueHeadlessHandle;
+  readonly handle: PartHandle;
   readonly state: State;
   readonly labelId: string;
   readonly setLabelled: (labelled: boolean) => void;

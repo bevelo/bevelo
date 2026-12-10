@@ -26,7 +26,7 @@ import {
   NavigationMenuTrigger,
 } from "../src/navigation-menu";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let unmount: (() => void) | undefined;
 

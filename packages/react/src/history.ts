@@ -132,3 +132,5 @@ export function createHistory(options: HistoryOptions = {}) {
     },
   };
 }
+
+export type StagedChange = ReturnType<typeof stageChanges>[number];

@@ -14,7 +14,7 @@ import { ContextMenu, createContextMenuController } from "../src/context-menu";
 import { Menu } from "../src/menu-surface";
 import { TriggerMenu, createTriggerMenuController } from "../src/trigger-menu";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // jsdom in this environment ships no PointerEvent, and the dismissals listen for
 // `pointerdown`.

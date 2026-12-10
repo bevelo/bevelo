@@ -17,30 +17,81 @@
       "solid": true,
       "web": true
     },
-    "highlight": { "react": ["onHighlight"], "vue": true, "svelte": true, "solid": true, "web": true },
-    "pages": {
-      "react": ["pages", "onPagesChange", "page", "onPageChange", "CommandPage"],
+    "highlight": {
+      "react": [
+        "onHighlight"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
-    "status": { "react": ["status", "CommandStatus"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "pages": {
+      "react": [
+        "pages",
+        "onPagesChange",
+        "page",
+        "onPageChange",
+        "CommandPage"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "status": {
+      "react": [
+        "status",
+        "CommandStatus"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
     "items": {
-      "react": ["items"],
+      "react": [
+        "items"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": "Web: <bevelo-inline-command> rows are the host's own light-DOM markup, written from the host's data; `items` only hands that data back to a render function, which a custom element has no use for."
     },
-    "item-state": { "react": ["CommandItemText"], "vue": true, "svelte": true, "solid": true, "web": true },
-    "controller": { "react": ["controller"], "vue": true, "svelte": true, "solid": true, "web": true }
+    "item-state": {
+      "react": [
+        "CommandItemText"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": [
+        "controller"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    }
   },
   "reactOnly": {
+    "CommandItems": "renders a data list; the other adapters render the same rows from their items option and slots",
     "value": "controls which command React's inline list highlights; the command primitive the other adapters drive keeps the highlight in its own state and takes no value",
     "defaultValue": "the command React's inline list highlights at first (see value)",
     "autoHighlight": "whether React's inline list highlights the best match as the reader types; the command primitive always highlights the first runnable command",
     "loop": "whether the arrow keys wrap in React's inline list; the command primitive always wraps",
-    "defaultPages": "the pages React's inline list starts on; the other adapters start on the first page and push through CommandPage"
+    "defaultPages": "the pages React's inline list starts on; the other adapters start on the first page and push through CommandPage",
+    "onAction": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onQueryChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onOpenChangeComplete": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "defaultQuery": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "emptyItems": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "pendingAnnouncement": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "debug": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "keepMounted": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

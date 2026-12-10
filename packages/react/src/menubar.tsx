@@ -215,3 +215,6 @@ Menubar.displayName = "menubar";
 export function createMenubarController(): Controller<PrimitiveMenubarApi> {
   return createController<PrimitiveMenubarApi>();
 }
+
+// The compatibility names for this entry.
+export * from "./compat/menubar";

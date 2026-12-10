@@ -64,6 +64,7 @@
     "form": "React's composed TokenInput puts its hidden field in the form this id names, and its submit shortcut submits that form",
     "submitShortcut": "React's composed TokenInput chooses whether Enter or Mod+Enter submits the form",
     "tokenDeletion": "Only React's composed TokenInput edits tokens inline in a contenteditable, where one Backspace can remove, select or revert a token",
-    "copy": "Only React's composed TokenInput copies a selection that spans tokens, so only it chooses codec text or labels"
+    "copy": "Only React's composed TokenInput copies a selection that spans tokens, so only it chooses codec text or labels",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

@@ -20,6 +20,12 @@
     "autoComplete": "sets the one text field's autocomplete; the other adapters write one-time-code on the first cell",
     "required": "constraint validation on React's one text field; the other adapters submit the code through a hidden input",
     "controller": "React's createOTPInputController reads and writes the code from outside; the other adapters expose the same writes through their api",
-    "autoFocus": "focuses React's one text field on mount; the other adapters have a cell per character"
+    "autoFocus": "focuses React's one text field on mount; the other adapters have a cell per character",
+    "pattern": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "inputMode": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "textAlign": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "debug": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onValueCommit": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

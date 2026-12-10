@@ -13,7 +13,7 @@ import { Textarea } from "../src/textarea";
 import { PasswordInput, createPasswordInputController } from "../src/password-input";
 import { FileInput, createFileInputController } from "../src/file-input";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement | undefined;
 

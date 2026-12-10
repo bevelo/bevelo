@@ -22,9 +22,19 @@
 //
 // @stable — follows semver.
 
-import { createElement, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  cloneElement,
+  createElement,
+  Fragment,
+  isValidElement,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { InputGroupInputContext, InputGroupScopeContext, NO_INPUT_STATE } from "./input-group-scope";
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import { afterFormReset, inputPrimitive } from "@bevelo/core";
 import type {
   ChangeDetails,
@@ -263,13 +273,39 @@ export function Input(props: InputProps): ReactNode {
   const clear = usePart(handle, "clear", {
     children: icon,
   });
-  const controlNode = usePart(handle, "control", {
+  const controlNode = usePart<InputPartState>(handle, "control", {
     ref: elementRef(control, (node): node is HTMLInputElement => node instanceof HTMLInputElement),
     ...useTextControlProps(value),
     ...(group === null ? {} : { onKeyDown: onGroupEscape }),
   });
 
-  return usePart(
+  // The source kit's Input root is the input itself, so a host render that
+  // returns a void `<input>` is asking for the control, not for a wrapper that
+  // owns it. Take the control part's props (value, listeners, the element ref)
+  // onto that element; a void element cannot receive the wrapper's children,
+  // and the default wrapper path is unchanged for every non-void render.
+  const hostRootRender = rootRender;
+  const controlElement = isValidElement(controlNode)
+    ? (controlNode as ReactElement<Record<string, unknown>>)
+    : undefined;
+  const adoptControl = (element: ReactNode): ReactElement => {
+    if (controlElement === undefined || !isValidElement(element)) return element as ReactElement;
+    const rendered = element as ReactElement<Record<string, unknown>>;
+    if (rendered.type !== "input") return element;
+    return cloneElement(rendered, {
+      ...rendered.props,
+      ...controlElement.props,
+      children: undefined,
+    });
+  };
+  const finalRootRender: typeof rootRender =
+    render === undefined
+      ? hostRootRender
+      : typeof hostRootRender === "function"
+        ? (partProps, state) => adoptControl(hostRootRender(partProps, state))
+        : adoptControl(hostRootRender);
+
+  return usePart<InputPartState>(
     handle,
     "root",
     {
@@ -279,7 +315,7 @@ export function Input(props: InputProps): ReactNode {
       ref,
       children: createElement(Fragment, null, controlNode, clear),
     },
-    rootRender,
+    finalRootRender,
   );
 }
 
@@ -318,3 +354,6 @@ export function InputClear({
 }
 
 export { InputGroup, type InputGroupProps } from "./input-group";
+
+// The compatibility names for this entry.
+export * from "./compat/input";

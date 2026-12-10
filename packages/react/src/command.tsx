@@ -1,3 +1,5 @@
+import type { ListDataItem } from "./compound-helpers";
+import { ListItems, type ListParts } from "./list-items";
 // The React adapter for the command palette primitive.
 //
 // `commandPrimitive` owns the open graph, the query, the filtered tree and the
@@ -156,6 +158,8 @@ export type CommandProps = {
    * `error` state until its next run.
    */
   onRun?: ((id: string) => unknown) | undefined;
+  /** A query the field starts with when the host does not control it. */
+  defaultQuery?: string | undefined;
   /** The highlighted command, when the host controls the highlight. */
   value?: string | null | undefined;
   /** The command highlighted at first, when the host does not control it. */
@@ -452,11 +456,12 @@ function hasGroupLabel(node: ReactNode): boolean {
 function CommandInline(props: CommandProps): ReactNode {
   const {
     query: controlledQuery,
-    onInput,
+    onInput: onInputProp,
     onRun,
     onHighlight,
     value: controlledValue,
     defaultValue,
+    defaultQuery,
     autoHighlight = true,
     loop = true,
     page: pageProp,
@@ -493,7 +498,7 @@ function CommandInline(props: CommandProps): ReactNode {
 
   const filter = useMemo(() => resolveCommandFilter(filterProp), [filterProp]);
 
-  const [uncontrolledQuery, setUncontrolledQuery] = useState("");
+  const [uncontrolledQuery, setUncontrolledQuery] = useState(() => defaultQuery ?? "");
   const query = controlledQuery ?? uncontrolledQuery;
 
   const [requestedState, setRequestedState] = useState<string | null>(() => defaultValue ?? null);
@@ -589,9 +594,9 @@ function CommandInline(props: CommandProps): ReactNode {
     (next: string, reason: CommandHighlightReason = "input-change") => {
       causeRef.current = reason;
       if (controlledQuery === undefined) setUncontrolledQuery(next);
-      onInput?.(next);
+      onInputProp?.(next);
     },
-    [controlledQuery, onInput],
+    [controlledQuery, onInputProp],
   );
 
   const setPages = useCallback(
@@ -860,6 +865,7 @@ export function Command(props: CommandProps): ReactNode {
     ref,
     controller,
     onHighlight: _oh,
+    defaultQuery,
     page: _pg,
     onPageChange: _opg,
     pages: _pgs,
@@ -868,6 +874,13 @@ export function Command(props: CommandProps): ReactNode {
     status: _st,
     ...element
   } = props;
+
+  const [uncontrolledQuery, setUncontrolledQuery] = useState(() => defaultQuery ?? "");
+  const resolvedQuery = query ?? uncontrolledQuery;
+  const reportInput = (next: string): void => {
+    if (query === undefined) setUncontrolledQuery(next);
+    onInput?.(next);
+  };
 
   if (
     props.groups === undefined &&
@@ -884,13 +897,13 @@ export function Command(props: CommandProps): ReactNode {
   const handle = usePrimitive(commandPrimitive, definedProps({
     open,
     defaultOpen,
-    query,
+    query: resolvedQuery,
     placeholder,
     label,
     groups,
     onRun,
     onOpenChange,
-    onInput,
+    onInput: reportInput,
     filter: normalizedFilter,
     shortcuts,
     openShortcut,
@@ -943,7 +956,7 @@ export function Command(props: CommandProps): ReactNode {
     children,
   );
 
-  return usePart(
+  return usePart<CommandPartState>(
     handle,
     "root",
     {
@@ -989,6 +1002,7 @@ function CommandInlineInput({
       ? {}
       : { "aria-activedescendant": scope.optionId(scope.highlighted) }),
     "data-part": "input",
+    "data-slot": "command-input",
     ...rest,
     value: scope.query,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1070,19 +1084,30 @@ export function CommandEmpty({
         : children;
     return CommandParts.CommandEmptyPart({ ...rest, children: content });
   }
-  if (typeof children === "function") {
-    const content = children({
-      empty: ctx.empty,
-      loading: ctx.status === "loading",
-      count: ctx.matchingCount,
-      query: ctx.query,
-      status: ctx.status,
-    });
-    if (content === null || content === undefined || content === false) return null;
-    return createElement("div", { "data-part": "empty", ...rest }, content);
-  }
-  if (!ctx.empty) return null;
-  return createElement("div", { "data-part": "empty", ...rest }, children);
+  const content =
+    typeof children === "function"
+      ? children({
+          empty: ctx.empty,
+          loading: ctx.status === "loading",
+          count: ctx.matchingCount,
+          query: ctx.query,
+          status: ctx.status,
+        })
+      : ctx.empty
+        ? children
+        : null;
+  return createElement(
+    "div",
+    {
+      role: "status",
+      "aria-live": "polite",
+      "aria-atomic": "true",
+      "data-part": "empty",
+      "data-slot": "command-empty",
+      ...rest,
+    },
+    content ?? undefined,
+  );
 }
 
 export function CommandGroupLabel(props: ComponentPropsWithoutRef<"div">): ReactNode {
@@ -1094,6 +1119,7 @@ export function CommandGroupLabel(props: ComponentPropsWithoutRef<"div">): React
   return createElement("div", {
     ...(group === null ? {} : { id: group.labelId }),
     "data-part": "group-label",
+    "data-slot": "command-group-label",
     ...props,
   });
 }
@@ -1144,6 +1170,7 @@ export function CommandGroup({
         ...(named ? { "aria-labelledby": labelId } : {}),
         ...(hidden ? { hidden: true } : {}),
         "data-part": "group",
+        "data-slot": "command-group",
         ...rest,
       },
       groupTitle === undefined
@@ -1401,3 +1428,19 @@ export function CommandStatus({
 // Decoration, kept out of an item's label: see `asDecoration`.
 asItemIcon(CommandItemIcon);
 asDecoration(CommandShortcut);
+
+/** Renders this list's data with its own parts, for custom layouts. */
+export function CommandItems({ items }: { readonly items: readonly ListDataItem[] }) {
+  return ListItems({
+    items,
+    parts: {
+      Item: CommandItem,
+      Group: CommandGroup,
+      GroupLabel: CommandGroupLabel,
+      Separator: CommandSeparator,
+    } satisfies ListParts,
+  });
+}
+
+// Compatibility names for this entry.
+export * from "./compat/command";

@@ -98,6 +98,7 @@ export function createOverlays(): Overlays {
 
 /** Default singleton overlay registry shared across the application. */
 export const sharedOverlays: Overlays = createOverlays();
+export const overlays = sharedOverlays;
 
 /** Props for `OverlayHost`. */
 export interface OverlayHostProps {

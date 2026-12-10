@@ -11,7 +11,7 @@ import type { Child } from "@bevelo/core";
 import { Sidebar, createSidebarController } from "../src/sidebar";
 import { SidebarNavPart, SidebarRootPart } from "../src/sidebar-parts";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement | undefined;
 

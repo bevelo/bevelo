@@ -61,6 +61,10 @@
     }
   },
   "reactOnly": {
+    "MenuItems": "renders a data list; the other adapters render the same rows from their items option and slots",
+    "MenuArrow": "the visual arrow of the popup; the other adapters expose the same arrow through their popup part and a slot",
+    "MenuShortcut": "a decorative shortcut label; the other adapters render the same text through their item slot",
+
     "MenuContent": "the marker the compound parts sit in; on every other adapter the Menu element is the panel and takes its placement props directly. Its children function reads the payload of React's overlay controller (open({ payload, anchor })); the other adapters keep that payload as host state, computing `items` from it and pointing the `anchor` function, read on every reposition, at the element the host opened from",
     "MenuItemIndicator": "a marker React's label flattening skips: its children are never rendered, so it carries nothing. The checked mark itself is replaceable on Vue (checkIcon/radioIcon slots) and Svelte (checkmark/radioMark snippets)"
   }

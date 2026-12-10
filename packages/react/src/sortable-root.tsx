@@ -11,7 +11,6 @@ import type {
   PrimitiveSortableStrictApi,
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictState,
-  PrimitiveSortableStrictRootPartState,
 } from "@bevelo/core/primitives/sortable-strict";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -61,17 +60,20 @@ export function useSortableHandle(): SortableInstance {
   return useSortableContext("useSortableHandle");
 }
 
-export type SortableRootProps = Omit<PrimitiveSortableStrictOptions, "onSortChange" | "onSelectionChange"> & {
+export type SortableRootProps<State = Record<string, unknown>> = Omit<
+  PrimitiveSortableStrictOptions,
+  "onSortChange" | "onSelectionChange"
+> & {
   readonly onSortChange?: ((ids: string[]) => void) | undefined;
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
   readonly children?: ReactNode;
-  readonly render?: RenderProp<PartElementProps<PrimitiveSortableStrictRootPartState>, PrimitiveSortableStrictRootPartState>;
+  readonly render?: RenderProp<PartElementProps<State>, State> | undefined;
   readonly tag?: string;
   readonly ref?: Ref<HTMLElement>;
   readonly [key: string]: unknown;
 };
 
-export function SortableRoot(props: SortableRootProps): ReactNode {
+export function SortableRoot<State = Record<string, unknown>>(props: SortableRootProps<State>): ReactNode {
   const options: Record<string, unknown> = {};
   const host: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(props)) {
@@ -81,7 +83,7 @@ export function SortableRoot(props: SortableRootProps): ReactNode {
   }
   const handle = usePrimitive(sortableStrictPrimitive, options as PrimitiveSortableStrictOptions) as SortableInstance;
 
-  const rootNode = usePart(
+  const rootNode = usePart<State>(
     handle,
     "root",
     {

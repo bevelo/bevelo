@@ -1,14 +1,19 @@
 {
   "capabilities": {
     "total": {
-      "react": ["total", "pageSize"],
+      "react": [
+        "total",
+        "pageSize"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "controller": {
-      "react": ["controller"],
+      "react": [
+        "controller"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
@@ -32,6 +37,9 @@
   "reactOnly": {
     "getHref": "React's composed pages and steps render as links to the page it returns; the other adapters render buttons and report the page through onChange",
     "PaginationFirst": "a composed step to the first page in React; the other adapters' whole components render their own first-page control from the primitive's first part",
-    "PaginationLast": "a composed step to the last page in React; the other adapters' whole components render their own last-page control from the primitive's last part"
+    "PaginationLast": "a composed step to the last page in React; the other adapters' whole components render their own last-page control from the primitive's last part",
+    "siblings": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "boundaries": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onPageChange": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

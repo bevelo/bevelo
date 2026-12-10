@@ -12,6 +12,8 @@
     }
   },
   "reactOnly": {
+    "onLoadingStatusChange": "the compatibility name for the loading-status report; the other adapters report the same state through their own event options",
+
     "delay": "how long AvatarFallback waits before it shows, so a fast image never flashes the initials; the other adapters' fallbacks show at once"
   }
 }

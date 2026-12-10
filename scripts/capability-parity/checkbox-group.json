@@ -12,6 +12,9 @@
     }
   },
   "reactOnly": {
+    "controller": "the imperative handle; the other adapters expose the same group operations on their component instance",
+    "onValueChange": "the compatibility callback name; the other adapters report the next chosen list through their own change event",
+
     "id": "an ordinary attribute: Vue attrs, Svelte and Solid rest props and the Web host element carry it",
     "required": "a React-only rule for now: a required group blocks a form submit through its checkboxes' hidden inputs, and the other adapters' groups do not yet do that"
   }

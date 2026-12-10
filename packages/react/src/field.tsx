@@ -631,3 +631,6 @@ function FieldErrorPart({
 }): ReactNode {
   return usePart(handle, "error", props);
 }
+
+// The compatibility names for this entry.
+export * from "./compat/field";

@@ -34,7 +34,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../src/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip";
 import type { PartElementProps, PrimitiveState } from "../src/primitive";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement | undefined;
 
@@ -852,16 +852,17 @@ describe("render on the tooltip trigger", () => {
     view.unmount();
   });
 
-  it("rejects a child element and render together", () => {
-    expect(() =>
-      render(
-        <Tooltip content="Help">
-          <TooltipTrigger render={() => <button />}>
-            <button>Help</button>
-          </TooltipTrigger>
-        </Tooltip>,
-      ),
-    ).toThrow(/either one child element or render/);
+  it("uses render as the anchor when a child element is also present", () => {
+    const view = render(
+      <Tooltip content="Help">
+        <TooltipTrigger render={() => <button data-anchor="" />}>
+          <button>Help</button>
+        </TooltipTrigger>
+      </Tooltip>,
+    );
+    expect(view.container.querySelectorAll("button")).toHaveLength(1);
+    expect(view.container.querySelector("button")?.hasAttribute("data-anchor")).toBe(true);
+    view.unmount();
   });
 
   it("keeps the host's child as the trigger when render is absent", () => {

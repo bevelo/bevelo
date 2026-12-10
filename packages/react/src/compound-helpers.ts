@@ -22,6 +22,30 @@ import type { RegisterEntry } from "./compound-registry";
 import { comboboxFuzzySegments, comboboxMatchSegments } from "@bevelo/core";
 import type { ChangeSource, PositionAnchor, ToggleGroupItem } from "@bevelo/core";
 
+/**
+ * Reports an open change once its render has settled: the host callback runs
+ * after React has committed the new open state, so a listener that reads the
+ * DOM sees the state it was given.
+ */
+export function useOpenChangeComplete(
+  open: boolean | undefined,
+  callback: ((open: boolean) => void) | undefined,
+): void {
+  const previous = useRef<boolean | undefined>(open);
+  const latest = useRef(callback);
+  latest.current = callback;
+  useLayoutEffect(() => {
+    const last = previous.current;
+    previous.current = open;
+    if (open === undefined || last === undefined || last === open || callback === undefined) {
+      return undefined;
+    }
+    const settled = open;
+    const timer = setTimeout(() => latest.current?.(settled), 0);
+    return () => clearTimeout(timer);
+  }, [open, callback]);
+}
+
 /** Options passed when opening an imperative overlay controller. */
 export interface OverlayOpenOptions<TPayload = unknown> {
   readonly payload?: TPayload | undefined;

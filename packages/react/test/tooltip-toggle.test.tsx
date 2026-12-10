@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vite-plus/test";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let unmount: (() => void) | undefined;
 afterEach(() => {

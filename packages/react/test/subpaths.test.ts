@@ -118,8 +118,8 @@ describe("date", () => {
     expect(date.formatISODate(day)).toBe("2024-03-09");
     expect(date.formatDate(day, { locale: "en-US" })).toBe("Mar 9, 2024");
     expect(date.formatRelative(day, day)).toBe(date.formatRelative(day, day));
-    expect(date.parseDate("2024-03-09")).toEqual(day);
-    expect(date.parseDate("03/09/2024", { locale: "en-US" })).toEqual(day);
+    expect(date.parseDate("2024-03-09")).toBe("2024-03-09");
+    expect(date.parseDate("03/09/2024", "en-US")).toBe("2024-03-09");
     const order = date.dateOrder("en-US");
     expect(order).toBeDefined();
     expect(date.dateOrder("en-US")).toEqual(["month", "day", "year"]);
@@ -206,7 +206,7 @@ describe("preferences", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     act(() => {
       root.render(createElement(preferences.Preferences, { preferences: [theme, scoped] }, createElement(Reader)));
     });

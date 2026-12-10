@@ -15,7 +15,7 @@ import { IconButton } from "../src/icon-button";
 import { Loader } from "../src/loader";
 import { Sidebar, createSidebarController } from "../src/sidebar";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement | undefined;
 let active: { unmount(): void } | undefined;

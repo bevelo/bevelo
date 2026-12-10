@@ -5,6 +5,8 @@ import { createElement, Fragment, useEffect, useMemo, useRef, useState, type CSS
 import { checkboxGroupPrimitive } from "@bevelo/core";
 import type { ChangeDetails, CheckboxGroupChangeReason, CheckboxGroupItem } from "@bevelo/core";
 import { CheckboxGroupScopeContext } from "./checkbox-group-context";
+import { useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { mergeRefs } from "./primitive";
@@ -25,6 +27,21 @@ import type { PartElementProps, RenderProp } from "./primitive";
 // Each row is its own component because the parts are addressed by item index:
 // calling `usePart` once per item in the group's body would break the rules of
 // hooks as soon as the item list changes length.
+
+/** The controller a `CheckboxGroup` accepts. */
+export interface CheckboxGroupControllerApi {
+  /** The chosen ids, in item order. */
+  getValue(): string[];
+  /** Replaces the chosen ids. */
+  setValue(
+    value: readonly string[],
+    details?: { readonly event?: Event | undefined },
+  ): boolean;
+  /** Toggles one box by id. */
+  toggle(id: string, details?: { readonly event?: Event | undefined }): boolean;
+  /** Moves focus to the group. */
+  focus(): void;
+}
 
 export type CheckboxGroupProps = {
   /** The host's chosen ids. A present value makes the group controlled. */
@@ -49,7 +66,11 @@ export type CheckboxGroupProps = {
    */
   required?: boolean;
   /** Reports the next chosen list and why. `details.cancel()` keeps the current one. */
+  onValueChange?: (ids: string[], details: ChangeDetails<CheckboxGroupChangeReason>) => void;
+  /** Bevelo's name for `onValueChange`. */
   onChange?: (ids: string[], details: ChangeDetails<CheckboxGroupChangeReason>) => void;
+  /** Imperative controller handle. */
+  controller?: Controller<CheckboxGroupControllerApi> | undefined;
   children?: ReactNode;
   id?: string;
   className?: string;
@@ -114,7 +135,9 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
     orientation = "vertical",
     disabled = false,
     required = false,
+    onValueChange,
     onChange,
+    controller,
     children,
     className,
     style,
@@ -148,9 +171,10 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
     return () => form.removeEventListener("reset", onReset);
   }, [children === undefined]);
 
+  const resolvedOnChange = onValueChange ?? onChange;
   const setGroupIds = (next: string[], details: ChangeDetails): void => {
     if (disabled) return;
-    onChange?.(next, details as ChangeDetails<CheckboxGroupChangeReason>);
+    resolvedOnChange?.(next, details as ChangeDetails<CheckboxGroupChangeReason>);
     if (value === undefined && !details.canceled) {
       setUncontrolledIds(next);
     }
@@ -191,8 +215,30 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
     items,
     orientation,
     disabled,
-    ...(onChange === undefined ? {} : { onChange }),
+    ...(resolvedOnChange === undefined ? {} : { onChange: resolvedOnChange }),
   });
+  useControllerAttach(controller, {
+    getValue: () => handle.api.values(),
+    setValue: (next, details) => {
+      const current = handle.api.values();
+      for (const id of next) {
+        if (!current.includes(id)) {
+          handle.api.toggle(id, details?.event);
+        }
+      }
+      for (const id of current) {
+        if (!next.includes(id)) {
+          handle.api.toggle(id, details?.event);
+        }
+      }
+      return true;
+    },
+    toggle: (id, details) => {
+      handle.api.toggle(id, details?.event);
+      return true;
+    },
+    focus: () => {},
+  } satisfies CheckboxGroupControllerApi);
 
   const rows =
     children !== undefined
@@ -206,7 +252,7 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
           }),
         );
 
-  const root = usePart(
+  const root = usePart<Record<string, unknown>>(
     handle,
     "root",
     { ...element, className, style, ref: mergeRefs(rootRef, hostRef), children: rows },

@@ -12,7 +12,6 @@
 // @experimental — may change in any minor release.
 
 import { breadcrumbPrimitive } from "@bevelo/core";
-import { createElement } from "react";
 import type { ReactNode } from "react";
 import { createParts } from "./headless";
 import type { HeadlessPartProps, HeadlessRootPropsOf } from "./headless";
@@ -57,7 +56,7 @@ export const BreadcrumbSeparatorPart = parts.Separator;
  * so it is supplied here unless the host wrote its own.
  */
 export function BreadcrumbEllipsisPart(props: HeadlessPartProps): ReactNode {
-  return createElement(parts.Ellipsis, {
+  return parts.Ellipsis<Record<string, unknown>>({
     ...props,
     children: props.children ?? "\u2026",
   });

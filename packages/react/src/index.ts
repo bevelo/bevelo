@@ -316,6 +316,7 @@ export {
 } from "./drawer";
 export type {
   DismissAttemptDetails,
+  DrawerCloseState,
   DrawerController,
   DrawerProps,
   DrawerSide,
@@ -355,7 +356,9 @@ export type {
   FileFieldPartState,
   FileFieldPasteTarget,
   FileFieldRejectDetails,
+  FileInputComposedProps,
   FileInputProps,
+  FileInputWholeProps,
 } from "./file-input";
 export {
   HoverCard,
@@ -525,7 +528,9 @@ export {
 } from "./password-input";
 export type {
   PasswordFieldPartState,
+  PasswordInputComposedProps,
   PasswordInputProps,
+  PasswordInputWholeProps,
   PasswordVisibleChangeDetails,
   PasswordVisibleChangeReason,
   PasswordVisibleSetOptions,
@@ -736,6 +741,8 @@ export type {
   ToasterItemState,
   ToasterOptions,
   ToastInput,
+  ToastItemProps,
+  ToastListProps,
   ToastProps,
   ToastPartState,
   ToastRegionProps,
@@ -1123,12 +1130,52 @@ export type {
   PresenceState,
 } from "./presence";
 export {
+  CancelledError,
   HydrationBoundary,
+  InfiniteQueryObserver,
   IsRestoringContext,
   IsRestoringProvider,
+  MutationCache,
+  MutationObserver,
+  QueriesObserver,
+  QueryCache,
+  QueryClient,
   QueryClientContext,
   QueryClientProvider,
   QueryErrorResetBoundary,
+  QueryObserver,
+  TaskCancelledError,
+  createQueryClient,
+  defaultShouldDehydrateMutation,
+  defaultShouldDehydrateQuery,
+  dehydrate,
+  environmentManager,
+  focusManager,
+  hashKey,
+  hashQueryKeyByOptions,
+  hydrate,
+  infiniteQueryOptions,
+  infiniteQuerySpec,
+  isCancelledError,
+  isTaskCancelled,
+  keepEqual,
+  keepPrevious,
+  keepPreviousData,
+  matchMutation,
+  matchQuery,
+  mutationOptions,
+  mutationSpec,
+  notifyManager,
+  onlineManager,
+  partialMatchKey,
+  partialMatchValue,
+  queryOptions,
+  querySpec,
+  replaceEqualDeep,
+  serializeKey,
+  skipToken,
+  streamedQuery,
+  timeoutManager,
   useInfiniteQuery,
   useIsFetching,
   useIsMutating,
@@ -1141,30 +1188,67 @@ export {
   useQuery,
   useQueryClient,
   useQueryErrorReset,
+  useQueryErrorResetBoundary,
   useSuspenseInfiniteQuery,
   useSuspenseQueries,
   useSuspenseQuery,
 } from "./query";
+export { QueryCoreClient, createQueryCoreClient, useCoreQueryClient } from "./query-basic";
+export type { QueryCoreClientConfig } from "./query-basic";
 export type {
+  CancelOptions,
+  DefaultOptions,
   DehydratedCache,
+  DehydratedState,
+  DehydrateOptions,
   DefinedQuerySnapshot,
+  FetchInfiniteQueryOptions,
+  FetchPhase,
+  FetchStatus,
   HydrateOptions,
   HydrationBoundaryProps,
+  InfiniteData,
+  InfiniteQueryObserverOptions,
+  InfiniteQueryObserverResult,
   InfiniteQuerySpec,
   InfiniteSnapshot,
+  InvalidateOptions,
+  InvalidateQueryFilters,
+  MutateAsyncFunction,
   MutateCallOptions,
+  MutateFunction,
+  MutateOptions,
+  MutationCacheConfig,
   MutationFilter,
+  MutationFilters,
+  MutationObserverOptions,
+  MutationObserverResult,
   MutationSnapshot,
   MutationSpec,
   PageData,
+  PrefetchInfiniteQueryOptions,
+  QueriesOptions,
+  QueriesResults,
+  QueryCacheConfig,
+  QueryClientConfig,
   QueryClientProviderProps,
   QueryErrorResetBoundaryProps,
   QueryErrorResetValue,
   QueryFilter,
+  QueryFilters,
   QueryKey,
+  QueryLike,
+  QueryObserverOptions,
+  QueryObserverResult,
   QueryRefetchOptions,
   QuerySnapshot,
   QuerySpec,
+  RefetchOptions,
+  RefetchQueryFilters,
+  ResetOptions,
+  ResetQueryFilters,
+  SetDataOptions,
+  SkipToken,
   UseQueriesOptions,
 } from "./query";
 
@@ -1214,16 +1298,17 @@ export type { TreeGridPartState } from "./tree-grid";
 export type { TriggerMenuApi, TriggerMenuListState, TriggerMenuPartState } from "./trigger-menu";
 export type {
   HeadlessHandle,
+  HeadlessPartComponent,
   HeadlessPartDefinition,
   HeadlessRootBinding,
   HeadlessRootProps,
   HeadlessRootPropsOf,
   HeadlessPartProps,
   OpaqueHeadlessPartProps,
-  HeadlessPartComponent,
   OpaqueHeadlessHandle,
   HeadlessParts,
   HeadlessPartsOptions,
+  PartHandle,
 } from "./headless";
 
 // Controller factories: the imperative half of a wrapper, held by the host and
@@ -1332,3 +1417,391 @@ export * from "./tree-parts";
 export * from "./virtual-list-parts";
 export * from "./waterfall-chart-parts";
 export * from "./waterfall-parts";
+
+// Subpath helpers and compatibility names, mirrored here so the root entry
+// reaches everything each subpath publishes.
+export { registerTools } from "./agent";
+export { createAsyncOptions } from "./async-options";
+export { AutocompleteArrow, AutocompleteItems } from "./autocomplete";
+export {
+  colorDistance,
+  convertColor,
+  isInGamut,
+  mixColor,
+  toGamut,
+} from "./color";
+export { ComboboxArrow, ComboboxItems } from "./combobox";
+export { CommandItems } from "./command";
+export {
+  createVelocityTracker,
+  projectDistance,
+  rubberBand,
+  sectorOf,
+  solveSpring,
+} from "./gesture";
+export { ListboxItems } from "./listbox";
+export { MenuArrow, MenuItems, MenuShortcut } from "./menu";
+export {
+  clamp,
+  formatNumberRange,
+  formatNumberToParts,
+  fractionOf,
+  isPartialNumber,
+  maxOnGrid,
+  numberFormatter,
+  roundTo,
+  scrubTo,
+  stepBy,
+  stepFromKey,
+  stepValue,
+  valueAt,
+  wrap,
+} from "./number";
+export { withSource } from "./observe";
+export { overlays } from "./overlays";
+export { ariaKeyshortcuts, shortcuts } from "./shortcuts";
+export { SelectItems, SelectScrollDownArrow, SelectScrollUpArrow, SelectStatus } from "./select";
+export { fuzzyScore, matchRanges, matchSegments } from "./text-match";
+export { TriggerMenuItems } from "./trigger-menu";
+export type {
+  AsyncOptions,
+} from "./async-options";
+export type {
+  Color,
+  ColorFormatOptions,
+  ColorGamut,
+  ColorHueInterpolation,
+  ColorMixOptions,
+  ColorSpace,
+} from "./color";
+export type { StagedChange } from "./history";
+export type {
+  NumberFormat,
+  NumberKeyOptions,
+  NumberMove,
+  NumberRange,
+  NumberScale,
+  NumberScrub,
+  NumberSnap,
+  StepRange,
+} from "./number";
+export type { GenericPartComponent, PartComponent, Parts, PrimitiveHandle } from "./primitive-entry";
+export type { ShortcutKeys } from "./shortcuts";
+export type { MatchRange, MatchSegment } from "./text-match";
+export type { CheckboxControllerApi, CheckedState } from "./checkbox";
+export type { CheckboxGroupControllerApi } from "./checkbox-group";
+export type { ToggleControllerApi } from "./toggle";
+export {
+  addDays,
+  addMonths,
+  addYears,
+  clampDate,
+  dateFormatter,
+  dateParts,
+  datePattern,
+  daysBetween,
+  daysInMonth,
+  endOfMonth,
+  endOfWeek,
+  firstDayOfWeek,
+  formatDateRange,
+  formatDateToParts,
+  isISODate,
+  isSameMonth,
+  isoDate,
+  monthGrid,
+  monthNames,
+  startOfMonth,
+  startOfWeek,
+  toISODate,
+  todayDate,
+  weekday,
+  weekdayNames,
+} from "./date";
+export type { DateParts, DatePattern, ISODate } from "./date";
+
+export { DialogViewport } from "./dialog";
+export { relativePath } from "./file-input";
+export { createTimeInputController, TimeInputSegment } from "./time-input";
+export { toast, ToastProgress } from "./toast";
+export { toggleTreeChecked, treeCheckedStates, TreeItems } from "./tree";
+
+export type {
+  AlertDialogCloseActionDetails,
+  AlertDialogController,
+  AlertDialogBackdropState,
+  AlertDialogCloseProps,
+  AlertDialogCloseState,
+  AlertDialogContentProps,
+  AlertDialogOpenChangeReason,
+  AlertDialogOptions,
+  AlertDialogPayloadChangeReason,
+  AlertDialogPrimitive,
+  AlertDialogShortcutProps,
+  AlertDialogShortcutState,
+  AlertDialogTriggerProps,
+  AlertDialogTriggerState,
+  ConfirmEntry,
+} from "./alert-dialog";
+
+export type {
+  CalendarGridCell,
+  CalendarSelectOption,
+  ISOMonth,
+  DateMatchers,
+  CalendarAnchorChangeReason,
+  CalendarFocusedChangeReason,
+  CalendarMonthChangeReason,
+  CalendarValueChangeReason,
+  CalendarChangeOptions,
+  CalendarApi,
+  CalendarController,
+  CalendarDayProps,
+  CalendarDayState,
+  CalendarGridProps,
+  CalendarGridState,
+  CalendarHeadingState,
+  CalendarOptions,
+  CalendarPrimitive,
+  CalendarSelectState,
+  CalendarState,
+  CalendarStepState,
+  CalendarWeekdayProps,
+  CalendarWeekdayState,
+} from "./calendar";
+
+export type {
+  ColorPickerChangeOptions,
+  ColorPickerController,
+  ColorPickerOptions,
+  ColorPickerPrimitive,
+  ColorPickerState,
+  ColorPickerSliderState,
+  ColorPickerSwatchItemState,
+  ColorPickerValueChangeDetails,
+  ColorPickerValueChangeReason,
+  ColorPickerValueCommitDetails,
+  ColorChannel,
+  ColorPickerSpace,
+} from "./color-picker";
+
+export type {
+  DateInputGranularity,
+  DateInputSegmentType,
+  HourCycle,
+  DateInputValueChangeReason,
+  DateInputSegmentData,
+  DateInputSegmentProps,
+  DateInputSegmentState,
+  DateInputController,
+  DateInputOptions,
+  DateInputPrimitive,
+  DateInputState,
+} from "./date-input";
+
+export type {
+  DatePickerChangeOptions,
+  DatePickerClearState,
+  DatePickerContentProps,
+  DatePickerContentState,
+  DatePickerController,
+  DatePickerDismissReason,
+  DatePickerHintState,
+  DatePickerInputProps,
+  DatePickerInputState,
+  DatePickerMode,
+  DatePickerMonthChangeReason,
+  DatePickerOpenChangeReason,
+  DatePickerOptions,
+  DatePickerPresetProps,
+  DatePickerPresetState,
+  DatePickerPrimitive,
+  DatePickerState,
+  DatePickerTriggerState,
+  DatePickerValueChangeReason,
+} from "./date-picker";
+
+export type {
+  DialogCloseActionDetails,
+  DialogContentState,
+  DialogViewportState,
+  DialogViewportProps,
+  DialogFinalFocus,
+  DialogInitialFocus,
+  DialogOpenChangeReason,
+  DialogPayloadChangeReason,
+  DialogDismissReason,
+  DialogOpenChangeDetails,
+  DialogDismissAttemptDetails,
+  DialogOptions,
+  DialogSharedOptions,
+  DialogApi,
+  DialogPrimitive,
+  DialogBackdropState,
+  DialogCloseState,
+  DialogShortcutState,
+  DialogTriggerState,
+  DialogState,
+} from "./dialog";
+
+export type {
+  SheetPhysics,
+  DrawerDriver,
+  DrawerKeyframes,
+  DrawerApi,
+  DrawerOptions,
+  DrawerPrimitive,
+  DrawerState,
+  DrawerBackdropState,
+  DrawerContentState,
+  DrawerHandleState,
+  DrawerOutletState,
+  DrawerDismissReason,
+  DrawerOpenChangeReason,
+  DrawerPayloadChangeReason,
+  DrawerSnapPointChangeReason,
+  DrawerDismissAttemptDetails,
+  DrawerContentProps,
+  DrawerOutletProps,
+  SnapPoint,
+} from "./drawer";
+
+export type {
+  FileInputChange,
+  FileInputChangeOptions,
+  FileInputController,
+  FileInputDropzoneProps,
+  FileInputDropzoneState,
+  FileInputDropzoneTarget,
+  FileInputItemProps,
+  FileInputItemRemoveState,
+  FileInputItemState,
+  FileInputOptions,
+  FileInputPasteTarget,
+  FileInputPrimitive,
+  FileInputState,
+  FileInputTriggerProps,
+  FileInputValueChangeDetails,
+  FileInputValueChangeReason,
+  FileLike,
+  FileRejection,
+  FileRejectionReason,
+  FileRules,
+} from "./file-input";
+
+export type {
+  NavigationMenuApi,
+  NavigationMenuChangeOptions,
+  NavigationMenuController,
+  NavigationMenuOptions,
+  NavigationMenuPrimitive,
+  NavigationMenuState,
+  NavigationMenuOrientation,
+  NavigationMenuMotion,
+  NavigationMenuValueChangeReason,
+  NavigationMenuContentState,
+  NavigationMenuIndicatorProps,
+  NavigationMenuIndicatorState,
+  NavigationMenuItemProps,
+  NavigationMenuItemState,
+  NavigationMenuLinkIconProps,
+  NavigationMenuLinkIconState,
+  NavigationMenuLinkProps,
+  NavigationMenuLinkState,
+  NavigationMenuListState,
+  NavigationMenuTriggerProps,
+  NavigationMenuTriggerState,
+  NavigationMenuViewportProps,
+  NavigationMenuViewportState,
+} from "./navigation-menu";
+
+export type {
+  PopoverApi,
+  PopoverOptions,
+  PopoverPrimitive,
+  PopoverState,
+  PopoverArrowState,
+  PopoverContentState,
+  PopoverTriggerState,
+  PopoverShortcutProps,
+  PopoverShortcutState,
+  PopoverOpenChangeReason,
+  PopoverDismissReason,
+  PopoverPayloadChangeReason,
+  PopoverInitialFocus,
+  PopoverFinalFocus,
+} from "./popover";
+
+export type {
+  TimelineApi,
+  TimelineOptions,
+  TimelinePrimitive,
+  TimelineState,
+  TimelineOrientation,
+  TimelineConnectorState,
+  TimelineDescriptionState,
+  TimelineItemProps,
+  TimelineItemState,
+  TimelineMarkerState,
+  TimelineTimeState,
+  TimelineTitleState,
+  TimelineConnectorProps,
+  TimelineDescriptionProps,
+  TimelineMarkerProps,
+  TimelineTimeProps,
+  TimelineTitleProps,
+} from "./timeline";
+
+export type {
+  ToastData,
+  ToastOptions,
+  ToastActionData,
+  ToastCancel,
+  ToastActionDetails,
+  ToastActionProps,
+  ToastCloseProps,
+  ToastButtonState,
+  ToastDismissDetails,
+  ToastDismissReason,
+  ToastPauseReason,
+  ToastItem,
+  ToastProgressState,
+  ToastRegionOptions,
+  ToastRegionPrimitive,
+  ToastRegionState,
+  ToastState,
+} from "./toast";
+
+export type {
+  TextRange,
+  TokenInsert,
+  TokenDeletion,
+  UndoStackOptions,
+  TokenInputChangeOptions,
+  TokenInputController,
+  TokenInputEditorState,
+  TokenInputOptions,
+  TokenInputPrimitive,
+  TokenInputTokenProps,
+  TokenInputTokenState,
+  TokenInputSubmitDetails,
+  TokenInputValueChangeDetails,
+  TokenInputValueChangeReason,
+} from "./token-input";
+
+export type {
+  TimeInputApi,
+  TimeInputSegmentData,
+  TimeInputSegmentType,
+  TimeInputGranularity,
+  TimeInputValueChangeReason,
+  TimeInputChangeOptions,
+  TimeInputController,
+  TimeInputOptions,
+  TimeInputPrimitive,
+  TimeInputState,
+  TimeInputSegmentProps,
+  TimeInputSegmentState,
+} from "./time-input";
+
+export type { WaterfallBarLabelDetails } from "./waterfall";

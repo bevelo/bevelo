@@ -60,7 +60,7 @@ interface ToastScope {
 const ToastScopeContext = createContext<ToastScope | null>(null);
 
 /** The region's part state, as a render function sees it. */
-interface ToastRegionState {
+export interface ToastRegionState {
   readonly items: readonly PrimitiveToastItem[];
   readonly expanded: boolean;
   readonly label: string;
@@ -68,9 +68,7 @@ interface ToastRegionState {
   readonly state: string;
 }
 
-export type ToastProps = {
-  /** The host's messages, in render order. */
-  messages?: readonly ToastMessage[] | undefined;
+type ToastBaseProps = {
   /** The toast's content, when `Toast` renders one toast inside `ToastRegion`. */
   children?: ReactNode;
   /** Accessible name of the region. */
@@ -89,8 +87,6 @@ export type ToastProps = {
   now?: (() => number) | undefined;
   className?: string | undefined;
   style?: CSSProperties | undefined;
-  /** Replace the region or toast element. It receives the part's props and state. */
-  render?: RenderProp<PartElementProps<ToastPartState>, ToastPartState> | undefined;
   /** The region's or the toast's element. */
   ref?: Ref<HTMLElement> | undefined;
   /** Receives the component's api (`dismiss`, `settle`, the pointer/focus verbs) while mounted. */
@@ -98,6 +94,28 @@ export type ToastProps = {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
+
+/** One toast inside a region: no `messages`, and its render sees that toast's state. */
+export type ToastItemProps = ToastBaseProps & {
+  readonly messages?: undefined;
+  /** Replace the toast element. It receives the toast's props and state. */
+  readonly render?: RenderProp<PartElementProps<ToastPartState>, ToastPartState> | undefined;
+};
+
+/** The whole message list: `messages` are present, and render sees the region's state. */
+export type ToastListProps = ToastBaseProps & {
+  /** The host's messages, in render order. */
+  readonly messages: readonly ToastMessage[];
+  /** Replace the region element. It receives the region's props and state. */
+  readonly render?: RenderProp<PartElementProps<ToastRegionState>, ToastRegionState> | undefined;
+};
+
+/**
+ * One toast inside a region and the whole message list do not share a state
+ * shape, so `messages` is the discriminant: its presence selects the region
+ * channel, its absence selects the toast channel.
+ */
+export type ToastProps = ToastItemProps | ToastListProps;
 
 /** A toast's state inside a region, as a render function sees it. */
 export type ToastPartState = Record<string, unknown> & {
@@ -122,7 +140,15 @@ const NO_MESSAGES: readonly ToastMessage[] = [];
  */
 export function Toast(props: ToastProps): ReactNode {
   const scope = useContext(ToastScopeContext);
-  return scope === null ? createElement(MessagesToast, props) : createElement(RegionToast, { ...props, scope });
+  if (props.messages !== undefined) {
+    return createElement(MessagesToast, props);
+  }
+  if (scope !== null) {
+    return createElement(RegionToast, { ...props, scope });
+  }
+  // No messages and no region: the empty region's chrome. There is no toast
+  // item to hand a toast-state render channel to.
+  return createElement(MessagesToast, { ...props, messages: NO_MESSAGES, render: undefined });
 }
 
 Toast.displayName = "Toast";
@@ -140,11 +166,11 @@ function RegionToast({
   controller: _controller,
   render,
   ...element
-}: ToastProps & { readonly scope: ToastScope }): ReactNode {
-  return usePart(scope.region, "toast", element, render, { scope: scope.toast.id });
+}: ToastItemProps & { readonly scope: ToastScope }): ReactNode {
+  return usePart<ToastPartState>(scope.region, "toast", element, render, { scope: scope.toast.id });
 }
 
-function MessagesToast(props: ToastProps): ReactNode {
+function MessagesToast(props: ToastListProps): ReactNode {
   const {
     messages,
     children: _children,
@@ -179,7 +205,7 @@ function MessagesToast(props: ToastProps): ReactNode {
   const state = handle.state as unknown as ToastRegionState;
   const items = state.items ?? [];
 
-  return usePart(
+  return usePart<ToastRegionState>(
     handle,
     "root",
     {
@@ -347,6 +373,9 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
   return toaster;
 }
 
+/** The shared toaster: call `toast(...)` to show a message in the default region. */
+export const toast = createToaster({ id: "toast" });
+
 export interface ToastRegionProps
   extends Omit<ComponentPropsWithoutRef<"section">, "children" | "className" | "style"> {
   /** The toaster whose toasts it shows. */
@@ -405,13 +434,14 @@ export function ToastRegion({
   "aria-label": ariaLabel,
   ...element
 }: ToastRegionProps): ReactNode {
+  const resolvedLabel = ariaLabel ?? label;
   const region = usePrimitive(toastRegionPrimitive, {
     toaster: toaster as ToastQueue<unknown>,
     ...placement(position, side, align),
-    maxVisible,
-    expanded,
-    shortcut,
-    label: ariaLabel ?? label,
+    ...(maxVisible === undefined ? {} : { maxVisible }),
+    ...(expanded === undefined ? {} : { expanded }),
+    ...(shortcut === undefined ? {} : { shortcut }),
+    ...(resolvedLabel === undefined ? {} : { label: resolvedLabel }),
   }) as unknown as RegionHandle;
   const state = region.state as { readonly items?: readonly ToastRegionItem<ReactNode>[]; readonly expanded?: boolean };
   const items = state.items ?? [];
@@ -577,9 +607,37 @@ export function ToastAction({
   return ToastParts.ToastActionPart({ onClick, children, ...rest });
 }
 
+/** The toast's progress bar: paused while its timer is paused or the toast is closing. */
+export function ToastProgress({
+  render,
+  ...rest
+}: ComponentPropsWithoutRef<"span"> & {
+  readonly render?:
+    | RenderProp<
+        PartElementProps<{ readonly paused: boolean }>,
+        { readonly paused: boolean }
+      >
+    | undefined;
+}): ReactNode {
+  const scope = useContext(ToastScopeContext);
+  if (scope !== null) {
+    return usePart(
+      scope.region,
+      "progress",
+      rest,
+      render,
+      { scope: scope.toast.id },
+    );
+  }
+  return ToastParts.ToastProgressPart({ ...rest });
+}
+
 /** A controller for a `Toast`: its api, once the region is mounted. */
 export function createToastController(): Controller<PrimitiveToastApi> {
   return createController<PrimitiveToastApi>();
 }
 
 export type { QueuedToastType as ToastType };
+
+// The compatibility names for this entry.
+export * from "./compat/toast";

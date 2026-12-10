@@ -13,7 +13,7 @@ import { ChevronDownIcon } from "lucide-react"
 
 function Example() {
   return (
-    <Accordion defaultValue={["reply"]}>
+    <Accordion defaultValue={["reply"]} keepMounted>
       <AccordionItem value="reply">
         <AccordionHeader>
           <AccordionTrigger>
@@ -21,7 +21,7 @@ function Example() {
             <ChevronDownIcon aria-hidden="true" />
           </AccordionTrigger>
         </AccordionHeader>
-        <AccordionPanel keepMounted>
+        <AccordionPanel>
           <Field>
             <FieldLabel>Message</FieldLabel>
             <Textarea rows={3} placeholder="Write a reply…" />

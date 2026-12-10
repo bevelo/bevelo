@@ -196,7 +196,7 @@ export const avatarPrimitive = definePrimitive<
 
     return {
       root: {
-        tag: "div",
+        tag: "span",
         state: () => ({
           status: state.status,
           src: state.src,

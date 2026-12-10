@@ -170,14 +170,28 @@ function DefaultParts(props: { readonly thumbs: number }): ReactElement {
 export function Slider<Value extends number | number[] = number | number[]>(
   props: SliderProps<Value>,
 ): ReactElement {
+  const {
+    onChange,
+    onCommit,
+    controller,
+    children: givenChildren,
+    render,
+    ...rest
+  } = props;
   const options: Record<string, unknown> = {};
   const element: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(props)) {
+  for (const [key, value] of Object.entries(rest)) {
     if ((OPTION_KEYS as readonly string[]).includes(key)) {
       options[key] = value;
-    } else if (key !== "controller" && key !== "children") {
+    } else {
       element[key] = value;
     }
+  }
+  if (onChange !== undefined) {
+    options["onChange"] = onChange;
+  }
+  if (onCommit !== undefined) {
+    options["onCommit"] = onCommit;
   }
   // A range written as a fresh literal each render, like `value={[low, high]}`,
   // keeps the array it had while its numbers stay the same.
@@ -215,9 +229,10 @@ export function Slider<Value extends number | number[] = number | number[]>(
       }) as SliderApi<Value>,
     [handle],
   );
-  useControllerAttach(props.controller, controllerApi);
+  useControllerAttach(controller, controllerApi);
 
-  const children = props.children ?? createElement(DefaultParts, { thumbs: thumbCount(props.value ?? props.defaultValue) });
+  const children =
+    givenChildren ?? createElement(DefaultParts, { thumbs: thumbCount(rest["value"] ?? rest["defaultValue"]) });
   const hidden = usePart(handle, "input");
   return createElement(
     SliderContext.Provider,
@@ -230,7 +245,7 @@ export function Slider<Value extends number | number[] = number | number[]>(
         children: (state: SliderState) =>
           createElement(Fragment, null, typeof children === "function" ? (children as (s: SliderState) => ReactNode)(state) : children, hidden),
       },
-      props.render,
+      resolveFunctionChildren<SliderState>(render),
     ),
   );
 }
@@ -240,23 +255,49 @@ Slider.displayName = "Slider";
 /** Where presses land. A press on the track moves the nearest thumb there. */
 export function SliderControl(props: SliderPartProps): ReactNode {
   const { render, ...element } = props;
-  return usePart(useSliderHandle("SliderControl"), "control", element as Record<string, unknown>, render);
+  return usePart(useSliderHandle("SliderControl"), "control", element as Record<string, unknown>, resolveFunctionChildren(render));
 }
 
 /** The rail the thumbs move along. Positions are percentages of it. */
 export function SliderTrack(props: SliderPartProps): ReactNode {
   const { render, ...element } = props;
-  return usePart(useSliderHandle("SliderTrack"), "track", element as Record<string, unknown>, render);
+  return usePart(useSliderHandle("SliderTrack"), "track", element as Record<string, unknown>, resolveFunctionChildren(render));
 }
 
 /** The filled part of the track: up to a single thumb, or between a range's thumbs. */
 export function SliderIndicator(props: SliderPartProps): ReactNode {
   const { render, ...element } = props;
-  return usePart(useSliderHandle("SliderIndicator"), "fill", element as Record<string, unknown>, render);
+  return usePart(useSliderHandle("SliderIndicator"), "fill", element as Record<string, unknown>, resolveFunctionChildren(render));
 }
 
 /** The kit's own name for the filled part; see {@link SliderIndicator}. */
 export const SliderFill = SliderIndicator;
+
+/**
+ * A render function receives the part's props with a function child resolved,
+ * the way the element path resolves it. Spread on an element with a live
+ * function child would otherwise warn that a function is not a React child.
+ */
+function resolveFunctionChildren<State>(
+  render: RenderProp<PartElementProps<State>, State> | undefined,
+): RenderProp<PartElementProps<State>, State> | undefined {
+  if (typeof render !== "function") {
+    return render;
+  }
+  const renderFn = render;
+  return (partProps, state) => {
+    const value = (partProps as Record<string, unknown>)["children"];
+    return renderFn(
+      typeof value === "function"
+        ? ({
+            ...partProps,
+            children: (value as (current: State) => ReactNode)(state),
+          } as PartElementProps<State>)
+        : partProps,
+      state,
+    );
+  };
+}
 
 /** The props `SliderThumb` takes. */
 export type SliderThumbProps = SliderPartProps<SliderThumbState> & {
@@ -294,7 +335,7 @@ export function SliderThumb(props: SliderThumbProps): ReactNode {
       children: (state: SliderThumbState) =>
         createElement(Fragment, null, typeof children === "function" ? children(state) : children, input),
     },
-    render,
+    resolveFunctionChildren<SliderThumbState>(render),
     { index },
   );
 }
@@ -321,9 +362,13 @@ export function SliderValue(props: SliderPartProps<SliderValueState>): ReactNode
     useSliderHandle("SliderValue"),
     "value",
     {
+      role: "status",
       ...element,
       children: (state: SliderValueState) => (children === undefined ? state.text : typeof children === "function" ? children(state) : children),
     },
-    render,
+    resolveFunctionChildren<SliderValueState>(render),
   );
 }
+
+// The compatibility names for this entry.
+export * from "./compat/slider";

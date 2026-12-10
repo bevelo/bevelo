@@ -1,14 +1,18 @@
 {
   "capabilities": {
     "controller": {
-      "react": ["controller"],
+      "react": [
+        "controller"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "container": {
-      "react": ["container"],
+      "react": [
+        "container"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
@@ -19,6 +23,10 @@
     "HoverCardTrigger": "registers the host element as the anchor; the other adapters take the core `anchor` option, and the primitive binds hover and focus on it",
     "HoverCardContent": "the card's content; the other adapters' default slot/snippet/children fills the same panel",
     "HoverCardArrow": "registers the arrow element for the core `arrow` probe; every adapter accepts that schema option directly",
-    "onPayloadChange": "reports an open card moving between React's HoverCardTriggers; the other adapters have one `anchor` and no trigger payloads"
+    "onPayloadChange": "reports an open card moving between React's HoverCardTriggers; the other adapters have one `anchor` and no trigger payloads",
+    "delay": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "disabled": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onOpenChangeComplete": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "debug": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

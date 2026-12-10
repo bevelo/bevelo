@@ -15,7 +15,7 @@
       "web": true
     },
     "item-parts": {
-      "react": ["ToastTitle", "ToastDescription", "ToastClose", "ToastAction"],
+      "react": ["ToastTitle", "ToastDescription", "ToastClose", "ToastAction", "ToastProgress"],
       "vue": true,
       "svelte": true,
       "solid": true,

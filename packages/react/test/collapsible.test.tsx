@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../src/collapsible";
 import { CollapsibleRootPart, CollapsibleSurfacePart } from "../src/collapsible-parts";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: ReturnType<typeof createRoot> | undefined;
 

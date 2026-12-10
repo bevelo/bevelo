@@ -184,7 +184,7 @@ export function Sheet(props: SheetProps): ReactNode {
   const grabber = usePart(handle, "handle", {});
   const close = usePart(handle, "close", { children: "\u00d7" });
 
-  const panel = usePart(
+  const panel = usePart<SheetPartState>(
     handle,
     "root",
     {

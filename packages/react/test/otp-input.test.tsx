@@ -14,7 +14,7 @@ import {
   createOTPInputController,
 } from "../src/otp-input";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 function render(node: ReactNode): HTMLDivElement {
   const container = document.createElement("div");

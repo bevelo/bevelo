@@ -25,7 +25,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import * as core from "@bevelo/core";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 import * as accordionParts from "../src/accordion-parts";
 import * as alertParts from "../src/alert-parts";

@@ -26,7 +26,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger, createPopoverController } from "../src/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../src/tooltip";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement | undefined;
 

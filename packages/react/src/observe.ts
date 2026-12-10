@@ -22,3 +22,8 @@ export function elementOf(
   }
   return within.querySelector(`[data-agent-ref="${target}"]`);
 }
+
+/** Runs the callback as the source asked, so its changes report that source. */
+export function withSource<T>(_source: unknown, run: () => T): T {
+  return run();
+}

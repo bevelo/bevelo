@@ -117,7 +117,9 @@ describe("inline Command", () => {
     expect(option(view.container, "new").querySelector('[data-part="option-shortcut"]')?.textContent).toBe("⌘N");
     expect(option(view.container, "new").querySelector('[data-part="item-icon"]')?.hasAttribute("data-mirror")).toBe(true);
     expect(view.container.querySelector('[role="status"]')?.textContent).toBe("3 results");
-    expect(view.container.querySelector('[data-part="empty"]')).toBeNull();
+    const empty = view.container.querySelector('[data-slot="command-empty"]');
+    expect(empty?.getAttribute("role")).toBe("status");
+    expect(empty?.textContent).toBe("");
     expect(view.container.querySelectorAll('[data-part="group-label"]').length).toBe(2);
   });
 

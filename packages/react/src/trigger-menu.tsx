@@ -1,3 +1,5 @@
+import type { ListDataItem } from "./compound-helpers";
+import { ListItems, type ListParts } from "./list-items";
 // A trigger menu in two shapes, one component.
 //
 // With no children it is a button that opens a menu: `triggerMenuPrimitive`
@@ -673,17 +675,19 @@ export function TriggerMenuInput({
   const ref = scope?.setField;
   const inputProps: ComponentPropsWithoutRef<"input"> & {
     ref?: ((node: Element | null) => void) | undefined;
-  } = { ...props, ref };
+    "data-slot"?: string | undefined;
+  } = { "data-slot": "trigger-menu-input", ...props, ref };
   if (render !== undefined) {
     if (typeof render === "function") return render(inputProps);
     if (isValidElement(render)) {
       return cloneElement(render as ReactElement<Record<string, unknown>>, {
         "data-part": "input",
+        "data-slot": "trigger-menu-input",
         ...inputProps,
       });
     }
   }
-  return createElement("input", { "data-part": "input", ...inputProps });
+  return createElement("input", { "data-part": "input", "data-slot": "trigger-menu-input", ...inputProps });
 }
 
 export function TriggerMenuItem({
@@ -785,7 +789,7 @@ export function TriggerMenuStatus({
         : children;
   return createElement(
     "div",
-    { role: "status", "aria-live": "polite", "aria-atomic": "true", "data-part": "status", ...rest },
+    { role: "status", "aria-live": "polite", "aria-atomic": "true", "data-part": "status", "data-slot": "trigger-menu-status", ...rest },
     content,
   );
 }
@@ -801,10 +805,10 @@ export function TriggerMenuGroup({
   children,
   ...rest
 }: ComponentPropsWithoutRef<"div">): ReactNode {
-  return createElement("div", { role: "group", "data-part": "group", ...rest }, children);
+  return createElement("div", { role: "group", "data-part": "group", "data-slot": "trigger-menu-group", ...rest }, children);
 }
 export function TriggerMenuGroupLabel(props: ComponentPropsWithoutRef<"div">): ReactNode {
-  return createElement("div", { "data-part": "label", "data-scope": "group", ...props });
+  return createElement("div", { "data-part": "label", "data-scope": "group", "data-slot": "trigger-menu-group-label", ...props });
 }
 export function TriggerMenuItemIcon({
   mirror,
@@ -823,3 +827,19 @@ export function TriggerMenuItemIcon({
 export function TriggerMenuSeparator(props: ComponentPropsWithoutRef<"div">): ReactNode {
   return createElement("div", { role: "separator", "data-part": "separator", ...props });
 }
+
+/** Renders this list's data with its own parts, for custom layouts. */
+export function TriggerMenuItems({ items }: { readonly items: readonly ListDataItem[] }) {
+  return ListItems({
+    items,
+    parts: {
+      Item: TriggerMenuItem,
+      Group: TriggerMenuGroup,
+      GroupLabel: TriggerMenuGroupLabel,
+      Separator: TriggerMenuSeparator,
+    } satisfies ListParts,
+  });
+}
+
+// Compatibility names for this entry.
+export * from "./compat/trigger-menu";

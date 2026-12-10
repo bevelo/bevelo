@@ -12,7 +12,7 @@ import { layerRoot } from "@bevelo/core";
 import type { CommandGroup, ShortcutRegistrar } from "@bevelo/core";
 import { Command, createCommandController } from "../src/command";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement | undefined;
 

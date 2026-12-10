@@ -1,15 +1,30 @@
 {
   "capabilities": {
     "form": {
-      "react": ["required", "name", "granularity"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "required",
+        "name",
+        "granularity"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     },
     "hour-cycle": {
-      "react": ["hourCycle"],
-      "vue": true, "svelte": true, "solid": true, "web": true
+      "react": [
+        "hourCycle"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
     }
   },
   "reactOnly": {
-    "locale": "React's TimeInput is segmented and orders and labels its segments by locale; the other adapters render a single text input"
+    "controller": "the imperative handle; the other adapters expose the same segment operations on their component instance",
+    "TimeInputSegment": "React exposes each segment as a compound part; the other adapters render the same segments in their own input loop",
+    "locale": "React's TimeInput is segmented and orders and labels its segments by locale; the other adapters render a single text input",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

@@ -1,7 +1,9 @@
 {
   "capabilities": {
     "id": {
-      "react": ["id"],
+      "react": [
+        "id"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
@@ -20,6 +22,8 @@
     "ImageCropperZoom": "The zoom slider, in multiples of the widest crop at the ratio. The other adapters' zoom-slider part drives the cover-fit zoom.",
     "ImageCropperRotate": "Turns the image a quarter clockwise and carries the crop with it. The cover-fit primitive has no rotation, so the other adapters' button does nothing.",
     "ImageCropperFlip": "Mirrors the image left to right and carries the crop with it. The cover-fit primitive has no mirror, so the other adapters' button does nothing.",
-    "ImageCropperGrid": "The rule-of-thirds overlay, hidden from screen readers; every adapter renders one, but React's is a part of the crop-rectangle primitive."
+    "ImageCropperGrid": "The rule-of-thirds overlay, hidden from screen readers; every adapter renders one, but React's is a part of the crop-rectangle primitive.",
+    "onCropChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onCropCommit": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

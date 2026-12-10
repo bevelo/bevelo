@@ -1,18 +1,26 @@
 {
   "capabilities": {
     "controller": {
-      "react": ["controller"],
+      "react": [
+        "controller"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "parts": {
-      "react": ["CollapsibleTrigger", "CollapsiblePanel"],
+      "react": [
+        "CollapsibleTrigger",
+        "CollapsiblePanel"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     }
+  },
+  "reactOnly": {
+    "debug": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

@@ -28,6 +28,7 @@ import {
   useIsomorphicLayoutEffect,
   type PartElementProps,
   type PartHostBaseProps,
+  type PartHostProps,
   type RenderProp,
 } from "./primitive";
 import * as AccordionParts from "./accordion-parts";
@@ -157,11 +158,14 @@ function AccordionRow(props: {
 }
 
 type OpenChangeComplete = (open: boolean) => void;
+type ItemOpenChange = (open: boolean, details: ChangeDetails<AccordionChangeReason>) => void;
 
 interface AccordionCompoundScope {
   readonly handle: Handle;
   readonly indexByValue: Map<string, number>;
   readonly register: RegisterEntry<AccordionItemData>;
+  /** Each item's `onOpenChange`, by value. */
+  readonly changes: Map<string, ItemOpenChange>;
   /** Each item's `onOpenChangeComplete`, by value. */
   readonly completions: Map<string, OpenChangeComplete>;
 }
@@ -233,7 +237,28 @@ export function Accordion(props: AccordionProps): ReactNode {
     return map;
   }, [items]);
 
+  const changes = useRef(new Map<string, ItemOpenChange>()).current;
   const completions = useRef(new Map<string, OpenChangeComplete>()).current;
+  const kernelRef = useRef<PrimitiveAccordionApi | null>(null);
+  // Every item's own callback hears first, and any of them can stop the change;
+  // the accordion's report runs only when none did. The primitive's open set is
+  // still the previous one while `onChange` runs, so it tells which items moved.
+  const applyChange = (
+    values: string[],
+    details: ChangeDetails<AccordionChangeReason>,
+  ): void => {
+    const previous = kernelRef.current?.openValues() ?? [];
+    for (const item of items) {
+      const was = previous.includes(item.value);
+      const now = values.includes(item.value);
+      if (was === now) continue;
+      const callback = changes.get(item.value);
+      if (callback === undefined) continue;
+      callback(now, details);
+      if (details.canceled) return;
+    }
+    onChange?.(values, details);
+  };
   const handle = usePrimitive(accordionPrimitive, {
     ...(value === undefined ? {} : { value }),
     ...(defaultValue === undefined ? {} : { defaultValue }),
@@ -248,11 +273,12 @@ export function Accordion(props: AccordionProps): ReactNode {
     animatePanel: true,
     items,
     ...(id === undefined ? {} : { id }),
-    ...(onChange === undefined ? {} : { onChange }),
+    onChange: applyChange,
     onOpenChangeComplete: (itemValue: string, open: boolean) => completions.get(itemValue)?.(open),
   });
 
   const kernel = handle.api as PrimitiveAccordionApi;
+  kernelRef.current = kernel;
   // The kernel's one write is `toggle`, exactly a trigger press; the controller
   // presses only the triggers whose state differs from the one asked for.
   const controllerApi = useMemo<AccordionApi>(
@@ -285,6 +311,7 @@ export function Accordion(props: AccordionProps): ReactNode {
             handle: handle as unknown as Handle,
             indexByValue,
             register: collection.register,
+            changes,
             completions,
           },
         },
@@ -313,19 +340,40 @@ export function Accordion(props: AccordionProps): ReactNode {
   );
 }
 
-export type AccordionItemProps = Omit<PartHostBaseProps<AccordionRowState>, "className"> & Record<string, unknown> & {
+export type AccordionItemProps = Omit<
+  PartHostProps<AccordionRowState>,
+  "className" | "children" | "render"
+> & {
+  readonly children?: ReactNode | ((state: AccordionRowState) => ReactNode);
+  readonly render?: RenderProp<PartElementProps<AccordionRowState>, AccordionRowState> | undefined;
   readonly value?: string | undefined;
   readonly disabled?: boolean | undefined;
   /** A class name, or a function of the item's state that returns one. */
   readonly className?: string | ((state: AccordionRowState) => string) | undefined;
+  /** Reports the next open state of this item; `details.cancel()` keeps it as it is. */
+  readonly onOpenChange?: ItemOpenChange | undefined;
   /** Reports that this item's panel finished opening or closing, after any animation. */
   readonly onOpenChangeComplete?: OpenChangeComplete | undefined;
   readonly ref?: Ref<HTMLDivElement> | undefined;
 };
 
-export function AccordionItem({ value, disabled, onOpenChangeComplete, ...props }: AccordionItemProps): ReactNode {
+export function AccordionItem({
+  value,
+  disabled,
+  onOpenChange,
+  onOpenChangeComplete,
+  ...props
+}: AccordionItemProps): ReactNode {
   const scope = useContext(AccordionCompoundContext);
+  const changes = scope?.changes;
   const completions = scope?.completions;
+  useIsomorphicLayoutEffect(() => {
+    if (changes === undefined || value === undefined || onOpenChange === undefined) return undefined;
+    changes.set(value, onOpenChange);
+    return () => {
+      if (changes.get(value) === onOpenChange) changes.delete(value);
+    };
+  }, [changes, value, onOpenChange]);
   useIsomorphicLayoutEffect(() => {
     if (completions === undefined || value === undefined || onOpenChangeComplete === undefined) return undefined;
     completions.set(value, onOpenChangeComplete);
@@ -343,7 +391,7 @@ export function AccordionItem({ value, disabled, onOpenChangeComplete, ...props 
   }
   const index = value !== undefined ? (scope.indexByValue.get(value) ?? 0) : 0;
   const { render, ref, ...rest } = props;
-  const part = usePart(
+  const part = usePart<AccordionRowState>(
     scope.handle,
     "item",
     { ...rest, ref: ref === undefined ? itemRef : mergeRefs(itemRef, ref) },
@@ -366,7 +414,7 @@ export function AccordionHeader(props: AccordionPartProps<Record<string, unknown
     return renderElement("h3", { "data-part": "header", ...rest }, render);
   }
   const { render, ...rest } = props;
-  return usePart(scope.handle, "header", rest, render, { index });
+  return usePart<Record<string, unknown>>(scope.handle, "header", rest, render, { index });
 }
 
 export function AccordionTrigger(props: AccordionPartProps<AccordionRowState>): ReactNode {
@@ -393,10 +441,13 @@ export function AccordionTrigger(props: AccordionPartProps<AccordionRowState>): 
 export function AccordionPanel(props: AccordionPartProps<Record<string, unknown>>): ReactNode {
   const scope = useContext(AccordionCompoundContext);
   const index = useContext(AccordionItemIndexContext);
-  if (scope === null || index === null) {
-    return AccordionParts.AccordionPanelPart(props);
-  }
   const { render, ...rest } = props;
-  return usePart(scope.handle, "panel", rest, render, { index });
+  if (scope === null || index === null) {
+    return AccordionParts.AccordionPanelPart({ render, ...rest });
+  }
+  return usePart<Record<string, unknown>>(scope.handle, "panel", rest, render, { index });
 }
 
+
+// The compatibility names for this entry.
+export * from "./compat/accordion";

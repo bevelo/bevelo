@@ -14,7 +14,9 @@ import {
   type Shortcuts,
 } from "@bevelo/shortcuts";
 
+export { ariaShortcut as ariaKeyshortcuts };
 export { createShortcuts, formatShortcut, matchesShortcut };
+export type ShortcutKeys = string;
 export type {
   FormatShortcutOptions,
   ShortcutHandler,
@@ -35,6 +37,17 @@ function getShortcuts(): Shortcuts | null {
   }
   return sharedShortcuts;
 }
+
+export const shortcuts: Shortcuts = new Proxy({} as Shortcuts, {
+  get(_target, property) {
+    const current = getShortcuts();
+    if (current === null) {
+      throw new Error("shortcuts: there is no document to listen to");
+    }
+    const value: unknown = Reflect.get(current, property);
+    return typeof value === "function" ? value.bind(current) : value;
+  },
+});
 
 export interface UseShortcutOptions extends Omit<ShortcutOptions, "element"> {
   readonly when?: () => boolean;

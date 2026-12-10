@@ -15,7 +15,7 @@ import { Button } from "../src/button";
 import { SheetDrawer } from "../src/drawer";
 import { Sheet } from "../src/sheet";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // jsdom has no PointerEvent, and the sheet ignores a plain MouseEvent (a press
 // is a pointer press or it is not a drag), so the tests bring their own.

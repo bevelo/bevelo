@@ -12,7 +12,7 @@ import { Card } from "../src/card";
 import { Steps } from "../src/steps";
 import { Timeline } from "../src/timeline";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | undefined;
 

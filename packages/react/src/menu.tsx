@@ -1,3 +1,5 @@
+import type { ListDataItem } from "./compound-helpers";
+import { ListItems, type ListParts } from "./list-items";
 // A compound menu for React: JSX parts in, the kit's `menu` items out.
 //
 // This file is the compound surface and only that surface: the panel, its roving focus, submenu hovers, checkable
@@ -1322,6 +1324,7 @@ export function MenuTrigger(props: MenuTriggerProps): ReactElement {
   // way) rather than a second, hand-maintained list.
   const attrs: Record<string, AttrValue> = {
     type: "button",
+    "data-slot": "menu-trigger",
     ...(id ?? root?.triggerId ? { id: id ?? root?.triggerId } : {}),
     // A trigger inside a menubar is one of its rows, so it carries the row's
     // role; on its own it is a plain menu button.
@@ -1648,3 +1651,40 @@ Menu.displayName = "Menu";
 // Decoration, kept out of an item's label: see `asDecoration`.
 asItemIcon(MenuItemIcon);
 asDecoration(MenuItemIndicator);
+
+/** Renders this list's data with its own parts, for custom layouts. */
+export function MenuItems({ items }: { readonly items: readonly ListDataItem[] }) {
+  return ListItems({
+    items,
+    parts: {
+      Item: MenuItem,
+      Group: MenuGroup,
+      GroupLabel: MenuGroupLabel,
+      Separator: MenuSeparator,
+    } satisfies ListParts,
+  });
+}
+
+
+/** The arrow drawn beside a submenu item. */
+export function MenuArrow(props: ComponentPropsWithoutRef<"span">) {
+  return createElement("span", {
+    "aria-hidden": "true",
+    "data-part": "arrow",
+    "data-slot": "menu-arrow",
+    ...props,
+  });
+}
+
+/** The shortcut hint drawn beside a menu item. */
+export function MenuShortcut(props: ComponentPropsWithoutRef<"span">) {
+  return createElement("span", {
+    "aria-hidden": "true",
+    "data-slot": "menu-shortcut",
+    "data-menu-shortcut": "",
+    ...props,
+  });
+}
+
+// Compatibility names for this entry.
+export * from "./compat/menu";

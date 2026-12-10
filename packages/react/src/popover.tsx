@@ -485,6 +485,7 @@ export function PopoverTrigger<TPayload = unknown>(
       ...(rest as Record<string, unknown>),
       ...(hostOnClick === undefined ? {} : { onClick: hostOnClick }),
       ...reactAttributes("button", {
+        "data-slot": "popover-trigger",
         "aria-haspopup": "dialog",
         "aria-expanded": isTriggerOpen ? "true" : "false",
         ...(panelId && isTriggerOpen ? { "aria-controls": panelId } : {}),
@@ -502,6 +503,7 @@ export function PopoverTrigger<TPayload = unknown>(
   }
   if (cloneTarget) {
     return withShortcut(cloneElement(cloneTarget, {
+      "data-slot": "popover-trigger",
       ...rest,
       ...(resolvedClassName
         ? { className: joinClassNames(resolvedClassName, cloneTarget.props["className"] as string | undefined) }
@@ -513,7 +515,7 @@ export function PopoverTrigger<TPayload = unknown>(
     }));
   }
   return withShortcut(
-    <button {...rest} type="button" className={resolvedClassName} style={style} ref={setRef} onClick={hostOnClick}>
+    <button {...rest} data-slot="popover-trigger" type="button" className={resolvedClassName} style={style} ref={setRef} onClick={hostOnClick}>
       {children}
     </button>,
   );
@@ -988,3 +990,6 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
   );
 }
 Popover.displayName = "Popover";
+
+// The compatibility names for this entry.
+export * from "./compat/popover";

@@ -13,6 +13,8 @@ import {
 } from "react";
 import { checkboxPrimitive } from "@bevelo/core";
 import type { ChangeDetails, CheckboxChangeReason, Child } from "@bevelo/core";
+import { useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
 import { CheckboxGroupScopeContext } from "./checkbox-group-context";
 import { FieldContext } from "./field-context";
 import * as CheckboxParts from "./checkbox-parts";
@@ -56,8 +58,25 @@ interface CheckboxPartState {
   readonly state: "checked" | "unchecked" | "indeterminate";
 }
 
+export type CheckedState = boolean | "indeterminate";
+
+/** The controller a `Checkbox` accepts. */
+export interface CheckboxControllerApi {
+  /** Checks or unchecks it, or clears the mixed state. Returns whether the press was applied. */
+  toggle(details?: { readonly event?: Event | undefined }): boolean;
+  /** The current state, including the mixed one. */
+  getChecked(): CheckedState;
+  /** Sets the checked state, as a user would. */
+  setChecked(
+    checked: CheckedState,
+    details?: { readonly event?: Event | undefined },
+  ): boolean;
+  /** Moves focus to the control. */
+  focus(): void;
+}
+
 export type CheckboxProps = {
-  checked?: boolean | "indeterminate";
+  checked?: CheckedState;
   defaultChecked?: boolean;
   indeterminate?: boolean;
   disabled?: boolean;
@@ -73,6 +92,8 @@ export type CheckboxProps = {
   label?: string;
   /** Render `button[role=checkbox]` instead of the native input. */
   renderAsButton?: boolean;
+  /** Imperative controller handle, for a host that drives the checkbox from outside. */
+  controller?: Controller<CheckboxControllerApi> | undefined;
   /** Reports the next checked state and why. `details.cancel()` keeps the current one. */
   onChange?: (checked: boolean, details: ChangeDetails<CheckboxChangeReason>) => void;
   /**
@@ -114,6 +135,7 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     form,
     label = "",
     renderAsButton = false,
+    controller,
     onChange,
     indicator,
     children,
@@ -128,7 +150,7 @@ export function Checkbox(props: CheckboxProps): ReactNode {
   // field's label names it and a click on the label toggles it.
   const field = useContext(FieldContext);
   const fieldId = groupScope === null && field !== null && element.id === undefined ? field.api.controlId() : undefined;
-  const fieldInvalid = groupScope === null && (field?.state as { readonly invalid?: boolean } | undefined)?.invalid === true;
+  const fieldInvalid = groupScope === null && field?.instance.get().invalid === true;
   // A checkbox that is a field's control is described by the field's description and errors.
   const fieldDescribedBy = groupScope === null && field !== null ? field.api.describedBy() || undefined : undefined;
   const inGroup = groupScope !== null && (parent || value !== "");
@@ -171,6 +193,18 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     indicator: indicator !== undefined,
     ...(effectiveOnChange === undefined ? {} : { onChange: effectiveOnChange }),
   });
+  useControllerAttach(controller, {
+    toggle: (details) => {
+      handle.api.toggle(details?.event);
+      return true;
+    },
+    getChecked: () => (handle.api.getIndeterminate() ? "indeterminate" : handle.api.getChecked()),
+    setChecked: (checked, details) => {
+      handle.api.setChecked(checked === true, details?.event);
+      return true;
+    },
+    focus: () => {},
+  } satisfies CheckboxControllerApi);
 
   // The raw state, not `handle.state`: the root part exists only in the native
   // shape, and the shape flags have to be readable in both.
@@ -180,13 +214,13 @@ export function Checkbox(props: CheckboxProps): ReactNode {
 
   // Every part is read unconditionally; a part the shape excludes renders null.
   const mark = indicator === undefined ? undefined : markContent(indicator);
-  const markElement = usePart(
+  const markElement = usePart<CheckboxPartState>(
     handle,
     "indicator",
     mark === undefined ? {} : { children: mark },
   );
 
-  const inputElement = usePart(
+  const inputElement = usePart<{ checked: boolean; indeterminate: boolean }>(
     handle,
     "input",
     {
@@ -213,10 +247,14 @@ export function Checkbox(props: CheckboxProps): ReactNode {
     },
   );
 
-  const markSlot = ownMark ? children : markElement;
+  const ownContent =
+    typeof children === "function"
+      ? (children as (state: CheckboxPartState) => ReactNode)(state as unknown as CheckboxPartState)
+      : children;
+  const markSlot = ownMark ? ownContent : markElement;
   const controlContent = asButton ? markSlot : createElement(Fragment, null, inputElement, markSlot);
 
-  const box = usePart(
+  const box = usePart<CheckboxPartState>(
     handle,
     asButton ? "control" : "root",
     {
@@ -234,8 +272,8 @@ export function Checkbox(props: CheckboxProps): ReactNode {
 
   // The row: the convenience shape. `label` and `label-text` are `when`-gated in
   // the primitive, so they render nothing in the bare-control shape.
-  const text = usePart(handle, "label-text", { children: label });
-  const row = usePart(handle, "label", {
+  const text = usePart<{ label: string }>(handle, "label-text", { children: label });
+  const row = usePart<CheckboxPartState>(handle, "label", {
     children: createElement(Fragment, null, control, text),
   });
   return createElement(
@@ -266,7 +304,7 @@ function BoundCheckboxIndicator(
   const { handle, render, children, keepMounted = false, ...rest } = props;
   const state = handle.instance.get() as { checked?: boolean; indeterminate?: boolean };
   const presence = useMarkPresence(state.checked === true || state.indeterminate === true, keepMounted);
-  const mark = usePart(
+  const mark = usePart<CheckboxPartState>(
     handle,
     "indicator",
     {
@@ -282,3 +320,6 @@ function BoundCheckboxIndicator(
 }
 
 export { CheckboxGroup, type CheckboxGroupProps } from "./checkbox-group";
+
+// The compatibility names for this entry.
+export * from "./compat/checkbox";

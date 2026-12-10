@@ -12,7 +12,7 @@ import { Button, InlineButton } from "../src/button";
 import { IconButton } from "../src/icon-button";
 import { InputGroup } from "../src/input-group";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // The render-prop test clicks a real anchor, whose href jsdom would try to
 // navigate. Prevent the default in the capture phase: the kit's own press

@@ -22,10 +22,12 @@ import type {
 import type { Child, ChangeDetails, Description } from "@bevelo/core";
 import {
   createDetails,
+  formatNumber,
   waterfallTraceAxisTicks,
   waterfallTraceBarLabel,
   waterfallTraceBarStyle,
   waterfallTraceOffset,
+  waterfallTraceTimeLabel,
 } from "@bevelo/core";
 import type { Scheduler } from "@bevelo/motion";
 import { waterfallPrimitive } from "@bevelo/core/primitives/waterfall";
@@ -36,7 +38,7 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { mergeRefs } from "./primitive";
+import { mergeRefs, renderElement } from "./primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 export interface WaterfallDataItem {
@@ -51,6 +53,21 @@ export interface WaterfallDataItem {
 }
 
 export type WaterfallData = readonly WaterfallDataItem[];
+
+/**
+ * A number formatter for times: a function of milliseconds, or
+ * `Intl.NumberFormat` options applied to them.
+ */
+export type NumberFormat = ((value: number) => string) | Intl.NumberFormatOptions;
+
+/** What `getBarLabel` receives besides the span: its start and duration as
+ * `format` and the locale show them. */
+export interface WaterfallBarLabelDetails {
+  /** When the span starts, formatted, like "120 ms". */
+  readonly start: string;
+  /** How long it lasts, formatted, like "340 ms". */
+  readonly duration: string;
+}
 
 export type WaterfallProps = {
   /** The items to place (masonry items or trace span hierarchy). */
@@ -73,6 +90,15 @@ export type WaterfallProps = {
   value?: string | null;
   defaultValue?: string | null;
   onChange?: ((value: string) => void) | undefined;
+  /** How times read on the axis and to screen readers: `Intl.NumberFormat`
+   * options for milliseconds, or a function of them. */
+  format?: NumberFormat | undefined;
+  /** The locale times are formatted in. */
+  locale?: string | undefined;
+  /** What screen readers hear for a span's bar. */
+  getBarLabel?:
+    | ((item: WaterfallDataItem, details: WaterfallBarLabelDetails) => string)
+    | undefined;
   /** The container's accessible name. */
   label?: string;
   /** Reports the visible id set whenever it changes on scroll. */
@@ -198,6 +224,8 @@ interface WaterfallTraceContextValue {
   readonly toggleExpand: (val: string, event?: unknown) => void;
   readonly activeValue: string | undefined;
   readonly setActiveValue: (val: string) => void;
+  /** What the bar of this span tells a screen reader. */
+  readonly barLabel: (item: WaterfallDataItem | undefined) => string;
   /** The row carrying the one tab stop. */
   readonly tabStop: string | undefined;
   /** The cell of that row holding the stop instead, when one does. */
@@ -236,6 +264,9 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
     value: controlledValue,
     defaultValue,
     onChange,
+    format,
+    locale,
+    getBarLabel,
     children,
     className,
     style,
@@ -273,6 +304,44 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
   }, [rangeProp, spansByValue]);
 
   const places = useMemo(() => placeSpans(items as readonly WaterfallDataItem[]), [items]);
+
+  // Times as the host's `format` (function or Intl options) and `locale` show
+  // them, defaulting to the unit core picks: milliseconds, seconds or minutes.
+  const timeLabel = (time: number): string => {
+    if (typeof format === "function") return format(time);
+    if (format !== undefined) {
+      return formatNumber(time, { ...format, ...(locale === undefined ? {} : { locale }) });
+    }
+    if (locale !== undefined) {
+      const size = Math.abs(time);
+      const unit =
+        size < 1000
+          ? { unit: "millisecond", ms: 1, digits: Math.abs(time) < 10 ? 1 : 0 }
+          : size < 60_000
+            ? { unit: "second", ms: 1000, digits: 2 }
+            : { unit: "minute", ms: 60_000, digits: 1 };
+      return formatNumber(time / unit.ms, {
+        style: "unit",
+        unit: unit.unit,
+        unitDisplay: "short",
+        maximumFractionDigits: unit.digits,
+        locale,
+      });
+    }
+    return waterfallTraceTimeLabel(time);
+  };
+  const barLabel = (item: WaterfallDataItem | undefined): string => {
+    if (item === undefined) return "";
+    if (getBarLabel !== undefined) {
+      return getBarLabel(item, {
+        start: timeLabel(item.start ?? 0),
+        duration: timeLabel(Math.max(0, item.duration ?? 0)),
+      });
+    }
+    if (format === undefined && locale === undefined) return waterfallTraceBarLabel(item);
+    return `Starts at ${timeLabel(item.start ?? 0)}, lasts ${timeLabel(Math.max(0, item.duration ?? 0))}`;
+  };
+
   const [focus, setFocus] = useState<WaterfallFocus | undefined>(undefined);
   const rootRef = useRef<HTMLElement | null>(null);
   const rootRefs = useMemo(() => mergeRefs<HTMLElement>(ref, rootRef), [ref]);
@@ -578,6 +647,7 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
         toggleExpand,
         activeValue,
         setActiveValue,
+        barLabel,
         tabStop,
         stopColumn,
         shows,
@@ -614,6 +684,9 @@ function WaterfallMasonryRoot(props: WaterfallProps): ReactNode {
     value: _value,
     defaultValue: _defaultValue,
     onChange: _onChange,
+    format: _format,
+    locale: _locale,
+    getBarLabel: _getBarLabel,
     label: _label,
     onVisibleChange: _onVisibleChange,
     scheduler: _scheduler,
@@ -755,8 +828,13 @@ export function WaterfallRow({
   children,
   onClick,
   style,
+  render,
   ...rest
-}: ComponentPropsWithoutRef<"div"> & { readonly value?: string | undefined }): ReactNode {
+}: ComponentPropsWithoutRef<"div"> & {
+  readonly value?: string | undefined;
+  /** Replace the row's element. It receives the row's props and state. */
+  readonly render?: RenderProp<PartElementProps<Record<string, unknown>>, Record<string, unknown>> | undefined;
+}): ReactNode {
   const ctx = useContext(WaterfallTraceContext);
   const item = ctx?.spansByValue.get(value);
   const selected = Boolean(value && ctx?.activeValue === value);
@@ -765,10 +843,19 @@ export function WaterfallRow({
   // accessibility tree, so a host may render every span and let the component
   // decide which ones show.
   const hidden = ctx !== null && value !== "" && !ctx.shows(value);
+  const state = {
+    value,
+    item,
+    selected,
+    expanded: Boolean(ctx?.expanded.has(value)),
+    level: place?.level,
+    posinset: place?.posinset,
+    setsize: place?.setsize,
+  } as Record<string, unknown>;
   return createElement(
     WaterfallRowContext.Provider,
     { value: { value, item } },
-    createElement(
+    renderElement(
       "div",
       {
         role: "row",
@@ -803,8 +890,10 @@ export function WaterfallRow({
           if (value) ctx?.setActiveValue(value);
           onClick?.(e);
         },
+        children,
       },
-      children,
+      render,
+      state,
     ),
   );
 }
@@ -862,22 +951,38 @@ export function WaterfallTick({
     children,
   );
 }
-export function WaterfallBar({ style, ...rest }: ComponentPropsWithoutRef<"div">): ReactNode {
+export function WaterfallBar({
+  style,
+  render,
+  ...rest
+}: ComponentPropsWithoutRef<"div"> & {
+  /** Replace the bar's element. It receives the bar's props and state. */
+  readonly render?: RenderProp<PartElementProps<Record<string, unknown>>, Record<string, unknown>> | undefined;
+}): ReactNode {
   const trace = useContext(WaterfallTraceContext);
   const row = useContext(WaterfallRowContext);
-  return createElement("div", {
-    "data-slot": "waterfall-bar",
-    // The bar is the row's cell on the time axis: its name says what the
-    // drawing cannot.
-    ...(row === null
-      ? {}
-      : { role: "gridcell", "aria-label": waterfallTraceBarLabel(row.item) }),
-    style:
-      trace === null
-        ? style
-        : ({ ...waterfallTraceBarStyle(row?.item, trace.range), ...style } as CSSProperties),
-    ...rest,
-  });
+  return renderElement(
+    "div",
+    {
+      "data-slot": "waterfall-bar",
+      // The bar is the row's cell on the time axis: its name says what the
+      // drawing cannot.
+      ...(row === null
+        ? {}
+        : {
+            role: "gridcell",
+            "aria-label":
+              trace === null ? waterfallTraceBarLabel(row.item) : trace.barLabel(row.item),
+          }),
+      style:
+        trace === null
+          ? style
+          : ({ ...waterfallTraceBarStyle(row?.item, trace.range), ...style } as CSSProperties),
+      ...rest,
+    },
+    render,
+    { item: row?.item } as Record<string, unknown>,
+  );
 }
 export function WaterfallIndicator({
   children,
@@ -930,3 +1035,5 @@ export function WaterfallMark({
   });
 }
 
+// The compatibility names for this entry.
+export * from "./compat/waterfall";

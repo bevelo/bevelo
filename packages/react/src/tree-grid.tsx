@@ -131,7 +131,7 @@ function TreeGridRow(props: {
   const address = { index: props.index };
   const toggle = usePart(props.handle, "toggle", {}, undefined, address);
   const placeholder = usePart(props.handle, "toggle-placeholder", {}, undefined, address);
-  const indent = usePart(
+  const indent = usePart<{ label: string }>(
     props.handle,
     "indent",
     {

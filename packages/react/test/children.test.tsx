@@ -20,7 +20,7 @@ function buildDom(description: Description): HTMLElement {
   return element;
 }
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 
 afterEach(() => {

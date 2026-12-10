@@ -118,6 +118,17 @@ export interface HeadlessHandle<
 /** A handle whose concrete primitive type is intentionally opaque across a component boundary. */
 export type OpaqueHeadlessHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
 
+/**
+ * The minimum a composition part needs from a handle: the instance it subscribes
+ * to and the part lookup. A host part that several primitives share names this
+ * shape instead of one concrete `HeadlessHandle`, so every handle fits without a
+ * cast and the part still works across primitives.
+ */
+export interface PartHandle {
+  readonly instance: PrimitiveInstance<PrimitiveOptions, unknown, unknown>;
+  part(name: string, address?: number | PartAddress): PrimitivePart | undefined;
+}
+
 /** One instance plus the facts its lifetime rules need. */
 interface Entry<Options extends PrimitiveOptions, State, Api> {
   readonly instance: PrimitiveInstance<Options, State, Api>;
@@ -480,10 +491,10 @@ function resolvePartOptions(
  * that is not the one calling usePrimitive still re-renders on state changes.
  */
 export function usePart<State = Record<string, unknown>>(
-  handle: OpaqueHeadlessHandle,
+  handle: PartHandle,
   name: string,
-  props: Record<string, unknown>,
-  render: RenderProp<PartElementProps<State>, State>,
+  props?: Record<string, unknown>,
+  render?: RenderProp<PartElementProps<State>, State>,
   tagOrOptions?: string | PartOptions,
   extraOptions?: PartOptions,
 ): ReactNode;
@@ -496,7 +507,7 @@ export function usePart(
   extraOptions?: PartOptions,
 ): ReactNode;
 export function usePart(
-  handle: OpaqueHeadlessHandle,
+  handle: PartHandle,
   name: string,
   props: Record<string, unknown> = {},
   render?: OpaqueRenderProp,
@@ -684,7 +695,6 @@ export type HeadlessRootProps<Options extends PrimitiveOptions> = PrimitiveInput
 };
 
 type HeadlessPartCommonProps = {
-  handle?: OpaqueHeadlessHandle | undefined;
   /** Which repetition, when the primitive renders this name more than once. */
   index?: number | undefined;
   /** A caller label the slot receives alongside the repetition. */
@@ -695,26 +705,25 @@ type HeadlessPartCommonProps = {
   portal?: boolean | undefined;
   // See HeadlessRootProps.ref: the tag is the host's choice.
   ref?: Ref<any> | undefined;
-};
 
-/**
- * The contextual part surface. Until primitive definitions carry a slot-state
- * map, the adapter can only offer the root record shape here; the second
- * overload on HeadlessPartComponent transports a narrower host callback.
- */
-export type HeadlessPartProps = HeadlessPartCommonProps & {
-  children?: ReactNode | ((state: Record<string, unknown>) => ReactNode) | undefined;
-  render?: RenderProp<PartElementProps<Record<string, unknown>>, Record<string, unknown>> | undefined;
 } & Record<string, unknown>;
+
+/** Props for a generated part with a state-aware host callback. */
+export type HeadlessPartProps<State = Record<string, unknown>> = HeadlessPartCommonProps & {
+  handle?: PartHandle | undefined;
+  children?: ReactNode | ((state: State) => ReactNode) | undefined;
+  render?: RenderProp<PartElementProps<State>, State> | undefined;
+};
 
 /** The opaque overload: accepts a render or child written for any concrete part state. */
 export type OpaqueHeadlessPartProps = HeadlessPartCommonProps & {
+  handle?: OpaqueHeadlessHandle | undefined;
   children?: ReactNode | ((state: never) => ReactNode) | undefined;
   render?: OpaqueRenderProp | undefined;
-} & Record<string, unknown>;
+};
 
 export type HeadlessPartComponent = {
-  (props: HeadlessPartProps): ReactNode;
+  <State = Record<string, unknown>>(props: HeadlessPartProps<State>): ReactNode;
   (props: OpaqueHeadlessPartProps): ReactNode;
 };
 
@@ -735,6 +744,11 @@ export type HeadlessRootPropsOf<F> =
     ? HeadlessRootProps<Options>
     : HeadlessRootProps<PrimitiveOptions>;
 
+/**
+ * A generated part component. The state is inferred from the render prop or
+ * function child a caller passes, so a part shared across primitives keeps the
+ * concrete state its host knows without naming it in the factory.
+ */
 export type HeadlessParts<
   Options extends PrimitiveOptions,
   Tags extends Record<string, HeadlessPartDefinition>,

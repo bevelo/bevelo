@@ -1,18 +1,30 @@
 {
   "capabilities": {
     "controller": {
-      "react": ["controller"],
+      "react": [
+        "controller"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "parts": {
-      "react": ["AccordionItem", "AccordionHeader", "AccordionTrigger", "AccordionPanel"],
+      "react": [
+        "AccordionItem",
+        "AccordionHeader",
+        "AccordionTrigger",
+        "AccordionPanel"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     }
+  },
+  "reactOnly": {
+    "multiple": "the compatibility name for the core multiple option; the other adapters expose it through their own option set",
+    "onValueChange": "the compatibility callback name; the other adapters report the open items through their own change event",
+    "debug": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

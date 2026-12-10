@@ -550,7 +550,7 @@ function TreeRowView(props: {
         },
       })
     : null;
-  const label = usePart(
+  const label = usePart<{ label: string }>(
     props.handle,
     "label",
     { children: (partState: { readonly label: string }) => partState.label },
@@ -1013,7 +1013,15 @@ function CompoundTree(props: TreeProps): ReactElement {
     props,
     mode,
   });
-  latest.current = { shape, expanded: currentExpanded, value, checked: checkedValue, focusedId, props, mode };
+  latest.current = {
+    shape,
+    expanded: currentExpanded,
+    value,
+    checked: checkedValue,
+    focusedId,
+    props,
+    mode,
+  };
 
   const actions = useMemo(() => {
     const s = () => latest.current;
@@ -1492,16 +1500,25 @@ const TreeRowItemContext = createContext<TreeRowScope | null>(null);
 export interface TreeGroupProps extends ComponentPropsWithoutRef<"ul"> {
   /** Whether the group stays in the page, hidden, while collapsed. Overrides the tree's. */
   readonly keepMounted?: boolean | undefined;
+  /** The group's list element. */
+  readonly ref?: Ref<HTMLUListElement> | undefined;
 }
 
-export function TreeGroup({ style, keepMounted, ...props }: TreeGroupProps): ReactNode {
+export function TreeGroup({
+  style,
+  keepMounted,
+  ref,
+  ...props
+}: TreeGroupProps): ReactNode {
   const item = useContext(TreeRowItemContext);
   const tree = useContext(TreeCompoundContext);
+  const groupRef = useRef<HTMLUListElement | null>(null);
   const collapsed = item !== null && item.branch && !item.expanded;
   if (collapsed && !(keepMounted ?? tree?.keepMounted ?? false)) {
     return null;
   }
   const nextLevel = (item?.level ?? 1) + 1;
+  const groupRefCallback: Ref<HTMLUListElement> = mergeRefs<HTMLUListElement>(groupRef, ref);
   return createElement(
     TreeLevelContext.Provider,
     { value: nextLevel },
@@ -1512,6 +1529,7 @@ export function TreeGroup({ style, keepMounted, ...props }: TreeGroupProps): Rea
       ...(item?.expanded ? { "data-expanded": "" } : {}),
       ...(collapsed ? { hidden: true } : {}),
       ...props,
+      ref: groupRefCallback,
       style: { listStyle: "none", margin: 0, padding: 0, ...style },
     }),
   );
@@ -1740,3 +1758,48 @@ export function TreeItemLabel({
     state,
   );
 }
+
+/**
+ * Renders tree data with the compound parts. A data tree renders the visible
+ * rows itself; this is for a host that wants a custom layout over the same
+ * `TreeItemData`.
+ */
+export function TreeItems({ items }: { readonly items: readonly TreeItemData[] }): ReactNode {
+  const ctx = useContext(TreeCompoundContext);
+  return createElement(
+    Fragment,
+    null,
+    items.map((item) => {
+      const value = item.value ?? item.id ?? item.label;
+      return createElement(
+        TreeItem,
+        {
+          key: value,
+          value,
+          ...(item.children === undefined ? {} : { branch: true }),
+          ...(item.disabled === undefined ? {} : { disabled: item.disabled }),
+        },
+        ctx?.checkable === true ? createElement(TreeItemCheckbox) : null,
+        createElement(
+          TreeItemLabel,
+          item.href === undefined
+            ? {}
+            : { render: createElement("a", { href: item.href }), children: item.label },
+          item.href === undefined ? item.label : undefined,
+        ),
+        item.children === undefined
+          ? null
+          : createElement(
+              TreeGroup,
+              null,
+              createElement(TreeItems, { items: item.children }),
+            ),
+      );
+    }),
+  );
+}
+
+export { toggleTreeChecked, treeCheckedStates } from "./tree-helpers";
+
+// The compatibility names for this entry.
+export * from "./compat/tree";

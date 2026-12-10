@@ -229,7 +229,7 @@ function useImageCropperPart(
   return usePart(
     handle,
     name,
-    children === undefined ? { ...rest } : { ...rest, children },
+    children === undefined ? rest : { ...rest, children },
     render,
     options,
   );
@@ -283,3 +283,6 @@ export function ImageCropperRotate(props: ImageCropperPartProps): ReactNode {
 export function ImageCropperFlip(props: ImageCropperPartProps): ReactNode {
   return useImageCropperPart("flip", useImageCropperHandle("ImageCropperFlip"), props);
 }
+
+// The compatibility names for this entry.
+export * from "./compat/image-cropper";

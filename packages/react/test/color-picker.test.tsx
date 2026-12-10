@@ -22,7 +22,7 @@ import {
   ColorPickerSwatchItem,
 } from "../src/color-picker";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // jsdom in this environment ships no PointerEvent, and the pads press on one.
 if (typeof globalThis.PointerEvent === "undefined") {

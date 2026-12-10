@@ -546,15 +546,9 @@ export function TooltipTrigger<TPayload = unknown>(
   if (root === null && controller === undefined) {
     throw new Error("<TooltipTrigger> must be rendered inside <Tooltip> or passed a controller.");
   }
-  if (
-    render !== undefined &&
-    children !== undefined &&
-    (!isValidElement(render) || isValidElement(children))
-  ) {
-    throw new Error(
-      "<TooltipTrigger> takes either one child element or render, not both: both would be the anchor.",
-    );
-  }
+  // `render` names the anchor and the children are its content, the way every
+  // other part takes a render prop. A child element is the anchor only when
+  // there is no render, so both are allowed together and render wins.
   const single =
     render === undefined && isValidElement(children) && children.type !== Fragment
       ? (children as ReactElement<Record<string, unknown>>)
@@ -758,11 +752,12 @@ export function TooltipTrigger<TPayload = unknown>(
       ...(resolvedClassName ? { className: resolvedClassName } : {}),
       ...(style ? { style } : {}),
       ...reactAttributes("button", {
+        "data-slot": "tooltip-trigger",
         "aria-labelledby": labelledBy,
         "aria-describedby": describedBy,
         ...(isTriggerOpen ? { "data-open": "" } : {}),
       }),
-      ...(isValidElement(render) && children !== undefined ? { children } : {}),
+      ...(children === undefined ? {} : { children }),
       ref: setRef,
     };
     return withKeys(
@@ -771,6 +766,7 @@ export function TooltipTrigger<TPayload = unknown>(
   }
   if (cloneTarget) {
     return withKeys(cloneElement(cloneTarget, {
+      "data-slot": "tooltip-trigger",
       ...rest,
       ...(resolvedClassName
         ? { className: joinClassNames(resolvedClassName, cloneTarget.props["className"] as string | undefined) }
@@ -782,7 +778,7 @@ export function TooltipTrigger<TPayload = unknown>(
     }));
   }
   return withKeys(
-    <button {...rest} type="button" className={resolvedClassName} style={style} ref={setRef}>
+    <button {...rest} data-slot="tooltip-trigger" type="button" className={resolvedClassName} style={style} ref={setRef}>
       {children}
     </button>,
   );
@@ -1115,3 +1111,6 @@ export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): Reac
   );
 }
 Tooltip.displayName = "Tooltip";
+
+// The compatibility names for this entry.
+export * from "./compat/tooltip";

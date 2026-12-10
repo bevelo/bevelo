@@ -25,6 +25,8 @@
     "id": "an ordinary attribute: Vue attrs, Svelte and Solid rest props and the Web host element carry it",
     "deselectable": "lets a press on the checked score clear it; the other adapters' ratings only move a score once it is given",
     "loop": "whether the arrows wrap at the ends of the radio group; the other adapters' ratings are sliders, which clamp",
-    "getValueLabel": "names a score, for each radio and for the name on a read-only rating; the other adapters announce the slider's value text"
+    "getValueLabel": "names a score, for each radio and for the name on a read-only rating; the other adapters announce the slider's value text",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onValueCommit": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

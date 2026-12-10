@@ -13,7 +13,7 @@ import { SegmentedControl, SegmentedControlItem } from "../src/segmented-control
 import { Slider, SliderControl, SliderThumb, SliderTrack } from "../src/slider";
 import { Textarea } from "../src/textarea";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: ReturnType<typeof createRoot> | undefined;
 

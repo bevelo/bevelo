@@ -285,8 +285,15 @@ function navPanelEntry(props: NavigationMenuContentProps): NavPanelEntry {
     // A panel the host names itself keeps that name: with both mechanisms on
     // one region, the trigger's would win silently.
     props: namesItself(rest, render) ? { ...rest, "aria-labelledby": null } : rest,
-    render,
+    render: isPanelRender(render) ? render : undefined,
   };
+}
+
+/** Narrow a element-or-function render channel to the panel's contract. */
+function isPanelRender(
+  value: unknown,
+): value is RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> {
+  return typeof value === "function" || isValidElement(value);
 }
 
 /** Whether the host names the panel, through its props or its own element. */
@@ -944,9 +951,9 @@ function NavIndicator(
   return usePart(scope.handle, "indicator", rest);
 }
 
-export function NavigationMenuViewport(
-  props: NavPartProps<ComponentPropsWithoutRef<"div">> & PopupPlacementProps,
-): ReactNode {
+type NavViewportProps = NavPartProps<ComponentPropsWithoutRef<"div">> & PopupPlacementProps;
+
+export function NavigationMenuViewport(props: NavViewportProps): ReactNode {
   const scope = useContext(NavCompoundContext);
   if (scope === null) {
     const {
@@ -964,8 +971,7 @@ export function NavigationMenuViewport(
 }
 
 function NavViewport(
-  props: NavPartProps<ComponentPropsWithoutRef<"div">> &
-    PopupPlacementProps & { readonly scope: NavCompoundScope; readonly host: boolean },
+  props: NavViewportProps & { readonly scope: NavCompoundScope; readonly host: boolean },
 ): ReactNode {
   const {
     scope,
@@ -1028,3 +1034,6 @@ function NavViewport(
 
 // Decoration, kept out of an item's label: see `asDecoration`.
 asItemIcon(NavigationMenuLinkIcon);
+
+// The compatibility names for this entry.
+export * from "./compat/navigation-menu";

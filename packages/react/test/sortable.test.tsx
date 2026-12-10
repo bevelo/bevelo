@@ -12,7 +12,7 @@ import { Sortable } from "../src/sortable";
 import type { SortableProps } from "../src/sortable";
 import type { SortableItem } from "@bevelo/core";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // jsdom has no PointerEvent; the component reads pointerType/pointerId/isPrimary.
 if (typeof globalThis.PointerEvent === "undefined") {

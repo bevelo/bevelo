@@ -9,5 +9,8 @@
       "solid": true,
       "web": true
     }
+  },
+  "reactOnly": {
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

@@ -56,11 +56,11 @@ export const SelectGroupPart = parts.Group;
 export const SelectContentPart = parts.Content;
 export const SelectClearPart = parts.Clear;
 
-export function SelectValuePart(props: HeadlessPartProps): ReactNode {
+export function SelectValuePart<State = Record<string, unknown>>(props: HeadlessPartProps<State>): ReactNode {
   const handle = parts.useHandle();
   const state = handle.state as { readonly text?: string };
   if (props.children !== undefined || props.render !== undefined) {
-    return parts.Value(props);
+    return parts.Value<State>(props);
   }
-  return parts.Value({ ...props, children: state.text ?? "" });
+  return parts.Value<State>({ ...props, children: state.text ?? "" });
 }

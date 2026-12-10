@@ -10,7 +10,7 @@ import { afterEach, expect, it } from "vite-plus/test";
 import { VirtualList, createVirtualListController } from "../src/virtual-list";
 import { VirtualListRootPart, VirtualListRowsPart, VirtualListSpacerPart } from "../src/virtual-list-parts";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement | undefined;
 

@@ -1,3 +1,5 @@
+import type { ListDataItem } from "./compound-helpers";
+import { ListItems, type ListParts } from "./list-items";
 /**
  * @stable
  */
@@ -16,8 +18,15 @@ import type {
   PrimitiveComboboxApi,
   PrimitiveComboboxValueChange,
 } from "@bevelo/core";
-import { definedProps, renderMirrorIcon } from "./compound-helpers";
-import { renderOptionSections } from "./option-rows";
+import { definedProps, renderMirrorIcon, useOpenChangeComplete } from "./compound-helpers";
+import {
+  normalizeListData,
+  normalizeValueProp,
+  optionKey,
+  originalValue,
+  originalValues,
+  renderOptionSections,
+} from "./option-rows";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { descriptionNodes } from "./describe";
@@ -53,7 +62,7 @@ import {
   useListField,
   useListFieldRoot,
 } from "./list-field";
-import type { InputState, ItemState, ListFieldProps, ListState, ListStatusState, ValueState } from "./list-field";
+import type { InputState, ItemState, ListState, ListStatusState, ValueState } from "./list-field";
 
 // The headless path for Combobox: the primitive owns the query, the selection,
 // the filter, the create row, the open transitions and every attribute; React
@@ -101,7 +110,7 @@ export type ComboboxValueChangeHandler = {
 export type ComboboxApi = PrimitiveComboboxApi & {
   focus(): void;
   setValue(value: string | readonly string[] | null): void;
-  getValue(): string | string[] | undefined;
+  getValue(): unknown;
   setQuery(query: string): void;
 };
 
@@ -163,6 +172,10 @@ export type ComboboxProps = PopupPlacementProps & {
    * `details.cancel()` keeps the current value when the combobox owns it. */
   onChange?: ComboboxValueChangeHandler | undefined;
   onInput?: PrimitiveComboboxValueChange | undefined;
+  /** Reports a controlled open change once its render has settled. */
+  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
+  /** Names an option's string identity. Defaults to the value, or an object's `id`/`value`. */
+  itemToValue?: ((value: unknown) => string) | undefined;
   /** Asks for the next page when the highlight reaches the last row or the list is scrolled near its end. Pass `undefined` on the last page. Needs composed parts or `items`. */
   onLoadMore?: (() => void | Promise<void>) | undefined;
   /** The status row shown at the end of the list while `onLoadMore` is pending. */
@@ -240,10 +253,12 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     items,
     emptyItems,
     itemToLabel,
+    itemToValue,
     filter,
-    onChange,
-    onInput,
+    onChange: onChangeProp,
+    onInput: onInputProp,
     onOpenChange,
+    onOpenChangeComplete,
     onLoadMore,
     loadingMoreLabel,
     getCountLabel,
@@ -254,10 +269,66 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     render: _r,
     ...element
   } = props;
+  const normalizedItems = useMemo(
+    () =>
+      items === undefined
+        ? undefined
+        : normalizeListData(items, itemToValue, itemToLabel as ((value: unknown) => string) | undefined),
+    [items, itemToValue, itemToLabel],
+  );
+  const normalizedEmptyItems = useMemo(
+    () =>
+      emptyItems === undefined
+        ? undefined
+        : normalizeListData(emptyItems, itemToValue, itemToLabel as ((value: unknown) => string) | undefined),
+    [emptyItems, itemToValue, itemToLabel],
+  );
+  // The host's values, keyed by the string the field registers them under.
+  const originals = useMemo(() => {
+    const map = new Map<string, unknown>(normalizedEmptyItems?.originals ?? []);
+    if (normalizedItems !== undefined) {
+      for (const [key, value] of normalizedItems.originals) map.set(key, value);
+    }
+    return map;
+  }, [normalizedItems, normalizedEmptyItems]);
+  const normalizedValue = useMemo(
+    () => normalizeValueProp(value, itemToValue) as string | readonly string[] | null | undefined,
+    [value, itemToValue],
+  );
+  const normalizedDefaultValue = useMemo(
+    () => normalizeValueProp(defaultValue, itemToValue) as string | readonly string[] | null | undefined,
+    [defaultValue, itemToValue],
+  );
+  // `itemToLabel` belongs to the host's values, which may be objects; the
+  // field calls it with the key, so translate back first.
+  const labelForKey = useMemo(() => {
+    if (itemToLabel === undefined) return undefined;
+    const translate = itemToLabel as (value: unknown) => string;
+    return (key: string): string => {
+      const raw = originals.get(key) ?? key;
+      return translate(raw) ?? key;
+    };
+  }, [itemToLabel, originals]);
+  const reportChange = useMemo<((value: never, details: ChangeDetails<string>) => void) | undefined>(() => {
+    const handler = onChangeProp as
+      | ((value: unknown, details: ChangeDetails<string>) => void)
+      | undefined;
+    if (handler === undefined) return undefined;
+    return (next, details) => {
+      const raw = next as unknown;
+      const mapped =
+        raw === null || raw === undefined
+          ? raw
+          : Array.isArray(raw)
+            ? originalValues(raw as string[], originals)
+            : originalValue(raw as string, originals);
+      handler(mapped, details);
+    };
+  }, [onChangeProp, originals]);
   const scope = useListFieldRoot({
     kind: "combobox",
-    value,
-    defaultValue,
+    value: normalizedValue,
+    defaultValue: normalizedDefaultValue,
     text: inputValue,
     defaultText: defaultQuery,
     multiple,
@@ -273,9 +344,9 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     loop,
     autoHighlight,
     status,
-    items,
-    emptyItems,
-    itemToLabel,
+    items: normalizedItems?.items,
+    emptyItems: normalizedEmptyItems?.items,
+    itemToLabel: labelForKey,
     filter,
     container,
     placement,
@@ -285,8 +356,8 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     alignOffset,
     padding,
     boundary,
-    onChange: onChange as ListFieldProps["onChange"],
-    onInput,
+    onChange: reportChange,
+    onInput: onInputProp,
     onOpenChange,
     onHighlight,
     onLoadMore,
@@ -295,10 +366,14 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
     getRemovedLabel,
     children,
   });
+  useOpenChangeComplete(scope.open, onOpenChangeComplete);
 
   const controllerApi = useMemo<ComboboxApi>(
     () => ({
-      value: () => scope.values[0],
+      value: () => {
+        const first = scope.values[0];
+        return first === undefined ? undefined : (originalValue(first, originals) as string);
+      },
       inputValue: () => scope.displayed,
       isOpen: () => scope.open,
       open: scope.imperative.open,
@@ -306,7 +381,7 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
       dismiss: scope.imperative.close,
       toggle: () => (scope.open ? scope.imperative.close() : scope.imperative.open()),
       clear: () => scope.clear(),
-      choose: (v: string) => scope.choose(v),
+      choose: (v: string) => scope.choose(optionKey(v, itemToValue)),
       chooseActive: () => {
         if (scope.active !== undefined) scope.choose(scope.active);
       },
@@ -314,8 +389,14 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
       moveActive: () => {},
       typeText: scope.imperative.typeText,
       setQuery: scope.imperative.typeText,
-      setValue: scope.imperative.setValue,
-      getValue: () => (scope.multiple ? [...scope.values] : scope.values[0]),
+      setValue: (next) =>
+        scope.imperative.setValue(
+          normalizeValueProp(next, itemToValue) as string | readonly string[] | null,
+        ),
+      getValue: () =>
+        (scope.multiple
+          ? originalValues(scope.values, originals)
+          : originalValue(scope.values[0] ?? "", originals)),
       displayedText: () => scope.displayed,
       visible: () => [],
       sections: () => [],
@@ -328,7 +409,7 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
       optionId: () => "",
       focus: () => scope.inputRef.current?.focus(),
     }),
-    [scope],
+    [scope, itemToValue, originals],
   );
   useControllerAttach(controller, controllerApi);
 
@@ -398,11 +479,13 @@ export function Combobox(props: ComboboxProps): ReactNode {
     options = EMPTY_OPTIONS,
     items: _its,
     emptyItems: _eits,
-    itemToLabel: _itl,
+    itemToLabel,
+    itemToValue,
     filter,
     onChange,
     onInput,
     onOpenChange,
+    onOpenChangeComplete,
     id,
     className,
     style,
@@ -417,10 +500,42 @@ export function Combobox(props: ComboboxProps): ReactNode {
     ...element
   } = props;
 
-  const value = typeof valueProp === "string" ? valueProp : undefined;
-  const defaultValue = typeof defaultValueProp === "string" ? defaultValueProp : undefined;
+  const normalized = useMemo(() => {
+    const originals = new Map<string, unknown>();
+    const optionsWithKeys = options.map((option) => {
+      const raw = option.value as unknown;
+      const key = optionKey(raw, itemToValue);
+      if (!originals.has(key)) originals.set(key, raw);
+      const label =
+        itemToLabel === undefined
+          ? option.label
+          : (itemToLabel as (value: unknown) => string)(raw) ?? option.label;
+      return { ...option, value: key, label };
+    });
+    return { options: optionsWithKeys, originals };
+  }, [options, itemToValue, itemToLabel]);
+  const resolvedOptions = normalized.options;
+  const value =
+    valueProp === undefined || valueProp === null
+      ? undefined
+      : normalizeValueProp(valueProp, itemToValue) as string | undefined;
+  const defaultValue =
+    defaultValueProp === undefined || defaultValueProp === null
+      ? undefined
+      : normalizeValueProp(defaultValueProp, itemToValue) as string | undefined;
   const normalizedFilter = typeof filter === "function" ? filter : undefined;
-  const normalizedOnChange = onChange as ((value: string | undefined, details: ChangeDetails<string>) => void) | undefined;
+  const normalizedOnChange = useMemo<
+    ((value: string | undefined, details: ChangeDetails<string>) => void) | undefined
+  >(() => {
+    const handler = onChange as
+      | ((value: unknown, details: ChangeDetails<string>) => void)
+      | undefined;
+    if (handler === undefined) return undefined;
+    return (next, details) => {
+      const mapped = next === undefined ? undefined : originalValue(next, normalized.originals);
+      handler(mapped, details);
+    };
+  }, [onChange, normalized.originals]);
 
   const resolved = resolvePlacement({
     placement: placementProp,
@@ -455,7 +570,7 @@ export function Combobox(props: ComboboxProps): ReactNode {
     name,
     form,
     required,
-    options,
+    options: resolvedOptions,
     filter: normalizedFilter,
     placement,
     offset,
@@ -472,25 +587,31 @@ export function Combobox(props: ComboboxProps): ReactNode {
 
   const api = handle.api;
   const state = handle.state as unknown as ComboboxPartState;
+  useOpenChangeComplete(state.open, onOpenChangeComplete);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const controllerApi = useMemo<ComboboxApi>(
     () => ({
       ...api,
       focus: () => inputRef.current?.focus(),
       setValue: (next) => {
-        if (typeof next === "string") api.choose(next);
+        if (typeof next === "string") api.choose(optionKey(next, itemToValue));
         else if (next === null) api.clear();
       },
-      getValue: () => api.value(),
+      getValue: () => {
+        const current = api.value();
+        return current === undefined
+          ? undefined
+          : originalValue(current, normalized.originals);
+      },
       setQuery: (q) => api.typeText(q),
     }),
-    [api, handle],
+    [api, handle, itemToValue, normalized.originals],
   );
   useControllerAttach(controller, controllerApi);
 
   const sections = api.sections() as readonly OptionSection[];
   const selectedOption =
-    state.value === undefined ? undefined : options.find((option) => option.value === state.value);
+    state.value === undefined ? undefined : resolvedOptions.find((option) => option.value === state.value);
   const createText = api.createText();
 
   // Every part is read unconditionally: a `when`-gated part renders null.
@@ -552,7 +673,7 @@ export function Combobox(props: ComboboxProps): ReactNode {
 
   return (
     <PortalTargetProvider container={containerElement}>
-      {usePart(
+      {usePart<ComboboxPartState>(
         handle,
         "root",
         {
@@ -622,10 +743,15 @@ export function ComboboxTrigger({
   return createElement(FieldTrigger, { scope, ...rest, children });
 }
 
-export function ComboboxClear(props: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
+export function ComboboxClear(
+  props: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
+    readonly keepMounted?: boolean | undefined;
+  },
+): ReactNode {
+  const { keepMounted: _keepMounted, ...rest } = props;
   const scope = useListField();
-  if (scope === null) return ComboboxParts.ComboboxClearPart(props);
-  return createElement(FieldClear, { scope, ...props });
+  if (scope === null) return ComboboxParts.ComboboxClearPart(rest);
+  return createElement(FieldClear, { scope, ...rest });
 }
 
 export function ComboboxLabel(props: ComponentPropsWithoutRef<"label">): ReactNode {
@@ -731,8 +857,23 @@ export function ComboboxChips(props: ComponentPropsWithoutRef<"div">): ReactNode
   return createElement(FieldChips, { scope: useListField(), ...props });
 }
 
-export function ComboboxChip(props: ComponentPropsWithoutRef<"span"> & { readonly value?: string | undefined }): ReactNode {
-  return createElement(FieldChip, { scope: useListField(), ...props });
+export function ComboboxChip({
+  value,
+  children,
+  ...props
+}: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
+  readonly value?: string | undefined;
+  readonly children?:
+    | ReactNode
+    | ((state: { readonly label: string; readonly value?: string | undefined }) => ReactNode);
+}): ReactNode {
+  const scope = useListField();
+  // The sibling kit lets a chip's content be a function of its label; resolve
+  // it here, before it reaches an element as a child.
+  const label = value === undefined ? "" : scope?.labelFor(value) ?? value;
+  const content =
+    typeof children === "function" ? children({ label, value }) : children;
+  return createElement(FieldChip, { scope, value, ...props, children: content });
 }
 
 export function ComboboxChipRemove(props: Omit<ComponentPropsWithoutRef<"button">, "type">): ReactNode {
@@ -891,3 +1032,25 @@ asItemIcon(ComboboxItemIcon);
 asDecoration(ComboboxValueIcon);
 
 asListItem(ComboboxItem);
+
+/** Renders this list's data with its own parts, for custom layouts. */
+export function ComboboxItems({ items }: { readonly items: readonly ListDataItem[] }) {
+  return ListItems({
+    items,
+    parts: {
+      Item: ComboboxItem,
+      Group: ComboboxGroup,
+      GroupLabel: ComboboxGroupLabel,
+      Separator: ComboboxSeparator,
+    } satisfies ListParts,
+  });
+}
+
+
+/** The arrow drawn beside a combobox trigger. */
+export function ComboboxArrow(props: ComponentPropsWithoutRef<"span">) {
+  return createElement("span", { "aria-hidden": "true", "data-part": "arrow", ...props });
+}
+
+// Compatibility names for this entry.
+export * from "./compat/combobox";

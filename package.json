@@ -46,7 +46,8 @@
     "release:version": "node scripts/release.mjs version",
     "release:check": "node scripts/release.mjs check",
     "release:publish": "node scripts/release.mjs publish",
-    "check:type-escapes": "node scripts/check-type-escapes.mjs"
+    "check:type-escapes": "node scripts/check-type-escapes.mjs",
+    "check:react-compat": "node scripts/check-react-compat.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

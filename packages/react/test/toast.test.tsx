@@ -12,7 +12,7 @@ import { Toast, createToastController } from "../src/toast";
 import { ToastClosePart, ToastRootPart, ToastTitlePart } from "../src/toast-parts";
 import type { ToastMessage, ToastSchedule } from "@bevelo/core/primitives/toast";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 interface Scheduled {
   readonly run: () => void;

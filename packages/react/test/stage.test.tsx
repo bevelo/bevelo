@@ -17,7 +17,7 @@ import { Stage } from "../src/stage";
 import type { StageHandle } from "../src/stage";
 import { useReducedMotion, useStage, useTrack } from "../src/stage-hooks";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 afterEach(() => {
   vi.restoreAllMocks();

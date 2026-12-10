@@ -60,9 +60,17 @@ interface SwitchPartState {
 
 /** Imperative handle for `Switch`. */
 export interface SwitchApi {
-  toggle(): void;
+  /** Toggles it. Returns whether the press was applied. */
+  toggle(details?: { readonly reason?: string | undefined; readonly event?: Event | undefined }): boolean;
+  /** Whether it is checked. */
+  getChecked(): boolean;
+  /** Bevelo's name for `getChecked`. */
   checked(): boolean;
-  setChecked(checked: boolean, options?: { readonly reason?: string | undefined }): void;
+  /** Sets the checked state, with the reason and event the change reports. */
+  setChecked(
+    checked: boolean,
+    details?: { readonly reason?: string | undefined; readonly event?: Event | undefined },
+  ): boolean;
 }
 
 /** Creates an imperative controller for a `Switch`. */
@@ -141,10 +149,10 @@ export function SwitchThumb(props: SwitchThumbProps): ReactNode {
   useAnnouncePart(SwitchPartPresence);
   const handle = useContext(SwitchCompoundContext);
   if (handle === null) {
-    return createElement(SwitchPartsThumb, props);
+    return SwitchPartsThumb<SwitchPartState>(props);
   }
   const { render, children, ...rest } = props;
-  return usePart(
+  return usePart<SwitchPartState>(
     handle,
     "thumb",
     children === undefined ? rest : { ...rest, children },
@@ -198,10 +206,15 @@ export function Switch(props: SwitchProps): ReactNode {
   });
   useControllerAttach(controller as Controller<Record<string, unknown>> | undefined, {
     ...(handle.api as Record<string, unknown>),
-    setChecked: (next: boolean) => {
+    toggle: (details?: { readonly event?: Event | undefined }) => {
+      (handle.api as { toggle: (event?: unknown) => void }).toggle(details?.event);
+      return true;
+    },
+    setChecked: (next: boolean, _details?: { readonly event?: Event | undefined }) => {
       const api = handle.api as { set?: (v: boolean) => void; toggle?: () => void; checked?: () => boolean };
       if (api.set) api.set(next);
       else if (api.checked && api.checked() !== next) api.toggle?.();
+      return true;
     },
   });
 
@@ -219,7 +232,7 @@ export function Switch(props: SwitchProps): ReactNode {
     : indicator === undefined
       ? children
       : markContent(indicator);
-  const thumb = usePart(
+  const thumb = usePart<SwitchPartState>(
     handle,
     "thumb",
     mark === undefined ? {} : { children: mark },
@@ -228,7 +241,7 @@ export function Switch(props: SwitchProps): ReactNode {
   // kernel's `checked` attribute as initial state, so the wrapper drops the
   // translated `defaultChecked` and binds the live value; a hidden field needs
   // a change handler to be controlled, and this one has nothing to do.
-  const input = usePart(handle, "input", {}, (partProps, partState) => {
+  const input = usePart<{ checked: boolean }>(handle, "input", {}, (partProps, partState) => {
     const { defaultChecked: _initial, ...rest } = partProps as Record<string, unknown>;
     return createElement("input", {
       ...rest,
@@ -237,7 +250,7 @@ export function Switch(props: SwitchProps): ReactNode {
       onChange: noop,
     });
   });
-  const control = usePart(
+  const control = usePart<SwitchPartState>(
     handle,
     "root",
     {
@@ -250,8 +263,8 @@ export function Switch(props: SwitchProps): ReactNode {
     },
     render,
   );
-  const text = usePart(handle, "label-text", { children: label });
-  const row = usePart(handle, "label", {
+  const text = usePart<{ label: string }>(handle, "label-text", { children: label });
+  const row = usePart<SwitchPartState>(handle, "label", {
     children: createElement(Fragment, null, text, control),
   });
   return createElement(
@@ -265,3 +278,6 @@ export function Switch(props: SwitchProps): ReactNode {
   );
 }
 
+
+// The compatibility names for this entry.
+export * from "./compat/switch";

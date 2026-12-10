@@ -645,3 +645,6 @@ export function ResizableHandle(props: HandleProps): ReactNode {
     render,
   );
 }
+
+// The compatibility names for this entry.
+export * from "./compat/resizable";

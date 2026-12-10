@@ -6,7 +6,7 @@ import { DateInput } from "../src/date-input";
 import { TimeInput } from "../src/time-input";
 import { ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle, createToaster } from "../src/toast";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let mounts: Array<() => void> = [];
 

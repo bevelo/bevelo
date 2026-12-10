@@ -24,6 +24,7 @@ import {
   singleElementChild,
   useCompoundPart,
   useCompoundShape,
+  useOpenChangeComplete,
 } from "./compound-helpers";
 import { bindFocusFlow, hoverCapability } from "@bevelo/dom";
 import { trackKeyboardFocus } from "@bevelo/core";
@@ -104,6 +105,8 @@ export type HoverCardProps = PopupPlacementProps & {
   openDelay?: number | undefined;
   /** How long hide() waits before closing, in milliseconds. */
   closeDelay?: number | undefined;
+  /** Whether the card refuses to open, like a disabled trigger. */
+  disabled?: boolean | undefined;
   /** The anchor element; read again on every reposition. */
   anchor?: (() => Element | undefined) | undefined;
   /** Preferred side; flips when there is no room. `side`/`align` compose into this. */
@@ -133,6 +136,8 @@ export type HoverCardProps = PopupPlacementProps & {
    * `payload` and the event that moved it.
    */
   onPayloadChange?: ((payload: unknown, details: HoverPopupChangeDetails) => void) | undefined;
+  /** Reported once the card has finished opening or closing, after its motion. */
+  onOpenChangeComplete?: ((open: boolean) => void) | undefined;
   /** The clock the delays run on. Defaults to setTimeout. */
   schedule?: Schedule | undefined;
   className?: StateClassName<HoverCardContentState> | undefined;
@@ -256,6 +261,7 @@ export function HoverCardTrigger({
       ...(resolvedClassName === undefined ? {} : { className: resolvedClassName }),
       ...(style === undefined ? {} : { style }),
       ...reactAttributes(href === undefined ? "span" : "a", {
+        "data-slot": "hover-card-trigger",
         "data-state": open ? "open" : "closed",
         ...(open ? { "data-open": "" } : {}),
       }),
@@ -270,6 +276,7 @@ export function HoverCardTrigger({
   }
   if (single) {
     return cloneElement(single, {
+      "data-slot": "hover-card-trigger",
       ...rest,
       ...(href !== undefined ? { href } : {}),
       ...(resolvedClassName
@@ -281,13 +288,13 @@ export function HoverCardTrigger({
   }
   if (href !== undefined) {
     return (
-      <a {...(rest as ComponentPropsWithoutRef<"a">)} href={href} className={resolvedClassName} style={style} ref={setRef}>
+      <a {...(rest as ComponentPropsWithoutRef<"a">)} data-slot="hover-card-trigger" href={href} className={resolvedClassName} style={style} ref={setRef}>
         {children}
       </a>
     );
   }
   return (
-    <span {...rest} className={resolvedClassName} style={style} ref={setRef}>
+    <span {...rest} data-slot="hover-card-trigger" className={resolvedClassName} style={style} ref={setRef}>
       {children}
     </span>
   );
@@ -300,13 +307,21 @@ export type HoverCardContentProps = Omit<ComponentPropsWithoutRef<"div">, "child
     readonly children?: ReactNode | ((state: HoverCardContentState) => ReactNode) | undefined;
     /** A class name, or one computed from the card's open state. */
     readonly className?: StateClassName<HoverCardContentState> | undefined;
+    /** An element, selector or probe to position against, when not the trigger. */
+    readonly anchor?: Element | string | (() => Element | undefined) | null | undefined;
   };
 
 /** The card: mounts the panel against the trigger. Placement props set here win over the root's. */
 export function HoverCardContent(props: HoverCardContentProps): ReactNode {
   const ctx = requireScope(useContext(HoverCardCompoundContext), "HoverCardContent", "HoverCard");
   useCompoundPart(ctx.registerPart);
-  const { children, className, style, ...rest } = props;
+  const {
+    children,
+    className,
+    style,
+    anchor: contentAnchor,
+    ...rest
+  } = props;
   const root = ctx.props;
   const anchorEl = ctx.anchorEl;
   const hostRef = root.ref;
@@ -320,17 +335,28 @@ export function HoverCardContent(props: HoverCardContentProps): ReactNode {
   );
   const contentState: HoverCardContentState = { open: ctx.open, payload: ctx.payload };
   const content = typeof children === "function" ? children(contentState) : children;
+  const anchor =
+    contentAnchor === undefined || contentAnchor === null
+      ? (root.anchor ?? (() => anchorEl ?? undefined))
+      : typeof contentAnchor === "string"
+        ? () => {
+            const doc = anchorEl?.ownerDocument ?? (typeof document === "undefined" ? undefined : document);
+            return doc?.querySelector(contentAnchor) ?? undefined;
+          }
+        : typeof contentAnchor === "function"
+          ? contentAnchor
+          : () => contentAnchor;
   return (
     <HoverCardSurface
       {...root}
       ref={ref}
       onOpenChange={ctx.reportOpen}
       controller={root.controller ?? ctx.controller}
-      anchor={root.anchor ?? (() => anchorEl ?? undefined)}
+      anchor={anchor}
       arrow={root.arrow ?? ctx.arrow}
       className={resolveClassName(className ?? root.className, contentState)}
       style={style ?? root.style}
-      {...pickPlacement(rest)}
+      {...pickPlacement(root, rest)}
       {...pickDOMAttrs(rest)}
       children={content ?? null}
     />
@@ -369,7 +395,8 @@ export function HoverCard(props: HoverCardProps): ReactElement {
   const [card, setCard] = useState<HTMLElement | null>(null);
   const [payload, setPayload] = useState<unknown>(undefined);
   const [localOpen, setLocalOpen] = useState(props.defaultOpen === true);
-  const open = props.open ?? localOpen;
+  const open = props.disabled === true ? false : (props.open ?? localOpen);
+  useOpenChangeComplete(open, props.onOpenChangeComplete);
   const controllerRef = useRef(createHoverCardController());
   const live = useRef({ props, open, anchorEl, card });
   live.current = { props, open, anchorEl, card };
@@ -508,6 +535,7 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
     defaultOpen,
     openDelay,
     closeDelay,
+    disabled,
     anchor,
     placement: placementProp,
     offset: offsetProp,
@@ -523,6 +551,7 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
     children,
     onOpenChange,
     onPayloadChange,
+    onOpenChangeComplete: _onOpenChangeComplete,
     schedule,
     className,
     style,
@@ -536,8 +565,8 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
   const content = description === undefined ? (children as ReactNode) : descriptionNodes(description);
 
   const handle = usePrimitive(hoverCardPrimitive, definedProps({
-    open,
-    defaultOpen,
+    open: disabled === true ? false : open,
+    defaultOpen: disabled === true ? false : defaultOpen,
     openDelay,
     closeDelay,
     label,
@@ -565,7 +594,7 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
 
   return (
     <PortalTargetProvider container={containerElement}>
-      {usePart(
+      {usePart<HoverCardPartState>(
         handle,
         "root",
         {
@@ -588,3 +617,6 @@ HoverCard.displayName = "HoverCard";
 export function createHoverCardController(): Controller<PrimitiveHoverCardApi> {
   return createController<PrimitiveHoverCardApi>();
 }
+
+// The compatibility names for this entry.
+export * from "./compat/hover-card";

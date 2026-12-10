@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { WaterfallSpan } from "@bevelo/core/primitives/waterfall-chart";
 import { WaterfallChart, createWaterfallChartController } from "../src/waterfall-chart";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const TRACE: readonly WaterfallSpan[] = [
   {

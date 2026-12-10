@@ -16,6 +16,8 @@
     }
   },
   "reactOnly": {
+    "onCheckedChange": "the compatibility callback name; the other adapters report the next checked state through their own change event",
+
     "id": "an ordinary attribute: Vue attrs, Svelte and Solid rest props reach the control, and the Web host element carries its own id",
     "SwitchThumb": "places content in the thumb; Vue's default slot, Svelte's children snippet, Solid's children and the Web element's child nodes fill the same part"
   }

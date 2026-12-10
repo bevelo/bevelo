@@ -24,7 +24,7 @@ import {
 } from "../src/color-picker";
 import { Field, FieldDescription, FieldError, FieldLabel } from "../src/field";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // jsdom has no PointerEvent, and the kit's drag path ignores a plain MouseEvent
 // (`event instanceof PointerEvent` is how a slider decides a press is a pointer

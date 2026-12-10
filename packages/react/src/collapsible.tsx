@@ -278,3 +278,5 @@ export function CollapsiblePanel({
   );
 }
 
+// The compatibility names for this entry.
+export * from "./compat/collapsible";

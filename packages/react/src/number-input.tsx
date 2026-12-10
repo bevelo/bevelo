@@ -5,7 +5,7 @@
 //
 // @stable — follows semver.
 
-import { Fragment, cloneElement, createContext, createElement, isValidElement, useContext, useMemo, useRef } from "react";
+import { Fragment, cloneElement, createContext, createElement, isValidElement, useCallback, useContext, useMemo, useRef, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { numberInputPrimitive } from "@bevelo/core/primitives/number-input";
 import type {
@@ -23,6 +23,7 @@ import type { Controller } from "./controller";
 import { FieldContext, FieldNameContext } from "./field-context";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 
 export type {
@@ -125,6 +126,72 @@ function useNumberInputHandle(part: string): NumberInputHandle {
   return requireScope(useContext(NumberInputContext), part, "NumberInput");
 }
 
+/**
+ * The number input a controller drives, so a part outside its tree — a scrub
+ * area in a toolbar — reaches the mounted instance and its cursor does too.
+ */
+type ControllerTarget = {
+  handle: NumberInputHandle | undefined;
+  readonly listeners: Set<() => void>;
+};
+
+const controllerTargets = new WeakMap<object, ControllerTarget>();
+
+function controllerTarget(controller: object): ControllerTarget {
+  let target = controllerTargets.get(controller);
+  if (target === undefined) {
+    target = { handle: undefined, listeners: new Set() };
+    controllerTargets.set(controller, target);
+  }
+  return target;
+}
+
+function useNumberInputTarget(controller: Controller<NumberInputApi> | undefined): NumberInputHandle | undefined {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      if (controller === undefined) {
+        return () => {};
+      }
+      const target = controllerTarget(controller);
+      target.listeners.add(onStoreChange);
+      return () => {
+        target.listeners.delete(onStoreChange);
+      };
+    },
+    [controller],
+  );
+  const read = useCallback(
+    () => (controller === undefined ? undefined : controllerTargets.get(controller)?.handle),
+    [controller],
+  );
+  return useSyncExternalStore(subscribe, read, () => undefined);
+}
+
+function useNumberInputTargetEntry(
+  controller: Controller<NumberInputApi> | undefined,
+  handle: NumberInputHandle,
+): void {
+  useIsomorphicLayoutEffect(() => {
+    if (controller === undefined) {
+      return;
+    }
+    const target = controllerTarget(controller);
+    target.handle = handle;
+    for (const listener of target.listeners) {
+      listener();
+    }
+    return () => {
+      if (target.handle !== handle) {
+        return;
+      }
+      target.handle = undefined;
+      for (const listener of target.listeners) {
+        listener();
+      }
+    };
+  }, [controller, handle]);
+}
+
 const stepCall = (
   api: PrimitiveNumberInputApi,
   direction: 1 | -1,
@@ -143,14 +210,28 @@ const stepCall = (
  * itself. Either way the root renders the hidden input the form submits.
  */
 export function NumberInput(props: NumberInputProps): ReactElement {
+  const {
+    onChange,
+    onCommit,
+    controller,
+    children: givenChildren,
+    render,
+    ...rest
+  } = props;
   const options: Record<string, unknown> = {};
   const element: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(props)) {
+  for (const [key, value] of Object.entries(rest)) {
     if ((OPTION_KEYS as readonly string[]).includes(key)) {
       options[key] = value;
-    } else if (key !== "controller" && key !== "children" && key !== "render") {
+    } else {
       element[key] = value;
     }
+  }
+  if (onChange !== undefined) {
+    options["onChange"] = onChange;
+  }
+  if (onCommit !== undefined) {
+    options["onCommit"] = onCommit;
   }
   const field = useContext(FieldContext);
   const fieldName = useContext(FieldNameContext);
@@ -174,10 +255,11 @@ export function NumberInput(props: NumberInputProps): ReactElement {
     }),
     [handle],
   );
-  useControllerAttach(props.controller, controllerApi);
+  useControllerAttach(controller, controllerApi);
+  useNumberInputTargetEntry(controller, handle);
 
   const children =
-    props.children ??
+    givenChildren ??
     createElement(
       NumberInputGroup,
       null,
@@ -202,7 +284,7 @@ export function NumberInput(props: NumberInputProps): ReactElement {
             hidden,
           ),
       },
-      props.render,
+      render,
     ),
   );
 }
@@ -289,6 +371,7 @@ const SCRUB_STYLE: CSSProperties = { touchAction: "none", userSelect: "none", We
 export function NumberInputScrubArea(props: NumberInputScrubAreaProps): ReactNode {
   const { orientation, pixelsPerStep, controller, render, ...element } = props;
   const handle = useContext(NumberInputContext);
+  const target = useNumberInputTarget(controller);
   const host: Record<string, unknown> = {
     ...element,
     ...(orientation === undefined ? {} : { "data-orientation": orientation }),
@@ -296,6 +379,16 @@ export function NumberInputScrubArea(props: NumberInputScrubAreaProps): ReactNod
   };
   if (handle !== null) {
     return createElement(InsideScrubArea, { handle, host, render });
+  }
+  // An outside area mounts before the number input it drives: until the
+  // controller's target registers, it is a plain span, and then the mounted
+  // instance's context reaches it and its cursor.
+  if (target !== undefined) {
+    return createElement(
+      NumberInputContext.Provider,
+      { value: target },
+      createElement(InsideScrubArea, { handle: target, host, render }),
+    );
   }
   return createElement(OutsideScrubArea, { host, render, controller });
 }
@@ -364,6 +457,23 @@ function OutsideScrubArea(props: {
 
 /** Stands in for the mouse cursor while a scrub has the pointer locked. */
 export function NumberInputScrubAreaCursor(props: NumberInputPartProps): ReactNode {
-  const { render, ...element } = props;
-  return usePart(useNumberInputHandle("NumberInputScrubAreaCursor"), "scrub-area-cursor", element as Record<string, unknown>, render);
+  const handle = useContext(NumberInputContext);
+  // A scrub area outside its number input renders before that mounts, with
+  // no cursor yet; once the instance registers, its context arrives.
+  if (handle === null) {
+    return null;
+  }
+  return createElement(ScrubAreaCursorPart, { handle, props });
 }
+
+/** The cursor's part as its own component, so the part hooks are not skipped. */
+function ScrubAreaCursorPart(props: {
+  readonly handle: NumberInputHandle;
+  readonly props: NumberInputPartProps;
+}): ReactNode {
+  const { render, ...element } = props.props;
+  return usePart(props.handle, "scrub-area-cursor", element as Record<string, unknown>, render);
+}
+
+// The compatibility names for this entry.
+export * from "./compat/number-input";

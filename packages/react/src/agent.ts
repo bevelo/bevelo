@@ -47,3 +47,7 @@ export interface AgentStep {
   readonly target?: string;
   readonly result?: unknown;
 }
+
+export { registerAgentTools as registerTools } from "@bevelo/core/agent";
+
+export type { AgentChange as ObservedChange } from "@bevelo/core/agent";

@@ -272,6 +272,7 @@ export function SegmentedControlIndicator({
   return createElement("span", {
     "data-slot": "segmented-control-indicator",
     "data-part": "indicator",
+    role: "presentation",
     "aria-hidden": "true",
     ...props,
     ref: mergedSpanRef,
@@ -310,3 +311,6 @@ export function createSegmentedControlController(): Controller<SegmentedControlA
   return createController<SegmentedControlApi>();
 }
 
+
+// The compatibility names for this entry.
+export * from "./compat/segmented-control";

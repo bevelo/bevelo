@@ -205,3 +205,6 @@ InlineButton.displayName = "button-inline";
  * instead of an empty slot child.
  */
 
+
+// The compatibility names for this entry.
+export * from "./compat/button";

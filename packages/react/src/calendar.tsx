@@ -1143,8 +1143,7 @@ export function CalendarWeekday({
   const content =
     typeof children === "function"
       ? children({ weekday, label, name, weekend })
-      : (children ??
-        createElement("abbr", { title: name, ...(weekend ? { "data-weekend": "" } : {}) }, label));
+      : (children ?? label);
   return createElement(
     "th",
     {
@@ -1357,7 +1356,8 @@ export function CalendarDay({
 
   const dayAttrs: Record<string, unknown> = {
     ...rest,
-    ...(isSelectedAttr ? { "data-selected": "", "aria-selected": "true" } : {}),
+    "aria-selected": isSelectedAttr ? "true" : "false",
+    ...(isSelectedAttr ? { "data-selected": "" } : {}),
     ...(isRangeStart ? { "data-range-start": "" } : {}),
     ...(isRangeEnd ? { "data-range-end": "" } : {}),
     ...(inRange ? { "data-in-range": "", "data-range-middle": "" } : {}),
@@ -1413,3 +1413,5 @@ export function CalendarDay({
   );
 }
 
+// The compatibility names for this entry.
+export * from "./compat/calendar";

@@ -1,21 +1,27 @@
 {
   "capabilities": {
     "controller": {
-      "react": ["controller"],
+      "react": [
+        "controller"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "indicator": {
-      "react": ["SegmentedControlIndicator"],
+      "react": [
+        "SegmentedControlIndicator"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     },
     "parts": {
-      "react": ["SegmentedControlItem"],
+      "react": [
+        "SegmentedControlItem"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
@@ -23,6 +29,8 @@
     }
   },
   "reactOnly": {
-    "followHover": "whether the indicator leaves the checked segment for the one under the pointer, a prop on React's SegmentedControlIndicator; the other adapters' indicators stay on the checked segment"
+    "followHover": "whether the indicator leaves the checked segment for the one under the pointer, a prop on React's SegmentedControlIndicator; the other adapters' indicators stay on the checked segment",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onValueCommit": "sibling-compatible React prop; the other adapters do not expose this name yet"
   }
 }

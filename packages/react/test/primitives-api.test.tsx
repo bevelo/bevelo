@@ -41,7 +41,7 @@ import { Spinner } from "../src/spinner";
 import { Steps } from "../src/steps";
 import { Toggle } from "../src/toggle";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 /** A clock that never runs: a component that arms a delay cannot fire it. */
 const idle: Schedule = () => ({ cancel() {} });

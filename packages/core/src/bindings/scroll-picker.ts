@@ -50,10 +50,10 @@ export interface ScrollPickerSnapshot {
 
 /** Options for {@link bindScrollPicker}. */
 export interface ScrollPickerBindingOptions {
-  /** Ticks in the data. Read again by `refresh()`. */
-  readonly count: number | (() => number);
-  /** Pixels between neighbouring tick centres. Read for every input sample. */
-  readonly step: number | (() => number);
+  /** Ticks in the data. Read again by `refresh()`. Defaults to the container's options. */
+  readonly count?: number | (() => number);
+  /** Pixels between neighbouring tick centres. Read for every input sample. Defaults to the measured option size. */
+  readonly step?: number | (() => number);
   /** Initially selected tick. Defaults to the nearest settleable tick at 0. */
   readonly initialIndex?: number;
   /** Whether the ticks are a ring. */
@@ -80,6 +80,8 @@ export interface ScrollPickerBindingOptions {
   readonly onMotion?: (snapshot: ScrollPickerSnapshot) => void;
   /** Called when the committed value changes. Fires when the target is decided, not after its motion. */
   readonly onChange?: (index: number) => void;
+  /** The sibling kit's name for `onChange`. */
+  readonly onSelect?: (index: number) => void;
 }
 
 /** How an imperative move reaches its target. */
@@ -108,17 +110,19 @@ export interface ScrollPickerBinding {
   dispose(): void;
 }
 
-function numberOf(input: number | (() => number)): number {
+function numberOf(input: number | (() => number) | undefined): number | undefined {
+  if (input === undefined) return undefined;
   return typeof input === "function" ? input() : input;
 }
 
-function positiveOf(input: number | (() => number), fallback: number): number {
+function positiveOf(input: number | (() => number) | undefined, fallback: number): number {
   const value = numberOf(input);
-  return Number.isFinite(value) && value > 0 ? value : fallback;
+  return value !== undefined && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
-function countOf(input: number | (() => number)): number {
+function countOf(input: number | (() => number) | undefined, fallback: number): number {
   const value = numberOf(input);
+  if (value === undefined) return fallback;
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
 
@@ -132,23 +136,72 @@ function countOf(input: number | (() => number)): number {
  * for `settle` milliseconds proves that gesture is over.
  */
 export function bindScrollPicker(
-  container: HTMLElement,
+  containerInput: HTMLElement | null | undefined,
   options: ScrollPickerBindingOptions,
 ): ScrollPickerBinding {
+  // A React callback ref receives `null` when the node leaves the page; there
+  // is no binding to make for a container that is not there.
+  if (containerInput === null || containerInput === undefined) {
+    return {
+      position: () => 0,
+      index: () => -1,
+      activeIndex: () => -1,
+      ticks: () => [],
+      phase: () => "idle",
+      setIndex: () => {},
+      refresh: () => {},
+      dispose: () => {},
+    };
+  }
+  const container = containerInput;
   const scheduler = options.scheduler ?? createScheduler();
   const orientation = options.orientation ?? "vertical";
   const reducedMotion = (): boolean =>
     options.reducedMotion?.() ?? prefersReducedMotion(container.ownerDocument);
   const driver = { scheduler, reducedMotion };
 
+  // A source-kit host binds the listbox itself and lets the binding read its
+  // rows; a host that passes `count`/`step` still wins over the measurement.
+  const optionElements = (): HTMLElement[] => [
+    ...container.querySelectorAll<HTMLElement>('[role="option"]'),
+  ];
+  const countOfRows = (): number => countOf(options.count, optionElements().length);
+  const measuredStep = (): number => {
+    const elements = optionElements();
+    if (elements.length >= 2) {
+      const first = elements[0]!.getBoundingClientRect();
+      const second = elements[1]!.getBoundingClientRect();
+      const span =
+        orientation === "horizontal"
+          ? Math.abs(second.left - first.left)
+          : Math.abs(second.top - first.top);
+      if (Number.isFinite(span) && span > 0) return span;
+    }
+    const only = elements[0]?.getBoundingClientRect();
+    const size =
+      only === undefined ? 0 : orientation === "horizontal" ? only.width : only.height;
+    return size > 0 ? size : 1;
+  };
+  const step = (): number => positiveOf(options.step, measuredStep());
+  const disabledAt = (index: number): boolean => {
+    if (options.isDisabled !== undefined) return options.isDisabled(index);
+    return optionElements()[index]?.getAttribute("aria-disabled") === "true";
+  };
+  const selectedIndexInDom = (): number => {
+    const index = optionElements().findIndex(
+      (element) => element.getAttribute("aria-selected") === "true",
+    );
+    return index === -1 ? 0 : index;
+  };
+
   const geometry = () => ({
-    count: countOf(options.count),
-    step: positiveOf(options.step, 1),
+    count: countOfRows(),
+    step: step(),
   });
   const policy = () => ({
-    count: countOf(options.count),
+    count: countOfRows(),
     ...(options.wrap === undefined ? {} : { wrap: options.wrap }),
-    ...(options.isDisabled === undefined ? {} : { isDisabled: options.isDisabled }),
+    isDisabled: disabledAt,
     ...(options.deceleration === undefined ? {} : { deceleration: options.deceleration }),
     ...(options.flingVelocity === undefined ? {} : { flingVelocity: options.flingVelocity }),
   });
@@ -167,28 +220,28 @@ export function bindScrollPicker(
   const tickLayout = () => {
     const size = viewportSize();
     return pickerTicks({
-      count: countOf(options.count),
+      count: countOfRows(),
       position: motion.position,
       ...(options.radius === undefined ? {} : { radius: options.radius }),
       ...(Number.isFinite(size) && size > 0 ? { viewport: size } : {}),
-      step: positiveOf(options.step, 1),
+      step: step(),
       ...(options.wrap === undefined ? {} : { wrap: options.wrap }),
     });
   };
   const activeIndex = (): number =>
     pickerIndex({
-      count: countOf(options.count),
+      count: countOfRows(),
       position: motion.position,
       ...(options.wrap === undefined ? {} : { wrap: options.wrap }),
-      ...(options.isDisabled === undefined ? {} : { isDisabled: options.isDisabled }),
+      isDisabled: disabledAt,
     });
 
-  const initialCount = countOf(options.count);
+  const initialCount = countOfRows();
   const initialSelected = pickerIndex({
     count: initialCount,
-    position: options.initialIndex ?? 0,
+    position: options.initialIndex ?? selectedIndexInDom(),
     ...(options.wrap === undefined ? {} : { wrap: options.wrap }),
-    ...(options.isDisabled === undefined ? {} : { isDisabled: options.isDisabled }),
+    isDisabled: disabledAt,
   });
   let selected = initialSelected;
   let motion: PickerMotion = {
@@ -217,7 +270,7 @@ export function bindScrollPicker(
   function writeAttributes(): void {
     container.toggleAttribute("data-scrolling", phase === "scrolling");
     container.toggleAttribute("data-settling", phase === "settling");
-    container.toggleAttribute("data-empty", countOf(options.count) === 0);
+    container.toggleAttribute("data-empty", countOfRows() === 0);
   }
 
   function publish(): void {
@@ -244,6 +297,7 @@ export function bindScrollPicker(
     if (index === -1 || index === selected) return;
     selected = index;
     options.onChange?.(index);
+    options.onSelect?.(index);
   }
 
   function landAt(target: number): void {
@@ -256,7 +310,7 @@ export function bindScrollPicker(
     cancelRest();
     rolling = false;
     commit(settle.index);
-    if (settle.index === -1 && countOf(options.count) === 0) {
+    if (settle.index === -1 && countOfRows() === 0) {
       landAt(motion.position);
       return;
     }
@@ -299,11 +353,11 @@ export function bindScrollPicker(
     const quiet = at - motion.at >= settleWindow();
     const released = quiet ? { ...motion, velocity: 0, at } : motion;
     startSettle(pickerSettle({
-      count: countOf(options.count),
+      count: countOfRows(),
       position: released.position,
       velocity: released.velocity,
       ...(options.wrap === undefined ? {} : { wrap: options.wrap }),
-      ...(options.isDisabled === undefined ? {} : { isDisabled: options.isDisabled }),
+      isDisabled: disabledAt,
       ...(options.deceleration === undefined ? {} : { deceleration: options.deceleration }),
       ...(options.flingVelocity === undefined ? {} : { flingVelocity: options.flingVelocity }),
     }));
@@ -343,7 +397,7 @@ export function bindScrollPicker(
         : event.deltaY
       : event.deltaY;
     const unit = event.deltaMode === 1
-      ? positiveOf(options.step, 1)
+      ? step()
       : event.deltaMode === 2
         ? viewportSize()
         : 1;
@@ -351,7 +405,7 @@ export function bindScrollPicker(
   }
 
   const onWheel = (event: WheelEvent): void => {
-    if (disposed || event.ctrlKey || countOf(options.count) === 0) return;
+    if (disposed || event.ctrlKey || countOfRows() === 0) return;
     const delta = wheelDelta(event);
     if (!Number.isFinite(delta) || delta === 0) return;
     event.preventDefault();
@@ -372,7 +426,7 @@ export function bindScrollPicker(
     orientation === "horizontal" ? event.clientX : event.clientY;
 
   const onPointerDown = (event: PointerEvent): void => {
-    if (disposed || countOf(options.count) === 0) return;
+    if (disposed || countOfRows() === 0) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     interruptMotion();
     pointerId = event.pointerId;
@@ -429,12 +483,12 @@ export function bindScrollPicker(
     },
     setIndex(index, moveOptions) {
       if (disposed) return;
-      const count = countOf(options.count);
+      const count = countOfRows();
       const targetIndex = pickerIndex({
         count,
         position: index,
         ...(options.wrap === undefined ? {} : { wrap: options.wrap }),
-        ...(options.isDisabled === undefined ? {} : { isDisabled: options.isDisabled }),
+        isDisabled: disabledAt,
       });
       if (targetIndex === -1) return;
       interruptMotion();
@@ -445,7 +499,7 @@ export function bindScrollPicker(
     },
     refresh() {
       if (disposed) return;
-      const count = countOf(options.count);
+      const count = countOfRows();
       interruptMotion();
       if (count === 0) {
         selected = -1;
@@ -462,7 +516,7 @@ export function bindScrollPicker(
       if (
         selected < 0 ||
         selected >= count ||
-        (options.isDisabled?.(selected) === true)
+        disabledAt(selected)
       ) {
         selected = active;
       }

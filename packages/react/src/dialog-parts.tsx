@@ -14,18 +14,16 @@
 
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
-import type { PrimitiveOptions } from "@bevelo/core";
 import { dialogPrimitive } from "@bevelo/core/primitives/dialog";
 import { requireScope } from "./compound-helpers";
 import { renderDialogPart, renderDialogRootPart } from "./dialog-view";
-import type { HeadlessHandle, HeadlessRootPropsOf } from "./headless";
+import type { DialogPrimitiveHandle } from "./dialog-view";
+import type { HeadlessRootPropsOf } from "./headless";
 
 /** Props for the composition root: the whole component's props, plus children. */
 export type DialogRootPartProps = HeadlessRootPropsOf<typeof dialogPrimitive>;
 
-const DialogContext = createContext<HeadlessHandle<PrimitiveOptions, unknown, unknown> | null>(
-  null,
-);
+const DialogContext = createContext<DialogPrimitiveHandle | null>(null);
 
 const optionNames = new Set<string>(dialogPrimitive.optionNames);
 

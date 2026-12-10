@@ -306,6 +306,7 @@ export function Pagination(props: PaginationProps): ReactElement | null {
     handle,
     "root",
     {
+      role: "navigation",
       ...element,
       ...(className === undefined ? {} : { className }),
       ...(style === undefined ? {} : { style }),
@@ -320,7 +321,7 @@ export function Pagination(props: PaginationProps): ReactElement | null {
 function wholeRows(handle: PaginationPrimitiveHandle, state: PaginationRootState, boundaryCount: number): ReactNode[] {
   const step = (direction: PaginationStep, text: string): ReactNode =>
     createElement(PaginationStepNode, {
-      handle,
+      handle: handle,
       direction,
       label: text,
     });
@@ -333,7 +334,7 @@ function wholeRows(handle: PaginationPrimitiveHandle, state: PaginationRootState
           "page:" + entry.page,
           createElement(PaginationPageNode, {
             page: entry.page,
-            handle,
+            handle: handle,
           }),
         ),
       );
@@ -343,7 +344,7 @@ function wholeRows(handle: PaginationPrimitiveHandle, state: PaginationRootState
     rows.push(
       createElement(PaginationEllipsisNode, {
         key: "ellipsis:" + entry.side,
-        handle,
+        handle: handle,
         side: entry.side,
       }),
     );
@@ -369,7 +370,7 @@ export function PaginationList({
 }
 
 export function PaginationItem(props: ComponentPropsWithoutRef<"li">): ReactNode {
-  return createElement("li", { "data-slot": "pagination-item", ...props });
+  return createElement("li", { role: "listitem", "data-slot": "pagination-item", ...props });
 }
 
 /**
@@ -538,3 +539,6 @@ export const PaginationLast = stepPart("last");
 export function createPaginationController(): Controller<PrimitivePaginationApi> {
   return createController<PrimitivePaginationApi>();
 }
+
+// The compatibility names for this entry.
+export * from "./compat/pagination";

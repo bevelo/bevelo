@@ -25,7 +25,7 @@
       "web": true
     },
     "value": {
-      "react": ["value", "defaultValue", "onChange", "WaterfallRow"],
+      "react": ["value", "defaultValue", "onChange", "onValueChange", "WaterfallRow"],
       "vue": true,
       "svelte": true,
       "solid": true,
@@ -39,5 +39,9 @@
       "web": true
     }
   },
-  "reactOnly": {}
+  "reactOnly": {
+    "format": "formats bar labels; the other adapters render their own labels",
+    "locale": "locale for formatted bar labels; the other adapters use the runtime locale",
+    "getBarLabel": "custom bar-label text; the other adapters render their own labels"
+  }
 }

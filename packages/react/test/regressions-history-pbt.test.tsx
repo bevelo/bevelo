@@ -36,7 +36,7 @@ import { SegmentedControl, SegmentedControlItem } from "../src/segmented-control
 import { Tree, TreeItem, TreeItemLabel } from "../src/tree";
 import { Resizable, ResizablePanel } from "../src/resizable";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 if (typeof globalThis.PointerEvent === "undefined") {
   class PointerEventPolyfill extends MouseEvent {

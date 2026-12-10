@@ -61,7 +61,7 @@ import { useAsyncOptions } from "../src/async-options";
 import { Dialog as DialogSurface } from "../src/dialog-surface";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../src/menu";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 if (typeof globalThis.PointerEvent === "undefined") {
   class PointerEventPolyfill extends MouseEvent {

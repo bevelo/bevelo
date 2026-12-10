@@ -1,23 +1,71 @@
 {
   "capabilities": {
-    "read-only": { "react": ["readOnly"], "vue": true, "svelte": true, "solid": true, "web": true },
-    "orientation": { "react": ["orientation"], "vue": true, "svelte": true, "solid": true, "web": true },
-    "highlight": { "react": ["onHighlight"], "vue": true, "svelte": true, "solid": true, "web": true },
-    "controller": { "react": ["controller"], "vue": true, "svelte": true, "solid": true, "web": true },
+    "read-only": {
+      "react": [
+        "readOnly"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "orientation": {
+      "react": [
+        "orientation"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "highlight": {
+      "react": [
+        "onHighlight"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
+    "controller": {
+      "react": [
+        "controller"
+      ],
+      "vue": true,
+      "svelte": true,
+      "solid": true,
+      "web": true
+    },
     "items": {
-      "react": ["ListboxItem", "ListboxItemIndicator", "ListboxItemIcon"],
+      "react": [
+        "ListboxItem",
+        "ListboxItemIndicator",
+        "ListboxItemIcon"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": "Web: rows render the option's `icon` description, label and the indicator from `options`; a custom element has no render-function channel for per-row markup, and the row's state is on its `aria-selected`/`data-active` attributes for styling."
     },
     "groups": {
-      "react": ["ListboxGroup", "ListboxGroupLabel", "ListboxSeparator"],
+      "react": [
+        "ListboxGroup",
+        "ListboxGroupLabel",
+        "ListboxSeparator"
+      ],
       "vue": true,
       "svelte": true,
       "solid": true,
       "web": true
     }
   },
-  "reactOnly": {}
+  "reactOnly": {
+    "ListboxItems": "renders a data list; the other adapters render the same rows from their items option and slots",
+    "items": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "itemToValue": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "itemToLabel": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "onValueChange": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "keepInView": "sibling-compatible React prop; the other adapters do not expose this name yet",
+    "debug": "sibling-compatible React prop; the other adapters do not expose this name yet"
+  }
 }

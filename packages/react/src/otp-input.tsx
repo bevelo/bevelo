@@ -76,6 +76,16 @@ export type OtpInputProps = PartProps<OtpInputState> & {
   length?: number | undefined;
   /** Which characters it takes: digits, or letters and digits. */
   type?: OtpType | undefined;
+  /**
+   * A sibling-compatible pattern: a preset name, `OtpType`, or a regular
+   * expression. The ported field takes digits or letters and digits, so a
+   * letters-only or regular expression pattern maps to the closest of the two.
+   */
+  pattern?: OtpType | "digits" | "letters" | RegExp | undefined;
+  /** The keyboard touch screens show, overriding the one the type implies. */
+  inputMode?: "numeric" | "text" | "decimal" | "tel" | "none" | undefined;
+  /** Where the hidden field keeps its text and caret. */
+  textAlign?: "start" | "center" | "end" | undefined;
   /** The field's `autocomplete`, `one-time-code` by default. */
   autoComplete?: string | undefined;
   disabled?: boolean | undefined;
@@ -113,11 +123,25 @@ function useOtpHandle(part: string): Handle {
   return requireScope(useContext(OtpContext), part, "OTPInput");
 }
 
+/** The ported field's type for a sibling pattern. */
+function typeFromPattern(pattern: OtpInputProps["pattern"]): OtpType | undefined {
+  if (pattern === undefined) return undefined;
+  if (pattern === "digits" || pattern === "numeric") return "numeric";
+  if (pattern === "letters" || pattern === "alphanumeric") return "alphanumeric";
+  // A digit-only expression stays numeric; anything that can take a letter
+  // maps to the ported field's letters-and-digits mode.
+  const letters = /[A-Za-z]|\w|\p{L}/u.test(pattern.source.replace(/\d/g, ""));
+  return letters ? "alphanumeric" : "numeric";
+}
+
 /** The props that go to the field rather than the root. */
 type ControlProps = Pick<
   OtpInputProps,
-  "id" | "autoFocus" | "aria-label" | "aria-labelledby" | "aria-describedby" | "aria-invalid"
->;
+  "id" | "autoFocus" | "inputMode" | "aria-label" | "aria-labelledby" | "aria-describedby" | "aria-invalid"
+> & {
+  /** CSS for the hidden field, including `textAlign`. */
+  readonly style?: CSSProperties | undefined;
+};
 
 /** The one real field, over the slots. The binding writes its value; React only renders where it starts. */
 function OtpControl(props: { readonly handle: Handle; readonly host: ControlProps }): ReactNode {
@@ -162,6 +186,9 @@ export function OtpInput(props: OtpInputProps): ReactNode {
     maxLength,
     length,
     type,
+    pattern,
+    inputMode,
+    textAlign,
     autoComplete,
     disabled,
     readOnly,
@@ -183,12 +210,13 @@ export function OtpInput(props: OtpInputProps): ReactNode {
     render,
     ...element
   } = props;
+  const resolvedType = type ?? typeFromPattern(pattern);
   const binding = useFieldBinding(name, disabled);
   const options = definedProps({
     value,
     defaultValue,
     length: maxLength ?? length,
-    type,
+    type: resolvedType,
     autoComplete,
     disabled: binding.disabled,
     readOnly,
@@ -218,6 +246,8 @@ export function OtpInput(props: OtpInputProps): ReactNode {
     host: {
       id: id ?? binding.controlId,
       autoFocus,
+      inputMode,
+      style: textAlign === undefined ? undefined : { textAlign },
       "aria-label": ariaLabel,
       "aria-labelledby": labelledBy,
       "aria-describedby": describedBy,
@@ -282,3 +312,6 @@ export function OTPInputSeparator(props: PartProps<OtpInputState> & { readonly c
   const { render, children = "–", ...element } = props;
   return usePart(useOtpHandle("OTPInputSeparator"), "separator", { ...element, children } as Record<string, unknown>, render);
 }
+
+// The compatibility names for this entry.
+export * from "./compat/otp-input";

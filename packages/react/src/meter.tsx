@@ -153,7 +153,7 @@ export function Meter(props: MeterProps): ReactNode {
     return createElement(
       MeterCompoundContext.Provider,
       { value: { handle, state: partState, labelId, setLabelled } },
-      usePart(
+      usePart<MeterPartState>(
         handle,
         "root",
         {
@@ -172,7 +172,7 @@ export function Meter(props: MeterProps): ReactNode {
   const bar = usePart(handle, "bar");
   const track = usePart(handle, "track", { children: bar });
 
-  return usePart(
+  return usePart<MeterPartState>(
     handle,
     "root",
     {
@@ -220,3 +220,6 @@ export function MeterValue(
     props as Record<string, unknown>,
   );
 }
+
+// The compatibility names for this entry.
+export * from "./compat/meter";

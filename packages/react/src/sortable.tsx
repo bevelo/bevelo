@@ -92,7 +92,7 @@ export function Sortable(props: SortableProps): ReactNode {
   );
 
   return createElement(
-    SortableRoot,
+    SortableRoot<SortablePartState>,
     {
       items: ids,
       ...(onReorder === undefined ? {} : { onSortChange: onReorder }),
@@ -108,9 +108,7 @@ export function Sortable(props: SortableProps): ReactNode {
       ...element,
       ...(className === undefined ? {} : { className }),
       ...(style === undefined ? {} : { style }),
-      // The facade's render contract is narrower than the root's loose
-      // one; the part props and state the host sees are unchanged.
-      ...(render === undefined ? {} : { render: render }),
+      ...(render === undefined ? {} : { render }),
       ...(ref === undefined ? {} : { ref }),
     },
     content,

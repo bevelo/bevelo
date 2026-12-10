@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { MentionItem, MentionSelection } from "@bevelo/core";
 import { MentionMenu, createMentionMenuController } from "../src/mention-menu";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const people: MentionItem[] = [
   { id: "hollis", label: "Hollis Grant", description: "@hollis" },

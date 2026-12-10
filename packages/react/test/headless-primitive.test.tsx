@@ -24,7 +24,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { buttonPrimitive, definePrimitive, switchPrimitive } from "@bevelo/core";
 import { createParts, usePart, usePrimitive } from "../src/headless";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container: HTMLDivElement | undefined;
 

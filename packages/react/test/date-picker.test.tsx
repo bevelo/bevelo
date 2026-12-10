@@ -23,7 +23,7 @@ import {
   CalendarWeeks,
 } from "../src/date-picker";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const date = (year: number, month: number, day: number) => ({ year, month, day });
 
