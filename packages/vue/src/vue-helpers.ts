@@ -42,7 +42,7 @@ export function present(value: unknown): boolean {
 }
 
 /** Renders a description list or passes Vue vnode children through as-is. */
-export function contentOf(value: unknown): VNodeChild {
+export function contentOf(value: VNodeChild | readonly Child[] | undefined): VNodeChild {
   if (value === undefined) return undefined;
   return isDescriptionList(value)
     ? descriptionNodes(value as readonly Child[])
@@ -50,7 +50,7 @@ export function contentOf(value: unknown): VNodeChild {
 }
 
 /** Picks non-empty slot nodes when supplied, otherwise falls back to the prop. */
-export function slotOrProp<T>(slot: (() => VNode[]) | undefined, prop: T): unknown {
+export function slotOrProp<T>(slot: (() => VNode[]) | undefined, prop: T): VNode[] | T {
   const slotted = slot?.();
   return slotted !== undefined && slotted.length > 0 ? slotted : prop;
 }
@@ -64,6 +64,21 @@ export function isBlank(content: readonly VNode[] | undefined): boolean {
     if (node.type === Text) return node.children === "";
     return false;
   });
+}
+
+type CompactProps<T> = {
+  [Key in keyof T as undefined extends T[Key] ? never : Key]: T[Key];
+} & {
+  [Key in keyof T as undefined extends T[Key] ? Key : never]?: Exclude<T[Key], undefined>;
+};
+
+/** Drops keys whose value is `undefined`, preserving them as optional rather than present-but-undefined. */
+export function compactProps<T extends Record<string, unknown>>(props: T): CompactProps<T> {
+  const compacted: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(props)) {
+    if (value !== undefined) compacted[key] = value;
+  }
+  return compacted as CompactProps<T>;
 }
 
 /** Copies root attrs without `ref` so the caller's ref does not overwrite the part's binding ref. */

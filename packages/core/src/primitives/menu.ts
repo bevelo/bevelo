@@ -55,7 +55,7 @@
 
 import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
-import type { AttrValue } from "../description";
+import type { AttrValue, Child } from "../description";
 import { isApplePlatform } from "../kernel/input";
 import type { Placement, PopupPlacement, PositionAnchor } from "../engines/positioning";
 import { createDetails } from "../kernel/details";
@@ -108,7 +108,7 @@ export interface PrimitiveMenuItem {
   readonly checked?: boolean;
   /** Content rendered before the label; composition by description. The
    * adapters convert it, the kernel only carries it. */
-  readonly icon?: readonly unknown[];
+  readonly icon?: readonly Child[];
   /** Set by an adapter that renders its own markup into the icon part, so the
    * part is there even though `icon` carries nothing. */
   readonly hasIcon?: boolean;

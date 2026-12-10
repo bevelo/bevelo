@@ -271,7 +271,7 @@ export const DatePickerContent = defineComponent({
         boundary: resolved.boundary,
         arrow: props.arrow ?? base.arrow,
         arrowPadding: props.arrowPadding ?? base.arrowPadding,
-      } as never);
+      });
     });
     onBeforeUnmount(() => binding?.destroy());
 

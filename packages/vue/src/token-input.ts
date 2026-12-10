@@ -63,7 +63,7 @@ export const TokenInput = defineComponent({
         props,
         emit as (event: string, ...args: unknown[]) => void,
         attrs,
-        slots as never,
+        slots,
         expose,
       );
     }

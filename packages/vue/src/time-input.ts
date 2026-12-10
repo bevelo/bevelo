@@ -22,6 +22,9 @@ const schema = vueOptions(timeInputPrimitive, {
 
 type TimeInputValue = TimeValue | string | null | undefined;
 
+/** The value a `TimeInput` reports: a time object in object mode, text or `null` in text mode. */
+export type TimeInputChangeValue = TimeValue | string | null | undefined;
+
 function toTime(input: TimeInputValue): TimeValue | undefined {
   if (input === undefined || input === null) return undefined;
   return typeof input === "string" ? parseTimeText(input) : input;
@@ -49,7 +52,11 @@ export const TimeInput = defineComponent({
     name: { type: String, default: undefined },
     required: { type: Boolean, default: false },
   },
-  emits: schema.emits,
+  emits: {
+    change: (_value: TimeInputChangeValue) => true,
+    "update:modelValue": (_value: TimeInputChangeValue) => true,
+    "update:value": (_value: TimeInputChangeValue) => true,
+  },
   setup(props, { attrs, emit }) {
     const controlled = (): TimeInputValue => (props.modelValue !== undefined ? props.modelValue : props.value);
     const textMode = (): boolean => {
@@ -67,9 +74,9 @@ export const TimeInput = defineComponent({
           hour12: props.hour12 ?? props.hourCycle === 12,
           onChange: (next: TimeValue | undefined) => {
             const reported = textMode() ? (next === undefined ? null : timeValueText(next)) : next;
-            emit("change", reported as never);
-            emit("update:modelValue", reported as never);
-            emit("update:value", reported as never);
+            emit("change", reported);
+            emit("update:modelValue", reported);
+            emit("update:value", reported);
           },
         };
       }),

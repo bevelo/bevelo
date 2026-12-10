@@ -48,7 +48,7 @@ import type { ChangeDetails } from "../kernel/details";
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { ReadingDirectionProbe } from "../kernel/input";
 import { definePrimitive } from "../primitive";
-import type { AttrValue } from "../description";
+import type { AttrValue, Child } from "../description";
 
 /** One button in the group. */
 export interface PrimitiveToggleGroupItem {
@@ -63,7 +63,7 @@ export interface PrimitiveToggleGroupItem {
    * only reads its presence — the content is the adapter's — and the wrapper is
    * `aria-hidden`, so the label stays the accessible name.
    */
-  readonly icon?: readonly unknown[];
+  readonly icon?: readonly Child[];
 }
 
 /** `single` keeps at most one value pressed; `multiple` keeps a set. */

@@ -17,8 +17,8 @@ const schema = vueOptions(paginationPrimitive, {
 });
 
 /** One `li[data-slot=pagination-item]` row. */
-function row(key: string, child: unknown): ReturnType<typeof h> {
-  return h("li", { key, "data-slot": "pagination-item" }, child as never);
+function row(key: string, child: VNodeChild): ReturnType<typeof h> {
+  return h("li", { key, "data-slot": "pagination-item" }, [child]);
 }
 
 export const Pagination = defineComponent({
@@ -62,7 +62,7 @@ export const Pagination = defineComponent({
       const step = (direction: "first" | "previous" | "next" | "last", text: string): VNodeChild =>
         renderPart(handle, direction, { key: direction }, slots[direction]?.() ?? text);
 
-      const rows: unknown[] = [
+      const rows: VNodeChild[] = [
         row("first", step("first", "First")),
         row("previous", step("previous", "Previous")),
       ];
@@ -97,7 +97,7 @@ export const Pagination = defineComponent({
 
       const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [
-        h("ul", { "data-slot": "pagination-list" }, rows as never),
+        h("ul", { "data-slot": "pagination-list" }, rows),
       ]);
     };
   },

@@ -5,13 +5,14 @@
 //
 // @stable — follows semver.
 
+import type { PropType, VNodeChild } from "vue";
 import { defineComponent } from "vue";
 import { switchPrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
-import { descriptionNodes, isDescriptionList } from "./describe";
-import type { Child } from "@bevelo/core";
 import { vueOptions } from "./options";
+import { contentOf } from "./vue-helpers";
 
 const schema = vueOptions(switchPrimitive, {
   modelValue: ["checked", "onChange"],
@@ -36,7 +37,7 @@ export const Switch = defineComponent({
     form: { type: String, required: false },
     /** Makes the form carrier required, so an unchecked switch blocks submission. */
     required: { type: Boolean, default: false },
-    indicator: { type: [Array, String, Object], required: false },
+    indicator: { type: [Array, String, Object] as PropType<VNodeChild | readonly Child[]>, required: false },
   },
   emits: schema.emits,
   setup(props, { attrs, slots, expose }) {
@@ -48,15 +49,12 @@ export const Switch = defineComponent({
       const state = handle.state as { labelled?: boolean };
       // The mark is a description channel when it is a Child list, markup
       // otherwise; slot children are the mark when no indicator is given.
-      let mark = props.indicator as unknown;
-      if (isDescriptionList(mark)) {
-        mark = descriptionNodes(mark as readonly Child[]);
-      }
+      let mark = contentOf(props.indicator);
       if (mark === undefined) {
         const slotContent = slots.default?.();
         mark = slotContent !== undefined && slotContent.length > 0 ? slotContent : undefined;
       }
-      const thumb = renderPart(handle, "thumb", { key: "thumb" }, mark as never);
+      const thumb = renderPart(handle, "thumb", { key: "thumb" }, mark);
       const input = hiddenInputPart(handle, "input", undefined, props.required ? { required: true } : undefined);
       const host: Record<string, unknown> = { ...attrs };
       const control = renderPart(handle, "root", host, [thumb, input]);

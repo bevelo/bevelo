@@ -4,7 +4,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment, onBeforeUnmount, shallowRef, watchEffect } from "vue";
-import type { PropType } from "vue";
+import type { PropType, VNodeChild } from "vue";
 import { isDescriptionList } from "@bevelo/core";
 import type { Child, SwipeSide } from "@bevelo/core";
 import { itemPrimitive } from "@bevelo/core/primitives/item";
@@ -25,15 +25,15 @@ export const Item = defineComponent({
     title: { type: String, required: false },
     description: { type: String, required: false },
     meta: { type: String, required: false },
-    leading: { type: [String, Object, Array], required: false },
-    trailing: { type: [String, Object, Array], required: false },
+    leading: { type: [String, Object, Array] as PropType<VNodeChild | readonly Child[]>, required: false },
+    trailing: { type: [String, Object, Array] as PropType<VNodeChild | readonly Child[]>, required: false },
     children: { type: Array, required: false },
     size: { type: String, required: false },
     variant: { type: String, required: false },
     selected: { type: Boolean, required: false, default: undefined },
     disabled: { type: Boolean, required: false, default: undefined },
-    actionsStart: { type: [String, Object, Array], required: false },
-    actionsEnd: { type: [String, Object, Array], required: false },
+    actionsStart: { type: [String, Object, Array] as PropType<VNodeChild | readonly Child[]>, required: false },
+    actionsEnd: { type: [String, Object, Array] as PropType<VNodeChild | readonly Child[]>, required: false },
     /** A full swipe past an action; return true to commit it. */
     onFullSwipe: { type: Function as PropType<(key: string, side: SwipeSide, event: Event) => boolean>, required: false },
   },
@@ -112,11 +112,11 @@ export const Item = defineComponent({
         { key: "description" },
         props.description,
       );
-      const contentChildren: unknown[] = [innerSlot, titlePart, descriptionPart];
+      const contentChildren: VNodeChild[] = [innerSlot, titlePart, descriptionPart];
       if (descriptions !== undefined) {
         contentChildren.push(h(Fragment, { key: "descriptions" }, descriptionNodes(descriptions)));
       }
-      const contentPart = renderPart(handle, "content", { key: "content" }, contentChildren as never);
+      const contentPart = renderPart(handle, "content", { key: "content" }, contentChildren);
       const metaPart = renderPart(handle, "meta", { key: "meta" }, props.meta);
       const trailingPart = renderPart(
         handle,

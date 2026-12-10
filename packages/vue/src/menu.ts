@@ -21,7 +21,7 @@ import type {
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
-import type { VNode, VNodeChild, SlotsType } from "vue";
+import type { PropType, VNode, VNodeChild, SlotsType } from "vue";
 import { vueOptions } from "./options";
 import { placementProps, usePlacement } from "./placement";
 
@@ -42,8 +42,8 @@ export const Menu = defineComponent({
   props: {
     ...schema.props,
     ...placementProps,
-    open: { type: Boolean, required: false, default: undefined },
-    defaultOpen: { type: Boolean, required: false, default: undefined },
+    open: { type: Boolean as PropType<boolean | undefined>, required: false, default: undefined },
+    defaultOpen: { type: Boolean as PropType<boolean | undefined>, required: false, default: undefined },
     anchor: { type: Function, required: false },
     items: { type: Array, required: false },
     arrow: { type: Function, required: false },
@@ -51,7 +51,7 @@ export const Menu = defineComponent({
     container: { type: [Object, Function], required: false },
     label: { type: String, required: false },
     contextTrigger: { type: Function, required: false },
-    closeOnSelect: { type: Boolean, required: false, default: undefined },
+    closeOnSelect: { type: Boolean as PropType<boolean | undefined>, required: false, default: undefined },
     hoverDelay: { type: Number, required: false },
     schedule: { type: Function, required: false },
     controller: { type: Object, required: false },

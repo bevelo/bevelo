@@ -5,11 +5,12 @@
 // @stable — follows semver.
 
 import { defineComponent, h } from "vue";
-import type { VNodeChild } from "vue";
+import type { PropType, VNodeChild } from "vue";
 import { alertPrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
-import { present, slotOrProp } from "./vue-helpers";
+import { contentOf, present, slotOrProp } from "./vue-helpers";
 
 const schema = vueOptions(alertPrimitive);
 
@@ -23,7 +24,7 @@ export const Alert = defineComponent({
     variant: { type: String, required: false },
     title: { type: String, required: false },
     description: { type: String, required: false },
-    leading: { type: [String, Object, Array], required: false },
+    leading: { type: [String, Object, Array] as PropType<VNodeChild | readonly Child[]>, required: false },
     dismissible: { type: Boolean, required: false, default: false },
     closeLabel: { type: String, required: false, default: "Dismiss" },
   },
@@ -53,7 +54,7 @@ export const Alert = defineComponent({
       const sentenceText = props.description ?? defaults.description ?? "";
       const children: VNodeChild[] = [];
       if (present(lead)) {
-        children.push(renderPart(handle, "icon", { key: "icon" }, lead as never));
+        children.push(renderPart(handle, "icon", { key: "icon" }, contentOf(lead)));
       }
       if (headingText !== "") {
         children.push(renderPart(handle, "title", { key: "title" }, headingText));
