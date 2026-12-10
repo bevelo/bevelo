@@ -93,6 +93,12 @@ html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-cont
 .e2e-table-row { position: absolute; left: 0; right: 0; box-sizing: border-box; display: flex; gap: 8px; align-items: center; height: 36px; padding: 0 8px; border-bottom: 1px solid #eee; background: #fff; user-select: none; touch-action: none; }
 .e2e-table-row[data-selected] { background: #dbeafe; }
 
+
+/* Grouped collection dnd: sections stack vertically like a grouped collection view. */
+.e2e-collection-groups { display: grid; gap: 10px; width: 260px; }
+.e2e-collection-group h3 { margin: 0 0 4px; font: 600 12px/18px system-ui; }
+.e2e-collection-group .e2e-zone { width: 240px; min-height: 40px; }
+
 /* Cross-surface dnd: the board overlaps the document's right edge and is larger by area. */
 .e2e-cross-surface { position: relative; width: 520px; height: 280px; }
 .e2e-cross-document { position: absolute; top: 0; left: 0; z-index: 0; }

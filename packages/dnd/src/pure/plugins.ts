@@ -39,6 +39,8 @@ export interface BoardZonesOptions {
   readonly collision?: ZoneCollision;
   /** Keep the prior zone through hysteresis unless a smaller containing zone wins. Default true. */
   readonly sticky?: boolean;
+  /** Whether a main-axis keyboard step past a zone edge continues into the adjacent registered zone. Default "clamp". */
+  readonly mainAxisOverflow?: "clamp" | "sequence";
 }
 
 /**
@@ -52,6 +54,7 @@ export function boardZones(options: BoardZonesOptions = {}): DragPlugin {
   const overlap = options.overlap ?? "smallest";
   const outside = options.outside ?? "none";
   const sticky = options.sticky ?? true;
+  const sequence = options.mainAxisOverflow === "sequence";
   return {
     zoneAt(layout, point, previous, hysteresis, source) {
       const under =
@@ -68,6 +71,7 @@ export function boardZones(options: BoardZonesOptions = {}): DragPlugin {
       return under;
     },
     across: (layout, zone, by) => layout.zones[layout.zones.indexOf(zone) + by],
+    ...(sequence ? { mainAxisSequence: true as const } : {}),
   };
 }
 

@@ -310,6 +310,18 @@ describe("keyboard", () => {
     expect(reduce(other, step("zone-next"))).toBe(other);
   });
 
+  it("continues main-axis overflow through zones when board sequencing asks for it", () => {
+    const grouped = layoutOf(listZone("todo", ["A", "B"]), listZone("doing", ["X", "Y"]));
+    const sequence = dragReducer<"move">({ plugins: [boardZones({ mainAxisOverflow: "sequence" }), operations(["move"])] });
+    const lifted = sequence(idle, startOn(grouped, "A", rowCentre(0), { input: "keyboard" }));
+    const end = dragging(sequence(lifted, step("next")));
+    expect(end.target).toMatchObject({ zoneId: "todo", index: 1, placement: { parentId: "todo", before: null } });
+    const nextZone = dragging(sequence(end, step("next")));
+    expect(nextZone.target).toMatchObject({ zoneId: "doing", index: 0, placement: { parentId: "doing", before: "X" } });
+    const back = dragging(sequence(nextZone, step("prev")));
+    expect(back.target).toMatchObject({ zoneId: "todo", index: 1, placement: { parentId: "todo", before: null } });
+  });
+
   it("ignores indent in a list", () => {
     const lifted = lift(list, "B", 1);
     expect(reduce(lifted, step("indent"))).toBe(lifted);

@@ -428,6 +428,39 @@ test.describe("dnd collection table rows and columns", () => {
   });
 });
 
+test.describe("dnd grouped collection rows", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "dnd-collection-groups", "react");
+    await expect(page.locator('[data-zone="todo"] > [data-key]')).toHaveCount(2);
+    await expect(page.locator('[data-zone="doing"] > [data-key]')).toHaveCount(2);
+    await expect(page.locator('[data-zone="done"] > [data-key]')).toHaveCount(1);
+  });
+
+  test("moves a row into another group by pointer", async ({ page }) => {
+    const target = await centerOf(page.locator('[data-key="task-4"]'));
+    await drag(page, page.locator('[data-key="task-1"] [data-handle]'), { x: target.x, y: target.y - 10 });
+    await expect(stateText(page)).toHaveText("todo:task-2|doing:task-3,task-1,task-4|done:task-5");
+    await expectSettled(page, page.locator(".e2e-collection-groups"));
+  });
+
+  test("carries selected rows across source groups into one target group", async ({ page }) => {
+    const target = await centerOf(page.locator('[data-key="task-5"]'));
+    await drag(page, page.locator('[data-key="task-2"] [data-handle]'), { x: target.x, y: target.y + 10 });
+    await expect(stateText(page)).toHaveText("todo:task-1|doing:task-4|done:task-5,task-2,task-3");
+    await expectSettled(page, page.locator(".e2e-collection-groups"));
+  });
+
+  test("continues from the end of one vertical group into the next by keyboard", async ({ page }) => {
+    await page.locator('[data-key="task-1"] [data-handle]').focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Space");
+    await expect(stateText(page)).toHaveText("todo:task-2|doing:task-1,task-3,task-4|done:task-5");
+    await expectSettled(page, page.locator(".e2e-collection-groups"));
+  });
+});
+
 test.describe("dnd nested target resolution", () => {
   test("drops into the smaller overlapping zone instead of the surface behind it", async ({ page }) => {
     await openScenario(page, "dnd-nested", "react");
