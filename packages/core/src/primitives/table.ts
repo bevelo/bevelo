@@ -149,8 +149,6 @@ interface TableDerived {
   readonly rovingId: string | undefined;
 }
 
-let cache: TableDerived | undefined;
-
 function tableGridFocus(rows: readonly TableRow[]) {
   return createGridFocus({
     rows: () => rows.length,
@@ -159,25 +157,10 @@ function tableGridFocus(rows: readonly TableRow[]) {
   });
 }
 
-/**
- * The enabled rows and the tab stop for one (options, state) pair.
- *
- * A part is asked for once per row and once per cell, so filtering and scanning
- * inside the slot callbacks would be quadratic. One slot keyed on the inputs that
- * can change the answer keeps it linear; the cache validates every input, so
- * interleaved instances recompute rather than receive another instance's rows.
- */
+/** The enabled rows and the tab stop for one (options, state) pair. */
 function derive(options: PrimitiveTableOptions, state: PrimitiveTableState): TableDerived {
   const rows = options.rows ?? EMPTY_ROWS;
   const selected = options.selected ?? EMPTY_IDS;
-  if (
-    cache !== undefined &&
-    cache.rows === rows &&
-    cache.selected === selected &&
-    cache.focused === state.focused
-  ) {
-    return cache;
-  }
   const enabled = rows.filter((row) => row.disabled !== true);
   let rovingId: string | undefined;
   if (enabled.length > 0) {
@@ -192,8 +175,7 @@ function derive(options: PrimitiveTableOptions, state: PrimitiveTableState): Tab
     const cell = preferred !== -1 ? grid.focus(preferred, 0) : grid.active();
     rovingId = cell === undefined ? undefined : rows[cell.row]?.id;
   }
-  cache = { rows, selected, focused: state.focused, enabled, rovingId };
-  return cache;
+  return { rows, selected, focused: state.focused, enabled, rovingId };
 }
 
 function columnAt(
@@ -273,12 +255,12 @@ function checkboxAttributes(
 function keyDown(
   ctx: PrimitivePartContext<PrimitiveTableOptions, PrimitiveTableState, PrimitiveTableApi>,
   event: unknown,
+  derived: TableDerived,
 ): void {
   const stroke = inputKeyStroke(event);
   if (stroke === undefined) return;
 
   const options = ctx.options;
-  const derived = derive(options, ctx.state);
   const currentId = derived.rovingId;
   if (currentId === undefined) return;
   const key = stroke.key;
@@ -437,13 +419,16 @@ export const tablePrimitive = definePrimitive<
       },
     };
   },
-  slots: (_state, options): Record<
+  slots: (state, options): Record<
     string,
     SlotDefinition<PrimitiveTableOptions, PrimitiveTableState, PrimitiveTableApi>
   > => {
     const selection = options.selection ?? "none";
     const columns = options.columns ?? EMPTY_COLUMNS;
     const rows = options.rows ?? EMPTY_ROWS;
+    const derived = derive(options, state);
+    const enabledRows = derived.enabled;
+    const rovingId = derived.rovingId;
     const interactive = selection !== "none" || options.onActivate !== undefined;
     const columnCount = columns.length + (selection === "none" ? 0 : 1);
 
@@ -457,22 +442,19 @@ export const tablePrimitive = definePrimitive<
           currentOptions.label,
           currentOptions.caption,
         ],
-        state: (current) => {
-          const derived = derive(options, current);
-          return {
-            selection,
-            label: options.label ?? "",
-            caption: options.caption ?? "",
-            empty: derived.rows.length === 0,
-            focused: current.focused,
-          };
-        },
-        attrs: (current): Record<string, AttrValue> => ({
+        state: (current) => ({
+          selection,
+          label: options.label ?? "",
+          caption: options.caption ?? "",
+          empty: derived.rows.length === 0,
+          focused: current.focused,
+        }),
+        attrs: (): Record<string, AttrValue> => ({
           role: interactive ? "grid" : "table",
           "aria-label": (options.label ?? "") === "" ? undefined : options.label,
           "aria-multiselectable": selection === "multiple" ? "true" : undefined,
           "data-selection": selection,
-          "data-empty": derive(options, current).rows.length === 0 ? "" : undefined,
+          "data-empty": derived.rows.length === 0 ? "" : undefined,
         }),
         bind: bindTableRoot,
       },
@@ -502,15 +484,13 @@ export const tablePrimitive = definePrimitive<
         tag: "span",
         role: "checkbox",
         when: () => selection !== "none",
-        state: (current) => {
-          const derived = derive(options, current);
-          const state = selectAllState(options, derived.enabled);
-          return { state, disabled: selectAllDisabled(options, derived.enabled) };
+        state: () => {
+          const state = selectAllState(options, enabledRows);
+          return { state, disabled: selectAllDisabled(options, enabledRows) };
         },
-        attrs: (current): Record<string, AttrValue> => {
-          const enabled = derive(options, current).enabled;
-          const state = selectAllState(options, enabled);
-          const disabled = selectAllDisabled(options, enabled);
+        attrs: (): Record<string, AttrValue> => {
+          const state = selectAllState(options, enabledRows);
+          const disabled = selectAllDisabled(options, enabledRows);
           return checkboxAttributes(state, {
             "aria-label": "Select all rows",
             "aria-disabled": ariaTrue(disabled),
@@ -581,7 +561,7 @@ export const tablePrimitive = definePrimitive<
             "data-direction": sorted ? currentOptions.sortDirection ?? "asc" : undefined,
           };
         },
-        on: (current, currentOptions, ctx, address) => {
+        on: (_current, _currentOptions, ctx, address) => {
           const column = columns[address.index ?? 0];
           if (column === undefined) return {};
           return {
@@ -600,7 +580,7 @@ export const tablePrimitive = definePrimitive<
               }
               if (key === "ArrowDown") {
                 preventInputDefault(event);
-                const first = derive(currentOptions, current).enabled[0];
+                const first = enabledRows[0];
                 if (first !== undefined) {
                   ctx.api.focusRow(first.id);
                   focusTableRow(ctx.api, first.id);
@@ -612,15 +592,14 @@ export const tablePrimitive = definePrimitive<
       },
       row: {
         tag: "tr",
-        selects: (current, currentOptions, address) => [
-          derive(currentOptions, current).rovingId,
+        selects: (_current, currentOptions, address) => [
+          rovingId,
           currentOptions.selected,
           currentOptions.rows?.[address.index ?? 0],
         ],
-        state: (current, currentOptions, address) => {
+        state: (_current, currentOptions, address) => {
           const row = rows[address.index ?? 0];
           if (row === undefined) return {};
-          const derived = derive(currentOptions, current);
           const selected = (currentOptions.selected ?? EMPTY_IDS).includes(row.id);
           return {
             id: row.id,
@@ -628,13 +607,12 @@ export const tablePrimitive = definePrimitive<
             row,
             selected,
             disabled: row.disabled === true,
-            tabStop: row.id === derived.rovingId,
+            tabStop: row.id === rovingId,
           };
         },
-        attrs: (current, currentOptions, address): Record<string, AttrValue> => {
+        attrs: (_current, currentOptions, address): Record<string, AttrValue> => {
           const row = rows[address.index ?? 0];
           if (row === undefined) return {};
-          const derived = derive(currentOptions, current);
           const selected = (currentOptions.selected ?? EMPTY_IDS).includes(row.id);
           const disabled = row.disabled === true;
           return {
@@ -643,14 +621,14 @@ export const tablePrimitive = definePrimitive<
             "data-selected": attrFlag(selected),
             "aria-disabled": ariaTrue(disabled),
             "data-disabled": attrFlag(disabled),
-            tabindex: row.id === derived.rovingId ? 0 : -1,
+            tabindex: row.id === rovingId ? 0 : -1,
           };
         },
         on: (_current, currentOptions, ctx, address) => {
           const row = rows[address.index ?? 0];
           if (row === undefined) return {};
           return {
-            keydown: (event) => keyDown(ctx, event),
+            keydown: (event) => keyDown(ctx, event, derived),
             focusin: () => ctx.api.focusRow(row.id),
             click: (event) => {
               if (!tablePressProbe(currentOptions, event)) return;

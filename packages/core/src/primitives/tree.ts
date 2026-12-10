@@ -179,32 +179,13 @@ interface TreeDerived {
   readonly rovingId: string | undefined;
 }
 
-let cache: TreeDerived | undefined;
-
-/**
- * The rows and the tab stop for one (options, state) pair.
- *
- * A part is asked for once per row, so flattening inside the slot callbacks
- * would be quadratic. One slot keyed on the inputs that can change the answer
- * keeps it linear; the cache validates every input, so interleaved instances
- * recompute rather than receive another instance's rows.
- */
+/** The rows and the tab stop for one (options, state) pair. */
 function derive(options: PrimitiveTreeOptions, state: PrimitiveTreeState): TreeDerived {
   const items = options.items ?? EMPTY_ITEMS;
   const disabled = options.disabled === true;
-  if (
-    cache !== undefined &&
-    cache.items === items &&
-    cache.expanded === state.expanded &&
-    cache.disabled === disabled &&
-    cache.selected === options.selected &&
-    cache.focused === state.focused
-  ) {
-    return cache;
-  }
   const rows = flattenTree(items, new Set(state.expanded), disabled);
   const rovingId = rovingIdOf(rows, items, state.focused, options);
-  cache = {
+  return {
     items,
     expanded: state.expanded,
     disabled,
@@ -213,16 +194,6 @@ function derive(options: PrimitiveTreeOptions, state: PrimitiveTreeState): TreeD
     rows,
     rovingId,
   };
-  return cache;
-}
-
-/** One visible row by address; an address past the end is no row. */
-function rowAt(
-  state: PrimitiveTreeState,
-  options: PrimitiveTreeOptions,
-  address: { readonly index?: number },
-): TreeRow | undefined {
-  return derive(options, state).rows[address.index ?? 0];
 }
 
 function rowAttributes(
@@ -269,12 +240,12 @@ function selectRow(
 function keyDown(
   ctx: PrimitivePartContext<PrimitiveTreeOptions, PrimitiveTreeState, PrimitiveTreeApi>,
   event: unknown,
+  derived: TreeDerived,
 ): void {
   const stroke = inputKeyStroke(event);
   if (stroke === undefined) return;
   const options = ctx.options;
   if (options.disabled === true) return;
-  const derived = derive(options, ctx.state);
   const all = derived.rows;
   const enabled = all.filter((row) => !row.disabled);
   const currentId = derived.rovingId;
@@ -412,10 +383,15 @@ export const treePrimitive = definePrimitive<
       },
     };
   },
-  slots: (_state, options): Record<
+  slots: (state, options): Record<
     string,
     SlotDefinition<PrimitiveTreeOptions, PrimitiveTreeState, PrimitiveTreeApi>
-  > => ({
+  > => {
+    const derived = derive(options, state);
+    const rovingId = derived.rovingId;
+    const rowInProjection = (address: { readonly index?: number }): TreeRow | undefined =>
+      derived.rows[address.index ?? 0];
+    return {
     root: {
       tag: "ul",
       role: "tree",
@@ -440,22 +416,21 @@ export const treePrimitive = definePrimitive<
       }),
       bind: bindTreeRoot,
       on: (_current, _currentOptions, ctx) => ({
-        keydown: (event) => keyDown(ctx, event),
+        keydown: (event) => keyDown(ctx, event, derived),
       }),
     },
     row: {
       tag: "li",
       role: "treeitem",
-      selects: (current, currentOptions, address) => [
-        rowAt(current, currentOptions, address)?.item.id,
-        rowAt(current, currentOptions, address)?.expanded,
-        derive(currentOptions, current).rovingId,
+      selects: (_current, currentOptions, address) => [
+        rowInProjection(address)?.item.id,
+        rowInProjection(address)?.expanded,
+        rovingId,
         currentOptions.selected,
       ],
-      state: (current, currentOptions, address) => {
-        const row = rowAt(current, currentOptions, address);
+      state: (_current, currentOptions, address) => {
+        const row = rowInProjection(address);
         if (row === undefined) return {};
-        const rovingId = derive(currentOptions, current).rovingId;
         return {
           id: row.item.id,
           label: row.item.label,
@@ -467,13 +442,13 @@ export const treePrimitive = definePrimitive<
           tabStop: row.item.id === rovingId,
         };
       },
-      attrs: (current, currentOptions, address) => {
-        const row = rowAt(current, currentOptions, address);
+      attrs: (_current, currentOptions, address) => {
+        const row = rowInProjection(address);
         if (row === undefined) return {};
-        return rowAttributes(row, derive(currentOptions, current).rovingId, currentOptions);
+        return rowAttributes(row, rovingId, currentOptions);
       },
-      on: (current, currentOptions, ctx, address) => {
-        const row = rowAt(current, currentOptions, address);
+      on: (_current, currentOptions, ctx, address) => {
+        const row = rowInProjection(address);
         if (row === undefined) return {};
         return {
           focus: () => ctx.api.focus(row.item.id),
@@ -491,13 +466,13 @@ export const treePrimitive = definePrimitive<
     },
     indicator: {
       tag: "span",
-      when: (current, currentOptions, address) => rowAt(current, currentOptions, address)?.hasChildren === true,
-      state: (current, currentOptions, address) => {
-        const row = rowAt(current, currentOptions, address);
+      when: (_current, _currentOptions, address) => rowInProjection(address)?.hasChildren === true,
+      state: (_current, _currentOptions, address) => {
+        const row = rowInProjection(address);
         return { expanded: row?.expanded === true, disabled: row?.disabled === true };
       },
-      attrs: (current, currentOptions, address): Record<string, AttrValue> => {
-        const row = rowAt(current, currentOptions, address);
+      attrs: (_current, _currentOptions, address): Record<string, AttrValue> => {
+        const row = rowInProjection(address);
         if (row === undefined) return {};
         return {
           "data-part": "indicator",
@@ -510,14 +485,14 @@ export const treePrimitive = definePrimitive<
     },
     label: {
       tag: "span",
-      state: (current, currentOptions, address) => ({
-        label: rowAt(current, currentOptions, address)?.item.label ?? "",
+      state: (_current, _currentOptions, address) => ({
+        label: rowInProjection(address)?.item.label ?? "",
       }),
-      attrs: (current, currentOptions, address): Record<string, AttrValue> => {
-        const row = rowAt(current, currentOptions, address);
+      attrs: (_current, currentOptions, address): Record<string, AttrValue> => {
+        const row = rowInProjection(address);
         if (row === undefined) return {};
         const selected = currentOptions.selected === row.item.id;
-        const isCurrent = row.item.id === derive(currentOptions, current).rovingId;
+        const isCurrent = row.item.id === rovingId;
         return {
           "data-part": "label",
           "data-slot": "tree-label",
@@ -527,7 +502,8 @@ export const treePrimitive = definePrimitive<
         };
       },
     },
-  }),
+    };
+  },
   agent: {
     actions: {
       toggle: { args: { id: "string" } },

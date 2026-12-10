@@ -191,29 +191,11 @@ interface TreeGridDerived {
   readonly rovingId: string | undefined;
 }
 
-let cache: TreeGridDerived | undefined;
-
-/**
- * The rows and the tab stop for one (options, state) pair.
- *
- * A part is asked for once per row and once per cell, so flattening inside the
- * slot callbacks would be quadratic. One slot keyed on the inputs that can
- * change the answer keeps it linear; the cache validates every input, so
- * interleaved instances recompute rather than receive another instance's rows.
- */
+/** The rows and the tab stop for one (options, state) pair. */
 function derive(options: PrimitiveTreeGridOptions, state: PrimitiveTreeGridState): TreeGridDerived {
   const items = options.items ?? EMPTY_ITEMS;
-  if (
-    cache !== undefined &&
-    cache.items === items &&
-    cache.expanded === state.expanded &&
-    cache.selected === state.selected &&
-    cache.focused === state.focused
-  ) {
-    return cache;
-  }
   const rows = flattenTree(items, new Set(state.expanded), false);
-  cache = {
+  return {
     items,
     expanded: state.expanded,
     selected: state.selected,
@@ -221,15 +203,6 @@ function derive(options: PrimitiveTreeGridOptions, state: PrimitiveTreeGridState
     rows,
     rovingId: rovingIdOf(rows, state.selected, state.focused),
   };
-  return cache;
-}
-
-function rowAt(
-  state: PrimitiveTreeGridState,
-  options: PrimitiveTreeGridOptions,
-  address: { readonly index?: number },
-): TreeRow | undefined {
-  return derive(options, state).rows[address.index ?? 0];
 }
 
 function columnAt(options: PrimitiveTreeGridOptions, id: string | undefined): TreeGridColumn | undefined {
@@ -283,10 +256,10 @@ function toggleRow(
 function keyDown(
   ctx: PrimitivePartContext<PrimitiveTreeGridOptions, PrimitiveTreeGridState, PrimitiveTreeGridApi>,
   event: unknown,
+  derived: TreeGridDerived,
 ): void {
   const stroke = inputKeyStroke(event);
   if (stroke === undefined) return;
-  const derived = derive(ctx.options, ctx.state);
   const all = derived.rows;
   const currentId = derived.rovingId;
   if (currentId === undefined) return;
@@ -471,12 +444,16 @@ export const treeGridPrimitive = definePrimitive<
       },
     };
   },
-  slots: (_state, options): Record<
+  slots: (state, options): Record<
     string,
     SlotDefinition<PrimitiveTreeGridOptions, PrimitiveTreeGridState, PrimitiveTreeGridApi>
   > => {
     const columns = treeGridColumns(options);
     const first = columns[0] ?? FALLBACK_COLUMN;
+    const derived = derive(options, state);
+    const rovingId = derived.rovingId;
+    const rowInProjection = (address: { readonly index?: number }): TreeRow | undefined =>
+      derived.rows[address.index ?? 0];
     return {
       root: {
         tag: "table",
@@ -548,16 +525,15 @@ export const treeGridPrimitive = definePrimitive<
       row: {
         tag: "tr",
         role: "row",
-        selects: (current, currentOptions, address) => [
-          rowAt(current, currentOptions, address)?.item.id,
-          rowAt(current, currentOptions, address)?.expanded,
-          derive(currentOptions, current).rovingId,
+        selects: (current, _currentOptions, address) => [
+          rowInProjection(address)?.item.id,
+          rowInProjection(address)?.expanded,
+          rovingId,
           current.selected,
         ],
-        state: (current, currentOptions, address) => {
-          const row = rowAt(current, currentOptions, address);
+        state: (current, _currentOptions, address) => {
+          const row = rowInProjection(address);
           if (row === undefined) return {};
-          const rovingId = derive(currentOptions, current).rovingId;
           return {
             id: row.item.id,
             item: row.item,
@@ -570,20 +546,20 @@ export const treeGridPrimitive = definePrimitive<
           };
         },
         attrs: (current, currentOptions, address) => {
-          const row = rowAt(current, currentOptions, address);
+          const row = rowInProjection(address);
           if (row === undefined) return {};
           return rowAttributes(
             row,
-            derive(currentOptions, current).rovingId,
+            rovingId,
             current.selected,
             currentOptions,
           );
         },
-        on: (current, currentOptions, ctx, address) => {
-          const row = rowAt(current, currentOptions, address);
+        on: (_current, currentOptions, ctx, address) => {
+          const row = rowInProjection(address);
           if (row === undefined) return {};
           return {
-            keydown: (event) => keyDown(ctx, event),
+            keydown: (event) => keyDown(ctx, event, derived),
             focusin: () => ctx.api.focus(row.item.id),
             click: (event) => {
               if (!treeGridPressProbe(currentOptions, event)) return;
@@ -602,8 +578,8 @@ export const treeGridPrimitive = definePrimitive<
       },
       indent: {
         tag: "span",
-        state: (current, currentOptions, address) => {
-          const row = rowAt(current, currentOptions, address);
+        state: (_current, _currentOptions, address) => {
+          const row = rowInProjection(address);
           return {
             level: row?.level ?? 1,
             label: row?.item.label ?? "",
@@ -612,8 +588,8 @@ export const treeGridPrimitive = definePrimitive<
             disabled: row?.disabled === true,
           };
         },
-        attrs: (current, currentOptions, address): Record<string, AttrValue> => {
-          const row = rowAt(current, currentOptions, address);
+        attrs: (_current, currentOptions, address): Record<string, AttrValue> => {
+          const row = rowInProjection(address);
           if (row === undefined) return {};
           return {
             style: "padding-left: " + (row.level - 1) * indentOf(currentOptions) + "px",
@@ -622,13 +598,13 @@ export const treeGridPrimitive = definePrimitive<
       },
       toggle: {
         tag: "button",
-        when: (current, currentOptions, address) => rowAt(current, currentOptions, address)?.hasChildren === true,
-        state: (current, currentOptions, address) => {
-          const row = rowAt(current, currentOptions, address);
+        when: (_current, _currentOptions, address) => rowInProjection(address)?.hasChildren === true,
+        state: (_current, _currentOptions, address) => {
+          const row = rowInProjection(address);
           return { expanded: row?.expanded === true, disabled: row?.disabled === true };
         },
-        attrs: (current, currentOptions, address): Record<string, AttrValue> => {
-          const row = rowAt(current, currentOptions, address);
+        attrs: (_current, _currentOptions, address): Record<string, AttrValue> => {
+          const row = rowInProjection(address);
           if (row === undefined) return {};
           return {
             type: "button",
@@ -640,8 +616,8 @@ export const treeGridPrimitive = definePrimitive<
             "data-toggle": "",
           };
         },
-        on: (current, currentOptions, ctx, address) => {
-          const row = rowAt(current, currentOptions, address);
+        on: (_current, _currentOptions, ctx, address) => {
+          const row = rowInProjection(address);
           if (row === undefined) return {};
           return {
             click: (event) => {
@@ -655,8 +631,8 @@ export const treeGridPrimitive = definePrimitive<
       },
       "toggle-placeholder": {
         tag: "span",
-        when: (current, currentOptions, address) => {
-          const row = rowAt(current, currentOptions, address);
+        when: (_current, _currentOptions, address) => {
+          const row = rowInProjection(address);
           return row !== undefined && !row.hasChildren;
         },
         attrs: (): Record<string, AttrValue> => ({
@@ -674,13 +650,13 @@ export const treeGridPrimitive = definePrimitive<
         // for it to call once. Computing it here would run a host `column.cell`
         // callback again on every part read, and an adapter reads a part more
         // than once per render.
-        state: (current, currentOptions, address) => {
-          const row = rowAt(current, currentOptions, address);
+        state: (_current, currentOptions, address) => {
+          const row = rowInProjection(address);
           const column = columnAt(currentOptions, address.scope);
           return { rowId: row?.item.id, columnId: column?.id ?? "" };
         },
-        attrs: (current, currentOptions, address): Record<string, AttrValue> => {
-          const row = rowAt(current, currentOptions, address);
+        attrs: (_current, currentOptions, address): Record<string, AttrValue> => {
+          const row = rowInProjection(address);
           const column = columnAt(currentOptions, address.scope);
           if (row === undefined || column === undefined) return {};
           return { role: "gridcell", "data-column": column.id };
@@ -689,13 +665,13 @@ export const treeGridPrimitive = definePrimitive<
       "empty-row": {
         tag: "tr",
         role: "row",
-        when: (current, currentOptions) => derive(currentOptions, current).rows.length === 0,
+        when: () => derived.rows.length === 0,
         attrs: (): Record<string, AttrValue> => ({ role: "row" }),
       },
       "empty-cell": {
         tag: "td",
         role: "gridcell",
-        when: (current, currentOptions) => derive(currentOptions, current).rows.length === 0,
+        when: () => derived.rows.length === 0,
         attrs: (): Record<string, AttrValue> => ({
           role: "gridcell",
           colspan: treeGridColumns(options).length,
@@ -704,7 +680,7 @@ export const treeGridPrimitive = definePrimitive<
       "empty-status": {
         tag: "span",
         role: "status",
-        when: (current, currentOptions) => derive(currentOptions, current).rows.length === 0,
+        when: () => derived.rows.length === 0,
         state: () => ({ label: options.emptyLabel ?? "No rows" }),
         attrs: (): Record<string, AttrValue> => ({ role: "status", "data-empty": "" }),
       },
