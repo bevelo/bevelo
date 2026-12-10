@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Command,
@@ -37,6 +37,11 @@ function PropertyMenuPilot() {
   const [type, setType] = useState("Select");
   const [action, setAction] = useState("none");
   const [namesOpen, setNamesOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  const focusFirstMenuItem = (): void => {
+    rootRef.current?.querySelector<HTMLElement>("[data-value=\"ai-autofill\"]")?.focus();
+  };
 
   const closeForAction = (value: string): void => {
     setAction(value);
@@ -61,13 +66,13 @@ function PropertyMenuPilot() {
         <PopoverContent
           label="Property"
           className="e2e-property-popup"
-          initialFocus="none"
+          initialFocus='[data-value="ai-autofill"]'
           side="bottom"
           align="start"
           data-property-popup=""
         >
           {screen === "root" ? (
-            <div data-property-root="">
+            <div data-property-root="" ref={rootRef}>
               <div className="e2e-property-rename-row">
                 <Popover open={namesOpen} onOpenChange={setNamesOpen}>
                   <PopoverTrigger data-item-names-trigger="">Names</PopoverTrigger>
@@ -91,10 +96,20 @@ function PropertyMenuPilot() {
                     </button>
                   </PopoverContent>
                 </Popover>
-                <input aria-label="Property name" data-rename-input="" defaultValue="Status" />
+                <input
+                  aria-label="Property name"
+                  data-rename-input=""
+                  defaultValue="Status"
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowDown") {
+                      event.preventDefault();
+                      focusFirstMenuItem();
+                    }
+                  }}
+                />
               </div>
               <Menu
-                open
+                open={open}
                 onOpenChange={(next) => {
                   if (!next) setOpen(false);
                 }}
@@ -107,6 +122,10 @@ function PropertyMenuPilot() {
                   if (value === "edit-property") {
                     setAction(value);
                     setScreen("editor");
+                    return;
+                  }
+                  if (value === "visible") {
+                    setAction(value);
                     return;
                   }
                   closeForAction(value);

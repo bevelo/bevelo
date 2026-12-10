@@ -27,8 +27,8 @@ test.describe("property menu pilot", () => {
     await page.keyboard.type(" renamed");
     await expect(input).toHaveValue("Status renamed");
 
-    const first = page.locator('[data-value="ai-autofill"]');
-    await first.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator('[data-value="ai-autofill"]')).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(page.locator('[data-value="visible"]')).toBeFocused();
     await page.keyboard.press("i");
@@ -60,6 +60,10 @@ test.describe("property menu pilot", () => {
     await expect(page.locator("[data-property-root]")).toBeVisible();
     await expect(page.locator("[data-state-text]")).toContainText("type:Date");
     await expect(page.locator("[data-property-popup]")).toBeVisible();
+    await expect(page.locator('[data-value="ai-autofill"]')).toBeFocused();
+
+    await page.locator("[data-item-names-trigger]").click();
+    await expect(page.locator("[data-item-names-popup]")).toBeVisible();
   });
 
   test("replaces the menu with an editor screen and returns with Back", async ({ page }) => {
@@ -70,6 +74,7 @@ test.describe("property menu pilot", () => {
     await page.locator("[data-screen-back]").click();
     await expect(page.locator("[data-property-root]")).toBeVisible();
     await expect(page.locator("[data-property-popup]")).toBeVisible();
+    await expect(page.locator('[data-value="ai-autofill"]')).toBeFocused();
   });
 
   test("layers an independent editor flyout over the host and closes it first", async ({ page }) => {
@@ -85,6 +90,28 @@ test.describe("property menu pilot", () => {
 
     await page.keyboard.press("Escape");
     await expect(page.locator("[data-property-popup]")).toBeHidden();
+  });
+
+
+  test("keeps a non-closing checkbox action inside the host", async ({ page }) => {
+    await openPropertyMenu(page);
+    const visible = page.locator('[data-value="visible"]');
+    await visible.click();
+    await expect(visible).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("[data-property-popup]")).toBeVisible();
+    await expect(page.locator("[data-state-text]")).toContainText("open:true");
+  });
+
+  test("returns keyboard focus to the rows when the host reopens", async ({ page }) => {
+    await openPropertyMenu(page);
+    await expect(page.locator('[data-value="ai-autofill"]')).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-property-popup]")).toBeHidden();
+    await expect(page.locator("[data-property-trigger]")).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-property-popup]")).toBeVisible();
+    await expect(page.locator('[data-value="ai-autofill"]')).toBeFocused();
   });
 
   test("closes the host for a real menu action and restores focus to the trigger", async ({ page }) => {
