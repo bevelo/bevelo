@@ -377,7 +377,7 @@ export class QueryClient {
     const hash = serializeKey(options.queryKey);
     const entry = this.queryCache.get<PageData<TQueryFnData, TPageParam>, TError>(hash);
     if (entry?.state.data !== undefined) {
-      if (options.revalidateIfStale && entry.isStale(options.staleTime as never)) {
+      if (options.revalidateIfStale && entry.isStale(options.staleTime)) {
         void this.prefetchInfiniteQuery(options);
       }
       return entry.state.data;
@@ -580,7 +580,7 @@ export class QueryClient {
     queries: readonly QuerySpec<unknown, unknown, unknown, QueryKey>[],
     combine?: (results: readonly QuerySnapshotFallback[]) => TCombined,
   ) {
-    return createQueriesWatcher(this, queries, combine as never);
+    return createQueriesWatcher(this, queries, combine);
   }
 
   watchMutation<

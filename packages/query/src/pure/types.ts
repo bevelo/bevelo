@@ -49,24 +49,33 @@ export type FetchDirection = "forward" | "backward";
 export type QueryMeta = Readonly<Record<string, unknown>>;
 export type MutationMeta = Readonly<Record<string, unknown>>;
 
-export interface QueryFnContext<
-  TQueryKey extends QueryKey = QueryKey,
-  TPageParam = never,
-> {
+export interface QueryFnContext<TQueryKey extends QueryKey = QueryKey> {
   readonly queryKey: TQueryKey;
   readonly signal: AbortSignal;
   readonly meta: QueryMeta | undefined;
-  readonly pageParam: [TPageParam] extends [never] ? undefined : TPageParam;
   readonly direction: FetchDirection | undefined;
   /** Optional progressive commit hook used by streaming query functions. */
   readonly commitChunk?: ((data: unknown) => void) | undefined;
 }
 
+/** The context a paged query function receives: the base fetch context plus the requested page. */
+export interface InfiniteQueryFnContext<
+  TQueryKey extends QueryKey = QueryKey,
+  TPageParam = unknown,
+> extends QueryFnContext<TQueryKey> {
+  readonly pageParam: TPageParam;
+}
+
 export type QueryFn<
   TData = unknown,
   TQueryKey extends QueryKey = QueryKey,
-  TPageParam = never,
-> = (context: QueryFnContext<TQueryKey, TPageParam>) => TData | Promise<TData>;
+> = (context: QueryFnContext<TQueryKey>) => TData | Promise<TData>;
+
+export type InfiniteQueryFn<
+  TData = unknown,
+  TQueryKey extends QueryKey = QueryKey,
+  TPageParam = unknown,
+> = (context: InfiniteQueryFnContext<TQueryKey, TPageParam>) => TData | Promise<TData>;
 
 export type RetryPolicy<TError = Error> =
   | boolean
@@ -386,7 +395,7 @@ export interface InfiniteQuerySpec<
   TQueryKey extends QueryKey = QueryKey,
   TPageParam = unknown,
 > extends Omit<QuerySpec<PageData<TQueryFnData, TPageParam>, TError, TData, TQueryKey>, "queryFn" | "initialData"> {
-  readonly queryFn?: QueryFn<TQueryFnData, TQueryKey, TPageParam> | SkipToken | undefined;
+  readonly queryFn?: InfiniteQueryFn<TQueryFnData, TQueryKey, TPageParam> | SkipToken | undefined;
   readonly initialPageParam: TPageParam;
   readonly getNextPageParam: (
     lastPage: TQueryFnData,

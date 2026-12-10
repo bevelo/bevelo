@@ -16,8 +16,7 @@ import {
   type MutationSpec,
   type QueryEntryState,
   type QueryFilter,
-  type QueryFn,
-  type QueryFnContext,
+  type InfiniteQueryFnContext,
   type QueryKey,
   type QueryMeta,
   type QuerySpec,
@@ -379,10 +378,10 @@ export class QueryEntry<TData = unknown, TError = Error> {
     this.abortHandle = abortHandle;
     this.preFetchState = this.stateValue;
 
-    const context: QueryFnContext<QueryKey, unknown> = {
+    const context: InfiniteQueryFnContext<QueryKey, unknown> = {
       queryKey: this.queryKey,
       meta: fetchOptions?.meta ?? this.optionsValue.meta,
-      pageParam: fetchOptions?.pageParam as never,
+      pageParam: fetchOptions?.pageParam,
       direction: fetchOptions?.direction,
       get signal(): AbortSignal {
         return abortHandle.consumeAwareTarget.signal;
@@ -417,11 +416,18 @@ export class QueryEntry<TData = unknown, TError = Error> {
       },
     };
 
+    const runQueryFn = (): TData | Promise<TData> => {
+      if (queryFn === undefined || queryFn === skipToken) {
+        throw new Error(`Missing queryFn for ${this.queryHash}`);
+      }
+      return queryFn(context);
+    };
+
     const runCore = (): TData | Promise<TData> => {
       if (fetchOptions?.behavior?.onFetch) {
         return fetchOptions.behavior.onFetch({
           state: this.stateValue as QueryEntryState<unknown, unknown>,
-          fetchFn: () => (queryFn as QueryFn<TData, QueryKey, unknown>)(context),
+          fetchFn: runQueryFn,
           setData: (d) => {
             this.setData(d as TData);
           },
@@ -430,7 +436,7 @@ export class QueryEntry<TData = unknown, TError = Error> {
           direction: fetchOptions.direction,
         }) as TData | Promise<TData>;
       }
-      return (queryFn as QueryFn<TData, QueryKey, unknown>)(context);
+      return runQueryFn();
     };
 
     this.dispatch({ type: "fetch", meta: fetchOptions?.meta ?? this.optionsValue.meta ?? null });
