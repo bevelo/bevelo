@@ -88,7 +88,7 @@ export class QueryClient extends QueryCoreClient {
       readonly revalidateIfStale?: boolean | undefined;
     },
   ): Promise<PageData<TQueryFnData, TPageParam>> {
-    const defaulted = this.defaultQueryOptions(infiniteBaseQuerySpec(options, createInfiniteBehavior(() => options)));
+    const defaulted = this.defaultQueryOptions(options);
     const hash = defaulted.queryHash ?? hashQueryKeyByOptions(options.queryKey, defaulted);
     const entry = this.getQueryCache().get<PageData<TQueryFnData, TPageParam>, TError, TQueryKey>(hash);
     if (entry?.state.data !== undefined) {

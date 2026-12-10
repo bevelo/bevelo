@@ -83,7 +83,7 @@ export function createQueryWatcher<
   const listeners = new Set<() => void>();
   const trackedKeys = new Set<string>();
   let mounted = false;
-  let lastEntryRef: QueryEntry<TQueryFnData, TError> | undefined;
+  let lastEntryRef: QueryEntry<TQueryFnData, TError, TQueryKey> | undefined;
   let lastStateRef: QueryEntryState<TQueryFnData, TError> | undefined;
   let lastPromiseRef: Promise<TQueryFnData> | undefined;
   let lastSelectRef: typeof options.select;

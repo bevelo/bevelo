@@ -12,7 +12,6 @@ import {
   type QueryClientLike,
   type QueryEntryState,
   type QueryFilter,
-  type QueryFn,
   type QueryFnContext,
   type QueryKey,
   type QueryLike,
@@ -51,9 +50,14 @@ const FALLBACK_CLIENT: QueryClientLike = {
   clear: () => undefined,
 };
 
-export interface FetchStrategy<TData = unknown> {
+export interface FetchStrategy<
+  TData = unknown,
+  TError = Error,
+  TQueryKey extends QueryKey = QueryKey,
+> {
   readonly onFetch?: (context: {
-    readonly state: QueryEntryState<TData, unknown>;
+    readonly state: QueryEntryState<TData, TError>;
+    readonly query: QueryLike<TData, TError, TQueryKey>;
     readonly client: QueryClientLike;
     readonly fetchFn: () => TData | Promise<TData>;
     readonly setData: (data: TData) => void;
@@ -74,7 +78,7 @@ export type QueryEntryOptions<
   TError = Error,
   TQueryKey extends QueryKey = QueryKey,
 > = QuerySpec<TData, TError, unknown, TQueryKey> & {
-  readonly fetchStrategy?: FetchStrategy<TData> | undefined;
+  readonly fetchStrategy?: FetchStrategy<TData, TError, TQueryKey> | undefined;
 };
 
 /** Single cached query instance managed by `QueryCache`. */
@@ -86,7 +90,7 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
   readonly #cache: QueryCache;
   #env: CacheRuntimeEnv;
   #state: QueryEntryState<TData, TError>;
-  #opts: QueryEntryOptions<TData, TError>;
+  #opts: QueryEntryOptions<TData, TError, TQueryKey>;
   readonly #watchers = new Set<QueryWatcherRef>();
   #runner: TaskRunner<TData> | undefined;
   #abort: ReturnType<typeof createDemandAbortHandle> | undefined;
@@ -481,7 +485,7 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
     this.#preFetch = this.#state;
     const clientRef = this.#cache.getClient();
 
-    const context: QueryFnContext<QueryKey> = {
+    const context: QueryFnContext<TQueryKey> = {
       queryKey: this.queryKey,
       meta: fetchOptions?.meta ?? this.#opts.meta,
       client: clientRef,
@@ -502,18 +506,13 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
     };
 
     const executeQueryFn = (): TData | Promise<TData> => {
-      if (this.#opts.persister !== undefined) {
-        return (this.#opts.persister as (
-          queryFn: QueryFn<TData, QueryKey>,
-          context: QueryFnContext<QueryKey>,
-          query: QueryLike<TData, TError, QueryKey>,
-        ) => TData | Promise<TData>)(
-          queryFn as QueryFn<TData, QueryKey>,
-          context,
-          this,
-        );
+      if (queryFn === undefined || queryFn === skipToken) {
+        throw new Error(`Missing queryFn for ${this.queryHash}`);
       }
-      return (queryFn as QueryFn<TData, QueryKey>)(context);
+      if (this.#opts.persister !== undefined) {
+        return this.#opts.persister(queryFn, context, this);
+      }
+      return queryFn(context);
     };
 
     const internalBehavior = this.#opts.fetchStrategy;
@@ -523,10 +522,11 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
       if (internalBehavior?.onFetch !== undefined) {
         return internalBehavior.onFetch({
           state: this.#state,
+          query: this,
           client: clientRef,
           fetchFn: executeQueryFn,
           setData: (d) => {
-            this.setData(d as TData);
+            this.setData(d);
           },
           signal: abortHandle.consumeAwareTarget.signal,
           direction,

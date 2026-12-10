@@ -4,6 +4,7 @@ import { deriveInfiniteSnapshot } from "../../pure/state";
 import {
   skipToken,
   type FetchDirection,
+  type InfiniteQueryFnContext,
   type InfiniteQuerySpec,
   type InfiniteSnapshot,
   type PageData,
@@ -61,7 +62,7 @@ export function createInfiniteBehavior<
 >(
   getSpec: () => InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
   targetPages?: number,
-): FetchStrategy<PageData<TQueryFnData, TPageParam>> {
+): FetchStrategy<PageData<TQueryFnData, TPageParam>, TError, TQueryKey> {
   return {
     async onFetch(ctx) {
       const spec = getSpec();
@@ -73,8 +74,18 @@ export function createInfiniteBehavior<
       const oldParams = oldData?.pageParams ?? [];
       const dir = ctx.direction;
 
-      const fetchPage = (pageParam: TPageParam, d?: FetchDirection): Promise<TQueryFnData> =>
-        Promise.resolve(queryFn({ queryKey: spec.queryKey, signal: ctx.signal, meta: spec.meta, client: ctx.client, pageParam, direction: d }));
+      const fetchPage = (pageParam: TPageParam, d?: FetchDirection): Promise<TQueryFnData> => {
+        const context: InfiniteQueryFnContext<TQueryKey, TPageParam> = {
+          queryKey: spec.queryKey,
+          signal: ctx.signal,
+          meta: spec.meta,
+          client: ctx.client,
+          pageParam,
+          direction: d,
+        };
+        if (spec.persister !== undefined) return Promise.resolve(spec.persister(queryFn, context, ctx.query));
+        return Promise.resolve(queryFn(context));
+      };
 
       if (dir === "forward" && oldPages.length > 0) {
         const nextParam = spec.getNextPageParam(oldPages[oldPages.length - 1]!, oldPages, oldParams[oldParams.length - 1]!, oldParams);

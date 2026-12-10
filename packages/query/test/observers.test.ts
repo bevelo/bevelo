@@ -14,7 +14,7 @@ import {
   watchQueries,
   watchQuery,
 } from "../src/live/index";
-import type { PageData } from "../src/live/index";
+import type { InfiniteQueryFn, InfiniteQueryFnContext, PageData, QueryLike } from "../src/live/index";
 
 const flushMicrotasks = async (): Promise<void> => {
   for (let i = 0; i < 8; i += 1) {
@@ -207,6 +207,41 @@ describe("Query watchers & reactive optimizations", () => {
     await client.invalidateQueries({ queryKey: ["invalidated-feed"] });
     await flushMicrotasks();
     expect(watcher.get().data).toEqual({ pages: ["page-0"], pageParams: [0] });
+    unsub();
+  });
+
+  it("uses the infinite persister for initial, directional, and invalidated page fetches", async () => {
+    const client = new QueryClient({ clock: createManualClock(1000) });
+    type PersistedKey = readonly ["persisted-feed"];
+    const persister = vi.fn(
+      async (
+        queryFn: InfiniteQueryFn<string, PersistedKey, number>,
+        context: InfiniteQueryFnContext<PersistedKey, number>,
+        query: QueryLike<PageData<string, number>, Error, PersistedKey>,
+      ) => {
+        expect(query.queryKey).toEqual(["persisted-feed"]);
+        return queryFn(context);
+      },
+    );
+    const watcher = watchInfiniteQuery(client, {
+      queryKey: ["persisted-feed"] as const,
+      initialPageParam: 0,
+      queryFn: async ({ pageParam }) => `page-${pageParam}`,
+      getNextPageParam: (_last, _all, param) => (param < 1 ? param + 1 : undefined),
+      persister,
+    });
+
+    const unsub = watcher.subscribe(() => undefined);
+    await flushMicrotasks();
+    expect(watcher.get().data).toEqual({ pages: ["page-0"], pageParams: [0] });
+
+    await watcher.fetchNextPage();
+    expect(watcher.get().data).toEqual({ pages: ["page-0", "page-1"], pageParams: [0, 1] });
+
+    await client.invalidateQueries({ queryKey: ["persisted-feed"] });
+    await flushMicrotasks();
+    expect(watcher.get().data).toEqual({ pages: ["page-0", "page-1"], pageParams: [0, 1] });
+    expect(persister.mock.calls.map(([, context]) => context.pageParam)).toEqual([0, 1, 0, 1]);
     unsub();
   });
 

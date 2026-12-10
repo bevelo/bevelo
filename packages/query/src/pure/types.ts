@@ -566,11 +566,12 @@ export interface QueryBehavior {
 export type QueryPersister<
   TQueryFnData = unknown,
   TQueryKey extends QueryKey = QueryKey,
+  TError = Error,
 > = BivariantFn<
   [
     queryFn: QueryFn<TQueryFnData, TQueryKey>,
     context: QueryFnContext<TQueryKey>,
-    query: QueryLike<TQueryFnData, Error, TQueryKey>,
+    query: QueryLike<TQueryFnData, TError, TQueryKey>,
   ],
   TQueryFnData | Promise<TQueryFnData>
 >;
@@ -580,11 +581,12 @@ export type InfiniteQueryPersister<
   TQueryFnData = unknown,
   TQueryKey extends QueryKey = QueryKey,
   TPageParam = unknown,
+  TError = Error,
 > = BivariantFn<
   [
     queryFn: InfiniteQueryFn<TQueryFnData, TQueryKey, TPageParam>,
     context: InfiniteQueryFnContext<TQueryKey, TPageParam>,
-    query: QueryLike<PageData<TQueryFnData, TPageParam>, Error, TQueryKey>,
+    query: QueryLike<PageData<TQueryFnData, TPageParam>, TError, TQueryKey>,
   ],
   TQueryFnData | Promise<TQueryFnData>
 >;
@@ -615,7 +617,7 @@ export interface QuerySpec<
    * the option type but not consumed; use the `@bevelo/query/persist` layer
    * for cache persistence.
    */
-  readonly persister?: QueryPersister<TQueryFnData, TQueryKey> | undefined;
+  readonly persister?: QueryPersister<TQueryFnData, TQueryKey, TError> | undefined;
   /**
    * TanStack Query compatibility marker. Accepted but not used to skip
    * re-defaulting because `QueryClient.defaultQueryOptions` always merges.
@@ -679,7 +681,7 @@ export interface InfiniteQuerySpec<
     "queryFn" | "initialData" | "placeholderData" | "persister" | "trackedProps" | "notifyOnChangeProps"
   > {
   readonly queryFn?: InfiniteQueryFn<TQueryFnData, TQueryKey, TPageParam> | SkipToken | undefined;
-  readonly persister?: InfiniteQueryPersister<TQueryFnData, TQueryKey, TPageParam> | undefined;
+  readonly persister?: InfiniteQueryPersister<TQueryFnData, TQueryKey, TPageParam, TError> | undefined;
   readonly initialPageParam: TPageParam;
   readonly getNextPageParam: (
     lastPage: TQueryFnData,

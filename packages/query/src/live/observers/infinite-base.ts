@@ -18,9 +18,9 @@ export function infiniteBaseQuerySpec<
   TPageParam,
 >(
   spec: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
-  behavior: FetchStrategy<PageData<TQueryFnData, TPageParam>>,
+  behavior: FetchStrategy<PageData<TQueryFnData, TPageParam>, TError, TQueryKey>,
 ): QuerySpec<PageData<TQueryFnData, TPageParam>, TError, PageData<TQueryFnData, TPageParam>, TQueryKey> & {
-  readonly fetchStrategy: FetchStrategy<PageData<TQueryFnData, TPageParam>>;
+  readonly fetchStrategy: FetchStrategy<PageData<TQueryFnData, TPageParam>, TError, TQueryKey>;
 } {
   const {
     queryFn: _queryFn,
