@@ -797,6 +797,18 @@ describe("trackFocusHeld", () => {
     tracker.release();
   });
 
+  it("counts focus the close moved to a fallback while making the panel inert as still inside", () => {
+    const { panel, control } = panelWithControl();
+    const elsewhere = make("button");
+    const tracker = trackFocusHeld(panel);
+    control.focus();
+    panel.setAttribute("inert", "");
+    control.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: elsewhere }));
+    elsewhere.focus();
+    expect(tracker.held()).toBe(true);
+    tracker.release();
+  });
+
   it("counts focus moved elsewhere after a removal as the user leaving", () => {
     const { panel, control } = panelWithControl();
     const tracker = trackFocusHeld(panel);

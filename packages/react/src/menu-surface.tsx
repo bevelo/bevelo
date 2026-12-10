@@ -133,6 +133,8 @@ export type MenuProps = PopupPlacementProps & {
   modal?: boolean | "pointer" | undefined;
   /** Panels against their anchor, or as sheets at the bottom of the screen. */
   presentation?: "popover" | "sheet" | undefined;
+  /** Renders the root panel where it is written, inside the host's own surface. */
+  inline?: boolean | undefined;
   /** How long a hover waits before a submenu opens, in milliseconds. */
   hoverDelay?: number | undefined;
   /** The clock hover intent and the typeahead expiry run on. */
@@ -417,6 +419,7 @@ function menuOptions(props: MenuProps, placement: PopupPlacement, position: () =
   if (props.contextTrigger !== undefined) options["contextTrigger"] = props.contextTrigger;
   if (props.closeOnSelect !== undefined) options["closeOnSelect"] = props.closeOnSelect;
   if (props.focusOnOpen !== undefined) options["focusOnOpen"] = props.focusOnOpen;
+  if (props.inline !== undefined) options["inline"] = props.inline;
   if (props.loop !== undefined) options["loop"] = props.loop;
   if (props.modal !== undefined) options["modal"] = props.modal;
   if (props.presentation !== undefined) options["presentation"] = props.presentation;
@@ -451,6 +454,7 @@ export function Menu(props: MenuProps): ReactElement {
     loop: _loop,
     modal: _modal,
     presentation,
+    inline,
     hoverDelay: _hoverDelay,
     schedule: _schedule,
     className,
@@ -507,12 +511,12 @@ export function Menu(props: MenuProps): ReactElement {
       {
         ...element,
         className,
-        style: { ...(presentation === "sheet" ? SHEET_STYLE : BASE_STYLE), ...style },
+        style: inline === true ? style : { ...(presentation === "sheet" ? SHEET_STYLE : BASE_STYLE), ...style },
         ...(hostRef === undefined ? {} : { ref: hostRef }),
         children,
       },
       render as never,
-      { portal: true, portalTarget: containerElement },
+      { portal: inline !== true, portalTarget: containerElement },
     ),
   );
 }

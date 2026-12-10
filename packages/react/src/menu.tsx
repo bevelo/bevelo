@@ -237,6 +237,8 @@ export interface MenuContentProps<TPayload = unknown> extends PopupPlacementProp
   readonly placement?: Placement | undefined;
   /** The element the menu and its submenus render into. Defaults to the kit's layer root. */
   readonly container?: HTMLElement | DocumentFragment | null | undefined;
+  /** Renders the root panel where it is written, inside the host's own surface. */
+  readonly inline?: boolean | undefined;
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 }
 
@@ -1075,7 +1077,7 @@ export const MenuItemGroup = MenuGroup;
  */
 export function MenuContent<TPayload = unknown>(props: MenuContentProps<TPayload>): ReactNode {
   const root = useMenuRoot("MenuContent");
-  const { children, className, style, container, ...rest } = props;
+  const { children, className, style, container, inline, ...rest } = props;
   const payload = root.payload as TPayload | undefined;
   // Kept while its inputs are the same, so a render the parts caused does not
   // hand them new props that cause another.
@@ -1151,6 +1153,7 @@ export function MenuContent<TPayload = unknown>(props: MenuContentProps<TPayload
         modal={root.modal}
         {...(container ? { container } : {})}
         presentation={root.presentation}
+        {...(inline === undefined ? {} : { inline })}
         hoverDelay={root.hoverDelay}
         {...(root.controller ? { controller: root.controller } : {})}
         {...(root.schedule ? { schedule: root.schedule } : {})}

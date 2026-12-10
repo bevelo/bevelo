@@ -419,6 +419,9 @@ export type PrimitiveMenuOptions = {
    * trigger asks, or `panel` for the panel itself with no row highlighted, as a
    * pointer-driven open asks. Defaults to the first. */
   focusOnOpen?: "first" | "last" | "panel";
+  /** Renders the root panel where it is written: no portal, positioning,
+   * top-layer promotion, focus restoration, or outside dismissal of its own. */
+  inline?: boolean;
   /** Whether the root panel's arrows wrap at the ends. Defaults to true. */
   loop?: boolean;
   /** What the open menu keeps from the page: nothing (`false`), a press outside
@@ -683,6 +686,7 @@ export const menuPrimitive = definePrimitive<
     contextTrigger: "callback",
     closeOnSelect: "boolean",
     focusOnOpen: "string",
+    inline: "boolean",
     loop: "boolean",
     modal: "value",
     presentation: "string",
@@ -796,6 +800,11 @@ export const menuPrimitive = definePrimitive<
     const closeMenu = (reason: PrimitiveMenuCloseReason, event?: unknown): void => {
       const details = createDetails({ reason, ...(event === undefined ? {} : { event }) });
       emit("onOpenChange", false, details);
+      // An inline menu has no close lifecycle of its own: the host surface
+      // decides whether the close request closes anything.
+      if (options().inline === true) {
+        return;
+      }
       // A controlled menu reports and nothing else; its open comes from the
       // host's props. An uncontrolled one honors the host's cancel.
       if (options().open !== undefined) {

@@ -256,9 +256,13 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
       });
     }
     if (trapsFocus || options.focusOnOpen === true) {
-      // A panel that moves focus in hands it back on close, modal or not: the
-      // element that had it is the one a keyboard user expects to return to.
-      releaseFocus = rememberFocus();
+      // A nested control can move focus into the panel before this activation
+      // runs. The anchor is still the opener the close returns to.
+      const opener = anchorElement();
+      releaseFocus = rememberFocus(
+        panel.ownerDocument,
+        opener instanceof HTMLElement ? opener : undefined,
+      );
       focusTracker = trackFocusHeld(panel, trapsFocus);
     }
     if (trapsFocus) {

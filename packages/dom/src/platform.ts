@@ -2038,7 +2038,8 @@ function handBackFocus(opener: Element | undefined, place: readonly PlaceStep[],
 }
 
 /**
- * Remembers the element that had focus and returns the release that gives it back.
+ * Remembers the opener, or the element that had focus when none is named, and
+ * returns the release that gives focus back.
  *
  * Two shapes of release, because there are two kinds of caller. Called with no
  * argument it is the blind restore it has always been: focus the remembered
@@ -2050,10 +2051,13 @@ function handBackFocus(opener: Element | undefined, place: readonly PlaceStep[],
  * focus must not be forced onto a detached node (browsers silently ignore it,
  * which would make the failure invisible).
  */
-export function rememberFocus(doc: Document = document): (handBack?: FocusHandBack) => void {
+export function rememberFocus(
+  doc: Document = document,
+  opener?: HTMLElement,
+): (handBack?: FocusHandBack) => void {
   const active = deepActiveElement(doc);
   const target =
-    active instanceof HTMLElement && active !== doc.body ? active : undefined;
+    opener ?? (active instanceof HTMLElement && active !== doc.body ? active : undefined);
   if (target === undefined) {
     lastRememberedByDoc.delete(doc);
   } else {
@@ -2097,7 +2101,7 @@ export function trackFocusHeld(panel: HTMLElement, initiallyHeld = false): {
 } {
   const doc = panel.ownerDocument;
   let held = initiallyHeld;
-  let dropped: HTMLElement | undefined;
+  let dropped: { readonly element: HTMLElement; readonly rendered: boolean; readonly moved: boolean } | undefined;
   const onFocusIn = (): void => {
     held = true;
     dropped = undefined;
@@ -2105,14 +2109,20 @@ export function trackFocusHeld(panel: HTMLElement, initiallyHeld = false): {
   const onFocusOut = (event: FocusEvent): void => {
     const target = event.target;
     const next = event.relatedTarget;
-    dropped = next === null && target instanceof HTMLElement ? target : undefined;
+    dropped = target instanceof HTMLElement
+      ? { element: target, rendered: isRendered(target), moved: next instanceof Node }
+      : undefined;
     held = next instanceof Node && panel.contains(next);
   };
   panel.addEventListener("focusin", onFocusIn);
   panel.addEventListener("focusout", onFocusOut);
   return {
     held: () => {
-      if (held || dropped === undefined || isRendered(dropped)) return held;
+      if (held || dropped === undefined) return held;
+      // Inerting or hiding the panel can make the browser choose a fallback in
+      // the same blur. That move is the close's effect, not the user leaving.
+      if (dropped.moved) return !dropped.rendered;
+      if (isRendered(dropped.element)) return held;
       const active = deepActiveElement(doc);
       return active === null || active === doc.body;
     },

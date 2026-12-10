@@ -59,6 +59,44 @@ function Example() {
 export { Example }
 ```
 
+## Inline in a Popover
+
+`MenuContent inline` renders the root menu where it is written instead of making it a separate positioned overlay. Use it inside a Popover when one surface combines strict menu commands with product controls, such as a rename field or a custom editor. Keep those controls as siblings of the menu, not children of the menu tree.
+
+The host popover owns the shell: placement, outside dismissal, initial focus, final focus, and whether a close request closes the surface. The inline menu keeps command semantics: rows, groups, checkbox and radio state, typeahead, roving focus, and nested submenus. Submenus remain positioned overlays.
+
+```tsx
+import { useState } from "react"
+import { Menu, MenuContent, MenuItem } from "@bevelo/react/menu"
+import { Popover, PopoverContent, PopoverTrigger } from "@bevelo/react/popover"
+
+function PropertyMenu() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <Popover open={open} onOpenChange={(next) => setOpen(next)}>
+      <PopoverTrigger>Open property</PopoverTrigger>
+      <PopoverContent initialFocus='[data-value="rename"]'>
+        <input aria-label="Property name" defaultValue="Status" />
+        <Menu
+          defaultOpen
+          onOpenChange={(next) => {
+            if (!next) setOpen(false)
+          }}
+        >
+          <MenuContent inline>
+            <MenuItem value="rename">Rename</MenuItem>
+            <MenuItem value="duplicate">Duplicate</MenuItem>
+          </MenuContent>
+        </Menu>
+      </PopoverContent>
+    </Popover>
+  )
+}
+```
+
+An inline menu reports close requests through `onOpenChange` but does not close itself. The host decides whether that request closes the popover. Mount the menu only while its host is open, or keep the host responsible for hiding it.
+
 ## Submenus
 
 Nest a Sub, SubTrigger, and SubContent to add another level. Hover or press the arrow key toward a submenu to open it. The menu lets a pointer travel diagonally into the submenu without accidentally choosing an item it passes over. Escape closes only the submenu and returns focus to its trigger, as the menu pattern asks.
