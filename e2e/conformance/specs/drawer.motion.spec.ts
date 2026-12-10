@@ -121,6 +121,16 @@ test.describe("catching it", { tag: "@enhancement" }, () => {
     await open("drawer", { snap: "0.5,1", scroll: "", driver: "scroll-snap" })
     const height = page.viewportSize()!.height
     const cdp = await context.newCDPSession(page)
+    // CDP input has a variable runner-to-browser delay. Slow the opening motions
+    // so the touch still lands in the rise; the catch itself is the behaviour.
+    await page.evaluate(() => {
+      const original = Element.prototype.animate
+      Element.prototype.animate = function (...args) {
+        const animation = original.apply(this, args)
+        animation.playbackRate = 0.2
+        return animation
+      }
+    })
     await drawerTrigger(page).click()
     const touchY = height - 20
     // CDP input reaches the browser after this check, so the point must already
