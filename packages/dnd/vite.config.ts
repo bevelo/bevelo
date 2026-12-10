@@ -17,6 +17,7 @@ export default defineConfig({
       "src/pure/reorder.ts",
       "src/pure/spatial.ts",
       "src/pure/sensors.ts",
+      "src/pure/gestures.ts",
     ],
     format: ["esm", "cjs"],
     dts: true,

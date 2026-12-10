@@ -40,8 +40,8 @@
 //
 // @stable
 
-import { createGestureRecognizer } from "@bevelo/dnd";
-import type { GestureRecognizer } from "@bevelo/dnd";
+import { createGestureRecognizer } from "@bevelo/dnd/gestures";
+import type { GestureRecognizer } from "@bevelo/dnd/gestures";
 import { axisOf } from "../foundation/popups";
 import type { ResolvedSnapPoint, SnapPoint } from "../foundation/popups/drawer-snap";
 import { bindDialogBackdrop, bindDialogRoot } from "../bindings/dialog-behavior";

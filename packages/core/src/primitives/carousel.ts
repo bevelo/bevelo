@@ -39,8 +39,8 @@ import {
   carouselReleaseProbe,
   carouselViewportProbe,
 } from "../bindings/domain-behavior";
-import { createGestureRecognizer } from "@bevelo/dnd";
-import type { GestureEvent, SwipeDirection } from "@bevelo/dnd";
+import { createGestureRecognizer } from "@bevelo/dnd/gestures";
+import type { GestureEvent, SwipeDirection } from "@bevelo/dnd/gestures";
 import {
   dragPoint,
   idleSession,

@@ -552,6 +552,18 @@
       ],
       "beats": "motion/presence"
     },
+    "dnd/gestures": {
+      "pkg": "dnd",
+      "subpath": "./gestures",
+      "maxGzipBytes": 1150,
+      "forbidDomains": [
+        "dom",
+        "motion",
+        "virtual",
+        "date",
+        "canvas"
+      ]
+    },
     "dnd/list": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/list.ts",

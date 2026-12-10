@@ -90,6 +90,12 @@
       "types": "./dist/pure/sensors.d.ts",
       "import": "./dist/pure/sensors.js",
       "require": "./dist/pure/sensors.cjs"
+    },
+    "./gestures": {
+      "dev": "./src/pure/gestures.ts",
+      "types": "./dist/pure/gestures.d.ts",
+      "import": "./dist/pure/gestures.js",
+      "require": "./dist/pure/gestures.cjs"
     }
   },
   "scripts": {

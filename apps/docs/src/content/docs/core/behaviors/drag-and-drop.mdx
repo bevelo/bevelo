@@ -17,6 +17,7 @@ Drag and drop is a package: `@bevelo/dnd`. The drag is data. One reducer advance
 | Coordinator | `@bevelo/dnd/dom` | `createDnd`, zones, items, handles, the preview strategies (`inPlacePreview`, `clonePreview`, `overlayPreview`), the live region, the write channels (`styleChannel`, `varsChannel`) and the plugins: `boardZones`, `treeZones`, `virtualZones`, `selection`, `operations`, `autoscroll`, `observeZones`. |
 | Drop animation | `@bevelo/dnd/flip`, `@bevelo/dnd/animate-settle` | `springSettle` on `@bevelo/motion`, `animateSettle` on the Web Animations API. |
 | Sensors | `@bevelo/dnd/sensors` | Pure press, hold and travel reducers on an injected clock, for gestures that are not drops (crops, pull to refresh). |
+| Gestures | `@bevelo/dnd/gestures` | `createGestureRecognizer`, `recognize`. Taps, long presses, swipes, drags and pinches from caller-supplied event timestamps. |
 | Reorder and spatial | `@bevelo/dnd/reorder`, `@bevelo/dnd/spatial` | Array moves and the midpoint slot under a point; arrow keys as "the candidate in that direction". |
 
 ## One coordinator, two devices

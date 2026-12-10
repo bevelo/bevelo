@@ -1,7 +1,7 @@
 /** @stable */
 // What a pointer did, for a React host: @bevelo/dnd's recogniser, plus the
 // physics under a flung sheet or a radial menu.
-export { createGestureRecognizer, recognize } from "@bevelo/dnd";
+export { createGestureRecognizer, recognize } from "@bevelo/dnd/gestures";
 export type {
   GestureEvent,
   GestureKind,
@@ -9,7 +9,7 @@ export type {
   GestureRecognizer,
   GestureResult,
   SwipeDirection,
-} from "@bevelo/dnd";
+} from "@bevelo/dnd/gestures";
 
 const rubberBandCoefficient = 0.55;
 
