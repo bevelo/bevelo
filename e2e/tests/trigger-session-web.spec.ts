@@ -23,6 +23,7 @@ test.describe("trigger session (web)", () => {
     await page.keyboard.press("ArrowDown");
     await expect(field(page)).toHaveAttribute("aria-activedescendant", /option/);
     await expect(listbox(page).locator("[data-highlighted]")).toHaveText("José García");
+    await expect(listbox(page).locator("[data-highlighted]")).toHaveCSS("background-color", "rgb(224, 237, 255)");
     await page.keyboard.press("Enter");
     await expect(field(page)).toHaveValue("hi @José García ");
     await expect(field(page)).toBeFocused();
