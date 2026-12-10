@@ -53,7 +53,9 @@ function overlapGap(zone: Zone, rows: Rows, state: Dragging<Operation>, preview:
 /**
  * Move-only target projection for table-like row/column reorder. The preview rectangle is the
  * dragged band: covering `threshold` of a target band inserts relative to that band; otherwise
- * the pointer's midpoint geometry decides. Keyboard drags keep the engine's ordinary slot target.
+ * the pointer's midpoint geometry decides. A selection still projects the primary preview band:
+ * carrying more rows changes what drops, not where the primary band overlaps. Keyboard drags
+ * keep the engine's ordinary slot target.
  */
 export function axisOverlap(options: AxisOverlapOptions = {}): DragPlugin<"move"> {
   const threshold = options.threshold ?? 0.5;
@@ -63,7 +65,7 @@ export function axisOverlap(options: AxisOverlapOptions = {}): DragPlugin<"move"
       const operation: Operation | null = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap, item: null, ...(zone.entity === undefined ? {} : { targetZoneEntity: zone.entity }) });
       if (operation !== "move") return [null, null];
       if (gap === null) return [operation, null];
-      if (zone.kind !== "list" || zone.track.lanes !== 1 || input !== "pointer" || source.ids.length !== 1) return [operation, gap];
+      if (zone.kind !== "list" || zone.track.lanes !== 1 || input !== "pointer") return [operation, gap];
       const rows = rowsFor(zone.track, source.carried);
       const index = overlapGap(zone, rows, state, dragPreviewOf(state), threshold) ?? pointerGap(zone, rows, state.pointer);
       const target: GapTarget = listGapTarget(zone, rows, index);

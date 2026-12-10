@@ -53,7 +53,7 @@ Pointer drags use the true pointer for zone ownership. The preview centre still 
 
 ## Table-axis target projection
 
-`axisOverlap()` is a move-only target projection for single-lane row or column reorder. The dragged preview is treated as the source band: when it covers at least half of a target band, the drop inserts before or after that target by the source direction. Otherwise the pointer's ordinary midpoint geometry decides. Pass `axisOverlap({ threshold })` to change the cover fraction. The plugin is exported from `@bevelo/dnd/axis-overlap`; a list that does not import it ships none of its code.
+`axisOverlap()` is a move-only target projection for single-lane row or column reorder. The dragged preview is treated as the source band: when it covers at least half of a target band, the drop inserts before or after that target by the source direction. Otherwise the pointer's ordinary midpoint geometry decides. A selection still projects the primary preview band: carrying more rows changes what drops, not where that band overlaps. Pass `axisOverlap({ threshold })` to change the cover fraction. The plugin is exported from `@bevelo/dnd/axis-overlap`; a list that does not import it ships none of its code.
 
 ## Editor-block target projection
 
