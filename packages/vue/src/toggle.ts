@@ -4,12 +4,13 @@
 //
 // @stable — follows semver.
 
+import type { PropType, VNodeChild } from "vue";
 import { defineComponent } from "vue";
 import { togglePrimitive } from "@bevelo/core";
-import { usePrimitive, renderPart } from "./headless";
-import { descriptionNodes, isDescriptionList } from "./describe";
 import type { Child } from "@bevelo/core";
+import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
+import { contentOf } from "./vue-helpers";
 
 const schema = vueOptions(togglePrimitive, {
   modelValue: ["pressed", "onChange"],
@@ -21,7 +22,7 @@ export const Toggle = defineComponent({
   inheritAttrs: false,
   props: {
     ...schema.props,
-    icon: { type: [Array, String, Object], required: false },
+    icon: { type: [Array, String, Object] as PropType<VNodeChild | readonly Child[]>, required: false },
     label: { type: String, required: false },
     pressed: { type: Boolean, required: false, default: undefined },
     defaultPressed: { type: Boolean, required: false, default: undefined },
@@ -35,12 +36,9 @@ export const Toggle = defineComponent({
       label: props.label ?? "",
     })));
     return () => {
-      let icon = props.icon as unknown;
-      if (isDescriptionList(icon)) {
-        icon = descriptionNodes(icon as readonly Child[]);
-      }
+      const icon = contentOf(props.icon);
       const iconPart = icon !== undefined
-        ? renderPart(handle, "icon", { key: "icon" }, icon as never)
+        ? renderPart(handle, "icon", { key: "icon" }, icon)
         : null;
       const host: Record<string, unknown> = { ...attrs };
       return renderPart(handle, "root", host, [iconPart, props.label ?? ""]);

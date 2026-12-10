@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const protectedDirs = ["packages/core/src", "packages/react/src", "packages/solid/src"];
+const protectedDirs = ["packages/core/src", "packages/react/src", "packages/solid/src", "packages/vue/src"];
 
 function filesIn(dir) {
   const full = join(root, dir);
@@ -39,7 +39,7 @@ for (const dir of protectedDirs) {
 }
 
 if (problems.length > 0) {
-  console.error("type escapes: `as never` is not allowed in packages/core/src or packages/react/src:");
+  console.error("type escapes: `as never` is not allowed in protected package sources:");
   for (const problem of problems) console.error(`  ${problem}`);
   process.exit(1);
 }

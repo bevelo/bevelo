@@ -6,14 +6,15 @@
 //
 // @stable — follows semver.
 
+import type { PropType, VNodeChild } from "vue";
 import { defineComponent, inject } from "vue";
 import { checkboxGroupScopeKey } from "./checkbox-group";
 import { checkboxPrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { hiddenInputPart } from "./form";
-import { descriptionNodes, isDescriptionList } from "./describe";
-import type { Child } from "@bevelo/core";
 import { vueOptions } from "./options";
+import { contentOf } from "./vue-helpers";
 
 const schema = vueOptions(checkboxPrimitive, {
   modelValue: ["checked", "onChange"],
@@ -37,7 +38,7 @@ export const Checkbox = defineComponent({
     form: { type: String, required: false },
     label: { type: String, default: "" },
     renderAsButton: { type: Boolean, default: false },
-    indicator: { type: [Array, String, Object], required: false },
+    indicator: { type: [Array, String, Object] as PropType<VNodeChild | readonly Child[]>, required: false },
     /** Inside a compound `CheckboxGroup`: the select-all box for the group's `allValues`. */
     parent: { type: Boolean, default: false },
   },
@@ -62,15 +63,12 @@ export const Checkbox = defineComponent({
     return () => {
       const state = handle.instance.get() as { asButton?: boolean; labelled?: boolean };
       const asButton = state.asButton === true;
-      let mark = props.indicator as unknown;
-      if (isDescriptionList(mark)) {
-        mark = descriptionNodes(mark as readonly Child[]);
-      }
+      let mark = contentOf(props.indicator);
       if (mark === undefined) {
         const slotContent = slots.default?.();
         mark = slotContent !== undefined && slotContent.length > 0 ? slotContent : undefined;
       }
-      const markElement = renderPart(handle, "indicator", { key: "indicator" }, mark as never);
+      const markElement = renderPart(handle, "indicator", { key: "indicator" }, mark);
       const host: Record<string, unknown> = { ...attrs };
       const control = renderPart(
         handle,

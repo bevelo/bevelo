@@ -7,7 +7,7 @@
 import { defineComponent, h, Fragment } from "vue";
 import type { VNodeChild } from "vue";
 import { waterfallChartPrimitive } from "@bevelo/core/primitives/waterfall-chart";
-import type { PrimitiveWaterfallChartApi, WaterfallSpan } from "@bevelo/core/primitives/waterfall-chart";
+import type { PrimitiveWaterfallChartApi, PrimitiveWaterfallChartIndicatorPartState, WaterfallSpan } from "@bevelo/core/primitives/waterfall-chart";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNode } from "./describe";
 import { vueOptions } from "./options";
@@ -49,8 +49,11 @@ export const WaterfallChart = defineComponent({
     const api = handle.api as PrimitiveWaterfallChartApi;
     expose({ api });
 
-    const stateOf = (name: string, address?: { index: number }): Record<string, unknown> => {
-      return (handle.part(name, address)?.state ?? {}) as Record<string, unknown>;
+    const stateOf = <State extends object = Record<string, unknown>>(
+      name: string,
+      address?: { index: number },
+    ): Partial<State> => {
+      return (handle.part(name, address)?.state ?? {}) as Partial<State>;
     };
 
     return () => {
@@ -59,7 +62,7 @@ export const WaterfallChart = defineComponent({
       const rows: VNodeChild[] = [];
       for (let index = 0; index < ids.length; index += 1) {
         const address = { index };
-        const icon = stateOf("indicator", address)["icon"];
+        const icon = stateOf<PrimitiveWaterfallChartIndicatorPartState>("indicator", address).icon;
         const indicator = renderPart(
           handle,
           "indicator",
@@ -69,7 +72,7 @@ export const WaterfallChart = defineComponent({
               event.stopPropagation();
             },
           },
-          icon !== undefined ? [descriptionNode(icon as never, 0) as never] : undefined,
+          icon !== undefined ? [descriptionNode(icon, 0)] : undefined,
           address,
         );
         const label = renderPart(handle, "label", { key: `l${index}` }, String(stateOf("label", address)["label"] ?? ""), address);

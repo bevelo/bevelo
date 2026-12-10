@@ -4,8 +4,10 @@
 //
 // @stable — follows semver.
 
+import type { PropType, VNodeChild } from "vue";
 import { defineComponent } from "vue";
 import { imagePrimitive } from "@bevelo/core";
+import type { Child } from "@bevelo/core";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 import { contentOf, present, slotOrProp } from "./vue-helpers";
@@ -26,7 +28,7 @@ export const Image = defineComponent({
     srcset: { type: String, required: false },
     sizes: { type: String, required: false },
     status: { type: String, required: false },
-    fallback: { type: [String, Object, Array], required: false },
+    fallback: { type: [String, Object, Array] as PropType<VNodeChild | readonly Child[]>, required: false },
   },
   emits: schema.emits,
   setup(props, { attrs, slots }) {

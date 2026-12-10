@@ -7,7 +7,7 @@
 // @stable — follows semver.
 
 import { defineComponent, h, Fragment } from "vue";
-import type { VNodeChild } from "vue";
+import type { PropType, VNodeChild } from "vue";
 import { virtualListPrimitive } from "@bevelo/core/primitives/virtual-list";
 import type { VirtualListAlign, VirtualListVisibleRange } from "@bevelo/core/primitives/virtual-list";
 import { usePrimitive, renderPart } from "./headless";
@@ -34,7 +34,7 @@ export const VirtualList = defineComponent({
     overscan: { type: Number, required: false },
     horizontal: { type: Boolean, required: false },
     label: { type: String, required: false },
-    renderRow: { type: Function, required: false },
+    renderRow: { type: Function as PropType<(index: number) => VNodeChild>, required: false },
   },
   emits: schema.emits,
   setup(props, { attrs, expose }) {
@@ -51,7 +51,7 @@ export const VirtualList = defineComponent({
       const state = handle.state as unknown as Record<string, unknown>;
       const start = Number(state["start"] ?? 0);
       const end = Number(state["end"] ?? 0);
-      const renderRow = props.renderRow as ((index: number) => unknown) | undefined;
+      const renderRow = props.renderRow;
 
       const rows: VNodeChild[] = [];
       for (let index = start; index < end; index += 1) {
@@ -60,7 +60,7 @@ export const VirtualList = defineComponent({
             handle,
             "row",
             { key: "row:" + String(index) },
-            renderRow !== undefined ? (renderRow(index) as never) : String(index),
+            renderRow !== undefined ? renderRow(index) : String(index),
             { index },
           ),
         );
