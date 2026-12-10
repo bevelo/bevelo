@@ -63,8 +63,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 213,
-      "modules": 410,
-      "lines": 117565,
+      "modules": 411,
+      "lines": 118284,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -91,9 +91,9 @@
       "role": "Pure geometry, collision and sort maths, pointer and keyboard sensors, the drag session, gestures, modifiers and multi-container moves.",
       "path": "packages/dnd",
       "description": "Drag and drop: pure drag reducer, tree projection, drop apply helpers and announcements, the createDnd coordinator, sensors, gestures and reorder maths.",
-      "entryPoints": 10,
-      "modules": 27,
-      "lines": 4301,
+      "entryPoints": 16,
+      "modules": 35,
+      "lines": 5001,
       "dependsOn": [
         "@bevelo/motion",
         "@bevelo/runtime"
@@ -120,7 +120,7 @@
       "description": "Async server-state caching, deduplication, retry, hydration and observer engine.",
       "entryPoints": 9,
       "modules": 39,
-      "lines": 6372,
+      "lines": 6373,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -133,7 +133,7 @@
       "description": "Virtualisation: range maths with variable sizes, keyed measurement and anchoring, bound to a runtime scroller.",
       "entryPoints": 2,
       "modules": 11,
-      "lines": 2360,
+      "lines": 2403,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -145,8 +145,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 174,
-      "modules": 276,
-      "lines": 62820,
+      "modules": 274,
+      "lines": 61534,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -168,7 +168,7 @@
       "description": null,
       "entryPoints": 94,
       "modules": 182,
-      "lines": 29126,
+      "lines": 29213,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -187,7 +187,7 @@
       "description": null,
       "entryPoints": 96,
       "modules": 203,
-      "lines": 15436,
+      "lines": 15461,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
@@ -208,7 +208,7 @@
       "description": null,
       "entryPoints": 93,
       "modules": 186,
-      "lines": 18537,
+      "lines": 18612,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
@@ -229,7 +229,7 @@
       "description": null,
       "entryPoints": 95,
       "modules": 110,
-      "lines": 12594,
+      "lines": 12614,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -295,7 +295,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 124,
-      "lines": 19736,
+      "lines": 19741,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/examples",
@@ -337,8 +337,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 943,
-      "lines": 82354,
+      "modules": 949,
+      "lines": 83073,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

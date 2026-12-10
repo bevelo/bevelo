@@ -415,6 +415,15 @@
       "members": []
     },
     {
+      "name": "bindBackGesture",
+      "layer": "kernel",
+      "signature": "bindBackGesture(doc, onBack)",
+      "text": "Answers the platform's back gesture for a held layer through a CloseWatcher. The watcher is created when the layer binds and destroyed when the cleanup runs. A cancelable close request (one the user activation allows) is answered and the watcher kept; a close that cannot be canceled has already closed the watcher, so a new one takes its place while the layer stays. Where the browser has no CloseWatcher this binds nothing.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "bindComboboxInput",
       "layer": "kernel",
       "signature": "bindComboboxInput(input, options)",
@@ -446,6 +455,15 @@
       "layer": "kernel",
       "signature": "bindDismissals(element, onDismiss, options?)",
       "text": "Binds Escape and outside-press dismissal to one element. The element is the boundary: a press inside it (or inside a node portalled from it, or an `inside` element) is not an outside press. When the element is already a layer this adds a dismissal handler to it instead of stacking a second entry, so an overlay that used `pushLayer` for modal behaviour keeps one place in the stack. Escape is delivered only when this element is the top layer. An outside press goes to every layer it is outside of, top down, until a layer that contains it or one that shields the layers beneath, so a press outside a popover and the menu open from it closes both.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindFocusFlow",
+      "layer": "kernel",
+      "signature": "bindFocusFlow(panel, trigger, options?)",
+      "text": "Moves Tab between a trigger and a panel portalled away from it, so the panel sits in the page's Tab order right after its trigger, wherever it renders. While bound: Tab from the trigger enters the panel's first stop, Shift+Tab from the panel's first stop (or the panel itself) goes back to the trigger, and Tab from its last stop goes to the first tabbable element after the trigger in document order. With nothing after the trigger, Tab is left to the browser, which moves focus out of the page. Call it while the panel is open and non-modal; the returned cleanup removes the listeners. A panel with nothing to tab to takes focus itself, unless `skipEmpty` is set: then Tab from the trigger is left to the browser. Each Tab reads the panel again, so content that arrives while it is open counts.",
       "type": false,
       "experimental": false,
       "members": []
@@ -662,6 +680,15 @@
       "layer": "kernel",
       "signature": "bindPart(instance, name, el, initialAddress?, host?)",
       "text": "Bind a mounted `HTMLElement` to a primitive slot. - Runs `slot.bind(el, ctx)` once awake (or immediately when awake). - Mirrors `slot.live` attributes directly on `el` whenever live or render state changes, keeping highlight/drag writes off the framework render cycle. - Attaches any `slot.on` listeners not already attached by the host adapter. - Registers the root/agent-designated element with `agent.ts`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "bindPersistentLayer",
+      "layer": "kernel",
+      "signature": "bindPersistentLayer(element)",
+      "text": "Marks an element as a persistent layer until the returned cleanup runs.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1099,6 +1126,15 @@
       "members": []
     },
     {
+      "name": "carouselCaptureRegion",
+      "layer": "kernel",
+      "signature": "carouselCaptureRegion(input)",
+      "text": "Captures the gesture on the carousel region when the browser supports it.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "carouselControllerMethods",
       "layer": "kernel",
       "signature": "carouselControllerMethods(api)",
@@ -1126,6 +1162,15 @@
       "members": []
     },
     {
+      "name": "carouselReleaseRegion",
+      "layer": "kernel",
+      "signature": "carouselReleaseRegion(input)",
+      "text": "Releases the carousel region's capture.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "carouselScrollPrimitive",
       "layer": "kernel",
       "signature": "carouselScrollPrimitive(options?)",
@@ -1139,6 +1184,15 @@
       "layer": "kernel",
       "signature": "carouselSlideCount(slideCount, children)",
       "text": "How many slides there are: the declared count, else the supplied children.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "carouselViewportExtent",
+      "layer": "kernel",
+      "signature": "carouselViewportExtent(input, vertical)",
+      "text": "One slide's travel in pixels, measured by the adapter.",
       "type": false,
       "experimental": false,
       "members": []
@@ -1831,7 +1885,7 @@
       "name": "createClipboardPort",
       "layer": "kernel",
       "signature": "createClipboardPort(view)",
-      "text": "The clipboard port for a window. Writes follow {@link clipboardStrategy}: the async API where it can be used, the synchronous route where it cannot, and `unsupported` where neither exists. A refused async write falls back to the synchronous route when the environment has one — being refused for an unfocused document is exactly the case the fallback is for — and the original reason is kept when the fallback fails too, because that reason is the one that tells the user what to change.",
+      "text": "The clipboard port for a window. Writes follow {@link clipboardStrategy }: the async API where it can be used, the synchronous route where it cannot, and `unsupported` where neither exists. A refused async write falls back to the synchronous route when the environment has one — being refused for an unfocused document is exactly the case the fallback is for — and the original reason is kept when the fallback fails too, because that reason is the one that tells the user what to change.",
       "type": false,
       "experimental": true,
       "members": []
@@ -2098,6 +2152,15 @@
       "members": []
     },
     {
+      "name": "createScrollAreaChannel",
+      "layer": "kernel",
+      "signature": "createScrollAreaChannel(elements)",
+      "text": "Create the imperative channel a scroll-area primitive consumes. Every method reads the element lazily, so the channel may be created before the refs resolve and keeps working when a framework re-renders the same node.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createSwipeActions",
       "layer": "kernel",
       "signature": "createSwipeActions(options?)",
@@ -2111,6 +2174,15 @@
       "layer": "foundation",
       "signature": "createTextMeasure(measure, options?)",
       "text": "Wraps a measurer in a cache keyed by the font and the content. Measuring text is the expensive part of every truncation and every wrap, and a list re-measures the same strings on every scroll frame. The font is part of the key because the same string is a different width in a different font — a cache keyed by content alone returns another column's width, which is the kind of bug that only shows up after a font loads. Bounded and least-recently-used on read: an unbounded cache in a page that renders user content is a memory leak that only appears in production. A hit refreshes recency, so a string on screen stays cached while the endless scroll passes through.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "createTimelinePositions",
+      "layer": "kernel",
+      "signature": "createTimelinePositions(root, options?)",
+      "text": "Keeps the event marks inside `root` true to the page's own order.",
       "type": false,
       "experimental": false,
       "members": []
@@ -2174,6 +2246,24 @@
       "layer": "kernel",
       "signature": "createVirtualListBinding(api, options)",
       "text": "Creates the controller that binds one host-owned scroller to the primitive.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "createWaterfallChannel",
+      "layer": "kernel",
+      "signature": "createWaterfallChannel(viewport)",
+      "text": "Create a lazy measurement channel for one waterfall scroll container.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "createWaterfallChartRoving",
+      "layer": "kernel",
+      "signature": "createWaterfallChartRoving()",
+      "text": "Creates the DOM half of the waterfall chart's roving-focus contract.",
       "type": false,
       "experimental": false,
       "members": []
@@ -2710,6 +2800,24 @@
       "members": []
     },
     {
+      "name": "directionOfElement",
+      "layer": "kernel",
+      "signature": "directionOfElement(target)",
+      "text": "Resolve the reading direction for one element.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "directionOfKeyEvent",
+      "layer": "kernel",
+      "signature": "directionOfKeyEvent(input)",
+      "text": "Resolve the reading direction for one keyboard event's target.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "directionPrimitive",
       "layer": "kernel",
       "signature": "directionPrimitive(options?)",
@@ -3007,6 +3115,15 @@
       "members": []
     },
     {
+      "name": "fieldKeepsCaretKey",
+      "layer": "kernel",
+      "signature": "fieldKeepsCaretKey(event, el)",
+      "text": "Whether a key belongs to the caret of the text field it was pressed in. Home and End always move the caret. A horizontal arrow does while the caret can still travel the way it points, or while text is selected; at the end it points at, the key is free for whatever moves between the fields' neighbours. A field with no caret at all, like a checkbox, keeps no arrow.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "fieldKeepsKey",
       "layer": "focus",
       "signature": "fieldKeepsKey(key, field)",
@@ -3245,6 +3362,15 @@
       "layer": "focus",
       "signature": "focusableKeys(candidates)",
       "text": "The keys that can take focus from script, in document order: every Tab stop plus the tabindex=\"-1\" parts, which is what a dialog's own root is. Kept apart from `tabbableKeys` because the two answer different questions. A trap that pulled focus back to a tabindex=\"-1\" root, or \"focused the first part\" by this list, would put focus on something Tab never visits and the next Tab would jump past the trap.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "focusablePressTarget",
+      "layer": "kernel",
+      "signature": "focusablePressTarget(node)",
+      "text": "The focusable element a press on `node` would reach, including a child of a control.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3784,7 +3910,16 @@
       "name": "hoverAvailable",
       "layer": "kernel",
       "signature": "hoverAvailable(canHover?)",
-      "text": "Whether a hover gesture may open the overlay. The kernel cannot ask the device, so the adapter supplies `canHover` as a platform fact. Without a probe the permissive answer is true: the primitive's neutral default is a hover-capable environment, and a browser adapter is responsible for narrowing it on coarse-pointer devices.",
+      "text": "Whether a hover gesture may open the overlay. Without a probe the permissive answer is true: a browser adapter is responsible for narrowing it on coarse-pointer devices.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "hoverCapability",
+      "layer": "kernel",
+      "signature": "hoverCapability(view?)",
+      "text": "Whether the current device offers a hover-capable pointer. This is a DOM fact, not primitive policy: adapters read it here and pass the answer into overlays as input. A missing or unanswerable window reports false, which keeps a hover-only affordance closed when nobody can prove hover exists.",
       "type": false,
       "experimental": false,
       "members": []
@@ -3934,6 +4069,15 @@
       "members": []
     },
     {
+      "name": "imageCropperAnchor",
+      "layer": "kernel",
+      "signature": "imageCropperAnchor(input, box)",
+      "text": "The pointer's position from the viewport's centre, in pixels.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "imageCropperBoxPrimitive",
       "layer": "kernel",
       "signature": "imageCropperBoxPrimitive(options?)",
@@ -3943,10 +4087,46 @@
       "members": []
     },
     {
+      "name": "imageCropperCaptureViewport",
+      "layer": "kernel",
+      "signature": "imageCropperCaptureViewport(input)",
+      "text": "Captures the gesture on the viewport when the browser supports it.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "imageCropperPrimitive",
       "layer": "kernel",
       "signature": "imageCropperPrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "imageCropperReleaseViewport",
+      "layer": "kernel",
+      "signature": "imageCropperReleaseViewport(input)",
+      "text": "Releases the viewport's capture.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "imageCropperViewportPoint",
+      "layer": "kernel",
+      "signature": "imageCropperViewportPoint(input)",
+      "text": "The pointer's position inside the viewport, from its top left corner.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "imageCropperViewportSize",
+      "layer": "kernel",
+      "signature": "imageCropperViewportSize(input)",
+      "text": "The viewport's layout box, the one fact only layout knows.",
       "type": false,
       "experimental": false,
       "members": []
@@ -4060,6 +4240,15 @@
       "members": []
     },
     {
+      "name": "inPersistentLayer",
+      "layer": "kernel",
+      "signature": "inPersistentLayer(node)",
+      "text": "Whether a node sits inside a persistent layer.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "INPUT_KINDS",
       "layer": "forms",
       "signature": "INPUT_KINDS",
@@ -4105,6 +4294,15 @@
       "members": []
     },
     {
+      "name": "inputMovementStaysWithin",
+      "layer": "kernel",
+      "signature": "inputMovementStaysWithin(input, selector)",
+      "text": "Whether a pointer/focus movement remains inside the target's nearest region.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "inputPrimitive",
       "layer": "kernel",
       "signature": "inputPrimitive(options?)",
@@ -4120,6 +4318,15 @@
       "text": "Read the input profile. The table has one row that is not obvious: a fine pointer that cannot hover is a stylus, not a mouse — a mouse always hovers, and a pen hovering over a tablet is a different interaction. A coarse primary pointer on a device that can hover is a tablet with a trackpad, which is the one case where both the touch target and the hover hint are right.",
       "type": false,
       "experimental": true,
+      "members": []
+    },
+    {
+      "name": "inputTargetWithin",
+      "layer": "kernel",
+      "signature": "inputTargetWithin(input, selector)",
+      "text": "Whether one input's target is or sits inside an element matching selector.",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -4378,7 +4585,7 @@
       "name": "isKeyboardFocus",
       "layer": "kernel",
       "signature": "isKeyboardFocus(doc)",
-      "text": "Whether focus that just landed in `doc` came from the keyboard: the last input was a key, it did not press or dismiss anything, and the window has not been left since. A tooltip opens on that focus only.",
+      "text": "Whether focus that just landed in `doc` came from the keyboard: the last input was a key, it did not press or dismiss anything, and the window has not been left since.",
       "type": false,
       "experimental": false,
       "members": []
@@ -5671,6 +5878,15 @@
       "members": []
     },
     {
+      "name": "outsidePressFocusRestore",
+      "layer": "popups",
+      "signature": "outsidePressFocusRestore(press)",
+      "text": "Whether focus returns after an outside press. Focus stays on a focusable element the press reached. A mouse or pen press waits until it is over, because the browser's own focus change after `pointerdown` would undo an immediate restore. A tap dismisses on `click`, after that change, so it returns at once.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "paginationPrimitive",
       "layer": "kernel",
       "signature": "paginationPrimitive(options?)",
@@ -5923,6 +6139,15 @@
       "members": []
     },
     {
+      "name": "placeFieldCaret",
+      "layer": "kernel",
+      "signature": "placeFieldCaret(el, atEnd)",
+      "text": "Puts a text field's caret at the end a move pointed at, so pressing the same key again travels on instead of walking back through the text.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "PLACEMENTS",
       "layer": "engines",
       "signature": "PLACEMENTS",
@@ -5980,7 +6205,7 @@
       "name": "pointerBridge",
       "layer": "kernel",
       "signature": "pointerBridge(trigger, panel, padding?)",
-      "text": "The area a pointer may cross between a trigger and its overlay: either box, or anywhere between them, as the convex hull of both grown by `padding`. The pointer can then leave the trigger by any edge, even sideways, on its way to the overlay. Returns a point test, built once.",
+      "text": "The area a pointer may cross between a trigger and its overlay: either box, or anywhere between them, as the convex hull of both grown by `padding`.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6085,6 +6310,15 @@
       "members": []
     },
     {
+      "name": "prepareAnnouncements",
+      "layer": "kernel",
+      "signature": "prepareAnnouncements(doc?)",
+      "text": "Creates both live regions ahead of the first announcement, so a screen reader already follows them when it comes.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "PRESENCE_TIMEOUT",
       "layer": "kernel",
       "signature": "PRESENCE_TIMEOUT",
@@ -6134,6 +6368,15 @@
       "layer": "kernel",
       "signature": "progressPrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "promoteTopLayer",
+      "layer": "kernel",
+      "signature": "promoteTopLayer(element)",
+      "text": "Promotes a connected overlay element into the browser's Top Layer via `popover=\"manual\"` + `showPopover()` when supported, returning a cleanup that hides and restores the element's prior `popover` attribute.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6283,10 +6526,28 @@
       "members": []
     },
     {
+      "name": "ratingStarFractionForPress",
+      "layer": "kernel",
+      "signature": "ratingStarFractionForPress(input, index)",
+      "text": "Horizontal press position inside a star, as a 0..1 fraction. Undefined means there is no trustworthy measurement (no star, no layout, or a different star than the part asked about), so core uses its whole-star fallback instead of inventing a half.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ratingStarIndex",
       "layer": "kernel",
       "signature": "ratingStarIndex(value, max)",
       "text": "The star an \"activate\" key belongs to when focus is on the slider itself.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ratingStarIndexForInput",
+      "layer": "kernel",
+      "signature": "ratingStarIndexForInput(input)",
+      "text": "The star index an opaque input happened on, or undefined when it did not.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6385,7 +6646,7 @@
       "name": "readViewportMetrics",
       "layer": "kernel",
       "signature": "readViewportMetrics(view)",
-      "text": "Read the metrics the page is drawn in, as the pure value describes them. A window without a visual viewport reports only the layout one and {@link viewportMetrics} derives the rest: that is the correct split, because the browser that lacks the API is the browser that cannot zoom.",
+      "text": "Read the metrics the page is drawn in, as the pure value describes them. A window without a visual viewport reports only the layout one and {@link viewportMetrics } derives the rest: that is the correct split, because the browser that lacks the API is the browser that cannot zoom.",
       "type": false,
       "experimental": true,
       "members": []
@@ -6436,6 +6697,15 @@
       "members": []
     },
     {
+      "name": "refreshResizableCursor",
+      "layer": "kernel",
+      "signature": "refreshResizableCursor(doc)",
+      "text": "The cursor may have changed, as it does when a handle reaches a limit.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "registerAgentComponent",
       "layer": "kernel",
       "signature": "registerAgentComponent(element, info)",
@@ -6467,6 +6737,15 @@
       "layer": "kernel",
       "signature": "registerPortal(node, owner)",
       "text": "Records the natural parent of a portalled node. The renderer calls this; a component never should. Once a description is appended to the layer root the DOM cannot answer \"which component owns this\", so dismissal keeps the answer here. `null` forgets the node, which is what removal does.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "registerResizableHandle",
+      "layer": "kernel",
+      "signature": "registerResizableHandle(target)",
+      "text": "Makes a handle findable by the presses and hovers near it. Returns the cleanup.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6508,10 +6787,19 @@
       "members": []
     },
     {
+      "name": "releaseResizableHandle",
+      "layer": "kernel",
+      "signature": "releaseResizableHandle(target)",
+      "text": "Ends a handle's drag in the page's eyes: its cursor and the drag styles go.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "rememberFocus",
       "layer": "kernel",
-      "signature": "rememberFocus(doc?)",
-      "text": "Remembers the element that had focus and returns the release that gives it back. Two shapes of release, because there are two kinds of caller. Called with no argument it is the blind restore it has always been: focus the remembered element if it is still in the document, which is what `restoreFocus` and a menu command want. Called with the closing popup it is the hand-back, and the destination becomes `decideFocusRestore`'s decision — see `handBackFocus`. The blind restore is a no-op when the remembered element left the document: focus must not be forced onto a detached node (browsers silently ignore it, which would make the failure invisible).",
+      "signature": "rememberFocus(doc?, opener?)",
+      "text": "Remembers the opener, or the element that had focus when none is named, and returns the release that gives focus back. Two shapes of release, because there are two kinds of caller. Called with no argument it is the blind restore it has always been: focus the remembered element if it is still in the document, which is what `restoreFocus` and a menu command want. Called with the closing popup it is the hand-back, and the destination becomes `decideFocusRestore`'s decision — see `handBackFocus`. The blind restore is a no-op when the remembered element left the document: focus must not be forced onto a detached node (browsers silently ignore it, which would make the failure invisible).",
       "type": false,
       "experimental": false,
       "members": []
@@ -6616,10 +6904,28 @@
       "members": []
     },
     {
+      "name": "resizableCursor",
+      "layer": "kernel",
+      "signature": "resizableCursor(value, direction, rtl)",
+      "text": "The cursor for a handle: its axis, or at a limit the one way it can still go.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "resizablePrimitive",
       "layer": "kernel",
       "signature": "resizablePrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "resizableSpace",
+      "layer": "kernel",
+      "signature": "resizableSpace(root, direction)",
+      "text": "The pixels a group's panels share: what the panels measure, whatever the handles take.",
       "type": false,
       "experimental": false,
       "members": []
@@ -6728,6 +7034,15 @@
       "layer": "engines",
       "signature": "resolvePlacement(props)",
       "text": "Folds `side`/`align` into `placement`, preferring the explicit `placement` when a wrapper already accepts both forms. `alignment` values inside a `placement` (\"start\"/\"end\") and `align` follow the same join.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "resolvePositionAnchorTarget",
+      "layer": "engines",
+      "signature": "resolvePositionAnchorTarget(anchor, doc)",
+      "text": "The target an anchor option names right now.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7633,6 +7948,15 @@
       "members": []
     },
     {
+      "name": "startDragSession",
+      "layer": "kernel",
+      "signature": "startDragSession(input, emit)",
+      "text": "Starts a drag from one opaque pointer input. Returns the session's ender when the press was claimed, undefined when it was not (no pointer facts, a non-primary press, or a press of another button). The session emits zero travel on the press, the travel so far on every move, and the final travel on the release. The ender is idempotent; the caller keeps it for unmounts that arrive mid-drag.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "STARTING_STYLE_ATTRIBUTE",
       "layer": "kernel",
       "signature": "STARTING_STYLE_ATTRIBUTE",
@@ -7655,6 +7979,15 @@
       "layer": "popups",
       "signature": "startOf(rect, axis)",
       "text": "The leading edge of a rectangle along an axis.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "startPadSession",
+      "layer": "kernel",
+      "signature": "startPadSession(input, padSelector, emit)",
+      "text": "Starts a pad drag from one opaque pointer input. Returns the session's ender when the press was claimed, undefined when it was not (no pointer facts, no pad under the target, a non-primary press, or the pad is already dragged). The session emits the position on the press, on every move and on the release, each with the phase it is in, and ends itself on the gesture button's release or a cancel. The ender is idempotent; the caller keeps it for unmounts that arrive mid-drag.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7763,6 +8096,15 @@
       "layer": "date",
       "signature": "SUNDAY_WEEK",
       "text": "Sunday first with the locale numbering rule: week 1 contains January 1.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "supportsTopLayer",
+      "layer": "kernel",
+      "signature": "supportsTopLayer()",
+      "text": "Whether this runtime supports the native HTML Popover Top Layer (`popover=\"manual\"`).",
       "type": false,
       "experimental": false,
       "members": []
@@ -7885,10 +8227,28 @@
       "members": []
     },
     {
+      "name": "tablePressBelongsToRow",
+      "layer": "kernel",
+      "signature": "tablePressBelongsToRow(input)",
+      "text": "Whether a table press belongs to the row rather than a control inside it.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "tablePrimitive",
       "layer": "kernel",
       "signature": "tablePrimitive(options?)",
       "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "tabOrder",
+      "layer": "kernel",
+      "signature": "tabOrder(root)",
+      "text": "The tabbable elements inside a root in the order Tab visits them.",
       "type": false,
       "experimental": false,
       "members": []
@@ -8263,6 +8623,15 @@
       "members": []
     },
     {
+      "name": "trackFocusHeld",
+      "layer": "kernel",
+      "signature": "trackFocusHeld(panel, initiallyHeld?)",
+      "text": "Tracks whether focus is inside one panel, kept from focus events rather than read on demand: a framework may remove the panel before the close asks, and the document cannot answer where focus was then. A node that loses focus with no related target may be the panel's own close removing, hiding or making it inert, or the user leaving it for nothing. Which one is known only once the close has run (a browser can fire the blur of a removal while the node is still connected), so `held` decides then: the close took focus when that node can no longer hold it and focus has gone nowhere since.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "trackInputModality",
       "layer": "focus",
       "signature": "trackInputModality(root?)",
@@ -8284,9 +8653,18 @@
       "name": "trackPointer",
       "layer": "kernel",
       "signature": "trackPointer(view, options?)",
-      "text": "Track the pointer for a window. The timer is scheduled from the clock the caller gave, not from the event: the next idle flip is \"threshold minus the time already waited\", so a pointer that moved 2900 ms into a 3000 ms window flips 100 ms later. The answer itself is always {@link pointerIdle}'s, so the timer is an optimisation and never the source of truth — an early or late timer changes when the callback runs, never what it says.",
+      "text": "Track the pointer for a window. The timer is scheduled from the clock the caller gave, not from the event: the next idle flip is \"threshold minus the time already waited\", so a pointer that moved 2900 ms into a 3000 ms window flips 100 ms later. The answer itself is always {@link pointerIdle }'s, so the timer is an optimisation and never the source of truth — an early or late timer changes when the callback runs, never what it says.",
       "type": false,
       "experimental": true,
+      "members": []
+    },
+    {
+      "name": "trackResizableDrag",
+      "layer": "kernel",
+      "signature": "trackResizableDrag(el, event, handlers)",
+      "text": "Tracks one drag from the press that started it: every move is reported as a point, and the end says whether Escape cancelled it. The returned ender is idempotent, for a handle that leaves the page mid-drag.",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -8402,6 +8780,15 @@
       "layer": "kernel",
       "signature": "treeGridColumns(options)",
       "text": "The columns the grid renders: the host's, or one unnamed fallback column so an empty `columns` still has a first column for the tree control. Exported because the adapter renders the header row and the data cells from the same list; one function means a host-columns/fallback disagreement cannot produce a cell for a column the grid never described.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "treeGridPressBelongsToRow",
+      "layer": "kernel",
+      "signature": "treeGridPressBelongsToRow(input)",
+      "text": "Whether a tree-grid press belongs to the row rather than its twisty.",
       "type": false,
       "experimental": false,
       "members": []
@@ -10219,6 +10606,11 @@
           "text": "Receives entry and exit phases; omitted, the panel has no presence."
         },
         {
+          "name": "panelSettled?",
+          "type": "(open: boolean) => void",
+          "text": "Hears an entry or exit finish, with the open value it settled on."
+        },
+        {
           "name": "dismiss?",
           "type": "(reason: DismissReason, event: Event) => boolean | void",
           "text": "Handles Escape and outside presses while open; answer false to decline. Omitted, the panel owns no dismissal."
@@ -10245,13 +10637,13 @@
       "members": [
         {
           "name": "anchor",
-          "type": "Element | undefined",
-          "text": "The element to position against while open; undefined leaves the panel unpositioned."
+          "type": "PositionAnchor | undefined",
+          "text": "The element or rectangle object to position against while open; undefined leaves the panel unpositioned."
         },
         {
           "name": "modal?",
-          "type": "boolean",
-          "text": "Traps focus, makes the page inert and locks scroll while open, and hands focus back on close."
+          "type": "boolean | \"trap-focus\"",
+          "text": "`\"trap-focus\"` traps focus alone; `true` also makes the page inert and locks scroll."
         },
         {
           "name": "focusOnOpen?",
@@ -10260,8 +10652,13 @@
         },
         {
           "name": "initialFocus?",
-          "type": "\"none\" | \"first\" | \"panel\"",
-          "text": "Where focus goes when the panel opens with `focusOnOpen`: the first tabbable (the default), the panel itself, or nowhere, which keeps focus where it was."
+          "type": "PopupInitialFocus",
+          "text": "Where focus goes when the panel opens with `focusOnOpen`: the first tabbable (the default), the panel itself, nowhere, or a selector/element/probe inside the panel."
+        },
+        {
+          "name": "finalFocus?",
+          "type": "PopupFinalFocus",
+          "text": "Where focus goes on close while focus is inside; a selector is document-wide. Defaults to the trigger chain."
         },
         {
           "name": "topLayer?",
@@ -10280,12 +10677,12 @@
         },
         {
           "name": "placement?",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": "The preferred placement. Defaults to \"bottom\"."
         },
         {
           "name": "offset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": ""
         },
         {
@@ -10295,7 +10692,7 @@
         },
         {
           "name": "alignOffset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Shift along the anchor, measured inward from the aligned edge. See `SidePointInput.alignOffset` in the popups foundation."
         },
         {
@@ -10330,7 +10727,7 @@
       "members": [
         {
           "name": "placement?",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": ""
         },
         {
@@ -14176,7 +14573,7 @@
         },
         {
           "name": "offset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Gap from the anchor along the placement's axis. Defaults to 8."
         },
         {
@@ -15227,6 +15624,155 @@
       ]
     },
     {
+      "name": "DialogFamilyApi",
+      "layer": "kernel",
+      "signature": "type DialogFamilyApi<ExtraReason>",
+      "text": "What the family api offers a part or an adapter.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "isOpen",
+          "type": "() => boolean",
+          "text": "What is on screen right now: the controlled value included."
+        },
+        {
+          "name": "open",
+          "type": "() => void",
+          "text": "Reports an open request."
+        },
+        {
+          "name": "close",
+          "type": "() => void",
+          "text": "Reports a close request."
+        },
+        {
+          "name": "toggle",
+          "type": "() => void",
+          "text": "Flips the current value."
+        },
+        {
+          "name": "dismiss",
+          "type": "(reason: DialogFamilyReason | ExtraReason) => boolean",
+          "text": "Closes through the dismissal path: `dismissible` is respected and the answer says whether the request was made."
+        },
+        {
+          "name": "closeWith",
+          "type": "(reason: DialogFamilyReason | ExtraReason) => void",
+          "text": "Closes regardless of `dismissible` (a visible close control)."
+        },
+        {
+          "name": "setPhase",
+          "type": "(phase: LayerPhase) => void",
+          "text": "Records the panel's entry/exit phase from the adapter's observer."
+        },
+        {
+          "name": "setBackdropPhase",
+          "type": "(phase: LayerPhase) => void",
+          "text": "Records the backdrop's entry/exit phase."
+        }
+      ]
+    },
+    {
+      "name": "DialogFamilyOptions",
+      "layer": "kernel",
+      "signature": "type DialogFamilyOptions<ExtraReason>",
+      "text": "The options every configuration of the family takes.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "open?",
+          "type": "boolean",
+          "text": "The host's value. A present value makes the panel controlled."
+        },
+        {
+          "name": "defaultOpen?",
+          "type": "boolean",
+          "text": "What is open when the host does not control it."
+        },
+        {
+          "name": "modal?",
+          "type": "boolean",
+          "text": "Modal panels make the page inert and lock scroll; the adapter binds both."
+        },
+        {
+          "name": "dismissible?",
+          "type": "boolean",
+          "text": "When false, Escape and outside presses are deferred, not handled."
+        },
+        {
+          "name": "initialFocus?",
+          "type": "\"none\" | \"first\" | \"panel\"",
+          "text": "What receives focus when the panel opens; the adapter performs it."
+        },
+        {
+          "name": "label?",
+          "type": "string",
+          "text": "The panel's name; the configurations that show a title render it as one."
+        },
+        {
+          "name": "id?",
+          "type": "string",
+          "text": "The panel's id, and the prefix the title/description ids derive from."
+        },
+        {
+          "name": "idSeed?",
+          "type": "string",
+          "text": "A document-unique seed the adapter supplies (React's useId, Solid's createUniqueId) so generated ids agree between a server render and the hydration pass. Never written to the DOM on its own."
+        },
+        {
+          "name": "description?",
+          "type": "string",
+          "text": "Supporting text rendered in the panel and wired to aria-describedby."
+        },
+        {
+          "name": "children?",
+          "type": "unknown",
+          "text": "Host content, reserved so a composition root does not write it onto the element. The kernel renders no children; the adapter places the host's nodes in the content slot."
+        },
+        {
+          "name": "onOpenChange?",
+          "type": "(open: boolean, reason: DialogFamilyReason | ExtraReason) => void",
+          "text": "Every request, with the reason that caused it."
+        }
+      ]
+    },
+    {
+      "name": "DialogFamilyReason",
+      "layer": "kernel",
+      "signature": "type DialogFamilyReason",
+      "text": "The reasons every configuration of the family can report.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "DialogFamilyState",
+      "layer": "kernel",
+      "signature": "type DialogFamilyState",
+      "text": "The state every configuration of the family has.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "phase",
+          "type": "LayerPhase",
+          "text": "The panel's entry/exit phase, as the adapter's presence observer reports it."
+        },
+        {
+          "name": "backdropPhase",
+          "type": "LayerPhase",
+          "text": "The backdrop's own phase: a second element can settle at a different time."
+        }
+      ]
+    },
+    {
       "name": "DialogInitialFocus",
       "layer": "kernel",
       "signature": "type DialogInitialFocus",
@@ -15398,6 +15944,51 @@
       "members": []
     },
     {
+      "name": "DismissalOptions",
+      "layer": "kernel",
+      "signature": "type DismissalOptions",
+      "text": "How a layer bound with {@link bindDismissals} hears its dismissals.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "outsidePress?",
+          "type": "\"click\" | \"pointerdown\"",
+          "text": "When an outside press dismisses: at `\"pointerdown\"`, or at `\"click\"`, once a primary-button press that started outside is also released outside, so a text selection dragged out of a field or a press that ends inside keeps the layer open. A dialog over a backdrop wants `\"click\"`."
+        },
+        {
+          "name": "shield?",
+          "type": "boolean",
+          "text": "Stops an outside press at this layer, so the layers beneath it stay open, like a modal dialog whose backdrop was pressed."
+        },
+        {
+          "name": "consume?",
+          "type": "OutsidePressConsumption",
+          "text": "How much of an outside press this layer accepted is kept from the page. `\"all\"`: it moves no focus and its click is swallowed, so it only closes the layer, as a modal layer wants. `\"pointerdown\"`: it moves no focus, but its click still lands. `\"none\"`: the press both closes the layer and does what the user aimed at, as a non-modal popover wants."
+        },
+        {
+          "name": "inside?",
+          "type": "() => readonly (Element | null | undefined)[]",
+          "text": "Elements that count as inside the layer besides its element, like its trigger: a press or focus there is neither an outside press nor focus leaving."
+        },
+        {
+          "name": "takesEscape?",
+          "type": "() => boolean",
+          "text": "Whether Escape is this layer's right now, asked while it is the top layer. When not, the key is left to the page. A non-modal dialog answers whether focus is inside it."
+        },
+        {
+          "name": "onFocusOut?",
+          "type": "(event: Event) => void",
+          "text": "Called when focus leaves the layer: it moves to an element outside the layer, its `inside` elements and the layers portalled from it, or Tab moves it out of the page. With `windowBlur`, also when the window loses focus. Omitted, focus leaving closes nothing."
+        },
+        {
+          "name": "windowBlur?",
+          "type": "\"always\" | \"iframe\" | \"never\"",
+          "text": "What the window losing focus means, delivered through `onFocusOut`: `\"iframe\"` only when focus went into an iframe outside the layer (a click into an embed never reaches the page), `\"always\"` for any window blur, so switching windows closes it too."
+        }
+      ]
+    },
+    {
       "name": "DismissalRequest",
       "layer": "popups",
       "signature": "type DismissalRequest",
@@ -15559,6 +16150,26 @@
           "name": "aspect?",
           "type": "number",
           "text": "Locks the movement to the direction whose width over height is this ratio — drawing a shape at 16/9, dragging an element along its own diagonal. 0 keeps the movement vertical (a zero-width slope), a negative or broken ratio is ignored."
+        }
+      ]
+    },
+    {
+      "name": "DragTravel",
+      "layer": "kernel",
+      "signature": "type DragTravel",
+      "text": "How far a drag has travelled from its press, in CSS pixels.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "dx",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "dy",
+          "type": "number",
+          "text": ""
         }
       ]
     },
@@ -20588,6 +21199,15 @@
       ]
     },
     {
+      "name": "LogicalSide",
+      "layer": "engines",
+      "signature": "type LogicalSide",
+      "text": "A horizontal side resolved from the writing direction.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "ManipulationEvent",
       "layer": "direct-manipulation",
       "signature": "type ManipulationEvent<S>",
@@ -21216,7 +21836,7 @@
         },
         {
           "name": "anchor",
-          "type": "Element | undefined",
+          "type": "PositionAnchor | undefined",
           "text": ""
         },
         {
@@ -21248,6 +21868,11 @@
           "name": "press?",
           "type": "Pick<DismissalOptions, \"consume\" | \"shield\">",
           "text": "How much of an outside press the panel keeps from the page."
+        },
+        {
+          "name": "inline?",
+          "type": "boolean",
+          "text": "Keeps the panel in its host's flow: no positioning, top layer, or layer dismissal."
         }
       ]
     },
@@ -22538,6 +23163,24 @@
       "members": []
     },
     {
+      "name": "OutsidePressConsumption",
+      "layer": "kernel",
+      "signature": "type OutsidePressConsumption",
+      "text": "How much of an outside press a layer keeps from the page. See {@link DismissalOptions.consume}.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "OutsidePressFocusRestore",
+      "layer": "popups",
+      "signature": "type OutsidePressFocusRestore",
+      "text": "Whether focus returns after an outside press, and when.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "OutsideSelection",
       "layer": "selection",
       "signature": "type OutsideSelection",
@@ -22561,7 +23204,7 @@
         },
         {
           "name": "anchor",
-          "type": "() => Element | null",
+          "type": "() => PositionAnchor",
           "text": "The anchor the controller's last open named, or null."
         },
         {
@@ -22656,7 +23299,7 @@
         },
         {
           "name": "anchor",
-          "type": "Element | null",
+          "type": "PositionAnchor",
           "text": ""
         }
       ]
@@ -22711,8 +23354,8 @@
         },
         {
           "name": "anchorChanged?",
-          "type": "(anchor: Element | null) => void",
-          "text": "The element the panel is positioned against changed."
+          "type": "(anchor: PositionAnchor) => void",
+          "text": "The element, rectangle, point or selector the panel is positioned against changed."
         }
       ]
     },
@@ -22731,8 +23374,8 @@
         },
         {
           "name": "anchor?",
-          "type": "Element | null",
-          "text": "The element the overlay is positioned against and returns focus to."
+          "type": "PositionAnchor",
+          "text": "The element, rectangle, point or selector the overlay is positioned against."
         }
       ]
     },
@@ -22803,6 +23446,35 @@
           "name": "haspopup?",
           "type": "\"dialog\" | \"true\" | \"listbox\" | \"menu\"",
           "text": "The `aria-haspopup` value a click trigger carries. Defaults to `dialog`."
+        }
+      ]
+    },
+    {
+      "name": "PadPhase",
+      "layer": "kernel",
+      "signature": "type PadPhase",
+      "text": "Where a gesture is: the press that started it, one of its moves, the release that ended it, or a cancel. A caller that only tracks positions ignores it; one that commits a value at the end of a gesture needs it.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PadPoint",
+      "layer": "kernel",
+      "signature": "type PadPoint",
+      "text": "A position inside a pad, each axis a fraction of the pad's box.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "x",
+          "type": "number",
+          "text": "0 at the left edge, 1 at the right."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "text": "0 at the top edge, 1 at the bottom."
         }
       ]
     },
@@ -22890,7 +23562,7 @@
         },
         {
           "name": "side",
-          "type": "\"start\" | \"end\"",
+          "type": "\"end\" | \"start\"",
           "text": "Which side of the current page the gap is on."
         }
       ]
@@ -22959,12 +23631,12 @@
       "members": [
         {
           "name": "offset",
-          "type": "number | undefined",
+          "type": "PositionOffset | undefined",
           "text": ""
         },
         {
           "name": "alignOffset",
-          "type": "number | undefined",
+          "type": "PositionOffset | undefined",
           "text": ""
         },
         {
@@ -23888,7 +24560,7 @@
         {
           "name": "idleAfter?",
           "type": "number",
-          "text": "How long a still pointer stays awake; defaults to {@link IDLE_AFTER}."
+          "text": "How long a still pointer stays awake; defaults to {@link IDLE_AFTER }."
         },
         {
           "name": "now?",
@@ -23986,6 +24658,42 @@
       "members": []
     },
     {
+      "name": "PopupFinalFocus",
+      "layer": "kernel",
+      "signature": "type PopupFinalFocus",
+      "text": "Where focus goes when a panel closes while focus is inside it.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PopupFocusTarget",
+      "layer": "kernel",
+      "signature": "type PopupFocusTarget",
+      "text": "A specific element focus may move to: a selector, an element, or a probe.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PopupInitialFocus",
+      "layer": "kernel",
+      "signature": "type PopupInitialFocus",
+      "text": "Where focus goes when a panel opens.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PopupPlacement",
+      "layer": "engines",
+      "signature": "type PopupPlacement",
+      "text": "A physical placement, or a logical inline-side placement a DOM binding resolves.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "PopupPlacementProps",
       "layer": "engines",
       "signature": "type PopupPlacementProps",
@@ -23995,7 +24703,7 @@
       "members": [
         {
           "name": "side?",
-          "type": "Side",
+          "type": "LogicalSide | Side",
           "text": "The preferred side. Combined with `align` into `placement`."
         },
         {
@@ -24005,12 +24713,12 @@
         },
         {
           "name": "offset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Gap from the anchor along the chosen side."
         },
         {
           "name": "alignOffset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Shift along the anchor, inward from the aligned edge."
         },
         {
@@ -24029,7 +24737,75 @@
       "name": "PositionAnchor",
       "layer": "engines",
       "signature": "type PositionAnchor",
-      "text": "The anchor a binding measures: one element, or a function the binding calls on every update, for a caller whose anchor is replaced while the popup is open.",
+      "text": "The anchor a binding measures: one element, viewport point, rectangle object, CSS selector or reference cell, or a function the binding calls on every update, for a caller whose anchor is replaced while the popup is open.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PositionAnchorBox",
+      "layer": "engines",
+      "signature": "type PositionAnchorBox",
+      "text": "An object that supplies the rectangle an overlay anchors to. Unlike an element, a zero-size box is meaningful: a caret, a text selection endpoint and a pointer position all have no area but still have a position. The host owns the object's lifecycle, so a box never reports `onAnchorHidden`.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "getBoundingClientRect",
+          "type": "() => Rect",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "PositionAnchorInput",
+      "layer": "engines",
+      "signature": "type PositionAnchorInput",
+      "text": "The value an anchor option names before indirections are followed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PositionAnchorPoint",
+      "layer": "engines",
+      "signature": "type PositionAnchorPoint",
+      "text": "A viewport point an overlay anchors to, such as a pointer or caret position.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "x",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "PositionAnchorReference",
+      "layer": "engines",
+      "signature": "type PositionAnchorReference",
+      "text": "A mutable reference cell holding an anchor target, such as a framework ref.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "current",
+          "type": "PositionAnchorTarget | null | undefined",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "PositionAnchorTarget",
+      "layer": "engines",
+      "signature": "type PositionAnchorTarget",
+      "text": "One thing a positioning binding can measure.",
       "type": true,
       "experimental": false,
       "members": []
@@ -24054,7 +24830,7 @@
         },
         {
           "name": "placement",
-          "type": "() => \"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "() => PopupPlacement",
           "text": "The placement currently written, i.e. the one that last decided."
         }
       ]
@@ -24069,12 +24845,12 @@
       "members": [
         {
           "name": "placement?",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": "The preferred placement. Defaults to \"bottom\"."
         },
         {
           "name": "offset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": ""
         },
         {
@@ -24084,7 +24860,7 @@
         },
         {
           "name": "alignOffset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Shift along the anchor, measured inward from the aligned edge. See `SidePointInput.alignOffset` in the popups foundation."
         },
         {
@@ -24106,6 +24882,45 @@
           "name": "onAnchorHidden?",
           "type": "() => void",
           "text": "Runs once each time an anchor still on the page stops rendering (hidden, or inside a hidden ancestor). The floating element stays where it was rather than jumping to a corner."
+        }
+      ]
+    },
+    {
+      "name": "PositionOffset",
+      "layer": "engines",
+      "signature": "type PositionOffset",
+      "text": "A fixed offset, or one computed from the current measurements on every positioning pass.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PositionOffsetContext",
+      "layer": "engines",
+      "signature": "type PositionOffsetContext",
+      "text": "The measurements a function-valued offset reads.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "side",
+          "type": "LogicalSide | Side",
+          "text": "The requested side before collision flipping, logical when one was requested."
+        },
+        {
+          "name": "align",
+          "type": "Alignment",
+          "text": "The requested alignment."
+        },
+        {
+          "name": "anchor",
+          "type": "Size",
+          "text": "The anchor's measured size."
+        },
+        {
+          "name": "floating",
+          "type": "Size",
+          "text": "The floating element's measured size."
         }
       ]
     },
@@ -28105,32 +28920,32 @@
         },
         {
           "name": "placement?",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": ""
         },
         {
           "name": "offset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": ""
         },
         {
           "name": "alignOffset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": ""
         },
         {
           "name": "padding?",
-          "type": "unknown",
+          "type": "number",
           "text": ""
         },
         {
           "name": "boundary?",
-          "type": "unknown",
+          "type": "() => Rect | undefined",
           "text": ""
         },
         {
           "name": "arrow?",
-          "type": "() => unknown",
+          "type": "() => HTMLElement | undefined",
           "text": ""
         },
         {
@@ -28548,7 +29363,7 @@
         },
         {
           "name": "placement?",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": ""
         },
         {
@@ -29182,14 +29997,14 @@
       "experimental": false,
       "members": [
         {
-          "name": "source",
-          "type": "ChangeSource",
-          "text": "How the user caused it, for analytics and focus choices."
-        },
-        {
           "name": "cancel",
           "type": "() => void",
           "text": "Stops the change. A controlled component ignores it."
+        },
+        {
+          "name": "source",
+          "type": "ChangeSource",
+          "text": "How the user caused it, for analytics and focus choices."
         },
         {
           "name": "reason",
@@ -30363,47 +31178,47 @@
         },
         {
           "name": "placement?",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": "Preferred side; the adapter's engine flips it when there is no room."
         },
         {
           "name": "side?",
-          "type": "unknown",
+          "type": "LogicalSide | Side",
           "text": "Side shorthand accepted alongside `placement`."
         },
         {
           "name": "align?",
-          "type": "unknown",
+          "type": "Alignment",
           "text": "Alignment shorthand accepted alongside `placement`."
         },
         {
           "name": "offset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Gap between the anchor and the card, in pixels."
         },
         {
           "name": "alignOffset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Cross-axis offset, in pixels."
         },
         {
           "name": "padding?",
-          "type": "unknown",
+          "type": "number",
           "text": "Viewport edge inset passed to the positioning engine."
         },
         {
           "name": "boundary?",
-          "type": "unknown",
+          "type": "() => Rect | undefined",
           "text": "Custom overflow boundary passed to the positioning engine."
         },
         {
           "name": "anchor?",
-          "type": "unknown",
+          "type": "PositionAnchor",
           "text": "The anchor element or probe."
         },
         {
           "name": "arrow?",
-          "type": "() => unknown",
+          "type": "() => HTMLElement | undefined",
           "text": "Probe returning the arrow element inside the card."
         },
         {
@@ -30596,7 +31411,7 @@
         },
         {
           "name": "pointer",
-          "type": "(event: unknown, type: \"up\" | \"down\" | \"move\" | \"cancel\") => void",
+          "type": "(event: unknown, type: \"move\" | \"cancel\" | \"up\" | \"down\") => void",
           "text": "Feeds one pointer event to the sensor."
         },
         {
@@ -30756,7 +31571,7 @@
         },
         {
           "name": "startDrag?",
-          "type": "(input: unknown, emit: (travel: { readonly dx: number; readonly dy: number; }, phase: \"press\" | \"end\" | \"move\" | \"cancel\") => void) => void",
+          "type": "(input: unknown, emit: (travel: { readonly dx: number; readonly dy: number; }, phase: \"press\" | \"move\" | \"end\" | \"cancel\") => void) => void",
           "text": "Adapter-owned pointer drag session, reporting travel in viewport pixels."
         }
       ]
@@ -32797,7 +33612,7 @@
         },
         {
           "name": "icon?",
-          "type": "readonly unknown[]",
+          "type": "readonly Child[]",
           "text": "Content rendered before the label; composition by description. The adapters convert it, the kernel only carries it."
         },
         {
@@ -32904,8 +33719,8 @@
         },
         {
           "name": "anchor?",
-          "type": "() => unknown",
-          "text": "The anchor element; read again on every reposition. Reserved: the adapter reads it, the kernel never does."
+          "type": "PositionAnchor",
+          "text": "The anchor element, rectangle, point, selector or probe. Reserved: the adapter reads it, the kernel never does."
         },
         {
           "name": "items?",
@@ -32914,7 +33729,7 @@
         },
         {
           "name": "placement?",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": "Preferred side for the root panel; flips when there is no room. Reserved."
         },
         {
@@ -32951,6 +33766,11 @@
           "name": "focusOnOpen?",
           "type": "\"first\" | \"last\" | \"panel\"",
           "text": "Which row the next open focuses: the first, the last as ArrowUp on a trigger asks, or `panel` for the panel itself with no row highlighted, as a pointer-driven open asks. Defaults to the first."
+        },
+        {
+          "name": "inline?",
+          "type": "boolean",
+          "text": "Renders the root panel where it is written: no portal, positioning, top-layer promotion, focus restoration, or outside dismissal of its own."
         },
         {
           "name": "loop?",
@@ -35050,6 +35870,11 @@
           "text": "Records the entry/exit phase the adapter's presence observer reports."
         },
         {
+          "name": "panelSettled",
+          "type": "(open: boolean) => void",
+          "text": "Reports that the panel's entry or exit settled."
+        },
+        {
           "name": "reconcile",
           "type": "() => void",
           "text": "Closes an open panel when the veto arrives, reporting it once. The adapter calls it after every commit; a DOM-free kernel cannot run it itself (the sync hook may write state but cannot report)."
@@ -35057,10 +35882,28 @@
       ]
     },
     {
+      "name": "PrimitivePopoverDismissible",
+      "layer": "kernel",
+      "signature": "type PrimitivePopoverDismissible",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PrimitivePopoverFinalFocus",
+      "layer": "kernel",
+      "signature": "type PrimitivePopoverFinalFocus",
+      "text": "Where focus goes when the panel closes while focus is inside it.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "PrimitivePopoverInitialFocus",
       "layer": "kernel",
       "signature": "type PrimitivePopoverInitialFocus",
-      "text": "Where the panel receives focus when it opens. Dialog's values.",
+      "text": "Where the panel receives focus when it opens.",
       "type": true,
       "experimental": false,
       "members": []
@@ -35110,8 +35953,13 @@
         },
         {
           "name": "dismissible?",
-          "type": "boolean",
-          "text": "When false, Escape and an outside press are refused and reported through `onDismissAttempt`, and the panel stays open."
+          "type": "PrimitivePopoverDismissible",
+          "text": "When false, Escape and an outside press are refused and reported through `onDismissAttempt`, and the panel stays open. The object form refuses one dismissal path while leaving the other available."
+        },
+        {
+          "name": "consumeOutsidePress?",
+          "type": "PrimitivePopoverOutsidePressConsumption",
+          "text": "How much of an outside press the panel keeps from the page. `true` modal implies `\"all\"`; other modes default to `\"none\"`."
         },
         {
           "name": "onDismissAttempt?",
@@ -35120,8 +35968,13 @@
         },
         {
           "name": "initialFocus?",
-          "type": "PrimitivePopoverInitialFocus",
+          "type": "PopupInitialFocus",
           "text": "What receives focus when the panel opens."
+        },
+        {
+          "name": "finalFocus?",
+          "type": "PopupFinalFocus",
+          "text": "Where focus goes when the panel closes while focus is inside it."
         },
         {
           "name": "inline?",
@@ -35130,42 +35983,42 @@
         },
         {
           "name": "modal?",
-          "type": "boolean",
-          "text": "Whether the panel claims `aria-modal`; the page's inertness is the adapter's."
+          "type": "boolean | \"trap-focus\"",
+          "text": "Claims `aria-modal`; `\"trap-focus\"` traps focus alone, and `true` also isolates the page in adapters."
         },
         {
           "name": "placement?",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": "Preferred side; the adapter's engine flips it when there is no room."
         },
         {
           "name": "side?",
-          "type": "unknown",
+          "type": "LogicalSide | Side",
           "text": "Side shorthand accepted alongside `placement`."
         },
         {
           "name": "align?",
-          "type": "unknown",
+          "type": "Alignment",
           "text": "Alignment shorthand accepted alongside `placement`."
         },
         {
           "name": "offset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Gap between the anchor and the panel, in pixels."
         },
         {
           "name": "alignOffset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Cross-axis offset between the anchor and the panel, in pixels."
         },
         {
           "name": "padding?",
-          "type": "unknown",
+          "type": "number",
           "text": "Viewport edge inset passed to the positioning engine."
         },
         {
           "name": "boundary?",
-          "type": "unknown",
+          "type": "() => Rect | undefined",
           "text": "Custom overflow boundary passed to the positioning engine."
         },
         {
@@ -35175,12 +36028,12 @@
         },
         {
           "name": "anchor?",
-          "type": "unknown",
-          "text": "The anchor element; read again on every reposition."
+          "type": "PositionAnchor",
+          "text": "The anchor element or rectangle object; read again on every reposition."
         },
         {
           "name": "arrow?",
-          "type": "() => unknown",
+          "type": "() => HTMLElement | undefined",
           "text": "Probe returning the arrow element inside the panel."
         },
         {
@@ -35197,8 +36050,22 @@
           "name": "onOpenChange?",
           "type": "(open: boolean, details?: HoverPopupChangeDetails | undefined) => void",
           "text": "Reported whenever the open value changes, whoever changed it, with why when known."
+        },
+        {
+          "name": "onOpenChangeComplete?",
+          "type": "(open: boolean) => void",
+          "text": "Reports that the panel finished opening or closing, after any animation."
         }
       ]
+    },
+    {
+      "name": "PrimitivePopoverOutsidePressConsumption",
+      "layer": "kernel",
+      "signature": "type PrimitivePopoverOutsidePressConsumption",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "PrimitivePopoverPartState",
@@ -36324,7 +37191,7 @@
         },
         {
           "name": "view",
-          "type": "{ bindRoot: (el: HTMLElement) => () => void; bindViewport: (el: HTMLElement) => () => void; bindScrollbar: (el: HTMLElement, axis: ScrollAxis) => () => void; bindThumb: (el: HTMLElement, axis: ScrollAxis) => () => void; scrollToEdge: (edge: \"start\" | \"end\", options?: ScrollAreaScrollOptions) => void; isAt(edge: \"start\" | \"end\"): boolean | undefined; focusViewport(): void; refresh(): void; }",
+          "type": "{ bindRoot: (el: HTMLElement) => () => void; bindViewport: (el: HTMLElement) => () => void; bindScrollbar: (el: HTMLElement, axis: ScrollAxis) => () => void; bindThumb: (el: HTMLElement, axis: ScrollAxis) => () => void; scrollToEdge: (edge: \"end\" | \"start\", options?: ScrollAreaScrollOptions) => void; isAt(edge: \"end\" | \"start\"): boolean | undefined; focusViewport(): void; refresh(): void; }",
           "text": "The engine the parts bind to."
         }
       ]
@@ -36953,32 +37820,32 @@
         },
         {
           "name": "placement?",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": "Preferred panel side; the adapter's engine flips it when there is no room."
         },
         {
           "name": "offset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Main-axis panel offset in pixels, resolved by the adapter."
         },
         {
           "name": "alignOffset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Cross-axis panel alignment offset in pixels."
         },
         {
           "name": "padding?",
-          "type": "unknown",
+          "type": "number",
           "text": "Collision padding against the visible viewport boundary."
         },
         {
           "name": "boundary?",
-          "type": "unknown",
-          "text": "Optional collision boundary element(s)."
+          "type": "() => Rect | undefined",
+          "text": "Probe returning the collision boundary rectangle."
         },
         {
           "name": "arrow?",
-          "type": "() => unknown",
+          "type": "() => HTMLElement | undefined",
           "text": "Optional arrow element getter for floating positioning."
         },
         {
@@ -37669,7 +38536,7 @@
         },
         {
           "name": "drop",
-          "type": "(result: { readonly operation: \"move\"; readonly zone: string; readonly ids: readonly string[]; readonly from: readonly Placement[]; readonly to: Placement; readonly depth: number; }) => void",
+          "type": "(result: { readonly operation: \"move\"; readonly zone: string; readonly ids: readonly string[]; readonly from: readonly Placement[]; readonly to: Placement; readonly depth: number; readonly facts?: TargetFacts | undefined; }) => void",
           "text": "Commits a drop: the host hears the new board, and an uncontrolled board adopts it."
         },
         {
@@ -38212,6 +39079,46 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "PrimitiveSortableStrictRootPartState",
+      "layer": "kernel",
+      "signature": "type PrimitiveSortableStrictRootPartState",
+      "text": "The root part state exposed to render functions.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "phase",
+          "type": "\"idle\" | \"dragging\" | \"settling\"",
+          "text": ""
+        },
+        {
+          "name": "activeId",
+          "type": "string | undefined",
+          "text": ""
+        },
+        {
+          "name": "overId",
+          "type": "string | undefined",
+          "text": ""
+        },
+        {
+          "name": "order",
+          "type": "readonly string[]",
+          "text": ""
+        },
+        {
+          "name": "orientation",
+          "type": "PrimitiveSortableStrictOrientation",
+          "text": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
     },
     {
       "name": "PrimitiveSortableStrictState",
@@ -39710,7 +40617,7 @@
         },
         {
           "name": "icon?",
-          "type": "readonly unknown[]",
+          "type": "readonly Child[]",
           "text": "Content rendered before the label; composition by description. The kernel only reads its presence — the content is the adapter's — and the wrapper is `aria-hidden`, so the label stays the accessible name."
         }
       ]
@@ -40348,47 +41255,47 @@
         },
         {
           "name": "placement?",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": "Preferred side; the adapter's engine flips it when there is no room."
         },
         {
           "name": "side?",
-          "type": "unknown",
+          "type": "LogicalSide | Side",
           "text": "Side shorthand accepted alongside `placement`."
         },
         {
           "name": "align?",
-          "type": "unknown",
+          "type": "Alignment",
           "text": "Alignment shorthand accepted alongside `placement`."
         },
         {
           "name": "offset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Gap between the anchor and the bubble, in pixels."
         },
         {
           "name": "alignOffset?",
-          "type": "number",
+          "type": "PositionOffset",
           "text": "Cross-axis offset, in pixels."
         },
         {
           "name": "padding?",
-          "type": "unknown",
+          "type": "number",
           "text": "Viewport edge inset passed to the positioning engine."
         },
         {
           "name": "boundary?",
-          "type": "unknown",
+          "type": "() => Rect | undefined",
           "text": "Custom overflow boundary passed to the positioning engine."
         },
         {
           "name": "anchor?",
-          "type": "unknown",
-          "text": "The anchor element or probe."
+          "type": "PositionAnchor",
+          "text": "The anchor element, rectangle, point, selector or probe."
         },
         {
           "name": "arrow?",
-          "type": "() => unknown",
+          "type": "() => HTMLElement | undefined",
           "text": "Probe returning the arrow element inside the bubble."
         },
         {
@@ -40756,7 +41663,7 @@
         },
         {
           "name": "placement?",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": "Preferred side for the panel; flips when there is no room. Reserved."
         },
         {
@@ -40816,8 +41723,8 @@
         },
         {
           "name": "anchor?",
-          "type": "() => unknown",
-          "text": "The anchor element the hosted panel positions against. Reserved."
+          "type": "PositionAnchor",
+          "text": "The anchor element, rectangle, point, selector or probe the hosted panel positions against. Reserved."
         },
         {
           "name": "requestToggle?",
@@ -41057,6 +41964,31 @@
           "name": "keyDown",
           "type": "(event: unknown) => void",
           "text": "The component's keyboard contract for Left / Right / Enter."
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveWaterfallChartIndicatorPartState",
+      "layer": "kernel",
+      "signature": "type PrimitiveWaterfallChartIndicatorPartState",
+      "text": "State exposed on a visible waterfall indicator part.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "expanded",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "icon",
+          "type": "Description",
+          "text": ""
         }
       ]
     },
@@ -41346,6 +42278,11 @@
           "text": "When it was added, relative to the others. Newer toasts have a higher order."
         },
         {
+          "name": "cancel?",
+          "type": "QueuedToastCancel<Content>",
+          "text": ""
+        },
+        {
           "name": "action?",
           "type": "QueuedToastAction<Content>",
           "text": ""
@@ -41369,11 +42306,6 @@
           "name": "onDismiss?",
           "type": "(details: ToastDismissDetails) => void",
           "text": "Runs when it closes, with why. `details.cancel()` keeps it."
-        },
-        {
-          "name": "cancel?",
-          "type": "QueuedToastCancel<Content>",
-          "text": ""
         },
         {
           "name": "data?",
@@ -42086,6 +43018,80 @@
       "members": []
     },
     {
+      "name": "ResizableDomDirection",
+      "layer": "kernel",
+      "signature": "type ResizableDomDirection",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ResizableDragSample",
+      "layer": "kernel",
+      "signature": "type ResizableDragSample",
+      "text": "A point of a drag, in client coordinates.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "x",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "event",
+          "type": "PointerEvent",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ResizableHandleTarget",
+      "layer": "kernel",
+      "signature": "type ResizableHandleTarget",
+      "text": "A handle as the page sees it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "el",
+          "type": "HTMLElement",
+          "text": "The handle's element."
+        },
+        {
+          "name": "root",
+          "type": "() => HTMLElement | undefined",
+          "text": "The group's element. A press only counts when it landed inside it."
+        },
+        {
+          "name": "axis",
+          "type": "() => \"x\" | \"y\" | undefined",
+          "text": "The axis it moves along, or undefined while it cannot move."
+        },
+        {
+          "name": "cursor",
+          "type": "() => string",
+          "text": "Its cursor now, which points the only way it can go at a limit."
+        },
+        {
+          "name": "start",
+          "type": "(event: PointerEvent, release: () => void) => void",
+          "text": "Starts the gesture. `release` ends the page's own drag styling."
+        },
+        {
+          "name": "hover",
+          "type": "(hovered: boolean) => void",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "ResizableLayoutChangeDetails",
       "layer": "kernel",
       "signature": "type ResizableLayoutChangeDetails",
@@ -42431,17 +43437,17 @@
       "members": [
         {
           "name": "placement",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "PopupPlacement",
           "text": ""
         },
         {
           "name": "offset",
-          "type": "number | undefined",
+          "type": "PositionOffset | undefined",
           "text": ""
         },
         {
           "name": "alignOffset",
-          "type": "number | undefined",
+          "type": "PositionOffset | undefined",
           "text": ""
         },
         {
@@ -43024,6 +44030,40 @@
           "name": "scrollToStart",
           "type": "() => void",
           "text": "Scrolls both axes back to zero."
+        }
+      ]
+    },
+    {
+      "name": "ScrollAreaDomAxis",
+      "layer": "kernel",
+      "signature": "type ScrollAreaDomAxis",
+      "text": "One scroll axis, spelled the way the primitive spells it.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ScrollAreaDomElements",
+      "layer": "kernel",
+      "signature": "type ScrollAreaDomElements",
+      "text": "The elements a framework adapter rendered for one scroll area.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "viewport",
+          "type": "() => HTMLElement | null",
+          "text": ""
+        },
+        {
+          "name": "track",
+          "type": "(axis: ScrollAreaDomAxis) => HTMLElement | null",
+          "text": ""
+        },
+        {
+          "name": "thumb",
+          "type": "(axis: ScrollAreaDomAxis) => HTMLElement | null",
+          "text": ""
         }
       ]
     },
@@ -43839,7 +44879,7 @@
         {
           "name": "sync",
           "type": "() => void",
-          "text": "Re-reads the items and rewrites aria-selected from the current state."
+          "text": "Re-reads the items and rewrites selection attributes from the current state."
         },
         {
           "name": "release",
@@ -46600,6 +47640,41 @@
       "members": []
     },
     {
+      "name": "TimelinePositions",
+      "layer": "kernel",
+      "signature": "type TimelinePositions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "refresh",
+          "type": "() => void",
+          "text": "Re-reads the events in document order and writes their marks."
+        },
+        {
+          "name": "destroy",
+          "type": "() => void",
+          "text": "Stops observing and removes what it wrote."
+        }
+      ]
+    },
+    {
+      "name": "TimelinePositionsOptions",
+      "layer": "kernel",
+      "signature": "type TimelinePositionsOptions",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "feed?",
+          "type": "() => boolean",
+          "text": "Whether the events are a feed, whose articles carry their position."
+        }
+      ]
+    },
+    {
       "name": "TimelineStatus",
       "layer": "kernel",
       "signature": "type TimelineStatus",
@@ -47052,7 +48127,7 @@
         },
         {
           "name": "align",
-          "type": "\"start\" | \"center\" | \"end\"",
+          "type": "\"end\" | \"start\" | \"center\"",
           "text": "Where along that edge; `start` and `end` follow the writing direction."
         },
         {
@@ -47513,7 +48588,7 @@
         },
         {
           "name": "focus",
-          "type": "(options?: { readonly at?: \"start\" | \"end\" | undefined; } | undefined) => void",
+          "type": "(options?: { readonly at?: \"end\" | \"start\" | undefined; } | undefined) => void",
           "text": ""
         },
         {
@@ -47552,7 +48627,7 @@
       "members": [
         {
           "name": "at?",
-          "type": "number | \"start\" | \"end\" | \"caret\"",
+          "type": "number | \"end\" | \"start\" | \"caret\"",
           "text": "An offset, either end, or the caret."
         },
         {
@@ -50295,6 +51370,41 @@
       "members": []
     },
     {
+      "name": "WaterfallChartRoving",
+      "layer": "kernel",
+      "signature": "type WaterfallChartRoving",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "attach",
+          "type": "(element: unknown) => void",
+          "text": ""
+        },
+        {
+          "name": "sync",
+          "type": "() => void",
+          "text": ""
+        },
+        {
+          "name": "focus",
+          "type": "(id: string) => void",
+          "text": ""
+        },
+        {
+          "name": "focusedRowId",
+          "type": "() => string | undefined",
+          "text": ""
+        },
+        {
+          "name": "destroy",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "WaterfallData",
       "layer": "kernel",
       "signature": "type WaterfallData",
@@ -51182,6 +52292,7 @@
       "entry": "@bevelo/core/engines/positioning",
       "names": [
         "computePosition",
+        "resolvePositionAnchorTarget",
         "positionElement",
         "PLACEMENTS",
         "DEFAULT_OFFSET",
@@ -51191,123 +52302,124 @@
     {
       "entry": "@bevelo/core/engines/roving",
       "names": [
-        "isTabbable",
-        "focusables",
-        "tabOrder",
-        "nextTabbable",
-        "layerRoot",
-        "existingLayerRoot",
-        "setLayerRoot",
-        "registerPortal",
-        "portalOwnerOf",
-        "pushLayer",
-        "layers",
-        "isTopLayer",
-        "supportsTopLayer",
-        "promoteTopLayer",
-        "inPersistentLayer",
-        "bindBackGesture",
-        "bindPersistentLayer",
-        "prefersReducedMotion",
-        "hoverCapability",
-        "whenSettled",
-        "beginEnter",
-        "bindLayerPresence",
-        "bindDismissals",
-        "activeElement",
-        "isFocused",
-        "focusFirst",
-        "trapFocus",
-        "bindFocusFlow",
-        "rememberFocus",
-        "trackFocusHeld",
-        "restoreFocus",
-        "setInertOuter",
-        "lockScroll",
-        "setAnnouncer",
-        "prepareAnnouncements",
-        "announce",
-        "platformOf",
-        "isTouchDevice",
-        "keycapOrder",
-        "keycaps",
-        "viewportMetrics",
-        "visibleRect",
-        "coveredBottom",
-        "isZoomed",
-        "onScreen",
-        "sameViewport",
-        "mediaSnapshot",
-        "inputProfile",
-        "breakpointOf",
-        "mediaChanges",
-        "observationPlan",
-        "applyResizeBatch",
-        "scrollEdges",
-        "visibilityState",
-        "visibilityPolicy",
-        "crossedVisibility",
-        "pointerState",
-        "pointerActivity",
-        "idleThreshold",
-        "pointerIdle",
-        "clipboardFailure",
-        "clipboardStrategy",
-        "canReadClipboard",
-        "scrollLockEdits",
-        "inertKeys",
-        "focusPull",
-        "readPlatform",
-        "readViewportMetrics",
-        "bindViewportMetrics",
-        "bindKeyboardInset",
-        "readMediaSnapshot",
-        "bindMediaQueries",
-        "bindObservation",
-        "trackPointer",
-        "createClipboardPort",
-        "lockPageScroll",
-        "applyInertRegions",
-        "createScrollAreaChannel",
-        "createWaterfallChannel",
-        "directionOfKeyEvent",
-        "directionOfElement",
-        "ratingStarIndexForInput",
-        "ratingStarFractionForPress",
-        "carouselViewportExtent",
-        "carouselCaptureRegion",
-        "carouselReleaseRegion",
-        "imageCropperViewportSize",
-        "imageCropperAnchor",
-        "imageCropperViewportPoint",
-        "imageCropperCaptureViewport",
-        "imageCropperReleaseViewport",
-        "startPadSession",
-        "startDragSession",
-        "resizableSpace",
-        "registerResizableHandle",
-        "releaseResizableHandle",
-        "refreshResizableCursor",
-        "resizableCursor",
-        "trackResizableDrag",
-        "fieldKeepsCaretKey",
-        "placeFieldCaret",
-        "createRovingFocus",
-        "createTimelinePositions",
-        "createWaterfallChartRoving",
-        "inputTargetWithin",
-        "tablePressBelongsToRow",
-        "treeGridPressBelongsToRow",
-        "inputMovementStaysWithin",
-        "resolveSource",
-        "PRESENCE_TIMEOUT",
-        "MEDIA_QUERIES",
         "BREAKPOINTS",
+        "ENDING_STYLE_ATTRIBUTE",
+        "IDLE_AFTER",
+        "MEDIA_QUERIES",
+        "PRESENCE_TIMEOUT",
         "RESIZE_TOLERANCE",
         "SCROLL_TOLERANCE",
-        "IDLE_AFTER",
-        "ENDING_STYLE_ATTRIBUTE",
-        "STARTING_STYLE_ATTRIBUTE"
+        "STARTING_STYLE_ATTRIBUTE",
+        "activeElement",
+        "announce",
+        "applyInertRegions",
+        "applyResizeBatch",
+        "beginEnter",
+        "bindBackGesture",
+        "bindDismissals",
+        "bindFocusFlow",
+        "bindKeyboardInset",
+        "bindLayerPresence",
+        "bindMediaQueries",
+        "bindObservation",
+        "bindPersistentLayer",
+        "bindViewportMetrics",
+        "breakpointOf",
+        "canReadClipboard",
+        "carouselCaptureRegion",
+        "carouselReleaseRegion",
+        "carouselViewportExtent",
+        "clipboardFailure",
+        "clipboardStrategy",
+        "coveredBottom",
+        "createClipboardPort",
+        "createRovingFocus",
+        "createScrollAreaChannel",
+        "createTimelinePositions",
+        "createWaterfallChannel",
+        "createWaterfallChartRoving",
+        "crossedVisibility",
+        "directionOfElement",
+        "directionOfKeyEvent",
+        "existingLayerRoot",
+        "fieldKeepsCaretKey",
+        "focusFirst",
+        "focusPull",
+        "focusablePressTarget",
+        "focusables",
+        "hoverCapability",
+        "idleThreshold",
+        "imageCropperAnchor",
+        "imageCropperCaptureViewport",
+        "imageCropperReleaseViewport",
+        "imageCropperViewportPoint",
+        "imageCropperViewportSize",
+        "inPersistentLayer",
+        "inertKeys",
+        "inputMovementStaysWithin",
+        "inputProfile",
+        "inputTargetWithin",
+        "isFocused",
+        "isTabbable",
+        "isTopLayer",
+        "isTouchDevice",
+        "isZoomed",
+        "keycapOrder",
+        "keycaps",
+        "layerRoot",
+        "layers",
+        "lockPageScroll",
+        "lockScroll",
+        "mediaChanges",
+        "mediaSnapshot",
+        "nextTabbable",
+        "observationPlan",
+        "onScreen",
+        "placeFieldCaret",
+        "platformOf",
+        "pointerActivity",
+        "pointerIdle",
+        "pointerState",
+        "portalOwnerOf",
+        "prefersReducedMotion",
+        "prepareAnnouncements",
+        "promoteTopLayer",
+        "pushLayer",
+        "ratingStarFractionForPress",
+        "ratingStarIndexForInput",
+        "readMediaSnapshot",
+        "readPlatform",
+        "readViewportMetrics",
+        "refreshResizableCursor",
+        "registerPortal",
+        "registerResizableHandle",
+        "releaseResizableHandle",
+        "rememberFocus",
+        "resizableCursor",
+        "resizableSpace",
+        "resolveSource",
+        "restoreFocus",
+        "sameViewport",
+        "scrollEdges",
+        "scrollLockEdits",
+        "setAnnouncer",
+        "setInertOuter",
+        "setLayerRoot",
+        "startDragSession",
+        "startPadSession",
+        "supportsTopLayer",
+        "tabOrder",
+        "tablePressBelongsToRow",
+        "trackFocusHeld",
+        "trackPointer",
+        "trackResizableDrag",
+        "trapFocus",
+        "treeGridPressBelongsToRow",
+        "viewportMetrics",
+        "visibilityPolicy",
+        "visibilityState",
+        "visibleRect",
+        "whenSettled"
       ]
     },
     {
@@ -52460,15 +53572,15 @@
     "kernel",
     "foundation",
     "lists",
-    "direct-manipulation",
     "popups",
+    "direct-manipulation",
     "date",
     "forms",
     "focus",
     "preferences",
     "storage",
-    "selection",
     "engines",
+    "selection",
     "disclosure"
   ]
 }
