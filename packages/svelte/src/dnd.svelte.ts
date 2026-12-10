@@ -15,7 +15,7 @@
 import { untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { createDnd } from "@bevelo/dnd/dom";
-import type { Dnd, DndOptions, DndPlugins, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
+import type { Dnd, DndItemOptions, DndOptions, DndPlugins, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
 import { handleAttributes } from "@bevelo/dnd/a11y";
 import { idle, isDragged, placeholderOf } from "@bevelo/dnd/state";
 import type { DragSource, DragState, Operation, Placeholder } from "@bevelo/dnd/state";
@@ -60,9 +60,7 @@ export interface DragOverlayState<Op extends Operation = Operation> {
 }
 
 /** Options of `useDragItem`. */
-export interface DragItemOptions {
-  readonly disabled?: boolean;
-}
+export type DragItemOptions = DndItemOptions;
 
 /**
  * Creates the coordinator for this component's lifetime. `options` is read again, and passed to
@@ -146,7 +144,7 @@ export function useDragItem<Op extends Operation>(
     "aria-pressed": String(phase.current === "dragging"),
   });
   return {
-    attach: (el) => dnd.item(key(), el, { disabled: options?.().disabled === true }),
+    attach: (el) => dnd.item(key(), el, options?.()),
     handle: (el) => dnd.handle(key(), el),
     get attrs() {
       return attrs;

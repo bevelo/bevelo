@@ -11,7 +11,7 @@ import { onScopeDispose, shallowRef, toValue, watch } from "vue";
 import type { MaybeRefOrGetter, ShallowRef } from "vue";
 import { handleAttributes } from "@bevelo/dnd/a11y";
 import { createDnd } from "@bevelo/dnd/dom";
-import type { Dnd, DndOptions, DndPlugins, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
+import type { Dnd, DndItemOptions, DndOptions, DndPlugins, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
 import { isDragged, placeholderOf, zoneFlags } from "@bevelo/dnd/state";
 import type { DragSource, DragState, Operation, Placeholder } from "@bevelo/dnd/state";
 import { elementOf, storeRef } from "./engine-refs";
@@ -113,15 +113,15 @@ export interface DragItemBinding {
 export function useDragItem<Op extends Operation>(
   dnd: Dnd<Op>,
   key: MaybeRefOrGetter<string>,
-  options?: MaybeRefOrGetter<{ readonly disabled?: boolean } | undefined>,
+  options?: MaybeRefOrGetter<DndItemOptions | undefined>,
 ): DragItemBinding {
   const item = shallowRef<HTMLElement | null>(null);
   const handle = shallowRef<HTMLElement | null>(null);
   const keyOf = () => toValue(key);
   watch(
-    [item, keyOf, () => toValue(options)?.disabled === true],
-    ([el, k, disabled], _, onCleanup) => {
-      if (el !== null) onCleanup(dnd.item(k, el, { disabled }));
+    [item, keyOf, () => toValue(options)],
+    ([el, k, itemOptions], _, onCleanup) => {
+      if (el !== null) onCleanup(dnd.item(k, el, itemOptions));
     },
     { flush: "post" },
   );

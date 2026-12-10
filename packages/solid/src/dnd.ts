@@ -13,7 +13,7 @@
 
 import { handleAttributes } from "@bevelo/dnd/a11y";
 import { createDnd } from "@bevelo/dnd/dom";
-import type { Dnd, DndOptions, DndPlugins, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
+import type { Dnd, DndItemOptions, DndOptions, DndPlugins, OperationsOf, ZoneSpecBase, ZoneSpecOf } from "@bevelo/dnd/dom";
 import { placeholderOf } from "@bevelo/dnd/state";
 import type { DragState, Operation, Placeholder } from "@bevelo/dnd/state";
 import { createEffect, createMemo, createRenderEffect, createSignal, onCleanup, untrack } from "solid-js";
@@ -117,7 +117,7 @@ export interface DragItem {
 export function createDragItem<Op extends Operation>(
   dnd: Dnd<Op>,
   key: Accessor<string>,
-  options?: Accessor<{ readonly disabled?: boolean }>,
+  options?: Accessor<DndItemOptions>,
 ): DragItem {
   const [item, setItem] = createSignal<HTMLElement>();
   const [handle, setHandle] = createSignal<HTMLElement>();
