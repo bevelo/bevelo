@@ -364,6 +364,70 @@ test.describe("dnd cross-surface entity priority", () => {
   });
 });
 
+test.describe("dnd collection table rows and columns", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "dnd-table", "react");
+    await expect(page.locator('[data-zone="columns"] > [data-key]')).toHaveCount(5);
+    expect(await page.locator('[data-zone="rows"] [data-key]').count()).toBeLessThan(20);
+  });
+
+  test("reorders a row by overlap before the pointer reaches the target midpoint", async ({ page }) => {
+    const zone = page.locator('[data-zone="rows"]');
+    const target = await centerOf(zone.locator('[data-key="row-7"]'));
+    await drag(page, zone.locator('[data-key="row-5"] [data-handle]'), { x: target.x, y: target.y - 10 });
+    await expect(stateText(page)).toHaveText(
+      "row-0,row-1,row-2,row-3,row-4,row-6,row-7,row-5,row-8,row-9,row-10,row-11|row0at:0|cols:col-1,col-2,col-3,col-4,col-5",
+    );
+    await expectSettled(page, page.locator(".e2e-table"));
+  });
+
+  test("carries selected rows together through the virtual row zone", async ({ page }) => {
+    const zone = page.locator('[data-zone="rows"]');
+    const target = await centerOf(zone.locator('[data-key="row-5"]'));
+    await drag(page, zone.locator('[data-key="row-1"] [data-handle]'), { x: target.x, y: target.y + 10 });
+    await expect(stateText(page)).toHaveText(
+      "row-0,row-3,row-4,row-5,row-1,row-2,row-6,row-7,row-8,row-9,row-10,row-11|row0at:0|cols:col-1,col-2,col-3,col-4,col-5",
+    );
+    await expectSettled(page, page.locator(".e2e-table"));
+  });
+
+  test("reorders a column by horizontal overlap before the pointer reaches the target midpoint", async ({ page }) => {
+    const zone = page.locator('[data-zone="columns"]');
+    const target = await centerOf(zone.locator('[data-key="col-4"]'));
+    await drag(page, zone.locator('[data-key="col-2"] [data-handle]'), { x: target.x - 10, y: target.y });
+    await expect(stateText(page)).toHaveText(
+      "row-0,row-1,row-2,row-3,row-4,row-5,row-6,row-7,row-8,row-9,row-10,row-11|row0at:0|cols:col-1,col-3,col-4,col-2,col-5",
+    );
+    await expectSettled(page, page.locator(".e2e-table"));
+  });
+
+  test("does not drop rows into the column axis or columns into the row axis", async ({ page }) => {
+    const rows = page.locator('[data-zone="rows"]');
+    const columns = page.locator('[data-zone="columns"]');
+    const columnTarget = await centerOf(columns.locator('[data-key="col-3"]'));
+    await drag(page, rows.locator('[data-key="row-4"] [data-handle]'), columnTarget);
+    const rowTarget = await centerOf(rows.locator('[data-key="row-5"]'));
+    await drag(page, columns.locator('[data-key="col-2"] [data-handle]'), rowTarget);
+    await expect(stateText(page)).toHaveText(
+      "row-0,row-1,row-2,row-3,row-4,row-5,row-6,row-7,row-8,row-9,row-10,row-11|row0at:0|cols:col-1,col-2,col-3,col-4,col-5",
+    );
+    await expectSettled(page, page.locator(".e2e-table"));
+  });
+
+  test("keeps row drags virtualized during a keyboard drop past the rendered window", async ({ page }) => {
+    const zone = page.locator('[data-zone="rows"]');
+    await zone.locator('[data-key="row-0"] [data-handle]').focus();
+    await page.keyboard.press("Space");
+    for (let step = 0; step < 14; step += 1) await page.keyboard.press("ArrowDown");
+    await expect.poll(() => zone.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+    expect(await zone.locator("[data-key]").count()).toBeLessThan(35);
+    await page.keyboard.press("Space");
+    await expect(stateText(page)).toContainText("|row0at:14|cols:col-1,col-2,col-3,col-4,col-5");
+    expect(await zone.locator("[data-key]").count()).toBeLessThan(35);
+    await expectSettled(page, page.locator(".e2e-table"));
+  });
+});
+
 test.describe("dnd nested target resolution", () => {
   test("drops into the smaller overlapping zone instead of the surface behind it", async ({ page }) => {
     await openScenario(page, "dnd-nested", "react");
