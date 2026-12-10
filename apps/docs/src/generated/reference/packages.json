@@ -93,7 +93,7 @@
       "description": "Drag and drop: pure drag reducer, tree projection, drop apply helpers and announcements, the createDnd coordinator, sensors, gestures and reorder maths.",
       "entryPoints": 16,
       "modules": 35,
-      "lines": 5001,
+      "lines": 5022,
       "dependsOn": [
         "@bevelo/motion",
         "@bevelo/runtime"
@@ -119,8 +119,8 @@
       "path": "packages/query",
       "description": "Async server-state caching, deduplication, retry, hydration and observer engine.",
       "entryPoints": 9,
-      "modules": 39,
-      "lines": 6373,
+      "modules": 40,
+      "lines": 6456,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -133,7 +133,7 @@
       "description": "Virtualisation: range maths with variable sizes, keyed measurement and anchoring, bound to a runtime scroller.",
       "entryPoints": 2,
       "modules": 11,
-      "lines": 2403,
+      "lines": 2413,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -146,7 +146,7 @@
       "description": null,
       "entryPoints": 174,
       "modules": 274,
-      "lines": 61515,
+      "lines": 61505,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -337,8 +337,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 955,
-      "lines": 83501,
+      "modules": 958,
+      "lines": 83822,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

@@ -44,7 +44,7 @@ export function Chat({ messages, loadOlder }: { messages: Message[]; loadOlder()
 
 - Put `list.measure` as the ref of every rendered item and set `data-key` to the item's key. One shared ResizeObserver reports each size.
 - Give the scroller `overflow-anchor: none`. The engine keeps the view still itself.
-- Pass `scroller` as a getter when it is a ref. The engine binds to it after the first commit.
+- Pass `scroller` as a getter when it is a ref. The engine binds to it after the first commit. When that scroller is an ancestor, pass the list's own `element` too.
 - On the server, and in the first client render, the window comes from `initialRect` and `initialOffset`.
 - Pass the latest options on every render. Count or key changes run the anchoring: at the end with `anchor: "end"`, the view follows the end; otherwise, the first visible row keeps its pixel.
 
@@ -58,6 +58,6 @@ The snapshot (`items`, `range`, `total`, `scrolling`, `atEnd`) plus stable metho
 const zone = useDropZone(dnd, { id: "rows", source: list.source });
 ```
 
-The dragged row stays rendered while it is outside the window, and keyboard steps scroll the target row into view.
+The dragged row stays rendered while it is outside the window, and keyboard steps scroll the target row into view. A list whose start has not reached the viewport renders no rows until it does; `total` still reserves its height, so grouped collections can use one virtualizer per group on a shared scroller.
 
 Grids use two virtualizers on one scroller, one with `axis: "x"`. They share one scroll listener and one ResizeObserver.

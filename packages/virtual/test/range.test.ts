@@ -265,12 +265,32 @@ describe("scrollMargin", () => {
     expect(result.offset).toBe(250);
   });
 
-  it("clamps a scroll above the list to its first item", () => {
+  it("renders nothing while the viewport is still above the list", () => {
     const result = computeRange(
       range({ count: 10, estimate: () => 50, viewport: 100, overscan: 0, scroll: 40, scrollMargin: 200 }),
     );
-    expect(result.start).toBe(0);
-    expect(result.offset).toBe(0);
+    expect(result).toMatchObject({ start: 0, end: 0, offset: 0, size: 0, total: 500 });
+  });
+
+  it("renders nothing while the viewport is still above the list on the index path", () => {
+    const estimate = () => 50;
+    const result = computeRange(
+      range({
+        count: 10,
+        estimate,
+        viewport: 100,
+        overscan: 0,
+        scroll: 40,
+        scrollMargin: 200,
+        index: {
+          count: 10,
+          total: 500,
+          offsetOf: (index) => index * 50,
+          indexAt: (offset) => Math.min(9, Math.max(0, Math.floor(offset / 50))),
+        },
+      }),
+    );
+    expect(result).toMatchObject({ start: 0, end: 0, size: 0, total: 500 });
   });
 
   it("clamps the far edge to the list's own end", () => {

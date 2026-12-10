@@ -461,6 +461,38 @@ test.describe("dnd grouped collection rows", () => {
   });
 });
 
+test.describe("dnd virtual grouped collection rows", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "dnd-collection-groups-virtual", "react");
+    await expect(page.locator('[data-zone="todo"] [data-key]').first()).toBeVisible();
+    await expect.poll(() => page.locator('[data-scroller] [data-key]').count()).toBeLessThan(25);
+  });
+
+  test("retains selected rows mounted across virtual groups during a drag", async ({ page }) => {
+    await expect(page.locator('[data-key="doing-1"]')).toHaveCount(0);
+    await page.locator('[data-key="todo-2"] [data-handle]').focus();
+    await page.keyboard.press("Space");
+    await expect(page.locator('[data-key="doing-1"]')).toHaveCount(1);
+    expect(await page.locator('[data-scroller] [data-key]').count()).toBeLessThan(35);
+    await page.keyboard.press("Escape");
+    await expectSettled(page, page.locator(".e2e-collection-virtual"));
+  });
+
+  test("reveals unmounted rows while crossing from one virtual group into the next by keyboard", async ({ page }) => {
+    const scroller = page.locator(".e2e-collection-virtual");
+    await page.locator('[data-key="todo-1"] [data-handle]').focus();
+    await page.keyboard.press("Space");
+    for (let step = 0; step < 30; step += 1) await page.keyboard.press("ArrowDown");
+    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+    await page.keyboard.press("Space");
+    await expect(stateText(page)).toHaveText(
+      "todo:29:todo-2,todo-3,todo-4,todo-5|doing:31:todo-1,doing-1,doing-2,doing-3|done:30:done-1,done-2,done-3,done-4",
+    );
+    expect(await page.locator('[data-scroller] [data-key]').count()).toBeLessThan(45);
+    await expectSettled(page, scroller);
+  });
+});
+
 test.describe("dnd nested target resolution", () => {
   test("drops into the smaller overlapping zone instead of the surface behind it", async ({ page }) => {
     await openScenario(page, "dnd-nested", "react");

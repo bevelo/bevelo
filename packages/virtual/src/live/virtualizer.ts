@@ -339,19 +339,29 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     const count = keys.length;
     const rows = index.count;
     const overscan = Math.max(0, Math.floor(opts.overscan ?? 2));
-    const top = Math.min(Math.max(0, view.start), maxStart());
-    // The first visible row and the first row starting at or past the view's end, as computeRange.
-    const first = rows === 0 ? 0 : index.indexAt(top);
-    const last = rows === 0 ? 0 : Math.max(first + 1, index.lowerBound(top + view.size));
-    const startRow = Math.max(0, first - overscan);
-    const endRow = Math.min(rows, last + overscan);
-    const offset = index.offsetOf(startRow);
+    const totalSize = total();
+    // Zero-size and pre-layout lists still need a seed row; before-start lists do not.
+    const visible = rows > 0 && (totalSize === 0 || view.size <= 0 || view.start + view.size > 0);
+    let startRow = 0;
+    let endRow = 0;
+    let offset = 0;
+    let size = 0;
+    if (visible) {
+      const top = Math.min(Math.max(0, view.start), maxStart());
+      // The first visible row and the first row starting at or past the view's end, as computeRange.
+      const first = index.indexAt(top);
+      const last = Math.max(first + 1, index.lowerBound(top + view.size));
+      startRow = Math.max(0, first - overscan);
+      endRow = Math.min(rows, last + overscan);
+      offset = index.offsetOf(startRow);
+      size = index.offsetOf(endRow) - offset;
+    }
     const range: Range = {
       start: startRow * lanes,
       end: Math.min(count, endRow * lanes),
       offset,
-      size: index.offsetOf(endRow) - offset,
-      total: total(),
+      size,
+      total: totalSize,
     };
     const items = snapshotItems(range, count);
     const previous = store.get();
@@ -362,13 +372,15 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       previous.scrolling === scrolling && previous.atEnd === atEnd;
     if (!same) store.dispatch({ items, range, total: range.total, scrolling, atEnd });
     if (scroller === null || count === 0) return;
-    if (range.start === 0 && armedStart) {
-      armedStart = false;
-      opts.onReachStart?.();
-    }
-    if (range.end === count && armedEnd) {
-      armedEnd = false;
-      opts.onReachEnd?.();
+    if (visible) {
+      if (range.start === 0 && armedStart) {
+        armedStart = false;
+        opts.onReachStart?.();
+      }
+      if (range.end === count && armedEnd) {
+        armedEnd = false;
+        opts.onReachEnd?.();
+      }
     }
   }
 
@@ -539,6 +551,8 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       el,
       observeSize(el, (size) => {
         unsized.delete(el);
+        // The first size notification is also the post-commit point where lazy scroller refs resolve.
+        bind();
         // A removed row reports a zero size; its last size is still the one it had.
         if (!el.isConnected) return;
         const key = el.getAttribute("data-key");
@@ -586,7 +600,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       const layout = (next.lanes ?? 1) !== (previous.lanes ?? 1) || (next.gap ?? 0) !== (previous.gap ?? 0) ||
         (typeof next.estimate === "number" && next.estimate !== previous.estimate) || (next.axis ?? "y") !== axis;
       if (layout || keysNext !== keys) rekey(keysNext);
-      if (next.element !== previous.element) marginDirty = true;
+      if (next.element !== undefined) marginDirty = true;
       bind();
       publish();
       frame?.request();
