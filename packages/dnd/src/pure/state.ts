@@ -35,6 +35,14 @@ export type { BoardZonesOptions, ZoneCollision } from "./plugins";
 
 export type Operation = "move" | "copy" | "swap" | "link";
 
+/** Stable interaction identity for collision ownership. Not a business payload. */
+export interface EntityIdentity {
+  /** Product-level interaction type, such as "block" or "board-card". */
+  readonly type: string;
+  /** Optional equality scope for containers that belong together, such as one board id. */
+  readonly scope?: string;
+}
+
 export interface Modifiers {
   readonly alt: boolean;
   readonly shift: boolean;
@@ -74,6 +82,8 @@ export interface ZoneBase {
   readonly track: ItemTrack;
   /** Which point projects slots in this zone. Default "preview-center". */
   readonly hitPoint?: "preview-center" | "pointer";
+  /** Identity of this drop surface/container, when the host declares one. */
+  readonly entity?: EntityIdentity;
 }
 export interface ListZone extends ZoneBase {
   readonly kind: "list";
@@ -167,6 +177,8 @@ export interface DragSource {
   readonly depth: number;
   /** Deepest carried depth below its root. */
   readonly height: number;
+  /** Snapshot of the primary item's interaction identity, when registered. */
+  readonly entity?: EntityIdentity;
 }
 
 export type InputKind = "pointer" | "keyboard";
@@ -219,9 +231,17 @@ export type DragState<Op extends Operation = Operation> =
 
 export const idle: DragState<never> = { phase: "idle" };
 
+/** Interaction identities carried through a drop result when the host registered them. */
+export interface DropResultEntities {
+  /** Snapshot of the primary dragged item's identity. */
+  readonly sourceEntity?: EntityIdentity;
+  /** Identity of the destination zone/container, not of a business item payload. */
+  readonly targetZoneEntity?: EntityIdentity;
+}
+
 /** Distributes over Op. A move to the source's own placement yields null (no onDrop). */
 export type DropResult<Op extends Operation = Operation> = Op extends "move" | "copy"
-  ? {
+  ? DropResultEntities & {
       readonly operation: Op;
       readonly zone: string;
       readonly ids: readonly string[];
@@ -231,7 +251,7 @@ export type DropResult<Op extends Operation = Operation> = Op extends "move" | "
       readonly facts?: TargetFacts;
     }
   : Op extends "swap"
-    ? {
+    ? DropResultEntities & {
         readonly operation: "swap";
         readonly zone: string;
         readonly ids: readonly [string];
@@ -239,7 +259,7 @@ export type DropResult<Op extends Operation = Operation> = Op extends "move" | "
         readonly with: string;
         readonly withFrom: Placement;
       }
-    : {
+    : DropResultEntities & {
         readonly operation: "link";
         readonly zone: string;
         readonly ids: readonly string[];
@@ -259,6 +279,8 @@ export type DragInput =
       readonly pointer: Point;
       readonly layout: DragLayout;
       readonly modifiers: Modifiers;
+      /** Snapshot of the primary item's interaction identity, when registered. */
+      readonly entity?: EntityIdentity;
     }
   | { readonly type: "move"; readonly pointer: Point }
   | { readonly type: "layout"; readonly layout: DragLayout }
@@ -276,6 +298,8 @@ export interface Proposal {
   readonly gap: GapTarget | null;
   /** The item under the preview, for swap and link; null unless `operations()` is installed. */
   readonly item: ItemHit | null;
+  /** Identity of the hit zone/container, when it declares one. */
+  readonly targetZoneEntity?: EntityIdentity;
 }
 
 /** Host policy: the operation, or null for "no drop here". The one accept/reject hook. */
@@ -430,6 +454,7 @@ function begin<Op extends Operation>(
   const main = zone.track.sizeOf(index);
   const depth = zone.kind === "tree" ? zone.depthOf(primary) : 0;
   const source: DragSource = {
+    ...(input.entity === undefined ? {} : { entity: input.entity }),
     ids: roots.map((root) => root.key),
     carried,
     primary,
@@ -567,7 +592,17 @@ function resolve<Op extends Operation>(
       [operation, chosen] = hooks.choose(config as DragConfig<Operation>, state, gap, hit, zone);
     } else {
       const { modifiers, input } = state;
-      operation = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap, item: null });
+      operation =
+        config.policy === undefined
+          ? "move"
+          : config.policy({
+              modifiers,
+              input,
+              source,
+              gap,
+              item: null,
+              ...(zone.entity === undefined ? {} : { targetZoneEntity: zone.entity }),
+            });
       if (operation !== "move") operation = null;
       chosen = operation && gap;
     }
@@ -634,7 +669,15 @@ export function resultOf<Op extends Operation>(state: DragState<Op>): DropResult
   if (state.phase !== "dragging") return state.phase === "idle" ? null : state.result;
   const { source, target, operation } = state;
   if (target === null || operation === null) return null;
-  if (target.kind === "item") return target.result as DropResult<Op> | null;
+  const targetZone = zoneById(state.layout, target.zoneId);
+  const entities = {
+    ...(source.entity === undefined ? {} : { sourceEntity: source.entity }),
+    ...(targetZone?.entity === undefined ? {} : { targetZoneEntity: targetZone.entity }),
+  };
+  if (target.kind === "item") {
+    const result = target.result as DropResult<Op> | null;
+    return result === null ? null : ({ ...result, ...entities } as DropResult<Op>);
+  }
   const { ids, from } = source;
   const zone = target.zoneId;
   const to = target.placement;
@@ -649,6 +692,7 @@ export function resultOf<Op extends Operation>(state: DragState<Op>): DropResult
         from,
         to,
         depth: target.depth,
+        ...entities,
         ...(target.facts === undefined ? {} : { facts: target.facts }),
       } as DropResult<Op>);
 }

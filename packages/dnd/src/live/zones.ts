@@ -5,7 +5,7 @@
 
 import { intersection, scrollParents, trackFromRects } from "@bevelo/runtime";
 import type { Axis, ItemTrack, Point, Rect, Scroller, TrackSource } from "@bevelo/runtime";
-import type { DragLayout, TreeRules, Zone, ZoneBase } from "../pure/state";
+import type { DragLayout, EntityIdentity, TreeRules, Zone, ZoneBase } from "../pure/state";
 
 /** What every zone spec has. */
 export interface ZoneSpecBase {
@@ -15,6 +15,8 @@ export interface ZoneSpecBase {
   readonly disabled?: boolean;
   /** Which point projects slots in this zone. Default "preview-center". */
   readonly hitPoint?: "preview-center" | "pointer";
+  /** Identity of this drop surface/container, when the host declares one. */
+  readonly entity?: EntityIdentity;
 }
 
 /** A measured zone: the host renders `items` in order. */
@@ -68,6 +70,7 @@ export interface ZoneRecord {
 export interface ItemRecord {
   readonly el: HTMLElement;
   readonly disabled: boolean;
+  readonly entity?: EntityIdentity;
 }
 
 /** How a plugin reads a zone: its origin and track, and the zone it builds over the base. */
@@ -139,7 +142,7 @@ export function createRegistry(layoutRect: (el: Element) => Rect): Registry {
     let clip: Rect | undefined = el.getBoundingClientRect();
     for (const scroller of scrollersOf(record)) clip = clip && intersection(clip, scroller.viewport());
     const { x, y, width, height } = clip ?? { ...origin, width: 0, height: 0 };
-    const inputs = [spec.id, axis, track, origin.x, origin.y, x, y, width, height, spec.hitPoint];
+    const inputs = [spec.id, axis, track, origin.x, origin.y, x, y, width, height, spec.hitPoint, spec.entity?.type, spec.entity?.scope];
     if (record.zone !== null && inputs.every((input, i) => input === record.inputs[i])) return record.zone;
     record.inputs = inputs;
     const base = {
@@ -149,6 +152,7 @@ export function createRegistry(layoutRect: (el: Element) => Rect): Registry {
       origin,
       track,
       ...(spec.hitPoint === undefined ? {} : { hitPoint: spec.hitPoint }),
+      ...(spec.entity === undefined ? {} : { entity: spec.entity }),
     };
     return (record.zone = reader.build?.(base, () => record.spec) ?? { kind: "list", ...base });
   }

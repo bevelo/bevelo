@@ -10,7 +10,7 @@ import type { ActivationOptions, CancelReason as PointerCancelReason, FrameLoop,
 import { announcement, defaultMessages } from "../pure/a11y";
 import type { DragMessages } from "../pure/a11y";
 import { dragReducer, idle, placeholderOf } from "../pure/state";
-import type { AnyPlugin, DragCancelReason, DragConfig, DragInput, DragLayout, DragPlugin, DragState, Dragging, DropResult, DropTarget, Modifiers, Operation } from "../pure/state";
+import type { AnyPlugin, DragCancelReason, DragConfig, DragInput, DragLayout, DragPlugin, DragState, Dragging, DropResult, DropTarget, EntityIdentity, Modifiers, Operation } from "../pure/state";
 import { isLiftKey, keyboardIntent, modifiersOf } from "./input";
 import { INSTRUCTIONS_ID, joinLiveRegion } from "./live-region";
 import type { LiveRegion } from "./live-region";
@@ -80,6 +80,13 @@ export type ZoneSpecOf<P extends DndPlugins> = ZoneSpec<
   [TypesOf<P[number]>["extra"]] extends [never] ? never : Intersect<TypesOf<P[number]>["extra"]>
 >;
 
+/** Options for one registered drag item. */
+export interface DndItemOptions {
+  readonly disabled?: boolean;
+  /** Stable interaction identity used by entity-aware zone priority. Not a business payload. */
+  readonly entity?: EntityIdentity;
+}
+
 /** A registered drop zone. Attach its element; call `update` with the latest spec every render. */
 export interface DndZone<Spec = ZoneSpec> {
   /** The element whose box is the zone and whose content holds the items. Returns the detach. */
@@ -121,7 +128,7 @@ export interface Dnd<Op extends Operation = Operation, Spec = ZoneSpec> {
   /** Registers a zone. A second zone needs `boardZones()`. */
   zone(spec: Spec): DndZone<Spec>;
   /** Registers an item element; it is also the handle until `handle` names another. Returns the unregister. */
-  item(key: string, el: HTMLElement, options?: { readonly disabled?: boolean }): () => void;
+  item(key: string, el: HTMLElement, options?: DndItemOptions): () => void;
   /** Makes `el` the only element that starts drags of `key`. Returns the unregister. */
   handle(key: string, el: HTMLElement): () => void;
   /** The element `overlayPreview` moves. Returns the unregister. */
@@ -339,6 +346,7 @@ export function createDnd<const P extends DndPlugins = []>(
       pointer: at ?? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 },
       layout,
       modifiers,
+      ...(item.entity === undefined ? {} : { entity: item.entity }),
     });
     if (dragging() === null) return finish();
     const target = item.el.ownerDocument;
@@ -590,7 +598,11 @@ export function createDnd<const P extends DndPlugins = []>(
       };
     },
     item(key, el, itemOptions) {
-      const record = { el, disabled: itemOptions?.disabled === true };
+      const record = {
+        el,
+        disabled: itemOptions?.disabled === true,
+        ...(itemOptions?.entity === undefined ? {} : { entity: itemOptions.entity }),
+      };
       registry.items.set(key, record);
       const unbind = bind(el, key);
       touched();

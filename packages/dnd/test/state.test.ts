@@ -162,6 +162,24 @@ describe("pointer hits", () => {
     const hit = hitTest(list, { x: 50, y: 75 }, null, 8, new Set(["B"]));
     expect(hit).toEqual({ zoneId: "list", gap: 3, item: { key: "D", index: 3, part: "after" } });
   });
+
+  it("carries registered interaction identities through policy and the drop result", () => {
+    const zoneEntity = { type: "document", scope: "page-1" } as const;
+    const sourceEntity = { type: "block", scope: "page-1" } as const;
+    const typed = layoutOf({ ...listZone("doc", ["A", "B", "C"]), entity: zoneEntity });
+    const proposals: unknown[] = [];
+    const reduce = dragReducer<"move">({
+      policy: (proposal) => {
+        proposals.push(proposal);
+        return "move";
+      },
+    });
+    const lifted = reduce(idle, startOn(typed, "B", rowCentre(1), { entity: sourceEntity }));
+    const over = dragging(reduce(lifted, move(50, 65)));
+    expect(over.source.entity).toBe(sourceEntity);
+    expect(proposals.at(-1)).toMatchObject({ targetZoneEntity: zoneEntity });
+    expect(resultOf(over)).toMatchObject({ sourceEntity, targetZoneEntity: zoneEntity });
+  });
 });
 
 describe("operations and policy", () => {

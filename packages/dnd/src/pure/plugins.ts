@@ -149,7 +149,10 @@ export function operations<const Op extends Operation>(list: readonly Op[]): Dra
       const item: ItemHit | null =
         hit.item === null || carried.has(hit.item.key) ? null : { kind: "item", zoneId: zone.id, key: hit.item.key, index: hit.item.index };
       const { policy } = config;
-      const operation = policy === undefined ? operationFor(modifiers, list) : policy({ modifiers, input, source, gap, item });
+      const operation =
+        policy === undefined
+          ? operationFor(modifiers, list)
+          : policy({ modifiers, input, source, gap, item, ...(zone.entity === undefined ? {} : { targetZoneEntity: zone.entity }) });
       if (operation === null || !list.includes(operation as Op) || (operation === "swap" && source.ids.length > 1)) return [null, null];
       if (operation === "move" || operation === "copy") return [operation, gap];
       if (item === null) return [operation, null];

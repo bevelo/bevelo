@@ -60,7 +60,7 @@ export function axisOverlap(options: AxisOverlapOptions = {}): DragPlugin<"move"
   return {
     choose(config, state, gap, _hit, zone) {
       const { modifiers, input, source } = state;
-      const operation: Operation | null = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap, item: null });
+      const operation: Operation | null = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap, item: null, ...(zone.entity === undefined ? {} : { targetZoneEntity: zone.entity }) });
       if (operation !== "move") return [null, null];
       if (gap === null) return [operation, null];
       if (zone.kind !== "list" || zone.track.lanes !== 1 || input !== "pointer" || source.ids.length !== 1) return [operation, gap];

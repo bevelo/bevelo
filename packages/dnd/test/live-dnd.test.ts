@@ -185,6 +185,19 @@ describe("createDnd pointer drags", () => {
     expect(drops[0]?.to).toEqual({ parentId: "done", before: "y" });
   });
 
+  it("carries registered item and zone identities into the drop result", () => {
+    const { dnd, drops } = setup();
+    const col = column("doc", ["a", "b", "c"]);
+    const zoneEntity = { type: "document", scope: "page-1" } as const;
+    const sourceEntity = { type: "block", scope: "page-1" } as const;
+    const zone = dnd.zone({ id: "doc", items: ["a", "b", "c"], entity: zoneEntity });
+    zone.attach(col.el);
+    for (const [k, row] of col.rows) dnd.item(k, row, k === "a" ? { entity: sourceEntity } : undefined);
+    drag(col.rows.get("a")!, 0, 50);
+    document.dispatchEvent(pointer("pointerup", 50, 60));
+    expect(drops[0]).toMatchObject({ sourceEntity, targetZoneEntity: zoneEntity });
+  });
+
   it("targets the smaller nested zone while dragging", () => {
     const { dnd } = setup({ plugins: [boardZones()] });
     register(dnd, "outer", ["o"], 0, 100);

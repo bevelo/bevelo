@@ -67,7 +67,7 @@ export function editorBlocks(options: EditorBlocksOptions): DragPlugin<"move"> {
   return {
     choose(config, state, gap, _hit, zone) {
       const { modifiers, input, source } = state;
-      const operation: Operation | null = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap, item: null });
+      const operation: Operation | null = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap, item: null, ...(zone.entity === undefined ? {} : { targetZoneEntity: zone.entity }) });
       if (operation !== "move") return [null, null];
       if (zone.kind !== "tree" || zone.axis !== "y" || zone.track.lanes !== 1 || input !== "pointer") return [operation, gap];
 
