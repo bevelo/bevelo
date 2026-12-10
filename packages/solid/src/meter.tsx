@@ -102,17 +102,17 @@ export function Meter(props: MeterProps): JSX.Element {
     };
   };
 
-  const bar = usePart(handle as never, "bar");
-  const track = usePart(handle as never, "track", { children: bar });
+  const bar = usePart(handle, "bar");
+  const track = usePart(handle, "track", { children: bar });
   // usePart renders nothing while the primitive hides the part, so the optional
   // label needs no Show of its own.
-  const labelPart = usePart(handle as never, "label", () => ({
+  const labelPart = usePart(handle, "label", () => ({
     children: <>{state().label ?? "Meter"}</>,
   }));
 
   return (
     <GaugeProvider
-      scope={{ handle: handle as never, state: partState }}
+      scope={{ handle: handle, state: partState }}
       host={() => element as Record<string, unknown>}
       content={() => {
         const children = options.children;

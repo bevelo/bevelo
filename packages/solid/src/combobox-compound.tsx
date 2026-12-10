@@ -71,15 +71,11 @@ function call<E extends Event, T>(handler: unknown, event: E & { currentTarget: 
   else if (Array.isArray(handler) && typeof handler[0] === "function") handler[0](handler[1], event);
 }
 
-/** What the composed root reads from `Combobox`'s props. */
-export interface ComboboxCompoundRootProps {
-  readonly value?: string | readonly string[] | null | undefined;
-  readonly defaultValue?: string | readonly string[] | null | undefined;
+interface ComboboxCompoundRootBaseProps {
   readonly open?: boolean | undefined;
   readonly defaultOpen?: boolean | undefined;
   readonly inputValue?: string | undefined;
   readonly defaultQuery?: string | undefined;
-  readonly multiple?: boolean | undefined;
   readonly maxSelected?: number | undefined;
   readonly allowCustomValue?: boolean | undefined;
   readonly disabled?: boolean | undefined;
@@ -91,7 +87,6 @@ export interface ComboboxCompoundRootProps {
   readonly emptyItems?: ComboboxListData | undefined;
   readonly itemToLabel?: ((value: string) => string) | undefined;
   readonly filter?: ComboboxFilterSpec | undefined;
-  readonly onChange?: ((value: never, details: ChangeDetails<string>) => void) | undefined;
   readonly onOpenChange?: ((open: boolean, details: ChangeDetails<string>) => void) | undefined;
   readonly onInput?: ((text: string) => void) | undefined;
   readonly onHighlight?: ((value: string | undefined, details: { readonly index: number }) => void) | undefined;
@@ -102,6 +97,22 @@ export interface ComboboxCompoundRootProps {
   readonly children?: JSX.Element;
 }
 
+/** Bivariant value-change callback supporting both single and multiple composed comboboxes. */
+export type ComboboxValueChangeHandler = {
+  bivarianceHack(
+    value: string | string[] | undefined,
+    details: ChangeDetails<string>,
+  ): void;
+}["bivarianceHack"];
+
+/** What the composed root reads from `Combobox`'s props. */
+export type ComboboxCompoundRootProps = ComboboxCompoundRootBaseProps & {
+  readonly value?: string | readonly string[] | null | undefined;
+  readonly defaultValue?: string | readonly string[] | null | undefined;
+  readonly multiple?: boolean | undefined;
+  readonly onChange?: ComboboxValueChangeHandler | undefined;
+};
+
 /** The composed root: provides the shared object and renders the root element. */
 export function ComboboxCompoundRoot(props: ComboboxCompoundRootProps): JSX.Element {
   const [version, setVersion] = createSignal(0);
@@ -109,7 +120,7 @@ export function ComboboxCompoundRoot(props: ComboboxCompoundRootProps): JSX.Elem
     switch (report.kind) {
       case "value":
         props.onChange?.(
-          (props.multiple === true ? [...report.values] : report.values[0]) as never,
+          props.multiple === true ? [...report.values] : report.values[0],
           createDetails({ reason: report.reason, source: "programmatic" }),
         );
         break;

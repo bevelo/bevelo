@@ -282,7 +282,7 @@ export function DatePickerContent(
       boundary: resolved.boundary,
       arrow: placement.arrow ?? base.arrow,
       arrowPadding: placement.arrowPadding ?? base.arrowPadding,
-    } as never);
+    });
   });
   onCleanup(() => binding?.destroy());
 

@@ -51,7 +51,7 @@ export function AlertDialogRootPart(props: AlertDialogRootPartProps): JSX.Elemen
     <AlertDialogContext.Provider value={handle}>
       <DialogSurfaceView
         alert={true}
-        handle={handle as never}
+        handle={handle}
         options={() =>
           dialogSurfaceOptionsFromRecord(
             pickOptionProps(props as Record<string, unknown>, optionNames),
@@ -60,7 +60,7 @@ export function AlertDialogRootPart(props: AlertDialogRootPartProps): JSX.Elemen
         }
         children={() => props.children as JSX.Element}
         host={() => hostProps(props as Record<string, unknown>, [...optionNames, "ref"])}
-        render={props["render"] as never}
+        render={props["render"]}
         composed={true}
       />
     </AlertDialogContext.Provider>

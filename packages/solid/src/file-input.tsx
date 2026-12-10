@@ -192,7 +192,7 @@ export function FileInput(props: FileInputProps): JSX.Element {
     children: (
       <For each={files()}>
         {(file, index) => (
-          <FileRow handle={handle as never} index={index()} file={file} />
+          <FileRow handle={handle} index={index()} file={file} />
         )}
       </For>
     ),

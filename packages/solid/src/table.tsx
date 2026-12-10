@@ -138,7 +138,7 @@ function TableDataCell(props: {
 }): JSX.Element {
   const content = cellContent(tableCellValue(props.row, props.column, props.columnIndex));
   return usePart(
-    props.handle as never,
+    props.handle,
     "cell",
     () => ({ children: content }),
     undefined,
@@ -154,9 +154,9 @@ function TableBodyRow(props: {
   readonly columns: readonly TableColumn[];
 }): JSX.Element {
   const address = { index: props.index };
-  const checkbox = usePart(props.handle as never, "row-selection", {}, undefined, address);
+  const checkbox = usePart(props.handle, "row-selection", {}, undefined, address);
   const selectionCell = usePart(
-    props.handle as never,
+    props.handle,
     "selection-cell",
     () => ({ children: checkbox }),
     undefined,
@@ -178,7 +178,7 @@ function TableBodyRow(props: {
     </>
   );
   return usePart(
-    props.handle as never,
+    props.handle,
     "row",
     () => ({ children: content }),
     undefined,
@@ -194,7 +194,7 @@ function TableHeaderCell(props: {
 }): JSX.Element {
   const address = { index: props.index };
   const sortButton = usePart(
-    props.handle as never,
+    props.handle,
     "sort-button",
     () => ({ children: props.column.header }),
     undefined,
@@ -202,7 +202,7 @@ function TableHeaderCell(props: {
   );
   const content = props.column.sortable === true ? sortButton : props.column.header;
   return usePart(
-    props.handle as never,
+    props.handle,
     "column",
     () => ({ children: content }),
     undefined,
@@ -253,8 +253,8 @@ export function Table(props: TableProps): JSX.Element {
     </For>
   );
 
-  const selectAll = usePart(handle as never, "select-all", {});
-  const selectionHeader = usePart(handle as never, "selection-header", () => ({
+  const selectAll = usePart(handle, "select-all", {});
+  const selectionHeader = usePart(handle, "selection-header", () => ({
     children: selectAll,
   }));
 
@@ -270,10 +270,10 @@ export function Table(props: TableProps): JSX.Element {
   // The table primitive's empty state is `empty-row` wrapping an `empty-cell`
   // (role=status) that carries the label. Both exist unconditionally; `when`
   // decides whether they render.
-  const emptyCell = usePart(handle as never, "empty-cell", () => ({
+  const emptyCell = usePart(handle, "empty-cell", () => ({
     children: local.emptyLabel ?? "No rows",
   }));
-  const emptyRow = usePart(handle as never, "empty-row", () => ({ children: emptyCell }));
+  const emptyRow = usePart(handle, "empty-row", () => ({ children: emptyCell }));
   const bodyContent = (
     <>
       <Show when={rows().length === 0}>{emptyRow}</Show>
@@ -281,10 +281,10 @@ export function Table(props: TableProps): JSX.Element {
     </>
   );
 
-  const head = usePart(handle as never, "head", () => ({ children: headerRow }));
-  const body = usePart(handle as never, "body", () => ({ children: bodyContent }));
+  const head = usePart(handle, "head", () => ({ children: headerRow }));
+  const body = usePart(handle, "body", () => ({ children: bodyContent }));
   const captionText = createMemo(() => local.caption ?? "");
-  const captionPart = usePart(handle as never, "caption", () => ({ children: captionText() }));
+  const captionPart = usePart(handle, "caption", () => ({ children: captionText() }));
   const rootChildren = (
     <>
       {captionPart}

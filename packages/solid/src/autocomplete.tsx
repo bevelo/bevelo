@@ -476,7 +476,7 @@ export function Autocomplete(props: AutocompleteProps): JSX.Element {
 
   const row = (option: () => string, index: number): JSX.Element => (
     <AutocompleteOptionRow
-      handle={handle as never}
+      handle={handle}
       index={index}
       option={option}
       icon={() => local.optionIcons?.[option()]}

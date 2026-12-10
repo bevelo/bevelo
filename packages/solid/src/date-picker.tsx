@@ -235,7 +235,7 @@ export function DatePicker(props: DatePickerProps): JSX.Element {
       ? ""
       : `${String(date.year).padStart(4, "0")}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
   const pairOf = (input: PickerValue | undefined) => {
-    const selection = calendarSelection(input as never, "range");
+    const selection = calendarSelection(input, "range");
     return { start: toCivilDate(selection.start), end: toCivilDate(selection.end) };
   };
   const [ownRange, setOwnRange] = createSignal(pairOf(local.defaultValue));

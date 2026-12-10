@@ -116,8 +116,8 @@ export function Breadcrumb(props: BreadcrumbProps): JSX.Element {
       }
     </For>
   );
-  const list = usePart(handle as never, "list", () => ({ children: trail }));
-  return usePart(handle as never, "root", () => ({
+  const list = usePart(handle, "list", () => ({ children: trail }));
+  return usePart(handle, "root", () => ({
     ...hostProps(props as unknown as Record<string, unknown>, BREADCRUMB_OWNED),
     children: list,
   }));
