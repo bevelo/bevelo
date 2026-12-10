@@ -141,6 +141,25 @@ describe("Menu capabilities", () => {
     expect(row("Mail")).toBeTruthy();
   });
 
+  it("capability(menu.inline) renders in place, keeps close lifecycle with the host, and portals submenus", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const onOpenChange = vi.fn();
+    const disposeInline = render(() => (
+      <Menu items={ITEMS} defaultOpen inline onOpenChange={onOpenChange} />
+    ), host);
+    const panel = host.querySelector("[role='menu']");
+    expect(panel).not.toBeNull();
+    expect(panel?.getAttribute("style") ?? "").not.toContain("position: fixed");
+    click(row("Cut"));
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: "select" }));
+    expect(panel?.getAttribute("data-state")).toBe("open");
+    click(row("Share"));
+    expect(host.querySelectorAll("[role='menu']")).toHaveLength(1);
+    expect(document.body.querySelectorAll("[role='menu']").length).toBeGreaterThan(1);
+    disposeInline();
+  });
+
   it("capability(menu.trigger) opens from a trigger button that announces the menu", () => {
     renderView(() => <TriggerMenu triggerLabel="Edit" items={ITEMS} />);
     const button = document.body.querySelector("button[aria-haspopup='menu']") as HTMLButtonElement;

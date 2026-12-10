@@ -95,6 +95,7 @@ export const Menu = defineComponent({
       options["position"] = () => rootPosition.value;
       if (props.label !== undefined) options["label"] = props.label;
       if (props.closeOnSelect !== undefined) options["closeOnSelect"] = props.closeOnSelect;
+      if (props.inline !== undefined) options["inline"] = props.inline;
       options["modal"] = props.modal ?? "pointer";
       if (props.hoverDelay !== undefined) options["hoverDelay"] = props.hoverDelay;
       if (props.schedule !== undefined) options["schedule"] = props.schedule;
@@ -211,7 +212,9 @@ export const Menu = defineComponent({
 
       const host: Record<string, unknown> = {
         id: props.id,
-        style: { ...BASE_STYLE, ...((attrs["style"] as object | undefined) ?? {}) },
+        style: props.inline === true
+          ? ((attrs["style"] as object | undefined) ?? {})
+          : { ...BASE_STYLE, ...((attrs["style"] as object | undefined) ?? {}) },
       };
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "style") continue;
@@ -219,7 +222,7 @@ export const Menu = defineComponent({
       }
       return renderPart(handle, "root", {
         ...host,
-      }, children === null ? undefined : children, { portal: true });
+      }, children === null ? undefined : children);
     };
   },
 });

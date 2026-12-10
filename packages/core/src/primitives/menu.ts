@@ -1261,7 +1261,7 @@ export const menuPrimitive = definePrimitive<
       root: {
         tag: "div",
         role: "menu",
-        portal: true,
+        portal: options.inline !== true,
         state: () => {
           const open = state.open;
           const painted = open || state.phase === "exiting";

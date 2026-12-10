@@ -13,7 +13,7 @@ import { createVuePart, createVuePartsRoot } from "./parts";
  * The composition root: it creates the instance and renders the root part's
  * element with the host's attrs and slot children inside it.
  */
-export const MenuRootPart = createVuePartsRoot(menuPrimitive, { portal: true });
+export const MenuRootPart = createVuePartsRoot(menuPrimitive);
 
 /** The `item` part. */
 export const MenuItemPart = createVuePart(menuPrimitive, "item");
