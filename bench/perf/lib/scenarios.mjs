@@ -151,6 +151,19 @@ async function virtualDrag(ctx, n) {
   return pointer;
 }
 
+
+async function editorDrag(ctx, n) {
+  const warmTarget = await center(ctx.page, "k12");
+  await pointerDrag(ctx, "k8", { x: warmTarget.x, y: warmTarget.y - 12 }, 20);
+  const target = await center(ctx.page, "k2");
+  const pointer = await pointerDrag(ctx, "k20", { x: target.x, y: target.y - 12 }, 60);
+  const moved = await state(ctx.page);
+  assert(moved.list.length === n && new Set(moved.list).size === n, "the document lost or duplicated rows");
+  const payload = moved.list.indexOf("k20");
+  assert(payload >= 0 && moved.list[payload + 1] === "k2", `editor drag: k20 landed at ${payload}, not before k2`);
+  return pointer;
+}
+
 const FLING_STEP = 600;
 const FLING_FRAMES = 120;
 
@@ -252,6 +265,14 @@ export const scenarios = [
     sides: ["dnd-list/bevelo", "dnd-list/axis"],
     query: "n=1000",
     run: (ctx) => listDrag(ctx, 1000),
+    gate: [],
+  },
+  {
+    id: "dnd-editor-1000",
+    title: "dnd: editor block projection, 1,000 nested rows",
+    sides: ["dnd-editor/tree", "dnd-editor/blocks"],
+    query: "n=1000",
+    run: (ctx) => editorDrag(ctx, 1000),
     gate: [],
   },
   {

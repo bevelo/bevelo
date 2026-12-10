@@ -7,8 +7,10 @@
 
 import { trackFromRects } from "@bevelo/runtime/geometry";
 import { axisOverlap } from "@bevelo/dnd/axis-overlap";
+import { editorBlocks } from "@bevelo/dnd/editor-blocks";
 import { dragReducer, idle, noModifiers } from "@bevelo/dnd/state";
-import type { DragInput, DragLayout, DragPlugin, DragState, ListZone } from "@bevelo/dnd/state";
+import type { DragInput, DragLayout, DragPlugin, DragState, ListZone, TreeZone } from "@bevelo/dnd/state";
+import { outline } from "@bevelo/dnd/tree";
 import { createSizeIndex } from "@bevelo/virtual/core";
 
 export interface MicroCase {
@@ -61,9 +63,37 @@ function draws(seed: number, n: number, scale: number): Int32Array {
 
 const gapIndex = (state: DragState<"move">): number => (state.phase === "dragging" && state.target?.kind === "gap" ? state.target.index : -1);
 
-function dragCase(input: "pointer" | "keyboard", path: (i: number) => DragInput, plugins: readonly DragPlugin<"move">[] = []): Case {
-  const layout = listLayout(1000);
-  const lift: DragInput = { type: "start", ids: ["k10"], primary: "k10", input, pointer: { x: 50, y: 10 * ROW + 10 }, layout, modifiers: noModifiers };
+function editorLayout(count: number): DragLayout {
+  const keys = Array.from({ length: count }, (_, i) => `k${i}`);
+  const depthOf = (key: string): number => {
+    const at = Number(key.slice(1));
+    return at % 10 > 0 && at % 10 < 5 ? 1 : 0;
+  };
+  const at = new Map(keys.map((key, i) => [key, i]));
+  const zone: TreeZone = {
+    kind: "tree",
+    id: "document",
+    axis: "y",
+    frame: { x: 0, y: 0, width: 300, height: count * ROW },
+    origin: { x: 0, y: 0 },
+    track: trackFromRects(
+      keys,
+      (key) => {
+        const depth = depthOf(key);
+        return { x: depth * 24, y: at.get(key)! * ROW, width: 300 - depth * 24, height: ROW };
+      },
+      "y",
+      1,
+    ),
+    indent: 24,
+    outline,
+    depthOf,
+  };
+  return { zones: [zone] };
+}
+
+function dragCase(input: "pointer" | "keyboard", path: (i: number) => DragInput, plugins: readonly DragPlugin<"move">[] = [], layout: DragLayout = listLayout(1000), primary = "k10"): Case {
+  const lift: DragInput = { type: "start", ids: [primary], primary, input, pointer: { x: 50, y: 10 * ROW + 10 }, layout, modifiers: noModifiers };
   return () => {
     const reduce = dragReducer<"move">({ plugins });
     let state: DragState<"move"> = reduce(idle, lift);
@@ -101,6 +131,11 @@ export type Bound = "cpu" | "memory";
 const cases: readonly (readonly [name: string, batch: number, make: Case, bound?: Bound])[] = [
   ["dragReducer pointer move, 1,000-row list", 10_000, dragCase("pointer", (i) => sweep[i % sweep.length]!)],
   ["dragReducer axis overlap move, 1,000-row list", 10_000, dragCase("pointer", (i) => sweep[i % sweep.length]!, [axisOverlap()])],
+  [
+    "dragReducer editor blocks move, 1,000-row tree",
+    10_000,
+    dragCase("pointer", (i) => sweep[i % sweep.length]!, [editorBlocks({ acceptsInterior: (key) => Number(key.slice(1)) % 10 === 0 })], editorLayout(1000)),
+  ],
   ["dragReducer keyboard step, 1,000-row list", 9000, dragCase("keyboard", (i) => (i % 1800 < 900 ? next : prev))],
   [
     "Fenwick set (measure), 100k rows",

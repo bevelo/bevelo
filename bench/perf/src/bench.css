@@ -75,3 +75,22 @@ ul {
 .presence li[data-state="exiting"] {
   animation: exit 200ms ease-in forwards;
 }
+
+.editor-document {
+  width: 360px;
+  margin-left: 40px;
+  list-style: none;
+  padding: 0;
+}
+.editor-document > li {
+  height: 32px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #ddd;
+  background: #fff;
+  user-select: none;
+  touch-action: none;
+}
+.editor-document > li[data-depth="1"] {
+  width: calc(100% - 24px);
+  margin-left: 24px;
+}

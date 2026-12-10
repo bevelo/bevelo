@@ -8,6 +8,8 @@ const fixtures: Record<string, () => Promise<{ mount: Fixture }>> = {
   "dnd-list/bevelo": () => import("./fixtures/dnd-list-bevelo"),
   "dnd-list/dndkit": () => import("./fixtures/dnd-list-dndkit"),
   "dnd-list/axis": () => import("./fixtures/dnd-list-axis"),
+  "dnd-editor/tree": () => import("./fixtures/dnd-editor-tree"),
+  "dnd-editor/blocks": () => import("./fixtures/dnd-editor-blocks"),
   "dnd-board/bevelo": () => import("./fixtures/dnd-board-bevelo"),
   "dnd-board/dndkit": () => import("./fixtures/dnd-board-dndkit"),
   "dnd-virtual/bevelo": () => import("./fixtures/dnd-virtual-bevelo"),
