@@ -123,7 +123,17 @@ export function createDragItem<Op extends Operation>(
   const [handle, setHandle] = createSignal<HTMLElement>();
   createRenderEffect(() => {
     const el = item();
-    if (el !== undefined) onCleanup(dnd.item(key(), el, options?.()));
+    const itemOptions = options?.();
+    const entityType = itemOptions?.entity?.type;
+    const entityScope = itemOptions?.entity?.scope;
+    if (el !== undefined) {
+      onCleanup(
+        dnd.item(key(), el, {
+          disabled: itemOptions?.disabled === true,
+          ...(entityType === undefined ? {} : { entity: { type: entityType, ...(entityScope === undefined ? {} : { scope: entityScope }) } }),
+        }),
+      );
+    }
   });
   createRenderEffect(() => {
     const el = handle();

@@ -144,7 +144,15 @@ export function useDragItem<Op extends Operation>(
     "aria-pressed": String(phase.current === "dragging"),
   });
   return {
-    attach: (el) => dnd.item(key(), el, options?.()),
+    attach: (el) => {
+      const itemOptions = options?.();
+      const entityType = itemOptions?.entity?.type;
+      const entityScope = itemOptions?.entity?.scope;
+      return dnd.item(key(), el, {
+        disabled: itemOptions?.disabled === true,
+        ...(entityType === undefined ? {} : { entity: { type: entityType, ...(entityScope === undefined ? {} : { scope: entityScope }) } }),
+      });
+    },
     handle: (el) => dnd.handle(key(), el),
     get attrs() {
       return attrs;

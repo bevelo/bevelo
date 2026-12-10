@@ -119,9 +119,16 @@ export function useDragItem<Op extends Operation>(
   const handle = shallowRef<HTMLElement | null>(null);
   const keyOf = () => toValue(key);
   watch(
-    [item, keyOf, () => toValue(options)],
-    ([el, k, itemOptions], _, onCleanup) => {
-      if (el !== null) onCleanup(dnd.item(k, el, itemOptions));
+    [item, keyOf, () => toValue(options)?.disabled === true, () => toValue(options)?.entity?.type, () => toValue(options)?.entity?.scope],
+    ([el, k, disabled, entityType, entityScope], _, onCleanup) => {
+      if (el !== null) {
+        onCleanup(
+          dnd.item(k, el, {
+            disabled,
+            ...(entityType === undefined ? {} : { entity: { type: entityType, ...(entityScope === undefined ? {} : { scope: entityScope }) } }),
+          }),
+        );
+      }
     },
     { flush: "post" },
   );
