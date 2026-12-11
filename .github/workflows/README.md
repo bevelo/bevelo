@@ -4,21 +4,25 @@
 reruns them once a day. There is no CI-only harness: each job is a command you can
 run at a terminal, and this file says what the workflow means when it goes red.
 
-## The three CI jobs
+## The CI jobs
 
-They run in parallel and independently. Each builds the apps it tests, so a red
-docs build does not delay a red e2e run, and a flaky browser test does not hide a
-typecheck error.
+They run in parallel and independently. Each browser job builds the app it tests,
+so a red docs build does not delay a red e2e run, and a flaky browser test does
+not hide a typecheck error.
 
 | job | command | what it proves |
 | --- | --- | --- |
 | `verify` | `pnpm verify` | The full gate chain a developer runs locally; see [CONTRIBUTING.md](../../CONTRIBUTING.md#the-verify-chain) for each gate. |
-| `e2e` | `pnpm test:e2e` | Builds `apps/playground` and `apps/docs`, then runs the Playwright suite against the built output (see [e2e/README.md](../../e2e/README.md)): the docs and playground smoke projects, the `engines` project, which drives drag and drop, the virtualizer, presence and the components on them with real input in every adapter, and the per-component conformance project. Traces and failure screenshots are uploaded as an artefact when it fails. |
+| `e2e engines` | playground build, then Playwright `--project=playground --project=engines` | The playground smoke project and the interaction engines (drag and drop, virtualizer, presence, trigger sessions and the components on them) under real input in every adapter. |
+| `e2e conformance N/4` | playground build, then Playwright `--project=conformance --shard=N/4` | One quarter of the per-component conformance project. Four shards run in parallel because the unsharded project no longer fits in the job's 30-minute step budget. |
+| `e2e docs` | `pnpm build:apps`, then Playwright `--project=docs --project=docs-app` | The docs site's smoke and route/handler tests against built output. |
+| `e2e` | no browser command | A stable aggregate check for branch protection and the PR checks list; it fails when any parallel e2e job fails. |
 | `docs` | `pnpm --filter @bevelo/docs build` | The docs app builds and writes deployable output (`dist/server/server.js` and `dist/client`, checked by the last step). A docs-only break is one named red job. |
 
-The docs app is built in each job: inside `verify`'s `pnpm build`, in `e2e`'s
-`build:apps`, and in `docs`. The build takes seconds, so three independent signals
-cost less than a shared build cache would.
+The browser jobs duplicate install and build work instead of sharing artifacts.
+That costs runner minutes, but keeps each signal independent and shortens wall
+clock time. Traces and failure screenshots are uploaded as artefacts when a
+browser job fails.
 
 No secrets, no services, no deployments: `permissions` is `contents: read`, and no
 step writes outside the checkout.
@@ -53,9 +57,13 @@ failed, so a red night still says how far it got.
 
 ```sh
 pnpm verify                           # the verify job
-pnpm test:e2e                         # the e2e job (builds the apps first)
+pnpm --filter @bevelo/playground build
+E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project=playground --project=engines
+E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project=conformance --shard=1/4
+pnpm build:apps && pnpm exec playwright test -c e2e/playwright.config.ts --project=docs --project=docs-app
 pnpm --filter @bevelo/docs build      # the docs job
-pnpm run ci                           # verify, then e2e
+pnpm test:e2e                         # the unsharded local suite (builds the apps first)
+pnpm run ci                           # verify, then the unsharded local suite
 ```
 
 **Use `pnpm run ci`, not `pnpm ci`.** pnpm has a built-in `ci` command (a clean
@@ -81,8 +89,8 @@ installs the system libraries Chrome needs on Linux.
 - **Only Linux.** No macOS or Windows runners. `scripts/check-browser.mjs` and
   `scripts/check-reorder.mjs` look for Chrome in the macOS and Linux install paths,
   or at `CHROME_PATH`.
-- **Flakes are red.** `e2e/playwright.config.ts` sets `retries: 0`, `workers: 1` and
-  `forbidOnly` when `CI` is set, so one timing-sensitive assertion fails the
+- **Flakes are red.** `e2e/playwright.config.ts` sets `retries: 0`, four workers
+  and `forbidOnly` when `CI` is set, so one timing-sensitive assertion fails the
   workflow.
 - **No docs deployment or external visual baselines.** Docs build checks prove output files exist without deploying; performance checks beyond `size-budget.json` and `coverage.json` live in `nightly.yml`.
 - **Publishing runs in [`release.yml`](./release.yml).** Tag pushes (`v*`) verify lockstep package versions, run `pnpm verify` and `pnpm run release:check`, publish the 18 public `@bevelo/*` packages via npm Trusted Publishing OIDC (with optional `secrets.NPM_TOKEN` fallback for initial package creation) using `--provenance`, and create a GitHub Release. Manual `workflow_dispatch` runs support `dry_run`, `canary`/`alpha`/`next` dist-tags, and version bumps. See [RELEASE.md](../../RELEASE.md).
