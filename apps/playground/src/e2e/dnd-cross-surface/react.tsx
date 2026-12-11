@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { applyListDrop, applyTreeDrop } from "@bevelo/dnd/apply";
+import { applyBoardDrop, applyTreeDrop } from "@bevelo/dnd/apply";
 import { clonePreview, selection, treeZones } from "@bevelo/dnd/dom";
 import { editorBlocks } from "@bevelo/dnd/editor-blocks";
 import { entityZones } from "@bevelo/dnd/entities";
@@ -8,7 +8,7 @@ import type { EntityZoneRank } from "@bevelo/dnd/entities";
 import type { DropResult } from "@bevelo/dnd/state";
 import { outline } from "@bevelo/dnd/tree";
 import { useDnd, useDragItem, useDropZone, type Dnd } from "@bevelo/react/dnd";
-import { applyTree, depthOf, label, TREE_INDENT, treeOrder, treeText, type TreeNode } from "../shared";
+import { boardText, depthOf, label, TREE_INDENT, treeOrder, treeText, type Columns, type TreeNode } from "../shared";
 
 const DOCUMENT: readonly TreeNode[] = [
   { id: "intro", parent: null },
@@ -18,16 +18,21 @@ const DOCUMENT: readonly TreeNode[] = [
   { id: "target", parent: null },
   { id: "payload", parent: null },
 ];
-const CARDS = ["card-1", "card-2"];
+const BOARD: Columns = {
+  todo: ["card-1", "card-2"],
+  doing: ["card-3"],
+  done: [],
+};
+const BOARD_COLUMNS = ["todo", "doing", "done"] as const;
 const BLOCK_ENTITY = { type: "block", scope: "page-1" } as const;
 const CARD_ENTITY = { type: "board-card", scope: "board-1" } as const;
 const DOCUMENT_ENTITY = { type: "document", scope: "page-1" } as const;
-const BOARD_ENTITY = { type: "board", scope: "board-1" } as const;
+const BOARD_ENTITY = { type: "board-column", scope: "board-1" } as const;
 
 const rank: EntityZoneRank = (source, target) => {
-  if (source?.entity?.type === "block" && target?.type === "board") return 0;
+  if (source?.entity?.type === "block" && target?.type === "board-column") return 0;
   if ((source?.entity?.type === "block" || source?.entity?.type === "board-card") && target?.type === "document") return 1;
-  if (source?.entity?.type === "board-card" && target?.type === "board" && target.scope === source.entity.scope) return 0;
+  if (source?.entity?.type === "board-card" && target?.type === "board-column" && target.scope === source.entity.scope) return 0;
   return null;
 };
 
@@ -41,7 +46,11 @@ function transferText(result: DropResult): string {
   const source = result.sourceEntity?.type ?? "unknown";
   const target = result.targetZoneEntity?.type ?? "unknown";
   const facts = (result.operation === "move" || result.operation === "copy") && result.facts !== undefined ? " " + result.facts.key + ":" + result.facts.edge : "";
-  return source + "->" + target + facts;
+  return source + "->" + target + ":" + result.zone + facts;
+}
+
+function removeCards(columns: Columns, moving: ReadonlySet<string>): Columns {
+  return Object.fromEntries(Object.entries(columns).map(([column, cards]) => [column, cards.filter((id) => !moving.has(id))]));
 }
 
 function Block({ dnd, id, depth, selected, toggle }: { readonly dnd: Dnd<"move">; readonly id: string; readonly depth: number; readonly selected: boolean; readonly toggle: (id: string) => void }) {
@@ -77,9 +86,20 @@ function Card({ dnd, id }: { readonly dnd: Dnd<"move">; readonly id: string }) {
   );
 }
 
+function BoardColumn({ dnd, id, cards }: { readonly dnd: Dnd<"move">; readonly id: string; readonly cards: readonly string[] }) {
+  const zone = useDropZone(dnd, { id, items: cards, entity: BOARD_ENTITY });
+  return (
+    <ul ref={zone.ref} data-zone={id} data-over={zone.over ? "" : undefined} className="e2e-zone e2e-cross-board-column" aria-label={id}>
+      {cards.map((card) => (
+        <Card key={card} dnd={dnd} id={card} />
+      ))}
+    </ul>
+  );
+}
+
 function CrossSurface() {
   const [nodes, setNodes] = useState<readonly TreeNode[]>(DOCUMENT);
-  const [cards, setCards] = useState<readonly string[]>(CARDS);
+  const [columns, setColumns] = useState<Columns>(BOARD);
   const [transfer, setTransfer] = useState("");
   const [selectedBlocks, setSelectedBlocks] = useState<ReadonlySet<string>>(new Set());
   const chosenBlocks = useRef(selectedBlocks);
@@ -97,23 +117,24 @@ function CrossSurface() {
       setSelectedBlocks(new Set());
       const moving = new Set(result.ids);
       if (result.zone === "document") {
-        setCards((current) => current.filter((id) => !moving.has(id)));
+        setColumns((current) => removeCards(current, moving));
         setNodes((current) => {
           const missing = result.ids.filter((id) => !current.some((node) => node.id === id)).map((id) => ({ id, parent: null }));
           const seeded = missing.length === 0 ? current : [...current, ...missing];
-          return moving.size === 0 ? current : applyTreeDrop(seeded, result, treeOptions);
+          return applyTreeDrop(seeded, result, treeOptions);
         });
         return;
       }
-      if (result.zone === "board") {
+      if ((BOARD_COLUMNS as readonly string[]).includes(result.zone)) {
         setNodes((current) => current.filter((node) => !moving.has(node.id)));
-        setCards((current) => {
-          const seeded = [...current, ...result.ids.filter((id) => !current.includes(id))];
-          return applyListDrop(seeded, result, { key: (id) => id });
+        setColumns((current) => {
+          const target = result.zone;
+          const missing = result.ids.filter((id) => !Object.values(current).some((cards) => cards.includes(id)));
+          const seeded = missing.length === 0 ? current : { ...current, [target]: [...(current[target] ?? []), ...missing] };
+          return applyBoardDrop(seeded, result, { key: (id) => id });
         });
         return;
       }
-      setNodes((current) => applyTree(current, result));
     },
   });
   const toggleBlock = (block: string): void =>
@@ -122,7 +143,7 @@ function CrossSurface() {
       if (!next.delete(block)) next.add(block);
       return next;
     });
-  const ordered = treeOrder([...nodes]).map((node) => node.id);
+  const ordered = treeOrder(nodes).map((node) => node.id);
   const documentZone = useDropZone(dnd, {
     id: "document",
     items: ordered,
@@ -130,7 +151,6 @@ function CrossSurface() {
     entity: DOCUMENT_ENTITY,
     tree: { indent: TREE_INDENT, depthOf: (id: string) => depthOf(nodes, id) },
   });
-  const boardZone = useDropZone(dnd, { id: "board", items: cards, entity: BOARD_ENTITY });
   return (
     <>
       <div className="e2e-cross-surface">
@@ -139,13 +159,13 @@ function CrossSurface() {
             <Block key={id} dnd={dnd} id={id} depth={depthOf(nodes, id)} selected={selectedBlocks.has(id)} toggle={toggleBlock} />
           ))}
         </ul>
-        <ul ref={boardZone.ref} data-zone="board" data-over={boardZone.over ? "" : undefined} className="e2e-zone e2e-cross-board">
-          {cards.map((id) => (
-            <Card key={id} dnd={dnd} id={id} />
+        <div className="e2e-cross-board">
+          {BOARD_COLUMNS.map((column) => (
+            <BoardColumn key={column} dnd={dnd} id={column} cards={columns[column] ?? []} />
           ))}
-        </ul>
+        </div>
       </div>
-      <output data-state-text="">{treeText(nodes) + "|board:" + cards.join(",")}</output>
+      <output data-state-text="">{treeText(nodes) + "|" + boardText(columns)}</output>
       <output data-drop-result="">{transfer}</output>
     </>
   );

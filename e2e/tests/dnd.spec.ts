@@ -324,22 +324,24 @@ test.describe("dnd cross-surface entity priority", () => {
   test.beforeEach(async ({ page }) => {
     await openScenario(page, "dnd-cross-surface", "react");
     await expect(page.locator('[data-zone="document"] > [data-key]')).toHaveCount(6);
-    await expect(page.locator('[data-zone="board"] > [data-key]')).toHaveCount(2);
+    await expect(page.locator('[data-zone="todo"] > [data-key]')).toHaveCount(2);
+    await expect(page.locator('[data-zone="doing"] > [data-key]')).toHaveCount(1);
+    await expect(page.locator('[data-zone="done"] > [data-key]')).toHaveCount(0);
   });
 
-  test("drops a document block into the higher-ranked board in the overlapping region", async ({ page }) => {
-    const board = page.locator('[data-zone="board"]');
-    const boardBox = await board.boundingBox();
-    const card = await centerOf(board.locator('[data-key="card-2"]'));
-    if (boardBox === null) throw new Error("the board has no box");
-    await drag(page, page.locator('[data-key="payload"] [data-handle]'), { x: boardBox.x + 20, y: card.y });
-    await expect(page.locator("output[data-drop-result]")).toHaveText("block->board");
-    expect(await keysOf(board)).toContain("payload");
+  test("drops a document block before a kanban card in the target column", async ({ page }) => {
+    const doing = page.locator('[data-zone="doing"]');
+    const card = await doing.locator('[data-key="card-3"]').boundingBox();
+    if (card === null) throw new Error("card-3 has no box");
+    await drag(page, page.locator('[data-key="payload"] [data-handle]'), { x: card.x + card.width / 2, y: card.y + 3 });
+    await expect(page.locator("output[data-drop-result]")).toHaveText("block->board-column:doing");
+    expect(await keysOf(doing)).toEqual(["payload", "card-3"]);
     expect(await keysOf(page.locator('[data-zone="document"]'))).not.toContain("payload");
+    await expect(stateText(page)).toContainText("doing:payload,card-3");
     await expectSettled(page, page.locator(".e2e"));
   });
 
-  test("carries a noncontiguous block selection into the board in visual order", async ({ page }) => {
+  test("carries a noncontiguous block selection into an empty kanban column in visual order", async ({ page }) => {
     const documentZone = page.locator('[data-zone="document"]');
     for (const key of ["payload", "intro", "target"]) {
       await documentZone.locator(`[data-key="${key}"] span:not([data-handle])`).click();
@@ -347,22 +349,23 @@ test.describe("dnd cross-surface entity priority", () => {
     await expect(documentZone.locator("[data-selected]")).toHaveCount(3);
     await expect(documentZone.locator('[data-key="intro"]')).toHaveCSS("background-color", "rgb(219, 234, 254)");
 
-    const board = page.locator('[data-zone="board"]');
-    const target = await centerOf(board.locator('[data-key="card-2"]'));
-    await press(page, documentZone.locator('[data-key="intro"] [data-handle]'), { x: target.x, y: target.y + 30 });
+    const done = page.locator('[data-zone="done"]');
+    const target = await done.boundingBox();
+    if (target === null) throw new Error("the done column has no box");
+    await press(page, documentZone.locator('[data-key="intro"] [data-handle]'), { x: target.x + target.width / 2, y: target.y + 70 });
     await expect(documentZone.locator('[data-key="intro"]')).toHaveAttribute("data-dragging", "");
     await expect(documentZone.locator('[data-key="target"]')).toHaveAttribute("data-dragging", "");
     await expect(documentZone.locator('[data-key="payload"]')).toHaveAttribute("data-dragging", "");
     await page.mouse.up();
 
-    await expect(page.locator("output[data-drop-result]")).toHaveText("block->board");
-    await expect(stateText(page)).toHaveText("callout@0,nested@1,sibling@1|board:card-1,card-2,intro,target,payload");
-    expect(await keysOf(board)).toEqual(["card-1", "card-2", "intro", "target", "payload"]);
+    await expect(page.locator("output[data-drop-result]")).toHaveText("block->board-column:done");
+    await expect(stateText(page)).toHaveText("callout@0,nested@1,sibling@1|todo:card-1,card-2|doing:card-3|done:intro,target,payload");
+    expect(await keysOf(done)).toEqual(["intro", "target", "payload"]);
     await expect(documentZone.locator("[data-selected]")).toHaveCount(0);
     await expectSettled(page, page.locator(".e2e"));
   });
 
-  test("carries selected blocks into the board by keyboard after the document end", async ({ page }) => {
+  test("carries selected blocks into the first kanban column by keyboard after the document end", async ({ page }) => {
     const documentZone = page.locator('[data-zone="document"]');
     for (const key of ["payload", "intro", "target"]) {
       await documentZone.locator(`[data-key="${key}"] span:not([data-handle])`).click();
@@ -372,12 +375,12 @@ test.describe("dnd cross-surface entity priority", () => {
     await page.keyboard.press("Space");
     await expect(documentZone.locator('[data-key="target"]')).toHaveAttribute("data-dragging", "");
     for (let step = 0; step < 6; step += 1) await page.keyboard.press("ArrowDown");
-    await expect(page.locator('[data-zone="board"]')).toHaveAttribute("data-over", "");
+    await expect(page.locator('[data-zone="todo"]')).toHaveAttribute("data-over", "");
     await page.keyboard.press("Enter");
 
-    await expect(page.locator("output[data-drop-result]")).toHaveText("block->board");
-    expect(await keysOf(page.locator('[data-zone="board"]'))).toEqual(["card-1", "card-2", "intro", "target", "payload"]);
-    await expect(stateText(page)).toHaveText("callout@0,nested@1,sibling@1|board:card-1,card-2,intro,target,payload");
+    await expect(page.locator("output[data-drop-result]")).toHaveText("block->board-column:todo");
+    expect(await keysOf(page.locator('[data-zone="todo"]'))).toEqual(["card-1", "card-2", "intro", "target", "payload"]);
+    await expect(stateText(page)).toHaveText("callout@0,nested@1,sibling@1|todo:card-1,card-2,intro,target,payload|doing:card-3|done:");
     await expectSettled(page, page.locator(".e2e"));
   });
 
@@ -386,28 +389,41 @@ test.describe("dnd cross-surface entity priority", () => {
     const target = await documentZone.locator('[data-key="target"]').boundingBox();
     if (target === null) throw new Error("target has no box");
     await drag(page, page.locator('[data-key="card-1"] [data-handle]'), { x: target.x + target.width / 2, y: target.y + 5 });
-    await expect(page.locator("output[data-drop-result]")).toHaveText("board-card->document target:before");
+    await expect(page.locator("output[data-drop-result]")).toHaveText("board-card->document:document target:before");
     await expect(stateText(page)).toContainText("target@0");
     expect(await keysOf(documentZone)).toContain("card-1");
+    expect(await keysOf(page.locator('[data-zone="todo"]'))).not.toContain("card-1");
     await expectSettled(page, page.locator(".e2e"));
   });
 
-  test("keeps the better-ranked board through sticky hysteresis just outside its edge", async ({ page }) => {
-    const board = page.locator('[data-zone="board"]');
+  test("moves a board card across kanban columns in the same session", async ({ page }) => {
+    const doing = page.locator('[data-zone="doing"]');
+    const card = await doing.locator('[data-key="card-3"]').boundingBox();
+    if (card === null) throw new Error("card-3 has no box");
+    await drag(page, page.locator('[data-key="card-1"] [data-handle]'), { x: card.x + card.width / 2, y: card.y + card.height - 3 });
+    await expect(page.locator("output[data-drop-result]")).toHaveText("board-card->board-column:doing");
+    expect(await keysOf(page.locator('[data-zone="todo"]'))).toEqual(["card-2"]);
+    expect(await keysOf(doing)).toEqual(["card-3", "card-1"]);
+    await expect(stateText(page)).toContainText("payload@0|todo:card-2|doing:card-3,card-1|done:");
+    await expectSettled(page, page.locator(".e2e"));
+  });
+
+  test("keeps the better-ranked kanban column through sticky hysteresis just outside its edge", async ({ page }) => {
+    const todo = page.locator('[data-zone="todo"]');
     const documentZone = page.locator('[data-zone="document"]');
-    const boardBox = await board.boundingBox();
-    if (boardBox === null) throw new Error("the board has no box");
+    const boardBox = await todo.boundingBox();
+    if (boardBox === null) throw new Error("the todo column has no box");
     const y = boardBox.y + 40;
-    await press(page, page.locator('[data-key="payload"] [data-handle]'), { x: boardBox.x + 180, y });
-    await expect(board).toHaveAttribute("data-over", "");
+    await press(page, page.locator('[data-key="payload"] [data-handle]'), { x: boardBox.x + 80, y });
+    await expect(todo).toHaveAttribute("data-over", "");
     await page.mouse.move(boardBox.x - 1, y, { steps: 3 });
-    await expect(board).toHaveAttribute("data-over", "");
+    await expect(todo).toHaveAttribute("data-over", "");
     await expect(documentZone).not.toHaveAttribute("data-over", "");
     await page.mouse.move(boardBox.x - 9, y, { steps: 3 });
     await expect(documentZone).toHaveAttribute("data-over", "");
     await page.keyboard.press("Escape");
     await page.mouse.up();
-    await expect(stateText(page)).toContainText("payload@0|board:card-1,card-2");
+    await expect(stateText(page)).toContainText("payload@0|todo:card-1,card-2");
     await expectSettled(page, page.locator(".e2e"));
   });
 });
