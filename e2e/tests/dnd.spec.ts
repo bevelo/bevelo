@@ -598,6 +598,7 @@ test.describe("dnd collection table constrained overlays", () => {
 
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const rendersBeforeMove = await page.evaluate(() => window.__beveloDndTableRenders ?? 0);
+    expect(rendersBeforeMove).toBeGreaterThan(0);
     const secondInside = { x: inside.x, y: inside.y + 20 };
     await page.mouse.move(secondInside.x, secondInside.y, { steps: 3 });
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));

@@ -1,4 +1,4 @@
-import { Profiler, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { bindSelection } from "@bevelo/core";
 import type { SelectionBinding } from "@bevelo/core";
@@ -100,6 +100,8 @@ function Column({ dnd, id }: { readonly dnd: Dnd<"move">; readonly id: string })
 }
 
 function Table() {
+  tableRenders += 1;
+  window.__beveloDndTableRenders = tableRenders;
   const [rows, setRows] = useState<readonly string[]>(ROWS);
   const [columns, setColumns] = useState<readonly string[]>(COLUMNS);
   const [selectionSummary, setSelectionSummary] = useState<{
@@ -236,13 +238,5 @@ function Table() {
 
 
 export function mount(root: HTMLElement): void {
-  const recordRender = (): void => {
-    tableRenders += 1;
-    window.__beveloDndTableRenders = tableRenders;
-  };
-  createRoot(root).render(
-    <Profiler id="table" onRender={recordRender}>
-      <Table />
-    </Profiler>,
-  );
+  createRoot(root).render(<Table />);
 }

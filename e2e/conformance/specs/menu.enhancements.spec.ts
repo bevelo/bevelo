@@ -209,6 +209,7 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     const commits = await page.evaluate(
       () => (window as any).__menuCommits?.commits ?? 0
     )
+    expect(commits).toBeGreaterThan(0)
     await page.evaluate(() => {
       const log: string[] = ((window as any).__mutations = [])
       new MutationObserver((records) => {
