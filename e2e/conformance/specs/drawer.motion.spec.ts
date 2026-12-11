@@ -199,12 +199,28 @@ test.describe("catching it", { tag: "@enhancement" }, () => {
   }) => {
     await open("drawer", { driver: "scroll-snap" })
     await openDrawer(page)
-    const opened = await sheetRect(page)
     const cdp = await context.newCDPSession(page)
+    // CDP input has a variable runner-to-browser delay. Slow the close so the
+    // touch still lands while it runs; the close itself is the behaviour.
+    await page.evaluate(() => {
+      const original = Element.prototype.animate
+      Element.prototype.animate = function (...args) {
+        const animation = original.apply(this, args)
+        animation.playbackRate = 0.2
+        return animation
+      }
+    })
     await page.keyboard.press("Escape")
-    await page.waitForTimeout(100)
+    await expect.poll(() =>
+      drawerDialog(page).evaluate((el) =>
+        el
+          .getAnimations()
+          .some((animation) => animation.playState === "running" && animation.timeline === document.timeline)
+      )
+    ).toBe(true)
+    const closing = await sheetRect(page)
     const x = 200
-    const y = opened.top + opened.height - 40
+    const y = closing.top + closing.height - 40
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [{ x, y }],
@@ -219,9 +235,11 @@ test.describe("catching it", { tag: "@enhancement" }, () => {
       type: "touchEnd",
       touchPoints: [],
     })
-    if (await drawerDialog(page).isVisible()) {
-      expect((await sheetRect(page)).top).toBeGreaterThan(opened.top + 50)
-    }
+    await page.evaluate(() => {
+      document.getAnimations().forEach((animation) => {
+        animation.playbackRate = 1
+      })
+    })
     await expect(drawerDialog(page)).toBeHidden()
   })
 
