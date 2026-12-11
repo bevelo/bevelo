@@ -39,7 +39,7 @@ A pointer press past the activation distance lifts the item. Space or Enter on a
 
 ## Board target resolution
 
-`boardZones()` keeps target resolution in the same hit test as gap, item and tree placement. Overlapping zones choose the smallest containing frame by default, so nested targets win over the surface behind them. The previous zone remains sticky through hysteresis, but a strictly smaller containing zone wins immediately. `overlap: "registration"` restores registration-order overlap resolution, `outside: "nearest"` opts into nearest-frame targeting outside every zone, and `sticky: false` disables stickiness.
+`boardZones()` keeps target resolution in the same hit test as gap, item and tree placement. Overlapping zones choose the smallest containing frame by default, so nested targets win over the surface behind them. The previous zone remains sticky through hysteresis, but a strictly smaller containing zone wins immediately. `overlap: "registration"` restores registration-order overlap resolution, `outside: "nearest"` opts into nearest-frame targeting outside every zone, and `sticky: false` disables stickiness. `mainAxisOverflow: "sequence"` lets a main-axis keyboard step past the first or last gap continue into the adjacent registered zone, which is the vertical grouped-section model; the default `"clamp"` keeps the step inside the current zone.
 
 `collision` is the product-specific extension point. It receives the zones, point, previous hit and drag source, and answers the zone before stickiness is applied. This supports custom priority without replacing slot hit testing or hard-coding product zone types into the engine.
 
@@ -49,11 +49,11 @@ A pointer press past the activation distance lifts the item. Space or Enter on a
 
 `entityZones({ rank })` from `@bevelo/dnd/entities` composes with `treeZones` and `editorBlocks` for cross-surface geometry. `rank(source, target, zone)` answers a number or `null`: lower rank wins, equal ranks use the ordinary smallest-or-registration overlap rule, and `null` makes the zone ineligible. A better-ranked zone breaks sticky ownership immediately. An equal-ranked smaller containing zone can also break it; penetration into a worse-ranked overlapping zone cannot. Keyboard cross-zone steps skip ineligible zones.
 
-Pointer drags use the true pointer for zone ownership. The preview centre still projects ordinary slots by default, because pointer grip offset must not teleport insertion across a lane. A zone can pass `hitPoint: "pointer"` when its slots intentionally follow the true pointer instead. A consumer that does not import `@bevelo/dnd/entities` ships none of the rank plugin's code.
+Pointer drags use the true pointer for zone ownership. The preview centre still projects ordinary slots by default, because pointer grip offset must not teleport insertion across a lane. A zone can pass `hitPoint: "pointer"` when its slots intentionally follow the true pointer instead. `entityZones({ mainAxisOverflow: "sequence", ... })` has the same main-axis keyboard sequencing as `boardZones`, but skips zones rejected by `rank`. A consumer that does not import `@bevelo/dnd/entities` ships none of the rank plugin's code.
 
 ## Table-axis target projection
 
-`axisOverlap()` is a move-only target projection for single-lane row or column reorder. The dragged preview is treated as the source band: when it covers at least half of a target band, the drop inserts before or after that target by the source direction. Otherwise the pointer's ordinary midpoint geometry decides. Pass `axisOverlap({ threshold })` to change the cover fraction. The plugin is exported from `@bevelo/dnd/axis-overlap`; a list that does not import it ships none of its code.
+`axisOverlap()` is a move-only target projection for single-lane row or column reorder. The dragged preview is treated as the source band: when it covers at least half of a target band, the drop inserts before or after that target by the source direction. Otherwise the pointer's ordinary midpoint geometry decides. A selection still projects the primary preview band: carrying more rows changes what drops, not where that band overlaps. Pass `axisOverlap({ threshold })` to change the cover fraction. The plugin is exported from `@bevelo/dnd/axis-overlap`; a list that does not import it ships none of its code.
 
 ## Editor-block target projection
 

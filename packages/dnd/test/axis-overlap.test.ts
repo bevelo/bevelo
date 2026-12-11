@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { trackFromRects } from "@bevelo/runtime/geometry";
 import type { Axis } from "@bevelo/runtime/geometry";
 import { axisOverlap } from "../src/pure/axis-overlap";
+import { selection } from "../src/live/plugins";
 import { dragReducer, idle, noModifiers, resultOf } from "../src/pure/state";
 import type { DragInput, DragLayout, DragState, ListZone } from "../src/pure/state";
 
@@ -90,6 +91,24 @@ describe("axisOverlap", () => {
 
     expect(state.target).toMatchObject({ kind: "gap", index: 3, placement: { parentId: "columns", before: null } });
     expect(resultOf(state)).toMatchObject({ operation: "move", ids: ["B"], to: { parentId: "columns", before: null } });
+  });
+
+  it("keeps overlap projection when the primary carries selected rows", () => {
+    const zone = axisZone("rows", "y", ["A", "B", "C", "D", "E"], [20, 20, 20, 20, 20]);
+    const reduce = dragReducer<"move">({ plugins: [axisOverlap(), selection(() => ["B", "C"])] });
+    const lifted = reduce(idle, {
+      type: "start",
+      ids: ["B", "C"],
+      primary: "B",
+      input: "pointer",
+      pointer: { x: 50, y: 30 },
+      layout: layout(zone),
+      modifiers: noModifiers,
+    });
+    const state = dragging(reduce(lifted, move(50, 65)));
+
+    expect(state.target).toMatchObject({ kind: "gap", index: 2, placement: { parentId: "rows", before: "E" } });
+    expect(resultOf(state)).toMatchObject({ operation: "move", ids: ["B", "C"], to: { parentId: "rows", before: "E" } });
   });
 
   it("keeps ordinary slot movement for keyboard drags", () => {

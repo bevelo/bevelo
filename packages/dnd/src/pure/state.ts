@@ -357,6 +357,8 @@ export interface DragPlugin<Op extends Operation = never, Shape = never, Extra =
   ) => Zone | undefined;
   /** `boardZones()`: the zone `by` steps from `zone`, for a cross-axis keyboard step. */
   readonly across?: (layout: DragLayout, zone: Zone, by: number, source?: DragSource) => Zone | undefined;
+  /** Multi-zone plugins: main-axis keyboard overflow follows `across` instead of clamping inside the current zone. */
+  readonly mainAxisSequence?: true;
   /** `operations()` and target projections: the operation and the target for a hit, from the gap there and the policy. */
   readonly choose?: (
     config: DragConfig<Operation>,
@@ -529,9 +531,20 @@ function step<Op extends Operation>(
   const current = zoneById(layout, hit?.zoneId) ?? locate(layout, state.source.primary)?.zone;
   if (current === undefined) return state;
   const [by, zoneBy, depthBy] = STEPS[direction];
-  const zone = zoneBy === 0 ? current : hooks.across?.(layout, current, zoneBy, state.source);
+  let zone = zoneBy === 0 ? current : hooks.across?.(layout, current, zoneBy, state.source);
+  let gap = (hit?.gap ?? 0) + by;
+  if (zoneBy === 0 && by !== 0) {
+    const rows = rowsFor(current.track, state.source.carried);
+    if ((gap < 0 || gap > rows.count) && hooks.mainAxisSequence === true) {
+      const overflow = hooks.across?.(layout, current, by < 0 ? -1 : 1, state.source);
+      if (overflow !== undefined && overflow.axis === current.axis) {
+        zone = overflow;
+        gap = by < 0 ? rowsFor(overflow.track, state.source.carried).count : 0;
+      }
+    }
+  }
   if (zone === undefined || (depthBy !== 0 && zone.kind !== "tree")) return state;
-  return byKeyboard(config, hooks, state, zone, (hit?.gap ?? 0) + by, state.depth + depthBy);
+  return byKeyboard(config, hooks, state, zone, gap, state.depth + depthBy);
 }
 
 /** A keyboard hit at `gap` in `zone`: the target is resolved, then the pointer moves onto it. */

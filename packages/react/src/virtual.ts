@@ -25,7 +25,12 @@ export function useVirtualizer(options: VirtualizerOptions): VirtualizerHandle {
   // Created unbound: the scroller is a ref that render cannot read, and an engine bound in
   // render would listen before React knows it exists. The first commit binds it.
   const list = useEngine(() => createVirtualizer({ ...options, scroller: null, element: null }));
-  useLayoutEffect(() => list.update(options));
+  useLayoutEffect(() => {
+    list.update(options);
+    // Layout effects run in child-first order. The microtask still runs before paint, but after
+    // the ancestor's ref has attached; `connect` is cheap when the binding is already current.
+    queueMicrotask(list.connect);
+  });
   const snapshot = useSyncExternalStore(list.subscribe, list.get, list.get);
   return useMemo(() => {
     const { measure, scrollToIndex, scrollToKey, scrollToOffset, scrollToEnd, retain, source } = list;

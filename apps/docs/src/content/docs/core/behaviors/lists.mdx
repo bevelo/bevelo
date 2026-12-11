@@ -40,7 +40,7 @@ Three decisions the component makes, and they are visible in its markup:
 ## Honest limits
 
 - **No generic list behaviour.** A list is three different things here: a window (virtual-list), a selection model (listbox) and a layout (waterfall/table). A host composing them wires them itself.
-- **No grouping inside a virtual list.** Group headers are not pinned or height-accounted; `headers.ts` exists for the table's band, not for a list.
+- **No built-in grouping inside a virtual list.** Group headers are not pinned or height-accounted; `headers.ts` exists for the table's band, not for a list. A host can compose one virtualizer per group on a shared scroller: a group whose list has not reached the viewport renders no rows while `total` still reserves its height.
 - **No bidirectional list component.** `createWindow` supports growth at both ends; no component uses it.
 
 ## Read next

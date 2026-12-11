@@ -54,7 +54,7 @@ Out of the box the coordinator moves items within one list zone, by pointer and 
 
 | Plugin | Adds |
 | --- | --- |
-| `boardZones(options?)` | More than one zone. Overlaps choose the smallest containing frame, the preview must enter a zone by 8 px unless a smaller nested zone wins, and the cross-axis arrow keys move a keyboard drag to the next zone. A second zone without it throws. |
+| `boardZones(options?)` | More than one zone. Overlaps choose the smallest containing frame, the preview must enter a zone by 8 px unless a smaller nested zone wins, and the cross-axis arrow keys move a keyboard drag to the next zone. `mainAxisOverflow: "sequence"` also lets a main-axis step past a zone edge continue into the adjacent registered zone. A second zone without it throws. |
 | `operations(["move", "copy", "swap", "link"])` | The listed operations. The default policy reads the modifiers: Alt or Ctrl copies, Alt with Ctrl or Meta links. |
 | `treeZones(outline)` | A zone spec's `tree: { indent, depthOf, maxDepth?, canNest?, expand? }`, with `outline` from `@bevelo/dnd/tree`. |
 | `virtualZones()` | A zone spec's `source` from a virtualizer, in place of `items`. |

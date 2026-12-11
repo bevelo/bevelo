@@ -345,6 +345,74 @@ describe("scrollers", () => {
     expect(backing.y).toBe(1100);
   });
 
+  it("renders nothing while the list is below the viewport", () => {
+    const backing = { x: 0, y: 0 };
+    const el = stubElement(backing);
+    const list = document.createElement("div");
+    document.body.append(list);
+    list.getBoundingClientRect = () => new DOMRect(0, 300 - backing.y, 300, 20_000);
+    const loop = createManualFrameLoop();
+    const v = createVirtualizer({ scroller: el, element: list, count: 1000, key: (i) => "k" + i, estimate: 20, overscan: 0, frame: loop });
+    live.push(v);
+    loop.request();
+    loop.advance(16);
+    expect(v.get().items).toEqual([]);
+    backing.y = 250;
+    loop.request();
+    loop.advance(16);
+    expect(v.get().range).toMatchObject({ start: 0, end: 5 });
+    expect(v.get().items.map((item) => item.key)).toEqual(["k0", "k1", "k2", "k3", "k4"]);
+  });
+
+  it("remeasures the list margin when options update after layout movement", () => {
+    const backing = { x: 0, y: 0 };
+    const el = stubElement(backing);
+    const list = document.createElement("div");
+    document.body.append(list);
+    let top = 300;
+    list.getBoundingClientRect = () => new DOMRect(0, top - backing.y, 300, 20_000);
+    const loop = createManualFrameLoop();
+    const options = { scroller: el, element: list, count: 1000, key: (i: number) => "k" + i, estimate: 20, overscan: 0, frame: loop } as const;
+    const v = createVirtualizer(options);
+    live.push(v);
+    loop.request();
+    loop.advance(16);
+    expect(v.get().items).toEqual([]);
+    top = 90;
+    v.update(options);
+    loop.request();
+    loop.advance(16);
+    expect(v.get().items.length).toBeGreaterThan(0);
+  });
+
+  it("binds a lazy scroller after the commit that creates it", async () => {
+    const backing = { x: 0, y: 0 };
+    const el = stubElement(backing);
+    let current: HTMLElement | null = null;
+    const list = document.createElement("div");
+    document.body.append(list);
+    list.getBoundingClientRect = () => new DOMRect(0, 300 - backing.y, 300, 20_000);
+    const loop = createManualFrameLoop();
+    const options = {
+      scroller: () => current,
+      element: list,
+      count: 1000,
+      key: (i: number) => "k" + i,
+      estimate: 20,
+      overscan: 0,
+      initialRect: { width: 300, height: 100 },
+      frame: loop,
+    } as const;
+    const v = createVirtualizer(options);
+    live.push(v);
+    expect(v.get().items.length).toBeGreaterThan(0);
+    v.update(options);
+    current = el;
+    v.connect();
+    loop.advance(16);
+    expect(v.get().items).toEqual([]);
+  });
+
   it("follows a real scroll event on the document frame", async () => {
     const backing = { x: 0, y: 0 };
     const el = stubElement(backing);
@@ -405,6 +473,32 @@ describe("source", () => {
 });
 
 describe("edges", () => {
+  it("does not report reach callbacks for a list still below the viewport", () => {
+    const onReachStart = vi.fn();
+    const onReachEnd = vi.fn();
+    const backing = { x: 0, y: 0 };
+    const el = stubElement(backing);
+    const list = document.createElement("div");
+    document.body.append(list);
+    list.getBoundingClientRect = () => new DOMRect(0, 300 - backing.y, 300, 20_000);
+    const loop = createManualFrameLoop();
+    const v = createVirtualizer({ scroller: el, element: list, count: 1000, key: (i) => "k" + i, estimate: 20, overscan: 0, frame: loop, onReachStart, onReachEnd });
+    live.push(v);
+    loop.request();
+    loop.advance(16);
+    expect(onReachStart).not.toHaveBeenCalled();
+    expect(onReachEnd).not.toHaveBeenCalled();
+    backing.y = 250;
+    loop.request();
+    loop.advance(16);
+    expect(onReachStart).toHaveBeenCalledTimes(1);
+    expect(onReachEnd).not.toHaveBeenCalled();
+    backing.y = 20_200;
+    loop.request();
+    loop.advance(16);
+    expect(onReachEnd).toHaveBeenCalledTimes(1);
+  });
+
   it("calls onReachStart once per count change", () => {
     const onReachStart = vi.fn();
     const { v, el, scrollTo } = setup({ count: 100, onReachStart });
