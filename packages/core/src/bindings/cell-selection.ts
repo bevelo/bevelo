@@ -227,7 +227,7 @@ export function bindCellSelection(scope: HTMLElement, options: CellSelectionBind
     if (disposed || isTextEntryTarget(event.target)) return;
     const active = engine.active();
     if (active === undefined) return;
-    cellElement(active)?.focus();
+    cellElement(active)?.focus({ preventScroll: true });
   };
 
   scope.addEventListener("keydown", onKeyDown);
