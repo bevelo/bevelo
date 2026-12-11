@@ -115,6 +115,21 @@ describe("createCellRange", () => {
     range.dispose();
   });
 
+  it("binds a document and writes the marker to its document element", () => {
+    const scope = grid();
+    const range = createCellRange();
+    const release = range.bind(document);
+
+    pointer(cell(scope, 0, 0), "pointerdown");
+    expect(document.documentElement.getAttribute("data-cell-range")).toBe("0:0-0:0");
+    pointer(document, "pointerup");
+
+    range.clear();
+    expect(document.documentElement.hasAttribute("data-cell-range")).toBe(false);
+    release();
+    range.dispose();
+  });
+
   it("resamples the cell under a stationary pointer when the frame advances", () => {
     disposeDocumentRuntime(document);
     vi.useFakeTimers();
@@ -137,6 +152,34 @@ describe("createCellRange", () => {
     pointer(document, "pointerup", { clientX: 10, clientY: 10 });
     disposeDocumentRuntime(document);
     vi.useRealTimers();
+    range.dispose();
+  });
+
+  it("replaces the resting selection programmatically with a program cause", () => {
+    const scope = grid();
+    const changes: [unknown, string][] = [];
+    const range = createCellRange({ change: (next, cause) => changes.push([next, cause]) });
+    range.bind(scope);
+
+    pointer(cell(scope, 0, 0), "pointerdown");
+    pointer(document, "pointerup");
+    expect(changes.at(-1)?.[1]).toBe("gesture");
+
+    const next = {
+      anchor: { row: 1, column: 1 },
+      end: { row: 2, column: 2 },
+    };
+    range.select(next);
+    expect(range.range()).toEqual(next);
+    expect(range.anchor()).toBeUndefined();
+    expect(scope.getAttribute("data-cell-range")).toBe("1:1-2:2");
+    expect(changes.at(-1)).toEqual([next, "program"]);
+
+    range.clear();
+    expect(range.range()).toBeUndefined();
+    expect(range.anchor()).toBeUndefined();
+    expect(scope.hasAttribute("data-cell-range")).toBe(false);
+    expect(changes.at(-1)).toEqual([undefined, "program"]);
     range.dispose();
   });
 

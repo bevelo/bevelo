@@ -956,7 +956,20 @@
     "core/cell-range": {
       "pkg": "core",
       "fixture": "packages/core/size-fixtures/cell-range.ts",
-      "maxGzipBytes": 2500,
+      "maxGzipBytes": 2550,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "dom",
+        "canvas"
+      ]
+    },
+    "core/cell-selection": {
+      "pkg": "core",
+      "fixture": "packages/core/size-fixtures/cell-selection.ts",
+      "maxGzipBytes": 1850,
       "forbidDomains": [
         "dnd",
         "virtual",

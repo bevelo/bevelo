@@ -28,14 +28,20 @@ import { directAttrs } from "./shared";
 
 const CELL_SELECTOR = "[data-row][data-col]";
 
+const markerElement = (scope: Element | Document): Element =>
+  scope instanceof Element ? scope : scope.documentElement;
+
+/** Why a range change fired: a pointer gesture, or the host replacing it programmatically. */
+export type CellRangeChangeCause = "gesture" | "program";
+
 /** Options for {@link createCellRange}. */
 export interface CellRangeOptions {
   /**
-   * The live path: the current range on every change — during the drag,
-   * on release, and `null`? No: release keeps the selection, so `change`
-   * fires with the final range; `clear()` fires it with `undefined`.
+   * The current range on every change. Release keeps the selection;
+   * `clear()` fires with `undefined`. `cause` is `"gesture"` for pointer
+   * input and `"program"` when the host replaces the range.
    */
-  readonly change?: (range: CellRange | undefined) => void;
+  readonly change?: (range: CellRange | undefined, cause: CellRangeChangeCause) => void;
   /** Whether input is refused right now, read per press. */
   readonly disabled?: () => boolean;
   /**
@@ -67,7 +73,12 @@ export interface CellRangeBehaviour {
    * Returns the cleanup.
    */
   bind(scope: Element | Document, options?: CellRangeBindOptions): Cleanup;
-  /** Drops the selection and fires `change(undefined)`. */
+  /**
+   * Replaces the selection programmatically and fires `change(range, "program")`.
+   * A live gesture is settled first; the host replacement is the resting state.
+   */
+  select(next: CellRange | undefined): void;
+  /** Drops the selection and fires `change(undefined, "program")`. */
   clear(): void;
   /** Releases internal state and any live gesture. Idempotent. */
   dispose(): void;
@@ -138,7 +149,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     const next: CellRange = { anchor: s.anchor, end: s.end };
     range.set(next);
     anchor.set(s.anchor);
-    options.change?.(next);
+    options.change?.(next, "gesture");
   };
 
   let marker: { scope: Element | Document; sink: AttrSink } | undefined;
@@ -153,7 +164,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     s.doc.removeEventListener("pointerup", onPointerUp, true);
     s.doc.removeEventListener("pointercancel", onPointerCancel, true);
     s.stopFrame?.();
-    s.sink.set(s.scope as Element, "data-cell-range", rangeAttr(s.anchor, s.end));
+    s.sink.set(markerElement(s.scope), "data-cell-range", rangeAttr(s.anchor, s.end));
     anchor.set(undefined);
     // The selection persists after release — only the gesture state clears.
   };
@@ -163,7 +174,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     if (cell !== undefined && (cell.row !== s.end.row || cell.column !== s.end.column)) {
       s.end = cell;
       publish(s);
-      s.sink.set(s.scope as Element, "data-cell-range", rangeAttr(s.anchor, s.end));
+      s.sink.set(markerElement(s.scope), "data-cell-range", rangeAttr(s.anchor, s.end));
     }
   };
 
@@ -212,7 +223,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     s.doc.removeEventListener("pointerup", onPointerUp, true);
     s.doc.removeEventListener("pointercancel", onPointerCancel, true);
     s.stopFrame?.();
-    s.sink.set(s.scope as Element, "data-cell-range", rangeAttr(s.anchor, s.end));
+    s.sink.set(markerElement(s.scope), "data-cell-range", rangeAttr(s.anchor, s.end));
     anchor.set(undefined);
   }
 
@@ -261,7 +272,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     session = s;
     marker = { scope, sink };
     publish(s);
-    s.sink.set(scope as Element, "data-cell-range", rangeAttr(anchorCell, endCell));
+    s.sink.set(markerElement(scope), "data-cell-range", rangeAttr(anchorCell, endCell));
     s.doc.addEventListener("pointermove", onPointerMove, true);
     s.doc.addEventListener("pointerup", onPointerUp, true);
     s.doc.addEventListener("pointercancel", onPointerCancel, true);
@@ -276,6 +287,23 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     });
     if (stopFrame !== undefined) s.stopFrame = stopFrame;
     return true;
+  };
+
+  const selectRange = (next: CellRange | undefined): void => {
+    if (session !== null) {
+      endSession();
+    }
+    range.set(next);
+    anchor.set(undefined);
+    options.change?.(next, "program");
+    if (marker !== undefined) {
+      marker.sink.set(
+        markerElement(marker.scope),
+        "data-cell-range",
+        next === undefined ? undefined : rangeAttr(next.anchor, next.end),
+      );
+      if (next === undefined) marker = undefined;
+    }
   };
 
   return {
@@ -303,14 +331,9 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
         sink.restore?.();
       };
     },
+    select: selectRange,
     clear() {
-      range.set(undefined);
-      anchor.set(undefined);
-      options.change?.(undefined);
-      if (marker !== undefined) {
-        marker.sink.set(marker.scope as Element, "data-cell-range", undefined);
-        marker = undefined;
-      }
+      selectRange(undefined);
     },
     dispose() {
       disposed = true;

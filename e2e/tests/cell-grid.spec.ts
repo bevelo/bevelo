@@ -33,6 +33,40 @@ test.describe("cell grid range selection", () => {
     await expect(cell(4, 3)).not.toHaveAttribute("data-in-range");
   });
 
+  test("moves the active cell and Shift range across virtual rows by keyboard", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(2, 1).click();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:1");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-2:1");
+    await expect(cell(2, 1)).toBeFocused();
+
+    await page.keyboard.down("Shift");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.up("Shift");
+
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("26:1");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-26:1");
+    await expect(cell(26, 1)).toBeVisible();
+    await expect(cell(26, 1)).toBeFocused();
+    await expect(cell(26, 1)).toHaveAttribute("data-active-cell", "");
+    await expect(cell(2, 1)).toHaveCount(0);
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("27:1");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("27:1-27:1");
+    await expect(cell(27, 1)).toBeFocused();
+
+    await cell(27, 3).click({ modifiers: ["Shift"] });
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("27:1");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("27:1-27:3");
+    await expect(cell(27, 3)).toHaveAttribute("data-in-range", "");
+    await expect(cell(27, 1)).toBeFocused();
+  });
+
   test("extends the range across virtual rows while autoscroll resamples a stationary pointer", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
     const grid = page.locator("[data-cell-grid]");

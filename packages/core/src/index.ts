@@ -206,6 +206,14 @@ export type {
   WaterfallChartRoving,
 } from "@bevelo/dom";
 export {
+  createCellSelection,
+} from "./cell-selection";
+export type {
+  CellSelection,
+  CellSelectionKeyModifiers,
+  CellSelectionOptions,
+} from "./cell-selection";
+export {
   createGridFocus,
 } from "./engines/grid";
 export type {
@@ -276,6 +284,7 @@ export type {
   AreaOptions,
   CellRangeBehaviour,
   CellRangeBindOptions,
+  CellRangeChangeCause,
   CellRangeOptions,
   Lasso,
   LassoBindOptions,

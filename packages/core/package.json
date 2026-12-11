@@ -103,6 +103,12 @@
       "import": "./dist/primitives/carousel.js",
       "require": "./dist/primitives/carousel.cjs"
     },
+    "./cell-selection": {
+      "dev": "./src/cell-selection.ts",
+      "types": "./dist/cell-selection.d.ts",
+      "import": "./dist/cell-selection.js",
+      "require": "./dist/cell-selection.cjs"
+    },
     "./checkbox": {
       "dev": "./src/primitives/checkbox.ts",
       "types": "./dist/primitives/checkbox.d.ts",

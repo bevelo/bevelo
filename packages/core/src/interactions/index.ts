@@ -23,6 +23,7 @@ export { createCellRange } from "./cell-range";
 export type {
   CellRangeBehaviour,
   CellRangeBindOptions,
+  CellRangeChangeCause,
   CellRangeOptions,
 } from "./cell-range";
 export { createLasso } from "./lasso";

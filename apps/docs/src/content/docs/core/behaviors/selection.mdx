@@ -115,12 +115,44 @@ const stopAutoscroll = startAutoscroll({
 });
 ```
 
+`createCellRange` is also the pointer input for a complete cell-selection composition. Its imperative `select(range)` replaces the resting rectangle and reports the change with the `"program"` cause, so a host or logical keyboard engine can synchronize it without mistaking that write for a new pointer gesture.
+
+## Logical cell keyboard selection
+
+`createCellSelection` owns the logical facts pointer selection does not: the active cell, the range anchor and the range end. Plain arrows, Home/End and PageUp/PageDown collapse the rectangle to the landing cell. The same keys with Shift move the active edge while the anchor stays put. Enter moves down or up without extending the rectangle, Tab moves in reading order and is allowed to escape at the grid boundary, and Escape collapses a multi-cell rectangle to the active cell. Movement geometry reuses `createGridFocus`, including RTL, disabled-cell skipping and page size.
+
+A pointer-started rectangle keeps its active cell at the anchor. A host that roves focus through cells should move DOM focus back to that active cell when it is already mounted, but should not reveal it again on pointer release. An autoscrolled drag may intentionally end with the anchor outside the viewport.
+
+The engine is logical and does not scroll or focus the DOM. A virtualized collection keeps ownership of the virtualizer, reveal and focus retry, then writes the resulting rectangle back into the pointer behavior:
+
+```ts
+import { createCellRange, createCellSelection } from "@bevelo/core";
+
+const selection = createCellSelection({
+	rows: () => rows.length,
+	columns: () => columns.length,
+});
+const pointerRange = createCellRange({
+	frame,
+	change: (range, cause) => {
+		if (cause === "gesture" && range !== undefined) selection.select(range);
+	},
+});
+
+function afterKeyboardMove() {
+	pointerRange.select(selection.range());
+	revealAndFocus(selection.active());
+}
+```
+
+The collection-grid pilot uses that composition for a 1000-row virtual grid: keyboard Shift+PageDown extends the rectangle across unmounted rows, the host reveals and focuses the active cell after mount, and a later Shift+click extends from the keyboard-updated anchor rather than the stale pointer anchor.
+
 ## Honest gaps
 
 - **No collection selection primitive.** `bindSelection` is a DOM behavior, not a table or tree kernel. Collection structure, activation, keyboard selection, and persistence stay with the host.
 - **No framework adapter hook.** React, Vue, Solid, and Svelte hosts currently own the bind/sync/release lifecycle. The virtualized collection pilot proves the composition, but the lifecycle is not yet packaged as an adapter API.
 - **No checkbox range subtraction contract.** `bindSelection` covers press selection. A spreadsheet-style Shift+uncheck range still needs host arithmetic or a future shared behavior.
-- **No clipboard, fill, keyboard or drag-between-collections cell selection.** `createCellRange` owns the pointer rectangle; `foundation/cells` can serialise that rectangle, but no component wires clipboard, fill or keyboard cell movement to it.
+- **No packaged cell-grid interaction or framework adapter hook.** `createCellSelection` owns logical active/range state and `createCellRange` owns pointer input, but the host still wires keydown, reveal, DOM focus retry and lifecycle. Clipboard, fill, deletion, editor activation, announcements and drag-between-collections selection remain unimplemented.
 
 ## Read next
 

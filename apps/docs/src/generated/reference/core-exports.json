@@ -1882,6 +1882,15 @@
       "members": []
     },
     {
+      "name": "createCellSelection",
+      "layer": "engines",
+      "signature": "createCellSelection(options)",
+      "text": "Creates one logical cell-selection engine.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createClipboardPort",
       "layer": "kernel",
       "signature": "createClipboardPort(view)",
@@ -12779,9 +12788,14 @@
           "text": "Wires press-drag-release to every cell under `scope`. Cells resolve lazily inside each gesture, so virtualized rows need no re-bind. Returns the cleanup."
         },
         {
+          "name": "select",
+          "type": "(next: CellRange | undefined) => void",
+          "text": "Replaces the selection programmatically and fires `change(range, \"program\")`. A live gesture is settled first; the host replacement is the resting state."
+        },
+        {
           "name": "clear",
           "type": "() => void",
-          "text": "Drops the selection and fires `change(undefined)`."
+          "text": "Drops the selection and fires `change(undefined, \"program\")`."
         },
         {
           "name": "dispose",
@@ -12811,6 +12825,15 @@
       ]
     },
     {
+      "name": "CellRangeChangeCause",
+      "layer": "kernel",
+      "signature": "type CellRangeChangeCause",
+      "text": "Why a range change fired: a pointer gesture, or the host replacing it programmatically.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "CellRangeOptions",
       "layer": "kernel",
       "signature": "type CellRangeOptions",
@@ -12820,8 +12843,8 @@
       "members": [
         {
           "name": "change?",
-          "type": "(range: CellRange | undefined) => void",
-          "text": "The live path: the current range on every change — during the drag, on release, and `null`? No: release keeps the selection, so `change` fires with the final range; `clear()` fires it with `undefined`."
+          "type": "(range: CellRange | undefined, cause: CellRangeChangeCause) => void",
+          "text": "The current range on every change. Release keeps the selection; `clear()` fires with `undefined`. `cause` is `\"gesture\"` for pointer input and `\"program\"` when the host replaces the range."
         },
         {
           "name": "disabled?",
@@ -12832,6 +12855,121 @@
           "name": "frame?",
           "type": "FrameLoop",
           "text": "The shared frame the host's virtualizer or scroller already uses. Passing it lets an active gesture resample the stationary hit after those rows scroll; without it the behavior still hit-tests every pointer move."
+        }
+      ]
+    },
+    {
+      "name": "CellSelection",
+      "layer": "engines",
+      "signature": "type CellSelection",
+      "text": "The logical cell-selection engine.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "active",
+          "type": "() => CellAddress | undefined",
+          "text": "The keyboard interaction cell, or undefined before activation."
+        },
+        {
+          "name": "anchor",
+          "type": "() => CellAddress | undefined",
+          "text": "The cell the current range is anchored on."
+        },
+        {
+          "name": "range",
+          "type": "() => CellRange | undefined",
+          "text": "The directional selection rectangle, collapsed to one cell when active."
+        },
+        {
+          "name": "activate",
+          "type": "(row: number, column: number) => CellAddress | undefined",
+          "text": "Activates one cell and collapses the range to it. Coordinates are clamped; a disabled target resolves like the grid focus engine's programmatic focus."
+        },
+        {
+          "name": "select",
+          "type": "(range: CellRange, active?: CellAddress | undefined) => void",
+          "text": "Replaces the range, for a pointer gesture or host-owned selection restore. `active` defaults to the anchor, matching a press-started rectangle."
+        },
+        {
+          "name": "key",
+          "type": "(key: string, modifiers?: CellSelectionKeyModifiers | undefined) => boolean",
+          "text": "Handles one keyboard key. True means the key belongs to grid selection and the caller should preventDefault. Tab at a boundary returns false so the browser can move focus out of the grid."
+        },
+        {
+          "name": "clear",
+          "type": "() => void",
+          "text": "Clears the active cell and range."
+        }
+      ]
+    },
+    {
+      "name": "CellSelectionKeyModifiers",
+      "layer": "engines",
+      "signature": "type CellSelectionKeyModifiers",
+      "text": "Modifiers one key carries.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "shift?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "alt?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "rtl?",
+          "type": "boolean",
+          "text": "Overrides the engine's rtl for this one move."
+        },
+        {
+          "name": "ctrl?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "meta?",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellSelectionOptions",
+      "layer": "engines",
+      "signature": "type CellSelectionOptions",
+      "text": "Options for {@link createCellSelection}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "rows",
+          "type": "() => number",
+          "text": "How many rows the grid has right now. Read on every key."
+        },
+        {
+          "name": "columns",
+          "type": "() => number",
+          "text": "How many columns the grid has right now. Read on every key."
+        },
+        {
+          "name": "isDisabled?",
+          "type": "(row: number, column: number) => boolean",
+          "text": "Cells keyboard movement may not land on."
+        },
+        {
+          "name": "pageRows?",
+          "type": "() => number",
+          "text": "How many rows PageUp/PageDown move. Defaults to the grid engine's page."
+        },
+        {
+          "name": "rtl?",
+          "type": "boolean",
+          "text": "Whether the reading direction is right-to-left. Defaults to false."
         }
       ]
     },
@@ -52765,6 +52903,12 @@
       "names": []
     },
     {
+      "entry": "@bevelo/core/cell-selection",
+      "names": [
+        "createCellSelection"
+      ]
+    },
+    {
       "entry": "@bevelo/core/checkbox",
       "page": "checkbox",
       "href": "/docs/react/components/checkbox",
@@ -54170,8 +54314,8 @@
     "forms",
     "focus",
     "preferences",
-    "storage",
     "engines",
+    "storage",
     "selection",
     "disclosure"
   ]
