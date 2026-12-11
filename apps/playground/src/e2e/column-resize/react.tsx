@@ -13,12 +13,14 @@ const MAX_WIDTH = 420;
 function HeaderCell({
   id,
   width,
+  frozenLeft,
   surface,
   onWidth,
   onCommit,
 }: {
   readonly id: ColumnId;
   readonly width: number;
+  readonly frozenLeft: number | undefined;
   readonly surface: () => HTMLElement | null;
   readonly onWidth: (id: ColumnId, width: number) => void;
   readonly onCommit: (id: ColumnId, width: number) => void;
@@ -36,7 +38,13 @@ function HeaderCell({
     onCommit: (next) => onCommit(id, next),
   });
   return (
-    <div ref={resize.columnRef} data-column={id} data-render-count={String(renders.current)} className="e2e-column-resize-header" style={{ width }}>
+    <div
+      ref={resize.columnRef}
+      data-column={id}
+      data-render-count={String(renders.current)}
+      className={"e2e-column-resize-header" + (frozenLeft === undefined ? "" : " e2e-column-resize-frozen")}
+      style={{ width, ...(frozenLeft === undefined ? {} : { left: frozenLeft }) }}
+    >
       <span>{id}</span>
       <span ref={resize.handleRef} {...resize.handleProps} aria-label={"Resize " + id} data-handle={id} />
     </div>
@@ -47,7 +55,9 @@ function Table() {
   const [widths, setWidths] = useState<Widths>(START);
   const [committed, setCommitted] = useState("none");
   const root = useRef<HTMLDivElement | null>(null);
-  const rtl = new URLSearchParams(window.location.search).get("dir") === "rtl";
+  const params = new URLSearchParams(window.location.search);
+  const rtl = params.get("dir") === "rtl";
+  const frozen = params.get("frozen") === "1";
   const surface = () => root.current;
   const setWidth = (id: ColumnId, width: number): void => {
     setWidths((current) => ({ ...current, [id]: width }));
@@ -57,21 +67,47 @@ function Table() {
     setCommitted(id + ":" + String(width));
   };
   const template = IDS.map((id) => String(widths[id]) + "px").join(" ");
+  const frozenLeft = (id: ColumnId): number | undefined => {
+    if (!frozen) return undefined;
+    if (id === "title") return 0;
+    if (id === "owner") return widths.title;
+    return undefined;
+  };
   return (
     <>
-      <div ref={root} dir={rtl ? "rtl" : "ltr"} data-column-resize-root="" className="e2e-column-resize-table">
+      <div
+        ref={root}
+        dir={rtl ? "rtl" : "ltr"}
+        data-column-resize-root=""
+        className={"e2e-column-resize-table" + (frozen ? " e2e-column-resize-frozen-mode" : "")}
+      >
         <div className="e2e-column-resize-head" style={{ gridTemplateColumns: template }}>
           {IDS.map((id) => (
-            <HeaderCell key={id} id={id} width={widths[id]} surface={surface} onWidth={setWidth} onCommit={commit} />
+            <HeaderCell
+              key={id}
+              id={id}
+              width={widths[id]}
+              frozenLeft={frozenLeft(id)}
+              surface={surface}
+              onWidth={setWidth}
+              onCommit={commit}
+            />
           ))}
         </div>
         {Array.from({ length: 5 }, (_, row) => (
           <div key={row} className="e2e-column-resize-row" style={{ gridTemplateColumns: template }}>
-            {IDS.map((id) => (
-              <div key={id} className="e2e-column-resize-cell" style={{ width: widths[id] }}>
-                {id + "-" + String(row + 1)}
-              </div>
-            ))}
+            {IDS.map((id) => {
+              const left = frozenLeft(id);
+              return (
+                <div
+                  key={id}
+                  className={"e2e-column-resize-cell" + (left === undefined ? "" : " e2e-column-resize-frozen")}
+                  style={{ width: widths[id], ...(left === undefined ? {} : { left }) }}
+                >
+                  {id + "-" + String(row + 1)}
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>

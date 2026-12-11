@@ -61,6 +61,36 @@ test.describe("column resize", () => {
     await page.keyboard.up("Shift");
   });
 
+  test("keeps a frozen column preview aligned while horizontally scrolled", async ({ page }) => {
+    await openScenario(page, "column-resize", "react", "&frozen=1");
+    const root = page.locator("[data-column-resize-root]");
+    await root.evaluate((element) => {
+      element.scrollLeft = 160;
+    });
+    await expect(root).toHaveJSProperty("scrollLeft", 160);
+
+    const handle = page.locator('[data-handle="title"]');
+    const header = page.locator('[data-column="title"]');
+    const ownerHeader = page.locator('[data-column="owner"]');
+    const renderCount = async (): Promise<number> => Number(await header.getAttribute("data-render-count"));
+    const rendersBefore = await renderCount();
+    const start = await centerOf(handle);
+    await press(page, handle, { x: start.x + 40, y: start.y });
+
+    const headerBox = await header.boundingBox();
+    const previewBox = await page.locator("[data-column-resize-preview]").boundingBox();
+    expect(headerBox).not.toBeNull();
+    expect(previewBox).not.toBeNull();
+    expect(Math.abs(previewBox!.x - (headerBox!.x + headerBox!.width + 40))).toBeLessThan(1.5);
+    await expect(ownerHeader).toHaveCSS("left", "240px");
+    expect(await renderCount()).toBe(rendersBefore);
+
+    await page.mouse.up();
+    await expect(stateText(page)).toHaveText("title:280,owner:180,status:140|commit:title:280");
+    await expect(ownerHeader).toHaveCSS("left", "280px");
+    await expect.poll(renderCount).toBe(rendersBefore + 1);
+  });
+
   test("rtl reverses pointer and keyboard direction at the inline end", async ({ page }) => {
     await openScenario(page, "column-resize", "react", "&dir=rtl");
     const handle = page.locator('[data-handle="owner"]');

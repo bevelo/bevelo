@@ -32,4 +32,4 @@ The host owns `width` and table layout. During a pointer drag, the session moves
 
 `handleProps` contains the separator ARIA attributes, keyboard tab stop and non-selecting pointer styles. Put visual sizing in your own CSS. In a right-to-left table, inline-end direction is physical left and the session reverses pointer and Arrow-key direction.
 
-Escape cancels a pointer drag and restores the transient width without committing. Pass `preview: false` when the host renders its own preview, for example for sticky or transformed columns.
+Escape cancels a pointer drag and restores the transient width without committing. Frozen columns can use the built-in preview when the host derives sticky offsets from the same widths. Pass `preview: false` when the host renders its own preview, for example for transformed columns.

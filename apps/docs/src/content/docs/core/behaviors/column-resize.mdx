@@ -40,7 +40,7 @@ The handle receives `role="separator"`, `aria-orientation="vertical"`, `aria-val
 
 `edge` chooses the inline edge that moves. It defaults to `"end"`. In a right-to-left surface, inline-end is the physical left edge, so both pointer movement and Arrow keys reverse direction. The host does not need separate RTL logic.
 
-The preview line is absolutely positioned inside `surface`. It follows the clamped width, not the raw pointer, so it stops at `min` and `max`. Pass `preview: false` when the host renders its own preview. Pass no `surface` only when the host does not need a built-in preview.
+The preview line is absolutely positioned inside `surface`. It follows the clamped width, not the raw pointer, so it stops at `min` and `max`. It measures the column's visual edge, so frozen columns can compose with it when the host derives sticky offsets from the same widths. The host still owns those offsets. Pass `preview: false` when the host renders its own preview. Pass no `surface` only when the host does not need a built-in preview.
 
 ## State attributes
 
@@ -49,5 +49,5 @@ While input is active, the handle receives `data-active`. During a pointer drag,
 ## Honest limits
 
 - Widths are integer CSS pixels. The behavior does not implement percentage, flex-weight or content-sized column models.
-- The built-in preview measures normal-flow column geometry. A sticky or transformed column can need a host-owned preview.
+- The built-in preview follows the column's visual edge. A transformed column can need a host-owned preview when that visual geometry does not mean the logical column edge.
 - The session is one column. Multi-column constraints, minimum table width and persistence belong to the collection host.

@@ -124,6 +124,10 @@ textarea.e2e-trigger-input { height: 64px; }
 .e2e-column-resize-header [data-column-resize-handle] { position: absolute; inset-inline-end: -5px; top: 0; z-index: 2; width: 10px; height: 100%; }
 .e2e-column-resize-header [data-column-resize-handle]:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
 .e2e-column-resize-header[data-column-resizing] { background: #eff6ff; }
+.e2e-column-resize-frozen-mode { max-width: 400px; }
+.e2e-column-resize-frozen { position: sticky; background: #fff; }
+.e2e-column-resize-header.e2e-column-resize-frozen { z-index: 4; background: #fafafa; }
+.e2e-column-resize-cell.e2e-column-resize-frozen { z-index: 3; }
 [data-column-resize-preview] { z-index: 5; background: #2563eb; }
 
 /* Virtual grouped collection dnd: independent group windows share one outer scroller. */
