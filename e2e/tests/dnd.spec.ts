@@ -356,6 +356,9 @@ test.describe("dnd cross-surface entity priority", () => {
     await expect(documentZone.locator('[data-key="intro"]')).toHaveAttribute("data-dragging", "");
     await expect(documentZone.locator('[data-key="target"]')).toHaveAttribute("data-dragging", "");
     await expect(documentZone.locator('[data-key="payload"]')).toHaveAttribute("data-dragging", "");
+    await expect(page.locator("[data-drag-preview]")).toHaveAttribute("data-drag-count", "3");
+    await expect(done.locator("[data-drop-placeholder]")).toBeVisible();
+    await expect(done.locator("[data-drop-placeholder]")).toHaveCSS("height", "32px");
     await page.mouse.up();
 
     await expect(page.locator("output[data-drop-result]")).toHaveText("block->board-column:done");

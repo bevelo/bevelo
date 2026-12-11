@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyBoardDrop, applyTreeDrop } from "@bevelo/dnd/apply";
 import { clonePreview, selection, treeZones } from "@bevelo/dnd/dom";
+import type { PreviewStrategy } from "@bevelo/dnd/dom";
 import { editorBlocks } from "@bevelo/dnd/editor-blocks";
 import { entityZones } from "@bevelo/dnd/entities";
 import type { EntityZoneRank } from "@bevelo/dnd/entities";
@@ -53,6 +54,36 @@ function removeCards(columns: Columns, moving: ReadonlySet<string>): Columns {
   return Object.fromEntries(Object.entries(columns).map(([column, cards]) => [column, cards.filter((id) => !moving.has(id))]));
 }
 
+function countCarriedBlocks(item: HTMLElement, selected: ReadonlySet<string>): number {
+  const key = item.getAttribute("data-key");
+  if (key === null || !selected.has(key)) return 1;
+  const rows = [...(item.parentElement?.children ?? [])].filter((row): row is HTMLElement => row instanceof HTMLElement && row.hasAttribute("data-key"));
+  let count = 0;
+  let coveredDepth: number | null = null;
+  for (const row of rows) {
+    const depth = Number(row.getAttribute("data-depth") ?? "0");
+    if (coveredDepth !== null && depth > coveredDepth) {
+      count += 1;
+      continue;
+    }
+    coveredDepth = null;
+    if (selected.has(row.getAttribute("data-key") ?? "")) {
+      count += 1;
+      coveredDepth = depth;
+    }
+  }
+  return Math.max(1, count);
+}
+
+function countedClonePreview(selected: () => ReadonlySet<string>): PreviewStrategy {
+  return (item, overlay, rect) => {
+    const preview = clonePreview(item, overlay, rect);
+    const total = countCarriedBlocks(item, selected());
+    if (total > 1) preview.el.setAttribute("data-drag-count", String(total));
+    return preview;
+  };
+}
+
 function Block({ dnd, id, depth, selected, toggle }: { readonly dnd: Dnd<"move">; readonly id: string; readonly depth: number; readonly selected: boolean; readonly toggle: (id: string) => void }) {
   const item = useDragItem(dnd, id, { entity: BLOCK_ENTITY });
   return (
@@ -90,6 +121,9 @@ function BoardColumn({ dnd, id, cards }: { readonly dnd: Dnd<"move">; readonly i
   const zone = useDropZone(dnd, { id, items: cards, entity: BOARD_ENTITY });
   return (
     <ul ref={zone.ref} data-zone={id} data-over={zone.over ? "" : undefined} className="e2e-zone e2e-cross-board-column" aria-label={id}>
+      {cards.length === 0 && zone.placeholder !== null ? (
+        <li aria-hidden="true" data-drop-placeholder="" className="e2e-drop-placeholder" style={{ height: zone.placeholder.size }} />
+      ) : null}
       {cards.map((card) => (
         <Card key={card} dnd={dnd} id={card} />
       ))}
@@ -110,7 +144,7 @@ function CrossSurface() {
   );
   const dnd = useDnd({
     plugins,
-    preview: clonePreview,
+    preview: countedClonePreview(() => chosenBlocks.current),
     label,
     onDrop: (result) => {
       setTransfer(transferText(result));

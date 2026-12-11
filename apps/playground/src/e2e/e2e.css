@@ -111,7 +111,9 @@ html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-cont
 .e2e-cross-board { position: absolute; top: 0; left: 220px; z-index: 1; display: flex; gap: 8px; width: 360px; height: 260px; background: #fff; }
 .e2e-cross-board-column { flex: 0 0 110px; width: 110px; min-height: 240px; background: #fff; }
 .e2e-board-card { height: 40px; }
+.e2e-drop-placeholder { box-sizing: border-box; margin: 4px; border: 2px dashed #60a5fa; border-radius: 6px; background: rgb(219 234 254 / 55%); list-style: none; }
 .e2e-zone[data-over] { outline: 2px solid #60a5fa; outline-offset: 2px; }
+[data-drag-count]::after { content: attr(data-drag-count); position: absolute; top: -8px; right: -8px; display: grid; place-items: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #2563eb; color: #fff; font: 600 11px/1 system-ui; box-shadow: 0 2px 8px rgb(15 23 42 / 25%); }
 
 /* Trigger sessions: a composer field and a fixed popup whose rows the specs can read. */
 .e2e-trigger-fixture form { display: grid; gap: 6px; width: 360px; }
