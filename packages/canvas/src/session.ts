@@ -7,6 +7,7 @@ import { createCanvasEngine } from "./engine";
 import type { CanvasEngine } from "./engine";
 import type { CanvasRenderBackend } from "./gpu";
 import { composeRenderer, unionPainted } from "./compose";
+import type { CanvasSelectionStyle } from "./compose";
 import { createToolRegistry, SELECT_TOOL_ID } from "./registry";
 import type { CanvasToolRegistry } from "./registry";
 import { compareOrder, orderAfter, orderBetween } from "./order";
@@ -117,6 +118,8 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
   readonly announce?: (message: string) => void;
   /** Custom id remapper during clipboard paste. */
   readonly remap?: (element: T, ids: ReadonlyMap<string, string>) => T;
+  /** How the selection outline and handles look. */
+  readonly selectionStyle?: CanvasSelectionStyle;
 }
 
 /** A session: engine, tool registry, selection, and event entry points. */
@@ -272,6 +275,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     hostRenderer,
     (): ToolView<T> => ({ document, camera: engine.camera(), selection, traits: traitsOf, structure, rotation, snap }),
     () => registry.activeTool(),
+    options.selectionStyle,
   );
 
   const hitsElement = (element: T, point: Point): boolean => {
