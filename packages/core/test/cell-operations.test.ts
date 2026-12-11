@@ -123,6 +123,52 @@ describe("bindCellOperations", () => {
     operations.dispose();
   });
 
+  it("projects and reapplies fill preview attributes without a host render", () => {
+    const scope = grid();
+    const changes: string[] = [];
+    const operations = bindCellOperations(scope, {
+      rows: () => 4,
+      columns: () => 3,
+      selection: selectionState({ active: { row: 1, column: 1 } }),
+      fill: {
+        change: (range) => changes.push(range === undefined ? "none" : `${range.anchor.row}->${range.end.row}`),
+        commit: () => undefined,
+      },
+    });
+    const handle = document.createElement("button");
+    handle.setAttribute("data-cell-fill-handle", "");
+    cell(scope, 1, 1).append(handle);
+    const target = cell(scope, 3, 1);
+    document.elementFromPoint = () => target;
+
+    pointer(handle, "pointerdown", { clientX: 5, clientY: 5 });
+    pointer(document, "pointermove", { clientX: 5, clientY: 80 });
+    for (const row of [1, 2, 3]) {
+      expect(cell(scope, row, 1).hasAttribute("data-in-fill-preview")).toBe(true);
+    }
+    expect(cell(scope, 1, 2).hasAttribute("data-in-fill-preview")).toBe(false);
+    expect(changes).toEqual(["1->1", "1->3"]);
+
+    target.remove();
+    const remounted = document.createElement("div");
+    remounted.setAttribute("data-row", "3");
+    remounted.setAttribute("data-col", "1");
+    scope.append(remounted);
+    operations.sync();
+    expect(remounted.hasAttribute("data-in-fill-preview")).toBe(true);
+
+    pointer(document, "pointerup", { clientX: 5, clientY: 80 });
+    expect(remounted.hasAttribute("data-in-fill-preview")).toBe(false);
+    expect(changes).toEqual(["1->1", "1->3", "none"]);
+
+    document.elementFromPoint = () => remounted;
+    pointer(handle, "pointerdown", { clientX: 5, clientY: 5 });
+    pointer(document, "pointermove", { clientX: 5, clientY: 80 });
+    expect(remounted.hasAttribute("data-in-fill-preview")).toBe(true);
+    operations.dispose();
+    expect(remounted.hasAttribute("data-in-fill-preview")).toBe(false);
+  });
+
   it("tracks document pointermove only while a primary press is active", () => {
     const scope = grid();
     const frame = frameLoopOf(document);

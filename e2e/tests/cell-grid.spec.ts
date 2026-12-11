@@ -1,6 +1,12 @@
 import type { Page } from "playwright/test";
 import { centerOf, drag, expect, openScenario, press, test } from "./support";
 
+declare global {
+  interface Window {
+    __beveloCellGridRenders?: number;
+  }
+}
+
 interface Box {
   readonly top: number;
   readonly left: number;
@@ -194,7 +200,12 @@ test.describe("cell grid range selection", () => {
     await cell(1, 1).click();
     const downHandle = cell(1, 1).locator("[data-cell-fill-handle]");
     await expect(downHandle).toBeVisible();
-    await drag(page, downHandle, await centerOf(cell(4, 1)));
+    const rendersBeforeDrag = await page.evaluate(() => window.__beveloCellGridRenders ?? 0);
+    await press(page, downHandle, await centerOf(cell(4, 1)));
+    await expect(page.locator("output[data-fill-range-text]")).toHaveText("1:1-4:1");
+    await expect(cell(2, 1)).toHaveAttribute("data-in-fill-preview", "");
+    expect(await page.evaluate(() => window.__beveloCellGridRenders ?? 0)).toBe(rendersBeforeDrag);
+    await page.mouse.up();
     await expect(page.locator("output[data-fill-range-text]")).toHaveText("none");
     await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("r1c1");
     await expect.poll(() => cell(3, 1).evaluate((element) => element.textContent)).toBe("r1c1");
@@ -218,6 +229,9 @@ test.describe("cell grid range selection", () => {
     if (gridBox === null) throw new Error("the cell grid has no box");
 
     await cell(2, 1).click();
+    const initiallyMounted = new Set(await page.locator(".e2e-cell-grid-cell[data-col='1']").evaluateAll((elements) =>
+      elements.map((element) => Number(element.getAttribute("data-row"))),
+    ));
     const handle = cell(2, 1).locator("[data-cell-fill-handle]");
     const columnX = (await centerOf(cell(2, 1))).x;
     await press(page, handle, { x: columnX, y: gridBox.y + gridBox.height - 6 });
@@ -230,6 +244,10 @@ test.describe("cell grid range selection", () => {
     const previewText = (await page.locator("output[data-fill-range-text]").textContent()) ?? "";
     const targetRow = Number(/^2:1-(\d+):1$/.exec(previewText)?.[1]);
     expect(targetRow).toBeGreaterThan(10);
+    const previewRows = await page.locator("[data-in-fill-preview]").evaluateAll((elements) =>
+      elements.map((element) => Number(element.getAttribute("data-row"))),
+    );
+    expect(previewRows.some((row) => !initiallyMounted.has(row))).toBe(true);
 
     await page.mouse.up();
     await expect(page.locator("output[data-fill-range-text]")).toHaveText("none");

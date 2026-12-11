@@ -166,6 +166,10 @@ export function useCellOperations(options: UseCellOperationsOptions): UseCellOpe
     });
   });
 
+  useLayoutEffect(() => {
+    binding.current?.sync();
+  });
+
   useLayoutEffect(() => () => {
     binding.current?.dispose();
     binding.current = undefined;

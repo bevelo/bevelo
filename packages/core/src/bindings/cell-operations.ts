@@ -9,6 +9,7 @@
 import { startAutoscroll, scrollerOf } from "@bevelo/runtime";
 import type { AutoscrollPolicy, FrameLoop, Point, Scroller } from "@bevelo/runtime";
 
+import { cellBounds } from "../foundation/cells";
 import type { CellAddress, CellRange } from "../foundation/cells";
 import type { Cleanup } from "../signal";
 import { createCellClipboard } from "../interactions/cell-clipboard";
@@ -16,6 +17,7 @@ import type { CellClipboardEvent, CellClipboardOptions } from "../interactions/c
 import { createCellDeletion } from "../interactions/cell-deletion";
 import type { CellDeletionEvent, CellDeletionOptions } from "../interactions/cell-deletion";
 import { createCellFill } from "../interactions/cell-fill";
+import { cellAddressOf } from "../interactions/shared";
 import type { CellFillOptions } from "../interactions/cell-fill";
 
 /** The selection facts cell operations share. */
@@ -79,6 +81,8 @@ export interface CellOperationsBinding {
   fillRange(): CellRange | undefined;
   /** Cancels a live fill gesture without committing. */
   cancelFill(): void;
+  /** Reapplies transient operation attributes after the host renders virtual rows. */
+  sync(): void;
   /** Stops autoscroll, removes listeners and disposes the composed behaviors. Idempotent. */
   dispose(): void;
 }
@@ -94,6 +98,20 @@ export function bindCellOperations(scope: HTMLElement, options: CellOperationsOp
   }
 
   const cleanups: Cleanup[] = [];
+  const writeFillPreview = (range: CellRange | undefined): void => {
+    const bounds = range === undefined ? undefined : cellBounds(range);
+    for (const element of scope.querySelectorAll<HTMLElement>("[data-row][data-col]")) {
+      const address = cellAddressOf(element);
+      const inPreview =
+        bounds !== undefined &&
+        address !== undefined &&
+        address.row >= bounds.top &&
+        address.row <= bounds.bottom &&
+        address.column >= bounds.left &&
+        address.column <= bounds.right;
+      element.toggleAttribute("data-in-fill-preview", inPreview);
+    }
+  };
   const clipboard = options.clipboard === undefined
     ? undefined
     : createCellClipboard({
@@ -113,14 +131,19 @@ export function bindCellOperations(scope: HTMLElement, options: CellOperationsOp
         range: options.selection.range,
         ...options.deletion,
       });
-  const fill = options.fill === undefined
+  const fillInput = options.fill;
+  const fill = fillInput === undefined
     ? undefined
     : createCellFill({
         rows: options.rows,
         columns: options.columns,
         source: options.selection.active,
         ...(options.frame === undefined ? {} : { frame: options.frame }),
-        ...options.fill,
+        ...fillInput,
+        change: (range) => {
+          writeFillPreview(range);
+          fillInput.change?.(range);
+        },
       });
 
   if (clipboard !== undefined) {
@@ -207,10 +230,14 @@ export function bindCellOperations(scope: HTMLElement, options: CellOperationsOp
     deleteEvent: (event) => deletion?.deleteEvent(event) === true,
     fillRange: () => fill?.range(),
     cancelFill: () => fill?.cancel(),
+    sync() {
+      if (fill !== undefined) writeFillPreview(fill.range());
+    },
     dispose() {
       if (disposed) return;
       disposed = true;
       for (const cleanup of [...cleanups].reverse()) cleanup();
+      if (fill !== undefined) writeFillPreview(undefined);
     },
   };
 }

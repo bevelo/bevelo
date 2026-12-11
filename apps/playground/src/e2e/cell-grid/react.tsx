@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { Profiler, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createInlineEdit, plaintextEditAdapter, type InlineEditBinding } from "@bevelo/core/inline-edit";
 import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
@@ -15,6 +15,14 @@ const SELECT_COLUMN = 4;
 const SELECT_OPTIONS = ["Open", "Done", "Blocked"];
 const rowKey = (index: number): string => "row-" + String(index);
 
+declare global {
+  interface Window {
+    __beveloCellGridRenders?: number;
+  }
+}
+
+let gridRenders = 0;
+
 function boundsText(box: CellBounds): string {
   return String(box.top) + ":" + String(box.left) + "-" + String(box.bottom) + ":" + String(box.right);
 }
@@ -26,12 +34,6 @@ function rangeText(range: CellRange | undefined): string {
 
 function activeText(cell: CellAddress | undefined): string {
   return cell === undefined ? "none" : String(cell.row) + ":" + String(cell.column);
-}
-
-function inRange(range: CellRange | undefined, row: number, column: number): boolean {
-  if (range === undefined) return false;
-  const box = cellBounds(range);
-  return row >= box.top && row <= box.bottom && column >= box.left && column <= box.right;
 }
 
 function isSelectCell(cell: CellAddress): boolean {
@@ -64,10 +66,10 @@ function parseCellId(id: string): CellAddress | undefined {
 function Grid() {
   const scroller = useRef<HTMLDivElement | null>(null);
   const editor = useRef<InlineEditBinding | null>(null);
+  const fillOutput = useRef<HTMLOutputElement | null>(null);
   const values = useRef<string[][] | null>(null);
   const [, setValuesVersion] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [fillPreview, setFillPreview] = useState<CellRange | undefined>();
   const [deletionText, setDeletionText] = useState("none");
   const [pickerId, setPickerId] = useState<string | null>(null);
   const [pickerDraft, setPickerDraft] = useState("");
@@ -173,7 +175,9 @@ function Grid() {
       },
     },
     fill: {
-      change: setFillPreview,
+      change: (range) => {
+        if (fillOutput.current !== null) fillOutput.current.textContent = rangeText(range);
+      },
       commit: ({ source, target }) => {
         const gridValues = values.current;
         const value = gridValues?.[source.row]?.[source.column];
@@ -335,7 +339,7 @@ function Grid() {
       </Popover>
       <output data-cell-range-text="">{rangeText(selection)}</output>
       <output data-active-cell-text="">{activeText(activeCell)}</output>
-      <output data-fill-range-text="">{rangeText(fillPreview)}</output>
+      <output ref={fillOutput} data-fill-range-text="">none</output>
       <output data-cell-deletion-text="">{deletionText}</output>
       <div ref={scroller} data-cell-grid="" role="grid" aria-rowcount={ROWS} aria-colcount={COLUMNS} className="e2e-cell-grid" tabIndex={0}>
         <div className="e2e-cell-grid-spacer" style={{ height: list.total }}>
@@ -346,7 +350,6 @@ function Grid() {
                   key={column}
                   data-row={row.index}
                   data-col={column}
-                  data-in-fill-preview={inRange(fillPreview, row.index, column) ? "" : undefined}
                   role="gridcell"
                   className="e2e-cell-grid-cell"
                 >
@@ -357,7 +360,6 @@ function Grid() {
                   )}
                   {activeCell?.row === row.index &&
                   activeCell.column === column &&
-                  fillPreview === undefined &&
                   editingId !== cellId({ row: row.index, column }) ? (
                     <button type="button" data-cell-fill-handle="" aria-label="Drag to fill cells" />
                   ) : null}
@@ -372,5 +374,13 @@ function Grid() {
 }
 
 export function mount(root: HTMLElement): void {
-  createRoot(root).render(<Grid />);
+  const recordRender = (): void => {
+    gridRenders += 1;
+    window.__beveloCellGridRenders = gridRenders;
+  };
+  createRoot(root).render(
+    <Profiler id="cell-grid" onRender={recordRender}>
+      <Grid />
+    </Profiler>,
+  );
 }

@@ -32,7 +32,6 @@ function Grid({ rows, columns }: GridProps) {
       commit: ({ cells }) => clearCells(cells),
     },
     fill: {
-      change: renderFillPreview,
       commit: ({ source, target }) => fillCells(source, target),
     },
     autoscroll: {},
@@ -43,6 +42,8 @@ function Grid({ rows, columns }: GridProps) {
 ```
 
 Capability objects are structural. Keep each capability present for the lifetime of one grid instance when possible; when clipboard, deletion, fill or autoscroll appears or disappears, the hook rebinds the operations on the next commit. Callback implementations are read latest, so inline host callbacks do not by themselves cause a rebind.
+
+When fill is enabled, the core binding writes `data-in-fill-preview` on mounted cells during the gesture. `useCellOperations` reapplies that preview after each React commit, including commits that mount replacement virtual rows. This is the default transient visual projection: do not store the preview range in React state only to reproduce it. Use `fill.change` for output text, announcements or a custom visual model.
 
 `autoscroll` requires the same shared `frame` passed to the virtualizer, selection and fill behavior. Pointer movement is tracked only while a primary press that began inside the grid is active. It is not a permanent document listener.
 

@@ -280,12 +280,13 @@ const operations = bindCellOperations(gridScroller, {
 		commit: ({ cells }) => clearCells(cells),
 	},
 	fill: {
-		change: renderFillPreview,
 		commit: ({ source, target }) => fillCells(source, target),
 	},
 	autoscroll: {},
 });
 ```
+
+When fill is enabled, the binding projects the transient preview onto mounted `[data-row][data-col]` cells as `data-in-fill-preview`. This keeps high-frequency pointer movement out of framework rendering. Call `operations.sync()` after rendering or remounting virtual rows so newly mounted cells receive the current preview; the binding clears the attribute when the gesture ends or is disposed. Hosts that need a different visual model can ignore the attribute and use `fill.change`; do not mirror the same range into framework state only to reproduce the default attribute.
 
 Capability presence is structural: when clipboard, deletion, fill or autoscroll appears or disappears, dispose the binding and create the replacement binding. `autoscroll` requires the shared `frame`. The composition still leaves editing activation, picker overlays, property types, validation, persistence, undo and announcement copy with the host. Nested-grid event ownership remains with the individual clipboard, deletion and fill bindings.
 
