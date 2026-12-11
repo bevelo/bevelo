@@ -1,14 +1,15 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyBoardDrop, applyTreeDrop } from "@bevelo/dnd/apply";
-import { clonePreview, selection, treeZones } from "@bevelo/dnd/dom";
-import type { PreviewStrategy } from "@bevelo/dnd/dom";
+import { autoscroll, clonePreview, selection, treeZones, virtualZones } from "@bevelo/dnd/dom";
+import type { PreviewStrategy, SourceShape, TreeSpec, ZoneSpec } from "@bevelo/dnd/dom";
 import { editorBlocks } from "@bevelo/dnd/editor-blocks";
 import { entityZones } from "@bevelo/dnd/entities";
 import type { EntityZoneRank } from "@bevelo/dnd/entities";
 import type { DropResult } from "@bevelo/dnd/state";
 import { outline } from "@bevelo/dnd/tree";
 import { useDnd, useDragItem, useDropZone, type Dnd } from "@bevelo/react/dnd";
+import { useVirtualizer } from "@bevelo/react/virtual";
 import { boardText, depthOf, label, TREE_INDENT, treeOrder, treeText, type Columns, type TreeNode } from "../shared";
 
 const DOCUMENT: readonly TreeNode[] = [
@@ -19,16 +20,26 @@ const DOCUMENT: readonly TreeNode[] = [
   { id: "target", parent: null },
   { id: "payload", parent: null },
 ];
-const BOARD: Columns = {
-  todo: ["card-1", "card-2"],
-  doing: ["card-3"],
-  done: [],
-};
+const VIRTUAL_LANE = new URLSearchParams(location.search).get("lane") === "virtual";
+const VIRTUAL_CARDS = Array.from({ length: 200 }, (_, index) => "card-v-" + String(index));
+const BOARD: Columns = VIRTUAL_LANE
+  ? {
+      todo: VIRTUAL_CARDS,
+      doing: ["card-3"],
+      done: [],
+    }
+  : {
+      todo: ["card-1", "card-2"],
+      doing: ["card-3"],
+      done: [],
+    };
 const BOARD_COLUMNS = ["todo", "doing", "done"] as const;
 const BLOCK_ENTITY = { type: "block", scope: "page-1" } as const;
 const CARD_ENTITY = { type: "board-card", scope: "board-1" } as const;
 const DOCUMENT_ENTITY = { type: "document", scope: "page-1" } as const;
 const BOARD_ENTITY = { type: "board-column", scope: "board-1" } as const;
+
+type CrossDnd = Dnd<"move", ZoneSpec<SourceShape, { readonly tree?: TreeSpec }>>;
 
 const rank: EntityZoneRank = (source, target) => {
   if (source?.entity?.type === "block" && target?.type === "board-column") return 0;
@@ -84,7 +95,7 @@ function countedClonePreview(selected: () => ReadonlySet<string>): PreviewStrate
   };
 }
 
-function Block({ dnd, id, depth, selected, toggle }: { readonly dnd: Dnd<"move">; readonly id: string; readonly depth: number; readonly selected: boolean; readonly toggle: (id: string) => void }) {
+function Block({ dnd, id, depth, selected, toggle }: { readonly dnd: CrossDnd; readonly id: string; readonly depth: number; readonly selected: boolean; readonly toggle: (id: string) => void }) {
   const item = useDragItem(dnd, id, { entity: BLOCK_ENTITY });
   return (
     <li
@@ -105,7 +116,7 @@ function Block({ dnd, id, depth, selected, toggle }: { readonly dnd: Dnd<"move">
   );
 }
 
-function Card({ dnd, id }: { readonly dnd: Dnd<"move">; readonly id: string }) {
+function Card({ dnd, id }: { readonly dnd: CrossDnd; readonly id: string }) {
   const item = useDragItem(dnd, id, { entity: CARD_ENTITY });
   return (
     <li ref={item.ref} data-key={id} className="e2e-row e2e-board-card">
@@ -117,7 +128,7 @@ function Card({ dnd, id }: { readonly dnd: Dnd<"move">; readonly id: string }) {
   );
 }
 
-function BoardColumn({ dnd, id, cards }: { readonly dnd: Dnd<"move">; readonly id: string; readonly cards: readonly string[] }) {
+function BoardColumn({ dnd, id, cards }: { readonly dnd: CrossDnd; readonly id: string; readonly cards: readonly string[] }) {
   const zone = useDropZone(dnd, { id, items: cards, entity: BOARD_ENTITY });
   return (
     <ul ref={zone.ref} data-zone={id} data-over={zone.over ? "" : undefined} className="e2e-zone e2e-cross-board-column" aria-label={id}>
@@ -131,6 +142,57 @@ function BoardColumn({ dnd, id, cards }: { readonly dnd: Dnd<"move">; readonly i
   );
 }
 
+function VirtualCard({ dnd, id, top, measure }: { readonly dnd: CrossDnd; readonly id: string; readonly top: number; readonly measure: (el: Element | null) => void }) {
+  const item = useDragItem(dnd, id, { entity: CARD_ENTITY });
+  const ref = useCallback(
+    (el: HTMLDivElement | null) => {
+      measure(el);
+      return item.ref(el);
+    },
+    [measure, item.ref],
+  );
+  return (
+    <div ref={ref} data-key={id} className="e2e-row e2e-board-card e2e-board-virtual-card" style={{ top }}>
+      <span ref={item.handleRef} {...item.attrs} data-handle="" className="e2e-handle" aria-label={"Move " + id}>
+        ⠿
+      </span>
+      <span>{id}</span>
+    </div>
+  );
+}
+
+function VirtualBoardColumn({ dnd, id, cards }: { readonly dnd: CrossDnd; readonly id: string; readonly cards: readonly string[] }) {
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const list = useVirtualizer({
+    scroller: () => scroller.current,
+    count: cards.length,
+    key: (index) => cards[index] ?? String(index),
+    estimate: 40,
+    overscan: 4,
+  });
+  const zone = useDropZone(dnd, { id, source: list.source, entity: BOARD_ENTITY });
+  const ref = useCallback(
+    (el: HTMLDivElement | null) => {
+      scroller.current = el;
+      return zone.ref(el);
+    },
+    [zone.ref],
+  );
+  return (
+    <div ref={ref} data-zone={id} data-over={zone.over ? "" : undefined} className="e2e-zone e2e-cross-board-column e2e-cross-board-virtual" aria-label={id}>
+      <div className="e2e-cross-board-spacer" style={{ height: list.total }}>
+        {zone.placeholder !== null ? (
+          <div aria-hidden="true" data-drop-placeholder="" className="e2e-drop-placeholder e2e-drop-placeholder-virtual" style={{ height: zone.placeholder.size, top: zone.placeholder.start }} />
+        ) : null}
+        {list.items.map((row) => {
+          const card = cards[row.index];
+          return card === undefined ? null : <VirtualCard key={card} dnd={dnd} id={card} top={row.start} measure={list.measure} />;
+        })}
+      </div>
+    </div>
+  );
+}
+
 function CrossSurface() {
   const [nodes, setNodes] = useState<readonly TreeNode[]>(DOCUMENT);
   const [columns, setColumns] = useState<Columns>(BOARD);
@@ -139,7 +201,7 @@ function CrossSurface() {
   const chosenBlocks = useRef(selectedBlocks);
   chosenBlocks.current = selectedBlocks;
   const plugins = useMemo(
-    () => [entityZones({ rank, mainAxisOverflow: "sequence" }), treeZones(outline), editorBlocks({ acceptsInterior: (key) => key === "callout" }), selection(() => chosenBlocks.current)] as const,
+    () => [virtualZones(), autoscroll(), entityZones({ rank, mainAxisOverflow: "sequence" }), treeZones(outline), editorBlocks({ acceptsInterior: (key) => key === "callout" }), selection(() => chosenBlocks.current)] as const,
     [],
   );
   const dnd = useDnd({
@@ -194,9 +256,13 @@ function CrossSurface() {
           ))}
         </ul>
         <div className="e2e-cross-board">
-          {BOARD_COLUMNS.map((column) => (
-            <BoardColumn key={column} dnd={dnd} id={column} cards={columns[column] ?? []} />
-          ))}
+          {BOARD_COLUMNS.map((column) =>
+            VIRTUAL_LANE && column === "todo" ? (
+              <VirtualBoardColumn key={column} dnd={dnd} id={column} cards={columns[column] ?? []} />
+            ) : (
+              <BoardColumn key={column} dnd={dnd} id={column} cards={columns[column] ?? []} />
+            ),
+          )}
         </div>
       </div>
       <output data-state-text="">{treeText(nodes) + "|" + boardText(columns)}</output>

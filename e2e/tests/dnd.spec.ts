@@ -431,6 +431,91 @@ test.describe("dnd cross-surface entity priority", () => {
   });
 });
 
+test.describe("dnd cross-surface virtual kanban", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "dnd-cross-surface", "react", "&lane=virtual");
+    await expect(page.locator('[data-zone="document"] > [data-key]')).toHaveCount(6);
+    await expect(page.locator('[data-zone="todo"] [data-key="card-v-0"]')).toBeVisible();
+    expect(await page.locator('[data-zone="todo"] [data-key]').count()).toBeLessThan(30);
+  });
+
+  test("inserts before a virtual card without mounting the lane", async ({ page }) => {
+    const todo = page.locator('[data-zone="todo"]');
+    await todo.evaluate((el) => {
+      el.scrollTop = 1500;
+    });
+    const targetRow = todo.locator('[data-key="card-v-40"]');
+    await expect(targetRow).toBeVisible();
+    const target = await targetRow.boundingBox();
+    if (target === null) throw new Error("card-v-40 has no box");
+
+    await press(page, page.locator('[data-key="payload"] [data-handle]'), { x: target.x + target.width / 2, y: target.y + 3 });
+    const placeholder = todo.locator("[data-drop-placeholder]");
+    await expect(placeholder).toBeVisible();
+    await expect(placeholder).toHaveCSS("height", "32px");
+    expect(await todo.locator("[data-key]").count()).toBeLessThan(30);
+    const ghost = await placeholder.boundingBox();
+    if (ghost === null) throw new Error("the virtual insertion ghost has no box");
+    expect(Math.abs(ghost.y - target.y)).toBeLessThan(2);
+    await page.mouse.up();
+
+    await expect(page.locator("output[data-drop-result]")).toHaveText("block->board-column:todo");
+    await expect(stateText(page)).toContainText("card-v-39,payload,card-v-40");
+    expect(await todo.locator("[data-key]").count()).toBeLessThan(30);
+    expect(await keysOf(page.locator('[data-zone="document"]'))).not.toContain("payload");
+    await expectSettled(page, page.locator(".e2e"));
+  });
+
+  test("autoscrolls a virtual lane while keeping the mounted rows bounded", async ({ page }) => {
+    const todo = page.locator('[data-zone="todo"]');
+    const box = await todo.boundingBox();
+    if (box === null) throw new Error("the todo lane has no box");
+    await press(page, page.locator('[data-key="payload"] [data-handle]'), { x: box.x + box.width / 2, y: box.y + box.height - 6 });
+    await expect.poll(() => todo.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+    await expect(todo.locator("[data-drop-placeholder]")).toBeVisible();
+    expect(await todo.locator("[data-key]").count()).toBeLessThan(30);
+
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    expect(await keysOf(page.locator('[data-zone="document"]'))).toContain("payload");
+    await expect(todo.locator("[data-drop-placeholder]")).toHaveCount(0);
+    await expectSettled(page, page.locator(".e2e"));
+  });
+
+  test("keyboard transfer enters the virtual lane and reveals rows beyond the window", async ({ page }) => {
+    const documentZone = page.locator('[data-zone="document"]');
+    const todo = page.locator('[data-zone="todo"]');
+    await documentZone.locator('[data-key="payload"] [data-handle]').focus();
+    await page.keyboard.press("Space");
+    for (let step = 0; step < 10; step += 1) {
+      await page.keyboard.press("ArrowDown");
+      if ((await todo.getAttribute("data-over")) !== null) break;
+    }
+    await expect(todo).toHaveAttribute("data-over", "");
+    for (let step = 0; step < 16; step += 1) await page.keyboard.press("ArrowDown");
+    await expect.poll(() => todo.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await expect(todo.locator("[data-drop-placeholder]")).toBeVisible();
+    await page.keyboard.press("Enter");
+
+    await expect(page.locator("output[data-drop-result]")).toHaveText("block->board-column:todo");
+    await expect(stateText(page)).toContainText("card-v-15,payload,card-v-16");
+    expect(await todo.locator("[data-key]").count()).toBeLessThan(30);
+    await expectSettled(page, page.locator(".e2e"));
+  });
+
+  test("moves a virtual lane card into another kanban column", async ({ page }) => {
+    const doing = page.locator('[data-zone="doing"]');
+    const target = await doing.locator('[data-key="card-3"]').boundingBox();
+    if (target === null) throw new Error("card-3 has no box");
+    await drag(page, page.locator('[data-key="card-v-0"] [data-handle]'), { x: target.x + target.width / 2, y: target.y + target.height - 3 });
+
+    await expect(page.locator("output[data-drop-result]")).toHaveText("board-card->board-column:doing");
+    expect(await keysOf(doing)).toEqual(["card-3", "card-v-0"]);
+    await expect(stateText(page)).toContainText("todo:card-v-1,card-v-2");
+    await expectSettled(page, page.locator(".e2e"));
+  });
+});
+
 test.describe("dnd collection table rows and columns", () => {
   test.beforeEach(async ({ page }) => {
     await openScenario(page, "dnd-table", "react");
@@ -737,7 +822,7 @@ test.describe("dnd virtual grouped collection rows", () => {
     await expect(stateText(page)).toHaveText(
       "todo:29:todo-2,todo-3,todo-4,todo-5|doing:31:todo-1,doing-1,doing-2,doing-3|done:30:done-1,done-2,done-3,done-4",
     );
-    expect(await page.locator('[data-scroller] [data-key]').count()).toBeLessThan(45);
+    expect(await page.locator('[data-scroller] [data-key]').count()).toBeLessThan(30);
     await expectSettled(page, scroller);
   });
 });
