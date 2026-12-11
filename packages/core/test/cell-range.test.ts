@@ -119,7 +119,8 @@ describe("createCellRange", () => {
     disposeDocumentRuntime(document);
     vi.useFakeTimers();
     const scope = grid();
-    const range = createCellRange();
+    const frame = frameLoopOf(document);
+    const range = createCellRange({ frame });
     range.bind(scope);
 
     pointer(cell(scope, 0, 0), "pointerdown", { clientX: 10, clientY: 10 });

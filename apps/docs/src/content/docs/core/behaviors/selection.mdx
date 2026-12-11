@@ -99,13 +99,14 @@ The binding owns `aria-selected` and `data-selected` while it is bound. Do not r
 
 `createCellRange` owns the rectangular selection gesture: the anchor cell, the cell under the pointer, Shift extension from the existing anchor, and the transient `data-cell-range` marker. Cells are found by logical `[data-row][data-col]` coordinates, not DOM order, so virtual rows can mount and unmount without changing their addresses. The host owns the cell data, rendering, keyboard selection, scrolling and persistence.
 
-During a gesture the behavior resolves the pointer with `elementFromPoint` rather than walking every cell. While the shared runtime frame advances, it resamples the same pointer position once per frame. This lets a host-owned autoscroll or reveal pass extend the rectangle across rows that were not mounted when the gesture started. Marking the covered cells is still the host's render, fed by the `range` signal.
+During a gesture the behavior resolves the pointer with `elementFromPoint` rather than walking every cell. When the host passes the shared runtime frame its virtualizer or scroller already uses, the behavior resamples the same pointer position once per frame. This lets a host-owned autoscroll or reveal pass extend the rectangle across rows that were not mounted when the gesture started, without making a non-virtual consumer carry the frame runtime. Marking the covered cells is still the host's render, fed by the `range` signal.
 
 ```ts
 import { createCellRange } from "@bevelo/core";
-import { startAutoscroll } from "@bevelo/runtime";
+import { frameLoopOf, scrollerOf, startAutoscroll } from "@bevelo/runtime";
 
-const range = createCellRange({ change: renderRange });
+const frame = frameLoopOf(document);
+const range = createCellRange({ change: renderRange, frame });
 const releaseRange = range.bind(gridScroller);
 const stopAutoscroll = startAutoscroll({
 	frame,

@@ -10,13 +10,14 @@
 // index attributes, not DOM order, so a virtualized grid whose rows
 // mount and unmount keeps honest coordinates. During the drag the cell
 // under the pointer resolves through `elementFromPoint` (one native
-// call per move, not a hit-test of every cell). While a frame source
-// scrolls the grid the same hit is resampled once per frame, so the host
-// owns reveal and scrolling without learning the gesture's internals.
+// call per move, not a hit-test of every cell). When the host passes the
+// shared frame its scroller uses, the same hit is resampled once per frame,
+// so the host owns reveal and scrolling without learning the gesture's
+// internals.
 //
 // Internal module: not a public subpath.
 
-import { frameLoopOf } from "@bevelo/runtime";
+import type { FrameLoop } from "@bevelo/runtime";
 
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";
@@ -37,6 +38,12 @@ export interface CellRangeOptions {
   readonly change?: (range: CellRange | undefined) => void;
   /** Whether input is refused right now, read per press. */
   readonly disabled?: () => boolean;
+  /**
+   * The shared frame the host's virtualizer or scroller already uses. Passing it
+   * lets an active gesture resample the stationary hit after those rows scroll;
+   * without it the behavior still hit-tests every pointer move.
+   */
+  readonly frame?: FrameLoop;
 }
 
 /** Options for {@link CellRangeBehaviour.bind}. */
@@ -172,7 +179,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     s.x = e.clientX;
     s.y = e.clientY;
     updateEnd(s);
-    frameLoopOf(s.doc).request();
+    options.frame?.request();
   }
 
   function onPointerUp(event: Event): void {
@@ -259,7 +266,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     s.doc.addEventListener("pointerup", onPointerUp, true);
     s.doc.addEventListener("pointercancel", onPointerCancel, true);
     const active = s;
-    s.stopFrame = frameLoopOf(s.doc).job({
+    const stopFrame = options.frame?.job({
       kind: "read",
       beat: "input",
       name: "cell-range-hit",
@@ -267,6 +274,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
         if (session === active) updateEnd(active);
       },
     });
+    if (stopFrame !== undefined) s.stopFrame = stopFrame;
     return true;
   };
 

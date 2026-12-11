@@ -952,6 +952,19 @@
         "motion",
         "canvas"
       ]
+    },
+    "core/cell-range": {
+      "pkg": "core",
+      "fixture": "packages/core/size-fixtures/cell-range.ts",
+      "maxGzipBytes": 2500,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "dom",
+        "canvas"
+      ]
     }
   },
   "comparisons": {

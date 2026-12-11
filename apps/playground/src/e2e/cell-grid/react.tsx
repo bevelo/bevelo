@@ -41,7 +41,7 @@ function Grid() {
   useLayoutEffect(() => {
     const scope = scroller.current;
     if (scope === null) return;
-    const range = createCellRange({ change: setSelection });
+    const range = createCellRange({ change: setSelection, frame });
     behavior.current = range;
     const releaseRange = range.bind(scope);
     const stopAutoscroll = startAutoscroll({
