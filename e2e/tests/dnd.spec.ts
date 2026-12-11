@@ -390,7 +390,12 @@ test.describe("dnd collection table rows and columns", () => {
   test("carries selected rows together through the virtual row zone", async ({ page }) => {
     const zone = page.locator('[data-zone="rows"]');
     const target = await centerOf(zone.locator('[data-key="row-5"]'));
-    await drag(page, zone.locator('[data-key="row-1"] [data-handle]'), { x: target.x, y: target.y - 10 });
+    await press(page, zone.locator('[data-key="row-1"] [data-handle]'), { x: target.x, y: target.y - 10 });
+    const overlay = page.locator(".e2e-table-overlay");
+    await expect(overlay).toHaveAttribute("data-overlay-kind", "row");
+    await expect(overlay).toHaveText("2 rows");
+    await page.mouse.up();
+    await expect(overlay).not.toHaveAttribute("data-active");
     await expect(stateText(page)).toHaveText(
       "row-0,row-3,row-4,row-5,row-1,row-2,row-6,row-7,row-8,row-9,row-10,row-11|row0at:0|cols:col-1,col-2,col-3,col-4,col-5",
     );
@@ -436,7 +441,7 @@ test.describe("dnd collection table rows and columns", () => {
 
 test.describe("dnd collection table interactive selection", () => {
   test.beforeEach(async ({ page }) => {
-    await openScenario(page, "dnd-table", "react", "&select=1");
+    await openScenario(page, "dnd-table", "react", "&select=1&overlay=1");
     await expect(page.locator('[data-zone="columns"] > [data-key]')).toHaveCount(5);
   });
 

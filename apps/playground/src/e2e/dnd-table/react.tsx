@@ -136,6 +136,12 @@ function Table() {
     },
   });
   const dragOverlay = useDragOverlay(dnd);
+  const overlayLabel =
+    dragOverlay.source === null
+      ? ""
+      : dragOverlay.source.entity?.type === "table-row" && dragOverlay.source.ids.length > 1
+        ? String(dragOverlay.source.ids.length) + " rows"
+        : dragOverlay.source.primary;
   const list = useVirtualizer({
     scroller: () => scroller.current,
     count: rows.length,
@@ -204,7 +210,7 @@ function Table() {
           data-active={dragOverlay.source === null ? undefined : ""}
           data-entity={dragOverlay.source?.entity?.type}
         >
-          {dragOverlay.source?.primary ?? ""}
+          {overlayLabel}
         </div>
       ) : null}
       <output data-state-text="">{rows.slice(0, 12).join(",") + "|row0at:" + String(rows.indexOf("row-0")) + "|cols:" + columns.join(",")}</output>
