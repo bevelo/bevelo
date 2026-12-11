@@ -2,7 +2,7 @@
 // server render computes it from initialRect, a prepend keeps the row on screen at the same
 // pixel, and a row being dragged stays rendered when it scrolls out of the window.
 
-import { StrictMode, act, useCallback } from "react";
+import { StrictMode, act, useCallback, useRef } from "react";
 import type { JSX } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -144,6 +144,68 @@ describe("useVirtualizer", () => {
     tick();
     expect(scroller.backing.y).toBe(1920);
     expect(rendered().at(-1)).toBe("k100");
+  });
+
+  it("binds a lazy scroller owned by an ancestor after the commit", async () => {
+    frame = createManualFrameLoop();
+    const container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+
+    function Child({ scroller }: { scroller: () => HTMLDivElement | null }): JSX.Element {
+      const element = useRef<HTMLUListElement | null>(null);
+      const list = useVirtualizer({
+        scroller,
+        element: () => element.current,
+        count: 100,
+        key: (i) => "k" + i,
+        estimate: ROW,
+        overscan: 0,
+        frame,
+        initialRect: { width: 300, height: 100 },
+      });
+      return (
+        <ul
+          ref={(el) => {
+            element.current = el;
+            if (el !== null) el.getBoundingClientRect = () => new DOMRect(0, 300, 300, 2000);
+          }}
+          data-list=""
+        >
+          {list.items.map((item) => <li key={item.key} data-key={item.key} />)}
+        </ul>
+      );
+    }
+
+    function Ancestor(): JSX.Element {
+      const host = useRef<HTMLDivElement | null>(null);
+      return (
+        <div
+          ref={(el) => {
+            host.current = el;
+            if (el !== null) {
+              const values: Record<string, () => number> = {
+                scrollLeft: () => 0,
+                scrollTop: () => 0,
+                clientWidth: () => 300,
+                clientHeight: () => 100,
+                clientLeft: () => 0,
+                clientTop: () => 0,
+              };
+              for (const [name, get] of Object.entries(values)) Object.defineProperty(el, name, { configurable: true, get });
+              el.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
+            }
+          }}
+        >
+          <Child scroller={() => host.current} />
+        </div>
+      );
+    }
+
+    render(<Ancestor />);
+    await act(async () => {});
+    tick();
+    expect(container.querySelectorAll("[data-key]")).toHaveLength(0);
   });
 
   it("renders the window from initialRect on the server", () => {

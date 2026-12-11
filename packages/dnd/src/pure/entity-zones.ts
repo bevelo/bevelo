@@ -21,6 +21,8 @@ export interface EntityZonesOptions {
   readonly outside?: "none" | "nearest";
   /** Keep the prior zone through hysteresis unless a better or smaller eligible zone wins. Default true. */
   readonly sticky?: boolean;
+  /** Whether a main-axis keyboard step past a zone edge continues into the adjacent eligible zone. Default "clamp". */
+  readonly mainAxisOverflow?: "clamp" | "sequence";
 }
 
 /**
@@ -32,6 +34,7 @@ export function entityZones(options: EntityZonesOptions): DragPlugin {
   const overlap = options.overlap ?? "smallest";
   const outside = options.outside ?? "none";
   const sticky = options.sticky ?? true;
+  const sequence = options.mainAxisOverflow === "sequence";
   const rankOf = (zone: Zone, source: DragSource | undefined): number | null => options.rank(source, zone.entity, zone);
 
   function choose(layout: DragLayout, point: Point, source: DragSource | undefined): Zone | undefined {
@@ -96,5 +99,6 @@ export function entityZones(options: EntityZonesOptions): DragPlugin {
       const eligible = layout.zones.filter((candidate) => rankOf(candidate, source) !== null);
       return eligible[eligible.indexOf(zone) + by];
     },
+    ...(sequence ? { mainAxisSequence: true as const } : {}),
   };
 }

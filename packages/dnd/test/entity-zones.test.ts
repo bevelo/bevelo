@@ -95,4 +95,34 @@ describe("entityZones", () => {
     const moved = reduce(lifted, { type: "step", direction: "zone-next" });
     expect(moved).toMatchObject({ phase: "dragging", hit: { zoneId: "group-b" } });
   });
+
+  it("skips ineligible zones for source-aware main-axis overflow", () => {
+    const first = zone("group-a", 0, WIDTH, { type: "board-group", scope: "board-1" });
+    const documentZone = zone("doc", 104, WIDTH, { type: "document" });
+    const second = zone("group-b", 208, WIDTH, { type: "board-group", scope: "board-1" });
+    const layout = layoutOf(first, documentZone, second);
+    const reduce = dragReducer<"move">({
+      plugins: [
+        entityZones({
+          mainAxisOverflow: "sequence",
+          rank: (source, target) =>
+            source?.entity?.type === "board-group" && target?.type === "board-group" && target.scope === source.entity.scope ? 0 : null,
+        }),
+      ],
+    });
+    const start: DragInput = {
+      type: "start",
+      ids: ["group-a-a"],
+      primary: "group-a-a",
+      input: "keyboard",
+      pointer: rowCentre(0),
+      layout,
+      modifiers: noModifiers,
+      entity: { type: "board-group", scope: "board-1" },
+    };
+    const lifted = reduce(idle, start);
+    const end = reduce(lifted, { type: "step", direction: "next" });
+    const moved = reduce(end, { type: "step", direction: "next" });
+    expect(moved).toMatchObject({ phase: "dragging", hit: { zoneId: "group-b", gap: 0 } });
+  });
 });

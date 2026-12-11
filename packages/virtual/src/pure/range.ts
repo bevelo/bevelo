@@ -97,6 +97,10 @@ export interface Range {
   readonly total: number;
 }
 
+function emptyRange(total: number): Range {
+  return { start: 0, end: 0, offset: 0, size: 0, total };
+}
+
 /**
  * Computes the render window for a scroll position.
  *
@@ -136,13 +140,8 @@ export function computeRange(input: RangeInput): Range {
   const total = running;
   const viewport = normalizeLength(input.viewport);
   const overscan = normalizeOverscan(input.overscan, DEFAULT_OVERSCAN);
-
-  // A browser clamps scrollTop to the scrollable range; a data shrink leaves the
-  // DOM saying 900 while the list is only 500 tall. Clamping here means the
-  // range never starts past the last item — the alternative was rendering an
-  // empty window until the browser fired a corrected scroll event.
-  const maxScroll = Math.max(0, total - viewport);
-  const scroll = clampScroll(input.scroll, input.scrollMargin, maxScroll);
+  const scroll = listScroll(input, total, viewport);
+  if (scroll === null) return emptyRange(total);
 
   let firstVisible = firstIndexEndingAfter(ends, count, scroll);
   // Only reachable with scroll === total (viewport 0 at the very end, or a
@@ -195,8 +194,8 @@ function rangeByRow(input: RangeInput, count: number, lanes: number): Range {
   const total = running;
   const viewport = normalizeLength(input.viewport);
   const overscan = normalizeOverscan(input.overscan, DEFAULT_OVERSCAN);
-  const maxScroll = Math.max(0, total - viewport);
-  const scroll = clampScroll(input.scroll, input.scrollMargin, maxScroll);
+  const scroll = listScroll(input, total, viewport);
+  if (scroll === null) return emptyRange(total);
 
   let firstVisible = firstIndexEndingAfter(ends, rows, scroll);
   if (firstVisible >= rows) firstVisible = rows - 1;
@@ -224,10 +223,11 @@ function rangeByRow(input: RangeInput, count: number, lanes: number): Range {
  * window ends at the first row that starts at or past the viewport's bottom.
  */
 function rangeFromIndex(input: RangeInput, count: number, index: RangeIndex): Range {
-  const total = index.total;  const viewport = normalizeLength(input.viewport);
+  const total = index.total;
+  const viewport = normalizeLength(input.viewport);
   const overscan = normalizeOverscan(input.overscan, DEFAULT_OVERSCAN);
-  const maxScroll = Math.max(0, total - viewport);
-  const scroll = clampScroll(input.scroll, input.scrollMargin, maxScroll);
+  const scroll = listScroll(input, total, viewport);
+  if (scroll === null) return emptyRange(total);
   const bottom = scroll + viewport;
 
   let firstVisible = index.indexAt(scroll);
@@ -278,17 +278,13 @@ function normalizeLanes(value: number | undefined): number {
 }
 
 /**
- * The scroll offset inside the list: the scroller's offset less the content before it, held
- * inside `[0, maxScroll]`.
- *
- * The lower clamp is the whole point of the margin. A scroller above a list with 200px of
- * header in front of it reports `scrollTop: 120`, and 120 is not a position in the list — it
- * is 80px before item 0. Reporting that as "item 0 starts at 0" is what makes a virtualised
- * list inside a document scroll a screenful too early.
+ * The scroll offset inside the list, or null when the viewport has not reached it. The far
+ * edge stays clamped because stale overscroll after a shrink must keep the tail mounted.
  */
-function clampScroll(scroll: number, margin: number | undefined, maxScroll: number): number {
-  const raw = normalizeLength(scroll) - normalizeMargin(margin);
-  return Math.min(Math.max(raw, 0), maxScroll);
+function listScroll(input: RangeInput, total: number, viewport: number): number | null {
+  const raw = normalizeLength(input.scroll) - normalizeMargin(input.scrollMargin);
+  if (total > 0 && viewport > 0 && raw + viewport <= 0) return null;
+  return Math.min(Math.max(raw, 0), Math.max(0, total - viewport));
 }
 
 /** A margin is a finite, non-negative pixel count; anything else is no margin. */
