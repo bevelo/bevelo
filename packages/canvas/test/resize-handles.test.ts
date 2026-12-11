@@ -65,6 +65,17 @@ describe("canvas: resize gestures", () => {
     expect(document.get("a")?.bounds.height).toBe(60);
   });
 
+  it("named handles show on a side shorter than the edge-handle minimum", () => {
+    const { session, document } = sessionHarness({
+      elements: [{ id: "a", order: "1", bounds: box(100, 100, 100, 30) }],
+      more: { traits: () => ({ locked: false, editable: false, linkable: true, handles: ["e", "w"] }) },
+    });
+    session.tools.use("select");
+    drag(session, [150, 115], [150, 115]);
+    drag(session, [200, 115], [240, 115]);
+    expect(document.get("a")?.bounds).toEqual(box(100, 100, 140, 30));
+  });
+
   it("an edge handle on a large box writes only the component it moves", () => {
     const { session, document } = sessionHarness({ elements: [wide()] });
     session.tools.use("select");

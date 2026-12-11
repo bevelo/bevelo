@@ -6,7 +6,8 @@
 // - Several elements, or one group: eight handles on the union of their boxes; the members scale.
 // - Anything else (a locked element, a connector, a turned element the host cannot resize): no handles.
 //
-// A lone element whose traits name `handles` offers only those.
+// A lone element whose traits name `handles` offers exactly those, on a side of any length: a short
+// text box still widens from its sides.
 //
 // Edge-midpoint handles appear only on a side at least EDGE_HANDLE_MIN_PX long on screen. On a
 // shorter side they would sit on top of the corners and cover the element, so a press meant to
@@ -68,7 +69,7 @@ export function handlePoints<T extends CanvasElement>(target: HandleTarget<T>, s
   const height = (target.kind === "turned" ? target.frame.height : target.box.height) * scale;
   const offered = target.kind === "selection" ? undefined : target.handles;
   return RESIZE_HANDLES.filter((handle) => {
-    if (offered !== undefined && !offered.includes(handle)) return false;
+    if (offered !== undefined) return offered.includes(handle);
     if (handle === "n" || handle === "s") return width >= EDGE_HANDLE_MIN_PX;
     if (handle === "e" || handle === "w") return height >= EDGE_HANDLE_MIN_PX;
     return true;
