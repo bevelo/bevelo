@@ -101,6 +101,29 @@ describe("bindCellSelection", () => {
     binding.dispose();
   });
 
+  it("does not activate or refocus selection from ignored controls", () => {
+    const scope = grid();
+    const control = document.createElement("button");
+    control.setAttribute("data-row-drag-handle", "");
+    cell(scope, 1, 1).append(control);
+    const binding = bindCellSelection(scope, {
+      rows: () => 3,
+      columns: () => 3,
+      ignore: "[data-row-drag-handle]",
+    });
+
+    control.focus();
+    expect(binding.active()).toBeUndefined();
+
+    binding.activate(0, 0, { focus: true });
+    control.focus();
+    pointer(control, "pointerup");
+
+    expect(document.activeElement).toBe(control);
+    expect(binding.active()).toEqual({ row: 0, column: 0 });
+    binding.dispose();
+  });
+
   it("moves selection by keyboard and keeps the pointer rectangle synchronized", () => {
     const scope = grid(5, 4);
     const binding = bindCellSelection(scope, { rows: () => 5, columns: () => 4 });

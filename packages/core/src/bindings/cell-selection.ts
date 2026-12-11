@@ -11,7 +11,7 @@ import type { CellAddress, CellRange } from "../foundation/cells";
 import { cellBounds } from "../foundation/cells";
 import { createCellSelection } from "../engines/cell-selection";
 import { createCellRange } from "../interactions/cell-range";
-import { cellAddressOf, isRtl, isTextEntryTarget } from "../interactions/shared";
+import { cellAddressOf, closestPart, isRtl, isTextEntryTarget } from "../interactions/shared";
 import type { Cleanup } from "../signal";
 
 const CELL_SELECTOR = "[data-row][data-col]";
@@ -37,7 +37,7 @@ export interface CellSelectionBindingOptions {
   readonly frame?: FrameLoop;
   /** Reveals a logical cell whose element is not mounted. */
   readonly reveal?: (cell: CellAddress) => void;
-  /** Presses inside this selector do not start a rectangle gesture. */
+  /** Presses or focus inside this selector do not start or own rectangle selection. */
   readonly ignore?: string;
   /** Whether pointer input is refused right now, read per press. */
   readonly disabled?: () => boolean;
@@ -212,8 +212,11 @@ export function bindCellSelection(scope: HTMLElement, options: CellSelectionBind
     if (next !== undefined) focusCell(next);
   };
 
+  const ignored = (target: EventTarget | null): boolean =>
+    target instanceof Element && options.ignore !== undefined && closestPart(target, options.ignore, scope) !== undefined;
+
   const onFocusIn = (event: FocusEvent): void => {
-    if (disposed || engine.active() !== undefined || !(event.target instanceof Element)) return;
+    if (disposed || engine.active() !== undefined || !(event.target instanceof Element) || ignored(event.target)) return;
     const target = event.target.closest(CELL_SELECTOR);
     if (target === null || !scope.contains(target)) return;
     const address = cellAddressOf(target);
@@ -224,7 +227,7 @@ export function bindCellSelection(scope: HTMLElement, options: CellSelectionBind
   };
 
   const onPointerUp = (event: PointerEvent): void => {
-    if (disposed || isTextEntryTarget(event.target)) return;
+    if (disposed || isTextEntryTarget(event.target) || ignored(event.target)) return;
     const active = engine.active();
     if (active === undefined) return;
     cellElement(active)?.focus({ preventScroll: true });

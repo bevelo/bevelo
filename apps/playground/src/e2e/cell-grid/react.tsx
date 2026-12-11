@@ -1,12 +1,17 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createInlineEdit, plaintextEditAdapter, type InlineEditBinding } from "@bevelo/core/inline-edit";
 import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
 import { frameLoopOf } from "@bevelo/runtime";
+import { axisOverlap } from "@bevelo/dnd/axis-overlap";
+import { autoscroll, virtualZones } from "@bevelo/dnd/dom";
+import type { SourceShape, ZoneSpec } from "@bevelo/dnd/dom";
+import { useDnd, useDragItem, useDropZone, type Dnd } from "@bevelo/react/dnd";
 import { useVirtualizer } from "@bevelo/react/virtual";
 import { useCellOperations } from "@bevelo/react/cell-operations";
 import { useCellSelection, useCellSelectionActive } from "@bevelo/react/cell-selection";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, Popover, PopoverContent } from "@bevelo/react";
+import { applyList, label } from "../shared";
 
 const ROWS = 1000;
 const COLUMNS = 5;
@@ -14,6 +19,16 @@ const ROW_HEIGHT = 36;
 const SELECT_COLUMN = 4;
 const SELECT_OPTIONS = ["Open", "Done", "Blocked"];
 const rowKey = (index: number): string => "row-" + String(index);
+
+interface GridRow {
+  readonly id: string;
+  readonly cells: string[];
+}
+
+type GridDnd = Dnd<"move", ZoneSpec<SourceShape>>;
+
+const ROW_ENTITY = { type: "collection-row", scope: "integrated-grid" } as const;
+const ROWS_ENTITY = { type: "collection-rows", scope: "integrated-grid" } as const;
 
 declare global {
   interface Window {
@@ -63,6 +78,67 @@ function parseCellId(id: string): CellAddress | undefined {
   return { row, column };
 }
 
+function GridRowView({
+  dnd,
+  id,
+  index,
+  top,
+  measure,
+  cells,
+  editingId,
+  activeCell,
+}: {
+  readonly dnd: GridDnd;
+  readonly id: string;
+  readonly index: number;
+  readonly top: number;
+  readonly measure: (el: Element | null) => void;
+  readonly cells: readonly string[];
+  readonly editingId: string | null;
+  readonly activeCell: CellAddress | undefined;
+}) {
+  const item = useDragItem(dnd, id, { entity: ROW_ENTITY });
+  const ref = useCallback(
+    (el: HTMLDivElement | null) => {
+      measure(el);
+      return item.ref(el);
+    },
+    [measure, item.ref],
+  );
+  return (
+    <div ref={ref} data-key={id} role="row" className="e2e-cell-grid-row" style={{ top }}>
+      {Array.from({ length: COLUMNS }, (_, column) => (
+        <div
+          key={column}
+          data-row={index}
+          data-col={column}
+          role="gridcell"
+          className="e2e-cell-grid-cell"
+        >
+          {column === 0 && editingId !== cellId({ row: index, column }) ? (
+            <span
+              ref={item.handleRef}
+              {...item.attrs}
+              data-handle=""
+              data-row-drag-handle=""
+              className="e2e-row-drag-handle"
+              aria-label={"Move " + id}
+            />
+          ) : null}
+          {editingId === cellId({ row: index, column }) ? (
+            <div data-cell-editor="" aria-label="Edit cell" role="textbox" aria-multiline="true" contentEditable="plaintext-only" />
+          ) : (
+            cells[column] ?? ""
+          )}
+          {activeCell?.row === index && activeCell.column === column && editingId !== cellId({ row: index, column }) ? (
+            <button type="button" data-cell-fill-handle="" aria-label="Drag to fill cells" />
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Grid() {
   gridRenders += 1;
   window.__beveloCellGridRenders = gridRenders;
@@ -71,24 +147,32 @@ function Grid() {
   const fillOutput = useRef<HTMLOutputElement | null>(null);
   const rangeOutput = useRef<HTMLOutputElement | null>(null);
   const activeOutput = useRef<HTMLOutputElement | null>(null);
-  const values = useRef<string[][] | null>(null);
-  const [, setValuesVersion] = useState(0);
+  const rowsData = useRef<GridRow[] | null>(null);
+  const [, setRowsVersion] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletionText, setDeletionText] = useState("none");
   const [pickerId, setPickerId] = useState<string | null>(null);
   const [pickerDraft, setPickerDraft] = useState("");
   const pickerCell = useRef<CellAddress | null>(null);
-  if (values.current === null) {
-    values.current = Array.from({ length: ROWS }, (_, row) =>
-      Array.from({ length: COLUMNS }, (_, column) =>
+  if (rowsData.current === null) {
+    rowsData.current = Array.from({ length: ROWS }, (_, row) => ({
+      id: rowKey(row),
+      cells: Array.from({ length: COLUMNS }, (_, column) =>
         row === 0 && column === 0
           ? "=danger\nline"
           : column === SELECT_COLUMN
             ? (SELECT_OPTIONS[row % SELECT_OPTIONS.length] ?? "Open")
             : "r" + String(row) + "c" + String(column),
       ),
-    );
+    }));
   }
+  const readCell = (row: number, column: number): string => rowsData.current?.[row]?.cells[column] ?? "";
+  const writeCell = (row: number, column: number, text: string): boolean => {
+    const target = rowsData.current?.[row];
+    if (target === undefined) return false;
+    target.cells[column] = text;
+    return true;
+  };
   const openPicker = useCallback((cell: CellAddress, draft = ""): void => {
     pickerCell.current = { row: cell.row, column: cell.column };
     setPickerDraft(draft);
@@ -97,10 +181,8 @@ function Grid() {
 
   const choosePickerValue = useCallback((value: string): void => {
     const cell = pickerCell.current;
-    const targetRow = cell === null ? undefined : values.current?.[cell.row];
-    if (cell !== null && targetRow !== undefined) {
-      targetRow[cell.column] = value;
-      setValuesVersion((version) => version + 1);
+    if (cell !== null && writeCell(cell.row, cell.column, value)) {
+      setRowsVersion((version) => version + 1);
     }
     setPickerId(null);
   }, []);
@@ -108,14 +190,38 @@ function Grid() {
   const frame = frameLoopOf(document);
   const list = useVirtualizer({
     scroller: () => scroller.current,
-    count: ROWS,
-    key: rowKey,
+    count: rowsData.current.length,
+    key: (index) => rowsData.current?.[index]?.id ?? String(index),
     estimate: ROW_HEIGHT,
     overscan: 2,
     frame,
     initialRect: { width: 620, height: 288 },
   });
   const scrollToIndex = list.scrollToIndex;
+  const plugins = useMemo(() => [axisOverlap(), virtualZones(), autoscroll()] as const, []);
+  const dnd = useDnd({
+    plugins,
+    label,
+    onDrop: (result) => {
+      if (result.zone !== "rows") return;
+      const current = rowsData.current ?? [];
+      const nextIds = applyList(current.map((row) => row.id), result);
+      const byId = new Map(current.map((row) => [row.id, row]));
+      rowsData.current = nextIds.flatMap((id) => {
+        const row = byId.get(id);
+        return row === undefined ? [] : [row];
+      });
+      setRowsVersion((version) => version + 1);
+    },
+  });
+  const rowZone = useDropZone(dnd, { id: "rows", source: list.source, entity: ROWS_ENTITY });
+  const gridRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      scroller.current = el;
+      return rowZone.ref(el);
+    },
+    [rowZone.ref],
+  );
   const selectionBinding = useCellSelection({
     scope: () => scroller.current,
     rows: () => ROWS,
@@ -123,8 +229,11 @@ function Grid() {
     pageRows: () => 8,
     frame,
     reveal: (cell) => scrollToIndex(cell.row, { align: "auto", behavior: "instant" }),
-    retainActive: (cell) => list.retain([rowKey(cell.row)]),
-    ignore: "[data-cell-fill-handle]",
+    retainActive: (cell) => {
+      const id = rowsData.current?.[cell.row]?.id;
+      return id === undefined ? () => {} : list.retain([id]);
+    },
+    ignore: "[data-cell-fill-handle],[data-row-drag-handle]",
     beforeKeydown(event, active) {
       if (active !== undefined && isSelectCell(active)) {
         const printable =
@@ -160,25 +269,18 @@ function Grid() {
     selection: selectionBinding,
     frame,
     clipboard: {
-      read: (row, column) => values.current?.[row]?.[column] ?? "",
+      read: readCell,
       write: (row, column, text) => {
-        const gridValues = values.current;
-        if (gridValues?.[row] === undefined) return;
-        gridValues[row][column] = text;
-        setValuesVersion((version) => version + 1);
+        if (!writeCell(row, column, text)) return;
+        setRowsVersion((version) => version + 1);
       },
     },
     deletion: {
       eligible: (_row, column) => column !== 4,
       commit: ({ bounds, cells }) => {
-        const gridValues = values.current;
-        if (gridValues === null) return;
-        for (const cell of cells) {
-          const targetRow = gridValues[cell.row];
-          if (targetRow !== undefined) targetRow[cell.column] = "";
-        }
+        for (const cell of cells) writeCell(cell.row, cell.column, "");
         setDeletionText(boundsText(bounds) + "/" + String(cells.length));
-        setValuesVersion((version) => version + 1);
+        setRowsVersion((version) => version + 1);
       },
     },
     fill: {
@@ -186,16 +288,14 @@ function Grid() {
         if (fillOutput.current !== null) fillOutput.current.textContent = rangeText(range);
       },
       commit: ({ source, target }) => {
-        const gridValues = values.current;
-        const value = gridValues?.[source.row]?.[source.column];
-        if (gridValues === null || value === undefined) return;
+        const value = rowsData.current?.[source.row]?.cells[source.column];
+        if (value === undefined) return;
         const top = Math.min(source.row, target.row);
         const bottom = Math.max(source.row, target.row);
         for (let row = top; row <= bottom; row += 1) {
-          const targetRow = gridValues[row];
-          if (row !== source.row && targetRow !== undefined) targetRow[source.column] = value;
+          if (row !== source.row) writeCell(row, source.column, value);
         }
-        setValuesVersion((version) => version + 1);
+        setRowsVersion((version) => version + 1);
       },
     },
     autoscroll: {},
@@ -234,15 +334,12 @@ function Grid() {
       },
       value: (id) => {
         const cell = parseCellId(id);
-        return cell === undefined ? "" : values.current?.[cell.row]?.[cell.column] ?? "";
+        return cell === undefined ? "" : readCell(cell.row, cell.column);
       },
       commit: (id, text) => {
         const cell = parseCellId(id);
-        const gridValues = values.current;
-        const targetRow = cell === undefined ? undefined : gridValues?.[cell.row];
-        if (cell === undefined || targetRow === undefined) return false;
-        targetRow[cell.column] = text;
-        setValuesVersion((version) => version + 1);
+        if (cell === undefined || !writeCell(cell.row, cell.column, text)) return false;
+        setRowsVersion((version) => version + 1);
         return true;
       },
       onChange: (phase) => {
@@ -348,32 +445,27 @@ function Grid() {
       <output ref={activeOutput} data-active-cell-text="">none</output>
       <output ref={fillOutput} data-fill-range-text="">none</output>
       <output data-cell-deletion-text="">{deletionText}</output>
-      <div ref={scroller} data-cell-grid="" role="grid" aria-rowcount={ROWS} aria-colcount={COLUMNS} className="e2e-cell-grid" tabIndex={0}>
+      <output data-row-order-text="">
+        {(rowsData.current ?? []).slice(0, 12).map((row) => row.id).join(",") + "|row2at:" + String((rowsData.current ?? []).findIndex((row) => row.id === "row-2"))}
+      </output>
+      <div ref={gridRef} data-cell-grid="" role="grid" aria-rowcount={ROWS} aria-colcount={COLUMNS} className="e2e-cell-grid" tabIndex={0}>
         <div className="e2e-cell-grid-spacer" style={{ height: list.total }}>
-          {list.items.map((row) => (
-            <div key={row.key} ref={list.measure} data-key={row.key} role="row" className="e2e-cell-grid-row" style={{ top: row.start }}>
-              {Array.from({ length: COLUMNS }, (_, column) => (
-                <div
-                  key={column}
-                  data-row={row.index}
-                  data-col={column}
-                  role="gridcell"
-                  className="e2e-cell-grid-cell"
-                >
-                  {editingId === cellId({ row: row.index, column }) ? (
-                    <div data-cell-editor="" aria-label="Edit cell" role="textbox" aria-multiline="true" contentEditable="plaintext-only" />
-                  ) : (
-                    values.current?.[row.index]?.[column] ?? ""
-                  )}
-                  {activeCell?.row === row.index &&
-                  activeCell.column === column &&
-                  editingId !== cellId({ row: row.index, column }) ? (
-                    <button type="button" data-cell-fill-handle="" aria-label="Drag to fill cells" />
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          ))}
+          {list.items.map((row) => {
+            const rowData = rowsData.current?.[row.index];
+            return rowData === undefined ? null : (
+              <GridRowView
+                key={rowData.id}
+                dnd={dnd}
+                id={rowData.id}
+                index={row.index}
+                top={row.start}
+                measure={list.measure}
+                cells={rowData.cells}
+                editingId={editingId}
+                activeCell={activeCell}
+              />
+            );
+          })}
         </div>
       </div>
     </>

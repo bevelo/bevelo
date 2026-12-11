@@ -169,7 +169,7 @@ function afterHostRender() {
 }
 ```
 
-The host still owns data, rendering, editing, clipboard, deletion, fill values, business keyboard behavior, validation, persistence and undo. `sync()` is the explicit post-render ownership boundary until framework adapters exist: the binding cannot yet observe row replacement by itself. This first binding does not implement mutation observation, row, column or select-all modes, announcements, drag-between-collections or nested-grid ownership.
+The `ignore` selector marks controls that own their own input, such as fill or row drag handles. Presses there do not start a rectangle gesture, focus there does not activate a cell, and pointer release there does not steal focus back to the active cell. The host still owns data, rendering, editing, clipboard, deletion, fill values, business keyboard behavior, validation, persistence and undo. `sync()` is the explicit post-render ownership boundary until framework adapters exist: the binding cannot yet observe row replacement by itself. This first binding does not implement mutation observation, row, column or select-all modes, announcements, drag-between-collections or nested-grid ownership.
 
 The collection-grid pilot uses this binding for a 1000-row virtual grid and keeps the fill handle, clipboard, deletion, inline editor and select picker composed around the same logical active cell and range.
 

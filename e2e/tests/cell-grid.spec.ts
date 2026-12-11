@@ -1,5 +1,5 @@
 import type { Page } from "playwright/test";
-import { centerOf, drag, expect, openScenario, press, test } from "./support";
+import { centerOf, drag, expect, expectSettled, focusedKey, openScenario, press, test } from "./support";
 
 declare global {
   interface Window {
@@ -477,6 +477,85 @@ test.describe("cell grid range selection", () => {
     await page.keyboard.press("Escape");
     await expect(editor).toHaveCount(0);
     await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("retained draft continued");
+  });
+
+  test("reorders a virtual row by pointer without starting cell selection", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const row2 = page.locator('[data-key="row-2"]');
+    const targetRow = page.locator('[data-key="row-5"]');
+    await expect(row2.locator("[data-row-drag-handle]")).toBeVisible();
+    const target = await targetRow.boundingBox();
+    if (target === null) throw new Error("row-5 has no box");
+
+    await drag(page, row2.locator("[data-row-drag-handle]"), { x: target.x + 40, y: target.y + 4 });
+
+    await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-1,row-3,row-4,row-5,row-2,row-6,row-7,row-8,row-9,row-10,row-11|row2at:5");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("none");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("none");
+    await expect(page.locator("[data-in-range]")).toHaveCount(0);
+    await expect.poll(() => cell(2, 0).evaluate((element) => element.textContent)).toBe("r3c0");
+    await expect.poll(() => cell(5, 0).evaluate((element) => element.textContent)).toBe("r2c0");
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
+  test("commits an open editor before dragging its row", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await cell(2, 1).click();
+    await page.keyboard.press("Enter");
+    const editor = cell(2, 1).locator("[data-cell-editor]");
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("draft");
+    const row2 = page.locator('[data-key="row-2"]');
+    const targetRow = page.locator('[data-key="row-5"]');
+    const target = await targetRow.boundingBox();
+    if (target === null) throw new Error("row-5 has no box");
+
+    await drag(page, row2.locator("[data-row-drag-handle]"), { x: target.x + 40, y: target.y + 4 });
+
+    await expect(editor).toHaveCount(0);
+    await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-1,row-3,row-4,row-5,row-2,row-6,row-7,row-8,row-9,row-10,row-11|row2at:5");
+    await expect.poll(() => cell(5, 1).evaluate((element) => element.textContent)).toBe("draft");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:1");
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
+  test("keeps cell selection unchanged while keyboard row drag reorders", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await cell(5, 1).click();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    const row2 = page.locator('[data-key="row-2"]');
+    const handle = row2.locator("[data-row-drag-handle]");
+    await handle.focus();
+    await page.keyboard.press("Space");
+    await expect(row2).toHaveAttribute("data-dragging", "");
+
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    await page.keyboard.press("Enter");
+
+    await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-1,row-3,row-2,row-4,row-5,row-6,row-7,row-8,row-9,row-10,row-11|row2at:3");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    expect(await focusedKey(page)).toBe("row-2");
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
+  test("retains a dragged row through autoscroll without mounting the grid", async ({ page }) => {
+    const row2 = page.locator('[data-key="row-2"]');
+    const grid = page.locator("[data-cell-grid]");
+    const box = await grid.boundingBox();
+    if (box === null) throw new Error("the cell grid has no box");
+
+    await press(page, row2.locator("[data-row-drag-handle]"), { x: box.x + 80, y: box.y + box.height - 6 });
+    await expect.poll(() => grid.evaluate((element) => element.scrollTop)).toBeGreaterThan(200);
+    await expect(row2).toHaveCount(1);
+    await expect(row2).toHaveAttribute("data-dragging", "");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
+
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expect(page.locator("output[data-row-order-text]")).toContainText("row-0,row-1,row-2,row-3");
+    await expect(page.locator("output[data-row-order-text]")).toContainText("row2at:2");
+    await expectSettled(page, page.locator("[data-cell-grid]"));
   });
 
   test("saves on Escape and focus-out for verdeln-style close semantics", async ({ page }) => {
