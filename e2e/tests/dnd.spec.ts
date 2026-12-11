@@ -362,6 +362,25 @@ test.describe("dnd cross-surface entity priority", () => {
     await expectSettled(page, page.locator(".e2e"));
   });
 
+  test("carries selected blocks into the board by keyboard after the document end", async ({ page }) => {
+    const documentZone = page.locator('[data-zone="document"]');
+    for (const key of ["payload", "intro", "target"]) {
+      await documentZone.locator(`[data-key="${key}"] span:not([data-handle])`).click();
+    }
+
+    await documentZone.locator('[data-key="intro"] [data-handle]').focus();
+    await page.keyboard.press("Space");
+    await expect(documentZone.locator('[data-key="target"]')).toHaveAttribute("data-dragging", "");
+    for (let step = 0; step < 6; step += 1) await page.keyboard.press("ArrowDown");
+    await expect(page.locator('[data-zone="board"]')).toHaveAttribute("data-over", "");
+    await page.keyboard.press("Enter");
+
+    await expect(page.locator("output[data-drop-result]")).toHaveText("block->board");
+    expect(await keysOf(page.locator('[data-zone="board"]'))).toEqual(["card-1", "card-2", "intro", "target", "payload"]);
+    await expect(stateText(page)).toHaveText("callout@0,nested@1,sibling@1|board:card-1,card-2,intro,target,payload");
+    await expectSettled(page, page.locator(".e2e"));
+  });
+
   test("drops a board card into the document with editor target facts and entity metadata", async ({ page }) => {
     const documentZone = page.locator('[data-zone="document"]');
     const target = await documentZone.locator('[data-key="target"]').boundingBox();

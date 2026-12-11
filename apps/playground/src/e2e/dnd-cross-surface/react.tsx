@@ -85,7 +85,7 @@ function CrossSurface() {
   const chosenBlocks = useRef(selectedBlocks);
   chosenBlocks.current = selectedBlocks;
   const plugins = useMemo(
-    () => [entityZones({ rank }), treeZones(outline), editorBlocks({ acceptsInterior: (key) => key === "callout" }), selection(() => chosenBlocks.current)] as const,
+    () => [entityZones({ rank, mainAxisOverflow: "sequence" }), treeZones(outline), editorBlocks({ acceptsInterior: (key) => key === "callout" }), selection(() => chosenBlocks.current)] as const,
     [],
   );
   const dnd = useDnd({
