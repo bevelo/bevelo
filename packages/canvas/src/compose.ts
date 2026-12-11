@@ -233,7 +233,7 @@ function drawSelection<T extends CanvasElement>(
   ctx.setLineDash(style.outlineDashPx.map((step) => step / scale));
   for (const id of ids) {
     const element = view.document.get(id);
-    if (element === undefined) continue;
+    if (element === undefined || view.traits(element).outlined === false) continue;
     const { x, y, width, height } = element.bounds;
     ctx.strokeRect(x - inset, y - inset, width + inset * 2, height + inset * 2);
   }
