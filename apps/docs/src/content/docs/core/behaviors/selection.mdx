@@ -95,12 +95,31 @@ The collection-table pilot uses that projection for noncontiguous rows. Selectin
 
 The binding owns `aria-selected` and `data-selected` while it is bound. Do not render those attributes from framework state on the same rows. Call `binding.set(selection)` when host-controlled data replaces the selection, and call `binding.release()` when the collection unmounts.
 
+## Cell rectangles over virtual rows
+
+`createCellRange` owns the rectangular selection gesture: the anchor cell, the cell under the pointer, Shift extension from the existing anchor, and the transient `data-cell-range` marker. Cells are found by logical `[data-row][data-col]` coordinates, not DOM order, so virtual rows can mount and unmount without changing their addresses. The host owns the cell data, rendering, keyboard selection, scrolling and persistence.
+
+During a gesture the behavior resolves the pointer with `elementFromPoint` rather than walking every cell. While the shared runtime frame advances, it resamples the same pointer position once per frame. This lets a host-owned autoscroll or reveal pass extend the rectangle across rows that were not mounted when the gesture started. Marking the covered cells is still the host's render, fed by the `range` signal.
+
+```ts
+import { createCellRange } from "@bevelo/core";
+import { startAutoscroll } from "@bevelo/runtime";
+
+const range = createCellRange({ change: renderRange });
+const releaseRange = range.bind(gridScroller);
+const stopAutoscroll = startAutoscroll({
+	frame,
+	pointer: activePointer,
+	scrollers: () => [scrollerOf(gridScroller)],
+});
+```
+
 ## Honest gaps
 
 - **No collection selection primitive.** `bindSelection` is a DOM behavior, not a table or tree kernel. Collection structure, activation, keyboard selection, and persistence stay with the host.
 - **No framework adapter hook.** React, Vue, Solid, and Svelte hosts currently own the bind/sync/release lifecycle. The virtualized collection pilot proves the composition, but the lifecycle is not yet packaged as an adapter API.
 - **No checkbox range subtraction contract.** `bindSelection` covers press selection. A spreadsheet-style Shift+uncheck range still needs host arithmetic or a future shared behavior.
-- **No clipboard or drag-between-collections selection.** `foundation/cells` can serialise a rectangle of text, but no component wires it to selection.
+- **No clipboard, fill, keyboard or drag-between-collections cell selection.** `createCellRange` owns the pointer rectangle; `foundation/cells` can serialise that rectangle, but no component wires clipboard, fill or keyboard cell movement to it.
 
 ## Read next
 

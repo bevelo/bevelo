@@ -10,11 +10,13 @@
 // index attributes, not DOM order, so a virtualized grid whose rows
 // mount and unmount keeps honest coordinates. During the drag the cell
 // under the pointer resolves through `elementFromPoint` (one native
-// call per move, not a hit-test of every cell); a pointer past the
-// rendered edge simply holds the last resolved cell, and `reveal` is
-// the host's cue to scroll more cells in.
+// call per move, not a hit-test of every cell). While a frame source
+// scrolls the grid the same hit is resampled once per frame, so the host
+// owns reveal and scrolling without learning the gesture's internals.
 //
 // Internal module: not a public subpath.
+
+import { frameLoopOf } from "@bevelo/runtime";
 
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";
@@ -74,6 +76,9 @@ interface Session {
   readonly button: number;
   anchor: CellAddress;
   end: CellAddress;
+  x: number;
+  y: number;
+  stopFrame?: Cleanup;
 }
 
 /** The address a cell element carries, or undefined for a non-cell. */
@@ -140,9 +145,19 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     s.doc.removeEventListener("pointermove", onPointerMove, true);
     s.doc.removeEventListener("pointerup", onPointerUp, true);
     s.doc.removeEventListener("pointercancel", onPointerCancel, true);
+    s.stopFrame?.();
     s.sink.set(s.scope as Element, "data-cell-range", rangeAttr(s.anchor, s.end));
     anchor.set(undefined);
     // The selection persists after release — only the gesture state clears.
+  };
+
+  const updateEnd = (s: Session): void => {
+    const cell = cellAt(s.x, s.y, s.scope, s.sel);
+    if (cell !== undefined && (cell.row !== s.end.row || cell.column !== s.end.column)) {
+      s.end = cell;
+      publish(s);
+      s.sink.set(s.scope as Element, "data-cell-range", rangeAttr(s.anchor, s.end));
+    }
   };
 
   function onPointerMove(event: Event): void {
@@ -154,12 +169,10 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     if (e.pointerId !== s.pointerId) {
       return;
     }
-    const cell = cellAt(e.clientX, e.clientY, s.scope, s.sel);
-    if (cell !== undefined && (cell.row !== s.end.row || cell.column !== s.end.column)) {
-      s.end = cell;
-      publish(s);
-      s.sink.set(s.scope as Element, "data-cell-range", rangeAttr(s.anchor, s.end));
-    }
+    s.x = e.clientX;
+    s.y = e.clientY;
+    updateEnd(s);
+    frameLoopOf(s.doc).request();
   }
 
   function onPointerUp(event: Event): void {
@@ -171,11 +184,9 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     if (e.pointerId !== s.pointerId || e.button !== s.button) {
       return;
     }
-    const cell = cellAt(e.clientX, e.clientY, s.scope, s.sel);
-    if (cell !== undefined) {
-      s.end = cell;
-      publish(s);
-    }
+    s.x = e.clientX;
+    s.y = e.clientY;
+    updateEnd(s);
     endSession();
   }
 
@@ -193,6 +204,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     s.doc.removeEventListener("pointermove", onPointerMove, true);
     s.doc.removeEventListener("pointerup", onPointerUp, true);
     s.doc.removeEventListener("pointercancel", onPointerCancel, true);
+    s.stopFrame?.();
     s.sink.set(s.scope as Element, "data-cell-range", rangeAttr(s.anchor, s.end));
     anchor.set(undefined);
   }
@@ -236,6 +248,8 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
       button: event.button,
       anchor: anchorCell,
       end: endCell,
+      x: event.clientX,
+      y: event.clientY,
     };
     session = s;
     marker = { scope, sink };
@@ -244,6 +258,15 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     s.doc.addEventListener("pointermove", onPointerMove, true);
     s.doc.addEventListener("pointerup", onPointerUp, true);
     s.doc.addEventListener("pointercancel", onPointerCancel, true);
+    const active = s;
+    s.stopFrame = frameLoopOf(s.doc).job({
+      kind: "read",
+      beat: "input",
+      name: "cell-range-hit",
+      run() {
+        if (session === active) updateEnd(active);
+      },
+    });
     return true;
   };
 

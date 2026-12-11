@@ -1,3 +1,4 @@
+import { disposeDocumentRuntime, frameLoopOf } from "@bevelo/runtime";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createCellRange } from "../src/interactions";
 
@@ -111,6 +112,30 @@ describe("createCellRange", () => {
     const foreign = other.querySelector("[data-row='0'][data-col='0']") as Element;
     pointer(foreign, "pointerdown");
     expect(range.range()).toBeUndefined();
+    range.dispose();
+  });
+
+  it("resamples the cell under a stationary pointer when the frame advances", () => {
+    disposeDocumentRuntime(document);
+    vi.useFakeTimers();
+    const scope = grid();
+    const range = createCellRange();
+    range.bind(scope);
+
+    pointer(cell(scope, 0, 0), "pointerdown", { clientX: 10, clientY: 10 });
+    document.elementFromPoint = () => cell(scope, 1, 1);
+    pointer(document, "pointermove", { clientX: 10, clientY: 10 });
+    expect(range.range()?.end).toEqual({ row: 1, column: 1 });
+    vi.advanceTimersByTime(16);
+
+    document.elementFromPoint = () => cell(scope, 2, 2);
+    frameLoopOf(document).request();
+    vi.advanceTimersByTime(16);
+    expect(range.range()?.end).toEqual({ row: 2, column: 2 });
+
+    pointer(document, "pointerup", { clientX: 10, clientY: 10 });
+    disposeDocumentRuntime(document);
+    vi.useRealTimers();
     range.dispose();
   });
 
