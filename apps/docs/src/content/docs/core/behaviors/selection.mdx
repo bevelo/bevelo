@@ -147,6 +147,32 @@ function afterKeyboardMove() {
 
 The collection-grid pilot uses that composition for a 1000-row virtual grid: keyboard Shift+PageDown extends the rectangle across unmounted rows, the host reveals and focuses the active cell after mount, and a later Shift+click extends from the keyboard-updated anchor rather than the stale pointer anchor. While the target row is unmounted, the host keeps keyboard focus on the grid scope so fast repeated keys cannot fall out to the document before the row-mount focus retry completes.
 
+## Cell selection DOM binding
+
+`bindCellSelection` packages the repeated lifecycle of a logical cell grid without becoming a collection or editor primitive. It composes `createCellSelection` and `createCellRange`, then owns only DOM facts: keyboard routing, roving tab stops, selection attributes, focus tracking, virtual reveal retry and teardown. The host can intercept type-specific keys through `beforeKeydown`, and can synchronize paste or navigation state through `select` and `activate`.
+
+```ts
+import { bindCellSelection } from "@bevelo/core/cell-selection";
+
+const binding = bindCellSelection(gridScroller, {
+	rows: () => rows.length,
+	columns: () => columns.length,
+	frame,
+	reveal: (cell) => virtualRows.scrollToIndex(cell.row, { align: "auto", behavior: "instant" }),
+	ignore: "[data-cell-fill-handle]",
+	beforeKeydown: (event, active) => editorKeydown(event, active),
+	change: renderCellSelection,
+});
+
+function afterHostRender() {
+	binding.sync();
+}
+```
+
+The host still owns data, rendering, editing, clipboard, deletion, fill values, business keyboard behavior, validation, persistence and undo. `sync()` is the explicit post-render ownership boundary until framework adapters exist: the binding cannot yet observe row replacement by itself. This first binding does not implement mutation observation, row, column or select-all modes, announcements, drag-between-collections or nested-grid ownership.
+
+The collection-grid pilot uses this binding for a 1000-row virtual grid and keeps the fill handle, clipboard, deletion, inline editor and select picker composed around the same logical active cell and range.
+
 ## Cell clipboard
 
 `createCellClipboard` owns the clipboard exchange for a logical cell selection. Copy reads the active cell or selection rectangle in row-major logical order, so it can include rows the virtualizer has not mounted. It writes two payloads: an exact internal matrix for Bevelo-to-Bevelo round trips, and public TSV whose cells are flattened and apostrophe-prefixed when they begin like spreadsheet formulas. Paste accepts the internal matrix or external TSV. A single pasted value fills the selected rectangle; a matrix paste starts at the active cell, clamps to grid bounds and then replaces the selection with the pasted rectangle.
@@ -272,7 +298,7 @@ Escape and outside press close through the existing popover layering without com
 - **No collection selection primitive.** `bindSelection` is a DOM behavior, not a table or tree kernel. Collection structure, activation, keyboard selection, and persistence stay with the host.
 - **No framework adapter hook.** React, Vue, Solid, and Svelte hosts currently own the bind/sync/release lifecycle. The virtualized collection pilot proves the composition, but the lifecycle is not yet packaged as an adapter API.
 - **No checkbox range subtraction contract.** `bindSelection` covers press selection. A spreadsheet-style Shift+uncheck range still needs host arithmetic or a future shared behavior.
-- **No packaged cell-grid interaction or framework adapter hook.** `createCellSelection` owns logical active/range state and `createCellRange` owns pointer input, but the host still wires keydown, reveal, DOM focus retry and lifecycle. Announcements and drag-between-collections selection remain unimplemented.
+- **No framework adapter hook.** `bindCellSelection` packages the core DOM lifecycle, but React, Vue, Solid, and Svelte hosts still call bind/sync/dispose themselves. Mutation observation, nested-grid ownership, announcements, row, column and select-all modes, and drag-between-collections selection remain unimplemented.
 
 ## Read next
 

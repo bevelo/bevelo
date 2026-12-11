@@ -424,6 +424,15 @@
       "members": []
     },
     {
+      "name": "bindCellSelection",
+      "layer": "kernel",
+      "signature": "bindCellSelection(scope, options)",
+      "text": "Binds logical cell selection to a grid whose mounted cells carry `data-row` and `data-col`. The host keeps data, rendering, editing, clipboard and business keyboard behavior; this binding owns only selection's DOM facts.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "bindComboboxInput",
       "layer": "kernel",
       "signature": "bindComboboxInput(input, options)",
@@ -13321,6 +13330,131 @@
           "name": "clear",
           "type": "() => void",
           "text": "Clears the active cell and range."
+        }
+      ]
+    },
+    {
+      "name": "CellSelectionBinding",
+      "layer": "kernel",
+      "signature": "type CellSelectionBinding",
+      "text": "The handle returned by {@link bindCellSelection}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "active",
+          "type": "() => CellAddress | undefined",
+          "text": "The keyboard interaction cell, or undefined before activation."
+        },
+        {
+          "name": "range",
+          "type": "() => CellRange | undefined",
+          "text": "The directional selection rectangle, collapsed to one cell when active."
+        },
+        {
+          "name": "pointerAnchor",
+          "type": "() => CellAddress | undefined",
+          "text": "The cell a pointer rectangle gesture started from, while that gesture runs."
+        },
+        {
+          "name": "activate",
+          "type": "(row: number, column: number, options?: { readonly focus?: boolean | undefined; } | undefined) => CellAddress | undefined",
+          "text": "Activates one cell and optionally moves DOM focus to it."
+        },
+        {
+          "name": "select",
+          "type": "(range: CellRange | undefined) => void",
+          "text": "Replaces the selection programmatically; `undefined` clears it."
+        },
+        {
+          "name": "sync",
+          "type": "() => void",
+          "text": "Rewrites tab stops and selection attributes on mounted cells."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": "Removes listeners and releases the composed behaviors."
+        }
+      ]
+    },
+    {
+      "name": "CellSelectionBindingOptions",
+      "layer": "kernel",
+      "signature": "type CellSelectionBindingOptions",
+      "text": "Options for {@link bindCellSelection}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "rows",
+          "type": "() => number",
+          "text": "How many rows the logical grid has right now."
+        },
+        {
+          "name": "columns",
+          "type": "() => number",
+          "text": "How many columns the logical grid has right now."
+        },
+        {
+          "name": "isDisabled?",
+          "type": "(row: number, column: number) => boolean",
+          "text": "Cells keyboard movement may not land on."
+        },
+        {
+          "name": "pageRows?",
+          "type": "() => number",
+          "text": "How many rows PageUp/PageDown move."
+        },
+        {
+          "name": "frame?",
+          "type": "FrameLoop",
+          "text": "The shared frame used by the host's virtualizer or scroller."
+        },
+        {
+          "name": "reveal?",
+          "type": "(cell: CellAddress) => void",
+          "text": "Reveals a logical cell whose element is not mounted."
+        },
+        {
+          "name": "ignore?",
+          "type": "string",
+          "text": "Presses inside this selector do not start a rectangle gesture."
+        },
+        {
+          "name": "disabled?",
+          "type": "() => boolean",
+          "text": "Whether pointer input is refused right now, read per press."
+        },
+        {
+          "name": "beforeKeydown?",
+          "type": "(event: KeyboardEvent, active: CellAddress | undefined) => boolean",
+          "text": "Host keyboard interception before selection movement. Return true when the key was consumed by an editor, picker or other type-specific behavior."
+        },
+        {
+          "name": "change?",
+          "type": "(state: CellSelectionChange) => void",
+          "text": "Called after the logical selection changes."
+        }
+      ]
+    },
+    {
+      "name": "CellSelectionChange",
+      "layer": "kernel",
+      "signature": "type CellSelectionChange",
+      "text": "The logical selection facts after one binding-owned change.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "active",
+          "type": "CellAddress | undefined",
+          "text": ""
+        },
+        {
+          "name": "range",
+          "type": "CellRange | undefined",
+          "text": ""
         }
       ]
     },
@@ -53355,7 +53489,8 @@
     {
       "entry": "@bevelo/core/cell-selection",
       "names": [
-        "createCellSelection"
+        "createCellSelection",
+        "bindCellSelection"
       ]
     },
     {
