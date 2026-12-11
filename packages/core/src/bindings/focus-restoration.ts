@@ -56,6 +56,9 @@ export function bindFocusRestoration(
   const keyFor = options.keyFor ?? defaultKeyFor;
   let memory: FocusMemory | undefined;
   let disposed = false;
+  // Rows first seen in the mutation being recovered may receive a framework's
+  // initial focus before the observer runs. That focus is not user memory.
+  const knownItems = new WeakSet<HTMLElement>();
 
   const entries = (): Array<{ readonly element: HTMLElement; readonly key: string }> =>
     [...container.querySelectorAll<HTMLElement>(options.itemSelector)]
@@ -88,13 +91,24 @@ export function bindFocusRestoration(
     }
   }
 
-  function restore(): boolean {
+  function recover(immediate: boolean): boolean {
     if (memory === undefined) return false;
     const activeElement = container.ownerDocument.activeElement;
     const active = keyOfElement(activeElement);
+    if (
+      active === null &&
+      activeElement instanceof HTMLElement &&
+      activeElement !== container &&
+      container.contains(activeElement)
+    ) {
+      return false;
+    }
     const decision = restoreTarget(memory, {
       available: entries().filter((entry) => focusableItem(entry.element)).map((entry) => entry.key),
-      active,
+      // An automatic recovery runs in the same mutation batch as any remount
+      // focus. Collection focus owned by this binding is not treated as an
+      // intentional move; focus outside the collection still is.
+      active: immediate ? null : active,
       elsewhere: meaningfulOutside(activeElement, container),
       container: container.hasAttribute("tabindex"),
     });
@@ -109,14 +123,26 @@ export function bindFocusRestoration(
     return false;
   }
 
+  for (const item of items()) {
+    knownItems.add(item);
+  }
+
   const onFocusIn = (event: FocusEvent): void => {
-    if (keyOfElement(event.target instanceof Element ? event.target : null) !== null) {
+    const target = event.target instanceof Element ? event.target.closest<HTMLElement>(options.itemSelector) : null;
+    if (target !== null && knownItems.has(target) && keyOfElement(target) !== null) {
       capture();
     }
   };
+  function restore(): boolean {
+    return recover(false);
+  }
+
   const observer = new MutationObserver(() => {
     if (!disposed && options.auto !== false) {
-      restore();
+      for (const item of items()) {
+        knownItems.add(item);
+      }
+      recover(true);
     }
   });
 
