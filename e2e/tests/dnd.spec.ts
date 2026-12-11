@@ -345,6 +345,7 @@ test.describe("dnd cross-surface entity priority", () => {
       await documentZone.locator(`[data-key="${key}"] span:not([data-handle])`).click();
     }
     await expect(documentZone.locator("[data-selected]")).toHaveCount(3);
+    await expect(documentZone.locator('[data-key="intro"]')).toHaveCSS("background-color", "rgb(219, 234, 254)");
 
     const board = page.locator('[data-zone="board"]');
     const target = await centerOf(board.locator('[data-key="card-2"]'));
