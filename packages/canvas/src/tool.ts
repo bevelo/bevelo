@@ -138,6 +138,11 @@ export interface ElementTraits {
    */
   readonly carries?: readonly string[] | undefined;
   /**
+   * Fields of the element that hold a point in world units, moved by a drag of the element along with
+   * what it carries: a connector's free ends.
+   */
+  readonly points?: readonly string[] | undefined;
+  /**
    * Whether the selection outline is drawn round the element. A host that marks the selection its own
    * way, such as a connector's end dots, turns it off. Absent means drawn.
    */

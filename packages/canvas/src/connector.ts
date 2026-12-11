@@ -98,6 +98,13 @@ export interface CanvasConnectorFields {
   readonly arrow: ConnectorArrow;
   /** World units. Finite and greater than zero for a connector that is drawn. */
   readonly strokeWidth: number;
+  /**
+   * A start that is a point on the canvas instead of an element, in world units. When set, `fromId`
+   * is not read and the start sits exactly here; a drag of the connector moves it.
+   */
+  readonly fromPoint?: Point | undefined;
+  /** An end that is a point on the canvas instead of an element: see {@link fromPoint}. */
+  readonly toPoint?: Point | undefined;
   /** Where the connector attaches to `fromId`. Unset leaves that end to the routing. */
   readonly fromAnchor?: ConnectorAnchor | undefined;
   /** Where the connector attaches to `toId`. Unset leaves that end to the routing. */
@@ -1073,4 +1080,19 @@ export function nearestPort(box: Rect, point: Point, threshold: number): PortSna
     if (best === undefined || distance < best.distance) best = { anchor, point: at, distance };
   }
   return best;
+}
+
+/** Whether a value is a usable free end: a point with finite coordinates. */
+export function isFreeEnd(value: unknown): value is Point {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Number.isFinite((value as Point).x) &&
+    Number.isFinite((value as Point).y)
+  );
+}
+
+/** The box a free end is routed as: the point itself, with no extent. */
+export function freeEndBox(point: Point): Rect {
+  return { x: point.x, y: point.y, width: 0, height: 0 };
 }

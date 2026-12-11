@@ -19,6 +19,7 @@
 // @experimental — may change in any minor release.
 
 import type { Rect } from "./surface";
+import { isFreeEnd } from "./connector";
 import { withField } from "./fields";
 import { NO_AREA, unionBoxes } from "./geometry";
 import type { CanvasElement } from "./types";
@@ -63,10 +64,11 @@ export function collectClipboard<T extends CanvasElement>(
   // A connector between two copied elements comes along, so the copy stays connected.
   for (const element of all) {
     if (taken.has(element.id) || references.isConnector?.(element) !== true) continue;
-    const ends = element as unknown as { fromId?: unknown; toId?: unknown };
-    if (typeof ends.fromId === "string" && typeof ends.toId === "string" && taken.has(ends.fromId) && taken.has(ends.toId)) {
-      taken.add(element.id);
-    }
+    // A free end needs nothing copied with it; an attached end needs its element.
+    const ends = element as unknown as { fromId?: unknown; toId?: unknown; fromPoint?: unknown; toPoint?: unknown };
+    const fromTaken = isFreeEnd(ends.fromPoint) || (typeof ends.fromId === "string" && taken.has(ends.fromId));
+    const toTaken = isFreeEnd(ends.toPoint) || (typeof ends.toId === "string" && taken.has(ends.toId));
+    if (fromTaken && toTaken) taken.add(element.id);
   }
   const elements = all.filter((element) => taken.has(element.id));
   const rootBoxes = roots.map((id) => byId.get(id)?.bounds).filter((box): box is Rect => box !== undefined);
@@ -95,8 +97,12 @@ export function preparePaste<T extends CanvasElement>(
       next = withField(next, parentField, typeof parent === "string" ? ids.get(parent) : undefined);
     }
     if (isConnector?.(element) === true) {
-      const ends = element as unknown as { fromId: string; toId: string };
+      const ends = element as unknown as { fromId: string; toId: string; fromPoint?: unknown; toPoint?: unknown };
       next = withField(withField(next, "fromId", ids.get(ends.fromId) ?? ends.fromId), "toId", ids.get(ends.toId) ?? ends.toId);
+      for (const field of ["fromPoint", "toPoint"] as const) {
+        const point = ends[field];
+        if (isFreeEnd(point)) next = withField(next, field, { x: point.x + options.dx, y: point.y + options.dy });
+      }
     }
     if (remap !== undefined) next = remap(next, ids);
     // Connector bounds are derived from the endpoints, which move with the paste.

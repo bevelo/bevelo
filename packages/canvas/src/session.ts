@@ -15,7 +15,7 @@ import { canvasTools } from "./tools";
 import type { CanvasKeyEvent, CanvasPointerEvent, ElementTraits, ToolContext, ToolEngine, ToolFactory, ToolIntent, ToolView } from "./tool";
 import type { SelectionView } from "./tool";
 import type { CanvasDocument, CanvasEditableDocument, CanvasElement, CanvasRenderer } from "./types";
-import { connectorHit, labelHit } from "./connector";
+import { connectorHit, isFreeEnd, labelHit } from "./connector";
 import type { ConnectorOutline } from "./outline";
 import type { ConnectorGeometry, ConnectorPredicate } from "./connector";
 import type { CanvasTextEditor } from "./text-edit";
@@ -279,7 +279,19 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       resizable: host.resizable !== false && !connector,
       handles: host.handles,
       carries:
-        options.isConnector !== undefined && options.isConnector(element) ? [element.fromId, element.toId] : host.carries,
+        options.isConnector !== undefined && options.isConnector(element)
+          ? [
+              ...(isFreeEnd(element.fromPoint) ? [] : [element.fromId]),
+              ...(isFreeEnd(element.toPoint) ? [] : [element.toId]),
+            ]
+          : host.carries,
+      points:
+        options.isConnector !== undefined && options.isConnector(element)
+          ? [
+              ...(isFreeEnd(element.fromPoint) ? ["fromPoint"] : []),
+              ...(isFreeEnd(element.toPoint) ? ["toPoint"] : []),
+            ]
+          : host.points,
       outlined: host.outlined,
     };
   };
