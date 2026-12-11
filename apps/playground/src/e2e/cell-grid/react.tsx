@@ -3,9 +3,8 @@ import { createRoot } from "react-dom/client";
 import { createCellClipboard } from "@bevelo/core/cell-clipboard";
 import { createCellDeletion } from "@bevelo/core/cell-deletion";
 import { createCellFill } from "@bevelo/core/cell-fill";
-import { createCellSelection, type CellSelection } from "@bevelo/core/cell-selection";
+import { bindCellSelection, type CellSelectionBinding } from "@bevelo/core/cell-selection";
 import { createInlineEdit, type InlineEditBinding } from "@bevelo/core/inline-edit";
-import { createCellRange, type CellRangeBehaviour, type CellRangeChangeCause } from "@bevelo/core/interactions";
 import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
 import { frameLoopOf, scrollerOf, startAutoscroll, type Point } from "@bevelo/runtime";
 import { useVirtualizer } from "@bevelo/react/virtual";
@@ -67,8 +66,7 @@ function parseCellId(id: string): CellAddress | undefined {
 function Grid() {
   const scroller = useRef<HTMLDivElement | null>(null);
   const pointer = useRef<Point | null>(null);
-  const behavior = useRef<CellRangeBehaviour | null>(null);
-  const selectionEngine = useRef<CellSelection | null>(null);
+  const gridBinding = useRef<CellSelectionBinding | null>(null);
   const editor = useRef<InlineEditBinding | null>(null);
   const values = useRef<string[][] | null>(null);
   const [, setValuesVersion] = useState(0);
@@ -80,9 +78,6 @@ function Grid() {
   const [pickerId, setPickerId] = useState<string | null>(null);
   const [pickerDraft, setPickerDraft] = useState("");
   const pickerCell = useRef<CellAddress | null>(null);
-  if (selectionEngine.current === null) {
-    selectionEngine.current = createCellSelection({ rows: () => ROWS, columns: () => COLUMNS, pageRows: () => 8 });
-  }
   if (values.current === null) {
     values.current = Array.from({ length: ROWS }, (_, row) =>
       Array.from({ length: COLUMNS }, (_, column) =>
@@ -121,59 +116,41 @@ function Grid() {
     initialRect: { width: 620, height: 288 },
   });
   const scrollToIndex = list.scrollToIndex;
-  const tabStop = activeCell ?? { row: 0, column: 0 };
 
   useLayoutEffect(() => {
     const scope = scroller.current;
-    const engine = selectionEngine.current;
-    if (scope === null || engine === null) return;
+    if (scope === null) return;
 
-    const publishSelection = (): void => {
-      setSelection(engine.range());
-      setActiveCell(engine.active());
-    };
-    const syncPointerRange = (next: CellRange | undefined, cause: CellRangeChangeCause): void => {
-      if (cause === "program") return;
-      if (next === undefined) engine.clear();
-      else engine.select(next);
-      publishSelection();
-    };
-    const cellElement = (cell: CellAddress): HTMLElement | null => findCellElement(scope, cell);
-    const focusCell = (cell: CellAddress): void => {
-      const mounted = cellElement(cell);
-      if (mounted !== null) {
-        mounted.focus();
-        return;
-      }
-      scope.focus({ preventScroll: true });
-      scrollToIndex(cell.row, { align: "auto", behavior: "instant" });
-      frame.request();
-      let attempts = 0;
-      let stop = (): void => {};
-      stop = frame.job({
-        kind: "write",
-        beat: "commit",
-        name: "cell-grid-focus-retry",
-        run() {
-          const target = cellElement(cell);
-          if (target !== null) {
-            target.focus();
-            stop();
-            return;
+    const selectionBinding = bindCellSelection(scope, {
+      rows: () => ROWS,
+      columns: () => COLUMNS,
+      pageRows: () => 8,
+      frame,
+      reveal: (cell) => scrollToIndex(cell.row, { align: "auto", behavior: "instant" }),
+      ignore: "[data-cell-fill-handle]",
+      beforeKeydown(event, active) {
+        if (active !== undefined && isSelectCell(active)) {
+          const printable =
+            event.ctrlKey !== true &&
+            event.metaKey !== true &&
+            event.altKey !== true &&
+            [...event.key].length === 1 &&
+            event.key !== " ";
+          if (event.key === "Enter" || printable) {
+            event.preventDefault();
+            openPicker(active, printable ? event.key : "");
+            return true;
           }
-          attempts += 1;
-          if (attempts >= 4) {
-            stop();
-            return;
-          }
-          frame.request();
-        },
-      });
-    };
-
-    const range = createCellRange({ change: syncPointerRange, frame });
-    behavior.current = range;
-    const releaseRange = range.bind(scope, { ignore: "[data-cell-fill-handle]" });
+          return false;
+        }
+        return active !== undefined && editor.current?.keydown(event, cellId(active)) === true;
+      },
+      change: (state) => {
+        setSelection(state.range);
+        setActiveCell(state.active);
+      },
+    });
+    gridBinding.current = selectionBinding;
     const edit = createInlineEdit({
       escape: "save",
       restoreFocus: (reason) => reason !== "tab-key",
@@ -194,10 +171,7 @@ function Grid() {
             row: cell.row,
             column: Math.max(0, Math.min(COLUMNS - 1, cell.column + direction)),
           };
-          engine.activate(next.row, next.column);
-          publishSelection();
-          range.select(engine.range());
-          focusCell(next);
+          selectionBinding.activate(next.row, next.column, { focus: true });
         }
         return true;
       },
@@ -209,8 +183,8 @@ function Grid() {
     const clipboard = createCellClipboard({
       rows: () => ROWS,
       columns: () => COLUMNS,
-      active: () => engine.active(),
-      range: () => engine.range(),
+      active: () => selectionBinding.active(),
+      range: () => selectionBinding.range(),
       read: (row, column) => values.current?.[row]?.[column] ?? "",
       write: (row, column, text) => {
         const gridValues = values.current;
@@ -218,18 +192,14 @@ function Grid() {
         gridValues[row][column] = text;
         setValuesVersion((version) => version + 1);
       },
-      select: (next) => {
-        engine.select(next);
-        publishSelection();
-        range.select(next);
-      },
+      select: (next) => selectionBinding.select(next),
     });
     const releaseClipboard = clipboard.bind(scope);
     const deletion = createCellDeletion({
       rows: () => ROWS,
       columns: () => COLUMNS,
-      active: () => engine.active(),
-      range: () => engine.range(),
+      active: () => selectionBinding.active(),
+      range: () => selectionBinding.range(),
       eligible: (_row, column) => column !== 4,
       commit: ({ bounds, cells }) => {
         const gridValues = values.current;
@@ -246,7 +216,7 @@ function Grid() {
     const fill = createCellFill({
       rows: () => ROWS,
       columns: () => COLUMNS,
-      source: () => engine.active(),
+      source: () => selectionBinding.active(),
       frame,
       change: setFillPreview,
       commit: ({ source, target }) => {
@@ -265,56 +235,15 @@ function Grid() {
     const releaseFill = fill.bind(scope);
     const stopAutoscroll = startAutoscroll({
       frame,
-      pointer: () => (behavior.current?.anchor() === undefined && fill.range() === undefined ? null : pointer.current),
+      pointer: () => (selectionBinding.pointerAnchor() === undefined && fill.range() === undefined ? null : pointer.current),
       scrollers: () => [scrollerOf(scope)],
     });
     const trackPointer = (event: PointerEvent): void => {
       pointer.current = { x: event.clientX, y: event.clientY };
-      if (behavior.current?.anchor() !== undefined || fill.range() !== undefined) frame.request();
+      if (selectionBinding.pointerAnchor() !== undefined || fill.range() !== undefined) frame.request();
     };
     const clearPointer = (): void => {
       pointer.current = null;
-    };
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.defaultPrevented) return;
-      const target = event.target;
-      if (target instanceof Element && target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])") !== null) return;
-      const active = engine.active();
-      if (active !== undefined && isSelectCell(active)) {
-        const printable =
-          event.ctrlKey !== true &&
-          event.metaKey !== true &&
-          event.altKey !== true &&
-          [...event.key].length === 1 &&
-          event.key !== " ";
-        if (event.key === "Enter" || printable) {
-          event.preventDefault();
-          openPicker(active, printable ? event.key : "");
-          return;
-        }
-      } else if (active !== undefined && edit.keydown(event, cellId(active))) return;
-      const handled = engine.key(event.key, {
-        shift: event.shiftKey,
-        ctrl: event.ctrlKey,
-        meta: event.metaKey,
-        alt: event.altKey,
-        rtl: scope.closest<HTMLElement>("[dir]")?.dir === "rtl",
-      });
-      if (!handled) return;
-      event.preventDefault();
-      publishSelection();
-      range.select(engine.range());
-      const next = engine.active();
-      if (next !== undefined) focusCell(next);
-    };
-    const onFocusIn = (event: FocusEvent): void => {
-      if (engine.active() !== undefined || !(event.target instanceof Element)) return;
-      const cell = event.target.closest("[data-row][data-col]");
-      if (cell === null) return;
-      const address = cellAddress(cell);
-      if (address === undefined) return;
-      engine.activate(address.row, address.column);
-      publishSelection();
     };
     let pressedActiveId: string | null = null;
     const onPointerDown = (event: PointerEvent): void => {
@@ -323,7 +252,7 @@ function Grid() {
       const cellTarget = event.target.closest("[data-row][data-col]");
       if (cellTarget === null) return;
       const address = cellAddress(cellTarget);
-      const active = engine.active();
+      const active = selectionBinding.active();
       if (address !== undefined && active !== undefined && address.row === active.row && address.column === active.column) {
         pressedActiveId = cellId(address);
       }
@@ -338,12 +267,6 @@ function Grid() {
       }
     };
 
-    const onPointerUp = (event: PointerEvent): void => {
-      if (event.target instanceof Element && event.target.closest("[data-cell-editor]") !== null) return;
-      const active = engine.active();
-      const mounted = active === undefined ? null : cellElement(active);
-      if (mounted !== null) mounted.focus();
-    };
     const onDoubleClick = (event: MouseEvent): void => {
       if (!(event.target instanceof Element)) return;
       const cellElementTarget = event.target.closest("[data-row][data-col]");
@@ -356,22 +279,16 @@ function Grid() {
       if (address !== undefined) edit.dblclick(event, cellId(address));
     };
 
-    scope.addEventListener("keydown", onKeyDown);
     scope.addEventListener("dblclick", onDoubleClick);
-    scope.addEventListener("focusin", onFocusIn);
     document.addEventListener("pointerdown", onPointerDown, true);
     scope.addEventListener("click", onClick);
-    scope.addEventListener("pointerup", onPointerUp);
     document.addEventListener("pointermove", trackPointer, true);
     document.addEventListener("pointerup", clearPointer, true);
     document.addEventListener("pointercancel", clearPointer, true);
     return () => {
-      scope.removeEventListener("keydown", onKeyDown);
       scope.removeEventListener("dblclick", onDoubleClick);
-      scope.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("pointerdown", onPointerDown, true);
       scope.removeEventListener("click", onClick);
-      scope.removeEventListener("pointerup", onPointerUp);
       document.removeEventListener("pointermove", trackPointer, true);
       document.removeEventListener("pointerup", clearPointer, true);
       document.removeEventListener("pointercancel", clearPointer, true);
@@ -382,13 +299,16 @@ function Grid() {
       deletion.dispose();
       releaseClipboard();
       clipboard.dispose();
-      releaseRange();
-      range.dispose();
       edit.dispose();
+      selectionBinding.dispose();
       editor.current = null;
-      behavior.current = null;
+      gridBinding.current = null;
     };
   }, [frame, openPicker, scrollToIndex]);
+
+  useLayoutEffect(() => {
+    gridBinding.current?.sync();
+  });
 
   useLayoutEffect(() => {
     if (editingId === null) return;
@@ -442,19 +362,17 @@ function Grid() {
       <output data-active-cell-text="">{activeText(activeCell)}</output>
       <output data-fill-range-text="">{rangeText(fillPreview)}</output>
       <output data-cell-deletion-text="">{deletionText}</output>
-      <div ref={scroller} data-cell-grid="" className="e2e-cell-grid" tabIndex={0}>
+      <div ref={scroller} data-cell-grid="" role="grid" aria-rowcount={ROWS} aria-colcount={COLUMNS} className="e2e-cell-grid" tabIndex={0}>
         <div className="e2e-cell-grid-spacer" style={{ height: list.total }}>
           {list.items.map((row) => (
-            <div key={row.key} ref={list.measure} data-key={row.key} className="e2e-cell-grid-row" style={{ top: row.start }}>
+            <div key={row.key} ref={list.measure} data-key={row.key} role="row" className="e2e-cell-grid-row" style={{ top: row.start }}>
               {Array.from({ length: COLUMNS }, (_, column) => (
                 <div
                   key={column}
                   data-row={row.index}
                   data-col={column}
-                  data-in-range={inRange(selection, row.index, column) ? "" : undefined}
                   data-in-fill-preview={inRange(fillPreview, row.index, column) ? "" : undefined}
-                  data-active-cell={activeCell?.row === row.index && activeCell.column === column ? "" : undefined}
-                  tabIndex={tabStop.row === row.index && tabStop.column === column ? 0 : -1}
+                  role="gridcell"
                   className="e2e-cell-grid-cell"
                 >
                   {editingId === cellId({ row: row.index, column }) ? (

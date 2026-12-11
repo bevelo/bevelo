@@ -234,10 +234,14 @@ export type {
   CellFillOptions,
 } from "./cell-fill";
 export {
+  bindCellSelection,
   createCellSelection,
 } from "./cell-selection";
 export type {
   CellSelection,
+  CellSelectionBinding,
+  CellSelectionBindingOptions,
+  CellSelectionChange,
   CellSelectionKeyModifiers,
   CellSelectionOptions,
 } from "./cell-selection";
