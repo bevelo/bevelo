@@ -487,7 +487,14 @@ test.describe("cell grid range selection", () => {
     const target = await column("col-4").boundingBox();
     if (target === null) throw new Error("col-4 has no box");
 
-    await drag(page, column("col-1").locator("[data-column-drag-handle]"), { x: target.x + 30, y: target.y + 16 });
+    await press(page, column("col-1").locator("[data-column-drag-handle]"), { x: target.x + 30, y: target.y + 16 });
+    await expect.poll(() => cell(1, 1).evaluate((element) => element.textContent)).toBe("r1c2");
+    await expect.poll(() => cell(1, 4).evaluate((element) => element.textContent)).toBe("r1c1");
+    const heldShifted = await column("col-2").boundingBox();
+    const heldVisualFirst = await cell(1, 1).boundingBox();
+    if (heldShifted === null || heldVisualFirst === null) throw new Error("held column boxes are missing");
+    expect(Math.abs(heldShifted.x - heldVisualFirst.x)).toBeLessThan(4);
+    await page.mouse.up();
 
     await expect(page.locator("output[data-column-order-text]")).toHaveText("col-0,col-2,col-3,col-4,col-1");
     await expect(page.locator("output[data-active-cell-text]")).toHaveText("none");
@@ -520,6 +527,25 @@ test.describe("cell grid range selection", () => {
     await drag(page, row2.locator("[data-row-drag-handle]"), { x: rowTarget.x + 40, y: rowTarget.y + 4 });
     await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-1,row-3,row-4,row-5,row-2,row-6,row-7,row-8,row-9,row-10,row-11|row2at:5");
     expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
+  test("cancels a projected column reorder without committing", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const column = (id: string) => page.locator(`[data-zone="columns"] [data-key="${id}"]`);
+    const target = await column("col-4").boundingBox();
+    if (target === null) throw new Error("col-4 has no box");
+
+    await press(page, column("col-1").locator("[data-column-drag-handle]"), { x: target.x + 30, y: target.y + 16 });
+    await expect.poll(() => cell(1, 1).evaluate((element) => element.textContent)).toBe("r1c2");
+    await expect(column("col-1")).toHaveAttribute("data-dragging", "");
+
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+
+    await expect(page.locator("output[data-column-order-text]")).toHaveText("col-0,col-1,col-2,col-3,col-4");
+    await expect.poll(() => cell(1, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+    await expect(column("col-1")).not.toHaveAttribute("data-dragging", "");
     await expectSettled(page, page.locator("[data-cell-grid]"));
   });
 

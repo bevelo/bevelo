@@ -7,7 +7,7 @@ import { axisOverlap } from "@bevelo/dnd/axis-overlap";
 import { autoscroll, entityZones, virtualZones } from "@bevelo/dnd/dom";
 import type { SourceShape, ZoneSpec } from "@bevelo/dnd/dom";
 import type { EntityZoneRank } from "@bevelo/dnd/entities";
-import { useDnd, useDragItem, useDropZone, type Dnd } from "@bevelo/react/dnd";
+import { useDnd, useDragItem, useDragState, useDropZone, type Dnd } from "@bevelo/react/dnd";
 import { useVirtualizer } from "@bevelo/react/virtual";
 import { useCellOperations } from "@bevelo/react/cell-operations";
 import { useCellSelection, useCellSelectionActive } from "@bevelo/react/cell-selection";
@@ -63,6 +63,31 @@ function activeText(cell: CellAddress | undefined): string {
 
 function stableColumnIndex(id: string): number {
   return Number(id.slice(4));
+}
+
+interface ColumnProjection {
+  readonly ids: readonly string[];
+  readonly before: string | null;
+}
+
+function sameColumnProjection(a: ColumnProjection | null, b: ColumnProjection | null): boolean {
+  return a === b || (
+    a !== null &&
+    b !== null &&
+    a.before === b.before &&
+    a.ids.length === b.ids.length &&
+    a.ids.every((id, index) => id === b.ids[index])
+  );
+}
+
+function projectColumnOrder(items: readonly string[], projection: ColumnProjection | null): readonly string[] {
+  if (projection === null) return items;
+  const moving = new Set(projection.ids);
+  const carried = items.filter((id) => moving.has(id));
+  const rest = items.filter((id) => !moving.has(id));
+  const at = projection.before === null ? rest.length : rest.indexOf(projection.before);
+  if (at < 0 || carried.length !== projection.ids.length) return items;
+  return [...rest.slice(0, at), ...carried, ...rest.slice(at)];
 }
 
 function findCellElement(scope: HTMLElement, cell: CellAddress): HTMLElement | null {
@@ -196,10 +221,9 @@ function Grid() {
     }));
   }
   const [columnOrder, setColumnOrder] = useState<readonly string[]>(COLUMN_IDS);
-  const columnOrderRef = useRef<readonly string[]>(columnOrder);
-  columnOrderRef.current = columnOrder;
+  const visualColumnOrderRef = useRef<readonly string[]>(columnOrder);
   const dataColumn = (column: number): number => {
-    const id = columnOrderRef.current[column];
+    const id = visualColumnOrderRef.current[column];
     return id === undefined ? column : stableColumnIndex(id);
   };
   const isSelectVisualCell = (cell: CellAddress): boolean => dataColumn(cell.column) === SELECT_COLUMN;
@@ -257,6 +281,16 @@ function Grid() {
   });
   const rowZone = useDropZone(dnd, { id: "rows", source: list.source, entity: ROWS_ENTITY });
   const columnZone = useDropZone(dnd, { id: "columns", items: columnOrder, axis: "x", hitPoint: "pointer", entity: COLUMNS_ENTITY });
+  const columnProjection = useDragState(
+    dnd,
+    (state): ColumnProjection | null => {
+      if (state.phase !== "dragging" || state.target?.kind !== "gap" || state.target.zoneId !== "columns") return null;
+      return { ids: state.source.carried, before: state.target.placement.before };
+    },
+    sameColumnProjection,
+  );
+  const visualColumnOrder = useMemo(() => projectColumnOrder(columnOrder, columnProjection), [columnOrder, columnProjection]);
+  visualColumnOrderRef.current = visualColumnOrder;
   const gridRef = useCallback(
     (el: HTMLDivElement | null) => {
       scroller.current = el;
@@ -510,7 +544,7 @@ function Grid() {
                   top={row.start}
                   measure={list.measure}
                   cells={rowData.cells}
-                  columns={columnOrder}
+                  columns={visualColumnOrder}
                   editingId={editingId}
                   activeCell={activeCell}
                 />
