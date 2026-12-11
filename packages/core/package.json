@@ -103,6 +103,12 @@
       "import": "./dist/primitives/carousel.js",
       "require": "./dist/primitives/carousel.cjs"
     },
+    "./cell-clipboard": {
+      "dev": "./src/cell-clipboard.ts",
+      "types": "./dist/cell-clipboard.d.ts",
+      "import": "./dist/cell-clipboard.js",
+      "require": "./dist/cell-clipboard.cjs"
+    },
     "./cell-selection": {
       "dev": "./src/cell-selection.ts",
       "types": "./dist/cell-selection.d.ts",

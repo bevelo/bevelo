@@ -67,6 +67,70 @@ test.describe("cell grid range selection", () => {
     await expect(cell(27, 1)).toBeFocused();
   });
 
+  test("copies and pastes logical cells with exact internal text and single-value fill", async ({ page, context }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+
+    await cell(0, 0).click();
+    await cell(1, 1).click({ modifiers: ["Shift"] });
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("0:0-1:1");
+    await page.keyboard.press("ControlOrMeta+c");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("'=danger line\tr0c1\nr1c0\tr1c1");
+
+    await cell(4, 0).click();
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("4:0");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("4:0-5:1");
+    await expect.poll(() => cell(4, 0).evaluate((element) => element.textContent)).toBe("=danger\nline");
+    await expect.poll(() => cell(4, 1).evaluate((element) => element.textContent)).toBe("r0c1");
+    await expect.poll(() => cell(5, 0).evaluate((element) => element.textContent)).toBe("r1c0");
+    await expect.poll(() => cell(5, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+
+    await cell(2, 2).click();
+    await page.keyboard.press("ControlOrMeta+c");
+    await cell(6, 1).click();
+    await cell(7, 2).click({ modifiers: ["Shift"] });
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("6:1-7:2");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(() => cell(6, 1).evaluate((element) => element.textContent)).toBe("r2c2");
+    await expect.poll(() => cell(6, 2).evaluate((element) => element.textContent)).toBe("r2c2");
+    await expect.poll(() => cell(7, 1).evaluate((element) => element.textContent)).toBe("r2c2");
+    await expect.poll(() => cell(7, 2).evaluate((element) => element.textContent)).toBe("r2c2");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("6:1-7:2");
+  });
+
+  test("copies and pastes a logical range across unmounted virtual rows", async ({ page, context }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+
+    await cell(2, 1).click();
+    await page.keyboard.down("Shift");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.up("Shift");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-26:1");
+    await expect(cell(2, 1)).toHaveCount(0);
+    await expect(cell(26, 1)).toBeFocused();
+    await page.evaluate(() => navigator.clipboard.writeText("sentinel"));
+
+    await page.keyboard.press("ControlOrMeta+c");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).not.toBe("sentinel");
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    const lines = copied.split("\n");
+    expect(lines).toHaveLength(25);
+    expect(lines[0]).toBe("r2c1");
+    expect(lines[24]).toBe("r26c1");
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("28:1");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("28:1-52:1");
+    await expect.poll(() => cell(28, 1).evaluate((element) => element.textContent)).toBe("r2c1");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+  });
+
   test("extends the range across virtual rows while autoscroll resamples a stationary pointer", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
     const grid = page.locator("[data-cell-grid]");

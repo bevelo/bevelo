@@ -147,12 +147,39 @@ function afterKeyboardMove() {
 
 The collection-grid pilot uses that composition for a 1000-row virtual grid: keyboard Shift+PageDown extends the rectangle across unmounted rows, the host reveals and focuses the active cell after mount, and a later Shift+click extends from the keyboard-updated anchor rather than the stale pointer anchor.
 
+## Cell clipboard
+
+`createCellClipboard` owns the clipboard exchange for a logical cell selection. Copy reads the active cell or selection rectangle in row-major logical order, so it can include rows the virtualizer has not mounted. It writes two payloads: an exact internal matrix for Bevelo-to-Bevelo round trips, and public TSV whose cells are flattened and apostrophe-prefixed when they begin like spreadsheet formulas. Paste accepts the internal matrix or external TSV. A single pasted value fills the selected rectangle; a matrix paste starts at the active cell, clamps to grid bounds and then replaces the selection with the pasted rectangle.
+
+The host still owns row and column meaning, display text, data types, coercion, business commits, readonly policy, persistence and undo grouping. The behavior is logical: it never interprets cell values or requires target rows to be mounted. When grids nest, the innermost grid that consumes copy or paste stops the event, so an outer collection cannot overwrite its payload or consume its paste first.
+
+```ts
+import { createCellClipboard, createCellSelection } from "@bevelo/core";
+
+const selection = createCellSelection({
+	rows: () => rows.length,
+	columns: () => columns.length,
+});
+const clipboard = createCellClipboard({
+	rows: () => rows.length,
+	columns: () => columns.length,
+	active: () => selection.active(),
+	range: () => selection.range(),
+	read: (row, column) => displayText(rows[row], columns[column]),
+	write: (row, column, text) => commitCell(rows[row], columns[column], coerce(text, columns[column])),
+	select: (range) => selection.select(range),
+});
+const releaseClipboard = clipboard.bind(gridScroller);
+```
+
+The collection-grid pilot copies a rectangle containing a formula-like multiline cell, proves the public clipboard text is sanitized, pastes the exact internal matrix elsewhere, and fills a selected rectangle from one copied cell through real browser clipboard events.
+
 ## Honest gaps
 
 - **No collection selection primitive.** `bindSelection` is a DOM behavior, not a table or tree kernel. Collection structure, activation, keyboard selection, and persistence stay with the host.
 - **No framework adapter hook.** React, Vue, Solid, and Svelte hosts currently own the bind/sync/release lifecycle. The virtualized collection pilot proves the composition, but the lifecycle is not yet packaged as an adapter API.
 - **No checkbox range subtraction contract.** `bindSelection` covers press selection. A spreadsheet-style Shift+uncheck range still needs host arithmetic or a future shared behavior.
-- **No packaged cell-grid interaction or framework adapter hook.** `createCellSelection` owns logical active/range state and `createCellRange` owns pointer input, but the host still wires keydown, reveal, DOM focus retry and lifecycle. Clipboard, fill, deletion, editor activation, announcements and drag-between-collections selection remain unimplemented.
+- **No packaged cell-grid interaction or framework adapter hook.** `createCellSelection` owns logical active/range state and `createCellRange` owns pointer input, but the host still wires keydown, reveal, DOM focus retry and lifecycle. Fill handles, deletion, editor activation, announcements and drag-between-collections selection remain unimplemented.
 
 ## Read next
 

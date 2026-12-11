@@ -953,6 +953,19 @@
         "canvas"
       ]
     },
+    "core/cell-clipboard": {
+      "pkg": "core",
+      "fixture": "packages/core/size-fixtures/cell-clipboard.ts",
+      "maxGzipBytes": 1700,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "dom",
+        "canvas"
+      ]
+    },
     "core/cell-range": {
       "pkg": "core",
       "fixture": "packages/core/size-fixtures/cell-range.ts",

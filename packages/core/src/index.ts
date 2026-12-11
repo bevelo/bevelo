@@ -206,6 +206,16 @@ export type {
   WaterfallChartRoving,
 } from "@bevelo/dom";
 export {
+  createCellClipboard,
+  sanitizeCellClipboardText,
+} from "./cell-clipboard";
+export type {
+  CellClipboard,
+  CellClipboardData,
+  CellClipboardEvent,
+  CellClipboardOptions,
+} from "./cell-clipboard";
+export {
   createCellSelection,
 } from "./cell-selection";
 export type {

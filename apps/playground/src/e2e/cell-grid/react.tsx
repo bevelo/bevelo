@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { createCellClipboard } from "@bevelo/core/cell-clipboard";
 import { createCellSelection, type CellSelection } from "@bevelo/core/cell-selection";
 import { createCellRange, type CellRangeBehaviour, type CellRangeChangeCause } from "@bevelo/core/interactions";
 import { cellBounds, type CellAddress, type CellRange } from "@bevelo/core/foundation/cells";
@@ -39,10 +40,19 @@ function Grid() {
   const pointer = useRef<Point | null>(null);
   const behavior = useRef<CellRangeBehaviour | null>(null);
   const selectionEngine = useRef<CellSelection | null>(null);
+  const values = useRef<string[][] | null>(null);
+  const [, setValuesVersion] = useState(0);
   const [selection, setSelection] = useState<CellRange | undefined>();
   const [activeCell, setActiveCell] = useState<CellAddress | undefined>();
   if (selectionEngine.current === null) {
     selectionEngine.current = createCellSelection({ rows: () => ROWS, columns: () => COLUMNS, pageRows: () => 8 });
+  }
+  if (values.current === null) {
+    values.current = Array.from({ length: ROWS }, (_, row) =>
+      Array.from({ length: COLUMNS }, (_, column) =>
+        row === 0 && column === 0 ? "=danger\nline" : "r" + String(row) + "c" + String(column),
+      ),
+    );
   }
   const frame = frameLoopOf(document);
   const list = useVirtualizer({
@@ -108,6 +118,25 @@ function Grid() {
     const range = createCellRange({ change: syncPointerRange, frame });
     behavior.current = range;
     const releaseRange = range.bind(scope);
+    const clipboard = createCellClipboard({
+      rows: () => ROWS,
+      columns: () => COLUMNS,
+      active: () => engine.active(),
+      range: () => engine.range(),
+      read: (row, column) => values.current?.[row]?.[column] ?? "",
+      write: (row, column, text) => {
+        const gridValues = values.current;
+        if (gridValues?.[row] === undefined) return;
+        gridValues[row][column] = text;
+        setValuesVersion((version) => version + 1);
+      },
+      select: (next) => {
+        engine.select(next);
+        publishSelection();
+        range.select(next);
+      },
+    });
+    const releaseClipboard = clipboard.bind(scope);
     const stopAutoscroll = startAutoscroll({
       frame,
       pointer: () => (behavior.current?.anchor() === undefined ? null : pointer.current),
@@ -167,6 +196,8 @@ function Grid() {
       document.removeEventListener("pointerup", clearPointer, true);
       document.removeEventListener("pointercancel", clearPointer, true);
       stopAutoscroll();
+      releaseClipboard();
+      clipboard.dispose();
       releaseRange();
       range.dispose();
       behavior.current = null;
@@ -191,7 +222,7 @@ function Grid() {
                   tabIndex={tabStop.row === row.index && tabStop.column === column ? 0 : -1}
                   className="e2e-cell-grid-cell"
                 >
-                  {"r" + String(row.index) + "c" + String(column)}
+                  {values.current?.[row.index]?.[column] ?? ""}
                 </div>
               ))}
             </div>

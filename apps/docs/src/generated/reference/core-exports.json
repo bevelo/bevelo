@@ -1873,6 +1873,15 @@
       "members": []
     },
     {
+      "name": "createCellClipboard",
+      "layer": "kernel",
+      "signature": "createCellClipboard(options)",
+      "text": "Creates the clipboard behavior. DOM-free until `bind`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createCellRange",
       "layer": "kernel",
       "signature": "createCellRange(options?)",
@@ -7327,6 +7336,15 @@
       "members": []
     },
     {
+      "name": "sanitizeCellClipboardText",
+      "layer": "kernel",
+      "signature": "sanitizeCellClipboardText(text)",
+      "text": "Flattens a cell for public TSV and apostrophe-prefixes formula-like leading text. The exact internal matrix payload is deliberately not sanitized.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "sanitizeOtp",
       "layer": "kernel",
       "signature": "sanitizeOtp(text, type)",
@@ -12741,6 +12759,131 @@
           "name": "right",
           "type": "number",
           "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellClipboard",
+      "layer": "kernel",
+      "signature": "type CellClipboard",
+      "text": "The behavior object {@link createCellClipboard} returns.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "copyEvent",
+          "type": "(event: CellClipboardEvent) => boolean",
+          "text": "Handles one copy event; returns whether the grid wrote clipboard data."
+        },
+        {
+          "name": "pasteEvent",
+          "type": "(event: CellClipboardEvent) => boolean",
+          "text": "Handles one paste event; returns whether the grid consumed it."
+        },
+        {
+          "name": "bind",
+          "type": "(scope: Element | Document) => Cleanup",
+          "text": "Wires scoped copy/paste listeners. A nested grid that consumes the event owns it."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": "Removes every listener and refuses new input. Idempotent."
+        }
+      ]
+    },
+    {
+      "name": "CellClipboardData",
+      "layer": "kernel",
+      "signature": "type CellClipboardData",
+      "text": "The clipboard surface the behavior uses. `DataTransfer` satisfies it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "setData",
+          "type": "(format: string, data: string) => void",
+          "text": ""
+        },
+        {
+          "name": "getData",
+          "type": "(format: string) => string",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellClipboardEvent",
+      "layer": "kernel",
+      "signature": "type CellClipboardEvent",
+      "text": "The clipboard event surface the behavior uses. `ClipboardEvent` satisfies it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "target",
+          "type": "EventTarget | null",
+          "text": ""
+        },
+        {
+          "name": "clipboardData",
+          "type": "CellClipboardData | null",
+          "text": ""
+        },
+        {
+          "name": "preventDefault",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellClipboardOptions",
+      "layer": "kernel",
+      "signature": "type CellClipboardOptions",
+      "text": "Options for {@link createCellClipboard}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "rows",
+          "type": "() => number",
+          "text": "Logical row count, read per event so virtualization and mutations do not rebuild the behavior."
+        },
+        {
+          "name": "columns",
+          "type": "() => number",
+          "text": "Logical column count, read per event."
+        },
+        {
+          "name": "active",
+          "type": "() => CellAddress | undefined",
+          "text": "The logical active cell, or undefined when the grid has none."
+        },
+        {
+          "name": "range",
+          "type": "() => CellRange | undefined",
+          "text": "The current logical selection rectangle, or undefined when only the active cell is selected."
+        },
+        {
+          "name": "read",
+          "type": "(row: number, column: number) => string",
+          "text": "Host display text for one logical cell. Must answer for unmounted rows too."
+        },
+        {
+          "name": "write?",
+          "type": "(row: number, column: number, text: string) => void",
+          "text": "Host write for one pasted logical cell, after its own coercion and validation."
+        },
+        {
+          "name": "select?",
+          "type": "(range: CellRange) => void",
+          "text": "Replaces the logical selection after a multi-cell paste. The anchor is the paste origin."
+        },
+        {
+          "name": "readOnly?",
+          "type": "() => boolean",
+          "text": "Whether paste is refused right now, read per event. Copy remains enabled."
         }
       ]
     },
@@ -52901,6 +53044,13 @@
       "page": "carousel",
       "href": "/docs/react/components/carousel",
       "names": []
+    },
+    {
+      "entry": "@bevelo/core/cell-clipboard",
+      "names": [
+        "createCellClipboard",
+        "sanitizeCellClipboardText"
+      ]
     },
     {
       "entry": "@bevelo/core/cell-selection",
