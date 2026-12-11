@@ -120,6 +120,7 @@ function Grid() {
     pageRows: () => 8,
     frame,
     reveal: (cell) => scrollToIndex(cell.row, { align: "auto", behavior: "instant" }),
+    retainActive: (cell) => list.retain([rowKey(cell.row)]),
     ignore: "[data-cell-fill-handle]",
     beforeKeydown(event, active) {
       if (active !== undefined && isSelectCell(active)) {

@@ -182,6 +182,60 @@ describe("useCellSelection", () => {
     expect(changes).toHaveLength(1);
   });
 
+  it("retains the active representation until activation changes or unmount", () => {
+    const retained: string[] = [];
+    const released: string[] = [];
+    mount(<Grid options={{
+      retainActive: (active) => {
+        const id = String(active.row) + ":" + String(active.column);
+        retained.push(id);
+        return () => released.push(id);
+      },
+    }} />);
+
+    act(() => {
+      handle?.activate(0, 1);
+    });
+    expect(retained).toEqual(["0:1"]);
+    expect(released).toEqual([]);
+
+    act(() => {
+      handle?.select({
+        anchor: { row: 0, column: 1 },
+        end: { row: 1, column: 1 },
+      });
+    });
+    expect(retained).toEqual(["0:1"]);
+    expect(released).toEqual([]);
+
+    act(() => {
+      handle?.activate(1, 1);
+    });
+    expect(retained).toEqual(["0:1", "1:1"]);
+    expect(released).toEqual(["0:1"]);
+
+    act(() => root?.unmount());
+    root = undefined;
+    expect(released).toEqual(["0:1", "1:1"]);
+  });
+
+  it("starts retention when the callback appears for an existing active cell", () => {
+    const retained: string[] = [];
+    mount(<Grid />);
+    act(() => {
+      handle?.activate(0, 1);
+    });
+    expect(retained).toEqual([]);
+
+    render(<Grid options={{
+      retainActive: (active) => {
+        retained.push(String(active.row) + ":" + String(active.column));
+      },
+    }} />);
+
+    expect(retained).toEqual(["0:1"]);
+  });
+
   it("renders on the server without reading the scope", () => {
     const html = renderToString(<Grid rows={2} columns={2} />);
 

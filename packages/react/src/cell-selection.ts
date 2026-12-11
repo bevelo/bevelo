@@ -1,6 +1,7 @@
 // React lifecycle adapter for logical cell selection. The core binding owns
 // selection behavior and DOM facts; this hook owns only scope timing,
-// post-commit synchronization, disposal and React-readable snapshots.
+// post-commit synchronization, optional active-cell retention, disposal and
+// React-readable snapshots.
 //
 // @experimental — may change in any minor release.
 
@@ -17,6 +18,11 @@ export type { CellAddress, CellBounds, CellRange } from "@bevelo/core/foundation
 export interface UseCellSelectionOptions extends CellSelectionBindingOptions {
   /** The grid scope element. Read after each commit, never during render. */
   readonly scope: () => HTMLElement | null;
+  /**
+   * Keeps the active cell's host representation alive while it is active. In a
+   * virtual grid, return the virtualizer's row retention release from here.
+   */
+  readonly retainActive?: (cell: CellAddress) => (() => void) | void;
 }
 
 /** What {@link useCellSelection} returns. */
@@ -49,9 +55,9 @@ function sameScope(a: ConnectedScope | undefined, b: ConnectedScope): boolean {
 
 /**
  * Binds logical cell selection to a React-rendered grid. The hook owns binding
- * creation, `sync()` after each commit and disposal; do not call those methods
- * on the returned facade. The host still owns data, rendering, editing,
- * clipboard, deletion, fill, validation, persistence and undo.
+ * creation, `sync()` after each commit, optional active-cell retention and
+ * disposal. The host still owns data, rendering, editing, clipboard, deletion,
+ * fill, validation, persistence and undo.
  */
 export function useCellSelection(options: UseCellSelectionOptions): UseCellSelectionBinding {
   const latest = useRef(options);
@@ -113,6 +119,14 @@ export function useCellSelection(options: UseCellSelectionOptions): UseCellSelec
   useLayoutEffect(() => {
     binding.current?.sync();
   });
+
+  const activeRow = snapshot.active?.row;
+  const activeColumn = snapshot.active?.column;
+  const retainsActive = options.retainActive !== undefined;
+  useLayoutEffect(() => {
+    if (!retainsActive || activeRow === undefined || activeColumn === undefined) return;
+    return latest.current.retainActive?.({ row: activeRow, column: activeColumn });
+  }, [activeRow, activeColumn, retainsActive]);
 
   const facade = useMemo<Pick<CellSelectionBinding, "active" | "range" | "pointerAnchor" | "activate" | "select">>(() => ({
     active: () => binding.current?.active(),

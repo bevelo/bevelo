@@ -9,7 +9,7 @@ description: useCellSelection from @bevelo/react/cell-selection binds logical gr
 import { useRef } from "react";
 import { useCellSelection } from "@bevelo/react/cell-selection";
 
-function Grid({ rows, columns, scrollToIndex }: GridProps) {
+function Grid({ rows, columns, scrollToIndex, retainRow }: GridProps) {
   const scope = useRef<HTMLDivElement | null>(null);
   const selection = useCellSelection({
     scope: () => scope.current,
@@ -17,6 +17,7 @@ function Grid({ rows, columns, scrollToIndex }: GridProps) {
     columns: () => columns,
     pageRows: () => 8,
     reveal: (cell) => scrollToIndex(cell.row, { align: "auto", behavior: "instant" }),
+    retainActive: (cell) => retainRow(cell.row),
   });
 
   return (
@@ -34,4 +35,6 @@ function Grid({ rows, columns, scrollToIndex }: GridProps) {
 
 Do not call `sync()` or `dispose()` on the result. React owns both lifecycle operations. When virtual rows replace cell elements, the next commit writes the roving tab stop, `aria-selected`, `data-active-cell`, and `data-in-range` attributes again. The hook does not use a mutation observer, so unrelated editor and picker mutations do not rescan the grid.
 
-The host owns cell data, rendering, editing, clipboard payloads, deletion values, fill behavior, validation, persistence, and undo. The hook owns only cell-selection behavior and its React lifecycle.
+Use `retainActive` when the active row can leave a virtualized window while it still owns focus or an editing session. The hook calls it after each committed activation change and disposes the returned release when activation changes, selection clears, or the hook unmounts. With `@bevelo/react/virtual`, the host normally returns `list.retain([rowKey(cell.row)])`. Retention keeps at most the host-selected representation alive; it does not reveal the cell or change the scroll position.
+
+The host owns cell data, rendering, row identity, editing, clipboard payloads, deletion values, fill behavior, validation, persistence, and undo. The hook owns only cell-selection behavior and its React lifecycle.

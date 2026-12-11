@@ -211,7 +211,7 @@ test.describe("cell grid range selection", () => {
     await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("r1c1");
   });
 
-  test("fills through autoscroll while rows outside the viewport stay unmounted", async ({ page }) => {
+  test("fills through autoscroll while only the active row stays retained", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
     const grid = page.locator("[data-cell-grid]");
     const gridBox = await grid.boundingBox();
@@ -233,6 +233,10 @@ test.describe("cell grid range selection", () => {
 
     await page.mouse.up();
     await expect(page.locator("output[data-fill-range-text]")).toHaveText("none");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:1");
+    await expect(cell(2, 1)).toHaveCount(1);
+    await expect(cell(2, 1)).toBeFocused();
+    expect(await grid.evaluate((element) => element.scrollTop)).toBeGreaterThan(200);
     expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
 
     await grid.evaluate((element) => {
@@ -261,7 +265,8 @@ test.describe("cell grid range selection", () => {
     const dropped = await rangeBox(page);
     expect(dropped).toMatchObject({ top: 2, left: 1, right: 3 });
     expect(dropped.bottom).toBeGreaterThan(10);
-    await expect(cell(2, 1)).toHaveCount(0);
+    await expect(cell(2, 1)).toHaveCount(1);
+    await expect(cell(2, 1)).toBeFocused();
     await expect(cell(dropped.bottom, 3)).toBeVisible();
     await expect(cell(dropped.bottom, 3)).toHaveAttribute("data-in-range", "");
     expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
@@ -422,7 +427,7 @@ test.describe("cell grid range selection", () => {
   });
 
 
-  test("commits an editor whose virtual row unmounts", async ({ page }) => {
+  test("keeps an editor session alive when its virtual row leaves the window", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
     const grid = page.locator("[data-cell-grid]");
 
@@ -430,18 +435,18 @@ test.describe("cell grid range selection", () => {
     await page.keyboard.press("Enter");
     const editor = cell(2, 1).locator("[data-cell-editor]");
     await expect(editor).toBeFocused();
-    await page.keyboard.type("unmount draft");
+    await page.keyboard.type("retained draft");
     await grid.evaluate((element) => {
       element.scrollTop = 30 * 36;
     });
-    await expect(editor).toHaveCount(0);
+    await expect(editor).toHaveCount(1);
+    await expect(editor).toBeFocused();
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
 
-    await grid.evaluate((element) => {
-      element.scrollTop = 0;
-    });
-    await expect(cell(2, 1)).toBeVisible();
-    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("unmount draft");
-    await expect(cell(2, 1).locator("[data-cell-editor]")).toHaveCount(0);
+    await page.keyboard.type(" continued");
+    await page.keyboard.press("Escape");
+    await expect(editor).toHaveCount(0);
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("retained draft continued");
   });
 
   test("saves on Escape and focus-out for verdeln-style close semantics", async ({ page }) => {
