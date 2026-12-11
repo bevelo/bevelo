@@ -424,8 +424,10 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     if (follow) {
       follow = false;
       shift = 0;
-      view.start = maxStart();
-      write = { to: view.start, behavior: "instant" };
+      // The host may not have committed the larger spacer when this frame writes. Chase the
+      // moving end like any other driven scroll instead of trusting one write that the browser
+      // can clamp to the old scrollHeight.
+      goal = { target: maxStart, behavior: "instant", last: null, frames: 0 };
     } else if (shift !== 0) {
       view.start += shift;
       shift = 0;

@@ -234,6 +234,25 @@ describe("anchoring", () => {
     expect(v.get().atEnd).toBe(true);
   });
 
+  it("re-aims an end follow the browser clamped before the spacer committed", async () => {
+    const { v, el, backing, scrollTo, tick } = setup({ count: 20 });
+    let spacer = v.get().total;
+    el.scrollTo.mockImplementation((options: ScrollToOptions) => {
+      if (options.top !== undefined) backing.y = Math.min(options.top, Math.max(0, spacer - 100));
+    });
+    scrollTo(300);
+    expect(v.get().atEnd).toBe(true);
+    const last = mount(v, "k19");
+    await resize(last, 50);
+    tick(1);
+    expect(backing.y).toBe(300);
+
+    spacer = v.get().total;
+    tick(2);
+    expect(v.get().total - (backing.y + 100)).toBe(0);
+    expect(v.get().atEnd).toBe(true);
+  });
+
   it("lets a row at the end that grows again extend below the view", async () => {
     const { v, backing, scrollTo, tick } = setup({ count: 20 });
     scrollTo(300);
