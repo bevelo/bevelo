@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyListDrop, applyTreeDrop } from "@bevelo/dnd/apply";
-import { clonePreview, treeZones } from "@bevelo/dnd/dom";
+import { clonePreview, selection, treeZones } from "@bevelo/dnd/dom";
 import { editorBlocks } from "@bevelo/dnd/editor-blocks";
 import { entityZones } from "@bevelo/dnd/entities";
 import type { EntityZoneRank } from "@bevelo/dnd/entities";
@@ -44,10 +44,19 @@ function transferText(result: DropResult): string {
   return source + "->" + target + facts;
 }
 
-function Block({ dnd, id, depth }: { readonly dnd: Dnd<"move">; readonly id: string; readonly depth: number }) {
+function Block({ dnd, id, depth, selected, toggle }: { readonly dnd: Dnd<"move">; readonly id: string; readonly depth: number; readonly selected: boolean; readonly toggle: (id: string) => void }) {
   const item = useDragItem(dnd, id, { entity: BLOCK_ENTITY });
   return (
-    <li ref={item.ref} data-key={id} data-depth={depth} className="e2e-editor-block">
+    <li
+      ref={item.ref}
+      data-key={id}
+      data-depth={depth}
+      data-selected={selected ? "" : undefined}
+      className="e2e-editor-block"
+      onClick={(event) => {
+        if (event.target instanceof Element && event.target.closest("[data-handle]") === null) toggle(id);
+      }}
+    >
       <span ref={item.handleRef} {...item.attrs} data-handle="" className="e2e-handle" aria-label={"Move " + id}>
         ⠿
       </span>
@@ -72,8 +81,11 @@ function CrossSurface() {
   const [nodes, setNodes] = useState<readonly TreeNode[]>(DOCUMENT);
   const [cards, setCards] = useState<readonly string[]>(CARDS);
   const [transfer, setTransfer] = useState("");
+  const [selectedBlocks, setSelectedBlocks] = useState<ReadonlySet<string>>(new Set());
+  const chosenBlocks = useRef(selectedBlocks);
+  chosenBlocks.current = selectedBlocks;
   const plugins = useMemo(
-    () => [entityZones({ rank }), treeZones(outline), editorBlocks({ acceptsInterior: (key) => key === "callout" })] as const,
+    () => [entityZones({ rank, mainAxisOverflow: "sequence" }), treeZones(outline), editorBlocks({ acceptsInterior: (key) => key === "callout" }), selection(() => chosenBlocks.current)] as const,
     [],
   );
   const dnd = useDnd({
@@ -82,6 +94,7 @@ function CrossSurface() {
     label,
     onDrop: (result) => {
       setTransfer(transferText(result));
+      setSelectedBlocks(new Set());
       const moving = new Set(result.ids);
       if (result.zone === "document") {
         setCards((current) => current.filter((id) => !moving.has(id)));
@@ -103,6 +116,12 @@ function CrossSurface() {
       setNodes((current) => applyTree(current, result));
     },
   });
+  const toggleBlock = (block: string): void =>
+    setSelectedBlocks((current) => {
+      const next = new Set(current);
+      if (!next.delete(block)) next.add(block);
+      return next;
+    });
   const ordered = treeOrder([...nodes]).map((node) => node.id);
   const documentZone = useDropZone(dnd, {
     id: "document",
@@ -117,7 +136,7 @@ function CrossSurface() {
       <div className="e2e-cross-surface">
         <ul ref={documentZone.ref} data-zone="document" data-over={documentZone.over ? "" : undefined} className="e2e-zone e2e-editor e2e-cross-document">
           {ordered.map((id) => (
-            <Block key={id} dnd={dnd} id={id} depth={depthOf(nodes, id)} />
+            <Block key={id} dnd={dnd} id={id} depth={depthOf(nodes, id)} selected={selectedBlocks.has(id)} toggle={toggleBlock} />
           ))}
         </ul>
         <ul ref={boardZone.ref} data-zone="board" data-over={boardZone.over ? "" : undefined} className="e2e-zone e2e-cross-board">
