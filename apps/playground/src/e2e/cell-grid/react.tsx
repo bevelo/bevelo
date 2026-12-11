@@ -1,4 +1,4 @@
-import { Profiler, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createInlineEdit, plaintextEditAdapter, type InlineEditBinding } from "@bevelo/core/inline-edit";
 import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
@@ -64,6 +64,8 @@ function parseCellId(id: string): CellAddress | undefined {
 }
 
 function Grid() {
+  gridRenders += 1;
+  window.__beveloCellGridRenders = gridRenders;
   const scroller = useRef<HTMLDivElement | null>(null);
   const editor = useRef<InlineEditBinding | null>(null);
   const fillOutput = useRef<HTMLOutputElement | null>(null);
@@ -374,13 +376,5 @@ function Grid() {
 }
 
 export function mount(root: HTMLElement): void {
-  const recordRender = (): void => {
-    gridRenders += 1;
-    window.__beveloCellGridRenders = gridRenders;
-  };
-  createRoot(root).render(
-    <Profiler id="cell-grid" onRender={recordRender}>
-      <Grid />
-    </Profiler>,
-  );
+  createRoot(root).render(<Grid />);
 }

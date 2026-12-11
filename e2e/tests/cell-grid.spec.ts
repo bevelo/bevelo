@@ -201,6 +201,7 @@ test.describe("cell grid range selection", () => {
     const downHandle = cell(1, 1).locator("[data-cell-fill-handle]");
     await expect(downHandle).toBeVisible();
     const rendersBeforeDrag = await page.evaluate(() => window.__beveloCellGridRenders ?? 0);
+    expect(rendersBeforeDrag).toBeGreaterThan(0);
     await press(page, downHandle, await centerOf(cell(4, 1)));
     await expect(page.locator("output[data-fill-range-text]")).toHaveText("1:1-4:1");
     await expect(cell(2, 1)).toHaveAttribute("data-in-fill-preview", "");
