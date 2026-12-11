@@ -19,6 +19,7 @@
 // @experimental — may change in any minor release.
 
 import type { ResolvedSelectionStyle } from "./compose";
+import type { ResizeHandle } from "./resize";
 import type { Point, Rect } from "./surface";
 import type { Camera, CanvasDocument, CanvasEditableDocument, CanvasElement } from "./types";
 import type { CanvasEngine } from "./engine";
@@ -126,6 +127,11 @@ export interface ElementTraits {
   readonly container?: ContainerKind | undefined;
   /** Whether resize handles are offered. The session sets it false for connectors, whose box is derived. */
   readonly resizable?: boolean | undefined;
+  /**
+   * Which of the eight resize handles a lone selected element offers, when not all of them: a text
+   * box that only widens offers `["e", "w"]`. Several selected elements always get all eight.
+   */
+  readonly handles?: readonly ResizeHandle[] | undefined;
 }
 
 /** What overlays and tools may read. The document is read-only here. */

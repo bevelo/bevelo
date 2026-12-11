@@ -51,6 +51,20 @@ describe("canvas: resizeBox", () => {
 describe("canvas: resize gestures", () => {
   const wide = (): MemoryElement => ({ id: "a", order: "1", bounds: box(100, 100, 100, 60) });
 
+  it("a lone element offers only the handles its traits name", () => {
+    const { session, document } = sessionHarness({
+      elements: [wide()],
+      more: { traits: () => ({ locked: false, editable: false, linkable: true, handles: ["e", "w"] }) },
+    });
+    session.tools.use("select");
+    drag(session, [150, 130], [150, 130]);
+    drag(session, [200, 130], [250, 130]);
+    expect(document.get("a")?.bounds).toEqual(box(100, 100, 150, 60));
+    drag(session, [250, 160], [290, 190]);
+    expect(document.get("a")?.bounds.width).toBe(150);
+    expect(document.get("a")?.bounds.height).toBe(60);
+  });
+
   it("an edge handle on a large box writes only the component it moves", () => {
     const { session, document } = sessionHarness({ elements: [wide()] });
     session.tools.use("select");

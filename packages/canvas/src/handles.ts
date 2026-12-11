@@ -6,6 +6,8 @@
 // - Several elements, or one group: eight handles on the union of their boxes; the members scale.
 // - Anything else (a locked element, a connector, a turned element the host cannot resize): no handles.
 //
+// A lone element whose traits name `handles` offers only those.
+//
 // Edge-midpoint handles appear only on a side at least EDGE_HANDLE_MIN_PX long on screen. On a
 // shorter side they would sit on top of the corners and cover the element, so a press meant to
 // drag it would resize it instead.
@@ -24,8 +26,14 @@ export const EDGE_HANDLE_MIN_PX = 48;
 
 /** The handle set of the current selection. */
 export type HandleTarget<T extends CanvasElement> =
-  | { readonly kind: "box"; readonly element: T; readonly box: Rect }
-  | { readonly kind: "turned"; readonly element: T; readonly frame: TurnedFrame; readonly angle: number }
+  | { readonly kind: "box"; readonly element: T; readonly box: Rect; readonly handles?: readonly ResizeHandle[] | undefined }
+  | {
+      readonly kind: "turned";
+      readonly element: T;
+      readonly frame: TurnedFrame;
+      readonly angle: number;
+      readonly handles?: readonly ResizeHandle[] | undefined;
+    }
   | { readonly kind: "selection"; readonly roots: readonly T[]; readonly box: Rect };
 
 /** The handle target of the view's selection, or `undefined` when it has no handles. */
@@ -41,9 +49,9 @@ export function handleTarget<T extends CanvasElement>(view: ToolView<T>): Handle
     if (traits.locked || traits.resizable === false) return undefined;
     if (traits.container !== "group") {
       const angle = view.rotation?.angleOf(only) ?? 0;
-      if (angle === 0) return { kind: "box", element: only, box: only.bounds };
+      if (angle === 0) return { kind: "box", element: only, box: only.bounds, handles: traits.handles };
       const frame = view.rotation?.frameOf(only);
-      return frame === undefined ? undefined : { kind: "turned", element: only, frame, angle };
+      return frame === undefined ? undefined : { kind: "turned", element: only, frame, angle, handles: traits.handles };
     }
   }
   const roots = elements.filter((element) => {
@@ -58,7 +66,9 @@ export function handleTarget<T extends CanvasElement>(view: ToolView<T>): Handle
 export function handlePoints<T extends CanvasElement>(target: HandleTarget<T>, scale: number): ReadonlyArray<readonly [ResizeHandle, Point]> {
   const width = (target.kind === "turned" ? target.frame.width : target.box.width) * scale;
   const height = (target.kind === "turned" ? target.frame.height : target.box.height) * scale;
+  const offered = target.kind === "selection" ? undefined : target.handles;
   return RESIZE_HANDLES.filter((handle) => {
+    if (offered !== undefined && !offered.includes(handle)) return false;
     if (handle === "n" || handle === "s") return width >= EDGE_HANDLE_MIN_PX;
     if (handle === "e" || handle === "w") return height >= EDGE_HANDLE_MIN_PX;
     return true;
