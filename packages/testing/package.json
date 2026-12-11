@@ -1,6 +1,6 @@
 {
   "name": "@bevelo/testing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Test toolkit: mount a component, check ARIA and APG keyboard patterns, render markup.",
   "main": "./dist/index.cjs",

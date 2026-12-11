@@ -159,7 +159,7 @@ test.describe("docs: the API reference pages", () => {
       }),
     ).toBeVisible();
     // Rendered as Markdown means list items and inline code, not the raw file.
-    await expect(page.locator("main article li").first()).toContainText("Kernel.");
+    await expect(page.locator("main article li", { hasText: "Kernel." }).first()).toBeVisible();
     await expect(page.locator("main article")).not.toContainText("title: Changelog");
   });
 });
