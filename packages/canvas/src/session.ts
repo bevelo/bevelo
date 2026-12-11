@@ -270,6 +270,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       handles: host.handles,
       carries:
         options.isConnector !== undefined && options.isConnector(element) ? [element.fromId, element.toId] : host.carries,
+      outlined: host.outlined,
     };
   };
 

@@ -137,6 +137,11 @@ export interface ElementTraits {
    * dragging a connector carries the boxes it joins and its own derived box follows them.
    */
   readonly carries?: readonly string[] | undefined;
+  /**
+   * Whether the selection outline is drawn round the element. A host that marks the selection its own
+   * way, such as a connector's end dots, turns it off. Absent means drawn.
+   */
+  readonly outlined?: boolean | undefined;
 }
 
 /** What overlays and tools may read. The document is read-only here. */
