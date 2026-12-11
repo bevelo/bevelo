@@ -34,6 +34,8 @@ export {
   avoidObstacles,
   avoidRegion,
   connectorGeometry,
+  endPoint,
+  sidePorts,
   connectorLabelBox,
   elbowAvoidRoute,
   labelHit,
@@ -91,6 +93,8 @@ export { arrangeOrders } from "./arrange";
 export type { ArrangeMode, StackEntry } from "./arrange";
 
 export { deriveConnectors } from "./connector-derive";
+export { insideOutline, nearestOnOutline, outlineCrossing, sameOutline } from "./outline";
+export type { ConnectorOutline } from "./outline";
 export type { DeriveConnectorsOptions, DerivedConnectors } from "./connector-derive";
 
 export { createDraftDocument } from "./draft";

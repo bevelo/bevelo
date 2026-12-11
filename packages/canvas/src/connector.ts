@@ -33,6 +33,8 @@
 //
 // @experimental — may change in any minor release.
 
+import { nearestOnOutline, outlineCrossing } from "./outline";
+import type { ConnectorOutline } from "./outline";
 import { unionRect } from "./surface";
 import type { Point, Rect } from "./surface";
 import { outset, rectsIntersect } from "./geometry";
@@ -75,6 +77,10 @@ export interface ConnectorAnchors {
   readonly to?: ConnectorAnchor | undefined;
   /** A curve's bend: see {@link CanvasConnectorFields.bend}. Other routings ignore it. */
   readonly bend?: Point | undefined;
+  /** The edge the start meets, when it is not the box: see {@link endPoint}. */
+  readonly fromOutline?: ConnectorOutline | undefined;
+  /** The edge the end meets, when it is not the box. */
+  readonly toOutline?: ConnectorOutline | undefined;
 }
 
 /**
@@ -272,6 +278,58 @@ export function exitPoint(box: Rect, toward: Point, anchor?: ConnectorAnchor | u
   return { x: centre.x + dx * t, y: centre.y + dy * t };
 }
 
+/**
+ * Where a connector end sits on an element, given the element's box and, when its edge is not the box,
+ * its outline.
+ *
+ * Without an outline this is {@link exitPoint}. With one, every end lands on the outline: an unset end
+ * where the line from the centre toward `toward` leaves it, a named side or corner where the line from
+ * the centre to that point of the box leaves it, and a point anchor on the outline point nearest it. The
+ * centre stays the centre. A line that misses the outline falls back to the box.
+ */
+export function endPoint(
+  box: Rect,
+  outline: ConnectorOutline | undefined,
+  toward: Point,
+  anchor?: ConnectorAnchor | undefined,
+): Point {
+  if (outline === undefined) return exitPoint(box, toward, anchor);
+  const attached = validAnchor(anchor);
+  const centre = centreOf(box);
+  if (attached === "centre") return centre;
+  if (attached !== undefined && typeof attached !== "string") return nearestOnOutline(outline, anchorPoint(box, attached));
+  const through = attached === undefined ? toward : anchorPoint(box, attached);
+  return outlineCrossing(outline, centre, through, true) ?? exitPoint(box, toward, anchor);
+}
+
+/** The four side ports of an element, on its outline when it has one, the points an end snaps to. */
+export function sidePorts(
+  box: Rect,
+  outline: ConnectorOutline | undefined,
+): readonly { readonly anchor: "n" | "e" | "s" | "w"; readonly point: Point }[] {
+  return (["n", "e", "s", "w"] as const).map((anchor) => ({ anchor, point: endPoint(box, outline, centreOf(box), anchor) }));
+}
+
+/**
+ * An elbow route with each end carried back along its last leg onto the outline it starts or ends at.
+ * The leg stays on its axis, so the route stays orthogonal. An end whose leg misses the outline stays.
+ */
+function landElbow(route: readonly Point[], anchors: ConnectorAnchors | undefined): readonly Point[] {
+  if (route.length < 2 || (anchors?.fromOutline === undefined && anchors?.toOutline === undefined)) return route;
+  const landed = [...route];
+  const land = (outline: ConnectorOutline | undefined, end: number, next: number) => {
+    if (outline === undefined) return;
+    const tip = landed[end]!;
+    const neighbour = landed[next]!;
+    const inward = { x: 2 * tip.x - neighbour.x, y: 2 * tip.y - neighbour.y };
+    const hit = outlineCrossing(outline, tip, inward);
+    if (hit !== undefined) landed[end] = hit;
+  };
+  land(anchors.fromOutline, 0, 1);
+  land(anchors.toOutline, landed.length - 1, landed.length - 2);
+  return landed;
+}
+
 /** Whether `a` lies entirely left of or entirely right of `b`, touching allowed. */
 function separatedX(a: Rect, b: Rect): boolean {
   return a.x + a.width <= b.x || b.x + b.width <= a.x;
@@ -330,8 +388,8 @@ function spanIsFinite(points: readonly Point[]): boolean {
  */
 export function straightRoute(from: Rect, to: Rect, anchors?: ConnectorAnchors): readonly [Point, Point] | undefined {
   if (!routable(from, to)) return undefined;
-  const start = exitPoint(from, centreOf(to), anchors?.from);
-  const end = exitPoint(to, centreOf(from), anchors?.to);
+  const start = endPoint(from, anchors?.fromOutline, centreOf(to), anchors?.from);
+  const end = endPoint(to, anchors?.toOutline, centreOf(from), anchors?.to);
   if (!allFinite([start, end])) return undefined;
   return [start, end];
 }
@@ -432,8 +490,8 @@ export function curvedControls(
 ): readonly [Point, Point, Point, Point] | undefined {
   if (!isUsableBox(from) || !isUsableBox(to)) return undefined;
   if (!routable(from, to)) return undefined;
-  const start = exitPoint(from, centreOf(to), anchors?.from);
-  const end = exitPoint(to, centreOf(from), anchors?.to);
+  const start = endPoint(from, anchors?.fromOutline, centreOf(to), anchors?.from);
+  const end = endPoint(to, anchors?.toOutline, centreOf(from), anchors?.to);
   if (!allFinite([start, end])) return undefined;
   const chord = Math.hypot(end.x - start.x, end.y - start.y);
   if (!Number.isFinite(chord)) return undefined;
@@ -538,10 +596,14 @@ export function connectorRoute(
   switch (routing) {
     case "straight":
       return straightRoute(from, to, anchors);
-    case "elbow":
-      return elbowRoute(from, to, anchors);
-    case "elbow-avoid":
-      return elbowAvoidRoute(from, to, obstacles ?? [], anchors);
+    case "elbow": {
+      const route = elbowRoute(from, to, anchors);
+      return route === undefined ? undefined : landElbow(route, anchors);
+    }
+    case "elbow-avoid": {
+      const route = elbowAvoidRoute(from, to, obstacles ?? [], anchors);
+      return route === undefined ? undefined : landElbow(route, anchors);
+    }
     case "curved": {
       const controls = curvedControls(from, to, anchors);
       return controls === undefined ? undefined : curvedRoute(controls);
@@ -959,9 +1021,16 @@ export function connectorGeometry(
   from: Rect,
   to: Rect,
   obstacles?: readonly Rect[],
+  outlines?: { readonly from?: ConnectorOutline | undefined; readonly to?: ConnectorOutline | undefined },
 ): ConnectorGeometry | undefined {
   if (!isUsableStroke(connector.strokeWidth)) return undefined;
-  const anchors = { from: connector.fromAnchor, to: connector.toAnchor, bend: connector.bend };
+  const anchors = {
+    from: connector.fromAnchor,
+    to: connector.toAnchor,
+    bend: connector.bend,
+    fromOutline: outlines?.from,
+    toOutline: outlines?.to,
+  };
   const route = connectorRoute(connector.routing, from, to, anchors, obstacles);
   if (route === undefined || !spanIsFinite(route)) return undefined;
   const extent = connector.routing === "curved" ? connectorExtent("curved", from, to, anchors) : route;

@@ -16,6 +16,7 @@ import type { CanvasKeyEvent, CanvasPointerEvent, ElementTraits, ToolContext, To
 import type { SelectionView } from "./tool";
 import type { CanvasDocument, CanvasEditableDocument, CanvasElement, CanvasRenderer } from "./types";
 import { connectorHit, labelHit } from "./connector";
+import type { ConnectorOutline } from "./outline";
 import type { ConnectorGeometry, ConnectorPredicate } from "./connector";
 import type { CanvasTextEditor } from "./text-edit";
 import { createDraftDocument } from "./draft";
@@ -94,6 +95,11 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
   readonly traits?: (element: T) => ElementTraits;
   /** Connector predicate enabling derived bounds and obstacle routing. */
   readonly isConnector?: ConnectorPredicate<T>;
+  /**
+   * The edge connectors meet on an element, when it is not the element's box: a diamond's sides, an
+   * ellipse. `undefined` keeps the box. Connector ends, hit testing and bounds all follow it.
+   */
+  readonly connectorOutline?: (element: T) => ConnectorOutline | undefined;
   /** Optional text editor committed before pointer presses. */
   readonly editor?: CanvasTextEditor;
   /** Gesture-in-progress pending field callback for presence broadcasting. */
@@ -173,6 +179,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
           isConnector: options.isConnector,
           // A group or a frame is not in the way: the elements inside it are.
           isObstacle: (element) => options.traits?.(element)?.container === undefined,
+          outline: options.connectorOutline,
         });
   const structured = createStructure<T>({
     document: derived?.document ?? draft.document,
