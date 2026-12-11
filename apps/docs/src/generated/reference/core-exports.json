@@ -6238,6 +6238,15 @@
       "members": []
     },
     {
+      "name": "plaintextEditAdapter",
+      "layer": "kernel",
+      "signature": "plaintextEditAdapter(options?)",
+      "text": "Text and DOM selection behavior for a plaintext-only contenteditable element. Keeping this behind an adapter lets input-only consumers tree-shake DOM Range code.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "platformOf",
       "layer": "kernel",
       "signature": "platformOf(probe)",
@@ -20497,8 +20506,8 @@
         },
         {
           "name": "bindInput",
-          "type": "(element: HTMLInputElement | HTMLTextAreaElement) => () => void",
-          "text": "Wires the input the host rendered for the editing row. The binding fills it, focuses it, tracks the draft, owns Enter/Tab/Escape/focus-out, and returns the listener cleanup."
+          "type": "(element: HTMLElement) => () => void",
+          "text": "Wires the editor element the host rendered for the editing row. The binding fills it, focuses it, tracks the draft, owns Enter/Tab/Escape/focus-out, and returns the listener cleanup."
         },
         {
           "name": "end",
@@ -20538,6 +20547,60 @@
       ]
     },
     {
+      "name": "InlineEditElementAction",
+      "layer": "kernel",
+      "signature": "type InlineEditElementAction",
+      "text": "Session actions an element adapter may request from inside an active editor.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "InlineEditElementAdapter",
+      "layer": "kernel",
+      "signature": "type InlineEditElementAdapter",
+      "text": "Element text and selection operations for an editor element.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "claim",
+          "type": "(element: HTMLElement) => boolean",
+          "text": "Whether this adapter owns the element."
+        },
+        {
+          "name": "text",
+          "type": "(element: HTMLElement) => string",
+          "text": "Reads the element's plain text."
+        },
+        {
+          "name": "write",
+          "type": "(element: HTMLElement, text: string) => void",
+          "text": "Replaces the element's plain text."
+        },
+        {
+          "name": "selectInitial",
+          "type": "(element: HTMLElement, typed: boolean) => void",
+          "text": "Selects initial text or places the first typed caret."
+        },
+        {
+          "name": "setBusy",
+          "type": "(element: HTMLElement, busy: boolean) => void",
+          "text": "Makes the element readonly while a save is pending."
+        },
+        {
+          "name": "multiline?",
+          "type": "boolean",
+          "text": "Whether Shift+Enter belongs to the element as a newline instead of saving."
+        },
+        {
+          "name": "keydown?",
+          "type": "(event: KeyboardEvent, element: HTMLElement, phase: { readonly kind: \"editing\"; readonly id: string; readonly draft: string; readonly initial: string; readonly reason: InlineEditStartReason; readonly typed: boolean; readonly saving: InlineEditEndReason | null; readonly rejected: boolean; }) => InlineEditElementAction | undefined",
+          "text": "Maps element-specific keys to session actions and owns their default prevention and DOM edits."
+        }
+      ]
+    },
+    {
       "name": "InlineEditEndReason",
       "layer": "lists",
       "signature": "type InlineEditEndReason",
@@ -20551,6 +20614,35 @@
       "layer": "lists",
       "signature": "type InlineEditIntent",
       "text": "What the host has to do next. \"save\" asks it to persist the text and answer with {@link InlineEditAction} `settle`; \"close\" tells it to stop rendering the input and put focus back where editing started.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "InlineEditNavigationDetails",
+      "layer": "kernel",
+      "signature": "type InlineEditNavigationDetails",
+      "text": "What the host is told when a directional key asks it to move selection.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "InlineEditNavigationReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "Event",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "InlineEditNavigationReason",
+      "layer": "lists",
+      "signature": "type InlineEditNavigationReason",
+      "text": "End reasons that ask the host to move selection after the editor closes.",
       "type": true,
       "experimental": false,
       "members": []
@@ -20584,9 +20676,19 @@
           "text": "What Escape does inside the editor. Defaults to `cancel`."
         },
         {
+          "name": "adapter?",
+          "type": "InlineEditElementAdapter",
+          "text": "Element text and selection behavior for a non-input editor, such as plaintext-only contenteditable."
+        },
+        {
+          "name": "navigate?",
+          "type": "(id: string, details: InlineEditNavigationDetails) => void",
+          "text": "Moves host selection and landing focus for Tab and arrow end reasons, even when the text did not change."
+        },
+        {
           "name": "restoreFocus?",
           "type": "(reason: InlineEditEndReason) => boolean",
-          "text": "Whether a close reason may move focus back where editing started."
+          "text": "Whether a close reason may move focus back where editing started. Directional closes skip this when `navigate` owns the landing focus."
         },
         {
           "name": "onChange?",
@@ -25297,6 +25399,26 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "PlaintextEditAdapterOptions",
+      "layer": "kernel",
+      "signature": "type PlaintextEditAdapterOptions",
+      "text": "Options for {@link plaintextEditAdapter}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "draftUndo?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "arrowNavigation?",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
     },
     {
       "name": "PlatformProbe",
@@ -53915,7 +54037,8 @@
     {
       "entry": "@bevelo/core/inline-edit",
       "names": [
-        "createInlineEdit"
+        "createInlineEdit",
+        "plaintextEditAdapter"
       ]
     },
     {

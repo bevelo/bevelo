@@ -64,7 +64,7 @@
       "description": null,
       "entryPoints": 220,
       "modules": 427,
-      "lines": 121410,
+      "lines": 121672,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -338,7 +338,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 960,
-      "lines": 84504,
+      "lines": 84573,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

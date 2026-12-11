@@ -457,6 +457,7 @@ export type {
   InlineEditAction,
   InlineEditEndReason,
   InlineEditIntent,
+  InlineEditNavigationReason,
   InlineEditPhase,
   InlineEditStartReason,
   InlineEditStep,
@@ -2999,8 +3000,17 @@ export type {
   ComboboxRowRegistration,
 } from "./bindings/combobox-compound";
 export type { AsyncOptionsBinding, AsyncOptionsBehaviorOptions } from "./bindings/async-options";
-export { createInlineEdit } from "./bindings/inline-edit";
-export type { InlineEditBinding, InlineEditCommitDetails, InlineEditOptions, InlineEditStartDetails } from "./bindings/inline-edit";
+export { createInlineEdit, plaintextEditAdapter } from "./bindings/inline-edit";
+export type {
+  InlineEditBinding,
+  InlineEditCommitDetails,
+  InlineEditElementAction,
+  InlineEditElementAdapter,
+  InlineEditNavigationDetails,
+  InlineEditOptions,
+  InlineEditStartDetails,
+  PlaintextEditAdapterOptions,
+} from "./bindings/inline-edit";
 export { bindStickToBottom } from "./bindings/stick-to-bottom";
 export type { StickToBottomBinding, StickToBottomOptions } from "./bindings/stick-to-bottom";
 export { bindSegmentedIndicator, segmentedIndicatorDirection } from "./bindings/segmented-indicator";

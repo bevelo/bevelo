@@ -343,7 +343,8 @@ test.describe("cell grid range selection", () => {
     await page.keyboard.press("Enter");
     const editor = cell(1, 1).locator("[data-cell-editor]");
     await expect(editor).toBeFocused();
-    await expect(editor).toHaveValue("r1c1");
+    await expect(editor).toHaveText("r1c1");
+    expect(await editor.evaluate(() => window.getSelection()?.toString())).toBe("r1c1");
 
     await editor.click();
     await expect(editor).toBeFocused();
@@ -363,15 +364,61 @@ test.describe("cell grid range selection", () => {
     await page.keyboard.press("x");
     const editor = cell(2, 1).locator("[data-cell-editor]");
     await expect(editor).toBeFocused();
-    await expect(editor).toHaveValue("x");
+    await expect(editor).toHaveText("x");
     await page.keyboard.type("y");
-    await expect(editor).toHaveValue("xy");
+    await expect(editor).toHaveText("xy");
 
     await page.keyboard.press("Tab");
     await expect(editor).toHaveCount(0);
     await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("xy");
     await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:2");
     await expect(cell(2, 2)).toBeFocused();
+  });
+
+
+  test("reverts a plaintext draft and navigates from arrow keys", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(5, 1).dblclick();
+    const editor = cell(5, 1).locator("[data-cell-editor]");
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("draft");
+    await expect(editor).toHaveText("draft");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(editor).toHaveText("r5c1");
+    await expect(editor).toBeFocused();
+
+    await page.keyboard.press("Shift+Enter");
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveCount(1);
+    expect(await editor.evaluate((element) => element.textContent)).toContain("\n");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(editor).toHaveText("r5c1");
+    await page.keyboard.type("x");
+    await expect(editor).toHaveText("r5c1x");
+    await page.keyboard.press("ArrowRight");
+    await expect(editor).toHaveCount(0);
+    await expect.poll(() => cell(5, 1).evaluate((element) => element.textContent)).toBe("r5c1x");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:2");
+    await expect(cell(5, 2)).toBeFocused();
+
+    await cell(5, 2).dblclick();
+    const second = cell(5, 2).locator("[data-cell-editor]");
+    await page.keyboard.type("next");
+    await page.keyboard.press("ArrowLeft");
+    await expect(second).toBeFocused();
+    await expect(second).toHaveCount(1);
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowLeft");
+    await expect(second).toHaveCount(0);
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+
+    await cell(5, 1).dblclick();
+    const third = cell(5, 1).locator("[data-cell-editor]");
+    await page.keyboard.press("ArrowDown");
+    await expect(third).toHaveCount(0);
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("6:1");
+    await expect(cell(6, 1)).toBeFocused();
   });
 
 

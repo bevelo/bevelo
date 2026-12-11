@@ -64,6 +64,7 @@ export type {
   InlineEditAction,
   InlineEditEndReason,
   InlineEditIntent,
+  InlineEditNavigationReason,
   InlineEditPhase,
   InlineEditStartReason,
   InlineEditStep,

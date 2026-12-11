@@ -256,22 +256,24 @@ The collection-grid pilot fills downward and upward through the active-cell hand
 
 ## Inline editing
 
-`createInlineEdit` owns the editing session for a value shown in place. Enter or F2 starts with the existing value selected, a printable key starts a replacement draft, Enter and Tab save, Escape cancels by default, and focus-out saves. The binding fills, focuses and wires the host-rendered input, keeps a refused commit open, and restores focus after keyboard closes. Hosts that need verdeln-style close-without-losing-drafts behavior can set `escape: "save"`; hosts that advance to another cell after Tab can disable focus restoration for that reason and own the landing focus. Printable keys typed after activation but before the host input is bound are buffered into the draft, so a lazy editor mount does not lose fast typing.
+`createInlineEdit` owns the editing session for a value shown in place. Enter or F2 starts with the existing value selected, a printable key starts a replacement draft, Enter and Tab save, Escape cancels by default, and focus-out saves. The binding fills, focuses and wires the host-rendered input, keeps a refused commit open, and restores focus after keyboard closes. Hosts that need verdeln-style close-without-losing-drafts behavior can set `escape: "save"`. Printable keys typed after activation but before the host editor element is bound are buffered into the draft, so a lazy editor mount does not lose fast typing.
 
-The host still owns cell identity, rendering, values, validation, persistence, undo grouping, pointer activation policy, virtual-row reveal and post-Tab navigation. The behavior is not a collection editor: it does not learn property types, popover pickers, rich text, lazy editors or business commits. In a cell grid the host maps a logical cell to a stable string id and keeps that id as the React state key; storing a freshly parsed object for every draft change would rebind the input on each keystroke and reselect its text.
+A plaintext-only `contenteditable` element uses `plaintextEditAdapter`. The adapter owns `textContent`, initial select-all versus typed-caret placement and the busy editable state. Its optional `draftUndo` reverts Mod/Ctrl+Z to the session's initial text; leave it off when external history owns undo. Its optional `arrowNavigation` saves on unmodified ArrowUp/ArrowDown, and on unmodified ArrowLeft/ArrowRight only at the corresponding text boundary; modified arrows remain text-selection and caret-movement keys. Shift+Enter remains inside the editable element as a newline instead of saving. Use `navigate` for selection movement and landing focus caused by Tab or those arrows: navigation is separate from persistence because an unchanged draft closes without a commit but still has to move the cell. A refused commit does not navigate; the editor stays open with the rejected draft. When `navigate` is present, directional closes do not use `restoreFocus` because the navigation target owns focus.
+
+The host still owns cell identity, rendering, values, validation, persistence, undo grouping, pointer activation policy, virtual-row reveal and navigation geometry. The behavior is not a collection editor: it does not learn property types, popover pickers, rich HTML, lazy editors or business commits. In a cell grid the host maps a logical cell to a stable string id and keeps that id as the React state key; storing a freshly parsed object for every draft change would rebind the editor element on each keystroke and reselect its text.
 
 ```ts
-import { createInlineEdit } from "@bevelo/core/inline-edit";
+import { createInlineEdit, plaintextEditAdapter } from "@bevelo/core/inline-edit";
 
 const edit = createInlineEdit({
 	value: (id) => cellText(parseCellId(id)),
 	escape: "save",
-	restoreFocus: (reason) => reason !== "tab-key",
-	commit: (id, text, details) => {
+	adapter: plaintextEditAdapter({ draftUndo: true, arrowNavigation: true }),
+	navigate: (id, details) => {
+		moveCellSelection(parseCellId(id), details);
+	},
+	commit: (id, text) => {
 		commitCellText(parseCellId(id), text);
-		if (details.reason === "tab-key" && details.event instanceof KeyboardEvent) {
-			advanceFromCell(parseCellId(id), details.event.shiftKey ? "previous" : "next");
-		}
 		return true;
 	},
 	onChange: renderEditingSession,
@@ -283,7 +285,7 @@ function gridKeydown(event: KeyboardEvent, cell: CellAddress) {
 }
 ```
 
-The collection-grid pilot composes this behavior with logical selection in a virtual grid: Enter preserves the existing value, a printable key replaces it, Enter commits and restores cell focus, Tab commits and advances to the next logical cell, Escape saves under verdeln-style semantics, and focus-out commits without pulling focus back.
+The collection-grid pilot composes this behavior with logical selection in a virtual grid: Enter preserves the existing value, a printable key replaces it, Enter commits and restores cell focus, Tab and boundary arrows move to the next logical cell even when the text did not change, Mod/Ctrl+Z reverts only the in-session draft, Escape saves under verdeln-style semantics, and focus-out commits without pulling focus back.
 
 ## Select cell pickers
 

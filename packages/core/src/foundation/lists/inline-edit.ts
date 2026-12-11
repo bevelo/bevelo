@@ -29,9 +29,21 @@ export type InlineEditStartReason = "edit-key" | "type" | "double-click" | "impe
 export type InlineEditEndReason =
   | "enter-key"
   | "tab-key"
+  | "arrow-up-key"
+  | "arrow-down-key"
+  | "arrow-left-key"
+  | "arrow-right-key"
   | "focus-out"
   | "escape-key"
   | "imperative";
+
+/** End reasons that ask the host to move selection after the editor closes. */
+export type InlineEditNavigationReason =
+  | "tab-key"
+  | "arrow-up-key"
+  | "arrow-down-key"
+  | "arrow-left-key"
+  | "arrow-right-key";
 
 /**
  * Where the machine is: nothing being edited, or one row being edited.
@@ -208,6 +220,17 @@ export function inlineEditStep(
  */
 export function editingId(phase: InlineEditPhase): string | null {
   return phase.kind === "editing" ? phase.id : null;
+}
+
+/** The navigation reason for an end reason, or undefined when the key only closes. */
+export function inlineEditNavigationReason(reason: InlineEditEndReason): InlineEditNavigationReason | undefined {
+  return reason === "tab-key" ||
+    reason === "arrow-up-key" ||
+    reason === "arrow-down-key" ||
+    reason === "arrow-left-key" ||
+    reason === "arrow-right-key"
+    ? reason
+    : undefined;
 }
 
 /**

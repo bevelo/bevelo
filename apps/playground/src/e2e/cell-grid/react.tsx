@@ -4,7 +4,7 @@ import { createCellClipboard } from "@bevelo/core/cell-clipboard";
 import { createCellDeletion } from "@bevelo/core/cell-deletion";
 import { createCellFill } from "@bevelo/core/cell-fill";
 import { bindCellSelection, type CellSelectionBinding } from "@bevelo/core/cell-selection";
-import { createInlineEdit, type InlineEditBinding } from "@bevelo/core/inline-edit";
+import { createInlineEdit, plaintextEditAdapter, type InlineEditBinding } from "@bevelo/core/inline-edit";
 import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
 import { frameLoopOf, scrollerOf, startAutoscroll, type Point } from "@bevelo/runtime";
 import { useVirtualizer } from "@bevelo/react/virtual";
@@ -153,26 +153,42 @@ function Grid() {
     gridBinding.current = selectionBinding;
     const edit = createInlineEdit({
       escape: "save",
-      restoreFocus: (reason) => reason !== "tab-key",
+      adapter: plaintextEditAdapter({ draftUndo: true, arrowNavigation: true }),
+      navigate: (id, details) => {
+        const cell = parseCellId(id);
+        if (cell === undefined) return;
+        const arrow = (() => {
+          switch (details.reason) {
+            case "arrow-up-key": return { row: -1, column: 0 };
+            case "arrow-down-key": return { row: 1, column: 0 };
+            case "arrow-left-key": return { row: 0, column: -1 };
+            case "arrow-right-key": return { row: 0, column: 1 };
+            default: return undefined;
+          }
+        })();
+        const direction = details.event instanceof KeyboardEvent && details.event.shiftKey ? -1 : 1;
+        const next = arrow === undefined
+          ? {
+              row: cell.row,
+              column: Math.max(0, Math.min(COLUMNS - 1, cell.column + direction)),
+            }
+          : {
+              row: Math.max(0, Math.min(ROWS - 1, cell.row + arrow.row)),
+              column: Math.max(0, Math.min(COLUMNS - 1, cell.column + arrow.column)),
+            };
+        selectionBinding.activate(next.row, next.column, { focus: true });
+      },
       value: (id) => {
         const cell = parseCellId(id);
         return cell === undefined ? "" : values.current?.[cell.row]?.[cell.column] ?? "";
       },
-      commit: (id, text, details) => {
+      commit: (id, text) => {
         const cell = parseCellId(id);
         const gridValues = values.current;
         const targetRow = cell === undefined ? undefined : gridValues?.[cell.row];
         if (cell === undefined || targetRow === undefined) return false;
         targetRow[cell.column] = text;
         setValuesVersion((version) => version + 1);
-        if (details.reason === "tab-key" && details.event instanceof KeyboardEvent) {
-          const direction = details.event.shiftKey ? -1 : 1;
-          const next = {
-            row: cell.row,
-            column: Math.max(0, Math.min(COLUMNS - 1, cell.column + direction)),
-          };
-          selectionBinding.activate(next.row, next.column, { focus: true });
-        }
         return true;
       },
       onChange: (phase) => {
@@ -314,9 +330,9 @@ function Grid() {
     if (editingId === null) return;
     const scope = scroller.current;
     const edit = editor.current;
-    const input = scope?.querySelector<HTMLInputElement>("[data-cell-editor]");
-    if (input === null || input === undefined || edit === null) return;
-    return edit.bindInput(input);
+    const editorElement = scope?.querySelector<HTMLElement>("[data-cell-editor]");
+    if (editorElement === null || editorElement === undefined || edit === null) return;
+    return edit.bindInput(editorElement);
   }, [editingId]);
 
   return (
@@ -376,7 +392,7 @@ function Grid() {
                   className="e2e-cell-grid-cell"
                 >
                   {editingId === cellId({ row: row.index, column }) ? (
-                    <input data-cell-editor="" aria-label="Edit cell" />
+                    <div data-cell-editor="" aria-label="Edit cell" role="textbox" aria-multiline="true" contentEditable="plaintext-only" />
                   ) : (
                     values.current?.[row.index]?.[column] ?? ""
                   )}

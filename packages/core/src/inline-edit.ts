@@ -5,17 +5,22 @@
 //
 // @experimental — may change in any minor release.
 
-export { createInlineEdit } from "./bindings/inline-edit";
+export { createInlineEdit, plaintextEditAdapter } from "./bindings/inline-edit";
 export type {
   InlineEditBinding,
   InlineEditCommitDetails,
+  InlineEditElementAction,
+  InlineEditElementAdapter,
+  InlineEditNavigationDetails,
   InlineEditOptions,
+  PlaintextEditAdapterOptions,
   InlineEditStartDetails,
 } from "./bindings/inline-edit";
 export type {
   InlineEditAction,
   InlineEditEndReason,
   InlineEditIntent,
+  InlineEditNavigationReason,
   InlineEditPhase,
   InlineEditStartReason,
   InlineEditStep,

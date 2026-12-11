@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createInlineEdit } from "../src/inline-edit";
-import type { InlineEditCommitDetails, InlineEditEndReason, InlineEditPhase } from "../src/inline-edit";
+import { createInlineEdit, plaintextEditAdapter } from "../src/inline-edit";
+import type {
+  InlineEditCommitDetails,
+  InlineEditElementAdapter,
+  InlineEditEndReason,
+  InlineEditNavigationDetails,
+  InlineEditPhase,
+} from "../src/inline-edit";
 
 function key(keyValue: string, init: KeyboardEventInit = {}): KeyboardEvent {
   return new KeyboardEvent("keydown", { key: keyValue, bubbles: true, cancelable: true, ...init });
@@ -8,8 +14,10 @@ function key(keyValue: string, init: KeyboardEventInit = {}): KeyboardEvent {
 
 function host(options: {
   readonly value?: string;
-  readonly commit?: (id: string, text: string, details: InlineEditCommitDetails) => boolean;
+  readonly commit?: (id: string, text: string, details: InlineEditCommitDetails) => boolean | Promise<boolean>;
   readonly escape?: "cancel" | "save";
+  readonly adapter?: InlineEditElementAdapter;
+  readonly navigate?: (id: string, details: InlineEditNavigationDetails) => void;
   readonly restoreFocus?: (reason: InlineEditEndReason) => boolean;
 }) {
   document.body.innerHTML = "";
@@ -22,6 +30,8 @@ function host(options: {
     value: () => options.value ?? "alpha",
     commit: options.commit ?? (() => true),
     ...(options.escape === undefined ? {} : { escape: options.escape }),
+    ...(options.adapter === undefined ? {} : { adapter: options.adapter }),
+    ...(options.navigate === undefined ? {} : { navigate: options.navigate }),
     ...(options.restoreFocus === undefined
       ? {}
       : { restoreFocus: options.restoreFocus }),
@@ -30,6 +40,38 @@ function host(options: {
   const input = document.createElement("input");
   cell.append(input);
   return { cell, edit, input, phases };
+}
+
+function editableHost(options: {
+  readonly value?: string;
+  readonly commit?: (id: string, text: string, details: InlineEditCommitDetails) => boolean | Promise<boolean>;
+  readonly escape?: "cancel" | "save";
+  readonly draftUndo?: boolean;
+  readonly arrowNavigation?: boolean;
+  readonly navigate?: (id: string, details: InlineEditNavigationDetails) => void;
+  readonly restoreFocus?: (reason: InlineEditEndReason) => boolean;
+}) {
+  const result = host({
+    ...(options.value === undefined ? {} : { value: options.value }),
+    ...(options.commit === undefined ? {} : { commit: options.commit }),
+    ...(options.escape === undefined ? {} : { escape: options.escape }),
+    ...(options.navigate === undefined ? {} : { navigate: options.navigate }),
+    ...(options.restoreFocus === undefined ? {} : { restoreFocus: options.restoreFocus }),
+    adapter: plaintextEditAdapter({
+      ...(options.draftUndo === undefined ? {} : { draftUndo: options.draftUndo }),
+      ...(options.arrowNavigation === undefined ? {} : { arrowNavigation: options.arrowNavigation }),
+    }),
+  });
+  const editable = document.createElement("div");
+  editable.setAttribute("contenteditable", "plaintext-only");
+  result.cell.append(editable);
+  return { ...result, editable };
+}
+
+function collapseCaret(node: Node, offset: number): void {
+  const document = node.ownerDocument;
+  if (document === null) return;
+  document.getSelection()?.setBaseAndExtent(node, offset, node, offset);
 }
 
 describe("createInlineEdit", () => {
@@ -167,8 +209,274 @@ describe("createInlineEdit", () => {
 
     expect(details).toHaveLength(1);
     expect(details[0]?.reason).toBe("tab-key");
-    expect(details[0]?.event).toBeInstanceOf(KeyboardEvent);
-    expect((details[0]?.event as KeyboardEvent).shiftKey).toBe(true);
+    const event = details[0]?.event;
+    expect(event).toBeInstanceOf(KeyboardEvent);
+    if (event instanceof KeyboardEvent) expect(event.shiftKey).toBe(true);
     expect(edit.editing()).toBeNull();
+  });
+
+  it("reports directional navigation for an unchanged draft without committing", () => {
+    const commits: string[] = [];
+    const navigations: InlineEditNavigationDetails[] = [];
+    const { edit, input } = host({
+      commit: (_id, text) => {
+        commits.push(text);
+        return true;
+      },
+      navigate: (_id, details) => navigations.push(details),
+    });
+    edit.start("1:1");
+    edit.bindInput(input);
+    input.dispatchEvent(key("Tab", { shiftKey: true }));
+
+    expect(commits).toHaveLength(0);
+    expect(navigations).toHaveLength(1);
+    expect(navigations[0]?.reason).toBe("tab-key");
+    const event = navigations[0]?.event;
+    expect(event).toBeInstanceOf(KeyboardEvent);
+    if (event instanceof KeyboardEvent) expect(event.shiftKey).toBe(true);
+    expect(edit.editing()).toBeNull();
+  });
+
+  it("binds a plaintext-only editor with its text selected", () => {
+    const { edit, editable } = editableHost({});
+    edit.start("1:1");
+    edit.bindInput(editable);
+
+    expect(editable.textContent).toBe("alpha");
+    expect(document.activeElement).toBe(editable);
+    expect(document.getSelection()?.toString()).toBe("alpha");
+  });
+
+  it("places a typed draft caret at the end of a plaintext-only editor", () => {
+    const { edit, editable } = editableHost({});
+    expect(edit.keydown(key("x"), "1:1")).toBe(true);
+    edit.bindInput(editable);
+
+    expect(editable.textContent).toBe("x");
+    const selection = document.getSelection();
+    expect(selection?.isCollapsed).toBe(true);
+    expect(selection?.anchorNode).toBe(editable);
+    expect(selection?.anchorOffset).toBe(1);
+  });
+
+  it("commits plaintext-only text on Enter", () => {
+    const commits: string[] = [];
+    const { edit, editable } = editableHost({
+      commit: (_id, text) => {
+        commits.push(text);
+        return true;
+      },
+    });
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.textContent = "beta";
+    editable.dispatchEvent(new Event("input", { bubbles: true }));
+    editable.dispatchEvent(key("Enter"));
+
+    expect(commits).toEqual(["beta"]);
+    expect(edit.editing()).toBeNull();
+  });
+
+  it("reverts a draft with Mod+Z when draft undo is enabled", () => {
+    const { edit, editable } = editableHost({ draftUndo: true });
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.textContent = "beta";
+    editable.dispatchEvent(new Event("input", { bubbles: true }));
+
+    editable.dispatchEvent(key("z", { ctrlKey: true }));
+    expect(editable.textContent).toBe("alpha");
+    expect(edit.editing()).toBe("1:1");
+    expect(edit.phase()).toMatchObject({ draft: "alpha" });
+
+    editable.textContent = "beta";
+    editable.dispatchEvent(new Event("input", { bubbles: true }));
+    editable.dispatchEvent(key("z", { ctrlKey: true, shiftKey: true }));
+    expect(editable.textContent).toBe("beta");
+  });
+
+  it("keeps Shift+Enter inside a plaintext editor", () => {
+    const commits: string[] = [];
+    const { edit, editable } = editableHost({
+      commit: (_id, text) => {
+        commits.push(text);
+        return true;
+      },
+    });
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.dispatchEvent(key("Enter", { shiftKey: true }));
+
+    expect(commits).toHaveLength(0);
+    expect(edit.editing()).toBe("1:1");
+  });
+
+  it("saves vertical arrows for host navigation when enabled", () => {
+    const details: InlineEditCommitDetails[] = [];
+    const { edit, editable } = editableHost({
+      arrowNavigation: true,
+      commit: (_id, _text, detail) => {
+        details.push(detail);
+        return true;
+      },
+    });
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.textContent = "beta";
+    editable.dispatchEvent(new Event("input", { bubbles: true }));
+    editable.dispatchEvent(key("ArrowUp"));
+
+    expect(details[0]?.reason).toBe("arrow-up-key");
+    expect(edit.editing()).toBeNull();
+
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.textContent = "gamma";
+    editable.dispatchEvent(new Event("input", { bubbles: true }));
+    editable.dispatchEvent(key("ArrowDown"));
+    expect(details[1]?.reason).toBe("arrow-down-key");
+  });
+
+  it("saves horizontal arrows only at plaintext caret boundaries", () => {
+    const details: InlineEditCommitDetails[] = [];
+    const { edit, editable } = editableHost({
+      arrowNavigation: true,
+      commit: (_id, _text, detail) => {
+        details.push(detail);
+        return true;
+      },
+    });
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.textContent = "beta";
+    editable.dispatchEvent(new Event("input", { bubbles: true }));
+    const text = editable.firstChild;
+    expect(text).not.toBeNull();
+    if (text === null) return;
+    collapseCaret(text, 2);
+
+    editable.dispatchEvent(key("ArrowLeft"));
+    expect(details).toHaveLength(0);
+    expect(edit.editing()).toBe("1:1");
+
+    collapseCaret(text, 0);
+    editable.dispatchEvent(key("ArrowLeft"));
+    expect(details[0]?.reason).toBe("arrow-left-key");
+    expect(edit.editing()).toBeNull();
+
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.textContent = "beta";
+    editable.dispatchEvent(new Event("input", { bubbles: true }));
+    const nextText = editable.firstChild;
+    if (nextText === null) return;
+    collapseCaret(nextText, 4);
+    editable.dispatchEvent(key("ArrowRight"));
+    expect(details[1]?.reason).toBe("arrow-right-key");
+  });
+
+  it("leaves Mod+Z alone when draft undo is disabled", () => {
+    const { edit, editable } = editableHost({});
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.textContent = "beta";
+    editable.dispatchEvent(new Event("input", { bubbles: true }));
+
+    const event = key("z", { ctrlKey: true });
+    editable.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(editable.textContent).toBe("beta");
+    expect(edit.phase()).toMatchObject({ draft: "beta" });
+  });
+
+  it("does not navigate when a changed plaintext arrow commit is refused", () => {
+    const navigations: InlineEditNavigationDetails[] = [];
+    const { edit, editable } = editableHost({
+      arrowNavigation: true,
+      commit: () => false,
+      navigate: (_id, details) => navigations.push(details),
+    });
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.textContent = "beta";
+    editable.dispatchEvent(new Event("input", { bubbles: true }));
+    editable.dispatchEvent(key("ArrowDown"));
+
+    expect(navigations).toHaveLength(0);
+    expect(edit.editing()).toBe("1:1");
+    expect(edit.phase()).toMatchObject({ rejected: true });
+  });
+
+  it("navigates a changed plaintext arrow only after an async commit is accepted", async () => {
+    const navigations: InlineEditNavigationDetails[] = [];
+    let resolveCommit: ((accepted: boolean) => void) | undefined;
+    const { edit, editable } = editableHost({
+      arrowNavigation: true,
+      commit: () => new Promise<boolean>((resolve) => {
+        resolveCommit = resolve;
+      }),
+      navigate: (_id, details) => navigations.push(details),
+    });
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.textContent = "beta";
+    editable.dispatchEvent(new Event("input", { bubbles: true }));
+    editable.dispatchEvent(key("ArrowDown", { shiftKey: false }));
+
+    expect(navigations).toHaveLength(0);
+    expect(edit.editing()).toBe("1:1");
+    resolveCommit?.(true);
+    await Promise.resolve();
+
+    expect(navigations).toHaveLength(1);
+    expect(navigations[0]?.reason).toBe("arrow-down-key");
+    expect(edit.editing()).toBeNull();
+  });
+
+  it("leaves modified plaintext arrows to text editing", () => {
+    const navigations: InlineEditNavigationDetails[] = [];
+    const { edit, editable } = editableHost({
+      arrowNavigation: true,
+      navigate: (_id, details) => navigations.push(details),
+    });
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.dispatchEvent(key("ArrowDown", { shiftKey: true }));
+    editable.dispatchEvent(key("ArrowUp", { ctrlKey: true }));
+
+    expect(navigations).toHaveLength(0);
+    expect(edit.editing()).toBe("1:1");
+  });
+
+  it("reports unchanged plaintext arrows without committing", () => {
+    const commits: string[] = [];
+    const navigations: InlineEditNavigationDetails[] = [];
+    const { edit, editable } = editableHost({
+      arrowNavigation: true,
+      commit: (_id, text) => {
+        commits.push(text);
+        return true;
+      },
+      navigate: (_id, details) => navigations.push(details),
+    });
+    edit.start("1:1");
+    edit.bindInput(editable);
+    editable.dispatchEvent(key("ArrowDown"));
+
+    expect(commits).toHaveLength(0);
+    expect(navigations[0]?.reason).toBe("arrow-down-key");
+    expect(edit.editing()).toBeNull();
+  });
+
+  it("rejects an editable element that is not plaintext-only", () => {
+    const { edit, cell } = editableHost({});
+    const editable = document.createElement("div");
+    editable.setAttribute("contenteditable", "true");
+    cell.append(editable);
+    edit.start("1:1");
+
+    expect(() => edit.bindInput(editable)).toThrow(TypeError);
   });
 });
