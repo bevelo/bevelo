@@ -1,0 +1,355 @@
+import type { Page } from "playwright/test";
+import { centerOf, drag, expect, openScenario, press, test } from "./support";
+
+interface Box {
+  readonly top: number;
+  readonly left: number;
+  readonly bottom: number;
+  readonly right: number;
+}
+
+async function rangeBox(page: Page): Promise<Box> {
+  const text = (await page.locator("output[data-cell-range-text]").textContent()) ?? "";
+  const match = /^(\d+):(\d+)-(\d+):(\d+)$/.exec(text);
+  if (match === null) throw new Error("the cell range output is not a box: " + text);
+  return { top: Number(match[1]), left: Number(match[2]), bottom: Number(match[3]), right: Number(match[4]) };
+}
+
+test.describe("cell grid range selection", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "cell-grid", "react");
+    await expect(page.locator('[data-row="0"][data-col="0"]')).toBeVisible();
+  });
+
+  test("selects a visible rectangle by logical cell coordinates", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await drag(page, cell(1, 1), await centerOf(cell(3, 3)));
+
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("1:1-3:3");
+    await expect(page.locator("[data-in-range]")).toHaveCount(9);
+    await expect(cell(1, 1)).toHaveAttribute("data-in-range", "");
+    await expect(cell(3, 3)).toHaveAttribute("data-in-range", "");
+    await expect(cell(3, 4)).not.toHaveAttribute("data-in-range");
+    await expect(cell(4, 3)).not.toHaveAttribute("data-in-range");
+  });
+
+  test("moves the active cell and Shift range across virtual rows by keyboard", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(2, 1).click();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:1");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-2:1");
+    await expect(cell(2, 1)).toBeFocused();
+
+    await page.keyboard.down("Shift");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.up("Shift");
+
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("26:1");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-26:1");
+    await expect(cell(26, 1)).toBeVisible();
+    await expect(cell(26, 1)).toBeFocused();
+    await expect(cell(26, 1)).toHaveAttribute("data-active-cell", "");
+    await expect(cell(2, 1)).toHaveCount(0);
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("27:1");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("27:1-27:1");
+    await expect(cell(27, 1)).toBeFocused();
+
+    await cell(27, 3).click({ modifiers: ["Shift"] });
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("27:1");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("27:1-27:3");
+    await expect(cell(27, 3)).toHaveAttribute("data-in-range", "");
+    await expect(cell(27, 1)).toBeFocused();
+  });
+
+  test("copies and pastes logical cells with exact internal text and single-value fill", async ({ page, context }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+
+    await cell(0, 0).click();
+    await cell(1, 1).click({ modifiers: ["Shift"] });
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("0:0-1:1");
+    await page.keyboard.press("ControlOrMeta+c");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("'=danger line\tr0c1\nr1c0\tr1c1");
+
+    await cell(4, 0).click();
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("4:0");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("4:0-5:1");
+    await expect.poll(() => cell(4, 0).evaluate((element) => element.textContent)).toBe("=danger\nline");
+    await expect.poll(() => cell(4, 1).evaluate((element) => element.textContent)).toBe("r0c1");
+    await expect.poll(() => cell(5, 0).evaluate((element) => element.textContent)).toBe("r1c0");
+    await expect.poll(() => cell(5, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+
+    await cell(2, 2).click();
+    await page.keyboard.press("ControlOrMeta+c");
+    await cell(6, 1).click();
+    await cell(7, 2).click({ modifiers: ["Shift"] });
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("6:1-7:2");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(() => cell(6, 1).evaluate((element) => element.textContent)).toBe("r2c2");
+    await expect.poll(() => cell(6, 2).evaluate((element) => element.textContent)).toBe("r2c2");
+    await expect.poll(() => cell(7, 1).evaluate((element) => element.textContent)).toBe("r2c2");
+    await expect.poll(() => cell(7, 2).evaluate((element) => element.textContent)).toBe("r2c2");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("6:1-7:2");
+  });
+
+  test("copies and pastes a logical range across unmounted virtual rows", async ({ page, context }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+
+    await cell(2, 1).click();
+    await page.keyboard.down("Shift");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.up("Shift");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-26:1");
+    await expect(cell(2, 1)).toHaveCount(0);
+    await expect(cell(26, 1)).toBeFocused();
+    await page.evaluate(() => navigator.clipboard.writeText("sentinel"));
+
+    await page.keyboard.press("ControlOrMeta+c");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).not.toBe("sentinel");
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    const lines = copied.split("\n");
+    expect(lines).toHaveLength(25);
+    expect(lines[0]).toBe("r2c1");
+    expect(lines[24]).toBe("r26c1");
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("28:1");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("28:1-52:1");
+    await expect.poll(() => cell(28, 1).evaluate((element) => element.textContent)).toBe("r2c1");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+  });
+
+  test("deletes a batch range with host eligibility while preserving selection", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(1, 1).click();
+    await cell(2, 4).click({ modifiers: ["Shift"] });
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("1:1-2:4");
+    await page.keyboard.press("Delete");
+
+    await expect(page.locator("output[data-cell-deletion-text]")).toHaveText("1:1-2:4/6");
+    for (const row of [1, 2]) {
+      for (const column of [1, 2, 3]) {
+        await expect.poll(() => cell(row, column).evaluate((element) => element.textContent)).toBe("");
+      }
+      await expect.poll(() => cell(row, 4).evaluate((element) => element.textContent)).toBe("r" + String(row) + "c4");
+    }
+    await expect.poll(() => cell(1, 0).evaluate((element) => element.textContent)).toBe("r1c0");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("1:1-2:4");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
+
+    await cell(3, 2).click();
+    await page.keyboard.press("Backspace");
+    await expect(page.locator("output[data-cell-deletion-text]")).toHaveText("3:2-3:2/1");
+    await expect.poll(() => cell(3, 2).evaluate((element) => element.textContent)).toBe("");
+  });
+
+  test("deletes a logical range across unmounted virtual rows", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const grid = page.locator("[data-cell-grid]");
+
+    await cell(2, 1).click();
+    await page.keyboard.down("Shift");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.up("Shift");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-18:1");
+    await expect(cell(2, 1)).toHaveCount(0);
+
+    await page.keyboard.press("Delete");
+    await expect(page.locator("output[data-cell-deletion-text]")).toHaveText("2:1-18:1/17");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-18:1");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(cell(2, 1)).toBeVisible();
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("");
+    await expect.poll(() => cell(8, 1).evaluate((element) => element.textContent)).toBe("");
+    await expect.poll(() => cell(2, 2).evaluate((element) => element.textContent)).toBe("r2c2");
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 19 * 36;
+    });
+    await expect(cell(19, 1)).toBeVisible();
+    await expect.poll(() => cell(19, 1).evaluate((element) => element.textContent)).toBe("r19c1");
+  });
+
+  test("fills values down and up from the active cell handle", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(1, 1).click();
+    const downHandle = cell(1, 1).locator("[data-cell-fill-handle]");
+    await expect(downHandle).toBeVisible();
+    await drag(page, downHandle, await centerOf(cell(4, 1)));
+    await expect(page.locator("output[data-fill-range-text]")).toHaveText("none");
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+    await expect.poll(() => cell(3, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+    await expect.poll(() => cell(4, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+    await expect.poll(() => cell(4, 2).evaluate((element) => element.textContent)).toBe("r4c2");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
+
+    await cell(4, 2).click();
+    const upHandle = cell(4, 2).locator("[data-cell-fill-handle]");
+    await drag(page, upHandle, await centerOf(cell(2, 2)));
+    await expect.poll(() => cell(2, 2).evaluate((element) => element.textContent)).toBe("r4c2");
+    await expect.poll(() => cell(3, 2).evaluate((element) => element.textContent)).toBe("r4c2");
+    await expect.poll(() => cell(4, 2).evaluate((element) => element.textContent)).toBe("r4c2");
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+  });
+
+  test("fills through autoscroll while rows outside the viewport stay unmounted", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const grid = page.locator("[data-cell-grid]");
+    const gridBox = await grid.boundingBox();
+    if (gridBox === null) throw new Error("the cell grid has no box");
+
+    await cell(2, 1).click();
+    const handle = cell(2, 1).locator("[data-cell-fill-handle]");
+    const columnX = (await centerOf(cell(2, 1))).x;
+    await press(page, handle, { x: columnX, y: gridBox.y + gridBox.height - 6 });
+    await expect.poll(() => grid.evaluate((element) => element.scrollTop)).toBeGreaterThan(200);
+    await expect.poll(async () => {
+      const text = (await page.locator("output[data-fill-range-text]").textContent()) ?? "";
+      const match = /^2:1-(\d+):1$/.exec(text);
+      return match === null ? 0 : Number(match[1]);
+    }).toBeGreaterThan(10);
+    const previewText = (await page.locator("output[data-fill-range-text]").textContent()) ?? "";
+    const targetRow = Number(/^2:1-(\d+):1$/.exec(previewText)?.[1]);
+    expect(targetRow).toBeGreaterThan(10);
+
+    await page.mouse.up();
+    await expect(page.locator("output[data-fill-range-text]")).toHaveText("none");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(cell(3, 1)).toBeVisible();
+    await expect.poll(() => cell(3, 1).evaluate((element) => element.textContent)).toBe("r2c1");
+    await expect.poll(() => cell(8, 1).evaluate((element) => element.textContent)).toBe("r2c1");
+    await expect.poll(() => cell(3, 2).evaluate((element) => element.textContent)).toBe("r3c2");
+  });
+
+  test("extends the range across virtual rows while autoscroll resamples a stationary pointer", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const grid = page.locator("[data-cell-grid]");
+    const gridBox = await grid.boundingBox();
+    if (gridBox === null) throw new Error("the cell grid has no box");
+    const columnThreeX = (await centerOf(cell(2, 3))).x;
+
+    await press(page, cell(2, 1), { x: columnThreeX, y: gridBox.y + gridBox.height - 6 });
+    await expect.poll(() => grid.evaluate((element) => element.scrollTop)).toBeGreaterThan(200);
+    await expect.poll(async () => (await rangeBox(page)).bottom).toBeGreaterThan(10);
+    const held = await rangeBox(page);
+    expect(held).toMatchObject({ top: 2, left: 1, right: 3 });
+
+    await page.mouse.up();
+    const dropped = await rangeBox(page);
+    expect(dropped).toMatchObject({ top: 2, left: 1, right: 3 });
+    expect(dropped.bottom).toBeGreaterThan(10);
+    await expect(cell(2, 1)).toHaveCount(0);
+    await expect(cell(dropped.bottom, 3)).toBeVisible();
+    await expect(cell(dropped.bottom, 3)).toHaveAttribute("data-in-range", "");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+
+    await cell(dropped.bottom, 4).click({ modifiers: ["Shift"] });
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-" + String(dropped.bottom) + ":4");
+    await expect(cell(dropped.bottom, 4)).toHaveAttribute("data-in-range", "");
+  });
+
+  test("edits a cell from Enter and commits with focus restoration", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(1, 1).click();
+    await page.keyboard.press("Enter");
+    const editor = cell(1, 1).locator("[data-cell-editor]");
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue("r1c1");
+
+    await editor.click();
+    await expect(editor).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("changed");
+    await page.keyboard.press("Enter");
+    await expect(editor).toHaveCount(0);
+    await expect.poll(() => cell(1, 1).evaluate((element) => element.textContent)).toBe("changed");
+    await expect(cell(1, 1)).toBeFocused();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
+  });
+
+  test("replaces a cell from a printable key and advances after Tab commit", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(2, 1).click();
+    await page.keyboard.press("x");
+    const editor = cell(2, 1).locator("[data-cell-editor]");
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue("x");
+    await page.keyboard.type("y");
+    await expect(editor).toHaveValue("xy");
+
+    await page.keyboard.press("Tab");
+    await expect(editor).toHaveCount(0);
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("xy");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:2");
+    await expect(cell(2, 2)).toBeFocused();
+  });
+
+
+  test("commits an editor whose virtual row unmounts", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const grid = page.locator("[data-cell-grid]");
+
+    await cell(2, 1).click();
+    await page.keyboard.press("Enter");
+    const editor = cell(2, 1).locator("[data-cell-editor]");
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("unmount draft");
+    await grid.evaluate((element) => {
+      element.scrollTop = 30 * 36;
+    });
+    await expect(editor).toHaveCount(0);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(cell(2, 1)).toBeVisible();
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("unmount draft");
+    await expect(cell(2, 1).locator("[data-cell-editor]")).toHaveCount(0);
+  });
+
+  test("saves on Escape and focus-out for verdeln-style close semantics", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(3, 1).dblclick();
+    const editor = cell(3, 1).locator("[data-cell-editor]");
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("escape draft");
+    await page.keyboard.press("Escape");
+    await expect(editor).toHaveCount(0);
+    await expect.poll(() => cell(3, 1).evaluate((element) => element.textContent)).toBe("escape draft");
+
+    await cell(3, 2).dblclick();
+    const second = cell(3, 2).locator("[data-cell-editor]");
+    await expect(second).toBeFocused();
+    await page.keyboard.type("outside draft");
+    await cell(4, 2).click();
+    await expect(second).toHaveCount(0);
+    await expect.poll(() => cell(3, 2).evaluate((element) => element.textContent)).toBe("outside draft");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("4:2");
+  });
+});

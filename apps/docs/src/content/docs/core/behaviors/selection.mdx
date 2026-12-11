@@ -63,11 +63,208 @@ The decisions worth knowing:
 
 <ComponentExample name="table/multiple-selection" />
 
+## Range selection over virtual rows
+
+`bindSelection` handles click delegation and modifier keys. It stores the selection between presses and writes the selection attributes. The host owns the collection data, the logical row order, keyboard selection, and re-rendering. In a virtualized collection, the logical row order must include rows that are not mounted. The binding must rewrite attributes when the virtualizer mounts those rows again.
+
+```ts
+import { bindSelection } from "@bevelo/core";
+
+const binding = bindSelection(scroller, {
+	itemSelector: ".collection-row",
+	mode: "multiple",
+	order: () => rows.map((row) => row.id),
+	idFor: (row) => row.dataset.key ?? "",
+	onChange: (selection) => storeSelection(selection),
+});
+
+// After each render that can replace virtual rows:
+binding.sync();
+```
+
+A plain press selects one row. A Ctrl or Cmd press toggles one row. A Shift press extends the range from the anchor through the logical `order()` list. The range can cover rows the virtualizer never mounted. The state stores ids rather than row elements.
+
+`bindSelection` intentionally keeps toggle-selected ids in press order. A row drag must instead carry rows in visual order, so project the selection through the logical row order before feeding the drag engine's `selection()` plugin:
+
+```ts
+const chosen = new Set(binding.selection().ids);
+const draggedIds = rows.map((row) => row.id).filter((id) => chosen.has(id));
+```
+
+The collection-table pilot uses that projection for noncontiguous rows. Selecting rows 5, 1 and 3 in that press order still drags them as rows 1, 3 and 5.
+
+The binding owns `aria-selected` and `data-selected` while it is bound. Do not render those attributes from framework state on the same rows. Call `binding.set(selection)` when host-controlled data replaces the selection, and call `binding.release()` when the collection unmounts.
+
+## Cell rectangles over virtual rows
+
+`createCellRange` owns the rectangular selection gesture: the anchor cell, the cell under the pointer, Shift extension from the existing anchor, and the transient `data-cell-range` marker. Cells are found by logical `[data-row][data-col]` coordinates, not DOM order, so virtual rows can mount and unmount without changing their addresses. The host owns the cell data, rendering, keyboard selection, scrolling and persistence.
+
+During a gesture the behavior resolves the pointer with `elementFromPoint` rather than walking every cell. When the host passes the shared runtime frame its virtualizer or scroller already uses, the behavior resamples the same pointer position once per frame. This lets a host-owned autoscroll or reveal pass extend the rectangle across rows that were not mounted when the gesture started, without making a non-virtual consumer carry the frame runtime. Marking the covered cells is still the host's render, fed by the `range` signal.
+
+```ts
+import { createCellRange } from "@bevelo/core";
+import { frameLoopOf, scrollerOf, startAutoscroll } from "@bevelo/runtime";
+
+const frame = frameLoopOf(document);
+const range = createCellRange({ change: renderRange, frame });
+const releaseRange = range.bind(gridScroller);
+const stopAutoscroll = startAutoscroll({
+	frame,
+	pointer: activePointer,
+	scrollers: () => [scrollerOf(gridScroller)],
+});
+```
+
+`createCellRange` is also the pointer input for a complete cell-selection composition. Its imperative `select(range)` replaces the resting rectangle and reports the change with the `"program"` cause, so a host or logical keyboard engine can synchronize it without mistaking that write for a new pointer gesture.
+
+## Logical cell keyboard selection
+
+`createCellSelection` owns the logical facts pointer selection does not: the active cell, the range anchor and the range end. Plain arrows, Home/End and PageUp/PageDown collapse the rectangle to the landing cell. The same keys with Shift move the active edge while the anchor stays put. Enter moves down or up without extending the rectangle, Tab moves in reading order and is allowed to escape at the grid boundary, and Escape collapses a multi-cell rectangle to the active cell. Movement geometry reuses `createGridFocus`, including RTL, disabled-cell skipping and page size.
+
+A pointer-started rectangle keeps its active cell at the anchor. A host that roves focus through cells should move DOM focus back to that active cell when it is already mounted, but should not reveal it again on pointer release. An autoscrolled drag may intentionally end with the anchor outside the viewport.
+
+The engine is logical and does not scroll or focus the DOM. A virtualized collection keeps ownership of the virtualizer, reveal and focus retry, then writes the resulting rectangle back into the pointer behavior:
+
+```ts
+import { createCellRange, createCellSelection } from "@bevelo/core";
+
+const selection = createCellSelection({
+	rows: () => rows.length,
+	columns: () => columns.length,
+});
+const pointerRange = createCellRange({
+	frame,
+	change: (range, cause) => {
+		if (cause === "gesture" && range !== undefined) selection.select(range);
+	},
+});
+
+function afterKeyboardMove() {
+	pointerRange.select(selection.range());
+	revealAndFocus(selection.active());
+}
+```
+
+The collection-grid pilot uses that composition for a 1000-row virtual grid: keyboard Shift+PageDown extends the rectangle across unmounted rows, the host reveals and focuses the active cell after mount, and a later Shift+click extends from the keyboard-updated anchor rather than the stale pointer anchor. While the target row is unmounted, the host keeps keyboard focus on the grid scope so fast repeated keys cannot fall out to the document before the row-mount focus retry completes.
+
+## Cell clipboard
+
+`createCellClipboard` owns the clipboard exchange for a logical cell selection. Copy reads the active cell or selection rectangle in row-major logical order, so it can include rows the virtualizer has not mounted. It writes two payloads: an exact internal matrix for Bevelo-to-Bevelo round trips, and public TSV whose cells are flattened and apostrophe-prefixed when they begin like spreadsheet formulas. Paste accepts the internal matrix or external TSV. A single pasted value fills the selected rectangle; a matrix paste starts at the active cell, clamps to grid bounds and then replaces the selection with the pasted rectangle.
+
+The host still owns row and column meaning, display text, data types, coercion, business commits, readonly policy, persistence and undo grouping. The behavior is logical: it never interprets cell values or requires target rows to be mounted. When grids nest, a bound inner grid owns copy and paste events inside it even when it cannot consume that event, so an outer collection cannot overwrite its payload or consume its paste first.
+
+```ts
+import { createCellClipboard, createCellSelection } from "@bevelo/core";
+
+const selection = createCellSelection({
+	rows: () => rows.length,
+	columns: () => columns.length,
+});
+const clipboard = createCellClipboard({
+	rows: () => rows.length,
+	columns: () => columns.length,
+	active: () => selection.active(),
+	range: () => selection.range(),
+	read: (row, column) => displayText(rows[row], columns[column]),
+	write: (row, column, text) => commitCell(rows[row], columns[column], coerce(text, columns[column])),
+	select: (range) => selection.select(range),
+});
+const releaseClipboard = clipboard.bind(gridScroller);
+```
+
+The collection-grid pilot copies a rectangle containing a formula-like multiline cell, proves the public clipboard text is sanitized, pastes the exact internal matrix elsewhere, and fills a selected rectangle from one copied cell through real browser clipboard events.
+
+## Cell deletion
+
+`createCellDeletion` owns Delete and Backspace clearing for a logical cell selection. It refuses modified or already-handled keys and keys inside text-entry controls, reads the normalized selection rectangle or falls back to the active cell, clamps that rectangle to logical grid dimensions, filters each target through the host's eligibility callback, and emits one batch commit in row-major logical order. Selection and focus stay unchanged.
+
+The host still owns property types, cell eligibility, the representation of a cleared value, validation, business commits, persistence and undo grouping. The behavior is logical: target rows do not need to be mounted. When grids nest, a bound inner grid owns deletion keys inside it even when it cannot commit that event, so they cannot fall through to an outer collection with stale selection.
+
+```ts
+import { createCellDeletion, createCellSelection } from "@bevelo/core";
+
+const selection = createCellSelection({
+	rows: () => rows.length,
+	columns: () => columns.length,
+});
+const deletion = createCellDeletion({
+	rows: () => rows.length,
+	columns: () => columns.length,
+	active: () => selection.active(),
+	range: () => selection.range(),
+	eligible: (row, column) => canClearCell(rows[row], columns[column]),
+	commit: ({ cells }) => clearCells(cells),
+});
+const releaseDeletion = deletion.bind(gridScroller);
+```
+
+The collection-grid pilot clears a mixed eligible/ineligible rectangle in one batch and clears a range whose rows are outside the mounted virtual window.
+
+## Cell fill handles
+
+`createCellFill` owns a same-column fill-handle gesture. The host renders a handle inside the active cell. The behavior starts only from that handle, keeps the last valid same-column hit while the pointer moves across other columns, exposes an inclusive transient preview, resamples the hit once per shared frame while the host autoscrolls, and emits one commit on release. Cancellation, Escape and `pointercancel` clear the preview without committing.
+
+The host still owns handle eligibility, cell values, cloning, coercion, validation, batching, persistence and undo grouping. Pass the handle selector to `createCellRange` as its `ignore` option so pressing the handle does not also start rectangle selection. When grids nest, a bound inner grid owns fill-handle presses inside it; they do not fall through to an outer grid even when that inner grid cannot start the gesture.
+
+```ts
+import { createCellFill, createCellRange, createCellSelection } from "@bevelo/core";
+
+const selection = createCellSelection({
+	rows: () => rows.length,
+	columns: () => columns.length,
+});
+const range = createCellRange();
+const releaseRange = range.bind(gridScroller, { ignore: "[data-cell-fill-handle]" });
+const fill = createCellFill({
+	rows: () => rows.length,
+	columns: () => columns.length,
+	source: () => selection.active(),
+	frame,
+	change: renderFillPreview,
+	commit: ({ source, target }) => fillColumnRows(source, target),
+});
+const releaseFill = fill.bind(gridScroller);
+```
+
+The collection-grid pilot fills downward and upward through the active-cell handle and autoscrolls through unmounted rows in a 1000-row virtual grid. The commit copies the source value only into rows in the committed same-column span.
+
+## Inline editing
+
+`createInlineEdit` owns the editing session for a value shown in place. Enter or F2 starts with the existing value selected, a printable key starts a replacement draft, Enter and Tab save, Escape cancels by default, and focus-out saves. The binding fills, focuses and wires the host-rendered input, keeps a refused commit open, and restores focus after keyboard closes. Hosts that need verdeln-style close-without-losing-drafts behavior can set `escape: "save"`; hosts that advance to another cell after Tab can disable focus restoration for that reason and own the landing focus. Printable keys typed after activation but before the host input is bound are buffered into the draft, so a lazy editor mount does not lose fast typing.
+
+The host still owns cell identity, rendering, values, validation, persistence, undo grouping, pointer activation policy, virtual-row reveal and post-Tab navigation. The behavior is not a collection editor: it does not learn property types, popover pickers, rich text, lazy editors or business commits. In a cell grid the host maps a logical cell to a stable string id and keeps that id as the React state key; storing a freshly parsed object for every draft change would rebind the input on each keystroke and reselect its text.
+
+```ts
+import { createInlineEdit } from "@bevelo/core/inline-edit";
+
+const edit = createInlineEdit({
+	value: (id) => cellText(parseCellId(id)),
+	escape: "save",
+	restoreFocus: (reason) => reason !== "tab-key",
+	commit: (id, text, details) => {
+		commitCellText(parseCellId(id), text);
+		if (details.reason === "tab-key" && details.event instanceof KeyboardEvent) {
+			advanceFromCell(parseCellId(id), details.event.shiftKey ? "previous" : "next");
+		}
+		return true;
+	},
+	onChange: renderEditingSession,
+});
+
+function gridKeydown(event: KeyboardEvent, cell: CellAddress) {
+	if (edit.keydown(event, cellId(cell))) return;
+	// Other grid keyboard behavior follows.
+}
+```
+
+The collection-grid pilot composes this behavior with logical selection in a virtual grid: Enter preserves the existing value, a printable key replaces it, Enter commits and restores cell focus, Tab commits and advances to the next logical cell, Escape saves under verdeln-style semantics, and focus-out commits without pulling focus back.
+
 ## Honest gaps
 
-- **No selection *engine*.** Every collection owns its own selected set and its own keyboard transition into it; only the listbox family shares pure helpers. A host building a new collection has to write that part.
-- **No range/shift-click selection.** Tables select single rows by click and multiple rows by checkbox; there is no anchor-plus-shift-extends model.
-- **No clipboard or drag-between-collections selection.** `foundation/cells` can serialise a rectangle of text, but no component wires it to selection.
+- **No collection selection primitive.** `bindSelection` is a DOM behavior, not a table or tree kernel. Collection structure, activation, keyboard selection, and persistence stay with the host.
+- **No framework adapter hook.** React, Vue, Solid, and Svelte hosts currently own the bind/sync/release lifecycle. The virtualized collection pilot proves the composition, but the lifecycle is not yet packaged as an adapter API.
+- **No checkbox range subtraction contract.** `bindSelection` covers press selection. A spreadsheet-style Shift+uncheck range still needs host arithmetic or a future shared behavior.
+- **No packaged cell-grid interaction or framework adapter hook.** `createCellSelection` owns logical active/range state and `createCellRange` owns pointer input, but the host still wires keydown, reveal, DOM focus retry and lifecycle. Announcements and drag-between-collections selection remain unimplemented.
 
 ## Read next
 

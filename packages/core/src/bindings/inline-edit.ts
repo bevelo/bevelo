@@ -50,6 +50,10 @@ export interface InlineEditOptions {
   ) => boolean | Promise<boolean>;
   /** Whether an id cannot be edited. */
   readonly disabled?: (id: string) => boolean;
+  /** What Escape does inside the editor. Defaults to `cancel`. */
+  readonly escape?: "cancel" | "save";
+  /** Whether a close reason may move focus back where editing started. */
+  readonly restoreFocus?: (reason: InlineEditEndReason) => boolean;
   /** Called after the phase value changes. The host renders from it. */
   readonly onChange?: (phase: InlineEditPhase) => void;
 }
@@ -140,7 +144,7 @@ export function createInlineEdit(options: InlineEditOptions): InlineEditBinding 
     releaseInput?.();
     releaseInput = undefined;
     input = undefined;
-    if (reason === "focus-out") {
+    if (reason === "focus-out" || options.restoreFocus?.(reason) === false) {
       origin = undefined;
       inputHolder = null;
       return;
@@ -232,13 +236,24 @@ export function createInlineEdit(options: InlineEditOptions): InlineEditBinding 
       return begin(action, details.event);
     },
     keydown(event, id) {
-      if (
-        disposed ||
-        event.defaultPrevented ||
-        event.isComposing ||
-        phase.kind === "editing" ||
-        options.disabled?.(id) === true
-      ) {
+      if (disposed || event.defaultPrevented || event.isComposing || options.disabled?.(id) === true) {
+        return false;
+      }
+      if (phase.kind === "editing") {
+        if (
+          phase.id === id &&
+          phase.saving === null &&
+          input === undefined &&
+          event.ctrlKey !== true &&
+          event.metaKey !== true &&
+          event.altKey !== true &&
+          [...event.key].length === 1 &&
+          event.key !== " "
+        ) {
+          apply({ kind: "change", text: phase.draft + event.key, typed: true }, event);
+          event.preventDefault();
+          return true;
+        }
         return false;
       }
       const action = inlineEditKeydown(event, id, options.value(id));
@@ -277,7 +292,10 @@ export function createInlineEdit(options: InlineEditOptions): InlineEditBinding 
       const onKeyDown: EventListener = (event) => {
         if (!(event instanceof KeyboardEvent) || event.defaultPrevented || event.isComposing) return;
         if (element.localName === "textarea" && event.key === "Enter" && event.shiftKey) return;
-        const action = inlineEditInputKeydown(event);
+        let action = inlineEditInputKeydown(event);
+        if (action?.kind === "cancel" && options.escape === "save") {
+          action = { kind: "save", reason: "escape-key" };
+        }
         if (action === undefined) return;
         event.preventDefault();
         if (action.kind === "cancel") {

@@ -1873,10 +1873,46 @@
       "members": []
     },
     {
+      "name": "createCellClipboard",
+      "layer": "kernel",
+      "signature": "createCellClipboard(options)",
+      "text": "Creates the clipboard behavior. DOM-free until `bind`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "createCellDeletion",
+      "layer": "kernel",
+      "signature": "createCellDeletion(options)",
+      "text": "Creates the cell-deletion behavior. DOM-free until `bind`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "createCellFill",
+      "layer": "kernel",
+      "signature": "createCellFill(options)",
+      "text": "Creates the fill-handle behavior. DOM-free until `bind`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createCellRange",
       "layer": "kernel",
       "signature": "createCellRange(options?)",
       "text": "Creates the cell-range behaviour. DOM-free until `bind` — safe inside `setup()` during `describe()` (SSR) and inside `create()` before mount.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "createCellSelection",
+      "layer": "engines",
+      "signature": "createCellSelection(options)",
+      "text": "Creates one logical cell-selection engine.",
       "type": false,
       "experimental": false,
       "members": []
@@ -7318,6 +7354,15 @@
       "members": []
     },
     {
+      "name": "sanitizeCellClipboardText",
+      "layer": "kernel",
+      "signature": "sanitizeCellClipboardText(text)",
+      "text": "Flattens a cell for public TSV and apostrophe-prefixes formula-like leading text. The exact internal matrix payload is deliberately not sanitized.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "sanitizeOtp",
       "layer": "kernel",
       "signature": "sanitizeOtp(text, type)",
@@ -12736,6 +12781,386 @@
       ]
     },
     {
+      "name": "CellClipboard",
+      "layer": "kernel",
+      "signature": "type CellClipboard",
+      "text": "The behavior object {@link createCellClipboard} returns.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "copyEvent",
+          "type": "(event: CellClipboardEvent) => boolean",
+          "text": "Handles one copy event; returns whether the grid wrote clipboard data."
+        },
+        {
+          "name": "pasteEvent",
+          "type": "(event: CellClipboardEvent) => boolean",
+          "text": "Handles one paste event; returns whether the grid consumed it."
+        },
+        {
+          "name": "bind",
+          "type": "(scope: Element | Document) => Cleanup",
+          "text": "Wires scoped copy/paste listeners. A bound nested grid owns clipboard events inside it."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": "Removes every listener and refuses new input. Idempotent."
+        }
+      ]
+    },
+    {
+      "name": "CellClipboardData",
+      "layer": "kernel",
+      "signature": "type CellClipboardData",
+      "text": "The clipboard surface the behavior uses. `DataTransfer` satisfies it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "setData",
+          "type": "(format: string, data: string) => void",
+          "text": ""
+        },
+        {
+          "name": "getData",
+          "type": "(format: string) => string",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellClipboardEvent",
+      "layer": "kernel",
+      "signature": "type CellClipboardEvent",
+      "text": "The clipboard event surface the behavior uses. `ClipboardEvent` satisfies it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "target",
+          "type": "EventTarget | null",
+          "text": ""
+        },
+        {
+          "name": "clipboardData",
+          "type": "CellClipboardData | null",
+          "text": ""
+        },
+        {
+          "name": "preventDefault",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellClipboardOptions",
+      "layer": "kernel",
+      "signature": "type CellClipboardOptions",
+      "text": "Options for {@link createCellClipboard}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "rows",
+          "type": "() => number",
+          "text": "Logical row count, read per event so virtualization and mutations do not rebuild the behavior."
+        },
+        {
+          "name": "columns",
+          "type": "() => number",
+          "text": "Logical column count, read per event."
+        },
+        {
+          "name": "active",
+          "type": "() => CellAddress | undefined",
+          "text": "The logical active cell, or undefined when the grid has none."
+        },
+        {
+          "name": "range",
+          "type": "() => CellRange | undefined",
+          "text": "The current logical selection rectangle, or undefined when only the active cell is selected."
+        },
+        {
+          "name": "read",
+          "type": "(row: number, column: number) => string",
+          "text": "Host display text for one logical cell. Must answer for unmounted rows too."
+        },
+        {
+          "name": "write?",
+          "type": "(row: number, column: number, text: string) => void",
+          "text": "Host write for one pasted logical cell, after its own coercion and validation."
+        },
+        {
+          "name": "select?",
+          "type": "(range: CellRange) => void",
+          "text": "Replaces the logical selection after a multi-cell paste. The anchor is the paste origin."
+        },
+        {
+          "name": "readOnly?",
+          "type": "() => boolean",
+          "text": "Whether paste is refused right now, read per event. Copy remains enabled."
+        }
+      ]
+    },
+    {
+      "name": "CellDeletion",
+      "layer": "kernel",
+      "signature": "type CellDeletion",
+      "text": "The behavior object {@link createCellDeletion} returns.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "deleteEvent",
+          "type": "(event: CellDeletionEvent) => boolean",
+          "text": "Handles one keyboard event; returns whether the grid committed a deletion batch."
+        },
+        {
+          "name": "bind",
+          "type": "(scope: Element | Document) => Cleanup",
+          "text": "Wires scoped Delete/Backspace listeners. A bound nested grid owns deletion keys inside it."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": "Removes every listener and refuses new input. Idempotent."
+        }
+      ]
+    },
+    {
+      "name": "CellDeletionCommit",
+      "layer": "kernel",
+      "signature": "type CellDeletionCommit",
+      "text": "One batch of logical cells a Delete or Backspace gesture clears.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "bounds",
+          "type": "CellBounds",
+          "text": "Normalized clamped rectangle the gesture read."
+        },
+        {
+          "name": "cells",
+          "type": "readonly CellAddress[]",
+          "text": "Eligible target cells in row-major logical order."
+        }
+      ]
+    },
+    {
+      "name": "CellDeletionEvent",
+      "layer": "kernel",
+      "signature": "type CellDeletionEvent",
+      "text": "The keyboard surface the behavior uses. `KeyboardEvent` satisfies it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "target",
+          "type": "EventTarget | null",
+          "text": ""
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "metaKey",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "ctrlKey",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "altKey",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "defaultPrevented",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "preventDefault",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellDeletionOptions",
+      "layer": "kernel",
+      "signature": "type CellDeletionOptions",
+      "text": "Options for {@link createCellDeletion}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "rows",
+          "type": "() => number",
+          "text": "Logical row count, read per event so mutations do not rebuild the behavior."
+        },
+        {
+          "name": "columns",
+          "type": "() => number",
+          "text": "Logical column count, read per event."
+        },
+        {
+          "name": "active",
+          "type": "() => CellAddress | undefined",
+          "text": "The logical active cell, or undefined when the grid has none."
+        },
+        {
+          "name": "range",
+          "type": "() => CellRange | undefined",
+          "text": "The current logical selection rectangle, or undefined when only the active cell is selected."
+        },
+        {
+          "name": "eligible?",
+          "type": "(row: number, column: number) => boolean",
+          "text": "Whether one logical cell may be cleared, read per target cell. Defaults to true."
+        },
+        {
+          "name": "enabled?",
+          "type": "() => boolean",
+          "text": "Whether deletion is refused right now, read per event."
+        },
+        {
+          "name": "commit",
+          "type": "(deletion: CellDeletionCommit) => void",
+          "text": "Receives one batch after the gesture has been accepted."
+        }
+      ]
+    },
+    {
+      "name": "CellFill",
+      "layer": "kernel",
+      "signature": "type CellFill",
+      "text": "The behavior object {@link createCellFill} returns.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "range",
+          "type": "() => CellRange | undefined",
+          "text": "Reads the transient inclusive preview range imperatively; undefined when no gesture is active."
+        },
+        {
+          "name": "bind",
+          "type": "(scope: Element | Document, options?: CellFillBindOptions | undefined) => Cleanup",
+          "text": "Wires fill-handle presses inside scope. Virtualized rows need no re-bind."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Cancels a live gesture without committing. Idempotent."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": "Cancels a live gesture and refuses new input. Idempotent."
+        }
+      ]
+    },
+    {
+      "name": "CellFillBindOptions",
+      "layer": "kernel",
+      "signature": "type CellFillBindOptions",
+      "text": "Options for {@link CellFill.bind}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "cell?",
+          "type": "string",
+          "text": "The cell selector."
+        },
+        {
+          "name": "handle?",
+          "type": "string",
+          "text": "The fill-handle selector."
+        }
+      ]
+    },
+    {
+      "name": "CellFillCommit",
+      "layer": "kernel",
+      "signature": "type CellFillCommit",
+      "text": "One completed fill gesture. `range` keeps the drag direction before normalization.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "source",
+          "type": "CellAddress",
+          "text": ""
+        },
+        {
+          "name": "target",
+          "type": "CellAddress",
+          "text": ""
+        },
+        {
+          "name": "range",
+          "type": "CellRange",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellFillOptions",
+      "layer": "kernel",
+      "signature": "type CellFillOptions",
+      "text": "Options for {@link createCellFill}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "rows",
+          "type": "() => number",
+          "text": "Logical row count, read per hit so mutations do not rebuild the behavior."
+        },
+        {
+          "name": "columns",
+          "type": "() => number",
+          "text": "Logical column count, read per hit."
+        },
+        {
+          "name": "source",
+          "type": "() => CellAddress | undefined",
+          "text": "The logical cell whose value may be filled from."
+        },
+        {
+          "name": "enabled?",
+          "type": "() => boolean",
+          "text": "Whether input is refused right now, read per press."
+        },
+        {
+          "name": "change?",
+          "type": "(range: CellRange | undefined) => void",
+          "text": "The transient inclusive preview range, undefined when no gesture is active."
+        },
+        {
+          "name": "frame?",
+          "type": "FrameLoop",
+          "text": "Shared frame used to resample the hit after host-owned scrolling."
+        },
+        {
+          "name": "commit",
+          "type": "(fill: CellFillCommit) => void",
+          "text": "Receives one completed non-empty fill after the gesture has ended."
+        }
+      ]
+    },
+    {
       "name": "CellRange",
       "layer": "foundation",
       "signature": "type CellRange",
@@ -12779,9 +13204,14 @@
           "text": "Wires press-drag-release to every cell under `scope`. Cells resolve lazily inside each gesture, so virtualized rows need no re-bind. Returns the cleanup."
         },
         {
+          "name": "select",
+          "type": "(next: CellRange | undefined) => void",
+          "text": "Replaces the selection programmatically and fires `change(range, \"program\")`. A live gesture is settled first; the host replacement is the resting state."
+        },
+        {
           "name": "clear",
           "type": "() => void",
-          "text": "Drops the selection and fires `change(undefined)`."
+          "text": "Drops the selection and fires `change(undefined, \"program\")`."
         },
         {
           "name": "dispose",
@@ -12804,11 +13234,25 @@
           "text": "The cell selector."
         },
         {
+          "name": "ignore?",
+          "type": "string",
+          "text": "Presses inside this selector do not start a selection gesture."
+        },
+        {
           "name": "attrs?",
           "type": "AttrSink",
           "text": "Where the transient `data-cell-range` marker goes while a drag runs. Default: direct writes. `attach()` passes `restoringAttrs()`."
         }
       ]
+    },
+    {
+      "name": "CellRangeChangeCause",
+      "layer": "kernel",
+      "signature": "type CellRangeChangeCause",
+      "text": "Why a range change fired: a pointer gesture, or the host replacing it programmatically.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "CellRangeOptions",
@@ -12820,13 +13264,133 @@
       "members": [
         {
           "name": "change?",
-          "type": "(range: CellRange | undefined) => void",
-          "text": "The live path: the current range on every change — during the drag, on release, and `null`? No: release keeps the selection, so `change` fires with the final range; `clear()` fires it with `undefined`."
+          "type": "(range: CellRange | undefined, cause: CellRangeChangeCause) => void",
+          "text": "The current range on every change. Release keeps the selection; `clear()` fires with `undefined`. `cause` is `\"gesture\"` for pointer input and `\"program\"` when the host replaces the range."
         },
         {
           "name": "disabled?",
           "type": "() => boolean",
           "text": "Whether input is refused right now, read per press."
+        },
+        {
+          "name": "frame?",
+          "type": "FrameLoop",
+          "text": "The shared frame the host's virtualizer or scroller already uses. Passing it lets an active gesture resample the stationary hit after those rows scroll; without it the behavior still hit-tests every pointer move."
+        }
+      ]
+    },
+    {
+      "name": "CellSelection",
+      "layer": "engines",
+      "signature": "type CellSelection",
+      "text": "The logical cell-selection engine.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "active",
+          "type": "() => CellAddress | undefined",
+          "text": "The keyboard interaction cell, or undefined before activation."
+        },
+        {
+          "name": "anchor",
+          "type": "() => CellAddress | undefined",
+          "text": "The cell the current range is anchored on."
+        },
+        {
+          "name": "range",
+          "type": "() => CellRange | undefined",
+          "text": "The directional selection rectangle, collapsed to one cell when active."
+        },
+        {
+          "name": "activate",
+          "type": "(row: number, column: number) => CellAddress | undefined",
+          "text": "Activates one cell and collapses the range to it. Coordinates are clamped; a disabled target resolves like the grid focus engine's programmatic focus."
+        },
+        {
+          "name": "select",
+          "type": "(range: CellRange, active?: CellAddress | undefined) => void",
+          "text": "Replaces the range, for a pointer gesture or host-owned selection restore. `active` defaults to the anchor, matching a press-started rectangle."
+        },
+        {
+          "name": "key",
+          "type": "(key: string, modifiers?: CellSelectionKeyModifiers | undefined) => boolean",
+          "text": "Handles one keyboard key. True means the key belongs to grid selection and the caller should preventDefault. Tab at a boundary returns false so the browser can move focus out of the grid."
+        },
+        {
+          "name": "clear",
+          "type": "() => void",
+          "text": "Clears the active cell and range."
+        }
+      ]
+    },
+    {
+      "name": "CellSelectionKeyModifiers",
+      "layer": "engines",
+      "signature": "type CellSelectionKeyModifiers",
+      "text": "Modifiers one key carries.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "shift?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "alt?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "rtl?",
+          "type": "boolean",
+          "text": "Overrides the engine's rtl for this one move."
+        },
+        {
+          "name": "ctrl?",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "meta?",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellSelectionOptions",
+      "layer": "engines",
+      "signature": "type CellSelectionOptions",
+      "text": "Options for {@link createCellSelection}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "rows",
+          "type": "() => number",
+          "text": "How many rows the grid has right now. Read on every key."
+        },
+        {
+          "name": "columns",
+          "type": "() => number",
+          "text": "How many columns the grid has right now. Read on every key."
+        },
+        {
+          "name": "isDisabled?",
+          "type": "(row: number, column: number) => boolean",
+          "text": "Cells keyboard movement may not land on."
+        },
+        {
+          "name": "pageRows?",
+          "type": "() => number",
+          "text": "How many rows PageUp/PageDown move. Defaults to the grid engine's page."
+        },
+        {
+          "name": "rtl?",
+          "type": "boolean",
+          "text": "Whether the reading direction is right-to-left. Defaults to false."
         }
       ]
     },
@@ -19879,6 +20443,16 @@
           "name": "disabled?",
           "type": "(id: string) => boolean",
           "text": "Whether an id cannot be edited."
+        },
+        {
+          "name": "escape?",
+          "type": "\"cancel\" | \"save\"",
+          "text": "What Escape does inside the editor. Defaults to `cancel`."
+        },
+        {
+          "name": "restoreFocus?",
+          "type": "(reason: InlineEditEndReason) => boolean",
+          "text": "Whether a close reason may move focus back where editing started."
         },
         {
           "name": "onChange?",
@@ -52760,6 +53334,31 @@
       "names": []
     },
     {
+      "entry": "@bevelo/core/cell-clipboard",
+      "names": [
+        "createCellClipboard",
+        "sanitizeCellClipboardText"
+      ]
+    },
+    {
+      "entry": "@bevelo/core/cell-deletion",
+      "names": [
+        "createCellDeletion"
+      ]
+    },
+    {
+      "entry": "@bevelo/core/cell-fill",
+      "names": [
+        "createCellFill"
+      ]
+    },
+    {
+      "entry": "@bevelo/core/cell-selection",
+      "names": [
+        "createCellSelection"
+      ]
+    },
+    {
       "entry": "@bevelo/core/checkbox",
       "page": "checkbox",
       "href": "/docs/react/components/checkbox",
@@ -53177,6 +53776,12 @@
       "page": "input-group",
       "href": "/docs/react/components/input-group",
       "names": []
+    },
+    {
+      "entry": "@bevelo/core/inline-edit",
+      "names": [
+        "createInlineEdit"
+      ]
     },
     {
       "entry": "@bevelo/core/interactions",
@@ -54165,8 +54770,8 @@
     "forms",
     "focus",
     "preferences",
-    "storage",
     "engines",
+    "storage",
     "selection",
     "disclosure"
   ]

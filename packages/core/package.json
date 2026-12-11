@@ -103,6 +103,30 @@
       "import": "./dist/primitives/carousel.js",
       "require": "./dist/primitives/carousel.cjs"
     },
+    "./cell-clipboard": {
+      "dev": "./src/cell-clipboard.ts",
+      "types": "./dist/cell-clipboard.d.ts",
+      "import": "./dist/cell-clipboard.js",
+      "require": "./dist/cell-clipboard.cjs"
+    },
+    "./cell-deletion": {
+      "dev": "./src/cell-deletion.ts",
+      "types": "./dist/cell-deletion.d.ts",
+      "import": "./dist/cell-deletion.js",
+      "require": "./dist/cell-deletion.cjs"
+    },
+    "./cell-fill": {
+      "dev": "./src/cell-fill.ts",
+      "types": "./dist/cell-fill.d.ts",
+      "import": "./dist/cell-fill.js",
+      "require": "./dist/cell-fill.cjs"
+    },
+    "./cell-selection": {
+      "dev": "./src/cell-selection.ts",
+      "types": "./dist/cell-selection.d.ts",
+      "import": "./dist/cell-selection.js",
+      "require": "./dist/cell-selection.cjs"
+    },
     "./checkbox": {
       "dev": "./src/primitives/checkbox.ts",
       "types": "./dist/primitives/checkbox.d.ts",
@@ -372,6 +396,12 @@
       "types": "./dist/primitives/input-group.d.ts",
       "import": "./dist/primitives/input-group.js",
       "require": "./dist/primitives/input-group.cjs"
+    },
+    "./inline-edit": {
+      "dev": "./src/inline-edit.ts",
+      "types": "./dist/inline-edit.d.ts",
+      "import": "./dist/inline-edit.js",
+      "require": "./dist/inline-edit.cjs"
     },
     "./interactions": {
       "dev": "./src/interactions/index.ts",

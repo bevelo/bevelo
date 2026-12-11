@@ -10,37 +10,54 @@
 // index attributes, not DOM order, so a virtualized grid whose rows
 // mount and unmount keeps honest coordinates. During the drag the cell
 // under the pointer resolves through `elementFromPoint` (one native
-// call per move, not a hit-test of every cell); a pointer past the
-// rendered edge simply holds the last resolved cell, and `reveal` is
-// the host's cue to scroll more cells in.
+// call per move, not a hit-test of every cell). When the host passes the
+// shared frame its scroller uses, the same hit is resampled once per frame,
+// so the host owns reveal and scrolling without learning the gesture's
+// internals.
 //
 // Internal module: not a public subpath.
+
+import type { FrameLoop } from "@bevelo/runtime";
 
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";
 import type { AttrSink } from "../attaching";
 import type { CellAddress, CellRange } from "../foundation/cells";
 import { cellBounds } from "../foundation/cells";
-import { directAttrs } from "./shared";
+import { cellAddressOf, cellHitAt, closestPart, directAttrs } from "./shared";
 
 const CELL_SELECTOR = "[data-row][data-col]";
+
+const markerElement = (scope: Element | Document): Element =>
+  scope instanceof Element ? scope : scope.documentElement;
+
+/** Why a range change fired: a pointer gesture, or the host replacing it programmatically. */
+export type CellRangeChangeCause = "gesture" | "program";
 
 /** Options for {@link createCellRange}. */
 export interface CellRangeOptions {
   /**
-   * The live path: the current range on every change — during the drag,
-   * on release, and `null`? No: release keeps the selection, so `change`
-   * fires with the final range; `clear()` fires it with `undefined`.
+   * The current range on every change. Release keeps the selection;
+   * `clear()` fires with `undefined`. `cause` is `"gesture"` for pointer
+   * input and `"program"` when the host replaces the range.
    */
-  readonly change?: (range: CellRange | undefined) => void;
+  readonly change?: (range: CellRange | undefined, cause: CellRangeChangeCause) => void;
   /** Whether input is refused right now, read per press. */
   readonly disabled?: () => boolean;
+  /**
+   * The shared frame the host's virtualizer or scroller already uses. Passing it
+   * lets an active gesture resample the stationary hit after those rows scroll;
+   * without it the behavior still hit-tests every pointer move.
+   */
+  readonly frame?: FrameLoop;
 }
 
 /** Options for {@link CellRangeBehaviour.bind}. */
 export interface CellRangeBindOptions {
   /** The cell selector. @default "[data-row][data-col]" */
   readonly cell?: string;
+  /** Presses inside this selector do not start a selection gesture. */
+  readonly ignore?: string;
   /** Where the transient `data-cell-range` marker goes while a drag runs.
    * Default: direct writes. `attach()` passes `restoringAttrs()`. */
   readonly attrs?: AttrSink;
@@ -58,7 +75,12 @@ export interface CellRangeBehaviour {
    * Returns the cleanup.
    */
   bind(scope: Element | Document, options?: CellRangeBindOptions): Cleanup;
-  /** Drops the selection and fires `change(undefined)`. */
+  /**
+   * Replaces the selection programmatically and fires `change(range, "program")`.
+   * A live gesture is settled first; the host replacement is the resting state.
+   */
+  select(next: CellRange | undefined): void;
+  /** Drops the selection and fires `change(undefined, "program")`. */
   clear(): void;
   /** Releases internal state and any live gesture. Idempotent. */
   dispose(): void;
@@ -74,24 +96,9 @@ interface Session {
   readonly button: number;
   anchor: CellAddress;
   end: CellAddress;
-}
-
-/** The address a cell element carries, or undefined for a non-cell. */
-function addressOf(element: Element | null): CellAddress | undefined {
-  if (element === null) {
-    return undefined;
-  }
-  const row = element.getAttribute("data-row");
-  const column = element.getAttribute("data-col");
-  if (row === null || column === null) {
-    return undefined;
-  }
-  const r = Number(row);
-  const c = Number(column);
-  if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || c < 0) {
-    return undefined;
-  }
-  return { row: r, column: c };
+  x: number;
+  y: number;
+  stopFrame?: Cleanup;
 }
 
 /**
@@ -105,28 +112,14 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
   let session: Session | null = null;
   let disposed = false;
 
-  const cellAt = (x: number, y: number, scope: Element | Document, sel: string): CellAddress | undefined => {
-    const doc = scope instanceof Document ? scope : scope.ownerDocument;
-    const hit = doc.elementFromPoint?.(x, y) ?? null;
-    if (hit === null) {
-      return undefined;
-    }
-    const cell = hit.closest(sel);
-    if (cell === null) {
-      return undefined;
-    }
-    // The hit must live inside the bound scope, not a neighbouring grid.
-    if (scope instanceof Element && !scope.contains(cell)) {
-      return undefined;
-    }
-    return addressOf(cell);
-  };
+  const cellAt = (x: number, y: number, scope: Element | Document, sel: string): CellAddress | undefined =>
+    cellHitAt(scope, x, y, sel);
 
   const publish = (s: Session): void => {
     const next: CellRange = { anchor: s.anchor, end: s.end };
     range.set(next);
     anchor.set(s.anchor);
-    options.change?.(next);
+    options.change?.(next, "gesture");
   };
 
   let marker: { scope: Element | Document; sink: AttrSink } | undefined;
@@ -140,9 +133,19 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     s.doc.removeEventListener("pointermove", onPointerMove, true);
     s.doc.removeEventListener("pointerup", onPointerUp, true);
     s.doc.removeEventListener("pointercancel", onPointerCancel, true);
-    s.sink.set(s.scope as Element, "data-cell-range", rangeAttr(s.anchor, s.end));
+    s.stopFrame?.();
+    s.sink.set(markerElement(s.scope), "data-cell-range", rangeAttr(s.anchor, s.end));
     anchor.set(undefined);
     // The selection persists after release — only the gesture state clears.
+  };
+
+  const updateEnd = (s: Session): void => {
+    const cell = cellAt(s.x, s.y, s.scope, s.sel);
+    if (cell !== undefined && (cell.row !== s.end.row || cell.column !== s.end.column)) {
+      s.end = cell;
+      publish(s);
+      s.sink.set(markerElement(s.scope), "data-cell-range", rangeAttr(s.anchor, s.end));
+    }
   };
 
   function onPointerMove(event: Event): void {
@@ -154,12 +157,10 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     if (e.pointerId !== s.pointerId) {
       return;
     }
-    const cell = cellAt(e.clientX, e.clientY, s.scope, s.sel);
-    if (cell !== undefined && (cell.row !== s.end.row || cell.column !== s.end.column)) {
-      s.end = cell;
-      publish(s);
-      s.sink.set(s.scope as Element, "data-cell-range", rangeAttr(s.anchor, s.end));
-    }
+    s.x = e.clientX;
+    s.y = e.clientY;
+    updateEnd(s);
+    options.frame?.request();
   }
 
   function onPointerUp(event: Event): void {
@@ -171,11 +172,9 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     if (e.pointerId !== s.pointerId || e.button !== s.button) {
       return;
     }
-    const cell = cellAt(e.clientX, e.clientY, s.scope, s.sel);
-    if (cell !== undefined) {
-      s.end = cell;
-      publish(s);
-    }
+    s.x = e.clientX;
+    s.y = e.clientY;
+    updateEnd(s);
     endSession();
   }
 
@@ -193,11 +192,12 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     s.doc.removeEventListener("pointermove", onPointerMove, true);
     s.doc.removeEventListener("pointerup", onPointerUp, true);
     s.doc.removeEventListener("pointercancel", onPointerCancel, true);
-    s.sink.set(s.scope as Element, "data-cell-range", rangeAttr(s.anchor, s.end));
+    s.stopFrame?.();
+    s.sink.set(markerElement(s.scope), "data-cell-range", rangeAttr(s.anchor, s.end));
     anchor.set(undefined);
   }
 
-  const start = (event: PointerEvent, scope: Element | Document, sel: string, sink: AttrSink): boolean => {
+  const start = (event: PointerEvent, scope: Element | Document, sel: string, sink: AttrSink, ignore?: string): boolean => {
     if (disposed || session !== null || options.disabled?.() === true) {
       return false;
     }
@@ -211,11 +211,14 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     if (!(target instanceof Element)) {
       return false;
     }
+    if (ignore !== undefined && closestPart(target, ignore, scope) !== undefined) {
+      return false;
+    }
     const cell = target.closest(sel);
     if (cell === null || (scope instanceof Element && !scope.contains(cell))) {
       return false;
     }
-    const first = addressOf(cell);
+    const first = cellAddressOf(cell);
     if (first === undefined) {
       return false;
     }
@@ -236,15 +239,44 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
       button: event.button,
       anchor: anchorCell,
       end: endCell,
+      x: event.clientX,
+      y: event.clientY,
     };
     session = s;
     marker = { scope, sink };
     publish(s);
-    s.sink.set(scope as Element, "data-cell-range", rangeAttr(anchorCell, endCell));
+    s.sink.set(markerElement(scope), "data-cell-range", rangeAttr(anchorCell, endCell));
     s.doc.addEventListener("pointermove", onPointerMove, true);
     s.doc.addEventListener("pointerup", onPointerUp, true);
     s.doc.addEventListener("pointercancel", onPointerCancel, true);
+    const active = s;
+    const stopFrame = options.frame?.job({
+      kind: "read",
+      beat: "input",
+      name: "cell-range-hit",
+      run() {
+        if (session === active) updateEnd(active);
+      },
+    });
+    if (stopFrame !== undefined) s.stopFrame = stopFrame;
     return true;
+  };
+
+  const selectRange = (next: CellRange | undefined): void => {
+    if (session !== null) {
+      endSession();
+    }
+    range.set(next);
+    anchor.set(undefined);
+    options.change?.(next, "program");
+    if (marker !== undefined) {
+      marker.sink.set(
+        markerElement(marker.scope),
+        "data-cell-range",
+        next === undefined ? undefined : rangeAttr(next.anchor, next.end),
+      );
+      if (next === undefined) marker = undefined;
+    }
   };
 
   return {
@@ -261,25 +293,21 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
         if (typeof PointerEvent === "undefined" || !(event instanceof PointerEvent)) {
           return;
         }
-        start(event, scope, sel, sink);
+        start(event, scope, sel, sink, bindOptions.ignore);
       };
       scope.addEventListener("pointerdown", onPointerDown, true);
       return () => {
         scope.removeEventListener("pointerdown", onPointerDown, true);
+        bound.delete(scope);
         if (session !== null && session.scope === scope) {
           endSession();
         }
         sink.restore?.();
       };
     },
+    select: selectRange,
     clear() {
-      range.set(undefined);
-      anchor.set(undefined);
-      options.change?.(undefined);
-      if (marker !== undefined) {
-        marker.sink.set(marker.scope as Element, "data-cell-range", undefined);
-        marker = undefined;
-      }
+      selectRange(undefined);
     },
     dispose() {
       disposed = true;

@@ -1,3 +1,4 @@
+import { disposeDocumentRuntime, frameLoopOf } from "@bevelo/runtime";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createCellRange } from "../src/interactions";
 
@@ -111,6 +112,99 @@ describe("createCellRange", () => {
     const foreign = other.querySelector("[data-row='0'][data-col='0']") as Element;
     pointer(foreign, "pointerdown");
     expect(range.range()).toBeUndefined();
+    range.dispose();
+  });
+
+  it("does not start a selection gesture inside an ignored control", () => {
+    const scope = grid();
+    const handle = document.createElement("button");
+    handle.setAttribute("data-cell-fill-handle", "");
+    cell(scope, 0, 0).append(handle);
+    const range = createCellRange();
+    range.bind(scope, { ignore: "[data-cell-fill-handle]" });
+
+    pointer(handle, "pointerdown");
+    expect(range.range()).toBeUndefined();
+    range.dispose();
+  });
+
+  it("can bind the same scope again after cleanup", () => {
+    const scope = grid();
+    const range = createCellRange();
+    const release = range.bind(scope);
+    release();
+    range.bind(scope);
+
+    pointer(cell(scope, 0, 0), "pointerdown");
+    expect(range.range()).toEqual({ anchor: { row: 0, column: 0 }, end: { row: 0, column: 0 } });
+    range.dispose();
+  });
+
+  it("binds a document and writes the marker to its document element", () => {
+    const scope = grid();
+    const range = createCellRange();
+    const release = range.bind(document);
+
+    pointer(cell(scope, 0, 0), "pointerdown");
+    expect(document.documentElement.getAttribute("data-cell-range")).toBe("0:0-0:0");
+    pointer(document, "pointerup");
+
+    range.clear();
+    expect(document.documentElement.hasAttribute("data-cell-range")).toBe(false);
+    release();
+    range.dispose();
+  });
+
+  it("resamples the cell under a stationary pointer when the frame advances", () => {
+    disposeDocumentRuntime(document);
+    vi.useFakeTimers();
+    const scope = grid();
+    const frame = frameLoopOf(document);
+    const range = createCellRange({ frame });
+    range.bind(scope);
+
+    pointer(cell(scope, 0, 0), "pointerdown", { clientX: 10, clientY: 10 });
+    document.elementFromPoint = () => cell(scope, 1, 1);
+    pointer(document, "pointermove", { clientX: 10, clientY: 10 });
+    expect(range.range()?.end).toEqual({ row: 1, column: 1 });
+    vi.advanceTimersByTime(16);
+
+    document.elementFromPoint = () => cell(scope, 2, 2);
+    frameLoopOf(document).request();
+    vi.advanceTimersByTime(16);
+    expect(range.range()?.end).toEqual({ row: 2, column: 2 });
+
+    pointer(document, "pointerup", { clientX: 10, clientY: 10 });
+    disposeDocumentRuntime(document);
+    vi.useRealTimers();
+    range.dispose();
+  });
+
+  it("replaces the resting selection programmatically with a program cause", () => {
+    const scope = grid();
+    const changes: [unknown, string][] = [];
+    const range = createCellRange({ change: (next, cause) => changes.push([next, cause]) });
+    range.bind(scope);
+
+    pointer(cell(scope, 0, 0), "pointerdown");
+    pointer(document, "pointerup");
+    expect(changes.at(-1)?.[1]).toBe("gesture");
+
+    const next = {
+      anchor: { row: 1, column: 1 },
+      end: { row: 2, column: 2 },
+    };
+    range.select(next);
+    expect(range.range()).toEqual(next);
+    expect(range.anchor()).toBeUndefined();
+    expect(scope.getAttribute("data-cell-range")).toBe("1:1-2:2");
+    expect(changes.at(-1)).toEqual([next, "program"]);
+
+    range.clear();
+    expect(range.range()).toBeUndefined();
+    expect(range.anchor()).toBeUndefined();
+    expect(scope.hasAttribute("data-cell-range")).toBe(false);
+    expect(changes.at(-1)).toEqual([undefined, "program"]);
     range.dispose();
   });
 

@@ -1,7 +1,7 @@
 {
   "$comment": "Package source ceilings (`limitBytes`) guard against accidental duplication. `subpathBudgets` builds each package `subpath` or app-shaped `fixture` as a production app would ship it (fully minified ESM, framework runtimes external, gzip level 9) and enforces its ceiling plus zero cross-framework or domain leakage. An entry with `beats` must also come out smaller than that `comparisons` fixture, the library it replaces, built the same way from bench/size. `node scripts/check-size.mjs --verbose` measures source; `node scripts/check-size.mjs --packed --verbose` measures the packed dist artifact consumers receive.",
   "limitBytes": {
-    "core": 1095525,
+    "core": 1097900,
     "motion": 152300,
     "dnd": 59050,
     "virtual": 25400,
@@ -950,6 +950,84 @@
         "virtual",
         "date",
         "motion",
+        "canvas"
+      ]
+    },
+    "core/cell-clipboard": {
+      "pkg": "core",
+      "fixture": "packages/core/size-fixtures/cell-clipboard.ts",
+      "maxGzipBytes": 1700,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "dom",
+        "canvas"
+      ]
+    },
+    "core/cell-deletion": {
+      "pkg": "core",
+      "fixture": "packages/core/size-fixtures/cell-deletion.ts",
+      "maxGzipBytes": 1000,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "dom",
+        "canvas"
+      ]
+    },
+    "core/cell-range": {
+      "pkg": "core",
+      "fixture": "packages/core/size-fixtures/cell-range.ts",
+      "maxGzipBytes": 2650,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "dom",
+        "canvas"
+      ]
+    },
+    "core/cell-selection": {
+      "pkg": "core",
+      "fixture": "packages/core/size-fixtures/cell-selection.ts",
+      "maxGzipBytes": 1850,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "dom",
+        "canvas"
+      ]
+    },
+    "core/cell-fill": {
+      "pkg": "core",
+      "fixture": "packages/core/size-fixtures/cell-fill.ts",
+      "maxGzipBytes": 1700,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "dom",
+        "canvas"
+      ]
+    },
+    "core/inline-edit": {
+      "pkg": "core",
+      "fixture": "packages/core/size-fixtures/inline-edit.ts",
+      "maxGzipBytes": 2100,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "dom",
         "canvas"
       ]
     }

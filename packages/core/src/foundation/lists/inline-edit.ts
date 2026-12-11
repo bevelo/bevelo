@@ -72,7 +72,7 @@ export type InlineEditAction =
       /** Text to start with instead of `value`, as a typed character does. */
       readonly text?: string;
     }
-  | { readonly kind: "change"; readonly text: string }
+  | { readonly kind: "change"; readonly text: string; readonly typed?: boolean }
   | { readonly kind: "save"; readonly reason?: InlineEditEndReason }
   | { readonly kind: "cancel" }
   | { readonly kind: "settle"; readonly accepted: boolean };
@@ -156,7 +156,7 @@ export function inlineEditStep(
       if (phase.kind === "idle" || phase.saving !== null || phase.draft === action.text) {
         return { phase };
       }
-      return { phase: editing(phase, { draft: action.text, rejected: false }) };
+      return { phase: editing(phase, { draft: action.text, rejected: false, typed: action.typed ?? phase.typed }) };
     }
     case "save": {
       if (phase.kind === "idle") {

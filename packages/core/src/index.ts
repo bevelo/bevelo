@@ -206,6 +206,42 @@ export type {
   WaterfallChartRoving,
 } from "@bevelo/dom";
 export {
+  createCellClipboard,
+  sanitizeCellClipboardText,
+} from "./cell-clipboard";
+export type {
+  CellClipboard,
+  CellClipboardData,
+  CellClipboardEvent,
+  CellClipboardOptions,
+} from "./cell-clipboard";
+export {
+  createCellDeletion,
+} from "./cell-deletion";
+export type {
+  CellDeletion,
+  CellDeletionCommit,
+  CellDeletionEvent,
+  CellDeletionOptions,
+} from "./cell-deletion";
+export {
+  createCellFill,
+} from "./cell-fill";
+export type {
+  CellFill,
+  CellFillBindOptions,
+  CellFillCommit,
+  CellFillOptions,
+} from "./cell-fill";
+export {
+  createCellSelection,
+} from "./cell-selection";
+export type {
+  CellSelection,
+  CellSelectionKeyModifiers,
+  CellSelectionOptions,
+} from "./cell-selection";
+export {
   createGridFocus,
 } from "./engines/grid";
 export type {
@@ -276,6 +312,7 @@ export type {
   AreaOptions,
   CellRangeBehaviour,
   CellRangeBindOptions,
+  CellRangeChangeCause,
   CellRangeOptions,
   Lasso,
   LassoBindOptions,
