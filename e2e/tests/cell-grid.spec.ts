@@ -309,6 +309,29 @@ test.describe("cell grid range selection", () => {
     await expect(cell(2, 2)).toBeFocused();
   });
 
+
+  test("commits an editor whose virtual row unmounts", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const grid = page.locator("[data-cell-grid]");
+
+    await cell(2, 1).click();
+    await page.keyboard.press("Enter");
+    const editor = cell(2, 1).locator("[data-cell-editor]");
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("unmount draft");
+    await grid.evaluate((element) => {
+      element.scrollTop = 30 * 36;
+    });
+    await expect(editor).toHaveCount(0);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(cell(2, 1)).toBeVisible();
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("unmount draft");
+    await expect(cell(2, 1).locator("[data-cell-editor]")).toHaveCount(0);
+  });
+
   test("saves on Escape and focus-out for verdeln-style close semantics", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
 

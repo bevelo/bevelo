@@ -58,6 +58,30 @@ describe("createInlineEdit", () => {
     expect(edit.editing()).toBeNull();
   });
 
+
+  it("buffers printable keys typed before the input is bound", () => {
+    const { edit, input } = host({});
+    expect(edit.keydown(key("Enter"), "1:1")).toBe(true);
+    expect(edit.keydown(key("a"), "1:1")).toBe(true);
+    expect(edit.keydown(key("b"), "1:1")).toBe(true);
+    expect(edit.keydown(key("c", { ctrlKey: true }), "1:1")).toBe(false);
+
+    edit.bindInput(input);
+    expect(input.value).toBe("alphaab");
+    expect(input.selectionStart).toBe(7);
+    expect(input.selectionEnd).toBe(7);
+  });
+
+  it("appends keys to a replacement draft before the input is bound", () => {
+    const { edit, input } = host({});
+    expect(edit.keydown(key("x"), "1:1")).toBe(true);
+    expect(edit.keydown(key("y"), "1:1")).toBe(true);
+
+    edit.bindInput(input);
+    expect(input.value).toBe("xy");
+    expect(input.selectionStart).toBe(2);
+  });
+
   it("commits on Enter and closes without a request when unchanged", () => {
     const commits: string[] = [];
     const { edit, input } = host({ commit: (_id, text) => {

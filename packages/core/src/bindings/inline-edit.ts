@@ -236,13 +236,24 @@ export function createInlineEdit(options: InlineEditOptions): InlineEditBinding 
       return begin(action, details.event);
     },
     keydown(event, id) {
-      if (
-        disposed ||
-        event.defaultPrevented ||
-        event.isComposing ||
-        phase.kind === "editing" ||
-        options.disabled?.(id) === true
-      ) {
+      if (disposed || event.defaultPrevented || event.isComposing || options.disabled?.(id) === true) {
+        return false;
+      }
+      if (phase.kind === "editing") {
+        if (
+          phase.id === id &&
+          phase.saving === null &&
+          input === undefined &&
+          event.ctrlKey !== true &&
+          event.metaKey !== true &&
+          event.altKey !== true &&
+          [...event.key].length === 1 &&
+          event.key !== " "
+        ) {
+          apply({ kind: "change", text: phase.draft + event.key, typed: true }, event);
+          event.preventDefault();
+          return true;
+        }
         return false;
       }
       const action = inlineEditKeydown(event, id, options.value(id));
