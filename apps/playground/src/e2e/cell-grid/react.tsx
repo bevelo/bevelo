@@ -4,8 +4,9 @@ import { createInlineEdit, plaintextEditAdapter, type InlineEditBinding } from "
 import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
 import { frameLoopOf } from "@bevelo/runtime";
 import { axisOverlap } from "@bevelo/dnd/axis-overlap";
-import { autoscroll, virtualZones } from "@bevelo/dnd/dom";
+import { autoscroll, entityZones, virtualZones } from "@bevelo/dnd/dom";
 import type { SourceShape, ZoneSpec } from "@bevelo/dnd/dom";
+import type { EntityZoneRank } from "@bevelo/dnd/entities";
 import { useDnd, useDragItem, useDropZone, type Dnd } from "@bevelo/react/dnd";
 import { useVirtualizer } from "@bevelo/react/virtual";
 import { useCellOperations } from "@bevelo/react/cell-operations";
@@ -18,6 +19,7 @@ const COLUMNS = 5;
 const ROW_HEIGHT = 36;
 const SELECT_COLUMN = 4;
 const SELECT_OPTIONS = ["Open", "Done", "Blocked"];
+const COLUMN_IDS = Array.from({ length: COLUMNS }, (_, index) => "col-" + String(index));
 const rowKey = (index: number): string => "row-" + String(index);
 
 interface GridRow {
@@ -29,6 +31,14 @@ type GridDnd = Dnd<"move", ZoneSpec<SourceShape>>;
 
 const ROW_ENTITY = { type: "collection-row", scope: "integrated-grid" } as const;
 const ROWS_ENTITY = { type: "collection-rows", scope: "integrated-grid" } as const;
+const COLUMN_ENTITY = { type: "collection-column", scope: "integrated-grid" } as const;
+const COLUMNS_ENTITY = { type: "collection-columns", scope: "integrated-grid" } as const;
+
+const rank: EntityZoneRank = (source, target) => {
+  if (source?.entity?.type === "collection-row" && target?.type === "collection-rows" && target.scope === source.entity.scope) return 0;
+  if (source?.entity?.type === "collection-column" && target?.type === "collection-columns" && target.scope === source.entity.scope) return 0;
+  return null;
+};
 
 declare global {
   interface Window {
@@ -51,8 +61,8 @@ function activeText(cell: CellAddress | undefined): string {
   return cell === undefined ? "none" : String(cell.row) + ":" + String(cell.column);
 }
 
-function isSelectCell(cell: CellAddress): boolean {
-  return cell.column === SELECT_COLUMN;
+function stableColumnIndex(id: string): number {
+  return Number(id.slice(4));
 }
 
 function findCellElement(scope: HTMLElement, cell: CellAddress): HTMLElement | null {
@@ -78,6 +88,23 @@ function parseCellId(id: string): CellAddress | undefined {
   return { row, column };
 }
 
+function GridColumnView({ dnd, id }: { readonly dnd: GridDnd; readonly id: string }) {
+  const item = useDragItem(dnd, id, { entity: COLUMN_ENTITY });
+  return (
+    <div ref={item.ref} data-key={id} role="columnheader" className="e2e-cell-grid-column">
+      <span
+        ref={item.handleRef}
+        {...item.attrs}
+        data-handle=""
+        data-column-drag-handle=""
+        className="e2e-column-drag-handle"
+        aria-label={"Move " + id}
+      />
+      <span>{id}</span>
+    </div>
+  );
+}
+
 function GridRowView({
   dnd,
   id,
@@ -85,6 +112,7 @@ function GridRowView({
   top,
   measure,
   cells,
+  columns,
   editingId,
   activeCell,
 }: {
@@ -94,6 +122,7 @@ function GridRowView({
   readonly top: number;
   readonly measure: (el: Element | null) => void;
   readonly cells: readonly string[];
+  readonly columns: readonly string[];
   readonly editingId: string | null;
   readonly activeCell: CellAddress | undefined;
 }) {
@@ -107,9 +136,9 @@ function GridRowView({
   );
   return (
     <div ref={ref} data-key={id} role="row" className="e2e-cell-grid-row" style={{ top }}>
-      {Array.from({ length: COLUMNS }, (_, column) => (
+      {columns.map((columnId, column) => (
         <div
-          key={column}
+          key={columnId}
           data-row={index}
           data-col={column}
           role="gridcell"
@@ -128,7 +157,7 @@ function GridRowView({
           {editingId === cellId({ row: index, column }) ? (
             <div data-cell-editor="" aria-label="Edit cell" role="textbox" aria-multiline="true" contentEditable="plaintext-only" />
           ) : (
-            cells[column] ?? ""
+            cells[stableColumnIndex(columnId)] ?? ""
           )}
           {activeCell?.row === index && activeCell.column === column && editingId !== cellId({ row: index, column }) ? (
             <button type="button" data-cell-fill-handle="" aria-label="Drag to fill cells" />
@@ -166,11 +195,19 @@ function Grid() {
       ),
     }));
   }
-  const readCell = (row: number, column: number): string => rowsData.current?.[row]?.cells[column] ?? "";
+  const [columnOrder, setColumnOrder] = useState<readonly string[]>(COLUMN_IDS);
+  const columnOrderRef = useRef<readonly string[]>(columnOrder);
+  columnOrderRef.current = columnOrder;
+  const dataColumn = (column: number): number => {
+    const id = columnOrderRef.current[column];
+    return id === undefined ? column : stableColumnIndex(id);
+  };
+  const isSelectVisualCell = (cell: CellAddress): boolean => dataColumn(cell.column) === SELECT_COLUMN;
+  const readCell = (row: number, column: number): string => rowsData.current?.[row]?.cells[dataColumn(column)] ?? "";
   const writeCell = (row: number, column: number, text: string): boolean => {
     const target = rowsData.current?.[row];
     if (target === undefined) return false;
-    target.cells[column] = text;
+    target.cells[dataColumn(column)] = text;
     return true;
   };
   const openPicker = useCallback((cell: CellAddress, draft = ""): void => {
@@ -198,11 +235,15 @@ function Grid() {
     initialRect: { width: 620, height: 288 },
   });
   const scrollToIndex = list.scrollToIndex;
-  const plugins = useMemo(() => [axisOverlap(), virtualZones(), autoscroll()] as const, []);
+  const plugins = useMemo(() => [axisOverlap(), virtualZones(), autoscroll(), entityZones({ rank })] as const, []);
   const dnd = useDnd({
     plugins,
     label,
     onDrop: (result) => {
+      if (result.zone === "columns") {
+        setColumnOrder((current) => applyList(current, result));
+        return;
+      }
       if (result.zone !== "rows") return;
       const current = rowsData.current ?? [];
       const nextIds = applyList(current.map((row) => row.id), result);
@@ -215,6 +256,7 @@ function Grid() {
     },
   });
   const rowZone = useDropZone(dnd, { id: "rows", source: list.source, entity: ROWS_ENTITY });
+  const columnZone = useDropZone(dnd, { id: "columns", items: columnOrder, axis: "x", hitPoint: "pointer", entity: COLUMNS_ENTITY });
   const gridRef = useCallback(
     (el: HTMLDivElement | null) => {
       scroller.current = el;
@@ -233,9 +275,9 @@ function Grid() {
       const id = rowsData.current?.[cell.row]?.id;
       return id === undefined ? () => {} : list.retain([id]);
     },
-    ignore: "[data-cell-fill-handle],[data-row-drag-handle]",
+    ignore: "[data-cell-fill-handle],[data-row-drag-handle],[data-column-drag-handle]",
     beforeKeydown(event, active) {
-      if (active !== undefined && isSelectCell(active)) {
+      if (active !== undefined && isSelectVisualCell(active)) {
         const printable =
           event.ctrlKey !== true &&
           event.metaKey !== true &&
@@ -276,7 +318,7 @@ function Grid() {
       },
     },
     deletion: {
-      eligible: (_row, column) => column !== 4,
+      eligible: (_row, column) => dataColumn(column) !== SELECT_COLUMN,
       commit: ({ bounds, cells }) => {
         for (const cell of cells) writeCell(cell.row, cell.column, "");
         setDeletionText(boundsText(bounds) + "/" + String(cells.length));
@@ -288,7 +330,7 @@ function Grid() {
         if (fillOutput.current !== null) fillOutput.current.textContent = rangeText(range);
       },
       commit: ({ source, target }) => {
-        const value = rowsData.current?.[source.row]?.cells[source.column];
+        const value = readCell(source.row, source.column);
         if (value === undefined) return;
         const top = Math.min(source.row, target.row);
         const bottom = Math.max(source.row, target.row);
@@ -364,7 +406,7 @@ function Grid() {
       const cellTarget = event.target.closest("[data-row][data-col]");
       if (cellTarget === null) return;
       const address = cellAddress(cellTarget);
-      if (address !== undefined && isSelectCell(address) && pressedActiveId === cellId(address)) {
+      if (address !== undefined && isSelectVisualCell(address) && pressedActiveId === cellId(address)) {
         openPicker(address);
       }
     };
@@ -374,7 +416,7 @@ function Grid() {
       const cellElementTarget = event.target.closest("[data-row][data-col]");
       if (cellElementTarget === null) return;
       const address = cellAddress(cellElementTarget);
-      if (address !== undefined && isSelectCell(address)) {
+      if (address !== undefined && isSelectVisualCell(address)) {
         openPicker(address);
         return;
       }
@@ -448,24 +490,33 @@ function Grid() {
       <output data-row-order-text="">
         {(rowsData.current ?? []).slice(0, 12).map((row) => row.id).join(",") + "|row2at:" + String((rowsData.current ?? []).findIndex((row) => row.id === "row-2"))}
       </output>
-      <div ref={gridRef} data-cell-grid="" role="grid" aria-rowcount={ROWS} aria-colcount={COLUMNS} className="e2e-cell-grid" tabIndex={0}>
-        <div className="e2e-cell-grid-spacer" style={{ height: list.total }}>
-          {list.items.map((row) => {
-            const rowData = rowsData.current?.[row.index];
-            return rowData === undefined ? null : (
-              <GridRowView
-                key={rowData.id}
-                dnd={dnd}
-                id={rowData.id}
-                index={row.index}
-                top={row.start}
-                measure={list.measure}
-                cells={rowData.cells}
-                editingId={editingId}
-                activeCell={activeCell}
-              />
-            );
-          })}
+      <output data-column-order-text="">{columnOrder.join(",")}</output>
+      <div role="grid" aria-rowcount={ROWS} aria-colcount={COLUMNS} className="e2e-cell-grid-frame">
+        <div ref={columnZone.ref} data-zone="columns" role="row" className="e2e-cell-grid-header">
+          {columnOrder.map((columnId) => (
+            <GridColumnView key={columnId} dnd={dnd} id={columnId} />
+          ))}
+        </div>
+        <div ref={gridRef} data-cell-grid="" role="rowgroup" className="e2e-cell-grid" tabIndex={0}>
+          <div className="e2e-cell-grid-spacer" style={{ height: list.total }}>
+            {list.items.map((row) => {
+              const rowData = rowsData.current?.[row.index];
+              return rowData === undefined ? null : (
+                <GridRowView
+                  key={rowData.id}
+                  dnd={dnd}
+                  id={rowData.id}
+                  index={row.index}
+                  top={row.start}
+                  measure={list.measure}
+                  cells={rowData.cells}
+                  columns={columnOrder}
+                  editingId={editingId}
+                  activeCell={activeCell}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
     </>

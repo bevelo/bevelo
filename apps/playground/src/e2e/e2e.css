@@ -149,7 +149,11 @@ textarea.e2e-trigger-input { height: 64px; }
 .e2e-collection-virtual-row { position: absolute; left: 0; right: 0; }
 
 /* Cell grid pilot: logical cell coordinates over a vertically virtualized table body. */
-.e2e-cell-grid { box-sizing: border-box; width: 620px; height: 288px; overflow-y: auto; overflow-x: hidden; overflow-anchor: none; border: 1px solid #ccc; border-radius: 8px; background: #fff; }
+.e2e-cell-grid-header { box-sizing: border-box; display: flex; width: 600px; height: 32px; margin-left: 1px; border: 1px solid #ccc; border-bottom: 0; border-radius: 8px 8px 0 0; background: #f9fafb; }
+.e2e-cell-grid-column { box-sizing: border-box; display: flex; flex: 0 0 120px; align-items: center; width: 120px; height: 30px; padding: 0 8px; border-right: 1px solid #e5e7eb; color: #374151; font-size: 12px; user-select: none; }
+.e2e-column-drag-handle { display: flex; flex: 0 0 16px; align-items: center; justify-content: center; width: 16px; height: 20px; margin-right: 4px; border-radius: 4px; background: #e5e7eb; cursor: grab; user-select: none; touch-action: none; }
+.e2e-column-drag-handle::before { content: "↔"; font-size: 10px; line-height: 1; color: #4b5563; }
+.e2e-cell-grid { box-sizing: border-box; width: 620px; height: 288px; overflow-y: auto; overflow-x: hidden; overflow-anchor: none; border: 1px solid #ccc; border-radius: 0 0 8px 8px; background: #fff; }
 .e2e-cell-grid-spacer { position: relative; width: 600px; }
 .e2e-cell-grid-row { position: absolute; left: 0; display: flex; width: 600px; height: 36px; }
 .e2e-cell-grid-cell { position: relative; box-sizing: border-box; display: flex; flex: 0 0 120px; align-items: center; width: 120px; height: 36px; padding: 0 8px; border-right: 1px solid #eee; border-bottom: 1px solid #eee; background: #fff; user-select: none; }

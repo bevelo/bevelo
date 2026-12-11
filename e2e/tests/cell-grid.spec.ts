@@ -479,6 +479,72 @@ test.describe("cell grid range selection", () => {
     await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("retained draft continued");
   });
 
+  test("reorders columns while preserving stable cell identity", async ({ page, context }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const column = (id: string) => page.locator(`[data-zone="columns"] [data-key="${id}"]`);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+    await expect(column("col-1").locator("[data-column-drag-handle]")).toBeVisible();
+    const target = await column("col-4").boundingBox();
+    if (target === null) throw new Error("col-4 has no box");
+
+    await drag(page, column("col-1").locator("[data-column-drag-handle]"), { x: target.x + 30, y: target.y + 16 });
+
+    await expect(page.locator("output[data-column-order-text]")).toHaveText("col-0,col-2,col-3,col-4,col-1");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("none");
+    await expect(page.locator("[data-in-range]")).toHaveCount(0);
+    await expect.poll(() => cell(1, 1).evaluate((element) => element.textContent)).toBe("r1c2");
+    await expect.poll(() => cell(1, 3).evaluate((element) => element.textContent)).toBe("Done");
+    await expect.poll(() => cell(1, 4).evaluate((element) => element.textContent)).toBe("r1c1");
+
+    await cell(1, 4).click();
+    await page.keyboard.press("ControlOrMeta+c");
+    await cell(2, 1).click();
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+    await expect.poll(() => cell(2, 4).evaluate((element) => element.textContent)).toBe("r2c1");
+
+    await cell(1, 2).click();
+    await page.keyboard.press("Enter");
+    await expect(cell(1, 2).locator("[data-cell-editor]")).toBeFocused();
+    await expect(page.locator("[data-select-picker]")).toBeHidden();
+    await page.keyboard.press("Escape");
+    await cell(1, 3).click();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-select-picker]")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    const row2 = page.locator('[data-key="row-2"]');
+    const targetRow = page.locator('[data-key="row-5"]');
+    const rowTarget = await targetRow.boundingBox();
+    if (rowTarget === null) throw new Error("row-5 has no box");
+    await drag(page, row2.locator("[data-row-drag-handle]"), { x: rowTarget.x + 40, y: rowTarget.y + 4 });
+    await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-1,row-3,row-4,row-5,row-2,row-6,row-7,row-8,row-9,row-10,row-11|row2at:5");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
+  test("keeps cell selection unchanged while keyboard column drag reorders", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await cell(5, 1).click();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    const column1 = page.locator('[data-zone="columns"] [data-key="col-1"]');
+    const handle = column1.locator("[data-column-drag-handle]");
+    await handle.focus();
+    await page.keyboard.press("Space");
+    await expect(column1).toHaveAttribute("data-dragging", "");
+
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    await page.keyboard.press("Enter");
+
+    await expect(page.locator("output[data-column-order-text]")).toHaveText("col-0,col-2,col-3,col-4,col-1");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    expect(await focusedKey(page)).toBe("col-1");
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
   test("reorders a virtual row by pointer without starting cell selection", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
     const row2 = page.locator('[data-key="row-2"]');
