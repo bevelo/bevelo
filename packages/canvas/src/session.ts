@@ -148,6 +148,9 @@ export interface CanvasSession<T extends CanvasElement = CanvasElement> {
 }
 
 /** The traits an element has when the host gives no policy: linkable, not locked, not editable. */
+/** How far from a connector's line a press still lands on it, in CSS px. */
+const CONNECTOR_HIT_SLOP_PX = 8;
+
 const DEFAULT_TRAITS: ElementTraits = { locked: false, editable: false, linkable: true };
 
 /**
@@ -289,7 +292,9 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     if (isConnector === undefined || !isConnector(element)) return options.hitTest?.(element, point) ?? true;
     const shape = derived?.geometry(element.id);
     if (shape === undefined) return false;
-    return connectorHit(shape.route, element.strokeWidth, point) || labelHit(shape.labelBox, point);
+    // A thin line is hard to press, so the slop is a fixed distance on screen, whatever the zoom.
+    const slop = CONNECTOR_HIT_SLOP_PX / engine.camera().scale;
+    return connectorHit(shape.route, element.strokeWidth, point, slop) || labelHit(shape.labelBox, point);
   };
 
   const engine = createCanvasEngine<T>({

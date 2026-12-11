@@ -628,21 +628,33 @@ function distanceToSegment(point: Point, a: Point, b: Point): number {
   return Math.hypot(point.x - (a.x + dx * t), point.y - (a.y + dy * t));
 }
 
+/** Whether `point` lies past `end`, on the far side from `inner`, along the segment between them. */
+function beyondEnd(point: Point, end: Point | undefined, inner: Point | undefined): boolean {
+  if (end === undefined || inner === undefined) return false;
+  return (point.x - end.x) * (end.x - inner.x) + (point.y - end.y) * (end.y - inner.y) > 0;
+}
+
 /**
- * Whether a world point is on a connector's line: within half its stroke plus {@link CONNECTOR_HIT_SLOP}
- * of some segment of its route.
+ * Whether a world point is on a connector's line: within half its stroke plus `slop` (by default
+ * {@link CONNECTOR_HIT_SLOP}) of some segment of its route.
  *
  * The test is against the route, not the box the route paints in, so the empty margin of that box is
  * not part of the connector. A curved route is a polyline, so this measures to its sampled chords; the
  * chords lie on the curve within the sampling error, which the tests bound. `false` for an unusable stroke
  * width or a non-finite point.
  */
-export function connectorHit(route: readonly Point[], strokeWidth: number, point: Point): boolean {
+export function connectorHit(route: readonly Point[], strokeWidth: number, point: Point, slop = CONNECTOR_HIT_SLOP): boolean {
   if (!isUsableStroke(strokeWidth) || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
-  const reach = strokeWidth / 2 + CONNECTOR_HIT_SLOP;
+  const reach = strokeWidth / 2 + slop;
   const first = route[0];
   if (first === undefined) return false;
   if (route.length === 1) return Math.hypot(point.x - first.x, point.y - first.y) <= reach;
+  // Past either end the line only reaches as far as its stroke, so a press on the element it joins,
+  // just beyond the end, lands on that element.
+  if (beyondEnd(point, first, route[1]) || beyondEnd(point, route[route.length - 1], route[route.length - 2])) {
+    const end = beyondEnd(point, first, route[1]) ? first : route[route.length - 1];
+    if (end !== undefined && Math.hypot(point.x - end.x, point.y - end.y) > strokeWidth / 2) return false;
+  }
   for (let index = 0; index + 1 < route.length; index += 1) {
     const a = route[index];
     const b = route[index + 1];

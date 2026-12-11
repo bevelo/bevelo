@@ -170,7 +170,7 @@ describe("canvas: connector tool, refusals make nothing", () => {
   });
 
   it("never starts a gesture on a connector, which is never an endpoint", () => {
-    // A connector between two far-away boxes, sitting over the press point at (105, 5).
+    // A connector between two far-away boxes; its line runs through the press point at (150, 5).
     const far: MemoryElement[] = [
       { id: "p", order: "p", bounds: box(100, 0, 10, 10), kind: "rect" },
       { id: "q", order: "q", bounds: box(200, 0, 10, 10), kind: "rect" },
@@ -189,7 +189,7 @@ describe("canvas: connector tool, refusals make nothing", () => {
     const { session, document } = connectorSession([...far, existing, B]);
     session.tools.use("connector");
     // Press on the connector itself (its route is in the way), release on B.
-    drag(session, [105, 5], [35, 5]);
+    drag(session, [150, 5], [35, 5]);
     expect(document.ids().filter((id) => id.startsWith("k"))).toEqual([]);
   });
 

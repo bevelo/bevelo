@@ -80,6 +80,23 @@ describe("canvas: connector hit testing", () => {
     expect(session.engine.hitTargetAt({ x: 90, y: 50 })?.key).toBe("a");
   });
 
+  it("reaches eight screen pixels either side of the line, at any zoom", () => {
+    const session = hitSession([A, B, LINK]);
+    expect(session.engine.hitAt({ x: 150, y: 50 + 8 })).toBe("c");
+    expect(session.engine.hitAt({ x: 150, y: 50 + 10 })).toBeUndefined();
+    session.engine.setCamera({ scale: 2, offset: { x: 0, y: 0 } });
+    // At 2x, eight screen pixels are four world units; the screen point is the world point doubled.
+    expect(session.engine.hitAt({ x: 300, y: 100 + 8 })).toBe("c");
+    // The stroke is two screen pixels thick here, so the reach is 2 + 8.
+    expect(session.engine.hitAt({ x: 300, y: 100 + 12 })).toBeUndefined();
+  });
+
+  it("reaches no further than its stroke past either end", () => {
+    expect(connectorHit([{ x: 0, y: 0 }, { x: 100, y: 0 }], 2, { x: 103, y: 0 }, 8)).toBe(false);
+    expect(connectorHit([{ x: 0, y: 0 }, { x: 100, y: 0 }], 2, { x: 100.5, y: 0 }, 8)).toBe(true);
+    expect(connectorHit([{ x: 0, y: 0 }, { x: 100, y: 0 }], 2, { x: 99, y: 7 }, 8)).toBe(true);
+  });
+
   it("hits the element beyond the connector's line, inside the same reach", () => {
     const session = hitSession([A, B, LINK]);
     // B starts at x 200, where the route ends; x 206 is six units off the end, past the slop.
