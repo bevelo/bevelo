@@ -1,6 +1,6 @@
 {
   "name": "@bevelo/virtual",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Virtualisation: range maths with variable sizes, keyed measurement and anchoring, bound to a runtime scroller.",
   "main": "./dist/live/index.cjs",

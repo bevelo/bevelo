@@ -1,6 +1,6 @@
 {
   "name": "@bevelo/canvas",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "A canvas engine: camera, cull, dirty rects and paint over a document port. No storage, no sync.",
   "main": "./dist/index.cjs",

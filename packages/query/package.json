@@ -1,6 +1,6 @@
 {
   "name": "@bevelo/query",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Async server-state caching, deduplication, retry, hydration and observer engine.",
   "main": "./dist/live/index.cjs",
