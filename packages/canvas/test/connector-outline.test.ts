@@ -7,7 +7,7 @@ import type { ConnectorPredicate } from "../src/connector";
 import { deriveConnectors } from "../src/connector-derive";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
-import { insideOutline, nearestOnOutline, outlineCrossing, type ConnectorOutline } from "../src/outline";
+import { insideOutline, nearestOnOutline, outlineCrossing, sameOutline, type ConnectorOutline } from "../src/outline";
 import type { Point, Rect } from "../src/surface";
 
 const A: Rect = { x: 0, y: 0, width: 100, height: 100 };
@@ -145,3 +145,24 @@ describe("derived connectors follow outlines", () => {
     derived.destroy();
   });
 });
+
+describe("canvas: comparing outlines", () => {
+  const ellipse: ConnectorOutline = { kind: "ellipse", cx: 0, cy: 0, rx: 10, ry: 5, angle: 0 };
+  const diamond: ConnectorOutline = { kind: "polygon", points: [{ x: 0, y: -5 }, { x: 5, y: 0 }, { x: 0, y: 5 }, { x: -5, y: 0 }] };
+
+  it("tells the same shape at the same place from any change", () => {
+    expect(sameOutline(undefined, undefined)).toBe(true);
+    expect(sameOutline(ellipse, undefined)).toBe(false);
+    expect(sameOutline(undefined, diamond)).toBe(false);
+    expect(sameOutline(ellipse, diamond)).toBe(false);
+    expect(sameOutline(ellipse, { ...ellipse })).toBe(true);
+    for (const change of [{ cx: 1 }, { cy: 1 }, { rx: 11 }, { ry: 6 }, { angle: 0.1 }]) {
+      expect(sameOutline(ellipse, { ...ellipse, ...change } as ConnectorOutline)).toBe(false);
+    }
+    expect(sameOutline(diamond, { kind: "polygon", points: diamond.points.map((point) => ({ ...point })) })).toBe(true);
+    expect(sameOutline(diamond, { kind: "polygon", points: diamond.points.slice(1) })).toBe(false);
+    expect(sameOutline(diamond, { kind: "polygon", points: diamond.points.map((point, index) => (index === 2 ? { x: point.x + 1, y: point.y } : point)) })).toBe(false);
+    expect(sameOutline(diamond, { kind: "polygon", points: diamond.points.map((point, index) => (index === 2 ? { x: point.x, y: point.y + 1 } : point)) })).toBe(false);
+  });
+});
+
