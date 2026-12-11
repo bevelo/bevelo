@@ -1,17 +1,20 @@
 # The repo's real gates on every push and pull request.
 #
-# Three jobs, because they answer three different questions and fail for
-# different reasons. They run in parallel: none of them needs another's output
-# (each builds what it tests), so a red docs build does not hide a red e2e run.
+# Independent jobs, because they answer different questions and fail for
+# different reasons. They run in parallel: none of the browser shards needs
+# another's output (each builds what it tests), so a red docs build does not
+# hide a red e2e run.
 #
-#   verify  pnpm verify   - typecheck, comment hygiene, every unit suite,
-#                           dependency, purity, parity and export gates,
-#                           size, CSS, SSR, a11y, all builds, packed types,
-#                           the Chrome-driven browser gates, coverage
-#   e2e     pnpm test:e2e - builds the apps, then runs the Playwright
-#                           suite against the built output
-#   docs    (filtered)    - only apps/docs's docs build, named on its own
-#                           so a broken docs build is one obvious red job
+#   verify           pnpm verify       - typecheck, comment hygiene, every unit
+#                                        suite, dependency, purity, parity and
+#                                        export gates, size, CSS, SSR, a11y,
+#                                        all builds, packed types, browser
+#                                        gates, coverage
+#   e2e engines      Playwright        - playground smoke plus interaction engines
+#   e2e conformance  Playwright x4     - sharded component conformance
+#   e2e docs         Playwright        - docs routes and handlers
+#   e2e              aggregate         - stable branch-protection signal
+#   docs             docs build        - one obvious red job for a broken docs build
 #
 # What each job proves, how to run the same commands locally, and what this
 # workflow does not check: README.md here.
@@ -69,10 +72,10 @@ jobs:
         timeout-minutes: 35
         run: pnpm verify
 
-  e2e:
-    name: e2e
+  e2e-engines:
+    name: e2e engines
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -109,11 +112,12 @@ jobs:
             pnpm exec playwright install --with-deps chrome
           fi
 
-      # Builds apps/playground and apps/docs, then runs the
-      # Playwright projects against the built output.
-      - name: End-to-end suite
-        timeout-minutes: 30
-        run: pnpm test:e2e
+      - name: Build the playground
+        run: pnpm --filter @bevelo/playground build
+
+      - name: Playground and engine suite
+        timeout-minutes: 15
+        run: E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project=playground --project=engines
 
       # traces are retain-on-failure and screenshots only-on-failure, written
       # under e2e/test-results; without an upload the failure leaves no artefact.
@@ -121,12 +125,139 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-test-results-attempt-${{ github.run_attempt }}
+          name: e2e-engines-test-results-attempt-${{ github.run_attempt }}
           path: |
             e2e/test-results
             e2e/playwright-report
           if-no-files-found: ignore
           retention-days: 7
+
+  e2e-conformance:
+    name: e2e conformance ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Node 24 with the pnpm store cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium and its system libraries
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Ensure the Chrome channel the suite launches
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            google-chrome --version
+          else
+            pnpm exec playwright install --with-deps chrome
+          fi
+
+      - name: Build the playground
+        run: pnpm --filter @bevelo/playground build
+
+      - name: Conformance shard
+        timeout-minutes: 12
+        run: E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project=conformance --shard=${{ matrix.shard }}/4
+
+      - name: Upload traces and screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-conformance-${{ matrix.shard }}-test-results-attempt-${{ github.run_attempt }}
+          path: |
+            e2e/test-results
+            e2e/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e-docs:
+    name: e2e docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Node 24 with the pnpm store cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium and its system libraries
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Ensure the Chrome channel the suite launches
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            google-chrome --version
+          else
+            pnpm exec playwright install --with-deps chrome
+          fi
+
+      - name: Build the apps
+        run: pnpm build:apps
+
+      - name: Docs end-to-end suite
+        timeout-minutes: 10
+        run: pnpm exec playwright test -c e2e/playwright.config.ts --project=docs --project=docs-app
+
+      - name: Upload traces and screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-docs-test-results-attempt-${{ github.run_attempt }}
+          path: |
+            e2e/test-results
+            e2e/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Branch protection and the PR checks list keep one stable e2e signal. The
+  # real work runs in the parallel jobs above; this job only fails when one of
+  # them did not succeed.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    needs: [e2e-engines, e2e-conformance, e2e-docs]
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: Require every end-to-end shard
+        env:
+          NEEDS: ${{ toJson(needs) }}
+        run: |
+          node <<'EOF'
+          const needs = JSON.parse(process.env.NEEDS ?? "{}");
+          const failed = Object.entries(needs).filter(([, job]) => job.result !== "success");
+          for (const [name, job] of Object.entries(needs)) {
+            console.log(`${name}: ${job.result}`);
+          }
+          if (failed.length > 0) {
+            process.exitCode = 1;
+          }
+          EOF
 
   docs:
     name: docs
