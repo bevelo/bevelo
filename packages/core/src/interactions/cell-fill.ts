@@ -12,7 +12,7 @@ import type { FrameLoop } from "@bevelo/runtime";
 
 import type { Cleanup } from "../signal";
 import type { CellAddress, CellRange } from "../foundation/cells";
-import { cellHitAt, closestPart } from "./shared";
+import { cellCount, cellHitAt, cellInGrid, closestPart } from "./shared";
 
 const CELL_SELECTOR = "[data-row][data-col]";
 const HANDLE_SELECTOR = "[data-cell-fill-handle]";
@@ -75,11 +75,6 @@ interface Session {
   stopFrame?: Cleanup;
 }
 
-const countOf = (value: number): number => (Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0);
-
-const inGrid = (cell: CellAddress, rows: number, columns: number): boolean =>
-  cell.row >= 0 && cell.row < rows && cell.column >= 0 && cell.column < columns;
-
 const sameCell = (a: CellAddress, b: CellAddress): boolean => a.row === b.row && a.column === b.column;
 
 /** Creates the fill-handle behavior. DOM-free until `bind`. */
@@ -90,8 +85,8 @@ export function createCellFill(options: CellFillOptions): CellFill {
   let disposed = false;
 
   const shape = (): { rows: number; columns: number } => ({
-    rows: countOf(options.rows()),
-    columns: countOf(options.columns()),
+    rows: cellCount(options.rows()),
+    columns: cellCount(options.columns()),
   });
 
   const publish = (s: Session): void => {
@@ -117,7 +112,7 @@ export function createCellFill(options: CellFillOptions): CellFill {
     const hit = cellHitAt(s.scope, s.x, s.y, s.sel);
     if (hit === undefined || hit.column !== s.source.column) return;
     const { rows, columns } = shape();
-    if (!inGrid(hit, rows, columns) || sameCell(hit, s.target)) return;
+    if (!cellInGrid(hit, rows, columns) || sameCell(hit, s.target)) return;
     s.target = hit;
     publish(s);
   };
@@ -170,7 +165,7 @@ export function createCellFill(options: CellFillOptions): CellFill {
     if (event.pointerType === "mouse" && event.button !== 0) return false;
     const source = options.source();
     const { rows, columns } = shape();
-    if (source === undefined || !inGrid(source, rows, columns)) return false;
+    if (source === undefined || !cellInGrid(source, rows, columns)) return false;
 
     event.preventDefault();
     const s: Session = {

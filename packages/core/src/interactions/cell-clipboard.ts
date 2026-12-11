@@ -12,15 +12,10 @@
 import { cellBounds, cellsToText, textToCells } from "../foundation/cells";
 import type { CellAddress, CellBounds, CellRange } from "../foundation/cells";
 import type { Cleanup } from "../signal";
+import { cellCount, cellInGrid, clampCellBounds, isTextEntryTarget } from "./shared";
 
 const INTERNAL_MIME = "application/x-bevelo-cells";
 const INTERNAL_VERSION = 1;
-const TEXT_ENTRY_SELECTOR = [
-  "input",
-  "textarea",
-  "select",
-  "[contenteditable]:not([contenteditable='false'])",
-].join(",");
 
 /** The clipboard surface the behavior uses. `DataTransfer` satisfies it. */
 export interface CellClipboardData {
@@ -76,24 +71,6 @@ export function sanitizeCellClipboardText(text: string): string {
   return /^\s*[=+\-@]/.test(flattened) ? `'${flattened}` : flattened;
 }
 
-const countOf = (value: number): number => (Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0);
-
-const clampBounds = (bounds: CellBounds, rows: number, columns: number): CellBounds | undefined => {
-  if (rows <= 0 || columns <= 0) return undefined;
-  const top = Math.max(0, bounds.top);
-  const bottom = Math.min(rows - 1, bounds.bottom);
-  const left = Math.max(0, bounds.left);
-  const right = Math.min(columns - 1, bounds.right);
-  if (bottom < top || right < left) return undefined;
-  return { top, bottom, left, right };
-};
-
-const inGrid = (cell: CellAddress, rows: number, columns: number): boolean =>
-  cell.row >= 0 && cell.row < rows && cell.column >= 0 && cell.column < columns;
-
-const isTextEntry = (target: EventTarget | null): boolean =>
-  target instanceof Element && target.closest(TEXT_ENTRY_SELECTOR) !== null;
-
 const isClipboardData = (value: unknown): value is CellClipboardData =>
   typeof value === "object" &&
   value !== null &&
@@ -136,16 +113,16 @@ export function createCellClipboard(options: CellClipboardOptions): CellClipboar
   let disposed = false;
 
   const shape = (): { rows: number; columns: number } => ({
-    rows: countOf(options.rows()),
-    columns: countOf(options.columns()),
+    rows: cellCount(options.rows()),
+    columns: cellCount(options.columns()),
   });
 
   const copyBounds = (): CellBounds | undefined => {
     const { rows, columns } = shape();
     const range = options.range();
-    if (range !== undefined) return clampBounds(cellBounds(range), rows, columns);
+    if (range !== undefined) return clampCellBounds(cellBounds(range), rows, columns);
     const active = options.active();
-    if (active === undefined || !inGrid(active, rows, columns)) return undefined;
+    if (active === undefined || !cellInGrid(active, rows, columns)) return undefined;
     return { top: active.row, bottom: active.row, left: active.column, right: active.column };
   };
 
@@ -162,7 +139,7 @@ export function createCellClipboard(options: CellClipboardOptions): CellClipboar
   };
 
   const copyEvent = (event: CellClipboardEvent): boolean => {
-    if (disposed || isTextEntry(event.target) || event.clipboardData === null) return false;
+    if (disposed || isTextEntryTarget(event.target) || event.clipboardData === null) return false;
     const bounds = copyBounds();
     if (bounds === undefined) return false;
     const matrix = readMatrix(bounds);
@@ -196,7 +173,7 @@ export function createCellClipboard(options: CellClipboardOptions): CellClipboar
       disposed ||
       options.write === undefined ||
       options.readOnly?.() === true ||
-      isTextEntry(event.target) ||
+      isTextEntryTarget(event.target) ||
       event.clipboardData === null
     ) {
       return false;
@@ -204,13 +181,13 @@ export function createCellClipboard(options: CellClipboardOptions): CellClipboar
     const write = options.write;
     const { rows, columns } = shape();
     const active = options.active();
-    if (active === undefined || !inGrid(active, rows, columns)) return false;
+    if (active === undefined || !cellInGrid(active, rows, columns)) return false;
     const matrix = pasteMatrix(event.clipboardData);
     if (matrix.length === 0) return false;
 
     const selection = options.range();
     if (matrix.length === 1 && matrix[0]?.length === 1 && selection !== undefined) {
-      const bounds = clampBounds(cellBounds(selection), rows, columns);
+      const bounds = clampCellBounds(cellBounds(selection), rows, columns);
       if (bounds === undefined) return false;
       const value = matrix[0][0] ?? "";
       event.preventDefault();

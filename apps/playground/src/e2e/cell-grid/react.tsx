@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createCellClipboard } from "@bevelo/core/cell-clipboard";
+import { createCellDeletion } from "@bevelo/core/cell-deletion";
 import { createCellFill } from "@bevelo/core/cell-fill";
 import { createCellSelection, type CellSelection } from "@bevelo/core/cell-selection";
 import { createCellRange, type CellRangeBehaviour, type CellRangeChangeCause } from "@bevelo/core/interactions";
-import { cellBounds, type CellAddress, type CellRange } from "@bevelo/core/foundation/cells";
+import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
 import { frameLoopOf, scrollerOf, startAutoscroll, type Point } from "@bevelo/runtime";
 import { useVirtualizer } from "@bevelo/react/virtual";
 
@@ -13,10 +14,13 @@ const COLUMNS = 5;
 const ROW_HEIGHT = 36;
 const rowKey = (index: number): string => "row-" + String(index);
 
+function boundsText(box: CellBounds): string {
+  return String(box.top) + ":" + String(box.left) + "-" + String(box.bottom) + ":" + String(box.right);
+}
+
 function rangeText(range: CellRange | undefined): string {
   if (range === undefined) return "none";
-  const box = cellBounds(range);
-  return String(box.top) + ":" + String(box.left) + "-" + String(box.bottom) + ":" + String(box.right);
+  return boundsText(cellBounds(range));
 }
 
 function activeText(cell: CellAddress | undefined): string {
@@ -45,6 +49,7 @@ function Grid() {
   const [, setValuesVersion] = useState(0);
   const [selection, setSelection] = useState<CellRange | undefined>();
   const [fillPreview, setFillPreview] = useState<CellRange | undefined>();
+  const [deletionText, setDeletionText] = useState("none");
   const [activeCell, setActiveCell] = useState<CellAddress | undefined>();
   if (selectionEngine.current === null) {
     selectionEngine.current = createCellSelection({ rows: () => ROWS, columns: () => COLUMNS, pageRows: () => 8 });
@@ -140,6 +145,24 @@ function Grid() {
       },
     });
     const releaseClipboard = clipboard.bind(scope);
+    const deletion = createCellDeletion({
+      rows: () => ROWS,
+      columns: () => COLUMNS,
+      active: () => engine.active(),
+      range: () => engine.range(),
+      eligible: (_row, column) => column !== 4,
+      commit: ({ bounds, cells }) => {
+        const gridValues = values.current;
+        if (gridValues === null) return;
+        for (const cell of cells) {
+          const targetRow = gridValues[cell.row];
+          if (targetRow !== undefined) targetRow[cell.column] = "";
+        }
+        setDeletionText(boundsText(bounds) + "/" + String(cells.length));
+        setValuesVersion((version) => version + 1);
+      },
+    });
+    const releaseDeletion = deletion.bind(scope);
     const fill = createCellFill({
       rows: () => ROWS,
       columns: () => COLUMNS,
@@ -221,6 +244,8 @@ function Grid() {
       stopAutoscroll();
       releaseFill();
       fill.dispose();
+      releaseDeletion();
+      deletion.dispose();
       releaseClipboard();
       clipboard.dispose();
       releaseRange();
@@ -234,6 +259,7 @@ function Grid() {
       <output data-cell-range-text="">{rangeText(selection)}</output>
       <output data-active-cell-text="">{activeText(activeCell)}</output>
       <output data-fill-range-text="">{rangeText(fillPreview)}</output>
+      <output data-cell-deletion-text="">{deletionText}</output>
       <div ref={scroller} data-cell-grid="" className="e2e-cell-grid" tabIndex={0}>
         <div className="e2e-cell-grid-spacer" style={{ height: list.total }}>
           {list.items.map((row) => (

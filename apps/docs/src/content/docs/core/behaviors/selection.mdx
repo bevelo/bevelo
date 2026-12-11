@@ -174,6 +174,32 @@ const releaseClipboard = clipboard.bind(gridScroller);
 
 The collection-grid pilot copies a rectangle containing a formula-like multiline cell, proves the public clipboard text is sanitized, pastes the exact internal matrix elsewhere, and fills a selected rectangle from one copied cell through real browser clipboard events.
 
+## Cell deletion
+
+`createCellDeletion` owns Delete and Backspace clearing for a logical cell selection. It refuses modified or already-handled keys and keys inside text-entry controls, reads the normalized selection rectangle or falls back to the active cell, clamps that rectangle to logical grid dimensions, filters each target through the host's eligibility callback, and emits one batch commit in row-major logical order. Selection and focus stay unchanged.
+
+The host still owns property types, cell eligibility, the representation of a cleared value, validation, business commits, persistence and undo grouping. The behavior is logical: target rows do not need to be mounted. When grids nest, a bound inner grid owns deletion keys inside it even when it cannot commit that event, so they cannot fall through to an outer collection with stale selection.
+
+```ts
+import { createCellDeletion, createCellSelection } from "@bevelo/core";
+
+const selection = createCellSelection({
+	rows: () => rows.length,
+	columns: () => columns.length,
+});
+const deletion = createCellDeletion({
+	rows: () => rows.length,
+	columns: () => columns.length,
+	active: () => selection.active(),
+	range: () => selection.range(),
+	eligible: (row, column) => canClearCell(rows[row], columns[column]),
+	commit: ({ cells }) => clearCells(cells),
+});
+const releaseDeletion = deletion.bind(gridScroller);
+```
+
+The collection-grid pilot clears a mixed eligible/ineligible rectangle in one batch and clears a range whose rows are outside the mounted virtual window.
+
 ## Cell fill handles
 
 `createCellFill` owns a same-column fill-handle gesture. The host renders a handle inside the active cell. The behavior starts only from that handle, keeps the last valid same-column hit while the pointer moves across other columns, exposes an inclusive transient preview, resamples the hit once per shared frame while the host autoscrolls, and emits one commit on release. Cancellation, Escape and `pointercancel` clear the preview without committing.

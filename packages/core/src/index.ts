@@ -216,6 +216,15 @@ export type {
   CellClipboardOptions,
 } from "./cell-clipboard";
 export {
+  createCellDeletion,
+} from "./cell-deletion";
+export type {
+  CellDeletion,
+  CellDeletionCommit,
+  CellDeletionEvent,
+  CellDeletionOptions,
+} from "./cell-deletion";
+export {
   createCellFill,
 } from "./cell-fill";
 export type {

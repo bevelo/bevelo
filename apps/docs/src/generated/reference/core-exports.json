@@ -1882,6 +1882,15 @@
       "members": []
     },
     {
+      "name": "createCellDeletion",
+      "layer": "kernel",
+      "signature": "createCellDeletion(options)",
+      "text": "Creates the cell-deletion behavior. DOM-free until `bind`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createCellFill",
       "layer": "kernel",
       "signature": "createCellFill(options)",
@@ -12893,6 +12902,141 @@
           "name": "readOnly?",
           "type": "() => boolean",
           "text": "Whether paste is refused right now, read per event. Copy remains enabled."
+        }
+      ]
+    },
+    {
+      "name": "CellDeletion",
+      "layer": "kernel",
+      "signature": "type CellDeletion",
+      "text": "The behavior object {@link createCellDeletion} returns.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "deleteEvent",
+          "type": "(event: CellDeletionEvent) => boolean",
+          "text": "Handles one keyboard event; returns whether the grid committed a deletion batch."
+        },
+        {
+          "name": "bind",
+          "type": "(scope: Element | Document) => Cleanup",
+          "text": "Wires scoped Delete/Backspace listeners. A bound nested grid owns deletion keys inside it."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": "Removes every listener and refuses new input. Idempotent."
+        }
+      ]
+    },
+    {
+      "name": "CellDeletionCommit",
+      "layer": "kernel",
+      "signature": "type CellDeletionCommit",
+      "text": "One batch of logical cells a Delete or Backspace gesture clears.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "bounds",
+          "type": "CellBounds",
+          "text": "Normalized clamped rectangle the gesture read."
+        },
+        {
+          "name": "cells",
+          "type": "readonly CellAddress[]",
+          "text": "Eligible target cells in row-major logical order."
+        }
+      ]
+    },
+    {
+      "name": "CellDeletionEvent",
+      "layer": "kernel",
+      "signature": "type CellDeletionEvent",
+      "text": "The keyboard surface the behavior uses. `KeyboardEvent` satisfies it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "target",
+          "type": "EventTarget | null",
+          "text": ""
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "text": ""
+        },
+        {
+          "name": "metaKey",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "ctrlKey",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "altKey",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "defaultPrevented",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "preventDefault",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellDeletionOptions",
+      "layer": "kernel",
+      "signature": "type CellDeletionOptions",
+      "text": "Options for {@link createCellDeletion}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "rows",
+          "type": "() => number",
+          "text": "Logical row count, read per event so mutations do not rebuild the behavior."
+        },
+        {
+          "name": "columns",
+          "type": "() => number",
+          "text": "Logical column count, read per event."
+        },
+        {
+          "name": "active",
+          "type": "() => CellAddress | undefined",
+          "text": "The logical active cell, or undefined when the grid has none."
+        },
+        {
+          "name": "range",
+          "type": "() => CellRange | undefined",
+          "text": "The current logical selection rectangle, or undefined when only the active cell is selected."
+        },
+        {
+          "name": "eligible?",
+          "type": "(row: number, column: number) => boolean",
+          "text": "Whether one logical cell may be cleared, read per target cell. Defaults to true."
+        },
+        {
+          "name": "enabled?",
+          "type": "() => boolean",
+          "text": "Whether deletion is refused right now, read per event."
+        },
+        {
+          "name": "commit",
+          "type": "(deletion: CellDeletionCommit) => void",
+          "text": "Receives one batch after the gesture has been accepted."
         }
       ]
     },
@@ -53184,6 +53328,12 @@
       "names": [
         "createCellClipboard",
         "sanitizeCellClipboardText"
+      ]
+    },
+    {
+      "entry": "@bevelo/core/cell-deletion",
+      "names": [
+        "createCellDeletion"
       ]
     },
     {

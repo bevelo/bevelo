@@ -131,6 +131,63 @@ test.describe("cell grid range selection", () => {
     expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
   });
 
+  test("deletes a batch range with host eligibility while preserving selection", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(1, 1).click();
+    await cell(2, 4).click({ modifiers: ["Shift"] });
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("1:1-2:4");
+    await page.keyboard.press("Delete");
+
+    await expect(page.locator("output[data-cell-deletion-text]")).toHaveText("1:1-2:4/6");
+    for (const row of [1, 2]) {
+      for (const column of [1, 2, 3]) {
+        await expect.poll(() => cell(row, column).evaluate((element) => element.textContent)).toBe("");
+      }
+      await expect.poll(() => cell(row, 4).evaluate((element) => element.textContent)).toBe("r" + String(row) + "c4");
+    }
+    await expect.poll(() => cell(1, 0).evaluate((element) => element.textContent)).toBe("r1c0");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("1:1-2:4");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
+
+    await cell(3, 2).click();
+    await page.keyboard.press("Backspace");
+    await expect(page.locator("output[data-cell-deletion-text]")).toHaveText("3:2-3:2/1");
+    await expect.poll(() => cell(3, 2).evaluate((element) => element.textContent)).toBe("");
+  });
+
+  test("deletes a logical range across unmounted virtual rows", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const grid = page.locator("[data-cell-grid]");
+
+    await cell(2, 1).click();
+    await page.keyboard.down("Shift");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.up("Shift");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-18:1");
+    await expect(cell(2, 1)).toHaveCount(0);
+
+    await page.keyboard.press("Delete");
+    await expect(page.locator("output[data-cell-deletion-text]")).toHaveText("2:1-18:1/17");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-18:1");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(cell(2, 1)).toBeVisible();
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("");
+    await expect.poll(() => cell(8, 1).evaluate((element) => element.textContent)).toBe("");
+    await expect.poll(() => cell(2, 2).evaluate((element) => element.textContent)).toBe("r2c2");
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 19 * 36;
+    });
+    await expect(cell(19, 1)).toBeVisible();
+    await expect.poll(() => cell(19, 1).evaluate((element) => element.textContent)).toBe("r19c1");
+  });
+
   test("fills values down and up from the active cell handle", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
 

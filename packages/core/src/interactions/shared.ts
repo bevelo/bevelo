@@ -6,7 +6,40 @@
 // Internal module: not a public subpath.
 
 import type { AttrSink } from "../attaching";
-import type { CellAddress } from "../foundation/cells";
+import type { CellAddress, CellBounds } from "../foundation/cells";
+
+const TEXT_ENTRY_SELECTOR = [
+  "input",
+  "textarea",
+  "select",
+  "[contenteditable]:not([contenteditable='false'])",
+].join(",");
+
+/** Whether keyboard input belongs to a text-entry control rather than its grid. */
+export function isTextEntryTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(TEXT_ENTRY_SELECTOR) !== null;
+}
+
+/** A nonnegative finite logical count read from host state. */
+export function cellCount(value: number): number {
+  return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+}
+
+/** Whether a logical cell is inside a logical grid shape. */
+export function cellInGrid(cell: CellAddress, rows: number, columns: number): boolean {
+  return cell.row >= 0 && cell.row < rows && cell.column >= 0 && cell.column < columns;
+}
+
+/** Clamps logical bounds to a logical grid shape, or returns undefined for an empty intersection. */
+export function clampCellBounds(bounds: CellBounds, rows: number, columns: number): CellBounds | undefined {
+  if (rows <= 0 || columns <= 0) return undefined;
+  const top = Math.max(0, bounds.top);
+  const bottom = Math.min(rows - 1, bounds.bottom);
+  const left = Math.max(0, bounds.left);
+  const right = Math.min(columns - 1, bounds.right);
+  if (bottom < top || right < left) return undefined;
+  return { top, bottom, left, right };
+}
 
 /** The logical address a cell element carries, or undefined for a non-cell. */
 export function cellAddressOf(element: Element | null): CellAddress | undefined {
