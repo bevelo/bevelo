@@ -20445,6 +20445,16 @@
           "text": "Whether an id cannot be edited."
         },
         {
+          "name": "escape?",
+          "type": "\"cancel\" | \"save\"",
+          "text": "What Escape does inside the editor. Defaults to `cancel`."
+        },
+        {
+          "name": "restoreFocus?",
+          "type": "(reason: InlineEditEndReason) => boolean",
+          "text": "Whether a close reason may move focus back where editing started."
+        },
+        {
           "name": "onChange?",
           "type": "(phase: InlineEditPhase) => void",
           "text": "Called after the phase value changes. The host renders from it."
@@ -53766,6 +53776,12 @@
       "page": "input-group",
       "href": "/docs/react/components/input-group",
       "names": []
+    },
+    {
+      "entry": "@bevelo/core/inline-edit",
+      "names": [
+        "createInlineEdit"
+      ]
     },
     {
       "entry": "@bevelo/core/interactions",

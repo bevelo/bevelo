@@ -228,12 +228,43 @@ const releaseFill = fill.bind(gridScroller);
 
 The collection-grid pilot fills downward and upward through the active-cell handle and autoscrolls through unmounted rows in a 1000-row virtual grid. The commit copies the source value only into rows in the committed same-column span.
 
+## Inline editing
+
+`createInlineEdit` owns the editing session for a value shown in place. Enter or F2 starts with the existing value selected, a printable key starts a replacement draft, Enter and Tab save, Escape cancels by default, and focus-out saves. The binding fills, focuses and wires the host-rendered input, keeps a refused commit open, and restores focus after keyboard closes. Hosts that need verdeln-style close-without-losing-drafts behavior can set `escape: "save"`; hosts that advance to another cell after Tab can disable focus restoration for that reason and own the landing focus.
+
+The host still owns cell identity, rendering, values, validation, persistence, undo grouping, pointer activation policy, virtual-row reveal and post-Tab navigation. The behavior is not a collection editor: it does not learn property types, popover pickers, rich text, lazy editors or business commits. In a cell grid the host maps a logical cell to a stable string id and keeps that id as the React state key; storing a freshly parsed object for every draft change would rebind the input on each keystroke and reselect its text.
+
+```ts
+import { createInlineEdit } from "@bevelo/core/inline-edit";
+
+const edit = createInlineEdit({
+	value: (id) => cellText(parseCellId(id)),
+	escape: "save",
+	restoreFocus: (reason) => reason !== "tab-key",
+	commit: (id, text, details) => {
+		commitCellText(parseCellId(id), text);
+		if (details.reason === "tab-key" && details.event instanceof KeyboardEvent) {
+			advanceFromCell(parseCellId(id), details.event.shiftKey ? "previous" : "next");
+		}
+		return true;
+	},
+	onChange: renderEditingSession,
+});
+
+function gridKeydown(event: KeyboardEvent, cell: CellAddress) {
+	if (edit.keydown(event, cellId(cell))) return;
+	// Other grid keyboard behavior follows.
+}
+```
+
+The collection-grid pilot composes this behavior with logical selection in a virtual grid: Enter preserves the existing value, a printable key replaces it, Enter commits and restores cell focus, Tab commits and advances to the next logical cell, Escape saves under verdeln-style semantics, and focus-out commits without pulling focus back.
+
 ## Honest gaps
 
 - **No collection selection primitive.** `bindSelection` is a DOM behavior, not a table or tree kernel. Collection structure, activation, keyboard selection, and persistence stay with the host.
 - **No framework adapter hook.** React, Vue, Solid, and Svelte hosts currently own the bind/sync/release lifecycle. The virtualized collection pilot proves the composition, but the lifecycle is not yet packaged as an adapter API.
 - **No checkbox range subtraction contract.** `bindSelection` covers press selection. A spreadsheet-style Shift+uncheck range still needs host arithmetic or a future shared behavior.
-- **No packaged cell-grid interaction or framework adapter hook.** `createCellSelection` owns logical active/range state and `createCellRange` owns pointer input, but the host still wires keydown, reveal, DOM focus retry and lifecycle. Deletion, editor activation, announcements and drag-between-collections selection remain unimplemented.
+- **No packaged cell-grid interaction or framework adapter hook.** `createCellSelection` owns logical active/range state and `createCellRange` owns pointer input, but the host still wires keydown, reveal, DOM focus retry and lifecycle. Announcements and drag-between-collections selection remain unimplemented.
 
 ## Read next
 

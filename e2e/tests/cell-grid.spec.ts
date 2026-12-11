@@ -270,4 +270,63 @@ test.describe("cell grid range selection", () => {
     await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-" + String(dropped.bottom) + ":4");
     await expect(cell(dropped.bottom, 4)).toHaveAttribute("data-in-range", "");
   });
+
+  test("edits a cell from Enter and commits with focus restoration", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(1, 1).click();
+    await page.keyboard.press("Enter");
+    const editor = cell(1, 1).locator("[data-cell-editor]");
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue("r1c1");
+
+    await editor.click();
+    await expect(editor).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("changed");
+    await page.keyboard.press("Enter");
+    await expect(editor).toHaveCount(0);
+    await expect.poll(() => cell(1, 1).evaluate((element) => element.textContent)).toBe("changed");
+    await expect(cell(1, 1)).toBeFocused();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
+  });
+
+  test("replaces a cell from a printable key and advances after Tab commit", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(2, 1).click();
+    await page.keyboard.press("x");
+    const editor = cell(2, 1).locator("[data-cell-editor]");
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue("x");
+    await page.keyboard.type("y");
+    await expect(editor).toHaveValue("xy");
+
+    await page.keyboard.press("Tab");
+    await expect(editor).toHaveCount(0);
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("xy");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:2");
+    await expect(cell(2, 2)).toBeFocused();
+  });
+
+  test("saves on Escape and focus-out for verdeln-style close semantics", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(3, 1).dblclick();
+    const editor = cell(3, 1).locator("[data-cell-editor]");
+    await expect(editor).toBeFocused();
+    await page.keyboard.type("escape draft");
+    await page.keyboard.press("Escape");
+    await expect(editor).toHaveCount(0);
+    await expect.poll(() => cell(3, 1).evaluate((element) => element.textContent)).toBe("escape draft");
+
+    await cell(3, 2).dblclick();
+    const second = cell(3, 2).locator("[data-cell-editor]");
+    await expect(second).toBeFocused();
+    await page.keyboard.type("outside draft");
+    await cell(4, 2).click();
+    await expect(second).toHaveCount(0);
+    await expect.poll(() => cell(3, 2).evaluate((element) => element.textContent)).toBe("outside draft");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("4:2");
+  });
 });

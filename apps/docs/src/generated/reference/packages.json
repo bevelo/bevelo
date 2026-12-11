@@ -62,9 +62,9 @@
       "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
       "path": "packages/core",
       "description": null,
-      "entryPoints": 219,
-      "modules": 425,
-      "lines": 121090,
+      "entryPoints": 220,
+      "modules": 426,
+      "lines": 121119,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -338,7 +338,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 960,
-      "lines": 84392,
+      "lines": 84470,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

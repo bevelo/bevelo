@@ -397,6 +397,12 @@
       "import": "./dist/primitives/input-group.js",
       "require": "./dist/primitives/input-group.cjs"
     },
+    "./inline-edit": {
+      "dev": "./src/inline-edit.ts",
+      "types": "./dist/inline-edit.d.ts",
+      "import": "./dist/inline-edit.js",
+      "require": "./dist/inline-edit.cjs"
+    },
     "./interactions": {
       "dev": "./src/interactions/index.ts",
       "types": "./dist/interactions/index.d.ts",
