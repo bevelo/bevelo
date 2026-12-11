@@ -12827,6 +12827,11 @@
           "name": "disabled?",
           "type": "() => boolean",
           "text": "Whether input is refused right now, read per press."
+        },
+        {
+          "name": "frame?",
+          "type": "FrameLoop",
+          "text": "The shared frame the host's virtualizer or scroller already uses. Passing it lets an active gesture resample the stationary hit after those rows scroll; without it the behavior still hit-tests every pointer move."
         }
       ]
     },
