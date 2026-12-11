@@ -97,6 +97,65 @@ function PropertyMenu() {
 
 An inline menu reports close requests through `onOpenChange` but does not close itself. The host decides whether that request closes the popover. Mount the menu only while its host is open, or keep the host responsible for hiding it.
 
+### Searchable pickers beside menu rows
+
+A menu row that opens a searchable list is not a strict submenu: its content is a combobox and listbox, not more menu items. Compose it as a nested Popover anchored to the row, with a Command inside. Keep the row a normal menu item with `closeOnSelect={false}` so the parent menu stays open while the picker has focus.
+
+```tsx
+import { useRef, useState } from "react"
+import { Command, CommandInput, CommandItem, CommandList } from "@bevelo/react/command"
+import { Menu, MenuContent, MenuItem } from "@bevelo/react/menu"
+import { Popover, PopoverContent, PopoverTrigger } from "@bevelo/react/popover"
+
+function SearchableMenuPicker() {
+  const root = useRef<HTMLDivElement | null>(null)
+  const [hostOpen, setHostOpen] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
+
+  return (
+    <Popover open={hostOpen} onOpenChange={setHostOpen}>
+      <PopoverTrigger>Open property</PopoverTrigger>
+      <PopoverContent>
+        <div ref={root}>
+          <Menu
+            defaultOpen
+            onAction={(value) => {
+              if (value === "choose-source") setPickerOpen(true)
+            }}
+          >
+            <MenuContent inline>
+              <MenuItem value="choose-source" closeOnSelect={false}>
+                Choose source
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+          <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+            <PopoverContent
+              label="Choose source"
+              side="right"
+              align="start"
+              anchor={() => root.current?.querySelector('[data-value="choose-source"]')}
+              initialFocus="[data-source-search]"
+              finalFocus="[data-value='choose-source']"
+            >
+              <Command onRun={() => setPickerOpen(false)}>
+                <CommandInput aria-label="Search sources" data-source-search="" />
+                <CommandList>
+                  <CommandItem value="Tasks">Tasks</CommandItem>
+                  <CommandItem value="Projects">Projects</CommandItem>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+```
+
+The nested popover owns positioning, focus, and layered dismissal. Escape or an outside press closes the picker before the parent surface. Command owns filtering, `aria-activedescendant`, and keyboard selection. This composition is the preferred shape for collection-style searchable property, source, and insert-position pickers; do not put the input inside `MenuSubContent` merely to make the panel look like a submenu.
+
 ## Submenus
 
 Nest a Sub, SubTrigger, and SubContent to add another level. Hover or press the arrow key toward a submenu to open it. The menu lets a pointer travel diagonally into the submenu without accidentally choosing an item it passes over. Escape closes only the submenu and returns focus to its trigger, as the menu pattern asks.

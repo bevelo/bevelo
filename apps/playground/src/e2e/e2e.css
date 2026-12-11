@@ -74,7 +74,9 @@ html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-cont
 .e2e-property-submenu { min-width: 150px; padding: 4px; border: 1px solid #ccc; border-radius: 6px; background: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }
 
 .e2e-property-popup [role^="menuitem"], .e2e-property-submenu [role^="menuitem"] { padding: 4px 6px; border-radius: 4px; }
-.e2e-property-popup [data-highlighted], .e2e-property-submenu [data-highlighted] { background: #e0edff; }
+.e2e-property-popup [data-highlighted], .e2e-property-submenu [data-highlighted], .e2e-property-search-flyout [data-highlighted] { background: #e0edff; }
+.e2e-property-search-flyout [data-part="input"] { box-sizing: border-box; width: 100%; margin-bottom: 6px; }
+.e2e-property-search-flyout [role="option"] { padding: 4px 6px; border-radius: 4px; }
 
 /* Editor-block projection: exact nested block geometry matters, so depth uses margin and width. */
 .e2e-editor { width: 320px; }

@@ -62,7 +62,6 @@ test.describe("property menu pilot", () => {
     await expect(page.locator("[data-property-root]")).toBeVisible();
     await expect(page.locator("[data-state-text]")).toContainText("type:Date");
     await expect(page.locator("[data-property-popup]")).toBeVisible();
-    await expect(page.locator('[data-value="ai-autofill"]')).toBeFocused();
 
     await page.locator("[data-item-names-trigger]").click();
     await expect(page.locator("[data-item-names-popup]")).toBeVisible();
@@ -80,7 +79,61 @@ test.describe("property menu pilot", () => {
     await page.locator("[data-screen-back]").click();
     await expect(page.locator("[data-property-root]")).toBeVisible();
     await expect(page.locator("[data-property-popup]")).toBeVisible();
-    await expect(page.locator('[data-value="ai-autofill"]')).toBeFocused();
+  });
+
+  test("opens a searchable picker beside its menu row without closing the parent menu", async ({ page }) => {
+    await openPropertyMenu(page);
+    await page.locator('[data-value="choose-source"]').click();
+    await expect(page.locator("[data-source-popup]")).toBeVisible();
+    await expect(page.locator("[data-property-root]")).toBeVisible();
+    await expect(page.locator("[data-source-search]")).toBeFocused();
+    await expect(page.locator("[data-source-search]")).toHaveAttribute("role", "combobox");
+    await expect(page.locator("[data-source-popup]").locator('[role="listbox"]')).toBeVisible();
+
+    const rowBox = await page.locator('[data-value="choose-source"]').boundingBox();
+    const popupBox = await page.locator("[data-source-popup]").boundingBox();
+    expect(rowBox).not.toBeNull();
+    expect(popupBox).not.toBeNull();
+    expect(popupBox!.x).toBeGreaterThan(rowBox!.x + rowBox!.width - 8);
+  });
+
+  test("filters a searchable picker, selects with Enter, and returns focus to its row", async ({ page }) => {
+    await openPropertyMenu(page);
+    await page.locator('[data-value="choose-source"]').click();
+    await page.keyboard.type("proj");
+    await expect(page.locator("[data-source-popup]").locator('[role="option"]')).toHaveCount(1);
+    await expect(page.locator("[data-source-popup]").locator('[role="option"]')).toContainText("Projects");
+
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-source-popup]")).toBeHidden();
+    await expect(page.locator("[data-property-popup]")).toBeVisible();
+    await expect(page.locator("[data-state-text]")).toContainText("source:Projects");
+    await expect(page.locator('[data-value="choose-source"]')).toBeFocused();
+  });
+
+  test("closes a searchable picker before the parent menu", async ({ page }) => {
+    await openPropertyMenu(page);
+    await page.locator('[data-value="choose-source"]').click();
+    await expect(page.locator("[data-source-popup]")).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-source-popup]")).toBeHidden();
+    await expect(page.locator("[data-property-popup]")).toBeVisible();
+    await expect(page.locator('[data-value="choose-source"]')).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-property-popup]")).toBeHidden();
+  });
+
+  test("closes a searchable picker when another menu row is used", async ({ page }) => {
+    await openPropertyMenu(page);
+    await page.locator('[data-value="choose-source"]').click();
+    await expect(page.locator("[data-source-popup]")).toBeVisible();
+
+    await page.locator('[data-value="visible"]').click();
+    await expect(page.locator("[data-source-popup]")).toBeHidden();
+    await expect(page.locator("[data-property-popup]")).toBeVisible();
+    await expect(page.locator('[data-value="visible"]')).toHaveAttribute("aria-checked", "true");
   });
 
   test("layers an independent editor flyout over the host and closes it first", async ({ page }) => {

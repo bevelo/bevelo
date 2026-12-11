@@ -37,6 +37,8 @@ function PropertyMenuPilot() {
   const [type, setType] = useState("Select");
   const [action, setAction] = useState("none");
   const [namesOpen, setNamesOpen] = useState(false);
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [source, setSource] = useState("Tasks");
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const focusFirstMenuItem = (): void => {
@@ -124,6 +126,11 @@ function PropertyMenuPilot() {
                     setScreen("editor");
                     return;
                   }
+                  if (value === "choose-source") {
+                    setAction(value);
+                    setSourceOpen(true);
+                    return;
+                  }
                   if (value === "visible") {
                     setAction(value);
                     return;
@@ -150,6 +157,9 @@ function PropertyMenuPilot() {
                   <MenuItem value="edit-property" closeOnSelect={false}>
                     Edit property
                   </MenuItem>
+                  <MenuItem value="choose-source" closeOnSelect={false}>
+                    Choose source
+                  </MenuItem>
                   <MenuSeparator />
                   <MenuItem value="duplicate">Duplicate</MenuItem>
                   <MenuItem value="delete" destructive>
@@ -157,6 +167,35 @@ function PropertyMenuPilot() {
                   </MenuItem>
                 </MenuContent>
               </Menu>
+              <Popover open={sourceOpen} onOpenChange={setSourceOpen}>
+                <PopoverContent
+                  label="Choose source"
+                  className="e2e-property-flyout e2e-property-search-flyout"
+                  side="right"
+                  align="start"
+                  anchor={() => rootRef.current?.querySelector<HTMLElement>('[data-value="choose-source"]') ?? undefined}
+                  initialFocus="[data-source-search]"
+                  finalFocus="[data-value='choose-source']"
+                  data-source-popup=""
+                >
+                  <Command
+                    onRun={(value) => {
+                      setSource(value);
+                      setAction(`source:${value}`);
+                      setSourceOpen(false);
+                    }}
+                  >
+                    <CommandInput aria-label="Search sources" data-source-search="" />
+                    <CommandEmpty>No sources found.</CommandEmpty>
+                    <CommandList>
+                      <CommandItem value="Tasks">Tasks</CommandItem>
+                      <CommandItem value="People">People</CommandItem>
+                      <CommandItem value="Projects">Projects</CommandItem>
+                      <CommandItem value="Notes">Notes</CommandItem>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
           ) : null}
 
@@ -195,7 +234,7 @@ function PropertyMenuPilot() {
         Outside action
       </button>
       <output data-state-text="">
-        open:{String(open)} screen:{screen} type:{type} action:{action} names:{String(namesOpen)}
+        open:{String(open)} screen:{screen} type:{type} source:{source} action:{action} names:{String(namesOpen)}
       </output>
     </>
   );
