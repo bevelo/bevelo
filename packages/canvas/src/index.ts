@@ -19,6 +19,7 @@ export type {
   SurfaceBox,
   ToolRegistration,
 } from "./session";
+export type { CanvasSelectionStyle } from "./compose";
 
 export { canvasTools } from "./tools";
 export type { DefaultToolRegistration } from "./tools";

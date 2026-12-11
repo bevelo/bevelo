@@ -224,6 +224,29 @@ describe("canvas: the selection handles", () => {
     expect(strokes.slice(1)).toEqual(fills);
   });
 
+  it("a selection style draws round handles and a solid outline at its own inset", () => {
+    const { ctx, calls } = recordingContext();
+    const composed = composeRenderer(host, () => viewOf([element], ["a"]), () => undefined, {
+      outlineDashPx: [],
+      outlineInsetPx: 0,
+      handleShape: "circle",
+      handleSizePx: 10,
+    });
+    composed.renderer.drawOverlay?.(ctx, CAMERA);
+    expect(calls.filter((entry) => entry.call === "fillRect")).toHaveLength(0);
+    const arcs = calls.filter((entry) => entry.call === "arc").map((entry) => entry.args.slice(0, 3));
+    expect(arcs).toEqual([
+      [10, 10, 5],
+      [30, 10, 5],
+      [10, 30, 5],
+      [30, 30, 5],
+    ]);
+    const outline = calls.find((entry) => entry.call === "strokeRect");
+    expect(outline?.args).toEqual([10, 10, 20, 20]);
+    const dashes = calls.filter((entry) => entry.call === "setLineDash").map((entry) => entry.args[0]);
+    expect(dashes[0]).toEqual([]);
+  });
+
   it("several selected elements get their outlines, a box round the union, and handles on it", () => {
     const other: MemoryElement = { id: "b", order: "b", bounds: { x: 100, y: 100, width: 20, height: 20 } };
     const { ctx, calls } = recordingContext();
