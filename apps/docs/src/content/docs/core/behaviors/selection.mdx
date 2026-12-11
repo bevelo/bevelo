@@ -259,6 +259,14 @@ function gridKeydown(event: KeyboardEvent, cell: CellAddress) {
 
 The collection-grid pilot composes this behavior with logical selection in a virtual grid: Enter preserves the existing value, a printable key replaces it, Enter commits and restores cell focus, Tab commits and advances to the next logical cell, Escape saves under verdeln-style semantics, and focus-out commits without pulling focus back.
 
+## Select cell pickers
+
+A single-select property cell does not need a separate core editor behavior. The collection-grid pilot composes logical cell selection, an anchored Popover and an inline Command list: the first pointer press selects the cell, a second press on the already active cell opens the picker, Enter opens it, a printable key opens it with that key as the initial search, and choosing an option commits host data, closes the popup and returns focus to the logical cell.
+
+The host still owns option identity, property values, schema mutations, multi-select behavior, validation, persistence and undo. Because selection activation can run during the same pointer gesture, the host records whether the pressed cell was already active in a capture-phase `pointerdown` listener; a later `click` cannot reconstruct that pre-gesture fact. The popover's anchor and final focus resolve the logical cell through the host's row and column attributes, so mounted virtual rows can be used without giving Bevelo collection business state.
+
+Escape and outside press close through the existing popover layering without committing. Create/rename/reorder option actions, relation and person pickers, lazy option loading and pickers that stay open across picks remain host/property-system scope outside this pilot.
+
 ## Honest gaps
 
 - **No collection selection primitive.** `bindSelection` is a DOM behavior, not a table or tree kernel. Collection structure, activation, keyboard selection, and persistence stay with the host.

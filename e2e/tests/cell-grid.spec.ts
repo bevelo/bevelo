@@ -144,7 +144,7 @@ test.describe("cell grid range selection", () => {
       for (const column of [1, 2, 3]) {
         await expect.poll(() => cell(row, column).evaluate((element) => element.textContent)).toBe("");
       }
-      await expect.poll(() => cell(row, 4).evaluate((element) => element.textContent)).toBe("r" + String(row) + "c4");
+      await expect.poll(() => cell(row, 4).evaluate((element) => element.textContent)).toBe(["Open", "Done", "Blocked"][row % 3]);
     }
     await expect.poll(() => cell(1, 0).evaluate((element) => element.textContent)).toBe("r1c0");
     await expect(page.locator("output[data-cell-range-text]")).toHaveText("1:1-2:4");
@@ -269,6 +269,71 @@ test.describe("cell grid range selection", () => {
     await cell(dropped.bottom, 4).click({ modifiers: ["Shift"] });
     await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-" + String(dropped.bottom) + ":4");
     await expect(cell(dropped.bottom, 4)).toHaveAttribute("data-in-range", "");
+  });
+
+  test("opens a select picker on the second click and commits a searched option", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const target = cell(1, 4);
+
+    await target.click();
+    await expect(page.locator("[data-select-picker]")).toBeHidden();
+    await expect(target).toHaveAttribute("data-active-cell", "");
+
+    await target.click();
+    const picker = page.locator("[data-select-picker]");
+    await expect(picker).toBeVisible();
+    const search = page.locator("[data-select-search]");
+    await expect(search).toBeFocused();
+    const cellBox = await target.boundingBox();
+    const pickerBox = await picker.boundingBox();
+    if (cellBox === null || pickerBox === null) throw new Error("missing picker geometry");
+    expect(Math.abs(pickerBox.x - cellBox.x)).toBeLessThan(8);
+    expect(pickerBox.y).toBeGreaterThanOrEqual(cellBox.y + cellBox.height - 2);
+
+    await page.keyboard.type("bl");
+    await expect(picker.locator('[role="option"]')).toHaveCount(1);
+    await expect(picker.locator('[role="option"]')).toContainText("Blocked");
+    await page.keyboard.press("Enter");
+    await expect(picker).toBeHidden();
+    await expect.poll(() => target.evaluate((element) => element.textContent)).toBe("Blocked");
+    await expect(target).toBeFocused();
+  });
+
+  test("opens a select picker with Enter and seeds its query from a printable key", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const target = cell(2, 4);
+
+    await target.click();
+    await page.keyboard.press("Enter");
+    const picker = page.locator("[data-select-picker]");
+    await expect(picker).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await expect(target).toBeFocused();
+    await expect.poll(() => target.evaluate((element) => element.textContent)).toBe("Blocked");
+
+    await page.keyboard.press("d");
+    await expect(picker).toBeVisible();
+    await expect(page.locator("[data-select-search]")).toHaveValue("d");
+    await expect(picker.locator('[role="option"]').first()).toBeVisible();
+    await expect.poll(() => target.evaluate((element) => element.textContent)).toBe("Blocked");
+  });
+
+  test("closes a select picker outside without committing and lets the pressed cell win selection", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const target = cell(3, 4);
+    const outside = cell(4, 2);
+
+    await target.click();
+    await page.keyboard.press("Enter");
+    const picker = page.locator("[data-select-picker]");
+    await expect(picker).toBeVisible();
+    await expect.poll(() => target.evaluate((element) => element.textContent)).toBe("Open");
+
+    await outside.click();
+    await expect(picker).toBeHidden();
+    await expect.poll(() => target.evaluate((element) => element.textContent)).toBe("Open");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("4:2");
   });
 
   test("edits a cell from Enter and commits with focus restoration", async ({ page }) => {

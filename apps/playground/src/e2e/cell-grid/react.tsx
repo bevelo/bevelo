@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createCellClipboard } from "@bevelo/core/cell-clipboard";
 import { createCellDeletion } from "@bevelo/core/cell-deletion";
@@ -9,10 +9,13 @@ import { createCellRange, type CellRangeBehaviour, type CellRangeChangeCause } f
 import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
 import { frameLoopOf, scrollerOf, startAutoscroll, type Point } from "@bevelo/runtime";
 import { useVirtualizer } from "@bevelo/react/virtual";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, Popover, PopoverContent } from "@bevelo/react";
 
 const ROWS = 1000;
 const COLUMNS = 5;
 const ROW_HEIGHT = 36;
+const SELECT_COLUMN = 4;
+const SELECT_OPTIONS = ["Open", "Done", "Blocked"];
 const rowKey = (index: number): string => "row-" + String(index);
 
 function boundsText(box: CellBounds): string {
@@ -32,6 +35,14 @@ function inRange(range: CellRange | undefined, row: number, column: number): boo
   if (range === undefined) return false;
   const box = cellBounds(range);
   return row >= box.top && row <= box.bottom && column >= box.left && column <= box.right;
+}
+
+function isSelectCell(cell: CellAddress): boolean {
+  return cell.column === SELECT_COLUMN;
+}
+
+function findCellElement(scope: HTMLElement, cell: CellAddress): HTMLElement | null {
+  return scope.querySelector<HTMLElement>('[data-row="' + String(cell.row) + '"][data-col="' + String(cell.column) + '"]');
 }
 
 function cellAddress(element: Element): CellAddress | undefined {
@@ -66,16 +77,39 @@ function Grid() {
   const [fillPreview, setFillPreview] = useState<CellRange | undefined>();
   const [deletionText, setDeletionText] = useState("none");
   const [activeCell, setActiveCell] = useState<CellAddress | undefined>();
+  const [pickerId, setPickerId] = useState<string | null>(null);
+  const [pickerDraft, setPickerDraft] = useState("");
+  const pickerCell = useRef<CellAddress | null>(null);
   if (selectionEngine.current === null) {
     selectionEngine.current = createCellSelection({ rows: () => ROWS, columns: () => COLUMNS, pageRows: () => 8 });
   }
   if (values.current === null) {
     values.current = Array.from({ length: ROWS }, (_, row) =>
       Array.from({ length: COLUMNS }, (_, column) =>
-        row === 0 && column === 0 ? "=danger\nline" : "r" + String(row) + "c" + String(column),
+        row === 0 && column === 0
+          ? "=danger\nline"
+          : column === SELECT_COLUMN
+            ? (SELECT_OPTIONS[row % SELECT_OPTIONS.length] ?? "Open")
+            : "r" + String(row) + "c" + String(column),
       ),
     );
   }
+  const openPicker = useCallback((cell: CellAddress, draft = ""): void => {
+    pickerCell.current = { row: cell.row, column: cell.column };
+    setPickerDraft(draft);
+    setPickerId(cellId(cell));
+  }, []);
+
+  const choosePickerValue = useCallback((value: string): void => {
+    const cell = pickerCell.current;
+    const targetRow = cell === null ? undefined : values.current?.[cell.row];
+    if (cell !== null && targetRow !== undefined) {
+      targetRow[cell.column] = value;
+      setValuesVersion((version) => version + 1);
+    }
+    setPickerId(null);
+  }, []);
+
   const frame = frameLoopOf(document);
   const list = useVirtualizer({
     scroller: () => scroller.current,
@@ -104,8 +138,7 @@ function Grid() {
       else engine.select(next);
       publishSelection();
     };
-    const cellElement = (cell: CellAddress): HTMLElement | null =>
-      scope.querySelector<HTMLElement>('[data-row="' + String(cell.row) + '"][data-col="' + String(cell.column) + '"]');
+    const cellElement = (cell: CellAddress): HTMLElement | null => findCellElement(scope, cell);
     const focusCell = (cell: CellAddress): void => {
       const mounted = cellElement(cell);
       if (mounted !== null) {
@@ -247,7 +280,19 @@ function Grid() {
       const target = event.target;
       if (target instanceof Element && target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])") !== null) return;
       const active = engine.active();
-      if (active !== undefined && edit.keydown(event, cellId(active))) return;
+      if (active !== undefined && isSelectCell(active)) {
+        const printable =
+          event.ctrlKey !== true &&
+          event.metaKey !== true &&
+          event.altKey !== true &&
+          [...event.key].length === 1 &&
+          event.key !== " ";
+        if (event.key === "Enter" || printable) {
+          event.preventDefault();
+          openPicker(active, printable ? event.key : "");
+          return;
+        }
+      } else if (active !== undefined && edit.keydown(event, cellId(active))) return;
       const handled = engine.key(event.key, {
         shift: event.shiftKey,
         ctrl: event.ctrlKey,
@@ -271,6 +316,28 @@ function Grid() {
       engine.activate(address.row, address.column);
       publishSelection();
     };
+    let pressedActiveId: string | null = null;
+    const onPointerDown = (event: PointerEvent): void => {
+      pressedActiveId = null;
+      if (!(event.target instanceof Element)) return;
+      const cellTarget = event.target.closest("[data-row][data-col]");
+      if (cellTarget === null) return;
+      const address = cellAddress(cellTarget);
+      const active = engine.active();
+      if (address !== undefined && active !== undefined && address.row === active.row && address.column === active.column) {
+        pressedActiveId = cellId(address);
+      }
+    };
+    const onClick = (event: MouseEvent): void => {
+      if (!(event.target instanceof Element) || event.target.closest("[data-cell-fill-handle]") !== null) return;
+      const cellTarget = event.target.closest("[data-row][data-col]");
+      if (cellTarget === null) return;
+      const address = cellAddress(cellTarget);
+      if (address !== undefined && isSelectCell(address) && pressedActiveId === cellId(address)) {
+        openPicker(address);
+      }
+    };
+
     const onPointerUp = (event: PointerEvent): void => {
       if (event.target instanceof Element && event.target.closest("[data-cell-editor]") !== null) return;
       const active = engine.active();
@@ -282,12 +349,18 @@ function Grid() {
       const cellElementTarget = event.target.closest("[data-row][data-col]");
       if (cellElementTarget === null) return;
       const address = cellAddress(cellElementTarget);
+      if (address !== undefined && isSelectCell(address)) {
+        openPicker(address);
+        return;
+      }
       if (address !== undefined) edit.dblclick(event, cellId(address));
     };
 
     scope.addEventListener("keydown", onKeyDown);
     scope.addEventListener("dblclick", onDoubleClick);
     scope.addEventListener("focusin", onFocusIn);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    scope.addEventListener("click", onClick);
     scope.addEventListener("pointerup", onPointerUp);
     document.addEventListener("pointermove", trackPointer, true);
     document.addEventListener("pointerup", clearPointer, true);
@@ -296,6 +369,8 @@ function Grid() {
       scope.removeEventListener("keydown", onKeyDown);
       scope.removeEventListener("dblclick", onDoubleClick);
       scope.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      scope.removeEventListener("click", onClick);
       scope.removeEventListener("pointerup", onPointerUp);
       document.removeEventListener("pointermove", trackPointer, true);
       document.removeEventListener("pointerup", clearPointer, true);
@@ -313,7 +388,7 @@ function Grid() {
       editor.current = null;
       behavior.current = null;
     };
-  }, [frame, scrollToIndex]);
+  }, [frame, openPicker, scrollToIndex]);
 
   useLayoutEffect(() => {
     if (editingId === null) return;
@@ -326,6 +401,43 @@ function Grid() {
 
   return (
     <>
+      <Popover
+        open={pickerId !== null}
+        onOpenChange={(next) => {
+          if (!next) setPickerId(null);
+        }}
+      >
+        <PopoverContent
+          label="Select option"
+          className="e2e-select-picker"
+          side="bottom"
+          align="start"
+          initialFocus="[data-select-search]"
+          finalFocus={() => {
+            const cell = pickerCell.current;
+            const scope = scroller.current;
+            return cell === null || scope === null ? null : findCellElement(scope, cell);
+          }}
+          anchor={() => {
+            const cell = pickerCell.current;
+            const scope = scroller.current;
+            return cell === null || scope === null ? null : findCellElement(scope, cell);
+          }}
+          data-select-picker=""
+        >
+          <Command key={pickerId ?? "closed"} defaultQuery={pickerDraft} onRun={choosePickerValue}>
+            <CommandInput aria-label="Search options" data-select-search="" placeholder="Search options" />
+            <CommandEmpty>No options found.</CommandEmpty>
+            <CommandList>
+              {SELECT_OPTIONS.map((option) => (
+                <CommandItem key={option} value={option}>
+                  {option}
+                </CommandItem>
+              ))}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
       <output data-cell-range-text="">{rangeText(selection)}</output>
       <output data-active-cell-text="">{activeText(activeCell)}</output>
       <output data-fill-range-text="">{rangeText(fillPreview)}</output>
