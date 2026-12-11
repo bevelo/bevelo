@@ -39,6 +39,8 @@ import type { Rect } from "./surface";
 import { ELBOW_AVOID_MARGIN, avoidObstacles, avoidRegion, connectorBounds, connectorGeometry, centreOf, isUsableBox, isUsableStroke } from "./connector";
 import type { CanvasConnectorFields, ConnectorGeometry, ConnectorPredicate } from "./connector";
 import { isGeometryField } from "./fields";
+import { sameOutline } from "./outline";
+import type { ConnectorOutline } from "./outline";
 import { WHOLE, rectsIntersect, sameRect } from "./geometry";
 import { compareOrder } from "./order";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
@@ -54,6 +56,11 @@ export interface DeriveConnectorsOptions<T extends CanvasElement> {
    * endpoints never are. Defaults to every other element.
    */
   readonly isObstacle?: (element: T) => boolean;
+  /**
+   * The edge a connector meets on an element, when that edge is not its box: a diamond, an ellipse.
+   * Unset, or `undefined` for an element, keeps the box. See `endPoint`.
+   */
+  readonly outline?: ((element: T) => ConnectorOutline | undefined) | undefined;
 }
 
 /** A document view with derived connector bounds. */
@@ -76,6 +83,9 @@ function isFiniteRect(box: Rect): boolean {
 export function deriveConnectors<T extends CanvasElement>(options: DeriveConnectorsOptions<T>): DerivedConnectors<T> {
   const { document: inner, isConnector } = options;
   const isObstacle = options.isObstacle ?? (() => true);
+  const outlineOf = options.outline ?? (() => undefined);
+  // Each endpoint's outline as last seen, so a change of shape that keeps the box re-solves too.
+  const lastOutlines = new Map<string, ConnectorOutline | undefined>();
   const listeners = new Set<(change: CanvasChange) => void>();
   // Each connector's endpoint ids as last indexed, and each endpoint id to the connectors naming it.
   const ends = new Map<string, { readonly fromId: string; readonly toId: string }>();
@@ -148,7 +158,10 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
     if (isConnector(from) || isConnector(to)) return none;
     if (!isUsableBox(from.bounds) || !isUsableBox(to.bounds)) return none;
     const obstacles = connector.routing === "elbow-avoid" ? obstaclesFor(connector, from.bounds, to.bounds) : undefined;
-    const shape = connectorGeometry(connector, from.bounds, to.bounds, obstacles);
+    const shape = connectorGeometry(connector, from.bounds, to.bounds, obstacles, {
+      from: outlineOf(from),
+      to: outlineOf(to),
+    });
     const next = shape?.bounds ?? connectorBounds([centreOf(from.bounds), centreOf(to.bounds)], connector.strokeWidth);
     return isFiniteRect(next) ? { box: next, shape } : { box: undefined, shape };
   };
@@ -199,14 +212,17 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
       let geometryChanged = change.kind === "add" || element === undefined || elementIsConnector || wasConnector;
       if (element !== undefined && !elementIsConnector) {
         const previous = lastBounds.get(id);
-        if (previous !== undefined && sameRect(previous, element.bounds)) {
+        const outline = outlineOf(element);
+        if (previous !== undefined && sameRect(previous, element.bounds) && sameOutline(lastOutlines.get(id), outline)) {
           geometryChanged = false;
         } else {
           lastBounds.set(id, element.bounds);
+          lastOutlines.set(id, outline);
           geometryChanged = true;
         }
       } else {
         lastBounds.delete(id);
+        lastOutlines.delete(id);
       }
       if (geometryChanged) {
         for (const connectorId of dependents.get(id) ?? []) affected.add(connectorId);
@@ -232,7 +248,10 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
   const unsubscribe = inner.subscribe(onChange);
   for (const element of inner.list(WHOLE)) {
     if (isConnector(element)) link(element.id, element.fromId, element.toId);
-    else lastBounds.set(element.id, element.bounds);
+    else {
+      lastBounds.set(element.id, element.bounds);
+      lastOutlines.set(element.id, outlineOf(element));
+    }
   }
 
   const mayIntersectConnector = (connectorId: string, rect: Rect): boolean => {
