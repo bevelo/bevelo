@@ -116,6 +116,8 @@ test.describe("pointer", () => {
   }) => {
     await page.clock.install()
     await open("navigation-menu")
+    // Installation alone leaves timers running in real time; pause after load.
+    await page.clock.pauseAt((await pageNow(page)) + 1_000)
     const products = (await trigger(page, "Products").boundingBox())!
     await page.mouse.move(products.x + products.width - 6, products.y + 6)
     await page.clock.runFor(100)
