@@ -37,7 +37,10 @@ export interface CellSelectionBindingOptions {
   readonly frame?: FrameLoop;
   /** Reveals a logical cell whose element is not mounted. */
   readonly reveal?: (cell: CellAddress) => void;
-  /** Presses or focus inside this selector do not start or own rectangle selection. */
+  /**
+   * Controls matching this selector neither start rectangle gestures nor activate
+   * or reclaim cell-selection focus.
+   */
   readonly ignore?: string;
   /** Whether pointer input is refused right now, read per press. */
   readonly disabled?: () => boolean;
