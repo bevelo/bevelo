@@ -75,7 +75,7 @@ export type ConnectorAnchor =
 export interface ConnectorAnchors {
   readonly from?: ConnectorAnchor | undefined;
   readonly to?: ConnectorAnchor | undefined;
-  /** A curve's bend: see {@link CanvasConnectorFields.bend}. Other routings ignore it. */
+  /** A curve's or an elbow's bend: see {@link CanvasConnectorFields.bend}. Other routings ignore it. */
   readonly bend?: Point | undefined;
   /** The edge the start meets, when it is not the box: see {@link endPoint}. */
   readonly fromOutline?: ConnectorOutline | undefined;
@@ -114,7 +114,9 @@ export interface CanvasConnectorFields {
   /**
    * How far a curved connector's middle is pulled from where the routing puts it, in world units.
    * The curve passes through its unbent middle plus this offset, so the offset moves with the boxes.
-   * Unset or non-finite is no bend; other routings ignore it.
+   * An elbow connector moves its middle segment by the offset's part across that segment: `x` for a
+   * route that runs left to right, `y` for one that runs top to bottom. Unset or non-finite is no
+   * bend; other routings ignore it.
    */
   readonly bend?: Point | undefined;
 }
@@ -440,6 +442,11 @@ function attachedPoint(box: Rect, anchor: ConnectorAnchor | undefined): Point | 
   return attached === undefined ? undefined : anchorPoint(box, attached);
 }
 
+/** The bend an elbow or curve takes, or none when it is unset or not finite. */
+function bendOf(anchors: ConnectorAnchors | undefined): Point {
+  return anchors?.bend !== undefined && allFinite([anchors.bend]) ? anchors.bend : { x: 0, y: 0 };
+}
+
 /**
  * The orthogonal route between two boxes: at most four points, every segment axis-parallel.
  *
@@ -466,7 +473,7 @@ export function elbowRoute(from: Rect, to: Rect, anchors?: ConnectorAnchors): re
     const rightward = from.x + from.width <= to.x;
     const start: Point = anchoredStart ?? { x: rightward ? from.x + from.width : from.x, y: cf.y };
     const end: Point = anchoredEnd ?? { x: rightward ? to.x : to.x + to.width, y: ct.y };
-    const midX = (start.x + end.x) / 2;
+    const midX = (start.x + end.x) / 2 + bendOf(anchors).x;
     const route = withoutRepeats([start, { x: midX, y: start.y }, { x: midX, y: end.y }, end]);
     return allFinite(route) ? route : undefined;
   }
@@ -475,7 +482,7 @@ export function elbowRoute(from: Rect, to: Rect, anchors?: ConnectorAnchors): re
   const downward = from.y + from.height <= to.y;
   const start: Point = anchoredStart ?? { x: cf.x, y: downward ? from.y + from.height : from.y };
   const end: Point = anchoredEnd ?? { x: ct.x, y: downward ? to.y : to.y + to.height };
-  const midY = (start.y + end.y) / 2;
+  const midY = (start.y + end.y) / 2 + bendOf(anchors).y;
   const route = withoutRepeats([start, { x: start.x, y: midY }, { x: end.x, y: midY }, end]);
   return allFinite(route) ? route : undefined;
 }
@@ -509,7 +516,7 @@ export function curvedControls(
   const handle = CURVE_HANDLE_RATIO * chord;
   // A cubic's middle is (P0 + 3·C1 + 3·C2 + P3) / 8, so moving both handles by 4/3 of the bend
   // moves the middle by exactly the bend and keeps the directions the ends leave in.
-  const bend = anchors?.bend !== undefined && allFinite([anchors.bend]) ? anchors.bend : { x: 0, y: 0 };
+  const bend = bendOf(anchors);
   const pull = { x: (bend.x * 4) / 3, y: (bend.y * 4) / 3 };
   const controls = [
     start,
