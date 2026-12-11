@@ -115,6 +115,19 @@ describe("createCellRange", () => {
     range.dispose();
   });
 
+  it("does not start a selection gesture inside an ignored control", () => {
+    const scope = grid();
+    const handle = document.createElement("button");
+    handle.setAttribute("data-cell-fill-handle", "");
+    cell(scope, 0, 0).append(handle);
+    const range = createCellRange();
+    range.bind(scope, { ignore: "[data-cell-fill-handle]" });
+
+    pointer(handle, "pointerdown");
+    expect(range.range()).toBeUndefined();
+    range.dispose();
+  });
+
   it("binds a document and writes the marker to its document element", () => {
     const scope = grid();
     const range = createCellRange();

@@ -131,6 +131,62 @@ test.describe("cell grid range selection", () => {
     expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
   });
 
+  test("fills values down and up from the active cell handle", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+
+    await cell(1, 1).click();
+    const downHandle = cell(1, 1).locator("[data-cell-fill-handle]");
+    await expect(downHandle).toBeVisible();
+    await drag(page, downHandle, await centerOf(cell(4, 1)));
+    await expect(page.locator("output[data-fill-range-text]")).toHaveText("none");
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+    await expect.poll(() => cell(3, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+    await expect.poll(() => cell(4, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+    await expect.poll(() => cell(4, 2).evaluate((element) => element.textContent)).toBe("r4c2");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
+
+    await cell(4, 2).click();
+    const upHandle = cell(4, 2).locator("[data-cell-fill-handle]");
+    await drag(page, upHandle, await centerOf(cell(2, 2)));
+    await expect.poll(() => cell(2, 2).evaluate((element) => element.textContent)).toBe("r4c2");
+    await expect.poll(() => cell(3, 2).evaluate((element) => element.textContent)).toBe("r4c2");
+    await expect.poll(() => cell(4, 2).evaluate((element) => element.textContent)).toBe("r4c2");
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+  });
+
+  test("fills through autoscroll while rows outside the viewport stay unmounted", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const grid = page.locator("[data-cell-grid]");
+    const gridBox = await grid.boundingBox();
+    if (gridBox === null) throw new Error("the cell grid has no box");
+
+    await cell(2, 1).click();
+    const handle = cell(2, 1).locator("[data-cell-fill-handle]");
+    const columnX = (await centerOf(cell(2, 1))).x;
+    await press(page, handle, { x: columnX, y: gridBox.y + gridBox.height - 6 });
+    await expect.poll(() => grid.evaluate((element) => element.scrollTop)).toBeGreaterThan(200);
+    await expect.poll(async () => {
+      const text = (await page.locator("output[data-fill-range-text]").textContent()) ?? "";
+      const match = /^2:1-(\d+):1$/.exec(text);
+      return match === null ? 0 : Number(match[1]);
+    }).toBeGreaterThan(10);
+    const previewText = (await page.locator("output[data-fill-range-text]").textContent()) ?? "";
+    const targetRow = Number(/^2:1-(\d+):1$/.exec(previewText)?.[1]);
+    expect(targetRow).toBeGreaterThan(10);
+
+    await page.mouse.up();
+    await expect(page.locator("output[data-fill-range-text]")).toHaveText("none");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(cell(3, 1)).toBeVisible();
+    await expect.poll(() => cell(3, 1).evaluate((element) => element.textContent)).toBe("r2c1");
+    await expect.poll(() => cell(8, 1).evaluate((element) => element.textContent)).toBe("r2c1");
+    await expect.poll(() => cell(3, 2).evaluate((element) => element.textContent)).toBe("r3c2");
+  });
+
   test("extends the range across virtual rows while autoscroll resamples a stationary pointer", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
     const grid = page.locator("[data-cell-grid]");

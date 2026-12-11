@@ -1882,6 +1882,15 @@
       "members": []
     },
     {
+      "name": "createCellFill",
+      "layer": "kernel",
+      "signature": "createCellFill(options)",
+      "text": "Creates the fill-handle behavior. DOM-free until `bind`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createCellRange",
       "layer": "kernel",
       "signature": "createCellRange(options?)",
@@ -12783,7 +12792,7 @@
         {
           "name": "bind",
           "type": "(scope: Element | Document) => Cleanup",
-          "text": "Wires scoped copy/paste listeners. A nested grid that consumes the event owns it."
+          "text": "Wires scoped copy/paste listeners. A bound nested grid owns clipboard events inside it."
         },
         {
           "name": "dispose",
@@ -12888,6 +12897,126 @@
       ]
     },
     {
+      "name": "CellFill",
+      "layer": "kernel",
+      "signature": "type CellFill",
+      "text": "The behavior object {@link createCellFill} returns.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "range",
+          "type": "() => CellRange | undefined",
+          "text": "Reads the transient inclusive preview range imperatively; undefined when no gesture is active."
+        },
+        {
+          "name": "bind",
+          "type": "(scope: Element | Document, options?: CellFillBindOptions | undefined) => Cleanup",
+          "text": "Wires fill-handle presses inside scope. Virtualized rows need no re-bind."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Cancels a live gesture without committing. Idempotent."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": "Cancels a live gesture and refuses new input. Idempotent."
+        }
+      ]
+    },
+    {
+      "name": "CellFillBindOptions",
+      "layer": "kernel",
+      "signature": "type CellFillBindOptions",
+      "text": "Options for {@link CellFill.bind}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "cell?",
+          "type": "string",
+          "text": "The cell selector."
+        },
+        {
+          "name": "handle?",
+          "type": "string",
+          "text": "The fill-handle selector."
+        }
+      ]
+    },
+    {
+      "name": "CellFillCommit",
+      "layer": "kernel",
+      "signature": "type CellFillCommit",
+      "text": "One completed fill gesture. `range` keeps the drag direction before normalization.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "source",
+          "type": "CellAddress",
+          "text": ""
+        },
+        {
+          "name": "target",
+          "type": "CellAddress",
+          "text": ""
+        },
+        {
+          "name": "range",
+          "type": "CellRange",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellFillOptions",
+      "layer": "kernel",
+      "signature": "type CellFillOptions",
+      "text": "Options for {@link createCellFill}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "rows",
+          "type": "() => number",
+          "text": "Logical row count, read per hit so mutations do not rebuild the behavior."
+        },
+        {
+          "name": "columns",
+          "type": "() => number",
+          "text": "Logical column count, read per hit."
+        },
+        {
+          "name": "source",
+          "type": "() => CellAddress | undefined",
+          "text": "The logical cell whose value may be filled from."
+        },
+        {
+          "name": "enabled?",
+          "type": "() => boolean",
+          "text": "Whether input is refused right now, read per press."
+        },
+        {
+          "name": "change?",
+          "type": "(range: CellRange | undefined) => void",
+          "text": "The transient inclusive preview range, undefined when no gesture is active."
+        },
+        {
+          "name": "frame?",
+          "type": "FrameLoop",
+          "text": "Shared frame used to resample the hit after host-owned scrolling."
+        },
+        {
+          "name": "commit",
+          "type": "(fill: CellFillCommit) => void",
+          "text": "Receives one completed non-empty fill after the gesture has ended."
+        }
+      ]
+    },
+    {
       "name": "CellRange",
       "layer": "foundation",
       "signature": "type CellRange",
@@ -12959,6 +13088,11 @@
           "name": "cell?",
           "type": "string",
           "text": "The cell selector."
+        },
+        {
+          "name": "ignore?",
+          "type": "string",
+          "text": "Presses inside this selector do not start a selection gesture."
         },
         {
           "name": "attrs?",
@@ -53050,6 +53184,12 @@
       "names": [
         "createCellClipboard",
         "sanitizeCellClipboardText"
+      ]
+    },
+    {
+      "entry": "@bevelo/core/cell-fill",
+      "names": [
+        "createCellFill"
       ]
     },
     {

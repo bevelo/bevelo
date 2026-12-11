@@ -216,6 +216,15 @@ export type {
   CellClipboardOptions,
 } from "./cell-clipboard";
 export {
+  createCellFill,
+} from "./cell-fill";
+export type {
+  CellFill,
+  CellFillBindOptions,
+  CellFillCommit,
+  CellFillOptions,
+} from "./cell-fill";
+export {
   createCellSelection,
 } from "./cell-selection";
 export type {

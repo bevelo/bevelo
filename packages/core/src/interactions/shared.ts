@@ -6,6 +6,34 @@
 // Internal module: not a public subpath.
 
 import type { AttrSink } from "../attaching";
+import type { CellAddress } from "../foundation/cells";
+
+/** The logical address a cell element carries, or undefined for a non-cell. */
+export function cellAddressOf(element: Element | null): CellAddress | undefined {
+  if (element === null) return undefined;
+  const row = element.getAttribute("data-row");
+  const column = element.getAttribute("data-col");
+  if (row === null || column === null) return undefined;
+  const r = Number(row);
+  const c = Number(column);
+  if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || c < 0) return undefined;
+  return { row: r, column: c };
+}
+
+/** The logical cell hit at viewport coordinates, bounded to a grid scope. */
+export function cellHitAt(
+  scope: Element | Document,
+  x: number,
+  y: number,
+  selector: string,
+): CellAddress | undefined {
+  const doc = scope instanceof Document ? scope : scope.ownerDocument;
+  const hit = doc.elementFromPoint?.(x, y) ?? null;
+  if (hit === null) return undefined;
+  const cell = hit.closest(selector);
+  if (cell === null || (scope instanceof Element && !scope.contains(cell))) return undefined;
+  return cellAddressOf(cell);
+}
 
 /**
  * The elements a CSS selector matches under `root`, in document order, with

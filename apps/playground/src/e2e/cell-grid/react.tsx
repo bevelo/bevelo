@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createCellClipboard } from "@bevelo/core/cell-clipboard";
+import { createCellFill } from "@bevelo/core/cell-fill";
 import { createCellSelection, type CellSelection } from "@bevelo/core/cell-selection";
 import { createCellRange, type CellRangeBehaviour, type CellRangeChangeCause } from "@bevelo/core/interactions";
 import { cellBounds, type CellAddress, type CellRange } from "@bevelo/core/foundation/cells";
@@ -43,6 +44,7 @@ function Grid() {
   const values = useRef<string[][] | null>(null);
   const [, setValuesVersion] = useState(0);
   const [selection, setSelection] = useState<CellRange | undefined>();
+  const [fillPreview, setFillPreview] = useState<CellRange | undefined>();
   const [activeCell, setActiveCell] = useState<CellAddress | undefined>();
   if (selectionEngine.current === null) {
     selectionEngine.current = createCellSelection({ rows: () => ROWS, columns: () => COLUMNS, pageRows: () => 8 });
@@ -90,6 +92,7 @@ function Grid() {
         mounted.focus();
         return;
       }
+      scope.focus({ preventScroll: true });
       scrollToIndex(cell.row, { align: "auto", behavior: "instant" });
       frame.request();
       let attempts = 0;
@@ -117,7 +120,7 @@ function Grid() {
 
     const range = createCellRange({ change: syncPointerRange, frame });
     behavior.current = range;
-    const releaseRange = range.bind(scope);
+    const releaseRange = range.bind(scope, { ignore: "[data-cell-fill-handle]" });
     const clipboard = createCellClipboard({
       rows: () => ROWS,
       columns: () => COLUMNS,
@@ -137,14 +140,34 @@ function Grid() {
       },
     });
     const releaseClipboard = clipboard.bind(scope);
+    const fill = createCellFill({
+      rows: () => ROWS,
+      columns: () => COLUMNS,
+      source: () => engine.active(),
+      frame,
+      change: setFillPreview,
+      commit: ({ source, target }) => {
+        const gridValues = values.current;
+        const value = gridValues?.[source.row]?.[source.column];
+        if (gridValues === null || value === undefined) return;
+        const top = Math.min(source.row, target.row);
+        const bottom = Math.max(source.row, target.row);
+        for (let row = top; row <= bottom; row += 1) {
+          const targetRow = gridValues[row];
+          if (row !== source.row && targetRow !== undefined) targetRow[source.column] = value;
+        }
+        setValuesVersion((version) => version + 1);
+      },
+    });
+    const releaseFill = fill.bind(scope);
     const stopAutoscroll = startAutoscroll({
       frame,
-      pointer: () => (behavior.current?.anchor() === undefined ? null : pointer.current),
+      pointer: () => (behavior.current?.anchor() === undefined && fill.range() === undefined ? null : pointer.current),
       scrollers: () => [scrollerOf(scope)],
     });
     const trackPointer = (event: PointerEvent): void => {
       pointer.current = { x: event.clientX, y: event.clientY };
-      if (behavior.current?.anchor() !== undefined) frame.request();
+      if (behavior.current?.anchor() !== undefined || fill.range() !== undefined) frame.request();
     };
     const clearPointer = (): void => {
       pointer.current = null;
@@ -196,6 +219,8 @@ function Grid() {
       document.removeEventListener("pointerup", clearPointer, true);
       document.removeEventListener("pointercancel", clearPointer, true);
       stopAutoscroll();
+      releaseFill();
+      fill.dispose();
       releaseClipboard();
       clipboard.dispose();
       releaseRange();
@@ -208,6 +233,7 @@ function Grid() {
     <>
       <output data-cell-range-text="">{rangeText(selection)}</output>
       <output data-active-cell-text="">{activeText(activeCell)}</output>
+      <output data-fill-range-text="">{rangeText(fillPreview)}</output>
       <div ref={scroller} data-cell-grid="" className="e2e-cell-grid" tabIndex={0}>
         <div className="e2e-cell-grid-spacer" style={{ height: list.total }}>
           {list.items.map((row) => (
@@ -218,11 +244,15 @@ function Grid() {
                   data-row={row.index}
                   data-col={column}
                   data-in-range={inRange(selection, row.index, column) ? "" : undefined}
+                  data-in-fill-preview={inRange(fillPreview, row.index, column) ? "" : undefined}
                   data-active-cell={activeCell?.row === row.index && activeCell.column === column ? "" : undefined}
                   tabIndex={tabStop.row === row.index && tabStop.column === column ? 0 : -1}
                   className="e2e-cell-grid-cell"
                 >
                   {values.current?.[row.index]?.[column] ?? ""}
+                  {activeCell?.row === row.index && activeCell.column === column && fillPreview === undefined ? (
+                    <button type="button" data-cell-fill-handle="" aria-label="Drag to fill cells" />
+                  ) : null}
                 </div>
               ))}
             </div>

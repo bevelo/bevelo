@@ -24,7 +24,7 @@ import type { Cleanup, ReadonlySignal } from "../signal";
 import type { AttrSink } from "../attaching";
 import type { CellAddress, CellRange } from "../foundation/cells";
 import { cellBounds } from "../foundation/cells";
-import { directAttrs } from "./shared";
+import { cellAddressOf, cellHitAt, closestPart, directAttrs } from "./shared";
 
 const CELL_SELECTOR = "[data-row][data-col]";
 
@@ -56,6 +56,8 @@ export interface CellRangeOptions {
 export interface CellRangeBindOptions {
   /** The cell selector. @default "[data-row][data-col]" */
   readonly cell?: string;
+  /** Presses inside this selector do not start a selection gesture. */
+  readonly ignore?: string;
   /** Where the transient `data-cell-range` marker goes while a drag runs.
    * Default: direct writes. `attach()` passes `restoringAttrs()`. */
   readonly attrs?: AttrSink;
@@ -99,24 +101,6 @@ interface Session {
   stopFrame?: Cleanup;
 }
 
-/** The address a cell element carries, or undefined for a non-cell. */
-function addressOf(element: Element | null): CellAddress | undefined {
-  if (element === null) {
-    return undefined;
-  }
-  const row = element.getAttribute("data-row");
-  const column = element.getAttribute("data-col");
-  if (row === null || column === null) {
-    return undefined;
-  }
-  const r = Number(row);
-  const c = Number(column);
-  if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || c < 0) {
-    return undefined;
-  }
-  return { row: r, column: c };
-}
-
 /**
  * Creates the cell-range behaviour. DOM-free until `bind` — safe inside
  * `setup()` during `describe()` (SSR) and inside `create()` before mount.
@@ -128,22 +112,8 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
   let session: Session | null = null;
   let disposed = false;
 
-  const cellAt = (x: number, y: number, scope: Element | Document, sel: string): CellAddress | undefined => {
-    const doc = scope instanceof Document ? scope : scope.ownerDocument;
-    const hit = doc.elementFromPoint?.(x, y) ?? null;
-    if (hit === null) {
-      return undefined;
-    }
-    const cell = hit.closest(sel);
-    if (cell === null) {
-      return undefined;
-    }
-    // The hit must live inside the bound scope, not a neighbouring grid.
-    if (scope instanceof Element && !scope.contains(cell)) {
-      return undefined;
-    }
-    return addressOf(cell);
-  };
+  const cellAt = (x: number, y: number, scope: Element | Document, sel: string): CellAddress | undefined =>
+    cellHitAt(scope, x, y, sel);
 
   const publish = (s: Session): void => {
     const next: CellRange = { anchor: s.anchor, end: s.end };
@@ -227,7 +197,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     anchor.set(undefined);
   }
 
-  const start = (event: PointerEvent, scope: Element | Document, sel: string, sink: AttrSink): boolean => {
+  const start = (event: PointerEvent, scope: Element | Document, sel: string, sink: AttrSink, ignore?: string): boolean => {
     if (disposed || session !== null || options.disabled?.() === true) {
       return false;
     }
@@ -241,11 +211,14 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     if (!(target instanceof Element)) {
       return false;
     }
+    if (ignore !== undefined && closestPart(target, ignore, scope) !== undefined) {
+      return false;
+    }
     const cell = target.closest(sel);
     if (cell === null || (scope instanceof Element && !scope.contains(cell))) {
       return false;
     }
-    const first = addressOf(cell);
+    const first = cellAddressOf(cell);
     if (first === undefined) {
       return false;
     }
@@ -320,7 +293,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
         if (typeof PointerEvent === "undefined" || !(event instanceof PointerEvent)) {
           return;
         }
-        start(event, scope, sel, sink);
+        start(event, scope, sel, sink, bindOptions.ignore);
       };
       scope.addEventListener("pointerdown", onPointerDown, true);
       return () => {

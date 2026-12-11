@@ -109,6 +109,12 @@
       "import": "./dist/cell-clipboard.js",
       "require": "./dist/cell-clipboard.cjs"
     },
+    "./cell-fill": {
+      "dev": "./src/cell-fill.ts",
+      "types": "./dist/cell-fill.d.ts",
+      "import": "./dist/cell-fill.js",
+      "require": "./dist/cell-fill.cjs"
+    },
     "./cell-selection": {
       "dev": "./src/cell-selection.ts",
       "types": "./dist/cell-selection.d.ts",
