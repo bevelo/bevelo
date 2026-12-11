@@ -119,7 +119,11 @@ function Table() {
         virtualZones(),
         autoscroll(),
         entityZones({ rank }),
-        selection(() => (SELECTION_MODE ? (selectionBinding.current?.selection().ids ?? []) : SELECTED)),
+        selection(() => {
+          if (!SELECTION_MODE) return SELECTED;
+          const chosen = new Set(selectionBinding.current?.selection().ids ?? []);
+          return rowsRef.current.filter((id) => chosen.has(id));
+        }),
       ] as const,
     [],
   );

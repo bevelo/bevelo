@@ -462,6 +462,34 @@ test.describe("dnd collection table interactive selection", () => {
     await expect(zone.locator('[data-key="row-3"]')).toHaveAttribute("data-selected", "");
   });
 
+  test("carries noncontiguous rows in visual order after a later row", async ({ page }) => {
+    const zone = page.locator('[data-zone="rows"]');
+    await zone.locator('[data-key="row-5"]').click({ position: { x: 90, y: 18 } });
+    await zone.locator('[data-key="row-1"]').click({ position: { x: 90, y: 18 }, modifiers: ["Meta"] });
+    await zone.locator('[data-key="row-3"]').click({ position: { x: 90, y: 18 }, modifiers: ["Meta"] });
+    await expect(page.locator("output[data-selection-text]")).toHaveText("selcount:3|anchor:row-3|first:row-5|last:row-3");
+
+    const zoneBox = await zone.boundingBox();
+    if (zoneBox === null) throw new Error("the row zone has no box");
+    await press(page, zone.locator('[data-key="row-1"] [data-handle]'), { x: zoneBox.x + zoneBox.width / 2, y: zoneBox.y + zoneBox.height - 6 });
+    await expect.poll(() => zone.evaluate((el) => el.scrollTop)).toBeGreaterThan(240);
+    await page.mouse.move(zoneBox.x + zoneBox.width / 2, zoneBox.y + zoneBox.height / 2, { steps: 2 });
+    await page.waitForTimeout(100);
+    const scrollTop = await zone.evaluate((el) => el.scrollTop);
+    const logicalRow10Y = zoneBox.y + (10 * 36 + 18 - scrollTop);
+    await page.mouse.move(zoneBox.x + zoneBox.width / 2, logicalRow10Y + 10, { steps: 4 });
+    const overlay = page.locator(".e2e-table-overlay");
+    await expect(overlay).toHaveAttribute("data-overlay-kind", "row");
+    await expect(overlay).toHaveText("3 rows");
+    await page.mouse.up();
+    await expect(overlay).not.toHaveAttribute("data-active");
+    await expect(stateText(page)).toHaveText(
+      "row-0,row-2,row-4,row-6,row-7,row-8,row-9,row-10,row-1,row-3,row-5,row-11|row0at:0|cols:col-1,col-2,col-3,col-4,col-5",
+    );
+    await expect(page.locator("output[data-selection-text]")).toHaveText("selcount:3|anchor:row-3|first:row-5|last:row-3");
+    await expectSettled(page, page.locator(".e2e-table"));
+  });
+
   test("carries rows selected interactively through the virtual row zone", async ({ page }) => {
     const zone = page.locator('[data-zone="rows"]');
     await zone.locator('[data-key="row-1"]').click({ position: { x: 90, y: 18 } });
