@@ -1,0 +1,51 @@
+---
+title: Cell operations
+description: useCellOperations from @bevelo/react/cell-operations binds clipboard, deletion, fill and autoscroll around one cell selection.
+---
+
+`useCellOperations` wraps `bindCellOperations` from `@bevelo/core/cell-operations`. Use it after `useCellSelection` when a React-rendered logical cell grid needs the common clipboard, deletion, fill-handle and pointer-autoscroll lifecycle. The hook owns binding creation, structural rebinding and disposal. The host still owns cell data, property types, editors, picker overlays, validation, persistence and undo.
+
+```tsx
+import { useRef } from "react";
+import { useCellOperations } from "@bevelo/react/cell-operations";
+import { useCellSelection } from "@bevelo/react/cell-selection";
+
+function Grid({ rows, columns }: GridProps) {
+  const scope = useRef<HTMLDivElement | null>(null);
+  const selection = useCellSelection({
+    scope: () => scope.current,
+    rows: () => rows.length,
+    columns: () => columns.length,
+  });
+
+  useCellOperations({
+    scope: () => scope.current,
+    rows: () => rows.length,
+    columns: () => columns.length,
+    selection,
+    clipboard: {
+      read: (row, column) => cellText(rows[row], columns[column]),
+      write: (row, column, text) => writeCell(rows[row], columns[column], text),
+    },
+    deletion: {
+      eligible: (row, column) => canClearCell(rows[row], columns[column]),
+      commit: ({ cells }) => clearCells(cells),
+    },
+    fill: {
+      change: renderFillPreview,
+      commit: ({ source, target }) => fillCells(source, target),
+    },
+    autoscroll: {},
+  });
+
+  return <div ref={scope} role="grid">{/* Render logical cells. */}</div>;
+}
+```
+
+Capability objects are structural. Keep each capability present for the lifetime of one grid instance when possible; when clipboard, deletion, fill or autoscroll appears or disappears, the hook rebinds the operations on the next commit. Callback implementations are read latest, so inline host callbacks do not by themselves cause a rebind.
+
+`autoscroll` requires the same shared `frame` passed to the virtualizer, selection and fill behavior. Pointer movement is tracked only while a primary press that began inside the grid is active. It is not a permanent document listener.
+
+The returned imperative methods are stable. Most hosts do not need them because DOM events are already bound. Use `fillRange()` for an imperative transient preview read and `cancelFill()` when host policy must end a live fill without committing.
+
+Do not use this hook to activate editors or pickers. Editing activation, property type behavior, announcements and product copy remain host-owned composition around the same selection.

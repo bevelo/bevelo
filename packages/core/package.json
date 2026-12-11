@@ -121,6 +121,12 @@
       "import": "./dist/cell-fill.js",
       "require": "./dist/cell-fill.cjs"
     },
+    "./cell-operations": {
+      "dev": "./src/cell-operations.ts",
+      "types": "./dist/cell-operations.d.ts",
+      "import": "./dist/cell-operations.js",
+      "require": "./dist/cell-operations.cjs"
+    },
     "./cell-selection": {
       "dev": "./src/cell-selection.ts",
       "types": "./dist/cell-selection.d.ts",

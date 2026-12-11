@@ -1,12 +1,10 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { createCellClipboard } from "@bevelo/core/cell-clipboard";
-import { createCellDeletion } from "@bevelo/core/cell-deletion";
-import { createCellFill } from "@bevelo/core/cell-fill";
 import { createInlineEdit, plaintextEditAdapter, type InlineEditBinding } from "@bevelo/core/inline-edit";
 import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
-import { frameLoopOf, scrollerOf, startAutoscroll, type Point } from "@bevelo/runtime";
+import { frameLoopOf } from "@bevelo/runtime";
 import { useVirtualizer } from "@bevelo/react/virtual";
+import { useCellOperations } from "@bevelo/react/cell-operations";
 import { useCellSelection } from "@bevelo/react/cell-selection";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, Popover, PopoverContent } from "@bevelo/react";
 
@@ -65,7 +63,6 @@ function parseCellId(id: string): CellAddress | undefined {
 
 function Grid() {
   const scroller = useRef<HTMLDivElement | null>(null);
-  const pointer = useRef<Point | null>(null);
   const editor = useRef<InlineEditBinding | null>(null);
   const values = useRef<string[][] | null>(null);
   const [, setValuesVersion] = useState(0);
@@ -142,13 +139,56 @@ function Grid() {
   });
   const {
     active: readActiveCell,
-    range: readSelectedRange,
-    pointerAnchor: readPointerAnchor,
     activate: activateCell,
-    select: selectCellRange,
     activeCell,
     selectedRange: selection,
   } = selectionBinding;
+
+  useCellOperations({
+    scope: () => scroller.current,
+    rows: () => ROWS,
+    columns: () => COLUMNS,
+    selection: selectionBinding,
+    frame,
+    clipboard: {
+      read: (row, column) => values.current?.[row]?.[column] ?? "",
+      write: (row, column, text) => {
+        const gridValues = values.current;
+        if (gridValues?.[row] === undefined) return;
+        gridValues[row][column] = text;
+        setValuesVersion((version) => version + 1);
+      },
+    },
+    deletion: {
+      eligible: (_row, column) => column !== 4,
+      commit: ({ bounds, cells }) => {
+        const gridValues = values.current;
+        if (gridValues === null) return;
+        for (const cell of cells) {
+          const targetRow = gridValues[cell.row];
+          if (targetRow !== undefined) targetRow[cell.column] = "";
+        }
+        setDeletionText(boundsText(bounds) + "/" + String(cells.length));
+        setValuesVersion((version) => version + 1);
+      },
+    },
+    fill: {
+      change: setFillPreview,
+      commit: ({ source, target }) => {
+        const gridValues = values.current;
+        const value = gridValues?.[source.row]?.[source.column];
+        if (gridValues === null || value === undefined) return;
+        const top = Math.min(source.row, target.row);
+        const bottom = Math.max(source.row, target.row);
+        for (let row = top; row <= bottom; row += 1) {
+          const targetRow = gridValues[row];
+          if (row !== source.row && targetRow !== undefined) targetRow[source.column] = value;
+        }
+        setValuesVersion((version) => version + 1);
+      },
+    },
+    autoscroll: {},
+  });
 
   useLayoutEffect(() => {
     const scope = scroller.current;
@@ -199,71 +239,6 @@ function Grid() {
       },
     });
     editor.current = edit;
-    const clipboard = createCellClipboard({
-      rows: () => ROWS,
-      columns: () => COLUMNS,
-      active: readActiveCell,
-      range: readSelectedRange,
-      read: (row, column) => values.current?.[row]?.[column] ?? "",
-      write: (row, column, text) => {
-        const gridValues = values.current;
-        if (gridValues?.[row] === undefined) return;
-        gridValues[row][column] = text;
-        setValuesVersion((version) => version + 1);
-      },
-      select: selectCellRange,
-    });
-    const releaseClipboard = clipboard.bind(scope);
-    const deletion = createCellDeletion({
-      rows: () => ROWS,
-      columns: () => COLUMNS,
-      active: readActiveCell,
-      range: readSelectedRange,
-      eligible: (_row, column) => column !== 4,
-      commit: ({ bounds, cells }) => {
-        const gridValues = values.current;
-        if (gridValues === null) return;
-        for (const cell of cells) {
-          const targetRow = gridValues[cell.row];
-          if (targetRow !== undefined) targetRow[cell.column] = "";
-        }
-        setDeletionText(boundsText(bounds) + "/" + String(cells.length));
-        setValuesVersion((version) => version + 1);
-      },
-    });
-    const releaseDeletion = deletion.bind(scope);
-    const fill = createCellFill({
-      rows: () => ROWS,
-      columns: () => COLUMNS,
-      source: readActiveCell,
-      frame,
-      change: setFillPreview,
-      commit: ({ source, target }) => {
-        const gridValues = values.current;
-        const value = gridValues?.[source.row]?.[source.column];
-        if (gridValues === null || value === undefined) return;
-        const top = Math.min(source.row, target.row);
-        const bottom = Math.max(source.row, target.row);
-        for (let row = top; row <= bottom; row += 1) {
-          const targetRow = gridValues[row];
-          if (row !== source.row && targetRow !== undefined) targetRow[source.column] = value;
-        }
-        setValuesVersion((version) => version + 1);
-      },
-    });
-    const releaseFill = fill.bind(scope);
-    const stopAutoscroll = startAutoscroll({
-      frame,
-      pointer: () => (readPointerAnchor() === undefined && fill.range() === undefined ? null : pointer.current),
-      scrollers: () => [scrollerOf(scope)],
-    });
-    const trackPointer = (event: PointerEvent): void => {
-      pointer.current = { x: event.clientX, y: event.clientY };
-      if (readPointerAnchor() !== undefined || fill.range() !== undefined) frame.request();
-    };
-    const clearPointer = (): void => {
-      pointer.current = null;
-    };
     let pressedActiveId: string | null = null;
     const onPointerDown = (event: PointerEvent): void => {
       pressedActiveId = null;
@@ -301,27 +276,14 @@ function Grid() {
     scope.addEventListener("dblclick", onDoubleClick);
     document.addEventListener("pointerdown", onPointerDown, true);
     scope.addEventListener("click", onClick);
-    document.addEventListener("pointermove", trackPointer, true);
-    document.addEventListener("pointerup", clearPointer, true);
-    document.addEventListener("pointercancel", clearPointer, true);
     return () => {
       scope.removeEventListener("dblclick", onDoubleClick);
       document.removeEventListener("pointerdown", onPointerDown, true);
       scope.removeEventListener("click", onClick);
-      document.removeEventListener("pointermove", trackPointer, true);
-      document.removeEventListener("pointerup", clearPointer, true);
-      document.removeEventListener("pointercancel", clearPointer, true);
-      stopAutoscroll();
-      releaseFill();
-      fill.dispose();
-      releaseDeletion();
-      deletion.dispose();
-      releaseClipboard();
-      clipboard.dispose();
       edit.dispose();
       editor.current = null;
     };
-  }, [activateCell, frame, openPicker, readActiveCell, readPointerAnchor, readSelectedRange, selectCellRange]);
+  }, [activateCell, openPicker, readActiveCell]);
 
   useLayoutEffect(() => {
     if (editingId === null) return;

@@ -162,6 +162,12 @@
       "import": "./dist/cell-selection.js",
       "require": "./dist/cell-selection.cjs"
     },
+    "./cell-operations": {
+      "dev": "./src/cell-operations.ts",
+      "types": "./dist/cell-operations.d.ts",
+      "import": "./dist/cell-operations.js",
+      "require": "./dist/cell-operations.cjs"
+    },
     "./checkbox": {
       "dev": "./src/checkbox.tsx",
       "types": "./dist/checkbox.d.ts",

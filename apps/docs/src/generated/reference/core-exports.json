@@ -424,6 +424,15 @@
       "members": []
     },
     {
+      "name": "bindCellOperations",
+      "layer": "kernel",
+      "signature": "bindCellOperations(scope, options)",
+      "text": "Binds the shared cell operations to one grid scope. Capability objects are structural: changing whether clipboard, deletion, fill or autoscroll exists should recreate the binding rather than mutate it in place.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "bindCellSelection",
       "layer": "kernel",
       "signature": "bindCellSelection(scope, options)",
@@ -12874,6 +12883,31 @@
       ]
     },
     {
+      "name": "CellClipboardOperationOptions",
+      "layer": "kernel",
+      "signature": "type CellClipboardOperationOptions",
+      "text": "Clipboard behavior options after shared grid and selection facts are supplied by the composition.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "read",
+          "type": "(row: number, column: number) => string",
+          "text": "Host display text for one logical cell. Must answer for unmounted rows too."
+        },
+        {
+          "name": "write?",
+          "type": "(row: number, column: number, text: string) => void",
+          "text": "Host write for one pasted logical cell, after its own coercion and validation."
+        },
+        {
+          "name": "readOnly?",
+          "type": "() => boolean",
+          "text": "Whether paste is refused right now, read per event. Copy remains enabled."
+        }
+      ]
+    },
+    {
       "name": "CellClipboardOptions",
       "layer": "kernel",
       "signature": "type CellClipboardOptions",
@@ -13014,6 +13048,31 @@
       ]
     },
     {
+      "name": "CellDeletionOperationOptions",
+      "layer": "kernel",
+      "signature": "type CellDeletionOperationOptions",
+      "text": "Deletion behavior options after shared grid and selection facts are supplied by the composition.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "eligible?",
+          "type": "(row: number, column: number) => boolean",
+          "text": "Whether one logical cell may be cleared, read per target cell. Defaults to true."
+        },
+        {
+          "name": "enabled?",
+          "type": "() => boolean",
+          "text": "Whether deletion is refused right now, read per event."
+        },
+        {
+          "name": "commit",
+          "type": "(deletion: CellDeletionCommit) => void",
+          "text": "Receives one batch after the gesture has been accepted."
+        }
+      ]
+    },
+    {
       "name": "CellDeletionOptions",
       "layer": "kernel",
       "signature": "type CellDeletionOptions",
@@ -13134,6 +13193,31 @@
       ]
     },
     {
+      "name": "CellFillOperationOptions",
+      "layer": "kernel",
+      "signature": "type CellFillOperationOptions",
+      "text": "Fill behavior options after shared grid, selection and frame facts are supplied by the composition.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "enabled?",
+          "type": "() => boolean",
+          "text": "Whether input is refused right now, read per press."
+        },
+        {
+          "name": "commit",
+          "type": "(fill: CellFillCommit) => void",
+          "text": "Receives one completed non-empty fill after the gesture has ended."
+        },
+        {
+          "name": "change?",
+          "type": "(range: CellRange | undefined) => void",
+          "text": "The transient inclusive preview range, undefined when no gesture is active."
+        }
+      ]
+    },
+    {
       "name": "CellFillOptions",
       "layer": "kernel",
       "signature": "type CellFillOptions",
@@ -13175,6 +13259,146 @@
           "name": "commit",
           "type": "(fill: CellFillCommit) => void",
           "text": "Receives one completed non-empty fill after the gesture has ended."
+        }
+      ]
+    },
+    {
+      "name": "CellOperationsAutoscrollOptions",
+      "layer": "kernel",
+      "signature": "type CellOperationsAutoscrollOptions",
+      "text": "Autoscroll customization for {@link bindCellOperations}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "policy?",
+          "type": "AutoscrollPolicy",
+          "text": "Edge velocity policy. Defaults to the runtime autoscroll policy."
+        },
+        {
+          "name": "scrollers?",
+          "type": "(scope: HTMLElement) => readonly Scroller[]",
+          "text": "Scrollers that may move for a gesture. Defaults to the grid scope itself."
+        }
+      ]
+    },
+    {
+      "name": "CellOperationsBinding",
+      "layer": "kernel",
+      "signature": "type CellOperationsBinding",
+      "text": "The handle returned by {@link bindCellOperations}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "copyEvent",
+          "type": "(event: CellClipboardEvent) => boolean",
+          "text": "Handles one copy event through the composed clipboard behavior."
+        },
+        {
+          "name": "pasteEvent",
+          "type": "(event: CellClipboardEvent) => boolean",
+          "text": "Handles one paste event through the composed clipboard behavior."
+        },
+        {
+          "name": "deleteEvent",
+          "type": "(event: CellDeletionEvent) => boolean",
+          "text": "Handles one deletion key event through the composed deletion behavior."
+        },
+        {
+          "name": "fillRange",
+          "type": "() => CellRange | undefined",
+          "text": "The transient fill preview, or undefined when no fill gesture is active."
+        },
+        {
+          "name": "cancelFill",
+          "type": "() => void",
+          "text": "Cancels a live fill gesture without committing."
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": "Stops autoscroll, removes listeners and disposes the composed behaviors. Idempotent."
+        }
+      ]
+    },
+    {
+      "name": "CellOperationsOptions",
+      "layer": "kernel",
+      "signature": "type CellOperationsOptions",
+      "text": "Options for {@link bindCellOperations}.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "rows",
+          "type": "() => number",
+          "text": "Logical row count, read per operation."
+        },
+        {
+          "name": "columns",
+          "type": "() => number",
+          "text": "Logical column count, read per operation."
+        },
+        {
+          "name": "selection",
+          "type": "CellOperationsSelection",
+          "text": "Selection facts shared by clipboard, deletion, fill and autoscroll."
+        },
+        {
+          "name": "frame?",
+          "type": "FrameLoop",
+          "text": "Shared frame used by fill hit resampling and autoscroll."
+        },
+        {
+          "name": "clipboard?",
+          "type": "CellClipboardOperationOptions",
+          "text": "Clipboard capability. Omit it to leave copy/paste unbound."
+        },
+        {
+          "name": "deletion?",
+          "type": "CellDeletionOperationOptions",
+          "text": "Delete/Backspace capability. Omit it to leave deletion unbound."
+        },
+        {
+          "name": "fill?",
+          "type": "CellFillOperationOptions",
+          "text": "Fill-handle capability. Omit it to leave fill input unbound."
+        },
+        {
+          "name": "autoscroll?",
+          "type": "CellOperationsAutoscrollOptions",
+          "text": "Pointer-rectangle and fill autoscroll. Requires `frame`."
+        }
+      ]
+    },
+    {
+      "name": "CellOperationsSelection",
+      "layer": "kernel",
+      "signature": "type CellOperationsSelection",
+      "text": "The selection facts cell operations share.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "active",
+          "type": "() => CellAddress | undefined",
+          "text": "The logical active cell, or undefined when the grid has none."
+        },
+        {
+          "name": "range",
+          "type": "() => CellRange | undefined",
+          "text": "The current logical selection rectangle."
+        },
+        {
+          "name": "select?",
+          "type": "(range: CellRange) => void",
+          "text": "Replaces the logical selection after a multi-cell paste."
+        },
+        {
+          "name": "pointerAnchor",
+          "type": "() => CellAddress | undefined",
+          "text": "The active pointer-rectangle anchor, while that gesture runs."
         }
       ]
     },
@@ -53607,6 +53831,12 @@
       "names": [
         "createCellFill"
       ]
+    },
+    {
+      "entry": "@bevelo/core/cell-operations",
+      "page": "cell-operations",
+      "href": "/docs/react/hooks/cell-operations",
+      "names": []
     },
     {
       "entry": "@bevelo/core/cell-selection",

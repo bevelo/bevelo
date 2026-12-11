@@ -234,6 +234,18 @@ export type {
   CellFillOptions,
 } from "./cell-fill";
 export {
+  bindCellOperations,
+} from "./cell-operations";
+export type {
+  CellClipboardOperationOptions,
+  CellDeletionOperationOptions,
+  CellFillOperationOptions,
+  CellOperationsAutoscrollOptions,
+  CellOperationsBinding,
+  CellOperationsOptions,
+  CellOperationsSelection,
+} from "./cell-operations";
+export {
   bindCellSelection,
   createCellSelection,
 } from "./cell-selection";

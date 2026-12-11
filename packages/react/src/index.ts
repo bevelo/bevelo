@@ -1130,6 +1130,18 @@ export type {
   ColumnResizeState,
   UseColumnResizeOptions,
 } from "./column-resize";
+export { useCellOperations } from "./cell-operations";
+export type {
+  CellClipboardOperationOptions,
+  CellDeletionOperationOptions,
+  CellFillOperationOptions,
+  CellOperationsAutoscrollOptions,
+  CellOperationsBinding,
+  CellOperationsOptions,
+  CellOperationsSelection,
+  UseCellOperationsBinding,
+  UseCellOperationsOptions,
+} from "./cell-operations";
 export { useCellSelection } from "./cell-selection";
 export type {
   CellAddress,

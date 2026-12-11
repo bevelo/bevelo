@@ -31,7 +31,7 @@ function Grid({ rows, columns, scrollToIndex, retainRow }: GridProps) {
 }
 ```
 
-`activeCell` and `selectedRange` are React state snapshots for rendering. The imperative `active()`, `range()`, `pointerAnchor()`, `activate()` and `select()` methods are stable. Pass those methods to clipboard, deletion, fill, editing, and other behaviors that need the latest logical selection inside an event.
+`activeCell` and `selectedRange` are React state snapshots for rendering. The imperative `active()`, `range()`, `pointerAnchor()`, `activate()` and `select()` methods are stable. Pass those methods to editing and picker behavior that need the latest logical selection inside an event. When the grid also needs clipboard, deletion, fill and pointer autoscroll, compose them with [`useCellOperations`](/docs/react/hooks/cell-operations) instead of binding each behavior in a host effect.
 
 Do not call `sync()` or `dispose()` on the result. React owns both lifecycle operations. When virtual rows replace cell elements, the next commit writes the roving tab stop, `aria-selected`, `data-active-cell`, and `data-in-range` attributes again. The hook does not use a mutation observer, so unrelated editor and picker mutations do not rescan the grid.
 
