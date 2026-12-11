@@ -10,6 +10,8 @@ export interface Preview {
   readonly owned: boolean;
   /** Read pass: the viewport top-left the writer translates from; absent, the element's layout rect. */
   readonly base?: () => Point;
+  /** Write pass: constrains the desired viewport top-left before it becomes a translate. */
+  readonly constrain?: (position: Point) => Point;
 }
 
 /** Computed styles a clone keeps, since it leaves the selectors that styled it. */

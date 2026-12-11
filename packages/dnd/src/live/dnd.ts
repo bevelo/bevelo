@@ -448,7 +448,14 @@ export function createDnd<const P extends DndPlugins = []>(
     const state = store.get();
     if (state.phase === "dragging") {
       const { pointer, source } = state;
-      const at = { x: pointer.x - source.grab.x - s.base.x, y: pointer.y - source.grab.y - s.base.y };
+      const x = pointer.x - source.grab.x;
+      const y = pointer.y - source.grab.y;
+      const at = { x: x - s.base.x, y: y - s.base.y };
+      if (s.preview.constrain !== undefined) {
+        const constrained = s.preview.constrain({ x, y });
+        at.x = constrained.x - s.base.x;
+        at.y = constrained.y - s.base.y;
+      }
       writer.drag(state, registry.items, registry.zoneElements(), { el: s.preview.el, at }, s.full);
       s.full = false;
       s.scroll?.();

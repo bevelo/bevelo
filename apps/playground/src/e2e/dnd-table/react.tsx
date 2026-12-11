@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { Profiler, useCallback, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { axisOverlap } from "@bevelo/dnd/axis-overlap";
-import { autoscroll, entityZones, selection, virtualZones } from "@bevelo/dnd/dom";
+import { autoscroll, entityZones, overlayPreview, selection, virtualZones } from "@bevelo/dnd/dom";
 import type { EntityZoneRank } from "@bevelo/dnd/entities";
-import { useDnd, useDragItem, useDropZone, type Dnd } from "@bevelo/react/dnd";
+import type { PreviewStrategy } from "@bevelo/dnd/dom";
+import { useDnd, useDragItem, useDragOverlay, useDropZone, type Dnd } from "@bevelo/react/dnd";
 import { useVirtualizer } from "@bevelo/react/virtual";
 import { applyList, label } from "../shared";
 
@@ -16,6 +17,39 @@ const ROW_ENTITY = { type: "table-row", scope: "table-1" } as const;
 const COLUMN_ENTITY = { type: "table-column", scope: "table-1" } as const;
 const ROWS_ENTITY = { type: "table-rows", scope: "table-1" } as const;
 const COLUMNS_ENTITY = { type: "table-columns", scope: "table-1" } as const;
+const OVERLAY_MODE = new URLSearchParams(window.location.search).get("overlay") === "1";
+
+declare global {
+  interface Window {
+    __beveloDndTableRenders?: number;
+  }
+}
+
+let tableRenders = 0;
+
+const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
+
+/** The host-owned collection overlay constraint: row shadows move in the body, column shadows in the header track. */
+const collectionOverlayPreview: PreviewStrategy = (item, overlay, rect) => {
+  const preview = overlayPreview(item, overlay, rect);
+  if (overlay === null) return preview;
+  const table = item.closest(".e2e-table");
+  if (table === null) return preview;
+  const row = item.classList.contains("e2e-table-row");
+  const track = table.querySelector<HTMLElement>(row ? ".e2e-table-body" : ".e2e-table-columns");
+  if (track === null) return preview;
+  const box = track.getBoundingClientRect();
+  overlay.dataset.overlayKind = row ? "row" : "column";
+  overlay.style.width = (row ? box.width : rect.width) + "px";
+  overlay.style.height = rect.height + "px";
+  return {
+    ...preview,
+    constrain: (position) =>
+      row
+        ? { x: box.left, y: clamp(position.y, box.top, Math.max(box.top, box.bottom - rect.height)) }
+        : { x: clamp(position.x, box.left, Math.max(box.left, box.right - rect.width)), y: rect.y },
+  };
+};
 
 const rank: EntityZoneRank = (source, target) => {
   if (source?.entity?.type === "table-row" && target?.type === "table-rows" && target.scope === source.entity.scope) return 0;
@@ -65,6 +99,7 @@ function Table() {
   const dnd = useDnd({
     plugins,
     label,
+    ...(OVERLAY_MODE ? { preview: collectionOverlayPreview } : {}),
     onDrop: (result) => {
       if (result.zone === "rows") {
         setRows((current) => applyList(current, result));
@@ -73,6 +108,7 @@ function Table() {
       if (result.zone === "columns") setColumns((current) => applyList(current, result));
     },
   });
+  const dragOverlay = useDragOverlay(dnd);
   const list = useVirtualizer({
     scroller: () => scroller.current,
     count: rows.length,
@@ -106,6 +142,17 @@ function Table() {
           </div>
         </div>
       </div>
+      {OVERLAY_MODE ? (
+        <div
+          ref={dragOverlay.ref}
+          className="e2e-table-overlay"
+          aria-hidden={true}
+          data-active={dragOverlay.source === null ? undefined : ""}
+          data-entity={dragOverlay.source?.entity?.type}
+        >
+          {dragOverlay.source?.primary ?? ""}
+        </div>
+      ) : null}
       <output data-state-text="">{rows.slice(0, 12).join(",") + "|row0at:" + String(rows.indexOf("row-0")) + "|cols:" + columns.join(",")}</output>
     </>
   );
@@ -113,5 +160,13 @@ function Table() {
 
 
 export function mount(root: HTMLElement): void {
-  createRoot(root).render(<Table />);
+  const recordRender = (): void => {
+    tableRenders += 1;
+    window.__beveloDndTableRenders = tableRenders;
+  };
+  createRoot(root).render(
+    <Profiler id="table" onRender={recordRender}>
+      <Table />
+    </Profiler>,
+  );
 }

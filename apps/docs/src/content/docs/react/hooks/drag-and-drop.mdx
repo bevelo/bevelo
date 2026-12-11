@@ -98,7 +98,7 @@ When drop surfaces overlap, `boardZones()` chooses the smallest containing frame
 
 ## Overlay and tree zones
 
-- `overlayPreview` moves the element you register with `useDragOverlay(dnd).ref`. Render its content from `source.primary`.
+- `overlayPreview` moves the element you register with `useDragOverlay(dnd).ref`. Mark it `aria-hidden` and render its content from `source.primary`; a custom `PreviewStrategy` can add `constrain(position)` to pin or clamp the visual overlay without React state per pointer move.
 - With `treeZones(outline)`, a tree zone takes `tree: { indent, depthOf, maxDepth?, canNest?, expand? }`. Use `expand: expandAfter(600, onExpand)` from `@bevelo/dnd/dom` to open a row when the preview rests on it.
 - With `virtualZones()`, a virtualized zone takes `source` from [`useVirtualizer`](/docs/react/hooks/virtual) instead of `items`. Rows that are not mounted are still drop targets, and the dragged row stays mounted.
 

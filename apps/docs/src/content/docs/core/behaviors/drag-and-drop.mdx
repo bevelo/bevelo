@@ -51,6 +51,29 @@ A pointer press past the activation distance lifts the item. Space or Enter on a
 
 Pointer drags use the true pointer for zone ownership. The preview centre still projects ordinary slots by default, because pointer grip offset must not teleport insertion across a lane. A zone can pass `hitPoint: "pointer"` when its slots intentionally follow the true pointer instead. `entityZones({ mainAxisOverflow: "sequence", ... })` has the same main-axis keyboard sequencing as `boardZones`, but skips zones rejected by `rank`. A consumer that does not import `@bevelo/dnd/entities` ships none of the rank plugin's code.
 
+## Custom overlay placement
+
+`overlayPreview` moves the host element registered with the coordinator. The host owns the overlay's content and idle visibility; because the overlay duplicates the dragged item visually, mark it `aria-hidden`. The coordinator moves the element in the write pass without React or framework state per pointer move. It can hide the element transiently while a drop settles, but final cleanup restores the element's own styles.
+
+A custom `PreviewStrategy` can return a `constrain(position)` hook on its `Preview`. `position` is the desired viewport top-left for the current frame, before product constraints. The hook returns the visible top-left. Use it to pin an axis or clamp a collection row shadow to the row body and a column shadow to the header track. Capture the container geometry when the strategy runs at lift. This is visual placement only: hit testing still uses the drag geometry owned by the reducer, so a clamped shadow does not become a second target-projection owner.
+
+```ts
+const rowOverlayPreview: PreviewStrategy = (item, overlay, rect) => {
+  const preview = overlayPreview(item, overlay, rect);
+  if (overlay === null) return preview;
+  const body = item.closest<HTMLElement>("[data-row-body]");
+  if (body === null) return preview;
+  const box = body.getBoundingClientRect();
+  return {
+    ...preview,
+    constrain: (position) => ({
+      x: box.left,
+      y: Math.max(box.top, Math.min(box.bottom - rect.height, position.y)),
+    }),
+  };
+};
+```
+
 ## Table-axis target projection
 
 `axisOverlap()` is a move-only target projection for single-lane row or column reorder. The dragged preview is treated as the source band: when it covers at least half of a target band, the drop inserts before or after that target by the source direction. Otherwise the pointer's ordinary midpoint geometry decides. A selection still projects the primary preview band: carrying more rows changes what drops, not where that band overlaps. Pass `axisOverlap({ threshold })` to change the cover fraction. The plugin is exported from `@bevelo/dnd/axis-overlap`; a list that does not import it ships none of its code.

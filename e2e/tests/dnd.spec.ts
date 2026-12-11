@@ -1,5 +1,11 @@
 import { centerOf, drag, ENGINE_FRAMEWORKS, expect, expectAnnounced, expectSettled, focusedKey, keysOf, openScenario, press, stateText, test } from "./support";
 
+declare global {
+  interface Window {
+    __beveloDndTableRenders?: number;
+  }
+}
+
 /**
  * The drag-and-drop engine through each framework's hooks (useDnd / createDragDrop and
  * friends), driven with real pointer and keyboard input in Chrome. jsdom has no layout, so
@@ -424,6 +430,96 @@ test.describe("dnd collection table rows and columns", () => {
     await page.keyboard.press("Space");
     await expect(stateText(page)).toContainText("|row0at:14|cols:col-1,col-2,col-3,col-4,col-5");
     expect(await zone.locator("[data-key]").count()).toBeLessThan(35);
+    await expectSettled(page, page.locator(".e2e-table"));
+  });
+});
+
+test.describe("dnd collection table constrained overlays", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "dnd-table", "react", "&overlay=1");
+    await expect(page.locator('[data-zone="columns"] > [data-key]')).toHaveCount(5);
+  });
+
+  test("keeps a row overlay inside the row body while the pointer leaves it", async ({ page }) => {
+    const rows = page.locator('[data-zone="rows"]');
+    const bodyBox = await rows.boundingBox();
+    if (bodyBox === null) throw new Error("the row body has no box");
+    const rowBox = await rows.locator('[data-key="row-4"]').boundingBox();
+    const handleCenter = await centerOf(rows.locator('[data-key="row-4"] [data-handle]'));
+    if (rowBox === null) throw new Error("the dragged row has no box");
+    const grabY = handleCenter.y - rowBox.y;
+    const outside = { x: bodyBox.x + bodyBox.width + 100, y: bodyBox.y + bodyBox.height + 120 };
+    await press(page, rows.locator('[data-key="row-4"] [data-handle]'), outside);
+
+    const overlay = page.locator(".e2e-table-overlay");
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveAttribute("aria-hidden", "true");
+    await expect(overlay).toHaveAttribute("data-overlay-kind", "row");
+    await expect(overlay).toHaveAttribute("data-entity", "table-row");
+    await expect(overlay).toHaveText("row-4");
+    const overlayBox = await overlay.boundingBox();
+    expect(overlayBox).not.toBeNull();
+    expect(Math.abs(overlayBox!.x - bodyBox.x)).toBeLessThan(1);
+    expect(Math.abs(overlayBox!.width - bodyBox.width)).toBeLessThan(1);
+    expect(overlayBox!.y + overlayBox!.height).toBeLessThanOrEqual(bodyBox.y + bodyBox.height + 1);
+
+    const inside = { x: bodyBox.x + bodyBox.width / 2, y: bodyBox.y + 100 };
+    await page.mouse.move(inside.x, inside.y, { steps: 4 });
+    const followedBox = await overlay.boundingBox();
+    expect(followedBox).not.toBeNull();
+    expect(Math.abs(followedBox!.y - (inside.y - grabY))).toBeLessThan(1.5);
+
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const rendersBeforeMove = await page.evaluate(() => window.__beveloDndTableRenders ?? 0);
+    const secondInside = { x: inside.x, y: inside.y + 20 };
+    await page.mouse.move(secondInside.x, secondInside.y, { steps: 3 });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await page.evaluate(() => window.__beveloDndTableRenders ?? 0)).toBe(rendersBeforeMove);
+    const secondBox = await overlay.boundingBox();
+    expect(secondBox).not.toBeNull();
+    expect(Math.abs(secondBox!.y - (secondInside.y - grabY))).toBeLessThan(1.5);
+
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expect(stateText(page)).toHaveText(
+      "row-0,row-1,row-2,row-3,row-4,row-5,row-6,row-7,row-8,row-9,row-10,row-11|row0at:0|cols:col-1,col-2,col-3,col-4,col-5",
+    );
+    await expect(overlay).toBeHidden();
+    await expectSettled(page, page.locator(".e2e-table"));
+  });
+
+  test("keeps a column overlay inside the header track and on its axis", async ({ page }) => {
+    const columns = page.locator('[data-zone="columns"]');
+    const headerBox = await columns.boundingBox();
+    if (headerBox === null) throw new Error("the header track has no box");
+    const columnBox = await columns.locator('[data-key="col-2"]').boundingBox();
+    const handleCenter = await centerOf(columns.locator('[data-key="col-2"] [data-handle]'));
+    if (columnBox === null) throw new Error("the dragged column has no box");
+    const grabX = handleCenter.x - columnBox.x;
+    const outside = { x: headerBox.x + headerBox.width + 160, y: headerBox.y + 170 };
+    await press(page, columns.locator('[data-key="col-2"] [data-handle]'), outside);
+
+    const overlay = page.locator(".e2e-table-overlay");
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveAttribute("aria-hidden", "true");
+    await expect(overlay).toHaveAttribute("data-overlay-kind", "column");
+    await expect(overlay).toHaveAttribute("data-entity", "table-column");
+    await expect(overlay).toHaveText("col-2");
+    const overlayBox = await overlay.boundingBox();
+    expect(overlayBox).not.toBeNull();
+    expect(overlayBox!.x + overlayBox!.width).toBeLessThanOrEqual(headerBox.x + headerBox.width + 1);
+    expect(Math.abs(overlayBox!.y - headerBox.y)).toBeLessThan(1);
+
+    const target = await centerOf(columns.locator('[data-key="col-4"]'));
+    await page.mouse.move(target.x - 10, target.y, { steps: 4 });
+    const followedBox = await overlay.boundingBox();
+    expect(followedBox).not.toBeNull();
+    expect(Math.abs(followedBox!.x - (target.x - 10 - grabX))).toBeLessThan(1.5);
+    await page.mouse.up();
+    await expect(stateText(page)).toHaveText(
+      "row-0,row-1,row-2,row-3,row-4,row-5,row-6,row-7,row-8,row-9,row-10,row-11|row0at:0|cols:col-1,col-3,col-4,col-2,col-5",
+    );
+    await expect(overlay).toBeHidden();
     await expectSettled(page, page.locator(".e2e-table"));
   });
 });

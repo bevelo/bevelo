@@ -92,6 +92,8 @@ html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-cont
 .e2e-table-body { position: relative; box-sizing: border-box; width: 550px; height: 288px; overflow-y: auto; overflow-x: hidden; overflow-anchor: none; }
 .e2e-table-row { position: absolute; left: 0; right: 0; box-sizing: border-box; display: flex; gap: 8px; align-items: center; height: 36px; padding: 0 8px; border-bottom: 1px solid #eee; background: #fff; user-select: none; touch-action: none; }
 .e2e-table-row[data-selected] { background: #dbeafe; }
+.e2e-table-overlay { position: fixed; left: 0; top: 0; z-index: 30; box-sizing: border-box; display: flex; align-items: center; padding: 0 8px; border: 1px solid #93c5fd; border-radius: 4px; background: rgb(219 234 254 / 90%); box-shadow: 0 8px 20px rgb(15 23 42 / 18%); pointer-events: none; visibility: hidden; }
+.e2e-table-overlay[data-active] { visibility: visible; }
 
 
 /* Grouped collection dnd: sections stack vertically like a grouped collection view. */

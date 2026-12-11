@@ -8,6 +8,7 @@ import { monitorDrag } from "../src/live/monitor";
 import type { DragLifecycleEvent } from "../src/pure/lifecycle";
 import { autoscroll, observeZones, selection, treeZones, virtualZones } from "../src/live/plugins";
 import { clonePreview } from "../src/live/preview";
+import type { PreviewStrategy } from "../src/live/preview";
 import { createWriter, varsChannel } from "../src/live/writer";
 import type { AnyZoneSpec } from "../src/live/zones";
 import { boardZones, operations } from "../src/pure/plugins";
@@ -173,6 +174,26 @@ describe("createDnd pointer drags", () => {
     expect(rows.get("b")!.style.transform).toBe("");
     expect(rows.get("a")!.style.visibility).toBe("");
     expect(dnd.state.get().phase).toBe("idle");
+  });
+
+  it("lets a host preview constrain its placement", () => {
+    const constrained: PreviewStrategy = (_item, overlay) => ({
+      el: overlay!,
+      owned: false,
+      constrain: (position) => ({ x: 12, y: Math.max(20, Math.min(80, position.y)) }),
+    });
+    const { dnd } = setup({ preview: constrained });
+    const { rows } = register(dnd, "list", ["a", "b", "c"]);
+    const overlay = document.createElement("div");
+    overlay.getBoundingClientRect = () => {
+      const by = painted(overlay);
+      return rect(by.x, by.y, 20, 20);
+    };
+    document.body.append(overlay);
+    dnd.overlay(overlay);
+    drag(rows.get("a")!, 50, 140);
+    expect(painted(overlay)).toEqual({ x: 12, y: 80 });
+    document.dispatchEvent(pointer("pointercancel", 100, 150));
   });
 
   it("moves across zones", () => {
