@@ -3,6 +3,7 @@ import { isEntryStale } from "./policy";
 import { keepEqual } from "./structural";
 import type {
   InfiniteSnapshot,
+  MutationCacheSnapshot,
   MutationEntryState,
   MutationSnapshot,
   PageData,
@@ -338,11 +339,10 @@ export function reduceMutationState<TData, TError, TVariables, TContext>(
   }
 }
 
-/** Derives a public discriminated `MutationSnapshot`. */
-export function deriveMutationSnapshot<TData, TError, TVariables, TContext>(
+/** Derives the public cache-facing mutation snapshot, without observer commands. */
+export function deriveMutationCacheSnapshot<TData, TError, TVariables, TContext>(
   state: MutationEntryState<TData, TError, TVariables, TContext>,
-  commands: Pick<MutationSnapshot<TData, TError, TVariables, TContext>, "reset" | "mutate" | "mutateAsync">,
-): MutationSnapshot<TData, TError, TVariables, TContext> {
+): MutationCacheSnapshot<TData, TError, TVariables, TContext> {
   const { status } = state;
   const isIdle = status === "idle";
   const isPending = status === "pending";
@@ -362,6 +362,16 @@ export function deriveMutationSnapshot<TData, TError, TVariables, TContext>(
     isPending,
     isError,
     isSuccess,
+  } as MutationCacheSnapshot<TData, TError, TVariables, TContext>;
+}
+
+/** Derives a public discriminated `MutationSnapshot`. */
+export function deriveMutationSnapshot<TData, TError, TVariables, TContext>(
+  state: MutationEntryState<TData, TError, TVariables, TContext>,
+  commands: Pick<MutationSnapshot<TData, TError, TVariables, TContext>, "reset" | "mutate" | "mutateAsync">,
+): MutationSnapshot<TData, TError, TVariables, TContext> {
+  return {
+    ...deriveMutationCacheSnapshot(state),
     ...commands,
   } as MutationSnapshot<TData, TError, TVariables, TContext>;
 }

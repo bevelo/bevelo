@@ -21,6 +21,7 @@ import {
   defaultShouldDehydrateMutation,
   defaultShouldDehydrateQuery,
   dehydrate,
+  deriveMutationCacheSnapshot,
   environmentManager,
   focusManager,
   hashKey,
@@ -70,6 +71,7 @@ import type {
   MutateFunction,
   MutateOptions,
   MutationCacheConfig,
+  MutationCacheSnapshot,
   MutationFilter,
   MutationFilters,
   MutationObserverOptions,
@@ -371,13 +373,11 @@ export function useIsMutating(
   return count;
 }
 
-const NOOP_MUTATE = (): void => undefined;
-
 /** Tracks projected state slices across matching cached mutations in Vue 3. */
-export function useMutationState<TResult = MutationSnapshot<unknown, unknown, unknown, unknown>>(
+export function useMutationState<TResult = MutationCacheSnapshot<unknown, unknown, unknown, unknown>>(
   options?: MaybeRefOrGetter<{
     readonly filters?: MutationFilter | undefined;
-    readonly select?: ((state: MutationSnapshot<unknown, unknown, unknown, unknown>) => TResult) | undefined;
+    readonly select?: ((state: MutationCacheSnapshot<unknown, unknown, unknown, unknown>) => TResult) | undefined;
   }>,
   explicitClient?: QueryClient,
 ): Readonly<ShallowRef<readonly TResult[]>> {
@@ -385,24 +385,7 @@ export function useMutationState<TResult = MutationSnapshot<unknown, unknown, un
   const read = (): readonly TResult[] => {
     const resolved = toValue(options);
     return client.getMutationCache().findAll(resolved?.filters).map((m) => {
-      const snap = {
-        status: m.state.status,
-        data: m.state.data,
-        error: m.state.error,
-        variables: m.state.variables,
-        context: m.state.context,
-        failureCount: m.state.failureCount,
-        failureReason: m.state.failureReason,
-        isPaused: m.state.isPaused,
-        submittedAt: m.state.submittedAt,
-        isIdle: m.state.status === "idle",
-        isPending: m.state.status === "pending",
-        isError: m.state.status === "error",
-        isSuccess: m.state.status === "success",
-        reset: NOOP_MUTATE,
-        mutate: NOOP_MUTATE,
-        mutateAsync: async () => m.state.data,
-      } as unknown as MutationSnapshot<unknown, unknown, unknown, unknown>;
+      const snap = deriveMutationCacheSnapshot(m.state);
       return resolved?.select ? resolved.select(snap) : (snap as unknown as TResult);
     });
   };
