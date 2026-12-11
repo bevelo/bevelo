@@ -73,6 +73,8 @@ export type ConnectorAnchor =
 export interface ConnectorAnchors {
   readonly from?: ConnectorAnchor | undefined;
   readonly to?: ConnectorAnchor | undefined;
+  /** A curve's bend: see {@link CanvasConnectorFields.bend}. Other routings ignore it. */
+  readonly bend?: Point | undefined;
 }
 
 /**
@@ -96,6 +98,12 @@ export interface CanvasConnectorFields {
   readonly toAnchor?: ConnectorAnchor | undefined;
   /** One line of text drawn on the route's midpoint. Unset, empty or blank draws no label. */
   readonly label?: string | undefined;
+  /**
+   * How far a curved connector's middle is pulled from where the routing puts it, in world units.
+   * The curve passes through its unbent middle plus this offset, so the offset moves with the boxes.
+   * Unset or non-finite is no bend; other routings ignore it.
+   */
+  readonly bend?: Point | undefined;
 }
 
 /**
@@ -434,10 +442,14 @@ export function curvedControls(
   const outOfFrom = outwardOf(anchors?.from) ?? along;
   const outOfTo = outwardOf(anchors?.to) ?? { x: -along.x, y: -along.y };
   const handle = CURVE_HANDLE_RATIO * chord;
+  // A cubic's middle is (P0 + 3·C1 + 3·C2 + P3) / 8, so moving both handles by 4/3 of the bend
+  // moves the middle by exactly the bend and keeps the directions the ends leave in.
+  const bend = anchors?.bend !== undefined && allFinite([anchors.bend]) ? anchors.bend : { x: 0, y: 0 };
+  const pull = { x: (bend.x * 4) / 3, y: (bend.y * 4) / 3 };
   const controls = [
     start,
-    { x: start.x + outOfFrom.x * handle, y: start.y + outOfFrom.y * handle },
-    { x: end.x + outOfTo.x * handle, y: end.y + outOfTo.y * handle },
+    { x: start.x + outOfFrom.x * handle + pull.x, y: start.y + outOfFrom.y * handle + pull.y },
+    { x: end.x + outOfTo.x * handle + pull.x, y: end.y + outOfTo.y * handle + pull.y },
     end,
   ] as const;
   return allFinite(controls) ? controls : undefined;
@@ -931,13 +943,13 @@ export interface ConnectorGeometry {
  * boxes, the stroke is unusable, or a point is not finite; the caller then draws nothing.
  */
 export function connectorGeometry(
-  connector: Pick<CanvasConnectorFields, "routing" | "strokeWidth" | "fromAnchor" | "toAnchor" | "label">,
+  connector: Pick<CanvasConnectorFields, "routing" | "strokeWidth" | "fromAnchor" | "toAnchor" | "label" | "bend">,
   from: Rect,
   to: Rect,
   obstacles?: readonly Rect[],
 ): ConnectorGeometry | undefined {
   if (!isUsableStroke(connector.strokeWidth)) return undefined;
-  const anchors = { from: connector.fromAnchor, to: connector.toAnchor };
+  const anchors = { from: connector.fromAnchor, to: connector.toAnchor, bend: connector.bend };
   const route = connectorRoute(connector.routing, from, to, anchors, obstacles);
   if (route === undefined || !spanIsFinite(route)) return undefined;
   const extent = connector.routing === "curved" ? connectorExtent("curved", from, to, anchors) : route;

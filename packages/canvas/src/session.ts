@@ -268,6 +268,8 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       container: host.container,
       resizable: host.resizable !== false && !connector,
       handles: host.handles,
+      carries:
+        options.isConnector !== undefined && options.isConnector(element) ? [element.fromId, element.toId] : host.carries,
     };
   };
 

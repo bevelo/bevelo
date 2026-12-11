@@ -132,6 +132,11 @@ export interface ElementTraits {
    * box that only widens offers `["e", "w"]`. Several selected elements always get all eight.
    */
   readonly handles?: readonly ResizeHandle[] | undefined;
+  /**
+   * The elements a drag of this one moves in its place. The session sets a connector's two ends, so
+   * dragging a connector carries the boxes it joins and its own derived box follows them.
+   */
+  readonly carries?: readonly string[] | undefined;
 }
 
 /** What overlays and tools may read. The document is read-only here. */

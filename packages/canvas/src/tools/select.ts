@@ -292,7 +292,8 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
           const element = ctx.document.get(id);
           if (element === undefined || ctx.traits(element).locked) continue;
           roots.push(id);
-          for (const member of [id, ...ctx.structure.descendantsOf(id)]) {
+          const carried = ctx.traits(element).carries;
+          for (const member of carried ?? [id, ...ctx.structure.descendantsOf(id)]) {
             const moving = member === id ? element : ctx.document.get(member);
             if (moving !== undefined && !ctx.traits(moving).locked) origins.set(member, moving.bounds);
           }
