@@ -35,6 +35,8 @@ export {
   avoidRegion,
   connectorGeometry,
   endPoint,
+  freeEndBox,
+  isFreeEnd,
   sidePorts,
   connectorLabelBox,
   elbowAvoidRoute,

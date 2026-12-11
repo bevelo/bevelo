@@ -35,8 +35,19 @@
 //
 // @experimental — may change in any minor release.
 
-import type { Rect } from "./surface";
-import { ELBOW_AVOID_MARGIN, avoidObstacles, avoidRegion, connectorBounds, connectorGeometry, centreOf, isUsableBox, isUsableStroke } from "./connector";
+import type { Point, Rect } from "./surface";
+import {
+  ELBOW_AVOID_MARGIN,
+  avoidObstacles,
+  avoidRegion,
+  connectorBounds,
+  connectorGeometry,
+  centreOf,
+  freeEndBox,
+  isFreeEnd,
+  isUsableBox,
+  isUsableStroke,
+} from "./connector";
 import type { CanvasConnectorFields, ConnectorGeometry, ConnectorPredicate } from "./connector";
 import { isGeometryField } from "./fields";
 import { sameOutline } from "./outline";
@@ -147,22 +158,31 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
     return avoidObstacles(from, to, boxes);
   };
 
+  /** One end of a connector: its free point, or the element it names. `undefined` when it has neither. */
+  const endOf = (id: string, point: Point | undefined): { box: Rect; outline: ConnectorOutline | undefined } | undefined => {
+    if (isFreeEnd(point)) return { box: freeEndBox(point), outline: undefined };
+    const element = inner.get(id);
+    if (element === undefined || isConnector(element) || !isUsableBox(element.bounds)) return undefined;
+    return { box: element.bounds, outline: outlineOf(element) };
+  };
+
   /** The box a connector has now and the geometry it came from; no box when it keeps its stored one. */
   const solve = (connector: T & CanvasConnectorFields): { box: Rect | undefined; shape: ConnectorGeometry | undefined } => {
     const none = { box: undefined, shape: undefined };
     if (connector.routing !== "elbow-avoid") surroundings.delete(connector.id);
     if (!isUsableStroke(connector.strokeWidth)) return none;
-    const from = inner.get(connector.fromId);
-    const to = inner.get(connector.toId);
+    const from = endOf(connector.fromId, connector.fromPoint);
+    const to = endOf(connector.toId, connector.toPoint);
     if (from === undefined || to === undefined) return none;
-    if (isConnector(from) || isConnector(to)) return none;
-    if (!isUsableBox(from.bounds) || !isUsableBox(to.bounds)) return none;
-    const obstacles = connector.routing === "elbow-avoid" ? obstaclesFor(connector, from.bounds, to.bounds) : undefined;
-    const shape = connectorGeometry(connector, from.bounds, to.bounds, obstacles, {
-      from: outlineOf(from),
-      to: outlineOf(to),
-    });
-    const next = shape?.bounds ?? connectorBounds([centreOf(from.bounds), centreOf(to.bounds)], connector.strokeWidth);
+    const obstacles = connector.routing === "elbow-avoid" ? obstaclesFor(connector, from.box, to.box) : undefined;
+    // A free end sits exactly on its point.
+    const fields = {
+      ...connector,
+      fromAnchor: isFreeEnd(connector.fromPoint) ? ("centre" as const) : connector.fromAnchor,
+      toAnchor: isFreeEnd(connector.toPoint) ? ("centre" as const) : connector.toAnchor,
+    };
+    const shape = connectorGeometry(fields, from.box, to.box, obstacles, { from: from.outline, to: to.outline });
+    const next = shape?.bounds ?? connectorBounds([centreOf(from.box), centreOf(to.box)], connector.strokeWidth);
     return isFiniteRect(next) ? { box: next, shape } : { box: undefined, shape };
   };
 
@@ -259,19 +279,18 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
     if (cached !== undefined) return rectsIntersect(cached, rect);
     const ep = ends.get(connectorId);
     if (ep === undefined) return true;
-    const fromEl = inner.get(ep.fromId);
-    const toEl = inner.get(ep.toId);
-    if (fromEl === undefined || toEl === undefined || !isFiniteRect(fromEl.bounds) || !isFiniteRect(toEl.bounds)) {
-      return true;
-    }
     const conn = inner.get(connectorId);
     if (conn === undefined) return false;
+    const fields = conn as unknown as CanvasConnectorFields;
+    const fromEl = endOf(ep.fromId, fields.fromPoint)?.box;
+    const toEl = endOf(ep.toId, fields.toPoint)?.box;
+    if (fromEl === undefined || toEl === undefined || !isFiniteRect(fromEl) || !isFiniteRect(toEl)) return true;
     const stroke = (conn as unknown as CanvasConnectorFields).strokeWidth;
     const pad = ELBOW_AVOID_MARGIN + (Number.isFinite(stroke) && stroke > 0 ? stroke * 4 : 8) + 260;
-    const left = Math.min(fromEl.bounds.x, toEl.bounds.x) - pad;
-    const top = Math.min(fromEl.bounds.y, toEl.bounds.y) - pad;
-    const right = Math.max(fromEl.bounds.x + fromEl.bounds.width, toEl.bounds.x + toEl.bounds.width) + pad;
-    const bottom = Math.max(fromEl.bounds.y + fromEl.bounds.height, toEl.bounds.y + toEl.bounds.height) + pad;
+    const left = Math.min(fromEl.x, toEl.x) - pad;
+    const top = Math.min(fromEl.y, toEl.y) - pad;
+    const right = Math.max(fromEl.x + fromEl.width, toEl.x + toEl.width) + pad;
+    const bottom = Math.max(fromEl.y + fromEl.height, toEl.y + toEl.height) + pad;
     return rectsIntersect({ x: left, y: top, width: right - left, height: bottom - top }, rect) ||
       rectsIntersect(conn.bounds, rect);
   };

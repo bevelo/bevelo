@@ -181,6 +181,8 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
     | {
         readonly start: Point;
         readonly origins: ReadonlyMap<string, Rect>;
+        /** Point fields that move with the drag, each with its value at the press. */
+        readonly points: ReadonlyMap<string, ReadonlyMap<string, Point>>;
         readonly roots: readonly string[];
         /** The union of the moving boxes at the press, and what they can snap to. */
         readonly box: Rect | undefined;
@@ -287,21 +289,30 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         // A locked element is selected but does not move: it stays out of the drag's origins.
         // A container moves with its members. Locked members stay where they are.
         const origins = new Map<string, Rect>();
+        const points = new Map<string, Map<string, Point>>();
         const roots: string[] = [];
         for (const id of ctx.selection.ids()) {
           const element = ctx.document.get(id);
           if (element === undefined || ctx.traits(element).locked) continue;
           roots.push(id);
-          const carried = ctx.traits(element).carries;
+          const traits = ctx.traits(element);
+          for (const field of traits.points ?? []) {
+            const value = (element as unknown as Record<string, unknown>)[field] as Point | undefined;
+            if (value === undefined || !Number.isFinite(value.x) || !Number.isFinite(value.y)) continue;
+            if (!points.has(id)) points.set(id, new Map());
+            points.get(id)!.set(field, { x: value.x, y: value.y });
+          }
+          const carried = traits.carries;
           for (const member of carried ?? [id, ...ctx.structure.descendantsOf(id)]) {
             const moving = member === id ? element : ctx.document.get(member);
             if (moving !== undefined && !ctx.traits(moving).locked) origins.set(member, moving.bounds);
           }
         }
-        if (origins.size === 0) return;
+        if (origins.size === 0 && points.size === 0) return;
         drag = {
           start: event.world,
           origins,
+          points,
           roots,
           box: unionBoxes(origins.values()),
           targets: ctx.snap === undefined ? [] : ctx.snap.targets(new Set(origins.keys())),
@@ -400,6 +411,9 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         // `x` and `y` only: a concurrent resize of the same element keeps its width and height.
         for (const [id, origin] of drag.origins) {
           writeFields(ctx, id, { x: origin.x + dx, y: origin.y + dy, width: origin.width, height: origin.height }, DRAG_FIELDS);
+        }
+        for (const [id, fields] of drag.points) {
+          for (const [field, origin] of fields) ctx.document.set(id, field, { x: origin.x + dx, y: origin.y + dy });
         }
         return;
       }
