@@ -149,7 +149,7 @@ The collection-grid pilot uses that composition for a 1000-row virtual grid: key
 
 ## Cell selection DOM binding
 
-`bindCellSelection` packages the repeated lifecycle of a logical cell grid without becoming a collection or editor primitive. It composes `createCellSelection` and `createCellRange`, then owns only DOM facts: keyboard routing, roving tab stops, selection attributes, focus tracking, virtual reveal retry and teardown. The host can intercept type-specific keys through `beforeKeydown`, and can synchronize paste or navigation state through `select` and `activate`.
+`bindCellSelection` packages the repeated lifecycle of a logical cell grid without becoming a collection or editor primitive. It composes `createCellSelection` and `createCellRange`, then owns only DOM facts: keyboard routing, roving tab stops, selection attributes, focus tracking, virtual reveal retry and teardown. The host can intercept type-specific keys through `beforeKeydown`, and can synchronize paste or navigation state through `select` and `activate`. `select(range, active)` accepts an explicit interaction edge; without it the active cell defaults to the range anchor.
 
 ```ts
 import { bindCellSelection } from "@bevelo/core/cell-selection";

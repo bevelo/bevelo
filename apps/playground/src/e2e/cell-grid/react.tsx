@@ -10,7 +10,7 @@ import type { EntityZoneRank } from "@bevelo/dnd/entities";
 import { useDnd, useDragItem, useDragState, useDropZone, type Dnd } from "@bevelo/react/dnd";
 import { useVirtualizer } from "@bevelo/react/virtual";
 import { useCellOperations } from "@bevelo/react/cell-operations";
-import { useCellSelection, useCellSelectionActive } from "@bevelo/react/cell-selection";
+import { useCellSelection, useCellSelectionActive, type UseCellSelectionBinding } from "@bevelo/react/cell-selection";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, Popover, PopoverContent } from "@bevelo/react";
 import { applyList, label } from "../shared";
 
@@ -65,6 +65,22 @@ function stableColumnIndex(id: string): number {
   return Number(id.slice(4));
 }
 
+interface SemanticCell {
+  readonly rowId: string;
+  readonly columnId: string;
+}
+
+interface SemanticSelection {
+  readonly anchor: SemanticCell;
+  readonly end: SemanticCell;
+  readonly active: SemanticCell;
+}
+
+type SemanticSelectionCapture =
+  | { readonly kind: "none" }
+  | { readonly kind: "missing" }
+  | { readonly kind: "selection"; readonly selection: SemanticSelection };
+
 interface ColumnProjection {
   readonly ids: readonly string[];
   readonly before: string | null;
@@ -88,6 +104,55 @@ function projectColumnOrder(items: readonly string[], projection: ColumnProjecti
   const at = projection.before === null ? rest.length : rest.indexOf(projection.before);
   if (at < 0 || carried.length !== projection.ids.length) return items;
   return [...rest.slice(0, at), ...carried, ...rest.slice(at)];
+}
+
+function semanticCellAt(cell: CellAddress, rowIds: readonly string[], columnIds: readonly string[]): SemanticCell | undefined {
+  const rowId = rowIds[cell.row];
+  const columnId = columnIds[cell.column];
+  return rowId === undefined || columnId === undefined ? undefined : { rowId, columnId };
+}
+
+function visualCellAt(cell: SemanticCell, rowIds: readonly string[], columnIds: readonly string[]): CellAddress | undefined {
+  const row = rowIds.indexOf(cell.rowId);
+  const column = columnIds.indexOf(cell.columnId);
+  return row < 0 || column < 0 ? undefined : { row, column };
+}
+
+function captureSemanticSelection(
+  selection: Pick<UseCellSelectionBinding, "active" | "range">,
+  rowIds: readonly string[],
+  columnIds: readonly string[],
+): SemanticSelectionCapture {
+  const range = selection.range();
+  const active = selection.active();
+  if (range === undefined || active === undefined) return { kind: "none" };
+  const anchor = semanticCellAt(range.anchor, rowIds, columnIds);
+  const end = semanticCellAt(range.end, rowIds, columnIds);
+  const semanticActive = semanticCellAt(active, rowIds, columnIds);
+  if (anchor === undefined || end === undefined || semanticActive === undefined) return { kind: "missing" };
+  return { kind: "selection", selection: { anchor, end, active: semanticActive } };
+}
+
+function restoreSemanticSelection(
+  selection: Pick<UseCellSelectionBinding, "select">,
+  capture: SemanticSelectionCapture,
+  rowIds: readonly string[],
+  columnIds: readonly string[],
+): void {
+  if (capture.kind === "none") return;
+  if (capture.kind === "missing") {
+    selection.select(undefined);
+    return;
+  }
+  const semantic = capture.selection;
+  const anchor = visualCellAt(semantic.anchor, rowIds, columnIds);
+  const end = visualCellAt(semantic.end, rowIds, columnIds);
+  const active = visualCellAt(semantic.active, rowIds, columnIds);
+  if (anchor === undefined || end === undefined || active === undefined) {
+    selection.select(undefined);
+    return;
+  }
+  selection.select({ anchor, end }, active);
 }
 
 function findCellElement(scope: HTMLElement, cell: CellAddress): HTMLElement | null {
@@ -221,6 +286,10 @@ function Grid() {
     }));
   }
   const [columnOrder, setColumnOrder] = useState<readonly string[]>(COLUMN_IDS);
+  const columnOrderRef = useRef<readonly string[]>(columnOrder);
+  useLayoutEffect(() => {
+    columnOrderRef.current = columnOrder;
+  }, [columnOrder]);
   const visualColumnOrderRef = useRef<readonly string[]>(columnOrder);
   const dataColumn = (column: number): number => {
     const id = visualColumnOrderRef.current[column];
@@ -259,45 +328,6 @@ function Grid() {
     initialRect: { width: 620, height: 288 },
   });
   const scrollToIndex = list.scrollToIndex;
-  const plugins = useMemo(() => [axisOverlap(), virtualZones(), autoscroll(), entityZones({ rank })] as const, []);
-  const dnd = useDnd({
-    plugins,
-    label,
-    onDrop: (result) => {
-      if (result.zone === "columns") {
-        setColumnOrder((current) => applyList(current, result));
-        return;
-      }
-      if (result.zone !== "rows") return;
-      const current = rowsData.current ?? [];
-      const nextIds = applyList(current.map((row) => row.id), result);
-      const byId = new Map(current.map((row) => [row.id, row]));
-      rowsData.current = nextIds.flatMap((id) => {
-        const row = byId.get(id);
-        return row === undefined ? [] : [row];
-      });
-      setRowsVersion((version) => version + 1);
-    },
-  });
-  const rowZone = useDropZone(dnd, { id: "rows", source: list.source, entity: ROWS_ENTITY });
-  const columnZone = useDropZone(dnd, { id: "columns", items: columnOrder, axis: "x", hitPoint: "pointer", entity: COLUMNS_ENTITY });
-  const columnProjection = useDragState(
-    dnd,
-    (state): ColumnProjection | null => {
-      if (state.phase !== "dragging" || state.target?.kind !== "gap" || state.target.zoneId !== "columns") return null;
-      return { ids: state.source.carried, before: state.target.placement.before };
-    },
-    sameColumnProjection,
-  );
-  const visualColumnOrder = useMemo(() => projectColumnOrder(columnOrder, columnProjection), [columnOrder, columnProjection]);
-  visualColumnOrderRef.current = visualColumnOrder;
-  const gridRef = useCallback(
-    (el: HTMLDivElement | null) => {
-      scroller.current = el;
-      return rowZone.ref(el);
-    },
-    [rowZone.ref],
-  );
   const selectionBinding = useCellSelection({
     scope: () => scroller.current,
     rows: () => ROWS,
@@ -332,6 +362,52 @@ function Grid() {
       if (activeOutput.current !== null) activeOutput.current.textContent = activeText(state.active);
     },
   });
+  const plugins = useMemo(() => [axisOverlap(), virtualZones(), autoscroll(), entityZones({ rank })] as const, []);
+  const dnd = useDnd({
+    plugins,
+    label,
+    onDrop: (result) => {
+      const current = rowsData.current ?? [];
+      const currentRowIds = current.map((row) => row.id);
+      if (result.zone === "columns") {
+        const currentOrder = columnOrderRef.current;
+        const nextOrder = applyList(currentOrder, result);
+        const semantic = captureSemanticSelection(selectionBinding, currentRowIds, currentOrder);
+        setColumnOrder(nextOrder);
+        restoreSemanticSelection(selectionBinding, semantic, currentRowIds, nextOrder);
+        return;
+      }
+      if (result.zone !== "rows") return;
+      const nextIds = applyList(currentRowIds, result);
+      const semantic = captureSemanticSelection(selectionBinding, currentRowIds, columnOrderRef.current);
+      const byId = new Map(current.map((row) => [row.id, row]));
+      rowsData.current = nextIds.flatMap((id) => {
+        const row = byId.get(id);
+        return row === undefined ? [] : [row];
+      });
+      restoreSemanticSelection(selectionBinding, semantic, nextIds, columnOrderRef.current);
+      setRowsVersion((version) => version + 1);
+    },
+  });
+  const rowZone = useDropZone(dnd, { id: "rows", source: list.source, entity: ROWS_ENTITY });
+  const columnZone = useDropZone(dnd, { id: "columns", items: columnOrder, axis: "x", hitPoint: "pointer", entity: COLUMNS_ENTITY });
+  const columnProjection = useDragState(
+    dnd,
+    (state): ColumnProjection | null => {
+      if (state.phase !== "dragging" || state.target?.kind !== "gap" || state.target.zoneId !== "columns") return null;
+      return { ids: state.source.carried, before: state.target.placement.before };
+    },
+    sameColumnProjection,
+  );
+  const visualColumnOrder = useMemo(() => projectColumnOrder(columnOrder, columnProjection), [columnOrder, columnProjection]);
+  visualColumnOrderRef.current = visualColumnOrder;
+  const gridRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      scroller.current = el;
+      return rowZone.ref(el);
+    },
+    [rowZone.ref],
+  );
   const {
     active: readActiveCell,
     activate: activateCell,

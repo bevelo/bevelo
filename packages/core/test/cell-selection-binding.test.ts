@@ -197,9 +197,12 @@ describe("bindCellSelection", () => {
     const scope = grid();
     const binding = bindCellSelection(scope, { rows: () => 3, columns: () => 3 });
 
-    binding.select({ anchor: { row: 0, column: 1 }, end: { row: 2, column: 2 } });
+    binding.select({ anchor: { row: 0, column: 1 }, end: { row: 2, column: 2 } }, { row: 2, column: 1 });
 
     expect(binding.range()).toEqual({ anchor: { row: 0, column: 1 }, end: { row: 2, column: 2 } });
+    expect(binding.active()).toEqual({ row: 2, column: 1 });
+    expect(cell(scope, 2, 1).hasAttribute("data-active-cell")).toBe(true);
+    expect(cell(scope, 2, 1).tabIndex).toBe(0);
     expect(cell(scope, 0, 1).getAttribute("aria-selected")).toBe("true");
     expect(cell(scope, 2, 2).getAttribute("aria-selected")).toBe("true");
     expect(cell(scope, 0, 0).getAttribute("aria-selected")).toBe("false");

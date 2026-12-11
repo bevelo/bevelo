@@ -533,6 +533,8 @@ test.describe("cell grid range selection", () => {
   test("cancels a projected column reorder without committing", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
     const column = (id: string) => page.locator(`[data-zone="columns"] [data-key="${id}"]`);
+    await cell(1, 1).click();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
     const target = await column("col-4").boundingBox();
     if (target === null) throw new Error("col-4 has no box");
 
@@ -545,14 +547,78 @@ test.describe("cell grid range selection", () => {
 
     await expect(page.locator("output[data-column-order-text]")).toHaveText("col-0,col-1,col-2,col-3,col-4");
     await expect.poll(() => cell(1, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
     await expect(column("col-1")).not.toHaveAttribute("data-dragging", "");
     await expectSettled(page, page.locator("[data-cell-grid]"));
   });
 
-  test("keeps cell selection unchanged while keyboard column drag reorders", async ({ page }) => {
+  test("preserves active column identity through pointer column reorder", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
-    await cell(5, 1).click();
-    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    const column = (id: string) => page.locator(`[data-zone="columns"] [data-key="${id}"]`);
+    await cell(1, 1).click();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
+    const target = await column("col-4").boundingBox();
+    if (target === null) throw new Error("col-4 has no box");
+
+    await drag(page, column("col-1").locator("[data-column-drag-handle]"), { x: target.x + 30, y: target.y + 16 });
+
+    await expect(page.locator("output[data-column-order-text]")).toHaveText("col-0,col-2,col-3,col-4,col-1");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:4");
+    await expect(cell(1, 4)).toHaveAttribute("data-active-cell", "");
+    await cell(1, 4).evaluate((element) => element.focus());
+    await page.keyboard.press("Enter");
+    const editor = cell(1, 4).locator("[data-cell-editor]");
+    await expect(editor).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(editor).toHaveCount(0);
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:3");
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
+  test("copies from the preserved active column after reorder", async ({ page, context }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const column = (id: string) => page.locator(`[data-zone="columns"] [data-key="${id}"]`);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
+    await cell(1, 1).click();
+    const target = await column("col-4").boundingBox();
+    if (target === null) throw new Error("col-4 has no box");
+
+    await drag(page, column("col-1").locator("[data-column-drag-handle]"), { x: target.x + 30, y: target.y + 16 });
+
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:4");
+    await cell(1, 4).evaluate((element) => element.focus());
+    await page.keyboard.press("ControlOrMeta+c");
+    await cell(2, 1).click();
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("r1c1");
+    await expect.poll(() => cell(2, 4).evaluate((element) => element.textContent)).toBe("r2c1");
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
+  test("keeps select picker eligibility on the preserved active column", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const column = (id: string) => page.locator(`[data-zone="columns"] [data-key="${id}"]`);
+    await cell(1, 4).click();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:4");
+    const target = await column("col-4").boundingBox();
+    if (target === null) throw new Error("col-4 has no box");
+
+    await drag(page, column("col-1").locator("[data-column-drag-handle]"), { x: target.x + 30, y: target.y + 16 });
+
+    await expect(page.locator("output[data-column-order-text]")).toHaveText("col-0,col-2,col-3,col-4,col-1");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:3");
+    await cell(1, 3).evaluate((element) => element.focus());
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-select-picker]")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
+  test("keeps active column identity while keyboard column drag reorders", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await cell(5, 3).click();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:3");
     const column1 = page.locator('[data-zone="columns"] [data-key="col-1"]');
     const handle = column1.locator("[data-column-drag-handle]");
     await handle.focus();
@@ -562,12 +628,15 @@ test.describe("cell grid range selection", () => {
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
-    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:3");
     await page.keyboard.press("Enter");
 
     await expect(page.locator("output[data-column-order-text]")).toHaveText("col-0,col-2,col-3,col-4,col-1");
-    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:2");
     expect(await focusedKey(page)).toBe("col-1");
+    await cell(5, 2).evaluate((element) => element.focus());
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:3");
     await expectSettled(page, page.locator("[data-cell-grid]"));
   });
 
@@ -607,14 +676,14 @@ test.describe("cell grid range selection", () => {
     await expect(editor).toHaveCount(0);
     await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-1,row-3,row-4,row-5,row-2,row-6,row-7,row-8,row-9,row-10,row-11|row2at:5");
     await expect.poll(() => cell(5, 1).evaluate((element) => element.textContent)).toBe("draft");
-    await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:1");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
     await expectSettled(page, page.locator("[data-cell-grid]"));
   });
 
-  test("keeps cell selection unchanged while keyboard row drag reorders", async ({ page }) => {
+  test("keeps active row identity while keyboard row drag reorders", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
-    await cell(5, 1).click();
-    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    await cell(2, 1).click();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:1");
     const row2 = page.locator('[data-key="row-2"]');
     const handle = row2.locator("[data-row-drag-handle]");
     await handle.focus();
@@ -622,12 +691,36 @@ test.describe("cell grid range selection", () => {
     await expect(row2).toHaveAttribute("data-dragging", "");
 
     await page.keyboard.press("ArrowDown");
-    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:1");
     await page.keyboard.press("Enter");
 
     await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-1,row-3,row-2,row-4,row-5,row-6,row-7,row-8,row-9,row-10,row-11|row2at:3");
-    await expect(page.locator("output[data-active-cell-text]")).toHaveText("5:1");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("3:1");
     expect(await focusedKey(page)).toBe("row-2");
+    await cell(3, 1).evaluate((element) => element.focus());
+    await page.keyboard.press("ArrowUp");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:1");
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
+  test("preserves range endpoint identity through row reorder", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await cell(2, 1).click();
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("Shift+ArrowDown");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("4:1");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-4:1");
+    const row4 = page.locator('[data-key="row-4"]');
+    const targetRow = page.locator('[data-key="row-6"]');
+    const target = await targetRow.boundingBox();
+    if (target === null) throw new Error("row-6 has no box");
+
+    await drag(page, row4.locator("[data-row-drag-handle]"), { x: target.x + 40, y: target.y + 4 });
+
+    await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-1,row-2,row-3,row-5,row-6,row-4,row-7,row-8,row-9,row-10,row-11|row2at:2");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("6:1");
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-6:1");
+    await expect(cell(6, 1)).toHaveAttribute("data-active-cell", "");
     await expectSettled(page, page.locator("[data-cell-grid]"));
   });
 

@@ -183,7 +183,7 @@ export function useCellSelection(options: UseCellSelectionOptions): UseCellSelec
     range: () => stateStore.range,
     pointerAnchor: () => binding.current?.pointerAnchor(),
     activate: (row, column, activateOptions) => binding.current?.activate(row, column, activateOptions),
-    select: (range: CellRange | undefined) => binding.current?.select(range),
+    select: (range: CellRange | undefined, active?: CellAddress) => binding.current?.select(range, active),
     subscribe(listener) {
       stateStore.listeners.add(listener);
       return () => {

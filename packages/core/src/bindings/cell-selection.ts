@@ -63,8 +63,11 @@ export interface CellSelectionBinding {
   pointerAnchor(): CellAddress | undefined;
   /** Activates one cell and optionally moves DOM focus to it. */
   activate(row: number, column: number, options?: { readonly focus?: boolean }): CellAddress | undefined;
-  /** Replaces the selection programmatically; `undefined` clears it. */
-  select(range: CellRange | undefined): void;
+  /**
+   * Replaces the selection programmatically; `undefined` clears it. `active`
+   * defaults to the range anchor, matching a press-started rectangle.
+   */
+  select(range: CellRange | undefined, active?: CellAddress): void;
   /** Rewrites tab stops and selection attributes on mounted cells. */
   sync(): void;
   /** Removes listeners and releases the composed behaviors. */
@@ -253,9 +256,9 @@ export function bindCellSelection(scope: HTMLElement, options: CellSelectionBind
       if (activateOptions.focus === true) focusCell(landed);
       return landed;
     },
-    select(next) {
+    select(next, active) {
       if (next === undefined) engine.clear();
-      else engine.select(next);
+      else engine.select(next, active);
       syncPointerRange();
       publish();
     },

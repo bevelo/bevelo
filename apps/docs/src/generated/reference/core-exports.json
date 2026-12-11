@@ -13601,8 +13601,8 @@
         },
         {
           "name": "select",
-          "type": "(range: CellRange | undefined) => void",
-          "text": "Replaces the selection programmatically; `undefined` clears it."
+          "type": "(range: CellRange | undefined, active?: CellAddress | undefined) => void",
+          "text": "Replaces the selection programmatically; `undefined` clears it. `active` defaults to the range anchor, matching a press-started rectangle."
         },
         {
           "name": "sync",
@@ -13657,7 +13657,7 @@
         {
           "name": "ignore?",
           "type": "string",
-          "text": "Presses inside this selector do not start a rectangle gesture."
+          "text": "Controls matching this selector neither start rectangle gestures nor activate or reclaim cell-selection focus."
         },
         {
           "name": "disabled?",
