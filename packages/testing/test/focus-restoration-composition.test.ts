@@ -63,6 +63,47 @@ describe("focus-restoration composition", () => {
     expect(document.activeElement).toBe(outside);
   });
 
+  it("leaves focus on a non-item control inside a mixed popup", async () => {
+    const { list, rows } = renderList();
+    list.tabIndex = -1;
+    rows[1]?.focus();
+    rows[1]?.remove();
+    const search = document.createElement("input");
+    search.setAttribute("aria-label", "Search");
+    list.append(search);
+    search.focus();
+
+    await mutations();
+    expect(document.activeElement).toBe(search);
+  });
+
+  it("does not steal pre-existing input focus while rows are replaced", async () => {
+    const { list, rows } = renderList();
+    const search = document.createElement("input");
+    search.setAttribute("aria-label", "Search");
+    list.append(search);
+    rows[1]?.focus();
+    search.focus();
+    rows[1]?.remove();
+
+    await mutations();
+    expect(document.activeElement).toBe(search);
+  });
+
+  it("wins over a same-commit remount focus on another collection row", async () => {
+    const { list, rows } = renderList();
+    const rememberedKey = rows[1]!.dataset["value"]!;
+    rows[1]!.focus();
+    const firstReplacement = rows[0]!.cloneNode(true) as HTMLElement;
+    const rememberedReplacement = rows[1]!.cloneNode(true) as HTMLElement;
+    list.replaceChildren(firstReplacement, rememberedReplacement);
+    firstReplacement.focus();
+
+    await mutations();
+    expect(document.activeElement).toBe(rememberedReplacement);
+    expect((document.activeElement as HTMLElement).dataset["value"]).toBe(rememberedKey);
+  });
+
   it("recovery skips a disabled survivor and continues to the next focusable row", async () => {
     const { rows } = renderList();
     rows[2]?.focus();

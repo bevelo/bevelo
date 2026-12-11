@@ -50,7 +50,9 @@ test.describe("property menu pilot", () => {
 
   test("replaces the menu with a searchable picker and returns through selection", async ({ page }) => {
     await openPropertyMenu(page);
-    await page.locator('[data-value="change-type"]').click();
+    await page.keyboard.press("c");
+    await expect(page.locator('[data-value="change-type"]')).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(page.locator("[data-type-screen]")).toBeVisible();
     await expect(page.locator("[data-type-search]")).toBeFocused();
 
@@ -62,6 +64,7 @@ test.describe("property menu pilot", () => {
     await expect(page.locator("[data-property-root]")).toBeVisible();
     await expect(page.locator("[data-state-text]")).toContainText("type:Date");
     await expect(page.locator("[data-property-popup]")).toBeVisible();
+    await expect(page.locator('[data-value="change-type"]')).toBeFocused();
 
     await page.locator("[data-item-names-trigger]").click();
     await expect(page.locator("[data-item-names-popup]")).toBeVisible();
@@ -79,6 +82,7 @@ test.describe("property menu pilot", () => {
     await page.locator("[data-screen-back]").click();
     await expect(page.locator("[data-property-root]")).toBeVisible();
     await expect(page.locator("[data-property-popup]")).toBeVisible();
+    await expect(page.locator('[data-value="edit-property"]')).toBeFocused();
   });
 
   test("opens a searchable picker beside its menu row without closing the parent menu", async ({ page }) => {

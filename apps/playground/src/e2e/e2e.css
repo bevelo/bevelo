@@ -64,6 +64,7 @@ html[data-view="e2e"] :is([data-slot="dialog-content"], [data-slot="popover-cont
 }
 
 /* Property menu pilot: fixed popup shapes, no product styling dependency. */
+.e2e-property-screens { outline: none; }
 .e2e-property-popup { box-sizing: border-box; width: 280px; padding: 8px; border: 1px solid #ccc; border-radius: 8px; background: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }
 .e2e-property-flyout { box-sizing: border-box; width: 220px; padding: 10px; border: 1px solid #ccc; border-radius: 8px; background: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }
 .e2e-property-rename-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }

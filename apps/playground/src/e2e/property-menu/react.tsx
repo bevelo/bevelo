@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { bindFocusRestoration } from "@bevelo/core";
 import {
   Command,
   CommandEmpty,
@@ -40,6 +41,14 @@ function PropertyMenuPilot() {
   const [sourceOpen, setSourceOpen] = useState(false);
   const [source, setSource] = useState("Tasks");
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const screensRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const element = screensRef.current;
+    if (element === null) return;
+    const restoration = bindFocusRestoration(element, { itemSelector: '[role^="menuitem"]' });
+    return () => restoration.dispose();
+  }, [open]);
 
   const focusFirstMenuItem = (): void => {
     rootRef.current?.querySelector<HTMLElement>("[data-value=\"ai-autofill\"]")?.focus();
@@ -73,6 +82,7 @@ function PropertyMenuPilot() {
           align="start"
           data-property-popup=""
         >
+          <div className="e2e-property-screens" data-property-screens="" ref={screensRef} tabIndex={-1}>
           {screen === "root" ? (
             <div data-property-root="" ref={rootRef}>
               <div className="e2e-property-rename-row">
@@ -228,6 +238,7 @@ function PropertyMenuPilot() {
               </button>
             </div>
           ) : null}
+          </div>
         </PopoverContent>
       </Popover>
       <button type="button" data-outside-action="">

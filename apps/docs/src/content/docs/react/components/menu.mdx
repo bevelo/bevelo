@@ -156,6 +156,40 @@ function SearchableMenuPicker() {
 
 The nested popover owns positioning, focus, and layered dismissal. Escape or an outside press closes the picker before the parent surface. Command owns filtering, `aria-activedescendant`, and keyboard selection. This composition is the preferred shape for collection-style searchable property, source, and insert-position pickers; do not put the input inside `MenuSubContent` merely to make the panel look like a submenu.
 
+### Replacement screens
+
+A product screen that replaces the menu, such as a property-type picker or an editor screen, can remain product state. Bevelo does not need to own the screen graph. The popup does need one stable focus owner while the screens swap, because the row or Back button that had focus is unmounted.
+
+Use `bindFocusRestoration` on a stable container around the swappable screens. Give the container `tabIndex={-1}` as a last-resort landing pad and use the menu row selector as the collection item selector. The binding remembers the row that opened the screen, ignores focus intentionally held by non-row controls such as search inputs, and restores the originating row when it reappears instead of always returning to the first row.
+
+```tsx
+import { useEffect, useRef, useState } from "react"
+import { bindFocusRestoration } from "@bevelo/core"
+
+function PropertyScreens() {
+  const [open, setOpen] = useState(false)
+  const [screen, setScreen] = useState("root")
+  const screens = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const element = screens.current
+    if (element === null) return
+    const restoration = bindFocusRestoration(element, {
+      itemSelector: '[role^="menuitem"]',
+    })
+    return () => restoration.dispose()
+  }, [open])
+
+  return (
+    <div ref={screens} tabIndex={-1}>
+      {screen === "root" ? "menu rows" : "replacement screen"}
+    </div>
+  )
+}
+```
+
+Keep screen-specific initial focus in the screen itself: a searchable screen may autofocus its search input, while an editor may focus its first field or the screen container. The restoration binding only recovers focus when the focused control disappears; it does not replace those intentional focus choices.
+
 ## Submenus
 
 Nest a Sub, SubTrigger, and SubContent to add another level. Hover or press the arrow key toward a submenu to open it. The menu lets a pointer travel diagonally into the submenu without accidentally choosing an item it passes over. Escape closes only the submenu and returns focus to its trigger, as the menu pattern asks.
