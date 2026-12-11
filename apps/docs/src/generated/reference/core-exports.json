@@ -53610,10 +53610,9 @@
     },
     {
       "entry": "@bevelo/core/cell-selection",
-      "names": [
-        "createCellSelection",
-        "bindCellSelection"
-      ]
+      "page": "cell-selection",
+      "href": "/docs/react/hooks/cell-selection",
+      "names": []
     },
     {
       "entry": "@bevelo/core/checkbox",

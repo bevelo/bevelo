@@ -1130,6 +1130,16 @@ export type {
   ColumnResizeState,
   UseColumnResizeOptions,
 } from "./column-resize";
+export { useCellSelection } from "./cell-selection";
+export type {
+  CellAddress,
+  CellBounds,
+  CellRange,
+  CellSelectionBindingOptions,
+  CellSelectionChange,
+  UseCellSelectionBinding,
+  UseCellSelectionOptions,
+} from "./cell-selection";
 export { useVirtualizer } from "./virtual";
 export type { ScrollToItemOptions, VirtualItem, VirtualizerHandle, VirtualizerOptions, VirtualSnapshot } from "./virtual";
 export { usePresence, usePresenceGroup } from "./presence";

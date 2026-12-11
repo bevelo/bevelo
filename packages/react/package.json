@@ -156,6 +156,12 @@
       "import": "./dist/carousel-parts.js",
       "require": "./dist/carousel-parts.cjs"
     },
+    "./cell-selection": {
+      "dev": "./src/cell-selection.ts",
+      "types": "./dist/cell-selection.d.ts",
+      "import": "./dist/cell-selection.js",
+      "require": "./dist/cell-selection.cjs"
+    },
     "./checkbox": {
       "dev": "./src/checkbox.tsx",
       "types": "./dist/checkbox.d.ts",

@@ -3,11 +3,11 @@ import { createRoot } from "react-dom/client";
 import { createCellClipboard } from "@bevelo/core/cell-clipboard";
 import { createCellDeletion } from "@bevelo/core/cell-deletion";
 import { createCellFill } from "@bevelo/core/cell-fill";
-import { bindCellSelection, type CellSelectionBinding } from "@bevelo/core/cell-selection";
 import { createInlineEdit, plaintextEditAdapter, type InlineEditBinding } from "@bevelo/core/inline-edit";
 import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
 import { frameLoopOf, scrollerOf, startAutoscroll, type Point } from "@bevelo/runtime";
 import { useVirtualizer } from "@bevelo/react/virtual";
+import { useCellSelection } from "@bevelo/react/cell-selection";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, Popover, PopoverContent } from "@bevelo/react";
 
 const ROWS = 1000;
@@ -66,15 +66,12 @@ function parseCellId(id: string): CellAddress | undefined {
 function Grid() {
   const scroller = useRef<HTMLDivElement | null>(null);
   const pointer = useRef<Point | null>(null);
-  const gridBinding = useRef<CellSelectionBinding | null>(null);
   const editor = useRef<InlineEditBinding | null>(null);
   const values = useRef<string[][] | null>(null);
   const [, setValuesVersion] = useState(0);
-  const [selection, setSelection] = useState<CellRange | undefined>();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [fillPreview, setFillPreview] = useState<CellRange | undefined>();
   const [deletionText, setDeletionText] = useState("none");
-  const [activeCell, setActiveCell] = useState<CellAddress | undefined>();
   const [pickerId, setPickerId] = useState<string | null>(null);
   const [pickerDraft, setPickerDraft] = useState("");
   const pickerCell = useRef<CellAddress | null>(null);
@@ -116,41 +113,46 @@ function Grid() {
     initialRect: { width: 620, height: 288 },
   });
   const scrollToIndex = list.scrollToIndex;
+  const selectionBinding = useCellSelection({
+    scope: () => scroller.current,
+    rows: () => ROWS,
+    columns: () => COLUMNS,
+    pageRows: () => 8,
+    frame,
+    reveal: (cell) => scrollToIndex(cell.row, { align: "auto", behavior: "instant" }),
+    ignore: "[data-cell-fill-handle]",
+    beforeKeydown(event, active) {
+      if (active !== undefined && isSelectCell(active)) {
+        const printable =
+          event.ctrlKey !== true &&
+          event.metaKey !== true &&
+          event.altKey !== true &&
+          [...event.key].length === 1 &&
+          event.key !== " ";
+        if (event.key === "Enter" || printable) {
+          event.preventDefault();
+          openPicker(active, printable ? event.key : "");
+          return true;
+        }
+        return false;
+      }
+      return active !== undefined && editor.current?.keydown(event, cellId(active)) === true;
+    },
+  });
+  const {
+    active: readActiveCell,
+    range: readSelectedRange,
+    pointerAnchor: readPointerAnchor,
+    activate: activateCell,
+    select: selectCellRange,
+    activeCell,
+    selectedRange: selection,
+  } = selectionBinding;
 
   useLayoutEffect(() => {
     const scope = scroller.current;
     if (scope === null) return;
 
-    const selectionBinding = bindCellSelection(scope, {
-      rows: () => ROWS,
-      columns: () => COLUMNS,
-      pageRows: () => 8,
-      frame,
-      reveal: (cell) => scrollToIndex(cell.row, { align: "auto", behavior: "instant" }),
-      ignore: "[data-cell-fill-handle]",
-      beforeKeydown(event, active) {
-        if (active !== undefined && isSelectCell(active)) {
-          const printable =
-            event.ctrlKey !== true &&
-            event.metaKey !== true &&
-            event.altKey !== true &&
-            [...event.key].length === 1 &&
-            event.key !== " ";
-          if (event.key === "Enter" || printable) {
-            event.preventDefault();
-            openPicker(active, printable ? event.key : "");
-            return true;
-          }
-          return false;
-        }
-        return active !== undefined && editor.current?.keydown(event, cellId(active)) === true;
-      },
-      change: (state) => {
-        setSelection(state.range);
-        setActiveCell(state.active);
-      },
-    });
-    gridBinding.current = selectionBinding;
     const edit = createInlineEdit({
       escape: "save",
       adapter: plaintextEditAdapter({ draftUndo: true, arrowNavigation: true }),
@@ -176,7 +178,7 @@ function Grid() {
               row: Math.max(0, Math.min(ROWS - 1, cell.row + arrow.row)),
               column: Math.max(0, Math.min(COLUMNS - 1, cell.column + arrow.column)),
             };
-        selectionBinding.activate(next.row, next.column, { focus: true });
+        activateCell(next.row, next.column, { focus: true });
       },
       value: (id) => {
         const cell = parseCellId(id);
@@ -199,8 +201,8 @@ function Grid() {
     const clipboard = createCellClipboard({
       rows: () => ROWS,
       columns: () => COLUMNS,
-      active: () => selectionBinding.active(),
-      range: () => selectionBinding.range(),
+      active: readActiveCell,
+      range: readSelectedRange,
       read: (row, column) => values.current?.[row]?.[column] ?? "",
       write: (row, column, text) => {
         const gridValues = values.current;
@@ -208,14 +210,14 @@ function Grid() {
         gridValues[row][column] = text;
         setValuesVersion((version) => version + 1);
       },
-      select: (next) => selectionBinding.select(next),
+      select: selectCellRange,
     });
     const releaseClipboard = clipboard.bind(scope);
     const deletion = createCellDeletion({
       rows: () => ROWS,
       columns: () => COLUMNS,
-      active: () => selectionBinding.active(),
-      range: () => selectionBinding.range(),
+      active: readActiveCell,
+      range: readSelectedRange,
       eligible: (_row, column) => column !== 4,
       commit: ({ bounds, cells }) => {
         const gridValues = values.current;
@@ -232,7 +234,7 @@ function Grid() {
     const fill = createCellFill({
       rows: () => ROWS,
       columns: () => COLUMNS,
-      source: () => selectionBinding.active(),
+      source: readActiveCell,
       frame,
       change: setFillPreview,
       commit: ({ source, target }) => {
@@ -251,12 +253,12 @@ function Grid() {
     const releaseFill = fill.bind(scope);
     const stopAutoscroll = startAutoscroll({
       frame,
-      pointer: () => (selectionBinding.pointerAnchor() === undefined && fill.range() === undefined ? null : pointer.current),
+      pointer: () => (readPointerAnchor() === undefined && fill.range() === undefined ? null : pointer.current),
       scrollers: () => [scrollerOf(scope)],
     });
     const trackPointer = (event: PointerEvent): void => {
       pointer.current = { x: event.clientX, y: event.clientY };
-      if (selectionBinding.pointerAnchor() !== undefined || fill.range() !== undefined) frame.request();
+      if (readPointerAnchor() !== undefined || fill.range() !== undefined) frame.request();
     };
     const clearPointer = (): void => {
       pointer.current = null;
@@ -268,7 +270,7 @@ function Grid() {
       const cellTarget = event.target.closest("[data-row][data-col]");
       if (cellTarget === null) return;
       const address = cellAddress(cellTarget);
-      const active = selectionBinding.active();
+      const active = readActiveCell();
       if (address !== undefined && active !== undefined && address.row === active.row && address.column === active.column) {
         pressedActiveId = cellId(address);
       }
@@ -316,15 +318,9 @@ function Grid() {
       releaseClipboard();
       clipboard.dispose();
       edit.dispose();
-      selectionBinding.dispose();
       editor.current = null;
-      gridBinding.current = null;
     };
-  }, [frame, openPicker, scrollToIndex]);
-
-  useLayoutEffect(() => {
-    gridBinding.current?.sync();
-  });
+  }, [activateCell, frame, openPicker, readActiveCell, readPointerAnchor, readSelectedRange, selectCellRange]);
 
   useLayoutEffect(() => {
     if (editingId === null) return;

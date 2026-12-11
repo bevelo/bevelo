@@ -262,6 +262,18 @@
         "canvas"
       ]
     },
+    "react/cell-selection": {
+      "pkg": "react",
+      "subpath": "./cell-selection",
+      "maxGzipBytes": 5800,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
+    },
     "react/column-resize": {
       "pkg": "react",
       "subpath": "./column-resize",

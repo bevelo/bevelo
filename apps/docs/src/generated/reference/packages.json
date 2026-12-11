@@ -144,9 +144,9 @@
       "role": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
       "path": "packages/react",
       "description": null,
-      "entryPoints": 175,
-      "modules": 275,
-      "lines": 61595,
+      "entryPoints": 176,
+      "modules": 276,
+      "lines": 61735,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -338,7 +338,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 960,
-      "lines": 84573,
+      "lines": 84569,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

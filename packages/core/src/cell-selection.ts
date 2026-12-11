@@ -4,7 +4,7 @@
 // attributes, focus tracking and virtual reveal retry; editing, clipboard and
 // cell data remain host-owned.
 //
-// @experimental — may change in any minor release.
+// @stable
 
 export { createCellSelection } from "./engines/cell-selection";
 export { bindCellSelection } from "./bindings/cell-selection";

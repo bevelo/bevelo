@@ -1,0 +1,37 @@
+---
+title: Cell selection
+description: useCellSelection from @bevelo/react/cell-selection binds logical grid selection to React-rendered cells.
+---
+
+`useCellSelection` wraps `bindCellSelection` from `@bevelo/core/cell-selection`. Use one hook for a grid scope whose cells carry `data-row` and `data-col` attributes. The hook owns binding creation, synchronization after each React commit, and disposal.
+
+```tsx
+import { useRef } from "react";
+import { useCellSelection } from "@bevelo/react/cell-selection";
+
+function Grid({ rows, columns, scrollToIndex }: GridProps) {
+  const scope = useRef<HTMLDivElement | null>(null);
+  const selection = useCellSelection({
+    scope: () => scope.current,
+    rows: () => rows,
+    columns: () => columns,
+    pageRows: () => 8,
+    reveal: (cell) => scrollToIndex(cell.row, { align: "auto", behavior: "instant" }),
+  });
+
+  return (
+    <>
+      <div ref={scope} role="grid">
+        {/* Render rows and cells with data-row and data-col. */}
+      </div>
+      <output>{selection.activeCell?.row ?? "none"}</output>
+    </>
+  );
+}
+```
+
+`activeCell` and `selectedRange` are React state snapshots for rendering. The imperative `active()`, `range()`, `pointerAnchor()`, `activate()` and `select()` methods are stable. Pass those methods to clipboard, deletion, fill, editing, and other behaviors that need the latest logical selection inside an event.
+
+Do not call `sync()` or `dispose()` on the result. React owns both lifecycle operations. When virtual rows replace cell elements, the next commit writes the roving tab stop, `aria-selected`, `data-active-cell`, and `data-in-range` attributes again. The hook does not use a mutation observer, so unrelated editor and picker mutations do not rescan the grid.
+
+The host owns cell data, rendering, editing, clipboard payloads, deletion values, fill behavior, validation, persistence, and undo. The hook owns only cell-selection behavior and its React lifecycle.
