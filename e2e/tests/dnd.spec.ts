@@ -434,6 +434,50 @@ test.describe("dnd collection table rows and columns", () => {
   });
 });
 
+test.describe("dnd collection table interactive selection", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "dnd-table", "react", "&select=1");
+    await expect(page.locator('[data-zone="columns"] > [data-key]')).toHaveCount(5);
+  });
+
+  test("extends a shift range across rows the virtualizer never mounted", async ({ page }) => {
+    const zone = page.locator('[data-zone="rows"]');
+    await zone.locator('[data-key="row-2"]').click({ position: { x: 90, y: 18 } });
+    await expect(page.locator("output[data-selection-text]")).toHaveText("selcount:1|anchor:row-2|first:row-2|last:row-2");
+
+    await zone.evaluate((el) => {
+      el.scrollTop = 1800;
+    });
+    await expect(zone.locator('[data-key="row-50"]')).toBeVisible();
+    expect(await zone.locator("[data-key]").count()).toBeLessThan(35);
+    await zone.locator('[data-key="row-50"]').click({ position: { x: 90, y: 18 }, modifiers: ["Shift"] });
+    await expect(page.locator("output[data-selection-text]")).toHaveText("selcount:49|anchor:row-2|first:row-2|last:row-50");
+    expect(await zone.locator("[data-key]").count()).toBeLessThan(35);
+
+    await zone.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await expect(zone.locator('[data-key="row-2"]')).toHaveAttribute("data-selected", "");
+    await expect(zone.locator('[data-key="row-3"]')).toHaveAttribute("aria-selected", "true");
+    await expect(zone.locator('[data-key="row-3"]')).toHaveAttribute("data-selected", "");
+  });
+
+  test("carries rows selected interactively through the virtual row zone", async ({ page }) => {
+    const zone = page.locator('[data-zone="rows"]');
+    await zone.locator('[data-key="row-1"]').click({ position: { x: 90, y: 18 } });
+    await zone.locator('[data-key="row-2"]').click({ position: { x: 90, y: 18 }, modifiers: ["Meta"] });
+    await expect(page.locator("output[data-selection-text]")).toHaveText("selcount:2|anchor:row-2|first:row-1|last:row-2");
+
+    const target = await centerOf(zone.locator('[data-key="row-5"]'));
+    await drag(page, zone.locator('[data-key="row-1"] [data-handle]'), { x: target.x, y: target.y - 10 });
+    await expect(stateText(page)).toHaveText(
+      "row-0,row-3,row-4,row-5,row-1,row-2,row-6,row-7,row-8,row-9,row-10,row-11|row0at:0|cols:col-1,col-2,col-3,col-4,col-5",
+    );
+    await expect(page.locator("output[data-selection-text]")).toHaveText("selcount:2|anchor:row-2|first:row-1|last:row-2");
+    await expectSettled(page, page.locator(".e2e-table"));
+  });
+});
+
 test.describe("dnd collection table constrained overlays", () => {
   test.beforeEach(async ({ page }) => {
     await openScenario(page, "dnd-table", "react", "&overlay=1");

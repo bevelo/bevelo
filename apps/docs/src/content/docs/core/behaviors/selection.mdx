@@ -63,10 +63,34 @@ The decisions worth knowing:
 
 <ComponentExample name="table/multiple-selection" />
 
+## Range selection over virtual rows
+
+`bindSelection` handles click delegation and modifier keys. It stores the selection between presses and writes the selection attributes. The host owns the collection data, the logical row order, keyboard selection, and re-rendering. In a virtualized collection, the logical row order must include rows that are not mounted. The binding must rewrite attributes when the virtualizer mounts those rows again.
+
+```ts
+import { bindSelection } from "@bevelo/core";
+
+const binding = bindSelection(scroller, {
+	itemSelector: ".collection-row",
+	mode: "multiple",
+	order: () => rows.map((row) => row.id),
+	idFor: (row) => row.dataset.key ?? "",
+	onChange: (selection) => storeSelection(selection),
+});
+
+// After each render that can replace virtual rows:
+binding.sync();
+```
+
+A plain press selects one row. A Ctrl or Cmd press toggles one row. A Shift press extends the range from the anchor through the logical `order()` list. The range can cover rows the virtualizer never mounted. The state stores ids rather than row elements. The same ids can feed the drag engine's `selection()` plugin and be carried by a drag.
+
+The binding owns `aria-selected` and `data-selected` while it is bound. Do not render those attributes from framework state on the same rows. Call `binding.set(selection)` when host-controlled data replaces the selection, and call `binding.release()` when the collection unmounts.
+
 ## Honest gaps
 
-- **No selection *engine*.** Every collection owns its own selected set and its own keyboard transition into it; only the listbox family shares pure helpers. A host building a new collection has to write that part.
-- **No range/shift-click selection.** Tables select single rows by click and multiple rows by checkbox; there is no anchor-plus-shift-extends model.
+- **No collection selection primitive.** `bindSelection` is a DOM behavior, not a table or tree kernel. Collection structure, activation, keyboard selection, and persistence stay with the host.
+- **No framework adapter hook.** React, Vue, Solid, and Svelte hosts currently own the bind/sync/release lifecycle. The virtualized collection pilot proves the composition, but the lifecycle is not yet packaged as an adapter API.
+- **No checkbox range subtraction contract.** `bindSelection` covers press selection. A spreadsheet-style Shift+uncheck range still needs host arithmetic or a future shared behavior.
 - **No clipboard or drag-between-collections selection.** `foundation/cells` can serialise a rectangle of text, but no component wires it to selection.
 
 ## Read next

@@ -1,5 +1,7 @@
-import { Profiler, useCallback, useMemo, useRef, useState } from "react";
+import { Profiler, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { bindSelection } from "@bevelo/core";
+import type { SelectionBinding } from "@bevelo/core";
 import { axisOverlap } from "@bevelo/dnd/axis-overlap";
 import { autoscroll, entityZones, overlayPreview, selection, virtualZones } from "@bevelo/dnd/dom";
 import type { EntityZoneRank } from "@bevelo/dnd/entities";
@@ -17,7 +19,9 @@ const ROW_ENTITY = { type: "table-row", scope: "table-1" } as const;
 const COLUMN_ENTITY = { type: "table-column", scope: "table-1" } as const;
 const ROWS_ENTITY = { type: "table-rows", scope: "table-1" } as const;
 const COLUMNS_ENTITY = { type: "table-columns", scope: "table-1" } as const;
-const OVERLAY_MODE = new URLSearchParams(window.location.search).get("overlay") === "1";
+const PARAMS = new URLSearchParams(window.location.search);
+const OVERLAY_MODE = PARAMS.get("overlay") === "1";
+const SELECTION_MODE = PARAMS.get("select") === "1";
 
 declare global {
   interface Window {
@@ -57,7 +61,7 @@ const rank: EntityZoneRank = (source, target) => {
   return null;
 };
 
-function Row({ dnd, id, top, measure }: { readonly dnd: Dnd<"move">; readonly id: string; readonly top: number; readonly measure: (el: Element | null) => void }) {
+function Row({ dnd, id, top, measure, selected }: { readonly dnd: Dnd<"move">; readonly id: string; readonly top: number; readonly measure: (el: Element | null) => void; readonly selected: boolean }) {
   const item = useDragItem(dnd, id, { entity: ROW_ENTITY });
   const ref = useCallback(
     (el: HTMLDivElement | null) => {
@@ -67,8 +71,15 @@ function Row({ dnd, id, top, measure }: { readonly dnd: Dnd<"move">; readonly id
     [measure, item.ref],
   );
   return (
-    <div ref={ref} data-key={id} className="e2e-table-row" style={{ top }} data-selected={SELECTED.includes(id) ? "" : undefined}>
-      <span ref={item.handleRef} {...item.attrs} data-handle="" className="e2e-handle" aria-label={"Move " + id}>
+    <div ref={ref} data-key={id} className="e2e-table-row" style={{ top }} data-selected={selected ? "" : undefined}>
+      <span
+        ref={item.handleRef}
+        {...item.attrs}
+        data-handle=""
+        className="e2e-handle"
+        aria-label={"Move " + id}
+        onClick={(event) => event.stopPropagation()}
+      >
         ⠿
       </span>
       <span>{id}</span>
@@ -91,9 +102,25 @@ function Column({ dnd, id }: { readonly dnd: Dnd<"move">; readonly id: string })
 function Table() {
   const [rows, setRows] = useState<readonly string[]>(ROWS);
   const [columns, setColumns] = useState<readonly string[]>(COLUMNS);
+  const [selectionSummary, setSelectionSummary] = useState<{
+    readonly ids: readonly string[];
+    readonly anchor: string | null;
+  }>({ ids: [], anchor: null });
+  const selectionBinding = useRef<SelectionBinding | null>(null);
+  const rowsRef = useRef(rows);
+  useLayoutEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
   const scroller = useRef<HTMLDivElement | null>(null);
   const plugins = useMemo(
-    () => [axisOverlap(), virtualZones(), autoscroll(), entityZones({ rank }), selection(() => SELECTED)] as const,
+    () =>
+      [
+        axisOverlap(),
+        virtualZones(),
+        autoscroll(),
+        entityZones({ rank }),
+        selection(() => (SELECTION_MODE ? (selectionBinding.current?.selection().ids ?? []) : SELECTED)),
+      ] as const,
     [],
   );
   const dnd = useDnd({
@@ -116,6 +143,24 @@ function Table() {
     estimate: ROW_HEIGHT,
     overscan: 4,
   });
+  useLayoutEffect(() => {
+    if (!SELECTION_MODE || scroller.current === null) return;
+    const binding = bindSelection(scroller.current, {
+      itemSelector: ".e2e-table-row",
+      mode: "multiple",
+      order: () => rowsRef.current,
+      idFor: (item) => item.dataset.key ?? "",
+      onChange: (next) => setSelectionSummary({ ids: next.ids, anchor: next.anchor }),
+    });
+    selectionBinding.current = binding;
+    return () => {
+      binding.release();
+      selectionBinding.current = null;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    selectionBinding.current?.sync();
+  });
   const rowZone = useDropZone(dnd, { id: "rows", source: list.source, entity: ROWS_ENTITY });
   const columnZone = useDropZone(dnd, { id: "columns", items: columns, axis: "x", hitPoint: "pointer", entity: COLUMNS_ENTITY });
   const rowZoneRef = useCallback(
@@ -137,7 +182,16 @@ function Table() {
           <div className="e2e-spacer" style={{ height: list.total }}>
             {list.items.map((row) => {
               const id = rows[row.index];
-              return id === undefined ? null : <Row key={id} dnd={dnd} id={id} top={row.start} measure={list.measure} />;
+              return id === undefined ? null : (
+                <Row
+                  key={id}
+                  dnd={dnd}
+                  id={id}
+                  top={row.start}
+                  measure={list.measure}
+                  selected={!SELECTION_MODE && SELECTED.includes(id)}
+                />
+              );
             })}
           </div>
         </div>
@@ -154,6 +208,18 @@ function Table() {
         </div>
       ) : null}
       <output data-state-text="">{rows.slice(0, 12).join(",") + "|row0at:" + String(rows.indexOf("row-0")) + "|cols:" + columns.join(",")}</output>
+      {SELECTION_MODE ? (
+        <output data-selection-text="">
+          {"selcount:" +
+            String(selectionSummary.ids.length) +
+            "|anchor:" +
+            (selectionSummary.anchor ?? "-") +
+            "|first:" +
+            (selectionSummary.ids[0] ?? "-") +
+            "|last:" +
+            (selectionSummary.ids[selectionSummary.ids.length - 1] ?? "-")}
+        </output>
+      ) : null}
     </>
   );
 }
