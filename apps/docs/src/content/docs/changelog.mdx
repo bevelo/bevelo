@@ -12,6 +12,7 @@ description: "What each Bevelo release adds and changes, newest first."
 - **Selection style.** A session takes a selection style: outline colour and width, handle size and shape, and the marquee's look. The marquee selects live while it is dragged. An element may skip its selection outline, and may offer only some resize handles; named handles stay visible on short sides.
 - **Connectors.** A curved connector takes a `bend`, which moves the curve's middle by exactly itself. Dragging a connector carries the two elements it joins. A press within 8 screen px of the line hits it at any zoom.
 - **Outlines.** A session may give each element an outline, a polygon or an ellipse, through `connectorOutline`. Connector ends then sit on that outline instead of the box: side ports, unset ends, point anchors and elbow end legs. `endPoint`, `sidePorts`, `outlineCrossing`, `nearestOnOutline` and `insideOutline` are exported for hosts that snap ends.
+- **Elbow bend.** An elbow connector takes `bend` too: its middle segment moves across itself by the matching part of the offset.
 - **Free ends.** A connector end may be a point on the canvas instead of an element: `fromPoint` or `toPoint`. It is drawn to that point, moves when the connector is dragged, and is copied with the connector. An element trait `points` names the point fields a drag moves.
 
 ## 0.1.0 (unreleased) — first public release

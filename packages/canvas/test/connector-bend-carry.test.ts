@@ -9,6 +9,7 @@ import {
   connectorExtent,
   connectorRoute,
   curvedControls,
+  elbowRoute,
   type CanvasConnectorFields,
   type ConnectorPredicate,
 } from "../src/connector";
@@ -43,6 +44,19 @@ describe("canvas: connector bend and carry", () => {
     const after = middleOf(bent);
     expect(after.x - before.x).toBeCloseTo(10);
     expect(after.y - before.y).toBeCloseTo(80);
+  });
+
+  it("moves an elbow's middle segment across by its bend", () => {
+    const lower: Rect = box(400, 200, 100, 100);
+    expect(elbowRoute(A.bounds, lower)!.map((point) => point.x)).toEqual([100, 250, 250, 400]);
+    // Only the part across the middle segment counts: a horizontal route moves it by `x`.
+    const stepped = elbowRoute(A.bounds, lower, { bend: { x: -50, y: 999 } })!;
+    expect(stepped).toEqual([
+      { x: 100, y: 50 },
+      { x: 200, y: 50 },
+      { x: 200, y: 250 },
+      { x: 400, y: 250 },
+    ]);
   });
 
   it("drags the boxes a connector joins when the connector is dragged", () => {
