@@ -475,21 +475,14 @@ test.describe("dnd collection table interactive selection", () => {
     await expect.poll(() => zone.evaluate((el) => el.scrollTop)).toBeGreaterThan(240);
     await page.mouse.move(zoneBox.x + zoneBox.width / 2, zoneBox.y + zoneBox.height / 2, { steps: 2 });
     await zone.evaluate(async (el) => {
+      el.scrollTop = 247;
       await new Promise<void>((resolve) => {
-        let last = el.scrollTop;
-        let stable = 0;
-        const tick = (): void => {
-          if (el.scrollTop === last) stable += 1;
-          else {
-            stable = 0;
-            last = el.scrollTop;
-          }
-          if (stable >= 3) resolve();
-          else requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => resolve());
+        });
       });
     });
+    await expect(zone.locator('[data-key="row-10"]')).toBeVisible();
     const scrollTop = await zone.evaluate((el) => el.scrollTop);
     const logicalRow10Y = zoneBox.y + (10 * 36 + 18 - scrollTop);
     await page.mouse.move(zoneBox.x + zoneBox.width / 2, logicalRow10Y + 10, { steps: 4 });
