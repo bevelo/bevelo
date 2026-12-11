@@ -127,6 +127,12 @@
       "import": "./dist/primitives/color-picker.js",
       "require": "./dist/primitives/color-picker.cjs"
     },
+    "./column-resize": {
+      "dev": "./src/column-resize.ts",
+      "types": "./dist/column-resize.d.ts",
+      "import": "./dist/column-resize.js",
+      "require": "./dist/column-resize.cjs"
+    },
     "./combobox": {
       "dev": "./src/primitives/combobox.ts",
       "types": "./dist/primitives/combobox.d.ts",

@@ -210,6 +210,12 @@
       "import": "./dist/color-picker.js",
       "require": "./dist/color-picker.cjs"
     },
+    "./column-resize": {
+      "dev": "./src/column-resize.ts",
+      "types": "./dist/column-resize.d.ts",
+      "import": "./dist/column-resize.js",
+      "require": "./dist/column-resize.cjs"
+    },
     "./combobox": {
       "dev": "./src/combobox.tsx",
       "types": "./dist/combobox.d.ts",

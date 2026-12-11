@@ -27,6 +27,18 @@
         "canvas"
       ]
     },
+    "core/column-resize": {
+      "pkg": "core",
+      "subpath": "./column-resize",
+      "maxGzipBytes": 3650,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "canvas"
+      ]
+    },
     "core/dialog": {
       "pkg": "core",
       "subpath": "./dialog",
@@ -247,6 +259,18 @@
         "virtual",
         "dom",
         "date",
+        "canvas"
+      ]
+    },
+    "react/column-resize": {
+      "pkg": "react",
+      "subpath": "./column-resize",
+      "maxGzipBytes": 4050,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
         "canvas"
       ]
     },

@@ -3147,6 +3147,16 @@ export {
   triggerMenuPrimitive,
 } from "./primitives/trigger-menu";
 export {
+  createColumnResize,
+  type ColumnResizeDetails,
+  type ColumnResizeEdge,
+  type ColumnResizeElements,
+  type ColumnResizeOptions,
+  type ColumnResizeReason,
+  type ColumnResizeSession,
+  type ColumnResizeState,
+} from "./column-resize";
+export {
   createTriggerSession,
   closedTriggerSession,
   isTriggerSessionEditor,

@@ -1,0 +1,35 @@
+---
+title: Column resize
+description: useColumnResize from @bevelo/react/column-resize adds fixed-pixel column resizing to table and collection-grid headers.
+---
+
+`useColumnResize` wraps `createColumnResize` from `@bevelo/core/column-resize`. Use one hook for each resizable column. Attach `columnRef` to the header cell and `handleRef` to its separator element.
+
+```tsx
+import { useColumnResize } from "@bevelo/react/column-resize";
+
+function HeaderCell({ width, surface, onResize, onCommit }: HeaderCellProps) {
+  const resize = useColumnResize({
+    width,
+    min: 80,
+    max: 420,
+    surface,
+    onInput(next, details) {
+      if (details.reason === "step-key") onResize(next);
+    },
+    onCommit,
+  });
+  return (
+    <div ref={resize.columnRef} style={{ width }}>
+      Owner
+      <span ref={resize.handleRef} {...resize.handleProps} aria-label="Resize owner" />
+    </div>
+  );
+}
+```
+
+The host owns `width` and table layout. During a pointer drag, the session moves its preview line and does not require React state updates. `onCommit` receives the final width when the pointer is released. Keyboard steps are meaningful immediately, so apply `onInput` when `details.reason` is `"step-key"` and persist or finish the gesture from `onCommit`.
+
+`handleProps` contains the separator ARIA attributes, keyboard tab stop and non-selecting pointer styles. Put visual sizing in your own CSS. In a right-to-left table, inline-end direction is physical left and the session reverses pointer and Arrow-key direction.
+
+Escape cancels a pointer drag and restores the transient width without committing. Pass `preview: false` when the host renders its own preview, for example for sticky or transformed columns.

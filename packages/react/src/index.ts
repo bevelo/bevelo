@@ -1119,6 +1119,17 @@ export type { MeasuredSource, ObservedChange, ObserveMeta } from "./observe";
 
 export { useDnd, useDragItem, useDragOverlay, useDragState, useDropZone } from "./dnd";
 export type { Dnd, DndOptions, DndPlugin, DndPlugins, DragHandleAttributes, DragItem, DragOverlay, DropZone, ZoneSpec } from "./dnd";
+export { useColumnResize } from "./column-resize";
+export type {
+  ColumnResizeBinding,
+  ColumnResizeDetails,
+  ColumnResizeEdge,
+  ColumnResizeHandleProps,
+  ColumnResizeOptions,
+  ColumnResizeReason,
+  ColumnResizeState,
+  UseColumnResizeOptions,
+} from "./column-resize";
 export { useVirtualizer } from "./virtual";
 export type { ScrollToItemOptions, VirtualItem, VirtualizerHandle, VirtualizerOptions, VirtualSnapshot } from "./virtual";
 export { usePresence, usePresenceGroup } from "./presence";

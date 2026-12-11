@@ -7,6 +7,7 @@
     "selection",
     "drag-and-drop",
     "direct-manipulation",
+    "column-resize",
     "lists",
     "trees",
     "motion",

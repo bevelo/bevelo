@@ -1,0 +1,53 @@
+---
+title: Column resize
+description: Fixed-pixel column resizing for tables and collection grids, with pointer preview, cancellation, keyboard steps and RTL direction.
+---
+
+`createColumnResize` from `@bevelo/core/column-resize` owns one column resize interaction. The host owns column widths, table layout and persistence. The session owns the separator range, pointer capture, cancellation, keyboard steps and a transient preview line.
+
+Use it for fixed-pixel grid columns. Do not use it for percentage-based split panels; the panel resizable behavior already owns that model.
+
+```ts
+import { createColumnResize } from "@bevelo/core/column-resize";
+
+const session = createColumnResize({
+  width: 200,
+  min: 80,
+  max: 420,
+  surface: () => table,
+  onInput(width, details) {
+    if (details.reason === "step-key") setColumnWidth(width);
+  },
+  onCommit(width) {
+    saveColumnWidth(width);
+  },
+});
+const detach = session.attach({ column: headerCell, handle });
+
+// When the host width changes: session.update({ ...options, width });
+// On teardown: detach(); session.dispose();
+```
+
+## Input model
+
+A pointer drag reports `onInput` for every clamped width, but the host can ignore those drag inputs. The session moves the preview line itself, so the table does not need to relayout on every pointer move. `onCommit` runs once when the drag ends. Escape cancels the drag and reports the start width through `onInput`. It does not commit.
+
+Arrow keys resize in logical inline direction. The default step is 10 pixels, Shift uses `largeStep` (50 pixels by default), Home uses `min`, and End uses `max`. Keyboard input is meaningful immediately, so the host applies it through `onInput`. The session commits the final stepped width on keyup or when focus leaves the handle.
+
+The handle receives `role="separator"`, `aria-orientation="vertical"`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and a keyboard tab stop. `disabled` removes the tab stop and ignores input.
+
+## Preview and direction
+
+`edge` chooses the inline edge that moves. It defaults to `"end"`. In a right-to-left surface, inline-end is the physical left edge, so both pointer movement and Arrow keys reverse direction. The host does not need separate RTL logic.
+
+The preview line is absolutely positioned inside `surface`. It follows the clamped width, not the raw pointer, so it stops at `min` and `max`. Pass `preview: false` when the host renders its own preview. Pass no `surface` only when the host does not need a built-in preview.
+
+## State attributes
+
+While input is active, the handle receives `data-active`. During a pointer drag, the column and surface receive `data-column-resizing`. These attributes are styling hooks. Width state is still owned by the host.
+
+## Honest limits
+
+- Widths are integer CSS pixels. The behavior does not implement percentage, flex-weight or content-sized column models.
+- The built-in preview measures normal-flow column geometry. A sticky or transformed column can need a host-owned preview.
+- The session is one column. Multi-column constraints, minimum table width and persistence belong to the collection host.

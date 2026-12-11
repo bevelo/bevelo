@@ -1891,6 +1891,15 @@
       "members": []
     },
     {
+      "name": "createColumnResize",
+      "layer": "kernel",
+      "signature": "createColumnResize(initial)",
+      "text": "Creates one session. No DOM is touched until `attach`.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "createComboboxCompound",
       "layer": "kernel",
       "signature": "createComboboxCompound(options)",
@@ -13373,6 +13382,209 @@
       "type": true,
       "experimental": false,
       "members": []
+    },
+    {
+      "name": "ColumnResizeDetails",
+      "layer": "kernel",
+      "signature": "type ColumnResizeDetails",
+      "text": "Details passed to column-resize callbacks.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "reason",
+          "type": "ColumnResizeReason",
+          "text": ""
+        },
+        {
+          "name": "event?",
+          "type": "Event",
+          "text": ""
+        },
+        {
+          "name": "canceled?",
+          "type": "boolean",
+          "text": "True for the final restoration input after Escape cancels a drag."
+        }
+      ]
+    },
+    {
+      "name": "ColumnResizeEdge",
+      "layer": "kernel",
+      "signature": "type ColumnResizeEdge",
+      "text": "Which logical column edge the separator moves.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ColumnResizeElements",
+      "layer": "kernel",
+      "signature": "type ColumnResizeElements",
+      "text": "The elements a session binds. `column` is the header cell whose logical edge moves.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "handle",
+          "type": "HTMLElement",
+          "text": ""
+        },
+        {
+          "name": "column",
+          "type": "HTMLElement",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ColumnResizeOptions",
+      "layer": "kernel",
+      "signature": "type ColumnResizeOptions",
+      "text": "Options for one column's separator.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "width",
+          "type": "number",
+          "text": "The committed width in CSS pixels."
+        },
+        {
+          "name": "min?",
+          "type": "number",
+          "text": "The smallest width in CSS pixels. Default 0."
+        },
+        {
+          "name": "max?",
+          "type": "number",
+          "text": "The largest width in CSS pixels. Default `Number.MAX_SAFE_INTEGER`."
+        },
+        {
+          "name": "step?",
+          "type": "number",
+          "text": "One arrow-key step in CSS pixels. Default 10."
+        },
+        {
+          "name": "largeStep?",
+          "type": "number",
+          "text": "One Shift+arrow step in CSS pixels. Default 50."
+        },
+        {
+          "name": "disabled?",
+          "type": "boolean",
+          "text": "Refuses pointer and keyboard input and removes the separator from the tab path."
+        },
+        {
+          "name": "edge?",
+          "type": "ColumnResizeEdge",
+          "text": "The logical edge moved by the separator. Default \"end\"."
+        },
+        {
+          "name": "preview?",
+          "type": "boolean",
+          "text": "Whether the session draws its own preview line while dragging. Default true."
+        },
+        {
+          "name": "surface?",
+          "type": "() => HTMLElement | null | undefined",
+          "text": "The table or grid surface the preview line is clipped to."
+        },
+        {
+          "name": "onInput?",
+          "type": "(width: number, details: ColumnResizeDetails) => void",
+          "text": "Hears every transient width. A host that keeps the built-in drag preview can ignore drag inputs."
+        },
+        {
+          "name": "onCommit?",
+          "type": "(width: number, details: ColumnResizeDetails) => void",
+          "text": "Hears the final width once when a gesture ends."
+        }
+      ]
+    },
+    {
+      "name": "ColumnResizeReason",
+      "layer": "kernel",
+      "signature": "type ColumnResizeReason",
+      "text": "Why the width changed.",
+      "type": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ColumnResizeSession",
+      "layer": "kernel",
+      "signature": "type ColumnResizeSession",
+      "text": "One column-resize session.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "attach",
+          "type": "(elements: ColumnResizeElements) => () => void",
+          "text": ""
+        },
+        {
+          "name": "update",
+          "type": "(options: ColumnResizeOptions) => void",
+          "text": ""
+        },
+        {
+          "name": "get",
+          "type": "() => ColumnResizeState",
+          "text": ""
+        },
+        {
+          "name": "subscribe",
+          "type": "(listener: () => void) => () => void",
+          "text": ""
+        },
+        {
+          "name": "dispose",
+          "type": "() => void",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "ColumnResizeState",
+      "layer": "kernel",
+      "signature": "type ColumnResizeState",
+      "text": "The state a renderer or test can read.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "width",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "dragging",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
     },
     {
       "name": "ComboboxCommand",
@@ -52569,6 +52781,12 @@
       "entry": "@bevelo/core/color-picker",
       "page": "color-picker",
       "href": "/docs/react/components/color-picker",
+      "names": []
+    },
+    {
+      "entry": "@bevelo/core/column-resize",
+      "page": "column-resize",
+      "href": "/docs/react/hooks/column-resize",
       "names": []
     },
     {
