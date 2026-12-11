@@ -6,7 +6,7 @@ import type { Camera, Point, Rect } from "./surface";
 import { createCanvasEngine } from "./engine";
 import type { CanvasEngine } from "./engine";
 import type { CanvasRenderBackend } from "./gpu";
-import { composeRenderer, unionPainted } from "./compose";
+import { composeRenderer, resolveSelectionStyle, unionPainted } from "./compose";
 import type { CanvasSelectionStyle } from "./compose";
 import { createToolRegistry, SELECT_TOOL_ID } from "./registry";
 import type { CanvasToolRegistry } from "./registry";
@@ -271,11 +271,12 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   };
 
   const hostRenderer: CanvasRenderer<T> = options.renderer ?? { draw() {} };
+  const selectionStyle = resolveSelectionStyle(options.selectionStyle);
   const overlay = composeRenderer<T>(
     hostRenderer,
-    (): ToolView<T> => ({ document, camera: engine.camera(), selection, traits: traitsOf, structure, rotation, snap }),
+    (): ToolView<T> => ({ document, camera: engine.camera(), selection, traits: traitsOf, structure, rotation, snap, selectionStyle }),
     () => registry.activeTool(),
-    options.selectionStyle,
+    selectionStyle,
   );
 
   const hitsElement = (element: T, point: Point): boolean => {
@@ -439,6 +440,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     structure,
     rotation,
     snap,
+    selectionStyle,
     engine: toolEngine,
     create,
     select,

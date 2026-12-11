@@ -47,6 +47,16 @@ export interface CanvasSelectionStyle {
   readonly rotateHandleFill?: string;
   /** Whether a stem joins the rotate handle to the outline. */
   readonly rotateHandleStem?: boolean;
+  /** Marquee fill; `transparent` leaves it unfilled. */
+  readonly marqueeFill?: string;
+  /** Marquee border colour; defaults to `colour`. */
+  readonly marqueeStroke?: string;
+  /** Marquee border width in CSS px. */
+  readonly marqueeWidthPx?: number;
+  /** Marquee border dash in CSS px; an empty array draws a solid line. */
+  readonly marqueeDashPx?: readonly number[];
+  /** Whether the marquee selects what it touches while it is dragged, rather than on release. */
+  readonly marqueeSelectsWhileDragging?: boolean;
 }
 
 /** A selection style with every field filled in. */
@@ -67,6 +77,11 @@ export function resolveSelectionStyle(style: CanvasSelectionStyle | undefined): 
     handleStroke: style?.handleStroke ?? colour,
     rotateHandleFill: style?.rotateHandleFill ?? handleFill,
     rotateHandleStem: style?.rotateHandleStem ?? true,
+    marqueeFill: style?.marqueeFill ?? "transparent",
+    marqueeStroke: style?.marqueeStroke ?? colour,
+    marqueeWidthPx: style?.marqueeWidthPx ?? 2,
+    marqueeDashPx: style?.marqueeDashPx ?? [6, 4],
+    marqueeSelectsWhileDragging: style?.marqueeSelectsWhileDragging ?? false,
   };
 }
 

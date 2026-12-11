@@ -39,7 +39,7 @@ import type { SnapGuide } from "../snap";
 import type { CanvasKeyEvent, CanvasTool, CanvasPointerEvent, ToolContext, ToolView } from "../tool";
 import type { CanvasElement } from "../types";
 
-/** The dashed marquee is 2 / scale wide, so its outline reaches 1 / scale outside its box. */
+/** The default marquee is 2 / scale wide, so its outline reaches 1 / scale outside its box. */
 const MARQUEE_HALF_WIDTH = 1;
 
 /**
@@ -402,7 +402,12 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         }
         return;
       }
-      if (marquee !== undefined) marquee.end = event.world;
+      if (marquee === undefined) return;
+      marquee.end = event.world;
+      if (ctx.selectionStyle?.marqueeSelectsWhileDragging !== true) return;
+      const hits = marqueeHits(ctx, boxBetween(marquee.start, marquee.end), event.ctrlKey || event.metaKey);
+      const current = ctx.selection.ids();
+      if (hits.length !== current.length || hits.some((id) => !current.includes(id))) ctx.select(hits, "replace");
     },
 
     onPointerUp(ctx, event: CanvasPointerEvent): void {
@@ -428,13 +433,7 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       marquee.end = event.world;
       const box = boxBetween(marquee.start, marquee.end);
       marquee = undefined;
-      // `list` may over-answer; intersectRects is the rule that says what the marquee touches.
-      const found = ctx.document
-        .list(box)
-        .filter((element) => intersectRects(element.bounds, box) !== undefined)
-        .filter((element) => ctx.structure.containerOf(element.id) !== "group")
-        .map((element) => (event.ctrlKey || event.metaKey ? element.id : ctx.structure.selectionRoot(element.id)));
-      ctx.select([...new Set(found)], "replace");
+      ctx.select(marqueeHits(ctx, box, event.ctrlKey || event.metaKey), "replace");
     },
 
     onKeyDown(ctx: ToolContext<T>, event: CanvasKeyEvent): boolean {
@@ -525,9 +524,14 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       if (marquee === undefined) return;
       const box = boxBetween(marquee.start, marquee.end);
       const scale = view.camera.scale;
-      ctx.strokeStyle = SELECTION_COLOUR;
-      ctx.lineWidth = (MARQUEE_HALF_WIDTH * 2) / scale;
-      ctx.setLineDash([6 / scale, 4 / scale]);
+      const style = view.selectionStyle;
+      if (style !== undefined && style.marqueeFill !== "transparent") {
+        ctx.fillStyle = style.marqueeFill;
+        ctx.fillRect(box.x, box.y, box.width, box.height);
+      }
+      ctx.strokeStyle = style?.marqueeStroke ?? SELECTION_COLOUR;
+      ctx.lineWidth = (style?.marqueeWidthPx ?? MARQUEE_HALF_WIDTH * 2) / scale;
+      ctx.setLineDash((style?.marqueeDashPx ?? [6, 4]).map((dash) => dash / scale));
       ctx.strokeRect(box.x, box.y, box.width, box.height);
     },
 
@@ -544,7 +548,19 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       if (marquee === undefined) return NO_AREA;
       // Where it painted last frame is the composer's job: its overlayBounds unions the painted
       // area across every layer, in one place.
-      return outset(boxBetween(marquee.start, marquee.end), MARQUEE_HALF_WIDTH / view.camera.scale);
+      const halfWidth = (view.selectionStyle?.marqueeWidthPx ?? MARQUEE_HALF_WIDTH * 2) / 2;
+      return outset(boxBetween(marquee.start, marquee.end), halfWidth / view.camera.scale);
     },
   };
+}
+
+/** What a marquee box touches: selection roots, or the elements themselves with Ctrl or ⌘. */
+function marqueeHits<T extends CanvasElement>(ctx: ToolContext<T>, box: Rect, deep: boolean): readonly string[] {
+  // `list` may over-answer; intersectRects is the rule that says what the marquee touches.
+  const found = ctx.document
+    .list(box)
+    .filter((element) => intersectRects(element.bounds, box) !== undefined)
+    .filter((element) => ctx.structure.containerOf(element.id) !== "group")
+    .map((element) => (deep ? element.id : ctx.structure.selectionRoot(element.id)));
+  return [...new Set(found)];
 }

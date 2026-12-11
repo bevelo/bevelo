@@ -188,6 +188,26 @@ describe("canvas: select, marquee", () => {
     expect(session.selection.ids()).toEqual(["a"]);
   });
 
+  it("with marqueeSelectsWhileDragging, selects what it touches before the release, and fills its box", () => {
+    const { session, calls } = sessionHarness({
+      elements: twoElements(),
+      more: { selectionStyle: { marqueeSelectsWhileDragging: true, marqueeFill: "rgba(0, 0, 0, 0.1)", marqueeDashPx: [] } },
+    });
+    session.engine.paint();
+    session.tools.use("select");
+    session.pointer("down", pointer(-5, -5), SURFACE);
+    session.pointer("move", pointer(20, 20), SURFACE);
+    expect(session.selection.ids()).toEqual(["a"]);
+    session.pointer("move", pointer(70, 70), SURFACE);
+    expect(session.selection.ids()).toEqual(["a", "b"]);
+    calls.length = 0;
+    session.engine.paint();
+    expect(calls.filter((entry) => entry.call === "fillRect").map((entry) => entry.args)).toContainEqual([-5, -5, 75, 75]);
+    session.pointer("move", pointer(20, 20), SURFACE);
+    session.pointer("up", pointer(20, 20), SURFACE);
+    expect(session.selection.ids()).toEqual(["a"]);
+  });
+
   it("paints its dashed outline and claims the outline's area, widened by half the stroke", () => {
     const { session, calls } = sessionHarness({ elements: twoElements() });
     session.engine.paint();

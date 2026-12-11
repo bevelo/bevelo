@@ -18,6 +18,7 @@
 //
 // @experimental — may change in any minor release.
 
+import type { ResolvedSelectionStyle } from "./compose";
 import type { Point, Rect } from "./surface";
 import type { Camera, CanvasDocument, CanvasEditableDocument, CanvasElement } from "./types";
 import type { CanvasEngine } from "./engine";
@@ -140,6 +141,8 @@ export interface ToolView<T extends CanvasElement = CanvasElement> {
   readonly rotation?: RotationView<T> | undefined;
   /** Alignment snapping for drags, or `undefined` when it is off. */
   readonly snap?: SnapView | undefined;
+  /** The session's selection style; `undefined` means the defaults. */
+  readonly selectionStyle?: ResolvedSelectionStyle | undefined;
 }
 
 /** What a dragging tool needs for alignment snapping. */
