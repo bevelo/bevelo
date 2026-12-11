@@ -169,6 +169,19 @@ describe("useCellSelection", () => {
     expect(oldEvent.defaultPrevented).toBe(false);
   });
 
+  it("applies one selection change after StrictMode remounting", () => {
+    const changes: string[] = [];
+    const scope = mount(<Grid options={{ change: () => changes.push("change") }} />);
+    act(() => {
+      handle?.activate(0, 0, { focus: true });
+    });
+    changes.length = 0;
+
+    key(cell(scope, 0, 0), "ArrowDown");
+
+    expect(changes).toHaveLength(1);
+  });
+
   it("renders on the server without reading the scope", () => {
     const html = renderToString(<Grid rows={2} columns={2} />);
 
