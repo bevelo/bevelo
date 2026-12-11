@@ -40,7 +40,7 @@ The handle receives `role="separator"`, `aria-orientation="vertical"`, `aria-val
 
 `edge` chooses the inline edge that moves. It defaults to `"end"`. In a right-to-left surface, inline-end is the physical left edge, so both pointer movement and Arrow keys reverse direction. The host does not need separate RTL logic.
 
-The preview line is absolutely positioned inside `surface`. It follows the clamped width, not the raw pointer, so it stops at `min` and `max`. It measures the column's visual edge, so frozen columns can compose with it when the host derives sticky offsets from the same widths. The host still owns those offsets. Pass `preview: false` when the host renders its own preview. Pass no `surface` only when the host does not need a built-in preview.
+The preview line is absolutely positioned inside `surface`. It follows the clamped width, not the raw pointer, so it stops at `min` and `max`. It measures the column's visual edge, so frozen columns can compose with it when the host derives sticky offsets from the same widths. The host still owns those offsets and the trailing unfrozen or filler track that gives sticky cells room to move. Pass `preview: false` when the host renders its own preview. Pass no `surface` only when the host does not need a built-in preview.
 
 ## State attributes
 

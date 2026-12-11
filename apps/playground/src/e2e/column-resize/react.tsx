@@ -66,7 +66,7 @@ function Table() {
     setWidth(id, width);
     setCommitted(id + ":" + String(width));
   };
-  const template = IDS.map((id) => String(widths[id]) + "px").join(" ");
+  const template = IDS.map((id) => String(widths[id]) + "px").join(" ") + (frozen ? " 80px" : "");
   const frozenLeft = (id: ColumnId): number | undefined => {
     if (!frozen) return undefined;
     if (id === "title") return 0;
@@ -93,6 +93,7 @@ function Table() {
               onCommit={commit}
             />
           ))}
+          {frozen ? <div className="e2e-column-resize-header e2e-column-resize-filler" aria-hidden="true" /> : null}
         </div>
         {Array.from({ length: 5 }, (_, row) => (
           <div key={row} className="e2e-column-resize-row" style={{ gridTemplateColumns: template }}>
@@ -108,6 +109,7 @@ function Table() {
                 </div>
               );
             })}
+            {frozen ? <div className="e2e-column-resize-cell e2e-column-resize-filler" aria-hidden="true" /> : null}
           </div>
         ))}
       </div>

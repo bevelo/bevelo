@@ -120,7 +120,7 @@
       "description": "Async server-state caching, deduplication, retry, hydration and observer engine.",
       "entryPoints": 9,
       "modules": 40,
-      "lines": 6456,
+      "lines": 6478,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -146,7 +146,7 @@
       "description": null,
       "entryPoints": 175,
       "modules": 275,
-      "lines": 61609,
+      "lines": 61595,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -168,7 +168,7 @@
       "description": null,
       "entryPoints": 94,
       "modules": 182,
-      "lines": 29469,
+      "lines": 29452,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -187,7 +187,7 @@
       "description": null,
       "entryPoints": 96,
       "modules": 203,
-      "lines": 15710,
+      "lines": 15693,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
@@ -208,7 +208,7 @@
       "description": null,
       "entryPoints": 93,
       "modules": 186,
-      "lines": 18853,
+      "lines": 18836,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",
@@ -338,7 +338,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 959,
-      "lines": 83953,
+      "lines": 83955,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

@@ -75,6 +75,11 @@ test.describe("column resize", () => {
     const renderCount = async (): Promise<number> => Number(await header.getAttribute("data-render-count"));
     const rendersBefore = await renderCount();
     const start = await centerOf(handle);
+    const hitIsHandle = await handle.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) === element;
+    });
+    expect(hitIsHandle).toBe(true);
     await press(page, handle, { x: start.x + 40, y: start.y });
 
     const headerBox = await header.boundingBox();
