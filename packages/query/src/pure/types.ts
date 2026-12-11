@@ -373,24 +373,22 @@ export type MutateAsyncFunction<
   ? (variables?: TVariables, options?: MutateCallOptions<TData, TError, TVariables, TContext>) => Promise<TData>
   : (variables: TVariables, options?: MutateCallOptions<TData, TError, TVariables, TContext>) => Promise<TData>;
 
-interface MutationSnapshotBase<TData, TError, TVariables, TContext> {
+interface MutationStateBase<TError, TVariables, TContext> {
   readonly variables: TVariables | undefined;
   readonly context: TContext | undefined;
   readonly failureCount: number;
   readonly failureReason: TError | null;
   readonly isPaused: boolean;
   readonly submittedAt: number;
-  readonly reset: () => void;
-  readonly mutate: MutateFunction<TData, TError, TVariables, TContext>;
-  readonly mutateAsync: MutateAsyncFunction<TData, TError, TVariables, TContext>;
 }
 
-export type MutationSnapshot<
+/** Snapshot of a mutation as stored in the cache, without observer commands. */
+export type MutationCacheSnapshot<
   TData = unknown,
   TError = Error,
   TVariables = void,
   TContext = unknown,
-> = MutationSnapshotBase<TData, TError, TVariables, TContext> &
+> = MutationStateBase<TError, TVariables, TContext> &
   (
     | {
         readonly status: "idle";
@@ -432,6 +430,20 @@ export type MutationSnapshot<
         readonly variables: TVariables;
       }
   );
+
+interface MutationSnapshotCommands<TData, TError, TVariables, TContext> {
+  readonly reset: () => void;
+  readonly mutate: MutateFunction<TData, TError, TVariables, TContext>;
+  readonly mutateAsync: MutateAsyncFunction<TData, TError, TVariables, TContext>;
+}
+
+/** Snapshot returned by a mutation observer, including commands bound to that observer. */
+export type MutationSnapshot<
+  TData = unknown,
+  TError = Error,
+  TVariables = void,
+  TContext = unknown,
+> = MutationCacheSnapshot<TData, TError, TVariables, TContext> & MutationSnapshotCommands<TData, TError, TVariables, TContext>;
 
 export type MutationObserverResult<
   TData = unknown,

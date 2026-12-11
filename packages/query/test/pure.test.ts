@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   clampPages,
   computeBackoffMs,
+  deriveMutationCacheSnapshot,
   infiniteQuerySpec,
   initialMutationState,
   initialQueryState,
@@ -71,6 +72,30 @@ describe("query-core pure keys & filters", () => {
         { mutationKey: ["save"], exact: true },
       ),
     ).toBe(false);
+  });
+
+  it("derives cache mutation snapshots without observer commands", () => {
+    const pending = reduceMutationState(initialMutationState<string, Error, number, unknown>(), {
+      type: "pending",
+      variables: 42,
+      context: undefined,
+      submittedAt: 100,
+    });
+    const pendingSnapshot = deriveMutationCacheSnapshot(pending);
+    expect(pendingSnapshot).toMatchObject({
+      status: "pending",
+      variables: 42,
+      data: undefined,
+      error: null,
+      isPending: true,
+      isSuccess: false,
+    });
+    expect("mutate" in pendingSnapshot).toBe(false);
+    expect("mutateAsync" in pendingSnapshot).toBe(false);
+    expect("reset" in pendingSnapshot).toBe(false);
+
+    const successSnapshot = deriveMutationCacheSnapshot(reduceMutationState(pending, { type: "success", data: "saved" }));
+    expect(successSnapshot).toMatchObject({ status: "success", data: "saved", isSuccess: true });
   });
 });
 
