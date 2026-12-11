@@ -128,6 +128,18 @@ describe("createCellRange", () => {
     range.dispose();
   });
 
+  it("can bind the same scope again after cleanup", () => {
+    const scope = grid();
+    const range = createCellRange();
+    const release = range.bind(scope);
+    release();
+    range.bind(scope);
+
+    pointer(cell(scope, 0, 0), "pointerdown");
+    expect(range.range()).toEqual({ anchor: { row: 0, column: 0 }, end: { row: 0, column: 0 } });
+    range.dispose();
+  });
+
   it("binds a document and writes the marker to its document element", () => {
     const scope = grid();
     const range = createCellRange();

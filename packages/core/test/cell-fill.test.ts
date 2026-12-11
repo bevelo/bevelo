@@ -250,6 +250,10 @@ describe("createCellFill", () => {
     pointer(handle, "pointerdown");
     expect(fill.range()).toBeUndefined();
     expect(commits).toEqual([]);
+
+    fill.bind(scope);
+    pointer(handle, "pointerdown");
+    expect(fill.range()).toEqual({ anchor: { row: 1, column: 1 }, end: { row: 1, column: 1 } });
     fill.dispose();
   });
 });

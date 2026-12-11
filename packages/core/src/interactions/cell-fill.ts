@@ -217,6 +217,7 @@ export function createCellFill(options: CellFillOptions): CellFill {
       scope.addEventListener("pointerdown", onPointerDown);
       return () => {
         scope.removeEventListener("pointerdown", onPointerDown);
+        bound.delete(scope);
         if (session?.scope === scope) endSession();
       };
     },

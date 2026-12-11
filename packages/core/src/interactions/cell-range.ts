@@ -298,6 +298,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
       scope.addEventListener("pointerdown", onPointerDown, true);
       return () => {
         scope.removeEventListener("pointerdown", onPointerDown, true);
+        bound.delete(scope);
         if (session !== null && session.scope === scope) {
           endSession();
         }
