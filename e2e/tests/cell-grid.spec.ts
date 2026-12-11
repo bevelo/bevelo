@@ -29,7 +29,18 @@ test.describe("cell grid range selection", () => {
 
   test("selects a visible rectangle by logical cell coordinates", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
-    await drag(page, cell(1, 1), await centerOf(cell(3, 3)));
+    const start = await centerOf(cell(1, 1));
+    const end = await centerOf(cell(3, 3));
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const rendersBeforeMove = await page.evaluate(() => window.__beveloCellGridRenders ?? 0);
+    expect(rendersBeforeMove).toBeGreaterThan(0);
+
+    await page.mouse.move(end.x, end.y, { steps: 16 });
+    await expect(page.locator("output[data-cell-range-text]")).toHaveText("1:1-3:3");
+    expect(await page.evaluate(() => window.__beveloCellGridRenders ?? 0)).toBe(rendersBeforeMove);
+    await page.mouse.up();
 
     await expect(page.locator("output[data-cell-range-text]")).toHaveText("1:1-3:3");
     await expect(page.locator("[data-in-range]")).toHaveCount(9);

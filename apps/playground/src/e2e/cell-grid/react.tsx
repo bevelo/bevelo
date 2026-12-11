@@ -5,7 +5,7 @@ import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@
 import { frameLoopOf } from "@bevelo/runtime";
 import { useVirtualizer } from "@bevelo/react/virtual";
 import { useCellOperations } from "@bevelo/react/cell-operations";
-import { useCellSelection } from "@bevelo/react/cell-selection";
+import { useCellSelection, useCellSelectionActive } from "@bevelo/react/cell-selection";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, Popover, PopoverContent } from "@bevelo/react";
 
 const ROWS = 1000;
@@ -69,6 +69,8 @@ function Grid() {
   const scroller = useRef<HTMLDivElement | null>(null);
   const editor = useRef<InlineEditBinding | null>(null);
   const fillOutput = useRef<HTMLOutputElement | null>(null);
+  const rangeOutput = useRef<HTMLOutputElement | null>(null);
+  const activeOutput = useRef<HTMLOutputElement | null>(null);
   const values = useRef<string[][] | null>(null);
   const [, setValuesVersion] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -140,13 +142,16 @@ function Grid() {
       }
       return active !== undefined && editor.current?.keydown(event, cellId(active)) === true;
     },
+    change: (state) => {
+      if (rangeOutput.current !== null) rangeOutput.current.textContent = rangeText(state.range);
+      if (activeOutput.current !== null) activeOutput.current.textContent = activeText(state.active);
+    },
   });
   const {
     active: readActiveCell,
     activate: activateCell,
-    activeCell,
-    selectedRange: selection,
   } = selectionBinding;
+  const activeCell = useCellSelectionActive(selectionBinding);
 
   useCellOperations({
     scope: () => scroller.current,
@@ -339,8 +344,8 @@ function Grid() {
           </Command>
         </PopoverContent>
       </Popover>
-      <output data-cell-range-text="">{rangeText(selection)}</output>
-      <output data-active-cell-text="">{activeText(activeCell)}</output>
+      <output ref={rangeOutput} data-cell-range-text="">none</output>
+      <output ref={activeOutput} data-active-cell-text="">none</output>
       <output ref={fillOutput} data-fill-range-text="">none</output>
       <output data-cell-deletion-text="">{deletionText}</output>
       <div ref={scroller} data-cell-grid="" role="grid" aria-rowcount={ROWS} aria-colcount={COLUMNS} className="e2e-cell-grid" tabIndex={0}>

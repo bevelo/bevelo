@@ -265,7 +265,7 @@
     "react/cell-selection": {
       "pkg": "react",
       "subpath": "./cell-selection",
-      "maxGzipBytes": 5800,
+      "maxGzipBytes": 5900,
       "forbidDomains": [
         "dnd",
         "virtual",

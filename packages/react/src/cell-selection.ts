@@ -1,11 +1,11 @@
 // React lifecycle adapter for logical cell selection. The core binding owns
-// selection behavior and DOM facts; this hook owns only scope timing,
-// post-commit synchronization, optional active-cell retention, disposal and
-// React-readable snapshots.
+// selection behavior and DOM facts; this hook owns scope timing, post-commit
+// synchronization, active-cell retention, disposal and the subscription
+// boundary a host uses when it genuinely renders one selection fact.
 //
 // @experimental — may change in any minor release.
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { bindCellSelection } from "@bevelo/core/cell-selection";
 import type { CellSelectionBinding, CellSelectionBindingOptions, CellSelectionChange } from "@bevelo/core/cell-selection";
 import type { CellAddress, CellRange } from "@bevelo/core/foundation/cells";
@@ -28,10 +28,12 @@ export interface UseCellSelectionOptions extends CellSelectionBindingOptions {
 /** What {@link useCellSelection} returns. */
 export interface UseCellSelectionBinding
   extends Pick<CellSelectionBinding, "active" | "range" | "pointerAnchor" | "activate" | "select"> {
-  /** The active cell after the latest committed selection change. */
-  readonly activeCell: CellAddress | undefined;
-  /** The selection rectangle after the latest committed selection change. */
-  readonly selectedRange: CellRange | undefined;
+  /**
+   * Subscribes to committed selection changes. The listener rereads the stable
+   * `active()` or `range()` snapshot it needs; visual cell attributes are
+   * already owned by the core binding.
+   */
+  subscribe(listener: () => void): () => void;
 }
 
 const EMPTY_SELECTION: CellSelectionChange = { active: undefined, range: undefined };
@@ -44,6 +46,17 @@ interface ConnectedScope {
   readonly pageRows: boolean;
 }
 
+interface SelectionStore {
+  active: CellAddress | undefined;
+  range: CellRange | undefined;
+  readonly listeners: Set<() => void>;
+}
+
+interface ActiveRetention {
+  readonly cell: CellAddress;
+  readonly release: (() => void) | undefined;
+}
+
 function sameScope(a: ConnectedScope | undefined, b: ConnectedScope): boolean {
   return a !== undefined &&
     a.scope === b.scope &&
@@ -51,6 +64,14 @@ function sameScope(a: ConnectedScope | undefined, b: ConnectedScope): boolean {
     a.ignore === b.ignore &&
     a.reveal === b.reveal &&
     a.pageRows === b.pageRows;
+}
+
+function sameCell(a: CellAddress | undefined, b: CellAddress | undefined): boolean {
+  return a?.row === b?.row && a?.column === b?.column;
+}
+
+function sameRange(a: CellRange | undefined, b: CellRange | undefined): boolean {
+  return sameCell(a?.anchor, b?.anchor) && sameCell(a?.end, b?.end);
 }
 
 /**
@@ -63,17 +84,56 @@ export function useCellSelection(options: UseCellSelectionOptions): UseCellSelec
   const latest = useRef(options);
   const binding = useRef<CellSelectionBinding | undefined>(undefined);
   const connected = useRef<ConnectedScope | undefined>(undefined);
-  const [snapshot, setSnapshot] = useState<CellSelectionChange>(EMPTY_SELECTION);
+  const store = useRef<SelectionStore | undefined>(undefined);
+  const retention = useRef<ActiveRetention | undefined>(undefined);
+  if (store.current === undefined) {
+    store.current = { active: undefined, range: undefined, listeners: new Set() };
+  }
+  const stateStore = store.current;
+
+  const emit = (): void => {
+    for (const listener of stateStore.listeners) listener();
+  };
+
+  const releaseRetention = (): void => {
+    retention.current?.release?.();
+    retention.current = undefined;
+  };
+
+  const reconcileRetention = (): void => {
+    const active = stateStore.active;
+    const retain = latest.current.retainActive;
+    if (active === undefined || retain === undefined) {
+      releaseRetention();
+      return;
+    }
+    if (sameCell(retention.current?.cell, active)) return;
+    releaseRetention();
+    retention.current = { cell: active, release: retain(active) ?? undefined };
+  };
+
+  const writeStore = (state: CellSelectionChange): void => {
+    if (!sameCell(stateStore.active, state.active)) stateStore.active = state.active;
+    if (!sameRange(stateStore.range, state.range)) stateStore.range = state.range;
+    reconcileRetention();
+    emit();
+  };
+
+  const publish = (state: CellSelectionChange): void => {
+    writeStore(state);
+    latest.current.change?.(state);
+  };
 
   useLayoutEffect(() => {
     latest.current = options;
+    reconcileRetention();
     const scope = options.scope();
     if (scope === null) {
       if (connected.current === undefined) return;
       binding.current?.dispose();
       binding.current = undefined;
       connected.current = undefined;
-      setSnapshot(EMPTY_SELECTION);
+      writeStore(EMPTY_SELECTION);
       return;
     }
 
@@ -89,7 +149,7 @@ export function useCellSelection(options: UseCellSelectionOptions): UseCellSelec
     binding.current?.dispose();
     binding.current = undefined;
     connected.current = next;
-    setSnapshot(EMPTY_SELECTION);
+    writeStore(EMPTY_SELECTION);
 
     const pageRows = options.pageRows;
     const bound = bindCellSelection(scope, {
@@ -102,10 +162,7 @@ export function useCellSelection(options: UseCellSelectionOptions): UseCellSelec
       ...(next.ignore === undefined ? {} : { ignore: next.ignore }),
       disabled: () => latest.current.disabled?.() === true,
       beforeKeydown: (event, active) => latest.current.beforeKeydown?.(event, active) === true,
-      change: (state) => {
-        setSnapshot(state);
-        latest.current.change?.(state);
-      },
+      change: publish,
     });
     binding.current = bound;
   });
@@ -114,31 +171,34 @@ export function useCellSelection(options: UseCellSelectionOptions): UseCellSelec
     binding.current?.dispose();
     binding.current = undefined;
     connected.current = undefined;
+    writeStore(EMPTY_SELECTION);
   }, []);
 
   useLayoutEffect(() => {
     binding.current?.sync();
   });
 
-  const activeRow = snapshot.active?.row;
-  const activeColumn = snapshot.active?.column;
-  const retainsActive = options.retainActive !== undefined;
-  useLayoutEffect(() => {
-    if (!retainsActive || activeRow === undefined || activeColumn === undefined) return;
-    return latest.current.retainActive?.({ row: activeRow, column: activeColumn });
-  }, [activeRow, activeColumn, retainsActive]);
-
-  const facade = useMemo<Pick<CellSelectionBinding, "active" | "range" | "pointerAnchor" | "activate" | "select">>(() => ({
-    active: () => binding.current?.active(),
-    range: () => binding.current?.range(),
+  return useMemo<UseCellSelectionBinding>(() => ({
+    active: () => stateStore.active,
+    range: () => stateStore.range,
     pointerAnchor: () => binding.current?.pointerAnchor(),
     activate: (row, column, activateOptions) => binding.current?.activate(row, column, activateOptions),
     select: (range: CellRange | undefined) => binding.current?.select(range),
-  }), []);
+    subscribe(listener) {
+      stateStore.listeners.add(listener);
+      return () => {
+        stateStore.listeners.delete(listener);
+      };
+    },
+  }), [stateStore]);
+}
 
-  return useMemo(() => ({
-    ...facade,
-    activeCell: snapshot.active,
-    selectedRange: snapshot.range,
-  }), [facade, snapshot]);
+/** Subscribes only to the active cell. Range extensions do not rerender the consumer when active is unchanged. */
+export function useCellSelectionActive(selection: UseCellSelectionBinding): CellAddress | undefined {
+  return useSyncExternalStore(selection.subscribe, selection.active, selection.active);
+}
+
+/** Subscribes only to the selection rectangle. Consumers that need no rendered range do not pay for pointer-range frequency. */
+export function useCellSelectionRange(selection: UseCellSelectionBinding): CellRange | undefined {
+  return useSyncExternalStore(selection.subscribe, selection.range, selection.range);
 }

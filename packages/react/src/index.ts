@@ -1142,7 +1142,7 @@ export type {
   UseCellOperationsBinding,
   UseCellOperationsOptions,
 } from "./cell-operations";
-export { useCellSelection } from "./cell-selection";
+export { useCellSelection, useCellSelectionActive, useCellSelectionRange } from "./cell-selection";
 export type {
   CellAddress,
   CellBounds,

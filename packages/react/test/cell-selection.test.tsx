@@ -9,8 +9,9 @@ import type { Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { useCellSelection } from "../src/cell-selection";
+import { useCellSelection, useCellSelectionActive, useCellSelectionRange } from "../src/cell-selection";
 import type { UseCellSelectionBinding, UseCellSelectionOptions } from "../src/cell-selection";
+import type { CellAddress, CellRange } from "../src/cell-selection";
 
 if (typeof globalThis.PointerEvent === "undefined") {
   class PointerEventPolyfill extends MouseEvent {
@@ -31,6 +32,22 @@ if (typeof globalThis.PointerEvent === "undefined") {
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;
 let handle: UseCellSelectionBinding | undefined;
+let activeProbe: CellAddress | undefined;
+let rangeProbe: CellRange | undefined;
+let activeProbeRenders = 0;
+let rangeProbeRenders = 0;
+
+function ActiveProbe({ selection }: { readonly selection: UseCellSelectionBinding }): JSX.Element | null {
+  activeProbeRenders += 1;
+  activeProbe = useCellSelectionActive(selection);
+  return null;
+}
+
+function RangeProbe({ selection }: { readonly selection: UseCellSelectionBinding }): JSX.Element | null {
+  rangeProbeRenders += 1;
+  rangeProbe = useCellSelectionRange(selection);
+  return null;
+}
 
 function cell(scope: Element, row: number, column: number): HTMLElement {
   return scope.querySelector(`[data-row="${row}"][data-col="${column}"]`) as HTMLElement;
@@ -70,13 +87,17 @@ function Grid({ rows = 3, columns = 3, scopeKey = "scope", options = {} }: GridP
   });
   handle = selection;
   return (
-    <div key={scopeKey} ref={scope}>
-      {Array.from({ length: rows * columns }, (_, index) => {
-        const row = Math.floor(index / columns);
-        const column = index % columns;
-        return <div key={`${row}:${column}`} data-row={row} data-col={column} />;
-      })}
-    </div>
+    <>
+      <div key={scopeKey} ref={scope}>
+        {Array.from({ length: rows * columns }, (_, index) => {
+          const row = Math.floor(index / columns);
+          const column = index % columns;
+          return <div key={`${row}:${column}`} data-row={row} data-col={column} />;
+        })}
+      </div>
+      <ActiveProbe selection={selection} />
+      <RangeProbe selection={selection} />
+    </>
   );
 }
 
@@ -96,6 +117,10 @@ afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
   handle = undefined;
+  activeProbe = undefined;
+  rangeProbe = undefined;
+  activeProbeRenders = 0;
+  rangeProbeRenders = 0;
   container = undefined;
   document.body.replaceChildren();
 });
@@ -107,7 +132,7 @@ describe("useCellSelection", () => {
     expect(cell(scope, 0, 0).tabIndex).toBe(0);
     expect(cell(scope, 1, 1).tabIndex).toBe(-1);
     expect(cell(scope, 0, 0).getAttribute("aria-selected")).toBe("false");
-    expect(handle?.activeCell).toBeUndefined();
+    expect(activeProbe).toBeUndefined();
   });
 
   it("translates pointer selection into reactive and imperative facts", () => {
@@ -118,13 +143,44 @@ describe("useCellSelection", () => {
       pointer(document, "pointerup");
     });
 
-    expect(handle?.activeCell).toEqual({ row: 1, column: 1 });
-    expect(handle?.selectedRange).toEqual({
+    expect(activeProbe).toEqual({ row: 1, column: 1 });
+    expect(rangeProbe).toEqual({
       anchor: { row: 1, column: 1 },
       end: { row: 1, column: 1 },
     });
     expect(handle?.active()).toEqual({ row: 1, column: 1 });
     expect(cell(scope, 1, 1).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("rerenders only the probe whose selected fact changes", () => {
+    mount(<Grid />);
+    act(() => {
+      handle?.activate(0, 0);
+    });
+    const activeBefore = activeProbeRenders;
+    const rangeBefore = rangeProbeRenders;
+
+    act(() => {
+      handle?.select({
+        anchor: { row: 0, column: 0 },
+        end: { row: 1, column: 1 },
+      });
+    });
+    expect(activeProbeRenders).toBe(activeBefore);
+    expect(rangeProbeRenders).toBeGreaterThan(rangeBefore);
+    expect(activeProbe).toEqual({ row: 0, column: 0 });
+    expect(rangeProbe).toEqual({
+      anchor: { row: 0, column: 0 },
+      end: { row: 1, column: 1 },
+    });
+
+    const activeAfterRange = activeProbeRenders;
+    const rangeAfterRange = rangeProbeRenders;
+    act(() => {
+      handle?.activate(1, 1);
+    });
+    expect(activeProbeRenders).toBeGreaterThan(activeAfterRange);
+    expect(rangeProbeRenders).toBeGreaterThan(rangeAfterRange);
   });
 
   it("reads the latest row count without rebinding for callback identity", () => {
@@ -195,8 +251,8 @@ describe("useCellSelection", () => {
 
     act(() => {
       handle?.activate(0, 1);
+      expect(retained).toEqual(["0:1"]);
     });
-    expect(retained).toEqual(["0:1"]);
     expect(released).toEqual([]);
 
     act(() => {
@@ -204,15 +260,15 @@ describe("useCellSelection", () => {
         anchor: { row: 0, column: 1 },
         end: { row: 1, column: 1 },
       });
+      expect(retained).toEqual(["0:1"]);
     });
-    expect(retained).toEqual(["0:1"]);
     expect(released).toEqual([]);
 
     act(() => {
       handle?.activate(1, 1);
+      expect(retained).toEqual(["0:1", "1:1"]);
+      expect(released).toEqual(["0:1"]);
     });
-    expect(retained).toEqual(["0:1", "1:1"]);
-    expect(released).toEqual(["0:1"]);
 
     act(() => root?.unmount());
     root = undefined;
