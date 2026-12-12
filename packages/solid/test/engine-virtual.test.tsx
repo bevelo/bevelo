@@ -109,7 +109,7 @@ describe("Solid createVirtualItems", () => {
     expect(rendered()[1]).toBe("k50");
   });
 
-  it("keeps a dragged row rendered while the keyboard walks it out of the window", () => {
+  it("keeps a dragged row rendered through commit, then reveals it naturally", () => {
     vi.useFakeTimers();
     const { el, drops, rendered, tick } = mount(keys("k", 100), true);
     const first = el.querySelector<HTMLElement>('[data-key="k0"]')!;
@@ -126,6 +126,7 @@ describe("Solid createVirtualItems", () => {
     expect(drops[0]).toMatchObject({ to: { parentId: "rows", before: "k31" } });
     vi.advanceTimersByTime(250);
     tick();
-    expect(rendered()).not.toContain("k0");
+    expect(rendered()).toContain("k0");
+    expect(el.querySelector('[data-key="k0"]')!.hasAttribute("data-retained")).toBe(false);
   });
 });
