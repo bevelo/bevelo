@@ -1,6 +1,6 @@
 {
   "name": "@bevelo/shortcuts",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "description": "Keyboard shortcuts: one listener, named scopes, layer awareness, aria-keyshortcuts.",
   "main": "./dist/index.cjs",

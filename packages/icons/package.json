@@ -1,6 +1,6 @@
 {
   "name": "@bevelo/icons",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "description": "Iconography as data: named 24x24 path descriptions an adapter turns into an svg.",
   "main": "./dist/index.cjs",
