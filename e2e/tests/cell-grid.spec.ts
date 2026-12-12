@@ -747,6 +747,9 @@ test.describe("cell grid range selection", () => {
     await handle.focus();
     await page.keyboard.press("Space");
     await expect(row1).toHaveAttribute("data-dragging", "");
+    const overlay = page.locator("[data-cell-grid-row-overlay]");
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveText("3 rows");
     const grid = page.locator("[data-cell-grid]");
     for (let count = 0; count < 27; count += 1) await page.keyboard.press("ArrowDown");
     await expect.poll(() => grid.evaluate((element) => element.scrollTop)).toBeGreaterThan(6 * 36);
@@ -762,6 +765,7 @@ test.describe("cell grid range selection", () => {
     await expect(page.locator("output[data-active-cell-text]")).toHaveText("8:1");
     await expect.poll(() => focusedKey(page)).toBe("row-1");
     await expectSettled(page, page.locator("[data-cell-grid]"));
+    await expect(overlay).toBeHidden();
   });
 
   test("drags an unselected row alone while preserving other selected rows", async ({ page }) => {

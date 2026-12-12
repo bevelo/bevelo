@@ -5,10 +5,10 @@ import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@
 import { emptySelection, selectAllIn, toggleRangeIn, toggleRow, type Selection } from "@bevelo/core/foundation/lists";
 import { frameLoopOf } from "@bevelo/runtime";
 import { axisOverlap } from "@bevelo/dnd/axis-overlap";
-import { autoscroll, entityZones, selection as carrySelection, virtualZones } from "@bevelo/dnd/dom";
-import type { SourceShape, ZoneSpec } from "@bevelo/dnd/dom";
+import { autoscroll, entityZones, inPlacePreview, overlayPreview, selection as carrySelection, virtualZones } from "@bevelo/dnd/dom";
+import type { PreviewStrategy, SourceShape, ZoneSpec } from "@bevelo/dnd/dom";
 import type { EntityZoneRank } from "@bevelo/dnd/entities";
-import { useDnd, useDragItem, useDragState, useDropZone, type Dnd } from "@bevelo/react/dnd";
+import { useDnd, useDragItem, useDragOverlay, useDragState, useDropZone, type Dnd } from "@bevelo/react/dnd";
 import { useVirtualizer } from "@bevelo/react/virtual";
 import { useCellOperations } from "@bevelo/react/cell-operations";
 import { useCellSelection, useCellSelectionActive, type UseCellSelectionBinding } from "@bevelo/react/cell-selection";
@@ -39,6 +39,24 @@ const rank: EntityZoneRank = (source, target) => {
   if (source?.entity?.type === "collection-row" && target?.type === "collection-rows" && target.scope === source.entity.scope) return 0;
   if (source?.entity?.type === "collection-column" && target?.type === "collection-columns" && target.scope === source.entity.scope) return 0;
   return null;
+};
+
+const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
+
+/** Row shadows stay inside the virtual row body; column reorder keeps the in-place preview. */
+const gridPreview: PreviewStrategy = (item, overlay, rect) => {
+  if (!item.classList.contains("e2e-cell-grid-row")) return inPlacePreview(item, overlay, rect);
+  const preview = overlayPreview(item, overlay, rect);
+  if (overlay === null) return preview;
+  const body = item.closest(".e2e-cell-grid");
+  if (body === null) return preview;
+  const box = body.getBoundingClientRect();
+  overlay.style.width = rect.width + "px";
+  overlay.style.height = rect.height + "px";
+  return {
+    ...preview,
+    constrain: (position) => ({ x: rect.x, y: clamp(position.y, box.top, Math.max(box.top, box.bottom - rect.height)) }),
+  };
 };
 
 declare global {
@@ -415,6 +433,7 @@ function Grid() {
   const dnd = useDnd({
     plugins,
     label,
+    preview: gridPreview,
     onDrop: (result) => {
       const current = rowsData.current ?? [];
       const currentRowIds = current.map((row) => row.id);
@@ -438,6 +457,13 @@ function Grid() {
       setRowsVersion((version) => version + 1);
     },
   });
+  const dragOverlay = useDragOverlay(dnd);
+  const rowOverlayText =
+    dragOverlay.source?.entity?.type === "collection-row"
+      ? dragOverlay.source.ids.length > 1
+        ? String(dragOverlay.source.ids.length) + " rows"
+        : dragOverlay.source.primary
+      : "";
   const rowZone = useDropZone(dnd, { id: "rows", source: list.source, entity: ROWS_ENTITY });
   const columnZone = useDropZone(dnd, { id: "columns", items: columnOrder, axis: "x", hitPoint: "pointer", entity: COLUMNS_ENTITY });
   const columnProjection = useDragState(
@@ -665,6 +691,15 @@ function Grid() {
       </output>
       <output data-column-order-text="">{columnOrder.join(",")}</output>
       <output data-row-selection-text="">{rowSelectionText}</output>
+      <div
+        ref={dragOverlay.ref}
+        className="e2e-cell-grid-row-overlay"
+        aria-hidden={true}
+        data-active={dragOverlay.source === null ? undefined : ""}
+        data-cell-grid-row-overlay=""
+      >
+        {rowOverlayText}
+      </div>
       <div role="grid" aria-rowcount={ROWS} aria-colcount={COLUMNS} className="e2e-cell-grid-frame">
         <div ref={columnZone.ref} data-zone="columns" role="row" className="e2e-cell-grid-header">
           <div role="columnheader" className="e2e-cell-grid-select-header">
