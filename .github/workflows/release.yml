@@ -34,6 +34,11 @@ on:
           - latest
           - next
           - canary
+      packages:
+        description: "Only these packages, comma separated (e.g. canvas,runtime); empty publishes all"
+        required: false
+        default: ""
+        type: string
       dry_run:
         description: "Run pnpm publish --dry-run without uploading to npm"
         required: false
@@ -93,6 +98,8 @@ jobs:
         run: pnpm run release:check
 
       - name: Publish @bevelo/* packages to npm
+        env:
+          PACKAGES: ${{ inputs.packages }}
         run: |
           args=(publish)
           if [[ "${{ github.event.repository.private }}" != "true" ]]; then
@@ -104,6 +111,9 @@ jobs:
             fi
             if [[ "${{ inputs.dry_run }}" == "true" ]]; then
               args+=(--dry-run)
+            fi
+            if [[ -n "${PACKAGES}" ]]; then
+              args+=(--packages "${PACKAGES}")
             fi
           fi
           node scripts/release.mjs "${args[@]}"
