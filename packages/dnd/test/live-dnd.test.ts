@@ -458,6 +458,22 @@ describe("createDnd keyboard drags", () => {
     expect(liveText()).toBe("Card a dropped, moved position 3 of 3.");
   });
 
+  it("ignores lift keys bubbled out of nested cell content", () => {
+    const { dnd } = setup();
+    const { rows } = register(dnd, "list", ["a", "b", "c"]);
+    const a = rows.get("a")!;
+    const cell = document.createElement("div");
+    cell.tabIndex = 0;
+    a.append(cell);
+
+    key(cell, " ");
+    expect(dnd.state.get().phase).toBe("idle");
+
+    key(a, " ");
+    expect(dnd.state.get().phase).toBe("dragging");
+    key(a, "Escape");
+  });
+
   it("cancels with Escape and calls no onDrop", () => {
     const { dnd, drops } = setup();
     const { rows } = register(dnd, "list", ["a", "b", "c"]);

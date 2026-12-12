@@ -662,7 +662,7 @@
     "dnd/tree": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/tree.ts",
-      "maxGzipBytes": 13400,
+      "maxGzipBytes": 13432,
       "forbidDomains": [
         "virtual",
         "dom",

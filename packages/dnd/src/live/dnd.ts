@@ -299,7 +299,7 @@ export function createDnd<const P extends DndPlugins = []>(
     });
     bound.set(el, key);
     const offKey = listen<KeyboardEvent>(el, "keydown", (event) => {
-      if (!isLiftKey(event.key) || !canLift(key, el)) return;
+      if (event.target !== el || !isLiftKey(event.key) || !canLift(key, el)) return;
       event.preventDefault();
       lift(key, null, modifiersOf(event));
     });
