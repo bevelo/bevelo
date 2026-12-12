@@ -51140,12 +51140,12 @@
         {
           "name": "revealRow?",
           "type": "(id: string) => void",
-          "text": "Reveals a focused row when host windowing may keep it unmounted."
+          "text": "Reveals the focused row in a windowed host."
         },
         {
           "name": "retainFocused?",
           "type": "(id: string) => () => void",
-          "text": "Keeps the focused row mounted while it owns logical DOM focus; the result releases that retention."
+          "text": "Keeps the focused row mounted; the result releases retention."
         },
         {
           "name": "onExpandedChange?",

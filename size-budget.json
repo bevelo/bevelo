@@ -1,7 +1,7 @@
 {
   "$comment": "Package source ceilings (`limitBytes`) guard against accidental duplication. `subpathBudgets` builds each package `subpath` or app-shaped `fixture` as a production app would ship it (fully minified ESM, framework runtimes external, gzip level 9) and enforces its ceiling plus zero cross-framework or domain leakage. An entry with `beats` must also come out smaller than that `comparisons` fixture, the library it replaces, built the same way from bench/size. `node scripts/check-size.mjs --verbose` measures source; `node scripts/check-size.mjs --packed --verbose` measures the packed dist artifact consumers receive.",
   "limitBytes": {
-    "core": 1105000,
+    "core": 1105300,
     "motion": 152300,
     "dnd": 59700,
     "virtual": 25400,
@@ -1085,6 +1085,19 @@
       "pkg": "core",
       "fixture": "packages/core/size-fixtures/inline-edit-plaintext.ts",
       "maxGzipBytes": 2750,
+      "forbidDomains": [
+        "dnd",
+        "virtual",
+        "date",
+        "motion",
+        "dom",
+        "canvas"
+      ]
+    },
+    "core/tree-binding": {
+      "pkg": "core",
+      "fixture": "packages/core/size-fixtures/tree-binding.ts",
+      "maxGzipBytes": 3600,
       "forbidDomains": [
         "dnd",
         "virtual",

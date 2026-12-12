@@ -70,9 +70,9 @@ export interface TreeBindingOptions<Node extends TreeNode<Node>> {
   readonly typeahead?: boolean;
   /** Whether keyboard movement scrolls the focused row into view. Defaults to true. */
   readonly scrollFocused?: boolean;
-  /** Reveals a focused row when host windowing may keep it unmounted. */
+  /** Reveals the focused row in a windowed host. */
   readonly revealRow?: (id: string) => void;
-  /** Keeps the focused row mounted while it owns logical DOM focus; the result releases that retention. */
+  /** Keeps the focused row mounted; the result releases retention. */
   readonly retainFocused?: (id: string) => () => void;
   /** Reports expansion after expand/collapse/toggle gestures and imperative toggle calls. */
   readonly onExpandedChange?: (ids: readonly string[]) => void;
