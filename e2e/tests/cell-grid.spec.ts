@@ -902,11 +902,15 @@ test.describe("cell grid range selection", () => {
     await expect(targetRow).toBeVisible();
     await expect(targetRow).toHaveAttribute("data-drop-edge", /^(before|after)$/);
 
+    const scrollBeforeCancel = await grid.evaluate((element) => element.scrollTop);
     await page.keyboard.press("Escape");
     await expectSettled(page, grid);
     await expect(overlay).toBeHidden();
     await expect(selectionText).toContainText("120|");
     await expect(page.locator("output[data-row-order-text]")).toContainText("row-0,row-1,row-2,row-3");
+    await expect.poll(() => focusedKey(page)).toBe("row-1");
+    await expect(row1).toBeVisible();
+    expect(await grid.evaluate((element) => element.scrollTop)).toBeLessThan(scrollBeforeCancel);
     expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
   });
 

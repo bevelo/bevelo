@@ -76,7 +76,7 @@ const rowOverlayPreview: PreviewStrategy = (item, overlay, rect) => {
 
 ## Virtual-zone retention
 
-`virtualZones()` hit-tests rows outside the mounted window and uses the source track version as the commit signal. Its default `retain: "carried"` compatibility mode keeps every carried row mounted until the drag settles. `virtualZones({ retain: "primary" })` keeps only the interaction primary mounted; complete selection identity still travels in `DropResult.ids`, so a host can bound DOM cost for large selected ranges without changing drop data.
+`virtualZones()` hit-tests rows outside the mounted window and uses the source track version as the commit signal. Its default `retain: "carried"` compatibility mode keeps every carried row mounted until the drag settles. `virtualZones({ retain: "primary" })` keeps only the interaction primary mounted; complete selection identity still travels in `DropResult.ids`, so a host can bound DOM cost for large selected ranges without changing drop data. When a keyboard drag ends, the primary is revealed before retention is released, so cancel/drop focus restoration does not target a row that immediately unmounts.
 
 ## Table-axis target projection
 

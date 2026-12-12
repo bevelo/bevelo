@@ -50,25 +50,50 @@ export interface VirtualZonesOptions {
 /**
  * Zones over a virtualizer: a spec's `source` replaces `items`. Unmounted rows are targets,
  * the rows named by `retain` stay mounted for the drag, a keyboard step reveals its target row,
- * and the source's track version is the commit signal.
+ * and the source's track version is the commit signal. At the end of a keyboard drag the primary
+ * is revealed before retention is released, so focus restoration does not lose the row to the virtual window.
  */
 export function virtualZones(options: VirtualZonesOptions = {}): DndPlugin<never, SourceShape> {
   return {
     measure: ({ source }) => source && { origin: source.origin(), track: source.track() },
     signal: ({ source }) => source?.track().version,
     reveal: ({ source }, index) => source && (() => source.reveal(index)),
-    lift(drag) {
+    lift(drag, pointer) {
       const sourceState = drag.state()?.source;
+      const primary = sourceState?.primary;
       const wanted = sourceState === undefined ? [] : options.retain === "primary" ? [sourceState.primary] : sourceState.carried;
-      const stops: (() => void)[] = [];
+      const retained: { readonly source: TrackSource; readonly release: () => void }[] = [];
       for (const {
         spec: { source },
       } of drag.zones) {
-        const track = source?.track();
-        const keys = wanted.filter((key) => track !== undefined && track.indexOf(key) >= 0);
-        if (keys.length > 0) stops.push((source as TrackSource).retain(keys));
+        if (source === undefined) continue;
+        const keys = wanted.filter((key) => source.track().indexOf(key) >= 0);
+        if (keys.length > 0) retained.push({ source, release: source.retain(keys) });
       }
-      return () => stops.forEach((stop) => stop());
+      return () => {
+        if (retained.length === 0) return;
+        const releaseAll = (): void => {
+          for (const { release } of retained) release();
+        };
+        if (pointer || primary === undefined) {
+          releaseAll();
+          return;
+        }
+        for (const { source } of retained) {
+          const index = source.track().indexOf(primary);
+          if (index >= 0) source.reveal(index);
+        }
+        let cancel = (): void => {};
+        cancel = drag.frame.job({
+          kind: "compute",
+          beat: "commit",
+          name: "virtual-zones-release",
+          run: () => {
+            cancel();
+            releaseAll();
+          },
+        });
+      };
     },
   };
 }

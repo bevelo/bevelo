@@ -490,8 +490,75 @@ describe("createDnd virtual zones", () => {
     expect(drops[0]?.to).toEqual({ parentId: "rows", before: "k31" });
     vi.advanceTimersByTime(250);
     tick();
+    expect(released).not.toHaveBeenCalled();
     tick();
     expect(released).toHaveBeenCalledTimes(1);
+    expect(reveal).toHaveBeenLastCalledWith(0);
+  });
+
+  it("reveals the primary at its committed index before releasing retention", () => {
+    const keys = Array.from({ length: 100 }, (_, i) => "k" + i);
+    let order = [...keys];
+    let version = 0;
+    const events: string[] = [];
+    const released = vi.fn(() => events.push("release"));
+    const retain = vi.fn((_: readonly string[]) => released);
+    const reveal = vi.fn((index: number) => events.push("reveal:" + String(index)));
+    const source: TrackSource = {
+      track: () => trackFromRects(order, (k) => rect(0, order.indexOf(k) * ROW, WIDTH, ROW), "y", version),
+      origin: () => ({ x: 0, y: 0 }),
+      retain,
+      reveal,
+    };
+    const { dnd, drops } = setup({
+      plugins: [virtualZones()],
+      onDrop: (result) => {
+        const without = order.filter((key) => key !== "k0");
+        const before = result.to?.before ?? null;
+        const at = before === null ? without.length : without.indexOf(before);
+        order = [...without.slice(0, at), "k0", ...without.slice(at)];
+        version += 1;
+        drops.push(result);
+      },
+    });
+    const col = column("rows", keys.slice(0, 10));
+    dnd.zone({ id: "rows", source }).attach(col.el);
+    for (const [k, row] of col.rows) dnd.item(k, row);
+    const first = col.rows.get("k0")!;
+    key(first, " ");
+    key(first, "ArrowDown");
+    tick();
+    key(first, " ");
+    expect(drops[0]?.to).toEqual({ parentId: "rows", before: "k2" });
+    tick();
+    expect(released).not.toHaveBeenCalled();
+    tick();
+    expect(reveal).toHaveBeenLastCalledWith(1);
+    tick();
+    expect(released).toHaveBeenCalledTimes(1);
+    expect(events.lastIndexOf("reveal:1")).toBeLessThan(events.indexOf("release"));
+  });
+
+  it("keeps pointer teardown synchronous without revealing the primary", () => {
+    const keys = Array.from({ length: 100 }, (_, i) => "k" + i);
+    const released = vi.fn();
+    const retain = vi.fn((_: readonly string[]) => released);
+    const reveal = vi.fn();
+    const track = trackFromRects(keys, (k) => rect(0, keys.indexOf(k) * ROW, WIDTH, ROW), "y", 1);
+    const source: TrackSource = { track: () => track, origin: () => ({ x: 0, y: 0 }), retain, reveal };
+    const { dnd } = setup({ plugins: [virtualZones()] });
+    const col = column("rows", keys.slice(0, 10));
+    dnd.zone({ id: "rows", source }).attach(col.el);
+    for (const [k, row] of col.rows) dnd.item(k, row);
+    const first = col.rows.get("k0")!;
+    first.dispatchEvent(pointer("pointerdown", 50, 10));
+    document.dispatchEvent(pointer("pointermove", 50, 14));
+    tick();
+    expect(dnd.state.get().phase).toBe("dragging");
+    dnd.cancel();
+    tick();
+    expect(released).toHaveBeenCalledTimes(1);
+    expect(reveal).not.toHaveBeenCalled();
   });
 
   it("retains every carried key by default for compatibility", () => {
