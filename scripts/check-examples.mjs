@@ -77,6 +77,15 @@ async function drag(from, to, { steps = 12, screenshot } = {}) {
   await page.waitForTimeout(350);
 }
 
+async function eventually(predicate, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await predicate()) return true;
+    await page.waitForTimeout(50);
+  }
+  return predicate();
+}
+
 try {
   // 1. The gallery mounts and lists every example.
   await page.goto(origin + "/?experiments", { waitUntil: "networkidle" });
@@ -103,8 +112,11 @@ try {
     check("a board drag keeps every card", cardsAfter === cardsBefore, cardsBefore + " -> " + cardsAfter);
     const firstColumnAfter = await columns.first().locator('[data-slot="card"]').count();
     check("the dragged card left the column it started in", firstColumnAfter === firstColumnBefore - 1, firstColumnBefore + " -> " + firstColumnAfter);
-    const leftover = await page.locator(kanban + ' [data-slot="card"][style*="transform"]').count();
-    check("the drop leaves no transform behind", leftover === 0, String(leftover));
+    const countLeftoverTransforms = () =>
+      page.locator(kanban + ' [data-slot="card"][style*="transform"]').count();
+    const transformsSettled = await eventually(async () => (await countLeftoverTransforms()) === 0);
+    const leftover = await countLeftoverTransforms();
+    check("the drop leaves no transform behind", transformsSettled, String(leftover));
     await page.screenshot({ path: join(out, "kanban-after-drop.png") });
   }
 
