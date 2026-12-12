@@ -7,6 +7,7 @@
 export { createDnd } from "./dnd";
 export type { Dnd, DndItemOptions, DndOptions, DndPlugin, DndPlugins, DndZone, LiveDrag, OperationsOf, ZoneSpecOf } from "./dnd";
 export { autoscroll, observeZones, selection, treeZones, virtualZones } from "./plugins";
+export type { VirtualZonesOptions } from "./plugins";
 export { boardZones, operations } from "../pure/plugins";
 export type { BoardZonesOptions, ZoneCollision } from "../pure/plugins";
 export { entityZones } from "../pure/entity-zones";

@@ -102,7 +102,7 @@ export { announcement, defaultMessages, handleAttributes, keyboardInstructions }
 export type {
   AnyZoneSpec, Dnd, DndItemOptions, DndOptions, DndPlugin, DndPlugins, DndZone, DragChannel, DragChannelFactory, ItemsShape, LiveDrag,
   OperationsOf, Preview, PreviewStrategy, SettleContext, SettleDrop, SettleRun, SettleStrategy, SourceShape, TreeSpec,
-  ZoneSpec, ZoneSpecBase, ZoneSpecOf,
+  VirtualZonesOptions, ZoneSpec, ZoneSpecBase, ZoneSpecOf,
 } from "./live/index";
 export {
   autoscroll, clonePreview, createDnd, DRAG_HIDDEN, DRAG_X, DRAG_Y, expandAfter, flipSettle, inPlacePreview,

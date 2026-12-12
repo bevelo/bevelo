@@ -74,6 +74,10 @@ const rowOverlayPreview: PreviewStrategy = (item, overlay, rect) => {
 };
 ```
 
+## Virtual-zone retention
+
+`virtualZones()` hit-tests rows outside the mounted window and uses the source track version as the commit signal. Its default `retain: "carried"` compatibility mode keeps every carried row mounted until the drag settles. `virtualZones({ retain: "primary" })` keeps only the interaction primary mounted; complete selection identity still travels in `DropResult.ids`, so a host can bound DOM cost for large selected ranges without changing drop data.
+
 ## Table-axis target projection
 
 `axisOverlap()` is a move-only target projection for single-lane row or column reorder. The dragged preview is treated as the source band: when it covers at least half of a target band, the drop inserts before or after that target by the source direction. Otherwise the pointer's ordinary midpoint geometry decides. A selection still projects the primary preview band: carrying more rows changes what drops, not where that band overlaps. Pass `axisOverlap({ threshold })` to change the cover fraction. The plugin is exported from `@bevelo/dnd/axis-overlap`; a list that does not import it ships none of its code.
