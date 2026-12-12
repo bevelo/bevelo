@@ -4,6 +4,10 @@
 # the tag, runs the full `pnpm verify` + `pnpm run release:check` suite, publishes with
 # provenance attestation, and creates a GitHub Release.
 #
+# npm authenticates this workflow by OIDC (npm Trusted Publishing): each @bevelo/* package names
+# bevelo/bevelo and release.yml as its trusted publisher, so no npm token or one-time password is
+# involved. The `id-token: write` permission below is what lets the job request that identity.
+#
 # Manual dispatch (`workflow_dispatch`): supports dry-run validation and canary/alpha/semver
 # dispatches directly from GitHub Actions.
 
@@ -66,6 +70,10 @@ jobs:
           registry-url: "https://registry.npmjs.org"
           cache: pnpm
 
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: npm with trusted publishing
+        run: npm install -g npm@^11.5.1 && npm --version
+
       - name: Install
         run: pnpm install --frozen-lockfile
 
@@ -85,8 +93,6 @@ jobs:
         run: pnpm run release:check
 
       - name: Publish @bevelo/* packages to npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           args=(publish)
           if [[ "${{ github.event.repository.private }}" != "true" ]]; then
