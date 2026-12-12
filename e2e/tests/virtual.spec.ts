@@ -57,6 +57,18 @@ function expectContiguous(rows: readonly RowBox[]): void {
 async function scrollerOf(page: Page): Promise<Locator> {
   const scroller = page.locator("[data-scroller]");
   await expect(scroller.locator('[data-key="header"]')).toBeVisible();
+  // Keyboard input that depends on end geometry must wait for the first render,
+  // its refs and their initial ResizeObserver reports.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const frame = (left: number): void => {
+          if (left === 0) resolve();
+          else requestAnimationFrame(() => frame(left - 1));
+        };
+        frame(3);
+      }),
+  );
   return scroller;
 }
 
