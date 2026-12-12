@@ -42,24 +42,30 @@ export function observeZones(): DndPlugin {
   return { observe: (el, stale) => observeSize(el, stale) };
 }
 
+export interface VirtualZonesOptions {
+  /** `carried` keeps every carried row mounted for compatibility; `primary` keeps only the interaction row mounted. */
+  readonly retain?: "carried" | "primary";
+}
+
 /**
- * Zones over a virtualizer: a spec's `source` replaces `items`. Unmounted rows are targets, the
- * carried rows stay mounted for the drag (`retain`), a keyboard step reveals its target row,
+ * Zones over a virtualizer: a spec's `source` replaces `items`. Unmounted rows are targets,
+ * the rows named by `retain` stay mounted for the drag, a keyboard step reveals its target row,
  * and the source's track version is the commit signal.
  */
-export function virtualZones(): DndPlugin<never, SourceShape> {
+export function virtualZones(options: VirtualZonesOptions = {}): DndPlugin<never, SourceShape> {
   return {
     measure: ({ source }) => source && { origin: source.origin(), track: source.track() },
     signal: ({ source }) => source?.track().version,
     reveal: ({ source }, index) => source && (() => source.reveal(index)),
     lift(drag) {
-      const carried = drag.state()?.source.carried ?? [];
+      const sourceState = drag.state()?.source;
+      const wanted = sourceState === undefined ? [] : options.retain === "primary" ? [sourceState.primary] : sourceState.carried;
       const stops: (() => void)[] = [];
       for (const {
         spec: { source },
       } of drag.zones) {
         const track = source?.track();
-        const keys = carried.filter((key) => track !== undefined && track.indexOf(key) >= 0);
+        const keys = wanted.filter((key) => track !== undefined && track.indexOf(key) >= 0);
         if (keys.length > 0) stops.push((source as TrackSource).retain(keys));
       }
       return () => stops.forEach((stop) => stop());

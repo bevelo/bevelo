@@ -624,7 +624,7 @@ function Grid() {
     },
   });
   const plugins = useMemo(
-    () => [axisOverlap(), virtualZones(), autoscroll(), entityZones({ rank }), carrySelection(orderedSelectedRowIds)] as const,
+    () => [axisOverlap(), virtualZones({ retain: "primary" }), autoscroll(), entityZones({ rank }), carrySelection(orderedSelectedRowIds)] as const,
     [orderedSelectedRowIds],
   );
   const dnd = useDnd({

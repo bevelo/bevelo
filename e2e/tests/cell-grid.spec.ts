@@ -755,8 +755,7 @@ test.describe("cell grid range selection", () => {
     for (let count = 0; count < 27; count += 1) await page.keyboard.press("ArrowDown");
     await expect.poll(() => grid.evaluate((element) => element.scrollTop)).toBeGreaterThan(6 * 36);
     await expect(row1).toHaveAttribute("data-dragging", "");
-    await expect(page.locator('[data-key="row-3"]')).toHaveAttribute("data-dragging", "");
-    await expect(page.locator('[data-key="row-5"]')).toHaveAttribute("data-dragging", "");
+    await expect(overlay).toHaveText("3 rows");
     expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
     for (let count = 0; count < 20; count += 1) await page.keyboard.press("ArrowUp");
     await page.keyboard.press("Enter");
@@ -862,6 +861,48 @@ test.describe("cell grid range selection", () => {
 
     await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
     await expect(checkbox).toBeFocused();
+  });
+
+  test("keeps mounted rows bounded while dragging a large selected range", async ({ page }) => {
+    const grid = page.locator("[data-cell-grid]");
+    const selectionText = page.locator("output[data-row-selection-text]");
+    await clickRowCheckbox(page, 0);
+    await grid.evaluate((element) => {
+      element.scrollTop = 120 * 36;
+    });
+    await expect(page.locator('[data-key="row-120"]')).toBeVisible();
+    await clickRowCheckbox(page, 120, true);
+    await expect(selectionText).toContainText("121|");
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    const row1 = page.locator('[data-key="row-1"]');
+    await expect(row1).toBeVisible();
+    await clickRowCheckbox(page, 2);
+    await expect(selectionText).toContainText("120|");
+
+    const handle = row1.locator("[data-row-drag-handle]");
+    await handle.focus();
+    await page.keyboard.press("Space");
+    await expect(row1).toHaveAttribute("data-dragging", "");
+    const overlay = page.locator("[data-cell-grid-row-overlay]");
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveText("120 rows");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
+
+    for (let count = 0; count < 20; count += 1) await page.keyboard.press("ArrowDown");
+    await expect.poll(() => grid.evaluate((element) => element.scrollTop)).toBeGreaterThan(4 * 36);
+    await expect(row1).toHaveCount(1);
+    await expect(row1).toHaveAttribute("data-dragging", "");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
+
+    await page.keyboard.press("Escape");
+    await expectSettled(page, grid);
+    await expect(overlay).toBeHidden();
+    await expect(selectionText).toContainText("120|");
+    await expect(page.locator("output[data-row-order-text]")).toContainText("row-0,row-1,row-2,row-3");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
   });
 
   test("retains a dragged row through autoscroll without mounting the grid", async ({ page }) => {

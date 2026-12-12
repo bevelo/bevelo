@@ -494,6 +494,37 @@ describe("createDnd virtual zones", () => {
     expect(released).toHaveBeenCalledTimes(1);
   });
 
+  it("retains every carried key by default for compatibility", () => {
+    const keys = Array.from({ length: 100 }, (_, i) => "k" + i);
+    const retain = vi.fn(() => () => {});
+    const track = trackFromRects(keys, (k) => rect(0, keys.indexOf(k) * ROW, WIDTH, ROW), "y", 1);
+    const source: TrackSource = { track: () => track, origin: () => ({ x: 0, y: 0 }), retain, reveal: () => {} };
+    const { dnd } = setup({ plugins: [virtualZones(), selection(() => ["k0", "k2", "k4"])] });
+    const col = column("rows", keys.slice(0, 10));
+    dnd.zone({ id: "rows", source }).attach(col.el);
+    for (const [k, row] of col.rows) dnd.item(k, row);
+    key(col.rows.get("k0")!, " ");
+    expect(retain).toHaveBeenCalledWith(["k0", "k2", "k4"]);
+  });
+
+  it("retains only the interaction primary while carrying a virtual selection", () => {
+    const keys = Array.from({ length: 100 }, (_, i) => "k" + i);
+    const retain = vi.fn(() => () => {});
+    const track = trackFromRects(keys, (k) => rect(0, keys.indexOf(k) * ROW, WIDTH, ROW), "y", 1);
+    const source: TrackSource = { track: () => track, origin: () => ({ x: 0, y: 0 }), retain, reveal: () => {} };
+    const { dnd, drops } = setup({ plugins: [virtualZones({ retain: "primary" }), selection(() => ["k0", "k2", "k4"])] });
+    const col = column("rows", keys.slice(0, 10));
+    dnd.zone({ id: "rows", source }).attach(col.el);
+    for (const [k, row] of col.rows) dnd.item(k, row);
+    const first = col.rows.get("k0")!;
+    key(first, " ");
+    expect(retain).toHaveBeenCalledWith(["k0"]);
+    key(first, "ArrowDown");
+    tick();
+    key(first, " ");
+    expect(drops[0]?.ids).toEqual(["k0", "k2", "k4"]);
+  });
+
   it("flushes a pending keyboard reveal when the drop arrives in the same frame", () => {
     const keys = Array.from({ length: 100 }, (_, i) => "k" + i);
     const reveal = vi.fn();

@@ -100,7 +100,7 @@ When drop surfaces overlap, `boardZones()` chooses the smallest containing frame
 
 - `overlayPreview` moves the element you register with `useDragOverlay(dnd).ref`. Mark it `aria-hidden` and render its content from `source.primary`; a custom `PreviewStrategy` can add `constrain(position)` to pin or clamp the visual overlay without React state per pointer move.
 - With `treeZones(outline)`, a tree zone takes `tree: { indent, depthOf, maxDepth?, canNest?, expand? }`. Use `expand: expandAfter(600, onExpand)` from `@bevelo/dnd/dom` to open a row when the preview rests on it.
-- With `virtualZones()`, a virtualized zone takes `source` from [`useVirtualizer`](/docs/react/hooks/virtual) instead of `items`. Rows that are not mounted are still drop targets, and the dragged row stays mounted.
+- With `virtualZones()`, a virtualized zone takes `source` from [`useVirtualizer`](/docs/react/hooks/virtual) instead of `items`. Rows that are not mounted are still drop targets, and the dragged row stays mounted. The default `retain: "carried"` keeps every carried row mounted for the drag; pass `virtualZones({ retain: "primary" })` for large selections when only the interaction row needs that guarantee. The drop result still carries every selected id.
 
 ## Plugins
 
@@ -113,7 +113,7 @@ Out of the box the coordinator moves items within one list zone, by pointer and 
 | `boardZones(options?)` | More than one zone. Overlaps choose the smallest containing frame, the preview must enter a zone by 8 px unless a smaller nested zone wins, and the cross-axis arrow keys move a keyboard drag to the next zone. `mainAxisOverflow: "sequence"` also lets a main-axis step past a zone edge continue into the adjacent registered zone. A second zone without it throws. |
 | `operations(["move", "copy", "swap", "link"])` | The listed operations. The default policy reads the modifiers: Alt or Ctrl copies, Alt with Ctrl or Meta links. |
 | `treeZones(outline)` | A zone spec's `tree: { indent, depthOf, maxDepth?, canNest?, expand? }`, with `outline` from `@bevelo/dnd/tree`. |
-| `virtualZones()` | A zone spec's `source` from a virtualizer, in place of `items`. |
+| `virtualZones(options?)` | A zone spec's `source` from a virtualizer, in place of `items`. `retain: "primary"` bounds mounting for large selections. |
 | `selection(() => selected)` | Lifting a selected item carries the whole selection. |
 | `autoscroll(policy?)` | Scrolls the zone under the pointer near its edges during a pointer drag. Keyboard drags scroll their target into view without it. |
 | `observeZones()` | Re-measures a zone when its element resizes during a drag. Without it, zones re-measure at lift, on every render and on a window resize. |
