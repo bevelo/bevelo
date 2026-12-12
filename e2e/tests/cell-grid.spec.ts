@@ -705,7 +705,7 @@ test.describe("cell grid range selection", () => {
 
     await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-1,row-3,row-2,row-4,row-5,row-6,row-7,row-8,row-9,row-10,row-11|row2at:3");
     await expect(page.locator("output[data-active-cell-text]")).toHaveText("3:1");
-    expect(await focusedKey(page)).toBe("row-2");
+    await expect.poll(() => focusedKey(page)).toBe("row-2");
     await cell(3, 1).evaluate((element) => element.focus());
     await page.keyboard.press("ArrowUp");
     await expect(page.locator("output[data-active-cell-text]")).toHaveText("2:1");
@@ -923,6 +923,7 @@ test.describe("query-backed cell grid", () => {
     await page.keyboard.press("Enter");
     await expect(editable).toHaveText("query edit");
     expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+    await expect(page.locator("output[data-query-write-settled-text]")).toHaveText("1");
 
     await grid.evaluate((element) => {
       element.scrollTop = 55 * 36;
@@ -1010,6 +1011,7 @@ test.describe("query-backed cell grid", () => {
   test("commits a loaded-frontier row reorder through the order authority", async ({ page }) => {
     const grid = page.locator("[data-cell-grid]");
     const boundary = page.locator("output[data-query-boundary-text]");
+    await page.locator("[data-query-pagination-toggle]").click();
     const row1 = page.locator('[data-key="row-1"]');
     const handle = row1.locator("[data-row-drag-handle]");
     await handle.focus();
@@ -1019,9 +1021,12 @@ test.describe("query-backed cell grid", () => {
     for (let count = 0; count < 58; count += 1) await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
 
+    await expect(page.locator("output[data-query-text]")).toContainText("all|pages:1|rows:60|total:180|more:true");
     await expect(boundary).toHaveText("row-58:57,row-59:58,row-1:59,row-60:-1,row-61:-1");
     await expect(page.locator("output[data-query-order-overlay-text]")).toHaveText("true");
+    await expect.poll(() => focusedKey(page)).toBe("row-1");
     await expectSettled(page, grid);
+    await page.locator("[data-query-pagination-toggle]").evaluate((element: HTMLElement) => element.click());
 
     await grid.evaluate((element) => {
       element.scrollTop = 55 * 36;
@@ -1029,6 +1034,7 @@ test.describe("query-backed cell grid", () => {
     await expect(page.locator('[data-key="row-60"]')).toBeVisible();
     await expect(page.locator("output[data-query-text]")).toContainText("all|pages:2|rows:120|total:180|more:true");
     await expect(boundary).toHaveText("row-58:57,row-59:58,row-1:59,row-60:60,row-61:61");
+    await expect.poll(() => focusedKey(page)).toBe("row-1");
     await expect(page.locator("output[data-query-order-overlay-text]")).toHaveText("true");
     await page.locator("[data-query-refresh]").click();
     await expect(page.locator("output[data-query-order-overlay-text]")).toHaveText("false");
@@ -1047,7 +1053,7 @@ test.describe("query-backed cell grid", () => {
     await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("server remote");
     await expect(cell(1, 1)).toHaveText("local pending");
 
-    await page.waitForTimeout(180);
+    await expect(page.locator("output[data-query-write-settled-text]")).toHaveText("1");
     await page.locator("[data-query-server-edit-row1]").click();
     await page.locator("[data-query-refresh]").click();
     await expect.poll(() => cell(1, 1).evaluate((element) => element.textContent)).toBe("server wins");

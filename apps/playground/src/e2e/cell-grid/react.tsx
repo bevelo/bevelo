@@ -30,6 +30,7 @@ const QUERY_PAGE_SIZE = 60;
 interface GridRow {
   readonly id: string;
   readonly cells: string[];
+  readonly versions: number[];
 }
 
 interface GridRowPage {
@@ -50,6 +51,7 @@ function makeGridRow(row: number): GridRow {
           ? (SELECT_OPTIONS[row % SELECT_OPTIONS.length] ?? "Open")
           : "r" + String(row) + "c" + String(column),
     ),
+    versions: Array.from({ length: COLUMNS }, () => 0),
   };
 }
 
@@ -58,20 +60,24 @@ function makeMemoryRows(): GridRow[] {
 }
 
 function copyGridRow(row: GridRow): GridRow {
-  return { id: row.id, cells: [...row.cells] };
+  return { id: row.id, cells: [...row.cells], versions: [...row.versions] };
 }
 
 interface GridBackend {
   fetch(scope: GridQueryScope, cursor: number): Promise<GridRowPage>;
   reorderLoadedWindow(scope: GridQueryScope, currentIds: readonly string[], nextIds: readonly string[]): boolean;
-  writeCell(rowId: string, column: number, value: string): Promise<void>;
+  writeCell(rowId: string, column: number, value: string): Promise<number>;
   writeServerCell(rowId: string, column: number, value: string): void;
 }
 
 function createGridBackend(): GridBackend {
-  const values = new Map<string, string[]>(
-    Array.from({ length: QUERY_TOTAL_ROWS }, (_, row) => [rowKey(row), [...makeGridRow(row).cells]]),
+  const values = new Map<string, { cells: string[]; versions: number[] }>(
+    Array.from({ length: QUERY_TOTAL_ROWS }, (_, row) => [
+      rowKey(row),
+      { cells: [...makeGridRow(row).cells], versions: Array.from({ length: COLUMNS }, () => 0) },
+    ]),
   );
+  let nextVersion = 1;
   const allIds = Array.from({ length: QUERY_TOTAL_ROWS }, (_, row) => rowKey(row));
   const orders: Record<GridQueryScope, string[]> = {
     all: [...allIds],
@@ -85,8 +91,8 @@ function createGridBackend(): GridBackend {
       const end = cursor + ids.length;
       return {
         rows: ids.flatMap((id) => {
-          const cells = values.get(id);
-          return cells === undefined ? [] : [{ id, cells: [...cells] }];
+          const row = values.get(id);
+          return row === undefined ? [] : [{ id, cells: [...row.cells], versions: [...row.versions] }];
         }),
         nextCursor: end < order.length ? end : undefined,
         total: order.length,
@@ -104,26 +110,49 @@ function createGridBackend(): GridBackend {
     writeCell(rowId, column, value) {
       return new Promise((resolve) => {
         setTimeout(() => {
-          const cells = values.get(rowId);
-          if (cells !== undefined && column >= 0 && column < cells.length) cells[column] = value;
-          resolve();
+          const row = values.get(rowId);
+          if (row !== undefined && column >= 0 && column < row.cells.length) {
+            const version = nextVersion;
+            row.cells[column] = value;
+            row.versions[column] = version;
+            nextVersion += 1;
+            resolve(version);
+            return;
+          }
+          resolve(0);
         }, 140);
       });
     },
     writeServerCell(rowId, column, value) {
-      const cells = values.get(rowId);
-      if (cells !== undefined && column >= 0 && column < cells.length) cells[column] = value;
+      const row = values.get(rowId);
+      if (row !== undefined && column >= 0 && column < row.cells.length) {
+        row.cells[column] = value;
+        row.versions[column] = nextVersion;
+        nextVersion += 1;
+      }
     },
   };
 }
 
 const gridBackend = createGridBackend();
 
-function reconcileGridRow(target: GridRow, source: GridRow, pendingColumns: ReadonlySet<number>): GridRow {
+interface PendingCellWrite {
+  acknowledgedVersion?: number;
+}
+
+function reconcileGridRow(target: GridRow, source: GridRow, pendingForRow: Map<number, PendingCellWrite> | undefined): GridRow {
   for (let column = 0; column < target.cells.length; column += 1) {
-    if (pendingColumns.has(column)) continue;
+    const version = source.versions[column] ?? 0;
+    if (pendingForRow !== undefined) {
+      const pending = pendingForRow.get(column);
+      if (pending !== undefined) {
+        if (pending.acknowledgedVersion === undefined || version < pending.acknowledgedVersion) continue;
+        pendingForRow.delete(column);
+      }
+    }
     const value = source.cells[column] ?? "";
     if (target.cells[column] !== value) target.cells[column] = value;
+    if (target.versions[column] !== version) target.versions[column] = version;
   }
   return target;
 }
@@ -412,6 +441,7 @@ function Grid() {
   const [memoryRows] = useState(makeMemoryRows);
   const queryClient = useQueryClient();
   const [queryScope, setQueryScope] = useState<GridQueryScope>("all");
+  const [paginationPaused, setPaginationPaused] = useState(false);
   const rowsQuery = useInfiniteQuery({
     queryKey: ["cell-grid-rows", queryScope] as const,
     enabled: QUERY_BACKED,
@@ -421,7 +451,7 @@ function Grid() {
     staleTime: 60_000,
   });
   const rowCache = useRef(new Map<string, GridRow>());
-  const pendingCellWrites = useRef(new Map<string, Map<number, { value: string }>>());
+  const pendingCellWrites = useRef(new Map<string, Map<number, PendingCellWrite>>());
   const deliveredRows = useMemo(
     () => rowsQuery.data?.pages.flatMap((page) => page.rows) ?? [],
     [rowsQuery.data],
@@ -431,7 +461,10 @@ function Grid() {
     return deliveredRows.map((row) => {
       const cached = rowCache.current.get(row.id);
       if (cached !== undefined) {
-        return reconcileGridRow(cached, row, new Set(pendingCellWrites.current.get(row.id)?.keys()));
+        const pendingForRow = pendingCellWrites.current.get(row.id);
+        const reconciled = reconcileGridRow(cached, row, pendingForRow);
+        if (pendingForRow?.size === 0) pendingCellWrites.current.delete(row.id);
+        return reconciled;
       }
       const copy = copyGridRow(row);
       rowCache.current.set(row.id, copy);
@@ -459,6 +492,7 @@ function Grid() {
   const rowsRef = useRef<readonly GridRow[]>(rows);
   const [, setRowsVersion] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [settledCellWrites, setSettledCellWrites] = useState(0);
   const [deletionText, setDeletionText] = useState("none");
   const [pickerId, setPickerId] = useState<string | null>(null);
   const [pickerDraft, setPickerDraft] = useState("");
@@ -515,11 +549,11 @@ function Grid() {
         pendingForRow = new Map();
         pendingCellWrites.current.set(target.id, pendingForRow);
       }
-      const write = { value: text };
+      const write: PendingCellWrite = {};
       pendingForRow.set(data, write);
-      void gridBackend.writeCell(target.id, data, text).then(() => {
-        if (pendingForRow.get(data) === write) pendingForRow.delete(data);
-        if (pendingForRow.size === 0) pendingCellWrites.current.delete(target.id);
+      void gridBackend.writeCell(target.id, data, text).then((version) => {
+        if (pendingForRow.get(data) === write && version > 0) write.acknowledgedVersion = version;
+        setSettledCellWrites((count) => count + 1);
       });
     }
     return true;
@@ -552,9 +586,9 @@ function Grid() {
   const lastMountedRowIndex = list.items.length === 0 ? -1 : (list.items[list.items.length - 1]?.index ?? -1);
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = rowsQuery;
   useEffect(() => {
-    if (!QUERY_BACKED || hasNextPage !== true || isFetchingNextPage) return;
+    if (!QUERY_BACKED || paginationPaused || hasNextPage !== true || isFetchingNextPage) return;
     if (rows.length > 0 && lastMountedRowIndex >= rows.length - 4) void fetchNextPage();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, lastMountedRowIndex, rows.length]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, lastMountedRowIndex, paginationPaused, rows.length]);
   const selectionBinding = useCellSelection({
     scope: () => scroller.current,
     rows: () => rowsRef.current.length,
@@ -882,6 +916,7 @@ function Grid() {
             String(rowsQuery.isFetchingNextPage)
           : "memory"}
       </output>
+      <output data-query-write-settled-text="">{String(settledCellWrites)}</output>
       <output data-query-reset-text="">{String(querySelectionResetCount)}</output>
       <output data-query-order-overlay-text="">{String(rowOrderOverride !== null)}</output>
       <output data-query-boundary-text="">
@@ -898,6 +933,9 @@ function Grid() {
             onClick={() => void queryClient.invalidateQueries({ queryKey: ["cell-grid-rows", queryScope] })}
           >
             refresh
+          </button>
+          <button type="button" data-query-pagination-toggle="" onClick={() => setPaginationPaused((paused) => !paused)}>
+            {paginationPaused ? "resume pages" : "pause pages"}
           </button>
           <button type="button" data-query-server-edit="" onClick={() => gridBackend.writeServerCell("row-2", 1, "server remote")}>
             server edit

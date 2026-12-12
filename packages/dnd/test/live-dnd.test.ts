@@ -493,6 +493,23 @@ describe("createDnd virtual zones", () => {
     tick();
     expect(released).toHaveBeenCalledTimes(1);
   });
+
+  it("flushes a pending keyboard reveal when the drop arrives in the same frame", () => {
+    const keys = Array.from({ length: 100 }, (_, i) => "k" + i);
+    const reveal = vi.fn();
+    const track = trackFromRects(keys, (k) => rect(0, keys.indexOf(k) * ROW, WIDTH, ROW), "y", 1);
+    const source: TrackSource = { track: () => track, origin: () => ({ x: 0, y: 0 }), retain: () => () => {}, reveal };
+    const { dnd, drops } = setup({ plugins: [virtualZones()] });
+    const col = column("rows", keys.slice(0, 10));
+    dnd.zone({ id: "rows", source }).attach(col.el);
+    for (const [k, row] of col.rows) dnd.item(k, row);
+    const first = col.rows.get("k0")!;
+    key(first, " ");
+    for (let i = 0; i < 30; i += 1) key(first, "ArrowDown");
+    key(first, " ");
+    expect(reveal).toHaveBeenLastCalledWith(31);
+    expect(drops[0]?.to).toEqual({ parentId: "rows", before: "k31" });
+  });
 });
 
 describe("createDnd plugins", () => {

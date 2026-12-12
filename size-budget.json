@@ -301,7 +301,7 @@
     "react/dnd-list": {
       "pkg": "react",
       "fixture": "packages/react/size-fixtures/react-dnd-list.tsx",
-      "maxGzipBytes": 13250,
+      "maxGzipBytes": 13300,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -744,7 +744,7 @@
     "dnd/list-monitor": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/list-monitor.ts",
-      "maxGzipBytes": 12450,
+      "maxGzipBytes": 12500,
       "forbidDomains": [
         "virtual",
         "dom",

@@ -484,8 +484,14 @@ export function createDnd<const P extends DndPlugins = []>(
     s.pointer = null;
     const state = dragging()!;
     s.dropped = true;
-    if (type === "drop") dispatch({ type });
-    else dispatch({ type, reason });
+    if (type === "drop") {
+      if (s.reveal) {
+        // Flush a same-frame reveal before commit.
+        reveal(s, state);
+        s.scroll?.();
+      }
+      dispatch({ type });
+    } else dispatch({ type, reason });
     const after = store.get();
     const result = after.phase === "dropping" ? after.result : null;
     if (state.input === "pointer") suppressClick(s.preview.el.ownerDocument);
