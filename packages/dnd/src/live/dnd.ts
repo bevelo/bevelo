@@ -305,7 +305,7 @@ export function createDnd<const P extends DndPlugins = []>(
     });
     const detach = tracker.attach(el);
     return () => {
-      // A stale weak entry is inert once its listeners detach; deleting it can race a rebind.
+      // Deleting can race a same-element rebind.
       offKey();
       detach();
     };
