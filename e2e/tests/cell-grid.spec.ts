@@ -1007,6 +1007,53 @@ test.describe("query-backed cell grid", () => {
     expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
   });
 
+  test("commits a loaded-frontier row reorder through the order authority", async ({ page }) => {
+    const grid = page.locator("[data-cell-grid]");
+    const boundary = page.locator("output[data-query-boundary-text]");
+    const row1 = page.locator('[data-key="row-1"]');
+    const handle = row1.locator("[data-row-drag-handle]");
+    await handle.focus();
+    await page.keyboard.press("Space");
+    await expect(row1).toHaveAttribute("data-dragging", "");
+
+    for (let count = 0; count < 58; count += 1) await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+
+    await expect(boundary).toHaveText("row-58:57,row-59:58,row-1:59,row-60:-1,row-61:-1");
+    await expect(page.locator("output[data-query-order-overlay-text]")).toHaveText("true");
+    await expectSettled(page, grid);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 55 * 36;
+    });
+    await expect(page.locator('[data-key="row-60"]')).toBeVisible();
+    await expect(page.locator("output[data-query-text]")).toContainText("all|pages:2|rows:120|total:180|more:true");
+    await expect(boundary).toHaveText("row-58:57,row-59:58,row-1:59,row-60:60,row-61:61");
+    await expect(page.locator("output[data-query-order-overlay-text]")).toHaveText("true");
+    await page.locator("[data-query-refresh]").click();
+    await expect(page.locator("output[data-query-order-overlay-text]")).toHaveText("false");
+    await expect(boundary).toHaveText("row-58:57,row-59:58,row-1:59,row-60:60,row-61:61");
+  });
+
+  test("reconciles refreshed server rows with pending local writes", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await cell(1, 1).dblclick();
+    await page.keyboard.type("local pending");
+    await page.keyboard.press("Enter");
+    await expect(cell(1, 1)).toHaveText("local pending");
+
+    await page.locator("[data-query-server-edit]").click();
+    await page.locator("[data-query-refresh]").click();
+    await expect.poll(() => cell(2, 1).evaluate((element) => element.textContent)).toBe("server remote");
+    await expect(cell(1, 1)).toHaveText("local pending");
+
+    await page.waitForTimeout(180);
+    await page.locator("[data-query-server-edit-row1]").click();
+    await page.locator("[data-query-refresh]").click();
+    await expect.poll(() => cell(1, 1).evaluate((element) => element.textContent)).toBe("server wins");
+    await expect(cell(2, 1)).toHaveText("server remote");
+  });
+
   test("resets row and cell selection exactly once when the query scope changes", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
     await clickRowCheckbox(page, 1);

@@ -12,7 +12,7 @@ import { useDnd, useDragItem, useDragOverlay, useDragState, useDropZone, type Dn
 import { useVirtualizer } from "@bevelo/react/virtual";
 import { useCellOperations } from "@bevelo/react/cell-operations";
 import { useCellSelection, useCellSelectionActive, type UseCellSelectionBinding } from "@bevelo/react/cell-selection";
-import { QueryClient, QueryClientProvider, useInfiniteQuery } from "@bevelo/react/query";
+import { QueryClient, QueryClientProvider, useInfiniteQuery, useQueryClient } from "@bevelo/react/query";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, Popover, PopoverContent } from "@bevelo/react";
 import { applyList, label } from "../shared";
 
@@ -61,16 +61,71 @@ function copyGridRow(row: GridRow): GridRow {
   return { id: row.id, cells: [...row.cells] };
 }
 
-async function fetchGridRowsPage(scope: GridQueryScope, cursor: number): Promise<GridRowPage> {
-  await new Promise((resolve) => setTimeout(resolve, 30));
-  const all = Array.from({ length: QUERY_TOTAL_ROWS }, (_, row) => row).filter((row) => scope === "all" || row % 2 === 0);
-  const pageIndexes = all.slice(cursor, cursor + QUERY_PAGE_SIZE);
-  const end = cursor + pageIndexes.length;
-  return {
-    rows: pageIndexes.map(makeGridRow),
-    nextCursor: end < all.length ? end : undefined,
-    total: all.length,
+interface GridBackend {
+  fetch(scope: GridQueryScope, cursor: number): Promise<GridRowPage>;
+  reorderLoadedWindow(scope: GridQueryScope, currentIds: readonly string[], nextIds: readonly string[]): boolean;
+  writeCell(rowId: string, column: number, value: string): Promise<void>;
+  writeServerCell(rowId: string, column: number, value: string): void;
+}
+
+function createGridBackend(): GridBackend {
+  const values = new Map<string, string[]>(
+    Array.from({ length: QUERY_TOTAL_ROWS }, (_, row) => [rowKey(row), [...makeGridRow(row).cells]]),
+  );
+  const allIds = Array.from({ length: QUERY_TOTAL_ROWS }, (_, row) => rowKey(row));
+  const orders: Record<GridQueryScope, string[]> = {
+    all: [...allIds],
+    even: allIds.filter((_, row) => row % 2 === 0),
   };
+  return {
+    async fetch(scope, cursor) {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      const order = orders[scope];
+      const ids = order.slice(cursor, cursor + QUERY_PAGE_SIZE);
+      const end = cursor + ids.length;
+      return {
+        rows: ids.flatMap((id) => {
+          const cells = values.get(id);
+          return cells === undefined ? [] : [{ id, cells: [...cells] }];
+        }),
+        nextCursor: end < order.length ? end : undefined,
+        total: order.length,
+      };
+    },
+    reorderLoadedWindow(scope, currentIds, nextIds) {
+      const order = orders[scope];
+      if (currentIds.length > order.length || currentIds.length !== nextIds.length) return false;
+      for (let index = 0; index < currentIds.length; index += 1) {
+        if (order[index] !== currentIds[index]) return false;
+      }
+      orders[scope] = [...nextIds, ...order.slice(currentIds.length)];
+      return true;
+    },
+    writeCell(rowId, column, value) {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          const cells = values.get(rowId);
+          if (cells !== undefined && column >= 0 && column < cells.length) cells[column] = value;
+          resolve();
+        }, 140);
+      });
+    },
+    writeServerCell(rowId, column, value) {
+      const cells = values.get(rowId);
+      if (cells !== undefined && column >= 0 && column < cells.length) cells[column] = value;
+    },
+  };
+}
+
+const gridBackend = createGridBackend();
+
+function reconcileGridRow(target: GridRow, source: GridRow, pendingColumns: ReadonlySet<number>): GridRow {
+  for (let column = 0; column < target.cells.length; column += 1) {
+    if (pendingColumns.has(column)) continue;
+    const value = source.cells[column] ?? "";
+    if (target.cells[column] !== value) target.cells[column] = value;
+  }
+  return target;
 }
 
 type GridDnd = Dnd<"move", ZoneSpec<SourceShape>>;
@@ -355,16 +410,18 @@ function Grid() {
   const rangeOutput = useRef<HTMLOutputElement | null>(null);
   const activeOutput = useRef<HTMLOutputElement | null>(null);
   const [memoryRows] = useState(makeMemoryRows);
+  const queryClient = useQueryClient();
   const [queryScope, setQueryScope] = useState<GridQueryScope>("all");
   const rowsQuery = useInfiniteQuery({
     queryKey: ["cell-grid-rows", queryScope] as const,
     enabled: QUERY_BACKED,
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => fetchGridRowsPage(queryScope, pageParam),
+    queryFn: ({ pageParam }) => gridBackend.fetch(queryScope, pageParam),
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     staleTime: 60_000,
   });
   const rowCache = useRef(new Map<string, GridRow>());
+  const pendingCellWrites = useRef(new Map<string, Map<number, { value: string }>>());
   const deliveredRows = useMemo(
     () => rowsQuery.data?.pages.flatMap((page) => page.rows) ?? [],
     [rowsQuery.data],
@@ -373,7 +430,9 @@ function Grid() {
     if (!QUERY_BACKED) return memoryRows;
     return deliveredRows.map((row) => {
       const cached = rowCache.current.get(row.id);
-      if (cached !== undefined) return cached;
+      if (cached !== undefined) {
+        return reconcileGridRow(cached, row, new Set(pendingCellWrites.current.get(row.id)?.keys()));
+      }
       const copy = copyGridRow(row);
       rowCache.current.set(row.id, copy);
       return copy;
@@ -410,6 +469,11 @@ function Grid() {
     rowsRef.current = rows;
   }, [rows]);
   useLayoutEffect(() => {
+    if (!QUERY_BACKED || rowOrderOverride === null || deliveredRows.length < rowOrderOverride.length) return;
+    const authorityMatches = rowOrderOverride.every((id, index) => deliveredRows[index]?.id === id);
+    if (authorityMatches) setRowOrderOverride(null);
+  }, [deliveredRows, rowOrderOverride]);
+  useLayoutEffect(() => {
     rowSelectionRef.current = rowSelection;
   }, [rowSelection]);
   const rowIdsInScope = useCallback((): readonly string[] => rowsRef.current.map((row) => row.id), []);
@@ -443,7 +507,21 @@ function Grid() {
   const writeCell = (row: number, column: number, text: string): boolean => {
     const target = rowsRef.current[row];
     if (target === undefined) return false;
-    target.cells[dataColumn(column)] = text;
+    const data = dataColumn(column);
+    target.cells[data] = text;
+    if (QUERY_BACKED) {
+      let pendingForRow = pendingCellWrites.current.get(target.id);
+      if (pendingForRow === undefined) {
+        pendingForRow = new Map();
+        pendingCellWrites.current.set(target.id, pendingForRow);
+      }
+      const write = { value: text };
+      pendingForRow.set(data, write);
+      void gridBackend.writeCell(target.id, data, text).then(() => {
+        if (pendingForRow.get(data) === write) pendingForRow.delete(data);
+        if (pendingForRow.size === 0) pendingCellWrites.current.delete(target.id);
+      });
+    }
     return true;
   };
   const openPicker = useCallback((cell: CellAddress, draft = ""): void => {
@@ -532,6 +610,7 @@ function Grid() {
       }
       if (result.zone !== "rows") return;
       const nextIds = applyList(currentRowIds, result);
+      if (QUERY_BACKED && !gridBackend.reorderLoadedWindow(queryScope, currentRowIds, nextIds)) return;
       const semantic = captureSemanticSelection(selectionBinding, currentRowIds, columnOrderRef.current);
       const byId = new Map(current.map((row) => [row.id, row]));
       rowsRef.current = nextIds.flatMap((id) => {
@@ -804,10 +883,29 @@ function Grid() {
           : "memory"}
       </output>
       <output data-query-reset-text="">{String(querySelectionResetCount)}</output>
+      <output data-query-order-overlay-text="">{String(rowOrderOverride !== null)}</output>
+      <output data-query-boundary-text="">
+        {["row-58", "row-59", "row-1", "row-60", "row-61"].map((id) => id + ":" + String(rows.findIndex((row) => row.id === id))).join(",")}
+      </output>
       {QUERY_BACKED ? (
-        <button type="button" data-query-scope-toggle="" onClick={() => setQueryScope((scope) => (scope === "all" ? "even" : "all"))}>
-          {queryScope}
-        </button>
+        <>
+          <button type="button" data-query-scope-toggle="" onClick={() => setQueryScope((scope) => (scope === "all" ? "even" : "all"))}>
+            {queryScope}
+          </button>
+          <button
+            type="button"
+            data-query-refresh=""
+            onClick={() => void queryClient.invalidateQueries({ queryKey: ["cell-grid-rows", queryScope] })}
+          >
+            refresh
+          </button>
+          <button type="button" data-query-server-edit="" onClick={() => gridBackend.writeServerCell("row-2", 1, "server remote")}>
+            server edit
+          </button>
+          <button type="button" data-query-server-edit-row1="" onClick={() => gridBackend.writeServerCell("row-1", 1, "server wins")}>
+            server edit row 1
+          </button>
+        </>
       ) : null}
       <div
         ref={dragOverlay.ref}
