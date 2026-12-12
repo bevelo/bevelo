@@ -155,7 +155,7 @@ test.describe("docs: the API reference pages", () => {
     // dropped, because the page's title is the h1).
     await expect(
       page.getByRole("heading", {
-        name: "0.1.0 (unreleased) — first public release",
+        name: "0.1.0 — first public release",
       }),
     ).toBeVisible();
     // Rendered as Markdown means list items and inline code, not the raw file.
