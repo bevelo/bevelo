@@ -458,8 +458,9 @@ function Grid() {
     },
   });
   const dragOverlay = useDragOverlay(dnd);
+  const rowOverlayActive = dragOverlay.source?.entity?.type === "collection-row";
   const rowOverlayText =
-    dragOverlay.source?.entity?.type === "collection-row"
+    rowOverlayActive && dragOverlay.source !== null
       ? dragOverlay.source.ids.length > 1
         ? String(dragOverlay.source.ids.length) + " rows"
         : dragOverlay.source.primary
@@ -695,7 +696,7 @@ function Grid() {
         ref={dragOverlay.ref}
         className="e2e-cell-grid-row-overlay"
         aria-hidden={true}
-        data-active={dragOverlay.source === null ? undefined : ""}
+        data-active={rowOverlayActive ? "" : undefined}
         data-cell-grid-row-overlay=""
       >
         {rowOverlayText}

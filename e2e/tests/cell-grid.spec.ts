@@ -496,6 +496,7 @@ test.describe("cell grid range selection", () => {
     if (target === null) throw new Error("col-4 has no box");
 
     await press(page, column("col-1").locator("[data-column-drag-handle]"), { x: target.x + 30, y: target.y + 16 });
+    await expect(page.locator("[data-cell-grid-row-overlay]")).toBeHidden();
     await expect.poll(() => cell(1, 1).evaluate((element) => element.textContent)).toBe("r1c2");
     await expect.poll(() => cell(1, 4).evaluate((element) => element.textContent)).toBe("r1c1");
     const heldShifted = await column("col-2").boundingBox();
