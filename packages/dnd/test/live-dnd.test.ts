@@ -86,8 +86,9 @@ function register(handle: AnyDnd, id: string, keys: readonly string[], left = 0,
   const col = column(id, keys, left, width);
   const zone = handle.zone({ id, items: keys });
   zone.attach(col.el);
-  for (const [k, row] of col.rows) handle.item(k, row);
-  return { ...col, zone };
+  const unitems = new Map<string, () => void>();
+  for (const [k, row] of col.rows) unitems.set(k, handle.item(k, row));
+  return { ...col, zone, unitems };
 }
 
 const tick = (ms = 16): void => frame.advance(ms);
@@ -128,6 +129,25 @@ describe("createDnd pointer drags", () => {
     document.dispatchEvent(pointer("pointermove", 50, 14));
     expect(dnd.state.get().phase).toBe("dragging");
     document.dispatchEvent(pointer("pointerup", 50, 14));
+  });
+
+  it("keeps a same-element rebind active when its old detach is deferred", () => {
+    const { dnd } = setup();
+    const { rows, zone, unitems } = register(dnd, "list", ["a", "b", "c"]);
+    const a = rows.get("a")!;
+
+    drag(a, 0, 45);
+    document.dispatchEvent(pointer("pointerup", 50, 55));
+    unitems.get("a")!();
+    dnd.item("a", a);
+    zone.update({ id: "list", items: ["b", "a", "c"] });
+    tick();
+    tick();
+    expect(dnd.state.get().phase).toBe("idle");
+
+    a.dispatchEvent(pointer("pointerdown", 50, 30));
+    document.dispatchEvent(pointer("pointermove", 50, 34));
+    expect(dnd.state.get().phase).toBe("dragging");
   });
 
   it("does not start a drag from the item body once a handle is registered", () => {

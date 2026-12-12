@@ -205,7 +205,7 @@ export function createDnd<const P extends DndPlugins = []>(
   const registry = createRegistry(writer.rect);
   const handles = new Map<string, HTMLElement>();
   /** The key each bound element starts drags of. */
-  const bound = new Map<EventTarget, string>();
+  const bound = new WeakMap<EventTarget, string>();
   let overlayEl: HTMLElement | null = null;
   let tracker: PointerTracker | null = null;
   let region: LiveRegion | null = null;
@@ -305,7 +305,7 @@ export function createDnd<const P extends DndPlugins = []>(
     });
     const detach = tracker.attach(el);
     return () => {
-      if (bound.get(el) === key) bound.delete(el);
+      // A stale weak entry is inert once its listeners detach; deleting it can race a rebind.
       offKey();
       detach();
     };
