@@ -130,4 +130,23 @@ describe("axisOverlap", () => {
     expect(state.target).toBeNull();
     expect(resultOf(state)).toBeNull();
   });
+
+  it("policies the final overlap-adjusted end gap", () => {
+    const zone = axisZone("rows", "y", ["A", "B", "C", "D"], [20, 20, 20, 20]);
+    const seen: Array<string | null> = [];
+    const reduce = dragReducer<"move">({
+      plugins: [axisOverlap()],
+      policy: ({ gap }) => {
+        seen.push(gap?.placement.before ?? null);
+        return gap?.placement.before === null ? null : "move";
+      },
+    });
+    const lifted = reduce(idle, start(layout(zone), "B", { x: 50, y: 30 }));
+    const state = dragging(reduce(lifted, move(50, 65)));
+
+    expect(seen.at(-1)).toBeNull();
+    expect(state.operation).toBeNull();
+    expect(state.target).toBeNull();
+    expect(resultOf(state)).toBeNull();
+  });
 });

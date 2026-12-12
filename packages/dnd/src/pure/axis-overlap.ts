@@ -3,7 +3,7 @@
 //
 // @experimental — may change in any minor release.
 
-import type { DragPlugin, Dragging, GapTarget, Operation, Zone } from "./state";
+import type { DragPlugin, Dragging, Operation, Zone } from "./state";
 import { mainOf, sizeAlong } from "./layout";
 import { rowsFor } from "./rows";
 import type { Rows } from "./rows";
@@ -62,13 +62,14 @@ export function axisOverlap(options: AxisOverlapOptions = {}): DragPlugin<"move"
   return {
     choose(config, state, gap, _hit, zone) {
       const { modifiers, input, source } = state;
-      const operation: Operation | null = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap, item: null, ...(zone.entity === undefined ? {} : { targetZoneEntity: zone.entity }) });
+      let target = gap;
+      if (gap !== null && zone.kind === "list" && zone.track.lanes === 1 && input === "pointer") {
+        const rows = rowsFor(zone.track, source.carried);
+        const index = overlapGap(zone, rows, state, dragPreviewOf(state), threshold) ?? pointerGap(zone, rows, state.pointer);
+        target = listGapTarget(zone, rows, index);
+      }
+      const operation: Operation | null = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap: target, item: null, ...(zone.entity === undefined ? {} : { targetZoneEntity: zone.entity }) });
       if (operation !== "move") return [null, null];
-      if (gap === null) return [operation, null];
-      if (zone.kind !== "list" || zone.track.lanes !== 1 || input !== "pointer") return [operation, gap];
-      const rows = rowsFor(zone.track, source.carried);
-      const index = overlapGap(zone, rows, state, dragPreviewOf(state), threshold) ?? pointerGap(zone, rows, state.pointer);
-      const target: GapTarget = listGapTarget(zone, rows, index);
       return [operation, target];
     },
   };
