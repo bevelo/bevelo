@@ -100,7 +100,7 @@ When drop surfaces overlap, `boardZones()` chooses the smallest containing frame
 
 - `overlayPreview` moves the element you register with `useDragOverlay(dnd).ref`. Mark it `aria-hidden` and render its content from `source.primary`; a custom `PreviewStrategy` can add `constrain(position)` to pin or clamp the visual overlay without React state per pointer move.
 - With `treeZones(outline)`, a tree zone takes `tree: { indent, depthOf, maxDepth?, canNest?, expand? }`. Use `expand: expandAfter(600, onExpand)` from `@bevelo/dnd/dom` to open a row when the preview rests on it.
-- With `virtualZones()`, a virtualized zone takes `source` from [`useVirtualizer`](/docs/react/hooks/virtual) instead of `items`. Rows that are not mounted are still drop targets, and the dragged row stays mounted. The default `retain: "carried"` keeps every carried row mounted for the drag; pass `virtualZones({ retain: "primary" })` for large selections when only the interaction row needs that guarantee. The drop result still carries every selected id.
+- With `virtualZones()`, a virtualized zone takes `source` from [`useVirtualizer`](/docs/react/hooks/virtual) instead of `items`. Rows that are not mounted are still drop targets, and the dragged row stays mounted. The default `retain: "carried"` keeps every carried row mounted for the drag; pass `virtualZones({ retain: "primary" })` for large selections when only the interaction row needs that guarantee. The drop result still carries every selected id. At the end of a keyboard drag the primary row is revealed before retention is released, keeping keyboard focus restoration stable after deep virtual scrolling.
 
 ## Plugins
 

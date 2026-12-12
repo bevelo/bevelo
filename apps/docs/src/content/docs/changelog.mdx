@@ -9,6 +9,7 @@ description: "What each Bevelo release adds and changes, newest first."
 
 ### Drag and drop
 
+- **Virtual drag focus restoration.** `virtualZones()` now reveals the interaction primary before releasing end-of-keyboard-drag retention, so cancel/drop focus restoration remains stable after deep virtual scrolling.
 - **Multi-selection table reorder.** `axisOverlap({ multiSelection: "indicator" })` keeps sibling rows in place during a multi-row carry and exposes exact `before`/`after` target facts for a compact insertion indicator, so virtualized tables do not pay layout cost proportional to selection size.
 
 ### Canvas

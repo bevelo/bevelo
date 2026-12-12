@@ -259,7 +259,7 @@ describe("useVirtualizer with a dnd zone", () => {
     );
   }
 
-  it("keeps the dragged row rendered when it scrolls out of the window, until the drag ends", () => {
+  it("keeps the dragged row rendered, then reveals it before releasing retention", () => {
     mount(<Rows keys={keysOf(1000)} />);
     const first = scroller.querySelector<HTMLElement>('[data-key="k0"]')!;
     act(() => {
@@ -274,6 +274,8 @@ describe("useVirtualizer with a dnd zone", () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     });
     tick(4);
-    expect(rendered()).not.toContain("k0");
+    expect(scroller.backing.y).toBe(0);
+    expect(rendered()).toContain("k0");
+    expect(handle!.items.find((item) => item.key === "k0")?.retained).toBe(false);
   });
 });
