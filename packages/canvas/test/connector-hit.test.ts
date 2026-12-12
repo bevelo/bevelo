@@ -155,6 +155,23 @@ describe("canvas: connectorHit", () => {
     expect(connectorHit([{ x: 0, y: 0 }, { x: 10, y: 0 }], 2, { x: 30, y: 0 })).toBe(false);
   });
 
+  it("hits a route that comes back past its start, along the whole line", () => {
+    // Leaves (0, 0) heading left, then turns up and runs back to the right: everything after the
+    // turn lies beyond the start along the first segment, and is still the line.
+    const hook = [{ x: 0, y: 0 }, { x: -10, y: 0 }, { x: -10, y: -10 }, { x: 40, y: -10 }];
+    expect(connectorHit(hook, 2, { x: 20, y: -10 })).toBe(true);
+    expect(connectorHit(hook, 2, { x: -10, y: -5 })).toBe(true);
+    // Past the start, nearest the first segment, the line still stops at its stroke.
+    expect(connectorHit(hook, 2, { x: 3, y: 0 })).toBe(false);
+    expect(connectorHit(hook, 2, { x: 0.5, y: 0 })).toBe(true);
+  });
+
+  it("hits a route that comes back past its end, along the whole line", () => {
+    const hook = [{ x: 40, y: -10 }, { x: -10, y: -10 }, { x: -10, y: 0 }, { x: 0, y: 0 }];
+    expect(connectorHit(hook, 2, { x: 20, y: -10 })).toBe(true);
+    expect(connectorHit(hook, 2, { x: 3, y: 0 })).toBe(false);
+  });
+
   it("treats a one-point route as a disc", () => {
     expect(connectorHit([{ x: 5, y: 5 }], 2, { x: 5, y: 5 + 1 + CONNECTOR_HIT_SLOP })).toBe(true);
     expect(connectorHit([{ x: 5, y: 5 }], 2, { x: 5, y: 5 + 1 + CONNECTOR_HIT_SLOP + 1 })).toBe(false);
