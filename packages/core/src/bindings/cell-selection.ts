@@ -38,6 +38,11 @@ export interface CellSelectionBindingOptions {
   /** Reveals a logical cell whose element is not mounted. */
   readonly reveal?: (cell: CellAddress) => void;
   /**
+   * Maps a mounted gridcell to the element that should receive DOM focus.
+   * Return null to use the gridcell itself.
+   */
+  readonly focusTarget?: (cell: CellAddress, element: HTMLElement) => HTMLElement | null;
+  /**
    * Controls matching this selector neither start rectangle gestures nor activate
    * or reclaim cell-selection focus.
    */
@@ -137,11 +142,16 @@ export function bindCellSelection(scope: HTMLElement, options: CellSelectionBind
     stopFocusRetry = undefined;
   };
 
+  const focusElement = (cell: CellAddress, element: HTMLElement, preventScroll = false): void => {
+    const target = options.focusTarget?.(cell, element) ?? element;
+    target.focus(preventScroll ? { preventScroll: true } : undefined);
+  };
+
   const focusCell = (cell: CellAddress): void => {
     cancelFocusRetry();
     const mounted = cellElement(cell);
     if (mounted !== null) {
-      mounted.focus();
+      focusElement(cell, mounted);
       return;
     }
     scope.focus({ preventScroll: true });
@@ -163,7 +173,7 @@ export function bindCellSelection(scope: HTMLElement, options: CellSelectionBind
         write();
         const target = cellElement(cell);
         if (target !== null) {
-          target.focus();
+          focusElement(cell, target);
           stop();
           if (stopFocusRetry === stop) stopFocusRetry = undefined;
           return;
@@ -236,7 +246,8 @@ export function bindCellSelection(scope: HTMLElement, options: CellSelectionBind
     if (disposed || isTextEntryTarget(event.target) || ignored(event.target)) return;
     const active = engine.active();
     if (active === undefined) return;
-    cellElement(active)?.focus({ preventScroll: true });
+    const mounted = cellElement(active);
+    if (mounted !== null) focusElement(active, mounted, true);
   };
 
   scope.addEventListener("keydown", onKeyDown);

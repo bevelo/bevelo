@@ -219,6 +219,36 @@ describe("createCellClipboard", () => {
     clipboard.dispose();
   });
 
+  it("lets text-entry clipboard events propagate to editor owners", () => {
+    document.body.innerHTML = "";
+    const scope = document.createElement("div");
+    const input = document.createElement("input");
+    scope.append(input);
+    document.body.append(scope);
+    const clipboard = createCellClipboard({
+      rows: () => 1,
+      columns: () => 1,
+      active: () => ({ row: 0, column: 0 }),
+      range: () => undefined,
+      read: () => "copied",
+      write: () => undefined,
+    });
+    clipboard.bind(scope);
+    const seen: string[] = [];
+    document.addEventListener("copy", () => seen.push("copy"), { once: true });
+    document.addEventListener("paste", () => seen.push("paste"), { once: true });
+
+    for (const type of ["copy", "paste"]) {
+      const clipboardEvent = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(clipboardEvent, "clipboardData", { value: data({ "text/plain": "x" }) });
+      input.dispatchEvent(clipboardEvent);
+      expect(clipboardEvent.cancelBubble).toBe(false);
+    }
+
+    expect(seen).toEqual(["copy", "paste"]);
+    clipboard.dispose();
+  });
+
   it("keeps clipboard events inside a bound nested grid before an outer grid", () => {
     document.body.innerHTML = "";
     const outer = document.createElement("div");

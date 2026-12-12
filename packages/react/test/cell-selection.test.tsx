@@ -238,6 +238,21 @@ describe("useCellSelection", () => {
     expect(changes).toHaveLength(1);
   });
 
+  it("passes focusTarget through to the core binding", () => {
+    const scope = mount(<Grid options={{
+      focusTarget: (_cell, element) => element.querySelector("button"),
+    }} />);
+    const button = document.createElement("button");
+    button.type = "button";
+    cell(scope, 0, 0).append(button);
+
+    act(() => {
+      handle?.activate(0, 0, { focus: true });
+    });
+
+    expect(document.activeElement).toBe(button);
+  });
+
   it("retains the active representation until activation changes or unmount", () => {
     const retained: string[] = [];
     const released: string[] = [];

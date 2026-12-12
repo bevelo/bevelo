@@ -165,6 +165,35 @@ describe("bindCellSelection", () => {
     binding.dispose();
   });
 
+  it("focuses the host-selected inner target for activation, movement, and pointer restoration", () => {
+    const scope = grid();
+    const buttons: HTMLButtonElement[] = [];
+    for (const element of scope.querySelectorAll<HTMLElement>("[data-row][data-col]")) {
+      const button = document.createElement("button");
+      button.type = "button";
+      element.append(button);
+      buttons.push(button);
+    }
+    const binding = bindCellSelection(scope, {
+      rows: () => 3,
+      columns: () => 3,
+      focusTarget: (_cell, element) => element.querySelector("button"),
+    });
+
+    binding.activate(0, 0, { focus: true });
+    expect(document.activeElement).toBe(buttons[0]);
+
+    key(buttons[0]!, "ArrowDown");
+    expect(document.activeElement).toBe(buttons[3]);
+
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    outside.focus();
+    pointer(cell(scope, 1, 0), "pointerup");
+    expect(document.activeElement).toBe(buttons[3]);
+    binding.dispose();
+  });
+
   it("reveals and retries focus for a virtual cell", () => {
     const scope = grid(1, 2);
     const frame = createManualFrameLoop();

@@ -162,6 +162,7 @@ export function useCellSelection(options: UseCellSelectionOptions): UseCellSelec
       ...(next.ignore === undefined ? {} : { ignore: next.ignore }),
       disabled: () => latest.current.disabled?.() === true,
       beforeKeydown: (event, active) => latest.current.beforeKeydown?.(event, active) === true,
+      focusTarget: (cell, element) => latest.current.focusTarget?.(cell, element) ?? null,
       change: publish,
     });
     binding.current = bound;

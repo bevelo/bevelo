@@ -217,12 +217,12 @@ export function createCellClipboard(options: CellClipboardOptions): CellClipboar
       if (disposed || bound.has(scope)) return () => {};
       bound.add(scope);
       const onCopy = (event: Event): void => {
-        event.stopPropagation();
+        if (!isTextEntryTarget(event.target)) event.stopPropagation();
         const clipboard = clipboardEventOf(event);
         if (clipboard !== undefined) copyEvent(clipboard);
       };
       const onPaste = (event: Event): void => {
-        event.stopPropagation();
+        if (!isTextEntryTarget(event.target)) event.stopPropagation();
         const clipboard = clipboardEventOf(event);
         if (clipboard !== undefined) pasteEvent(clipboard);
       };

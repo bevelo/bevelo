@@ -162,6 +162,29 @@ describe("createCellDeletion", () => {
     deletion.dispose();
   });
 
+  it("lets text-entry deletion keys propagate to editor owners", () => {
+    document.body.innerHTML = "";
+    const scope = document.createElement("div");
+    const input = document.createElement("input");
+    scope.append(input);
+    document.body.append(scope);
+    const commits: CellDeletionCommit[] = [];
+    const deletion = behavior({ active: { row: 0, column: 0 }, commits });
+    deletion.bind(scope);
+    let seen = 0;
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Backspace") seen += 1;
+    }, { once: true });
+
+    const key = new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true });
+    input.dispatchEvent(key);
+
+    expect(key.cancelBubble).toBe(false);
+    expect(seen).toBe(1);
+    expect(commits).toEqual([]);
+    deletion.dispose();
+  });
+
   it("keeps deletion keys inside a bound nested grid before an outer grid", () => {
     document.body.innerHTML = "";
     const outer = document.createElement("div");

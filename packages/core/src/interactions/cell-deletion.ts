@@ -129,7 +129,7 @@ export function createCellDeletion(options: CellDeletionOptions): CellDeletion {
       bound.add(scope);
       const onKeyDown = (event: Event): void => {
         if (!("key" in event) || !deletionKey(String(event.key))) return;
-        event.stopPropagation();
+        if (!isTextEntryTarget(event.target)) event.stopPropagation();
         const keyboard = keyboardEventOf(event);
         if (keyboard !== undefined) deleteEvent(keyboard);
       };

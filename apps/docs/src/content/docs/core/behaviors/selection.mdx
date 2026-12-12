@@ -197,7 +197,7 @@ function afterHostRender() {
 }
 ```
 
-The `ignore` selector marks controls that own their own input, such as fill or row drag handles. Presses there do not start a rectangle gesture, focus there does not activate a cell, and pointer release there does not steal focus back to the active cell. The host still owns data, rendering, editing, clipboard, deletion, fill values, business keyboard behavior, validation, persistence and undo. `sync()` is the explicit post-render ownership boundary until framework adapters exist: the binding cannot yet observe row replacement by itself. This first binding does not implement mutation observation, row, column or select-all modes, announcements, drag-between-collections or nested-grid ownership.
+The `ignore` selector marks controls that own their own input, such as fill or row drag handles. Presses there do not start a rectangle gesture, focus there does not activate a cell, and pointer release there does not steal focus back to the active cell. `focusTarget` can map a mounted gridcell to an inner button or trigger when keyboard focus should activate complex cell content directly; returning `null` keeps the gridcell as the focus target. The host still owns data, rendering, editing, clipboard, deletion, fill values, business keyboard behavior, validation, persistence and undo. `sync()` is the explicit post-render ownership boundary until framework adapters exist: the binding cannot yet observe row replacement by itself. This first binding does not implement mutation observation, row, column or select-all modes, announcements, drag-between-collections or nested-grid ownership.
 
 The collection-grid pilot uses this binding for a 1000-row virtual grid and keeps the fill handle, clipboard, deletion, inline editor and select picker composed around the same logical active cell and range.
 
@@ -205,7 +205,7 @@ The collection-grid pilot uses this binding for a 1000-row virtual grid and keep
 
 `createCellClipboard` owns the clipboard exchange for a logical cell selection. Copy reads the active cell or selection rectangle in row-major logical order, so it can include rows the virtualizer has not mounted. It writes two payloads: an exact internal matrix for Bevelo-to-Bevelo round trips, and public TSV whose cells are flattened and apostrophe-prefixed when they begin like spreadsheet formulas. Paste accepts the internal matrix or external TSV. A single pasted value fills the selected rectangle; a matrix paste starts at the active cell, clamps to grid bounds and then replaces the selection with the pasted rectangle.
 
-The host still owns row and column meaning, display text, data types, coercion, business commits, readonly policy, persistence and undo grouping. The behavior is logical: it never interprets cell values or requires target rows to be mounted. When grids nest, a bound inner grid owns copy and paste events inside it even when it cannot consume that event, so an outer collection cannot overwrite its payload or consume its paste first.
+The host still owns row and column meaning, display text, data types, coercion, business commits, readonly policy, persistence and undo grouping. The behavior is logical: it never interprets cell values or requires target rows to be mounted. When grids nest, a bound inner grid owns copy and paste events inside it even when it cannot consume that event, so an outer collection cannot overwrite its payload or consume its paste first. Events whose target is a text-entry control continue to propagate because editors and parent surfaces own clipboard input there.
 
 ```ts
 import { createCellClipboard, createCellSelection } from "@bevelo/core";
@@ -232,7 +232,7 @@ The collection-grid pilot copies a rectangle containing a formula-like multiline
 
 `createCellDeletion` owns Delete and Backspace clearing for a logical cell selection. It refuses modified or already-handled keys and keys inside text-entry controls, reads the normalized selection rectangle or falls back to the active cell, clamps that rectangle to logical grid dimensions, filters each target through the host's eligibility callback, and emits one batch commit in row-major logical order. Selection and focus stay unchanged.
 
-The host still owns property types, cell eligibility, the representation of a cleared value, validation, business commits, persistence and undo grouping. The behavior is logical: target rows do not need to be mounted. When grids nest, a bound inner grid owns deletion keys inside it even when it cannot commit that event, so they cannot fall through to an outer collection with stale selection.
+The host still owns property types, cell eligibility, the representation of a cleared value, validation, business commits, persistence and undo grouping. The behavior is logical: target rows do not need to be mounted. When grids nest, a bound inner grid owns deletion keys inside it even when it cannot commit that event, so they cannot fall through to an outer collection with stale selection. Delete and Backspace inside text-entry controls continue to propagate because editors and parent surfaces own input there.
 
 ```ts
 import { createCellDeletion, createCellSelection } from "@bevelo/core";
