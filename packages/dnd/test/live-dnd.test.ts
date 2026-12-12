@@ -224,9 +224,11 @@ describe("createDnd pointer drags", () => {
     zone.attach(col.el);
     for (const [key, row] of col.rows) dnd.item(key, row);
 
-    const a = col.rows.get("a")!;
-    a.dispatchEvent(pointer("pointerdown", 122, 10));
-    document.dispatchEvent(pointer("pointermove", 122, 14));
+    const grip = document.createElement("span");
+    document.body.append(grip);
+    dnd.handle("a", grip);
+    grip.dispatchEvent(pointer("pointerdown", 34, 10));
+    document.dispatchEvent(pointer("pointermove", 34, 14));
     document.dispatchEvent(pointer("pointermove", 34, 56));
     tick();
     document.dispatchEvent(pointer("pointerup", 34, 56));
