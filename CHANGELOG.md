@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.1
+## 0.1.2
+
+0.1.1 was not published to npm; its intended changes are included here.
 
 ### Drag and drop
 
@@ -16,7 +18,7 @@
 - **Elbow bend.** An elbow connector takes `bend` too: its middle segment moves across itself by the matching part of the offset.
 - **Free ends.** A connector end may be a point on the canvas instead of an element: `fromPoint` or `toPoint`. It is drawn to that point, moves when the connector is dragged, and is copied with the connector. An element trait `points` names the point fields a drag moves.
 
-## 0.1.0 (unreleased) — first public release
+## 0.1.0 — first public release
 
 The first public release of Bevelo: a headless UI kit whose components are defined once in a framework-neutral kernel and rendered by thin adapters for five frameworks.
 
