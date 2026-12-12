@@ -102,35 +102,41 @@ async function pointerDrag(
       const box = target.getBoundingClientRect()
       const x = box.left + Math.min(20, box.width / 2)
       const y = box.top + box.height / 2
+      const startedAt = performance.now()
       const fire = (
         type: string,
         at: { x: number; y: number },
-        buttons: number
-      ) =>
-        target.dispatchEvent(
-          new PointerEvent(type, {
-            bubbles: true,
-            cancelable: true,
-            composed: true,
-            pointerId: 7,
-            pointerType,
-            isPrimary: true,
-            button: 0,
-            buttons,
-            clientX: at.x,
-            clientY: at.y,
-          })
-        )
-      fire("pointerdown", { x, y }, 1)
+        buttons: number,
+        timeStamp: number
+      ) => {
+        const event = new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId: 7,
+          pointerType,
+          isPrimary: true,
+          button: 0,
+          buttons,
+          clientX: at.x,
+          clientY: at.y,
+        })
+        // Timers may be late under CI load. The gesture clock is part of the
+        // input, so give the synthetic stream the timestamps it describes.
+        Object.defineProperty(event, "timeStamp", { value: timeStamp })
+        target.dispatchEvent(event)
+      }
+      fire("pointerdown", { x, y }, 1, startedAt)
       for (let step = 1; step <= steps; step++) {
         await new Promise((resolve) => setTimeout(resolve, interval))
         fire(
           "pointermove",
           { x: x + (dx * step) / steps, y: y + (dy * step) / steps },
-          1
+          1,
+          startedAt + step * interval
         )
       }
-      fire("pointerup", { x: x + dx, y: y + dy }, 0)
+      fire("pointerup", { x: x + dx, y: y + dy }, 0, startedAt + steps * interval)
     },
     options
   )
