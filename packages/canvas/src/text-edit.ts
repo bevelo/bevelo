@@ -306,6 +306,9 @@ export function createTextEditor<T extends CanvasElement>(options: CanvasTextEdi
       listen();
       cancelFocus = nextFrame(() => {
         cancelFocus = undefined;
+        // A host that focused the editor itself, to take the key that started the edit, keeps
+        // its caret and any composition the key opened.
+        if (textarea.ownerDocument.activeElement === textarea) return;
         textarea.focus();
         textarea.select();
       });

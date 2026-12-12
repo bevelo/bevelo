@@ -42,6 +42,11 @@ export interface CanvasEngineOptions<T extends CanvasElement> {
   readonly maxDirtyRects?: number;
   /** Optional fine hit predicate inside an element's bounds. */
   readonly hits?: (element: T, point: Point) => boolean;
+  /**
+   * Presses just outside an element that it takes, such as a frame's title above its box; asked
+   * for points within `reach` world units of the bounds.
+   */
+  readonly hitsOutside?: { readonly reach: number; readonly hits: (element: T, point: Point) => boolean };
 }
 
 /** What {@link createCanvasEngineAsync} takes for autonomous WebGPU -> WebGL2 -> 2D backend setup. */
@@ -253,14 +258,31 @@ export function createCanvasEngine<T extends CanvasElement>(
     return near.filter((element) => containsWorldPoint(element.bounds, world) && hits(element, world));
   };
 
+  /** Hit targets under a world point in paint order; one taken from outside its bounds is given a box that holds the point. */
+  const targetsAt = (world: Point): readonly HitTarget[] => {
+    const outside = options.hitsOutside;
+    if (outside === undefined || !(outside.reach > 0)) return toTargets(hitCandidates(world));
+    const reach = outside.reach;
+    const near = document.list({ x: world.x - reach, y: world.y - reach, width: 1 + reach * 2, height: 1 + reach * 2 });
+    const targets: HitTarget[] = [];
+    for (const element of near) {
+      if (containsWorldPoint(element.bounds, world)) {
+        if (options.hits === undefined || options.hits(element, world)) targets.push({ key: element.id, bounds: element.bounds });
+      } else if (outside.hits(element, world)) {
+        targets.push({ key: element.id, bounds: { x: world.x, y: world.y, width: 1, height: 1 } });
+      }
+    }
+    return targets;
+  };
+
   const hitAt = (screenPoint: Point): string | undefined => {
     const world = screenToWorld(camera, screenPoint);
-    return hitTest(world, toTargets(hitCandidates(world)))?.key;
+    return hitTest(world, targetsAt(world))?.key;
   };
 
   const hitTargetAt = (screenPoint: Point): HitTarget | undefined => {
     const world = screenToWorld(camera, screenPoint);
-    return hitTest(world, toTargets(hitCandidates(world)));
+    return hitTest(world, targetsAt(world));
   };
 
   const applyCam = (tctx: CanvasRenderingContext2D, target: HTMLCanvasElement) => {

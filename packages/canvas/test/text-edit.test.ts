@@ -153,6 +153,18 @@ describe("canvas: text editor, placement", () => {
     await nextFrame();
     expect(window.document.activeElement).toBe(textarea);
   });
+
+  it("keeps the caret of a host that focused the textarea itself, so the key that began the edit is not replaced", async () => {
+    const { editor, textarea, store } = setup();
+    store.set("t", "text", "old");
+    editor.begin("t", CAMERA);
+    textarea.focus();
+    const end = textarea.value.length;
+    textarea.setSelectionRange(end, end);
+    await nextFrame();
+    expect(window.document.activeElement).toBe(textarea);
+    expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([end, end]);
+  });
 });
 
 describe("canvas: text editor, commit", () => {
