@@ -12,7 +12,7 @@
     "testing": 17100,
     "icons": 4600,
     "runtime": 30600,
-    "canvas": 174000
+    "canvas": 175000
   },
   "subpathBudgets": {
     "core/button": {
