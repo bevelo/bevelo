@@ -21,6 +21,14 @@ async function rangeBox(page: Page): Promise<Box> {
   return { top: Number(match[1]), left: Number(match[2]), bottom: Number(match[3]), right: Number(match[4]) };
 }
 
+async function clickRowCheckbox(page: Page, row: number, shift = false): Promise<void> {
+  const rowElement = page.locator(`[data-key="row-${row}"]`);
+  await rowElement.hover();
+  const checkbox = rowElement.locator("[data-row-select-checkbox]");
+  if (shift) await checkbox.click({ modifiers: ["Shift"] });
+  else await checkbox.click();
+}
+
 test.describe("cell grid range selection", () => {
   test.beforeEach(async ({ page }) => {
     await openScenario(page, "cell-grid", "react");
@@ -488,6 +496,7 @@ test.describe("cell grid range selection", () => {
     if (target === null) throw new Error("col-4 has no box");
 
     await press(page, column("col-1").locator("[data-column-drag-handle]"), { x: target.x + 30, y: target.y + 16 });
+    await expect(page.locator("[data-cell-grid-row-overlay]")).toBeHidden();
     await expect.poll(() => cell(1, 1).evaluate((element) => element.textContent)).toBe("r1c2");
     await expect.poll(() => cell(1, 4).evaluate((element) => element.textContent)).toBe("r1c1");
     const heldShifted = await column("col-2").boundingBox();
@@ -722,6 +731,137 @@ test.describe("cell grid range selection", () => {
     await expect(page.locator("output[data-cell-range-text]")).toHaveText("2:1-6:1");
     await expect(cell(6, 1)).toHaveAttribute("data-active-cell", "");
     await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
+  test("carries non-contiguous selected rows in visual order without moving cell selection state", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const selectionText = page.locator("output[data-row-selection-text]");
+    await cell(1, 1).click();
+    await clickRowCheckbox(page, 5);
+    await clickRowCheckbox(page, 1);
+    await clickRowCheckbox(page, 3);
+    await expect(selectionText).toHaveText("3|anchor:row-3|rows:row-1,row-3,row-5|last:row-5");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
+
+    const row1 = page.locator('[data-key="row-1"]');
+    const handle = row1.locator("[data-row-drag-handle]");
+    await handle.focus();
+    await page.keyboard.press("Space");
+    await expect(row1).toHaveAttribute("data-dragging", "");
+    const overlay = page.locator("[data-cell-grid-row-overlay]");
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveText("3 rows");
+    const grid = page.locator("[data-cell-grid]");
+    for (let count = 0; count < 27; count += 1) await page.keyboard.press("ArrowDown");
+    await expect.poll(() => grid.evaluate((element) => element.scrollTop)).toBeGreaterThan(6 * 36);
+    await expect(row1).toHaveAttribute("data-dragging", "");
+    await expect(page.locator('[data-key="row-3"]')).toHaveAttribute("data-dragging", "");
+    await expect(page.locator('[data-key="row-5"]')).toHaveAttribute("data-dragging", "");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
+    for (let count = 0; count < 20; count += 1) await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Enter");
+
+    await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-2,row-4,row-6,row-7,row-8,row-9,row-10,row-1,row-3,row-5,row-11|row2at:1");
+    await expect(selectionText).toHaveText("3|anchor:row-3|rows:row-1,row-3,row-5|last:row-5");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("8:1");
+    await expect.poll(() => focusedKey(page)).toBe("row-1");
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+    await expect(overlay).toBeHidden();
+  });
+
+  test("drags an unselected row alone while preserving other selected rows", async ({ page }) => {
+    await clickRowCheckbox(page, 2);
+    await clickRowCheckbox(page, 4);
+    await expect(page.locator("output[data-row-selection-text]")).toHaveText("2|anchor:row-4|rows:row-2,row-4|last:row-4");
+    const row1 = page.locator('[data-key="row-1"]');
+    const targetRow = page.locator('[data-key="row-5"]');
+    const target = await targetRow.boundingBox();
+    if (target === null) throw new Error("row-5 has no box");
+
+    await drag(page, row1.locator("[data-row-drag-handle]"), { x: target.x + 80, y: target.y + 4 });
+
+    await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-2,row-3,row-4,row-5,row-1,row-6,row-7,row-8,row-9,row-10,row-11|row2at:1");
+    await expect(page.locator("output[data-row-selection-text]")).toHaveText("2|anchor:row-4|rows:row-2,row-4|last:row-4");
+    await expectSettled(page, page.locator("[data-cell-grid]"));
+  });
+
+  test("unions and subtracts Shift checkbox ranges without dropping outside rows", async ({ page }) => {
+    const selectionText = page.locator("output[data-row-selection-text]");
+    await clickRowCheckbox(page, 8);
+    await clickRowCheckbox(page, 2);
+    await clickRowCheckbox(page, 4, true);
+    await expect(selectionText).toHaveText("4|anchor:row-4|rows:row-2,row-3,row-4,row-8|last:row-8");
+
+    await clickRowCheckbox(page, 2);
+    await clickRowCheckbox(page, 4, true);
+
+    await expect(selectionText).toHaveText("1|anchor:row-4|rows:row-8|last:row-8");
+    await expect(page.locator('[data-key="row-8"]')).toHaveAttribute("data-row-selected", "");
+    await expect(page.locator('[data-key="row-3"]')).not.toHaveAttribute("data-row-selected", "");
+  });
+
+  test("selects and clears all logical rows from the header checkbox", async ({ page }) => {
+    const selectAll = page.locator("[data-row-select-all]");
+    const selectionText = page.locator("output[data-row-selection-text]");
+    await clickRowCheckbox(page, 1);
+    await expect(selectionText).toHaveText("1|anchor:row-1|rows:row-1|last:row-1");
+    await expect(selectAll).not.toBeChecked();
+    expect(await selectAll.evaluate((element: HTMLInputElement) => element.indeterminate)).toBe(true);
+
+    await page.locator(".e2e-cell-grid-frame").hover();
+    await selectAll.click();
+    await expect(selectionText).toContainText("1000|anchor:row-1|rows:row-0,row-1,row-2");
+    await expect(selectionText).toContainText("|last:row-999");
+    await expect(selectAll).toBeChecked();
+    expect(await selectAll.evaluate((element: HTMLInputElement) => element.indeterminate)).toBe(false);
+
+    await selectAll.click();
+    await expect(selectionText).toHaveText("0|anchor:row-1|rows:|last:-");
+    await expect(selectAll).not.toBeChecked();
+
+    await clickRowCheckbox(page, 4, true);
+    await expect(selectionText).toHaveText("4|anchor:row-4|rows:row-1,row-2,row-3,row-4|last:row-4");
+  });
+
+  test("extends checkbox ranges across unmounted virtual rows and restores selected rows", async ({ page }) => {
+    const selectionText = page.locator("output[data-row-selection-text]");
+    const grid = page.locator("[data-cell-grid]");
+    await clickRowCheckbox(page, 1);
+    await grid.evaluate((element) => {
+      element.scrollTop = 41 * 36;
+    });
+    await expect(page.locator('[data-key="row-41"]')).toBeVisible();
+    await expect(page.locator('[data-key="row-1"]')).toHaveCount(0);
+
+    await clickRowCheckbox(page, 41, true);
+
+    await expect(selectionText).toContainText("41|anchor:row-41|rows:row-1,row-2,row-3");
+    await expect(selectionText).toContainText("|last:row-41");
+    await expect(page.locator('[data-key="row-41"]')).toHaveAttribute("data-row-selected", "");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(page.locator('[data-key="row-1"]')).toBeVisible();
+    await expect(page.locator('[data-key="row-1"]')).toHaveAttribute("data-row-selected", "");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
+  });
+
+  test("keeps checkbox keyboard input out of cell selection navigation", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    const checkbox = page.locator('[data-key="row-2"] [data-row-select-checkbox]');
+    await cell(1, 1).click();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
+    await checkbox.evaluate((element) => element.focus());
+    await expect(checkbox).toBeFocused();
+
+    await page.keyboard.press("Space");
+    await expect(page.locator("output[data-row-selection-text]")).toHaveText("1|anchor:row-2|rows:row-2|last:row-2");
+    await page.keyboard.press("ArrowDown");
+
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
+    await expect(checkbox).toBeFocused();
   });
 
   test("retains a dragged row through autoscroll without mounting the grid", async ({ page }) => {

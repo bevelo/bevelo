@@ -460,6 +460,7 @@ export {
   selectionHas,
   selectionOf,
   stickToBottom,
+  toggleRangeIn,
   toggleRow,
   typeaheadStep,
   withoutRow,

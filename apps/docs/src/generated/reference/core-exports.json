@@ -8605,6 +8605,15 @@
       "members": []
     },
     {
+      "name": "toggleRangeIn",
+      "layer": "lists",
+      "signature": "toggleRangeIn(selection, order, to, checked)",
+      "text": "A shift-press on a checkbox row: unlike `extendSelection`, the inclusive range joins or leaves without discarding rows outside the range. The target becomes the next anchor because checkbox collections remember the last pressed row, not the first row of the current range.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "toggleRow",
       "layer": "lists",
       "signature": "toggleRow(selection, id)",

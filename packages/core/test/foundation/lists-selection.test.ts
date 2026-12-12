@@ -6,6 +6,7 @@ import {
   selectRow,
   selectionHas,
   selectionOf,
+  toggleRangeIn,
   toggleRow,
   withoutRow,
 } from "../../src/foundation/lists/selection";
@@ -109,6 +110,70 @@ describe("extendSelection", () => {
   it("changes nothing when the list shows nothing", () => {
     const selection = selectionOf(["a"], "a");
     expect(extendSelection(selection, [], "b")).toBe(selection);
+  });
+});
+
+describe("toggleRangeIn", () => {
+  it("unions a forward range without removing rows outside it", () => {
+    const selection: Selection = { ids: ["e"], anchor: "a" };
+    expect(toggleRangeIn(selection, order, "c", true)).toEqual({
+      ids: ["e", "a", "b", "c"],
+      anchor: "c",
+    });
+  });
+
+  it("unions a reverse range in display order", () => {
+    const selection: Selection = { ids: [], anchor: "d" };
+    expect(toggleRangeIn(selection, order, "b", true)).toEqual({
+      ids: ["b", "c", "d"],
+      anchor: "b",
+    });
+  });
+
+  it("does not duplicate rows already inside the range", () => {
+    const selection: Selection = { ids: ["x", "b"], anchor: "a" };
+    expect(toggleRangeIn(selection, order, "c", true)).toEqual({
+      ids: ["x", "b", "a", "c"],
+      anchor: "c",
+    });
+  });
+
+  it("subtracts only the range and keeps outside rows", () => {
+    const selection: Selection = { ids: ["x", "a", "b", "c", "e"], anchor: "a" };
+    expect(toggleRangeIn(selection, order, "c", false)).toEqual({
+      ids: ["x", "e"],
+      anchor: "c",
+    });
+  });
+
+  it("uses the first visible chosen row when the anchor is missing", () => {
+    const selection: Selection = { ids: ["e", "c"], anchor: "gone" };
+    expect(toggleRangeIn(selection, order, "e", true)).toEqual({
+      ids: ["e", "c", "d"],
+      anchor: "e",
+    });
+  });
+
+  it("adds or removes only the target when the target is outside the order", () => {
+    expect(toggleRangeIn(selectionOf(["a"], "a"), order, "z", true)).toEqual({
+      ids: ["a", "z"],
+      anchor: "z",
+    });
+    expect(toggleRangeIn(selectionOf(["a", "z"], "a"), order, "z", false)).toEqual({
+      ids: ["a"],
+      anchor: "z",
+    });
+  });
+
+  it("adds or removes only the target when the list shows nothing", () => {
+    expect(toggleRangeIn(selectionOf(["a"], "a"), [], "b", true)).toEqual({
+      ids: ["a", "b"],
+      anchor: "b",
+    });
+    expect(toggleRangeIn(selectionOf(["a", "b"], "a"), [], "b", false)).toEqual({
+      ids: ["a"],
+      anchor: "b",
+    });
   });
 });
 

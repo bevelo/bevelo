@@ -43,6 +43,7 @@ export {
   selectRow,
   selectionHas,
   selectionOf,
+  toggleRangeIn,
   toggleRow,
   withoutRow,
 } from "./selection";

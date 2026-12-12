@@ -3,7 +3,7 @@ title: Selection
 description: Selection is the option model in listbox plus the selection state each pattern names — aria-selected, aria-checked, aria-pressed — with no separate selection engine.
 ---
 
-There is no generic selection behaviour in this kernel. Selection is the *state* a collection component keeps, and which attribute carries it is decided by the ARIA pattern, not by a shared option type:
+There is no collection selection primitive in this kernel. The shared parts are small state transitions and DOM bindings; selection remains the *state* a collection component keeps, and which attribute carries it is decided by the ARIA pattern, not by a shared option type:
 
 | Surface | Attribute | Owner |
 | --- | --- | --- |
@@ -94,6 +94,31 @@ const draggedIds = rows.map((row) => row.id).filter((id) => chosen.has(id));
 The collection-table pilot uses that projection for noncontiguous rows. Selecting rows 5, 1 and 3 in that press order still drags them as rows 1, 3 and 5.
 
 The binding owns `aria-selected` and `data-selected` while it is bound. Do not render those attributes from framework state on the same rows. Call `binding.set(selection)` when host-controlled data replaces the selection, and call `binding.release()` when the collection unmounts.
+
+## Checkbox row ranges
+
+`toggleRow`, `toggleRangeIn` and `selectAllIn` are pure transitions over the shared `Selection` value for checkbox collections. `toggleRangeIn` is deliberately different from `extendSelection`: a checked Shift press unions the inclusive range into the existing ids, an unchecked Shift press subtracts only that range, and rows outside the range stay selected. `order` is the logical scoped row order, including rows a virtualizer has not mounted. The endpoint becomes the next anchor because the anchor represents the last pressed row.
+
+```ts
+import { toggleRangeIn, toggleRow } from "@bevelo/core/foundation/lists";
+
+function toggleRowCheckbox(id: string, checked: boolean, shiftKey: boolean) {
+	setRowSelection((current) =>
+		shiftKey ? toggleRangeIn(current, rowIdsInScope(), id, checked) : toggleRow(current, id),
+	);
+}
+```
+
+`selectAllIn` owns scoped select-all membership. A header checkbox is not a row press, so a product whose anchor means the last pressed row should preserve that anchor across the membership write:
+
+```ts
+setRowSelection((current) => {
+	const next = selectAllIn(current, rowIdsInScope());
+	return { ...next, anchor: current.anchor };
+});
+```
+
+Checkbox row selection is semantic row state, separate from geometric cell selection. For a row drag, project the selected ids through visual row order before feeding the dnd `selection()` plugin. Dragging a selected row then carries rows such as 1, 3 and 5 contiguously in visual order, while dragging an unselected row carries only that row.
 
 ## Cell rectangles over virtual rows
 
@@ -337,7 +362,7 @@ Escape and outside press close through the existing popover layering without com
 
 - **No collection selection primitive.** `bindSelection` is a DOM behavior, not a table or tree kernel. Collection structure, activation, keyboard selection, and persistence stay with the host.
 - **No cross-framework cell adapter hook.** React hosts can use `useCellSelection` and `useCellOperations`; Vue, Solid, and Svelte hosts still own the bind/sync/release lifecycle.
-- **No checkbox range subtraction contract.** `bindSelection` covers press selection. A spreadsheet-style Shift+uncheck range still needs host arithmetic or a future shared behavior.
+- **No checkbox row-selection binding or adapter.** The pure transitions exist, but hosts still wire checkbox events, select-all state, controlled business state and row reorder persistence themselves.
 - **No automatic DOM observation.** `bindCellSelection` packages the core DOM lifecycle, but framework-neutral hosts still call `sync()` after rendering. Mutation observation, nested-grid ownership, announcements, row, column and select-all modes, and drag-between-collections selection remain unimplemented.
 
 ## Read next

@@ -2,12 +2,13 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createInlineEdit, plaintextEditAdapter, type InlineEditBinding } from "@bevelo/core/inline-edit";
 import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
+import { emptySelection, selectAllIn, toggleRangeIn, toggleRow, type Selection } from "@bevelo/core/foundation/lists";
 import { frameLoopOf } from "@bevelo/runtime";
 import { axisOverlap } from "@bevelo/dnd/axis-overlap";
-import { autoscroll, entityZones, virtualZones } from "@bevelo/dnd/dom";
-import type { SourceShape, ZoneSpec } from "@bevelo/dnd/dom";
+import { autoscroll, entityZones, inPlacePreview, overlayPreview, selection as carrySelection, virtualZones } from "@bevelo/dnd/dom";
+import type { PreviewStrategy, SourceShape, ZoneSpec } from "@bevelo/dnd/dom";
 import type { EntityZoneRank } from "@bevelo/dnd/entities";
-import { useDnd, useDragItem, useDragState, useDropZone, type Dnd } from "@bevelo/react/dnd";
+import { useDnd, useDragItem, useDragOverlay, useDragState, useDropZone, type Dnd } from "@bevelo/react/dnd";
 import { useVirtualizer } from "@bevelo/react/virtual";
 import { useCellOperations } from "@bevelo/react/cell-operations";
 import { useCellSelection, useCellSelectionActive, type UseCellSelectionBinding } from "@bevelo/react/cell-selection";
@@ -38,6 +39,24 @@ const rank: EntityZoneRank = (source, target) => {
   if (source?.entity?.type === "collection-row" && target?.type === "collection-rows" && target.scope === source.entity.scope) return 0;
   if (source?.entity?.type === "collection-column" && target?.type === "collection-columns" && target.scope === source.entity.scope) return 0;
   return null;
+};
+
+const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
+
+/** Row shadows stay inside the virtual row body; column reorder keeps the in-place preview. */
+const gridPreview: PreviewStrategy = (item, overlay, rect) => {
+  if (!item.classList.contains("e2e-cell-grid-row")) return inPlacePreview(item, overlay, rect);
+  const preview = overlayPreview(item, overlay, rect);
+  if (overlay === null) return preview;
+  const body = item.closest(".e2e-cell-grid");
+  if (body === null) return preview;
+  const box = body.getBoundingClientRect();
+  overlay.style.width = rect.width + "px";
+  overlay.style.height = rect.height + "px";
+  return {
+    ...preview,
+    constrain: (position) => ({ x: rect.x, y: clamp(position.y, box.top, Math.max(box.top, box.bottom - rect.height)) }),
+  };
 };
 
 declare global {
@@ -205,6 +224,8 @@ function GridRowView({
   columns,
   editingId,
   activeCell,
+  rowSelected,
+  onToggleRowSelected,
 }: {
   readonly dnd: GridDnd;
   readonly id: string;
@@ -215,6 +236,8 @@ function GridRowView({
   readonly columns: readonly string[];
   readonly editingId: string | null;
   readonly activeCell: CellAddress | undefined;
+  readonly rowSelected: boolean;
+  readonly onToggleRowSelected: (rowId: string, checked: boolean, shiftKey: boolean) => void;
 }) {
   const item = useDragItem(dnd, id, { entity: ROW_ENTITY });
   const ref = useCallback(
@@ -225,7 +248,37 @@ function GridRowView({
     [measure, item.ref],
   );
   return (
-    <div ref={ref} data-key={id} role="row" className="e2e-cell-grid-row" style={{ top }}>
+    <div
+      ref={ref}
+      data-key={id}
+      role="row"
+      className="e2e-cell-grid-row"
+      style={{ top }}
+      data-row-selected={rowSelected ? "" : undefined}
+    >
+      <div role="rowheader" className="e2e-cell-grid-rowheader">
+        <input
+          type="checkbox"
+          aria-label={"Select " + id}
+          data-row-select-checkbox=""
+          checked={rowSelected}
+          onChange={(event) => {
+            event.stopPropagation();
+            const shiftKey = event.nativeEvent instanceof MouseEvent ? event.nativeEvent.shiftKey : false;
+            onToggleRowSelected(id, event.target.checked, shiftKey);
+          }}
+          onClick={(event) => event.stopPropagation()}
+          onPointerDown={(event) => event.stopPropagation()}
+        />
+        <span
+          ref={item.handleRef}
+          {...item.attrs}
+          data-handle=""
+          data-row-drag-handle=""
+          className="e2e-row-drag-handle"
+          aria-label={"Move " + id}
+        />
+      </div>
       {columns.map((columnId, column) => (
         <div
           key={columnId}
@@ -234,16 +287,6 @@ function GridRowView({
           role="gridcell"
           className="e2e-cell-grid-cell"
         >
-          {column === 0 && editingId !== cellId({ row: index, column }) ? (
-            <span
-              ref={item.handleRef}
-              {...item.attrs}
-              data-handle=""
-              data-row-drag-handle=""
-              className="e2e-row-drag-handle"
-              aria-label={"Move " + id}
-            />
-          ) : null}
           {editingId === cellId({ row: index, column }) ? (
             <div data-cell-editor="" aria-label="Edit cell" role="textbox" aria-multiline="true" contentEditable="plaintext-only" />
           ) : (
@@ -272,6 +315,8 @@ function Grid() {
   const [deletionText, setDeletionText] = useState("none");
   const [pickerId, setPickerId] = useState<string | null>(null);
   const [pickerDraft, setPickerDraft] = useState("");
+  const [rowSelection, setRowSelection] = useState<Selection>(emptySelection);
+  const rowSelectionRef = useRef(rowSelection);
   const pickerCell = useRef<CellAddress | null>(null);
   if (rowsData.current === null) {
     rowsData.current = Array.from({ length: ROWS }, (_, row) => ({
@@ -285,6 +330,25 @@ function Grid() {
       ),
     }));
   }
+  useLayoutEffect(() => {
+    rowSelectionRef.current = rowSelection;
+  }, [rowSelection]);
+  const rowIdsInScope = useCallback((): readonly string[] => rowsData.current?.map((row) => row.id) ?? [], []);
+  const toggleRowSelected = useCallback((rowId: string, checked: boolean, shiftKey: boolean): void => {
+    setRowSelection((current) =>
+      shiftKey ? toggleRangeIn(current, rowIdsInScope(), rowId, checked) : toggleRow(current, rowId),
+    );
+  }, [rowIdsInScope]);
+  const toggleAllRows = useCallback((): void => {
+    setRowSelection((current) => {
+      const next = selectAllIn(current, rowIdsInScope());
+      return { ...next, anchor: current.anchor };
+    });
+  }, [rowIdsInScope]);
+  const orderedSelectedRowIds = useCallback((): readonly string[] => {
+    const chosen = new Set(rowSelectionRef.current.ids);
+    return rowIdsInScope().filter((id) => chosen.has(id));
+  }, [rowIdsInScope]);
   const [columnOrder, setColumnOrder] = useState<readonly string[]>(COLUMN_IDS);
   const columnOrderRef = useRef<readonly string[]>(columnOrder);
   useLayoutEffect(() => {
@@ -362,10 +426,14 @@ function Grid() {
       if (activeOutput.current !== null) activeOutput.current.textContent = activeText(state.active);
     },
   });
-  const plugins = useMemo(() => [axisOverlap(), virtualZones(), autoscroll(), entityZones({ rank })] as const, []);
+  const plugins = useMemo(
+    () => [axisOverlap(), virtualZones(), autoscroll(), entityZones({ rank }), carrySelection(orderedSelectedRowIds)] as const,
+    [orderedSelectedRowIds],
+  );
   const dnd = useDnd({
     plugins,
     label,
+    preview: gridPreview,
     onDrop: (result) => {
       const current = rowsData.current ?? [];
       const currentRowIds = current.map((row) => row.id);
@@ -389,6 +457,14 @@ function Grid() {
       setRowsVersion((version) => version + 1);
     },
   });
+  const dragOverlay = useDragOverlay(dnd);
+  const rowOverlayActive = dragOverlay.source?.entity?.type === "collection-row";
+  const rowOverlayText =
+    rowOverlayActive && dragOverlay.source !== null
+      ? dragOverlay.source.ids.length > 1
+        ? String(dragOverlay.source.ids.length) + " rows"
+        : dragOverlay.source.primary
+      : "";
   const rowZone = useDropZone(dnd, { id: "rows", source: list.source, entity: ROWS_ENTITY });
   const columnZone = useDropZone(dnd, { id: "columns", items: columnOrder, axis: "x", hitPoint: "pointer", entity: COLUMNS_ENTITY });
   const columnProjection = useDragState(
@@ -554,6 +630,20 @@ function Grid() {
     return edit.bindInput(editorElement);
   }, [editingId]);
 
+  const scopedRowIds = rowIdsInScope();
+  const selectedRowIdSet = new Set(rowSelection.ids);
+  const visualSelectedRowIds = scopedRowIds.filter((id) => selectedRowIdSet.has(id));
+  const allRowsSelected = scopedRowIds.length > 0 && scopedRowIds.every((id) => selectedRowIdSet.has(id));
+  const someRowsSelected = scopedRowIds.some((id) => selectedRowIdSet.has(id));
+  const rowSelectionText =
+    String(rowSelection.ids.length) +
+    "|anchor:" +
+    (rowSelection.anchor ?? "-") +
+    "|rows:" +
+    visualSelectedRowIds.slice(0, 12).join(",") +
+    "|last:" +
+    (visualSelectedRowIds[visualSelectedRowIds.length - 1] ?? "-");
+
   return (
     <>
       <Popover
@@ -601,8 +691,35 @@ function Grid() {
         {(rowsData.current ?? []).slice(0, 12).map((row) => row.id).join(",") + "|row2at:" + String((rowsData.current ?? []).findIndex((row) => row.id === "row-2"))}
       </output>
       <output data-column-order-text="">{columnOrder.join(",")}</output>
+      <output data-row-selection-text="">{rowSelectionText}</output>
+      <div
+        ref={dragOverlay.ref}
+        className="e2e-cell-grid-row-overlay"
+        aria-hidden={true}
+        data-active={rowOverlayActive ? "" : undefined}
+        data-cell-grid-row-overlay=""
+      >
+        {rowOverlayText}
+      </div>
       <div role="grid" aria-rowcount={ROWS} aria-colcount={COLUMNS} className="e2e-cell-grid-frame">
         <div ref={columnZone.ref} data-zone="columns" role="row" className="e2e-cell-grid-header">
+          <div role="columnheader" className="e2e-cell-grid-select-header">
+            <input
+              type="checkbox"
+              aria-label="Select all rows"
+              data-row-select-all=""
+              checked={allRowsSelected}
+              ref={(input) => {
+                if (input !== null) input.indeterminate = someRowsSelected && !allRowsSelected;
+              }}
+              onChange={(event) => {
+                event.stopPropagation();
+                toggleAllRows();
+              }}
+              onClick={(event) => event.stopPropagation()}
+              onPointerDown={(event) => event.stopPropagation()}
+            />
+          </div>
           {columnOrder.map((columnId) => (
             <GridColumnView key={columnId} dnd={dnd} id={columnId} />
           ))}
@@ -623,6 +740,8 @@ function Grid() {
                   columns={visualColumnOrder}
                   editingId={editingId}
                   activeCell={activeCell}
+                  rowSelected={selectedRowIdSet.has(rowData.id)}
+                  onToggleRowSelected={toggleRowSelected}
                 />
               );
             })}

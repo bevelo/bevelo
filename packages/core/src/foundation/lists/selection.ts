@@ -118,6 +118,58 @@ export function extendSelection(
 }
 
 /**
+ * A shift-press on a checkbox row: unlike `extendSelection`, the inclusive range
+ * joins or leaves without discarding rows outside the range. The target becomes
+ * the next anchor because checkbox collections remember the last pressed row,
+ * not the first row of the current range.
+ */
+export function toggleRangeIn(
+  selection: Selection,
+  order: readonly string[],
+  to: string,
+  checked: boolean,
+): Selection {
+  const positions = new Map(order.map((id, index) => [id, index]));
+  const end = positions.get(to);
+  if (end === undefined) {
+    return withRowChecked(selection, to, checked);
+  }
+  const selected = new Set(selection.ids);
+  let anchor = selection.anchor !== null && positions.has(selection.anchor) ? selection.anchor : null;
+  if (anchor === null) {
+    anchor = order.find((id) => selected.has(id)) ?? to;
+  }
+  const from = positions.get(anchor);
+  if (from === undefined) {
+    return withRowChecked(selection, to, checked);
+  }
+  const range = order.slice(Math.min(from, end), Math.max(from, end) + 1);
+  if (!checked) {
+    const removed = new Set(range);
+    return { ids: selection.ids.filter((id) => !removed.has(id)), anchor: to };
+  }
+  const ids = [...selection.ids];
+  for (const id of range) {
+    if (!selected.has(id)) {
+      selected.add(id);
+      ids.push(id);
+    }
+  }
+  return { ids, anchor: to };
+}
+
+function withRowChecked(selection: Selection, id: string, checked: boolean): Selection {
+  return {
+    ids: checked
+      ? selection.ids.includes(id)
+        ? selection.ids
+        : [...selection.ids, id]
+      : selection.ids.filter((entry) => entry !== id),
+    anchor: id,
+  };
+}
+
+/**
  * "Select all" over the rows a filter left: every one of them joins the selection,
  * or, when they are all already chosen, all of them leave.
  *
