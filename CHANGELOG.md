@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.5
+
+### Cell grids
+
+- **Complex cell editors.** Clipboard and deletion input inside text-entry controls keeps propagating to editors and parent surfaces, while non-text nested-grid input remains owned by the bound grid. `bindCellSelection` and `useCellSelection` accept `focusTarget`, so keyboard focus can land on a cell's inner trigger while Bevelo still owns focus timing, virtual reveal retry and pointer-release restoration.
+
+### Drag and drop
+
+- **Nested cell keyboard input.** Keyboard lifting starts only when the drag item or handle itself is the key event target, so Space or Enter bubbled from nested cell content does not prevent cell-grid behavior or accidentally start a row drag.
+
 ## 0.1.4
 
 ### Drag and drop

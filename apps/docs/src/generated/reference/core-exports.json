@@ -13664,6 +13664,11 @@
           "text": "Reveals a logical cell whose element is not mounted."
         },
         {
+          "name": "focusTarget?",
+          "type": "(cell: CellAddress, element: HTMLElement) => HTMLElement | null",
+          "text": "Maps a mounted gridcell to the element that should receive DOM focus. Return null to use the gridcell itself."
+        },
+        {
           "name": "ignore?",
           "type": "string",
           "text": "Controls matching this selector neither start rectangle gestures nor activate or reclaim cell-selection focus."

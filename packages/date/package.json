@@ -1,6 +1,6 @@
 {
   "name": "@bevelo/date",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "type": "module",
   "description": "Dates: civil date arithmetic, calendars, ranges, formatting.",
   "main": "./dist/index.cjs",
