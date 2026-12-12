@@ -15,7 +15,7 @@ export interface ZoneSpecBase {
   readonly disabled?: boolean;
   /** Which point projects slots in this zone. Default "preview-center". */
   readonly hitPoint?: "preview-center" | "pointer";
-  /** Pixels by which the hit frame extends past the zone element. Does not move the track. */
+  /** Pixels by which the hit frame extends after scroll clipping. Does not move the track. */
   readonly hitSlop?: Partial<Record<"top" | "right" | "bottom" | "left", number>>;
   /** Identity of this drop surface/container, when the host declares one. */
   readonly entity?: EntityIdentity;
@@ -144,15 +144,15 @@ export function createRegistry(layoutRect: (el: Element) => Rect): Registry {
     const box = el.getBoundingClientRect();
     const slop = spec.hitSlop;
     let clip: Rect | undefined = box;
-    if (slop !== undefined) {
+    for (const scroller of scrollersOf(record)) clip = clip && intersection(clip, scroller.viewport());
+    if (clip && slop) {
       clip = {
-        x: box.x - (slop.left ?? 0),
-        y: box.y - (slop.top ?? 0),
-        width: box.width + (slop.left ?? 0) + (slop.right ?? 0),
-        height: box.height + (slop.top ?? 0) + (slop.bottom ?? 0),
+        x: clip.x - (slop.left ?? 0),
+        y: clip.y - (slop.top ?? 0),
+        width: clip.width + (slop.left ?? 0) + (slop.right ?? 0),
+        height: clip.height + (slop.top ?? 0) + (slop.bottom ?? 0),
       };
     }
-    for (const scroller of scrollersOf(record)) clip = clip && intersection(clip, scroller.viewport());
     const { x, y, width, height } = clip ?? { ...origin, width: 0, height: 0 };
     const inputs = [spec.id, axis, track, origin.x, origin.y, x, y, width, height, spec.hitPoint, spec.entity?.type, spec.entity?.scope];
     if (record.zone !== null && inputs.every((input, i) => input === record.inputs[i])) return record.zone;

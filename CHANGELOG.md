@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Drag and drop
+
+- **External drag-handle clipping.** `hitSlop` expands a zone's hit frame after ordinary scroll clipping, so a handle in a gutter outside a horizontally scrolling table can still own a strictly vertical drag.
+
 ## 0.1.3
 
 ### Drag and drop

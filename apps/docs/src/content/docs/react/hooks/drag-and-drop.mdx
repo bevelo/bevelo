@@ -57,7 +57,7 @@ Pointer: press and move past the activation distance. Keyboard: focus an item, p
 - Each hook passes its latest options to the engine after every commit. `onDrop`, `policy` and `label` can close over the current render.
 - A hook re-renders only when its own slice changes. A pointer move renders nothing. `useDragItem` re-renders when its item is lifted or settles. `useDropZone` re-renders when the preview enters or leaves the zone, or when the gap moves.
 - `spec.items` is the zone's order. After a drop, a changed `items` tells the engine that your app has committed, so the drop animation measures the new layout.
-- `spec.hitSlop` can extend the hit frame beyond the zone element, for example `hitSlop: { left: 56 }` when a row handle lives in an external gutter. It affects ownership only; slot projection still uses the zone origin and track.
+- `spec.hitSlop` can extend the hit frame after ordinary scroll clipping, for example `hitSlop: { left: 56 }` when a row handle lives in an external gutter. It affects ownership only; slot projection still uses the zone origin and track.
 - Spread `attrs` on the element that starts the drag. Without `handleRef`, that element is the item. With `handleRef` on a grip, only the grip starts a drag.
 
 ## Lifecycle monitors

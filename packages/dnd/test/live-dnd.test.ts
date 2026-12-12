@@ -220,6 +220,15 @@ describe("createDnd pointer drags", () => {
   it("extends a zone hit frame by hitSlop without moving its track", () => {
     const { dnd, drops } = setup();
     const col = column("list", ["a", "b", "c"], 72);
+    const scroller = document.createElement("div");
+    scroller.style.overflowX = "auto";
+    scroller.getBoundingClientRect = () => rect(72, 0, 400, 400);
+    Object.defineProperties(scroller, {
+      clientWidth: { value: 400 },
+      clientHeight: { value: 400 },
+    });
+    document.body.append(scroller);
+    scroller.append(col.el);
     const zone = dnd.zone({ id: "list", items: ["a", "b", "c"], hitSlop: { left: 56 } });
     zone.attach(col.el);
     for (const [key, row] of col.rows) dnd.item(key, row);
