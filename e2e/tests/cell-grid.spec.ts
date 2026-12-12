@@ -904,3 +904,132 @@ test.describe("cell grid range selection", () => {
     await expect(page.locator("output[data-active-cell-text]")).toHaveText("4:2");
   });
 });
+
+test.describe("query-backed cell grid", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "cell-grid", "react", "&query");
+    await expect(page.locator("output[data-query-text]")).toContainText("all|pages:1|rows:60|total:180|more:true");
+    await expect(page.locator('[data-row="0"][data-col="1"]')).toBeVisible();
+  });
+
+  test("appends pages without losing row selection across the virtual window", async ({ page }) => {
+    const grid = page.locator("[data-cell-grid]");
+    const selectionText = page.locator("output[data-row-selection-text]");
+    await clickRowCheckbox(page, 2);
+    await expect(selectionText).toHaveText("1|anchor:row-2|rows:row-2|last:row-2");
+    const editable = page.locator('[data-row="1"][data-col="1"]');
+    await editable.dblclick();
+    await page.keyboard.type("query edit");
+    await page.keyboard.press("Enter");
+    await expect(editable).toHaveText("query edit");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 55 * 36;
+    });
+    await expect(page.locator('[data-key="row-60"]')).toBeVisible();
+    await expect(page.locator("output[data-query-text]")).toContainText("all|pages:2|rows:120|total:180|more:true");
+    await expect(selectionText).toHaveText("1|anchor:row-2|rows:row-2|last:row-2");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
+    await expect(page.locator('[data-key="row-2"]')).toHaveCount(0);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(page.locator('[data-key="row-2"]')).toBeVisible();
+    await expect(page.locator('[data-key="row-2"]')).toHaveAttribute("data-row-selected", "");
+    await expect(editable).toHaveText("query edit");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
+  });
+
+  test("selects delivered rows across a page boundary and keeps select-all scoped to delivered rows", async ({ page }) => {
+    const grid = page.locator("[data-cell-grid]");
+    const selectionText = page.locator("output[data-row-selection-text]");
+    const selectAll = page.locator("[data-row-select-all]");
+    await grid.evaluate((element) => {
+      element.scrollTop = 55 * 36;
+    });
+    await expect(page.locator('[data-key="row-60"]')).toBeVisible();
+    await expect(page.locator("output[data-query-text]")).toContainText("all|pages:2|rows:120|total:180|more:true");
+
+    await clickRowCheckbox(page, 58);
+    await clickRowCheckbox(page, 61, true);
+    await expect(selectionText).toHaveText("4|anchor:row-61|rows:row-58,row-59,row-60,row-61|last:row-61");
+
+    await clickRowCheckbox(page, 58);
+    await clickRowCheckbox(page, 61, true);
+    await expect(selectionText).toHaveText("0|anchor:row-61|rows:|last:-");
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await page.locator(".e2e-cell-grid-frame").hover();
+    await selectAll.click();
+    await expect(selectionText).toContainText("120|anchor:row-61|rows:row-0,row-1,row-2");
+    await expect(selectionText).toContainText("|last:row-119");
+    expect(await selectAll.evaluate((element: HTMLInputElement) => element.indeterminate)).toBe(false);
+  });
+
+  test("carries selected rows from different query pages in visual order", async ({ page }) => {
+    const grid = page.locator("[data-cell-grid]");
+    const selectionText = page.locator("output[data-row-selection-text]");
+    await clickRowCheckbox(page, 1);
+    await clickRowCheckbox(page, 3);
+    await grid.evaluate((element) => {
+      element.scrollTop = 55 * 36;
+    });
+    await expect(page.locator('[data-key="row-61"]')).toBeVisible();
+    await expect(page.locator("output[data-query-text]")).toContainText("all|pages:2|rows:120|total:180|more:true");
+    await clickRowCheckbox(page, 61);
+    await expect(selectionText).toHaveText("3|anchor:row-61|rows:row-1,row-3,row-61|last:row-61");
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    const row1 = page.locator('[data-key="row-1"]');
+    await expect(row1).toBeVisible();
+    const targetRow = page.locator('[data-key="row-5"]');
+    const target = await targetRow.boundingBox();
+    if (target === null) throw new Error("row-5 has no box");
+    await drag(page, row1.locator("[data-row-drag-handle]"), { x: target.x + 80, y: target.y + 4 });
+
+    await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-2,row-4,row-5,row-1,row-3,row-61,row-6,row-7,row-8,row-9,row-10|row2at:1");
+    await expect(selectionText).toHaveText("3|anchor:row-61|rows:row-1,row-3,row-61|last:row-61");
+    await expectSettled(page, grid);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 115 * 36;
+    });
+    await expect(page.locator('[data-key="row-120"]')).toBeVisible();
+    await expect(page.locator("output[data-query-text]")).toContainText("all|pages:3|rows:180|total:180|more:false");
+    await expect(page.locator("output[data-row-order-text]")).toHaveText("row-0,row-2,row-4,row-5,row-1,row-3,row-61,row-6,row-7,row-8,row-9,row-10|row2at:1");
+    await expect(selectionText).toHaveText("3|anchor:row-61|rows:row-1,row-3,row-61|last:row-61");
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
+  });
+
+  test("resets row and cell selection exactly once when the query scope changes", async ({ page }) => {
+    const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+    await clickRowCheckbox(page, 1);
+    await cell(1, 1).click();
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("1:1");
+    await expect(page.locator("output[data-row-selection-text]")).toHaveText("1|anchor:row-1|rows:row-1|last:row-1");
+
+    await page.locator("[data-query-scope-toggle]").click();
+    await expect(page.locator("output[data-query-text]")).toContainText("even|pages:1|rows:60|total:90|more:true");
+    await expect(page.locator("output[data-row-selection-text]")).toHaveText("0|anchor:-|rows:|last:-");
+    await expect(page.locator("output[data-active-cell-text]")).toHaveText("none");
+    await expect(page.locator('[data-key="row-1"]')).toHaveCount(0);
+    await expect(page.locator('[data-key="row-0"]')).toBeVisible();
+
+    await expect(page.locator("output[data-query-text]")).toContainText("even|pages:1|rows:60|total:90|more:true");
+    await expect(page.locator("output[data-row-selection-text]")).toHaveText("0|anchor:-|rows:|last:-");
+    await expect(page.locator("output[data-query-reset-text]")).toHaveText("1");
+
+    await page.locator("[data-cell-grid]").evaluate((element) => {
+      element.scrollTop = 55 * 36;
+    });
+    await expect(page.locator("output[data-query-text]")).toContainText("even|pages:2|rows:90|total:90|more:false");
+    await expect(page.locator("output[data-row-selection-text]")).toHaveText("0|anchor:-|rows:|last:-");
+    await expect(page.locator("output[data-query-reset-text]")).toHaveText("1");
+  });
+});
