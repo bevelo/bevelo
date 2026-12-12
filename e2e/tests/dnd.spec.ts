@@ -248,28 +248,30 @@ test.describe("dnd tree virtual composition", () => {
 
   async function scrollUntilVisible(page: Parameters<typeof openScenario>[0], key: string): Promise<void> {
     const zone = zoneOf(page);
-    const row = zone.locator(`[data-key="${key}"]`);
-    const keys = () => zone.locator("[data-key]").evaluateAll((rows) => rows.map((entry) => entry.getAttribute("data-key") ?? "").join(","));
-    const inViewport = async (): Promise<boolean> => {
-      if ((await row.count()) === 0) return false;
-      return row.evaluate((el) => {
-        const viewportBox = el.closest('[data-zone="tree-virtual"]')?.getBoundingClientRect();
-        const box = el.getBoundingClientRect();
-        return viewportBox !== undefined && box.top >= viewportBox.top && box.bottom <= viewportBox.bottom;
-      });
-    };
+    const snapshot = () =>
+      zone.evaluate((el, targetKey) => {
+        const viewportBox = el.getBoundingClientRect();
+        const rows = [...el.querySelectorAll("[data-key]")];
+        const target = rows.find((entry) => entry.getAttribute("data-key") === targetKey)?.getBoundingClientRect();
+        return target !== undefined && target.top >= viewportBox.top && target.bottom <= viewportBox.bottom;
+      }, key);
+    const frames = () =>
+      page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          }),
+      );
     await zone.evaluate((el) => {
       el.scrollTop = 0;
     });
+    await frames();
     for (let step = 0; step < 30; step += 1) {
-      if (await inViewport()) return;
-      const before = await keys();
+      if (await snapshot()) return;
       await zone.evaluate((el) => {
         el.scrollTop += 240;
       });
-      await expect
-        .poll(async () => ((await inViewport()) ? "target" : (await keys()) === before ? "same" : "moved"), { timeout: 1_000 })
-        .not.toBe("same");
+      await frames();
     }
     throw new Error(`${key} did not enter the virtual window`);
   }

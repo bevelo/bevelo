@@ -113,7 +113,7 @@ export function treeZones(outline: Outline): DndPlugin<never, never, { readonly 
     change(drag, state) {
       const memo = drag.memo as { key?: string | null; expand?: ((key: string | null) => void) | undefined };
       const hitKey = state?.hit?.item?.key ?? null;
-      const key = hitKey !== null && state?.source.carried.includes(hitKey) === true ? null : hitKey;
+      const key = hitKey !== null && state?.source.carried.includes(hitKey) ? null : hitKey;
       if (key === memo.key) return;
       memo.expand?.(null);
       memo.key = key;
