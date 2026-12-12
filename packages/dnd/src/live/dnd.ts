@@ -305,7 +305,6 @@ export function createDnd<const P extends DndPlugins = []>(
     });
     const detach = tracker.attach(el);
     return () => {
-      // Deleting can race a same-element rebind.
       offKey();
       detach();
     };

@@ -132,6 +132,7 @@ describe("createDnd pointer drags", () => {
   });
 
   it("keeps a same-element rebind active when its old detach is deferred", () => {
+    // The first unbind runs only when the drop settles; it must not remove the second binding.
     const { dnd } = setup();
     const { rows, zone, unitems } = register(dnd, "list", ["a", "b", "c"]);
     const a = rows.get("a")!;
