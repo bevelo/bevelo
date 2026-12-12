@@ -79,8 +79,8 @@ describe("useVirtualizer on Svelte", () => {
     expect(first().start - backing.y).toBe(pixel);
   });
 
-  it("keeps a dragged row mounted after it scrolls out of the window", () => {
-    const { row, scrollTo, tick } = setup(range("k", 1000));
+  it("keeps a dragged row mounted, then reveals it before releasing retention", () => {
+    const { backing, row, scrollTo, tick } = setup(range("k", 1000));
     row("k0")!.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
     tick();
     expect(row("k0")!.getAttribute("aria-pressed")).toBe("true");
@@ -89,6 +89,7 @@ describe("useVirtualizer on Svelte", () => {
     expect(row("k0")?.getAttribute("data-retained")).toBe("true");
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     tick(4);
-    expect(row("k0")).toBeNull();
+    expect(backing.y).toBe(0);
+    expect(row("k0")?.getAttribute("data-retained")).toBe("false");
   });
 });
