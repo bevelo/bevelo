@@ -187,3 +187,12 @@ textarea.e2e-trigger-input { height: 64px; }
 .e2e-select-picker [data-slot="command-input"] { box-sizing: border-box; width: 100%; margin-bottom: 4px; padding: 4px 6px; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
 .e2e-select-picker [role="option"] { padding: 4px 6px; border-radius: 4px; }
 .e2e-select-picker [data-highlighted] { background: #e0edff; }
+
+/* Rich trigger-session pilot: one plaintext inline editor surface plus host-inserted blocks. */
+.e2e-trigger-rich-fixture { display: grid; gap: 8px; width: 420px; }
+.e2e-rich-inline-editor { box-sizing: border-box; width: 360px; min-height: 36px; padding: 7px 8px; border: 1px solid #ccc; border-radius: 6px; background: #fff; outline: none; white-space: pre-wrap; }
+.e2e-rich-inline-editor:focus { border-color: #2563eb; }
+.e2e-rich-trigger-popup { z-index: 20; }
+.e2e-rich-trigger-popup .e2e-trigger-status:empty { min-height: 0; height: 0; overflow: hidden; }
+.e2e-inserted-blocks { display: grid; gap: 4px; min-height: 20px; }
+.e2e-inserted-blocks [data-block] { padding: 5px 8px; border: 1px solid #ddd; border-radius: 4px; background: #f8fafc; }
