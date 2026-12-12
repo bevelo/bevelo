@@ -181,8 +181,11 @@ test.describe("announcements", { tag: "@enhancement" }, () => {
     open,
   }) => {
     await open("toast")
-    await show(page, { title: "Saved" })
-    await show(page, { title: "Synced" })
+    await page.evaluate(() => {
+      const host = window as unknown as { showToast: (o: FixtureToast) => string }
+      host.showToast({ title: "Saved" })
+      host.showToast({ title: "Synced" })
+    })
     await expect(polite(page)).toHaveText("Synced. Saved")
   })
 
