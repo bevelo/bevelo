@@ -110,6 +110,11 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
   readonly rotation?: CanvasRotation<T>;
   /** Optional fine hit-test inside element bounds. */
   readonly hitTest?: (element: T, world: Point) => boolean;
+  /**
+   * Presses just outside an element that select and drag it, such as a frame's title above its
+   * box: `hits` is asked for points within `reach` world units of the bounds.
+   */
+  readonly hitOutside?: { readonly reach: number; readonly hits: (element: T, world: Point) => boolean };
   /** Alignment snapping configuration (`true` uses 6 px threshold). */
   readonly snap?:
     | boolean
@@ -316,6 +321,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     return connectorHit(shape.route, element.strokeWidth, point, slop) || labelHit(shape.labelBox, point);
   };
 
+  const hitOutside = options.hitOutside;
   const engine = createCanvasEngine<T>({
     document,
     renderer: overlay.renderer,
@@ -323,6 +329,14 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     ...(options.overlayCanvas === undefined ? {} : { overlayCanvas: options.overlayCanvas }),
     canvas,
     hits: hitsElement,
+    ...(hitOutside === undefined
+      ? {}
+      : {
+          hitsOutside: {
+            reach: hitOutside.reach,
+            hits: (element: T, point: Point) => structure.containerOf(element.id) !== "group" && hitOutside.hits(element, point),
+          },
+        }),
     ...(options.camera === undefined ? {} : { camera: options.camera }),
     ...(options.maxDirtyRects === undefined ? {} : { maxDirtyRects: options.maxDirtyRects }),
   });
