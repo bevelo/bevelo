@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createInlineEdit, plaintextEditAdapter, type InlineEditBinding } from "@bevelo/core/inline-edit";
 import { cellBounds, type CellAddress, type CellBounds, type CellRange } from "@bevelo/core/foundation/cells";
@@ -12,6 +12,7 @@ import { useDnd, useDragItem, useDragOverlay, useDragState, useDropZone, type Dn
 import { useVirtualizer } from "@bevelo/react/virtual";
 import { useCellOperations } from "@bevelo/react/cell-operations";
 import { useCellSelection, useCellSelectionActive, type UseCellSelectionBinding } from "@bevelo/react/cell-selection";
+import { QueryClient, QueryClientProvider, useInfiniteQuery } from "@bevelo/react/query";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, Popover, PopoverContent } from "@bevelo/react";
 import { applyList, label } from "../shared";
 
@@ -22,10 +23,54 @@ const SELECT_COLUMN = 4;
 const SELECT_OPTIONS = ["Open", "Done", "Blocked"];
 const COLUMN_IDS = Array.from({ length: COLUMNS }, (_, index) => "col-" + String(index));
 const rowKey = (index: number): string => "row-" + String(index);
+const QUERY_BACKED = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("query");
+const QUERY_TOTAL_ROWS = 180;
+const QUERY_PAGE_SIZE = 60;
 
 interface GridRow {
   readonly id: string;
   readonly cells: string[];
+}
+
+interface GridRowPage {
+  readonly rows: readonly GridRow[];
+  readonly nextCursor: number | undefined;
+  readonly total: number;
+}
+
+type GridQueryScope = "all" | "even";
+
+function makeGridRow(row: number): GridRow {
+  return {
+    id: rowKey(row),
+    cells: Array.from({ length: COLUMNS }, (_, column) =>
+      row === 0 && column === 0
+        ? "=danger\nline"
+        : column === SELECT_COLUMN
+          ? (SELECT_OPTIONS[row % SELECT_OPTIONS.length] ?? "Open")
+          : "r" + String(row) + "c" + String(column),
+    ),
+  };
+}
+
+function makeMemoryRows(): GridRow[] {
+  return Array.from({ length: ROWS }, (_, row) => makeGridRow(row));
+}
+
+function copyGridRow(row: GridRow): GridRow {
+  return { id: row.id, cells: [...row.cells] };
+}
+
+async function fetchGridRowsPage(scope: GridQueryScope, cursor: number): Promise<GridRowPage> {
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const all = Array.from({ length: QUERY_TOTAL_ROWS }, (_, row) => row).filter((row) => scope === "all" || row % 2 === 0);
+  const pageIndexes = all.slice(cursor, cursor + QUERY_PAGE_SIZE);
+  const end = cursor + pageIndexes.length;
+  return {
+    rows: pageIndexes.map(makeGridRow),
+    nextCursor: end < all.length ? end : undefined,
+    total: all.length,
+  };
 }
 
 type GridDnd = Dnd<"move", ZoneSpec<SourceShape>>;
@@ -309,7 +354,50 @@ function Grid() {
   const fillOutput = useRef<HTMLOutputElement | null>(null);
   const rangeOutput = useRef<HTMLOutputElement | null>(null);
   const activeOutput = useRef<HTMLOutputElement | null>(null);
-  const rowsData = useRef<GridRow[] | null>(null);
+  const [memoryRows] = useState(makeMemoryRows);
+  const [queryScope, setQueryScope] = useState<GridQueryScope>("all");
+  const rowsQuery = useInfiniteQuery({
+    queryKey: ["cell-grid-rows", queryScope] as const,
+    enabled: QUERY_BACKED,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => fetchGridRowsPage(queryScope, pageParam),
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 60_000,
+  });
+  const rowCache = useRef(new Map<string, GridRow>());
+  const deliveredRows = useMemo(
+    () => rowsQuery.data?.pages.flatMap((page) => page.rows) ?? [],
+    [rowsQuery.data],
+  );
+  const sourceRows = useMemo((): readonly GridRow[] => {
+    if (!QUERY_BACKED) return memoryRows;
+    return deliveredRows.map((row) => {
+      const cached = rowCache.current.get(row.id);
+      if (cached !== undefined) return cached;
+      const copy = copyGridRow(row);
+      rowCache.current.set(row.id, copy);
+      return copy;
+    });
+  }, [deliveredRows, memoryRows]);
+  const [rowOrderOverride, setRowOrderOverride] = useState<readonly string[] | null>(null);
+  const rows = useMemo((): readonly GridRow[] => {
+    if (rowOrderOverride === null) return sourceRows;
+    const byId = new Map(sourceRows.map((row) => [row.id, row]));
+    const ordered: GridRow[] = [];
+    const used = new Set<string>();
+    for (const id of rowOrderOverride) {
+      const row = byId.get(id);
+      if (row !== undefined && !used.has(id)) {
+        used.add(id);
+        ordered.push(row);
+      }
+    }
+    for (const row of sourceRows) {
+      if (!used.has(row.id)) ordered.push(row);
+    }
+    return ordered;
+  }, [rowOrderOverride, sourceRows]);
+  const rowsRef = useRef<readonly GridRow[]>(rows);
   const [, setRowsVersion] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletionText, setDeletionText] = useState("none");
@@ -318,22 +406,13 @@ function Grid() {
   const [rowSelection, setRowSelection] = useState<Selection>(emptySelection);
   const rowSelectionRef = useRef(rowSelection);
   const pickerCell = useRef<CellAddress | null>(null);
-  if (rowsData.current === null) {
-    rowsData.current = Array.from({ length: ROWS }, (_, row) => ({
-      id: rowKey(row),
-      cells: Array.from({ length: COLUMNS }, (_, column) =>
-        row === 0 && column === 0
-          ? "=danger\nline"
-          : column === SELECT_COLUMN
-            ? (SELECT_OPTIONS[row % SELECT_OPTIONS.length] ?? "Open")
-            : "r" + String(row) + "c" + String(column),
-      ),
-    }));
-  }
+  useLayoutEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
   useLayoutEffect(() => {
     rowSelectionRef.current = rowSelection;
   }, [rowSelection]);
-  const rowIdsInScope = useCallback((): readonly string[] => rowsData.current?.map((row) => row.id) ?? [], []);
+  const rowIdsInScope = useCallback((): readonly string[] => rowsRef.current.map((row) => row.id), []);
   const toggleRowSelected = useCallback((rowId: string, checked: boolean, shiftKey: boolean): void => {
     setRowSelection((current) =>
       shiftKey ? toggleRangeIn(current, rowIdsInScope(), rowId, checked) : toggleRow(current, rowId),
@@ -360,9 +439,9 @@ function Grid() {
     return id === undefined ? column : stableColumnIndex(id);
   };
   const isSelectVisualCell = (cell: CellAddress): boolean => dataColumn(cell.column) === SELECT_COLUMN;
-  const readCell = (row: number, column: number): string => rowsData.current?.[row]?.cells[dataColumn(column)] ?? "";
+  const readCell = (row: number, column: number): string => rowsRef.current[row]?.cells[dataColumn(column)] ?? "";
   const writeCell = (row: number, column: number, text: string): boolean => {
-    const target = rowsData.current?.[row];
+    const target = rowsRef.current[row];
     if (target === undefined) return false;
     target.cells[dataColumn(column)] = text;
     return true;
@@ -384,23 +463,29 @@ function Grid() {
   const frame = frameLoopOf(document);
   const list = useVirtualizer({
     scroller: () => scroller.current,
-    count: rowsData.current.length,
-    key: (index) => rowsData.current?.[index]?.id ?? String(index),
+    count: rows.length,
+    key: (index) => rowsRef.current[index]?.id ?? String(index),
     estimate: ROW_HEIGHT,
     overscan: 2,
     frame,
     initialRect: { width: 620, height: 288 },
   });
   const scrollToIndex = list.scrollToIndex;
+  const lastMountedRowIndex = list.items.length === 0 ? -1 : (list.items[list.items.length - 1]?.index ?? -1);
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = rowsQuery;
+  useEffect(() => {
+    if (!QUERY_BACKED || hasNextPage !== true || isFetchingNextPage) return;
+    if (rows.length > 0 && lastMountedRowIndex >= rows.length - 4) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, lastMountedRowIndex, rows.length]);
   const selectionBinding = useCellSelection({
     scope: () => scroller.current,
-    rows: () => ROWS,
+    rows: () => rowsRef.current.length,
     columns: () => COLUMNS,
     pageRows: () => 8,
     frame,
     reveal: (cell) => scrollToIndex(cell.row, { align: "auto", behavior: "instant" }),
     retainActive: (cell) => {
-      const id = rowsData.current?.[cell.row]?.id;
+      const id = rowsRef.current[cell.row]?.id;
       return id === undefined ? () => {} : list.retain([id]);
     },
     ignore: "[data-cell-fill-handle],[data-row-drag-handle],[data-column-drag-handle]",
@@ -435,7 +520,7 @@ function Grid() {
     label,
     preview: gridPreview,
     onDrop: (result) => {
-      const current = rowsData.current ?? [];
+      const current = rowsRef.current;
       const currentRowIds = current.map((row) => row.id);
       if (result.zone === "columns") {
         const currentOrder = columnOrderRef.current;
@@ -449,10 +534,11 @@ function Grid() {
       const nextIds = applyList(currentRowIds, result);
       const semantic = captureSemanticSelection(selectionBinding, currentRowIds, columnOrderRef.current);
       const byId = new Map(current.map((row) => [row.id, row]));
-      rowsData.current = nextIds.flatMap((id) => {
+      rowsRef.current = nextIds.flatMap((id) => {
         const row = byId.get(id);
         return row === undefined ? [] : [row];
       });
+      setRowOrderOverride(nextIds);
       restoreSemanticSelection(selectionBinding, semantic, nextIds, columnOrderRef.current);
       setRowsVersion((version) => version + 1);
     },
@@ -489,10 +575,20 @@ function Grid() {
     activate: activateCell,
   } = selectionBinding;
   const activeCell = useCellSelectionActive(selectionBinding);
+  const previousQueryScope = useRef(queryScope);
+  const [querySelectionResetCount, setQuerySelectionResetCount] = useState(0);
+  useLayoutEffect(() => {
+    if (previousQueryScope.current === queryScope) return;
+    previousQueryScope.current = queryScope;
+    setRowOrderOverride(null);
+    setRowSelection(emptySelection);
+    selectionBinding.select(undefined);
+    setQuerySelectionResetCount((count) => count + 1);
+  }, [queryScope, selectionBinding]);
 
   useCellOperations({
     scope: () => scroller.current,
-    rows: () => ROWS,
+    rows: () => rowsRef.current.length,
     columns: () => COLUMNS,
     selection: selectionBinding,
     frame,
@@ -555,7 +651,7 @@ function Grid() {
               column: Math.max(0, Math.min(COLUMNS - 1, cell.column + direction)),
             }
           : {
-              row: Math.max(0, Math.min(ROWS - 1, cell.row + arrow.row)),
+              row: Math.max(0, Math.min(rowsRef.current.length - 1, cell.row + arrow.row)),
               column: Math.max(0, Math.min(COLUMNS - 1, cell.column + arrow.column)),
             };
         activateCell(next.row, next.column, { focus: true });
@@ -688,10 +784,31 @@ function Grid() {
       <output ref={fillOutput} data-fill-range-text="">none</output>
       <output data-cell-deletion-text="">{deletionText}</output>
       <output data-row-order-text="">
-        {(rowsData.current ?? []).slice(0, 12).map((row) => row.id).join(",") + "|row2at:" + String((rowsData.current ?? []).findIndex((row) => row.id === "row-2"))}
+        {rows.slice(0, 12).map((row) => row.id).join(",") + "|row2at:" + String(rows.findIndex((row) => row.id === "row-2"))}
       </output>
       <output data-column-order-text="">{columnOrder.join(",")}</output>
       <output data-row-selection-text="">{rowSelectionText}</output>
+      <output data-query-text="">
+        {QUERY_BACKED
+          ? queryScope +
+            "|pages:" +
+            String(rowsQuery.data?.pages.length ?? 0) +
+            "|rows:" +
+            String(rows.length) +
+            "|total:" +
+            String(rowsQuery.data?.pages[0]?.total ?? 0) +
+            "|more:" +
+            String(rowsQuery.hasNextPage === true) +
+            "|fetching:" +
+            String(rowsQuery.isFetchingNextPage)
+          : "memory"}
+      </output>
+      <output data-query-reset-text="">{String(querySelectionResetCount)}</output>
+      {QUERY_BACKED ? (
+        <button type="button" data-query-scope-toggle="" onClick={() => setQueryScope((scope) => (scope === "all" ? "even" : "all"))}>
+          {queryScope}
+        </button>
+      ) : null}
       <div
         ref={dragOverlay.ref}
         className="e2e-cell-grid-row-overlay"
@@ -701,7 +818,7 @@ function Grid() {
       >
         {rowOverlayText}
       </div>
-      <div role="grid" aria-rowcount={ROWS} aria-colcount={COLUMNS} className="e2e-cell-grid-frame">
+      <div role="grid" aria-rowcount={rows.length} aria-colcount={COLUMNS} className="e2e-cell-grid-frame">
         <div ref={columnZone.ref} data-zone="columns" role="row" className="e2e-cell-grid-header">
           <div role="columnheader" className="e2e-cell-grid-select-header">
             <input
@@ -727,7 +844,7 @@ function Grid() {
         <div ref={gridRef} data-cell-grid="" role="rowgroup" className="e2e-cell-grid" tabIndex={0}>
           <div className="e2e-cell-grid-spacer" style={{ height: list.total }}>
             {list.items.map((row) => {
-              const rowData = rowsData.current?.[row.index];
+              const rowData = rows[row.index];
               return rowData === undefined ? null : (
                 <GridRowView
                   key={rowData.id}
@@ -753,5 +870,10 @@ function Grid() {
 }
 
 export function mount(root: HTMLElement): void {
-  createRoot(root).render(<Grid />);
+  const queryClient = new QueryClient();
+  createRoot(root).render(
+    <QueryClientProvider client={queryClient}>
+      <Grid />
+    </QueryClientProvider>,
+  );
 }
