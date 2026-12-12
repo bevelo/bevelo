@@ -3,7 +3,7 @@
 //
 // @experimental — may change in any minor release.
 
-import type { DragPlugin, Dragging, Operation, Zone } from "./state";
+import type { DragPlugin, Dragging, GapTarget, Operation, Zone } from "./state";
 import { mainOf, sizeAlong } from "./layout";
 import { rowsFor } from "./rows";
 import type { Rows } from "./rows";
@@ -13,6 +13,18 @@ import { dragPreviewOf, listGapTarget, slotHit } from "./target";
 export interface AxisOverlapOptions {
   /** Fraction of a target item the preview must cover before overlap wins. Default 0.5. */
   readonly threshold?: number;
+  /**
+   * How a multi-row carry paints its target. `block` keeps siblings moving as one carried block;
+   * `indicator` keeps siblings in place and exposes the exact insertion edge. Default `block`.
+   */
+  readonly multiSelection?: "block" | "indicator";
+}
+
+function indicatorTarget(target: GapTarget, rows: Rows): GapTarget {
+  const before = target.placement.before;
+  if (before !== null) return { ...target, facts: { key: before, edge: "before" }, siblingShifts: false };
+  if (target.index === 0) return { ...target, siblingShifts: false };
+  return { ...target, facts: { key: rows.key(target.index - 1), edge: "after" }, siblingShifts: false };
 }
 
 function pointerGap(zone: Zone, rows: Rows, pointer: Point): number {
@@ -63,10 +75,13 @@ export function axisOverlap(options: AxisOverlapOptions = {}): DragPlugin<"move"
     choose(config, state, gap, _hit, zone) {
       const { modifiers, input, source } = state;
       let target = gap;
-      if (gap !== null && zone.kind === "list" && zone.track.lanes === 1 && input === "pointer") {
-        const rows = rowsFor(zone.track, source.carried);
+      const rows = zone.kind === "list" && zone.track.lanes === 1 ? rowsFor(zone.track, source.carried) : undefined;
+      if (gap !== null && rows !== undefined && input === "pointer") {
         const index = overlapGap(zone, rows, state, dragPreviewOf(state), threshold) ?? pointerGap(zone, rows, state.pointer);
         target = listGapTarget(zone, rows, index);
+      }
+      if (target !== null && rows !== undefined && source.carried.length > 1 && options.multiSelection === "indicator") {
+        target = indicatorTarget(target, rows);
       }
       const operation: Operation | null = config.policy === undefined ? "move" : config.policy({ modifiers, input, source, gap: target, item: null, ...(zone.entity === undefined ? {} : { targetZoneEntity: zone.entity }) });
       if (operation !== "move") return [null, null];

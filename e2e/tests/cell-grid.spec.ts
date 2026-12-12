@@ -896,6 +896,11 @@ test.describe("cell grid range selection", () => {
     await expect(row1).toHaveCount(1);
     await expect(row1).toHaveAttribute("data-dragging", "");
     expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(25);
+    expect(await page.locator(".e2e-cell-grid-row:visible").count()).toBeGreaterThan(3);
+    const targetRow = page.locator("[data-drop-target]");
+    await expect(targetRow).toHaveCount(1);
+    await expect(targetRow).toBeVisible();
+    await expect(targetRow).toHaveAttribute("data-drop-edge", /^(before|after)$/);
 
     await page.keyboard.press("Escape");
     await expectSettled(page, grid);

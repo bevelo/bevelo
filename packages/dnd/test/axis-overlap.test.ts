@@ -3,7 +3,7 @@ import { trackFromRects } from "@bevelo/runtime/geometry";
 import type { Axis } from "@bevelo/runtime/geometry";
 import { axisOverlap } from "../src/pure/axis-overlap";
 import { selection } from "../src/live/plugins";
-import { dragReducer, idle, noModifiers, resultOf } from "../src/pure/state";
+import { dragReducer, idle, noModifiers, resultOf, shiftOf } from "../src/pure/state";
 import type { DragInput, DragLayout, DragState, ListZone } from "../src/pure/state";
 
 function axisZone(id: string, axis: Axis, keys: readonly string[], sizes: readonly number[]): ListZone {
@@ -108,7 +108,79 @@ describe("axisOverlap", () => {
     const state = dragging(reduce(lifted, move(50, 65)));
 
     expect(state.target).toMatchObject({ kind: "gap", index: 2, placement: { parentId: "rows", before: "E" } });
+    expect(state.target?.kind === "gap" ? state.target.facts : undefined).toBeUndefined();
+    expect(state.target?.kind === "gap" ? state.target.siblingShifts : undefined).toBeUndefined();
     expect(resultOf(state)).toMatchObject({ operation: "move", ids: ["B", "C"], to: { parentId: "rows", before: "E" } });
+  });
+
+  it("projects a multi-row pointer target as an exact insertion edge in indicator mode", () => {
+    const zone = axisZone("rows", "y", ["A", "B", "C", "D", "E"], [20, 20, 20, 20, 20]);
+    const reduce = dragReducer<"move">({ plugins: [axisOverlap({ multiSelection: "indicator" }), selection(() => ["B", "C"])] });
+    const lifted = reduce(idle, {
+      type: "start",
+      ids: ["B", "C"],
+      primary: "B",
+      input: "pointer",
+      pointer: { x: 50, y: 30 },
+      layout: layout(zone),
+      modifiers: noModifiers,
+    });
+    const state = dragging(reduce(lifted, move(50, 65)));
+
+    expect(state.target).toMatchObject({
+      kind: "gap",
+      index: 2,
+      placement: { parentId: "rows", before: "E" },
+      facts: { key: "E", edge: "before" },
+      siblingShifts: false,
+    });
+    expect(shiftOf(state, "D")).toEqual({ x: 0, y: 0 });
+    expect(resultOf(state)).toMatchObject({ operation: "move", ids: ["B", "C"], to: { parentId: "rows", before: "E" } });
+  });
+
+  it("uses the previous row edge for end insertion in indicator mode", () => {
+    const zone = axisZone("rows", "y", ["A", "B", "C", "D", "E"], [20, 20, 20, 20, 20]);
+    const reduce = dragReducer<"move">({ plugins: [axisOverlap({ multiSelection: "indicator" }), selection(() => ["B", "C"])] });
+    const lifted = reduce(idle, {
+      type: "start",
+      ids: ["B", "C"],
+      primary: "B",
+      input: "pointer",
+      pointer: { x: 50, y: 30 },
+      layout: layout(zone),
+      modifiers: noModifiers,
+    });
+    const state = dragging(reduce(lifted, move(50, 95)));
+
+    expect(state.target).toMatchObject({
+      kind: "gap",
+      index: 3,
+      placement: { parentId: "rows", before: null },
+      facts: { key: "E", edge: "after" },
+      siblingShifts: false,
+    });
+  });
+
+  it("projects multi-row keyboard targets as insertion edges in indicator mode", () => {
+    const zone = axisZone("rows", "y", ["A", "B", "C", "D", "E"], [20, 20, 20, 20, 20]);
+    const reduce = dragReducer<"move">({ plugins: [axisOverlap({ multiSelection: "indicator" }), selection(() => ["B", "C"])] });
+    const lifted = reduce(idle, {
+      type: "start",
+      ids: ["B", "C"],
+      primary: "B",
+      input: "keyboard",
+      pointer: { x: 50, y: 30 },
+      layout: layout(zone),
+      modifiers: noModifiers,
+    });
+    const state = dragging(reduce(lifted, { type: "step", direction: "next" }));
+
+    expect(state.target).toMatchObject({
+      kind: "gap",
+      facts: { key: "E", edge: "before" },
+      siblingShifts: false,
+    });
+    expect(shiftOf(state, "D")).toEqual({ x: 0, y: 0 });
   });
 
   it("keeps ordinary slot movement for keyboard drags", () => {

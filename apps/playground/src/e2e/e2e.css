@@ -163,6 +163,9 @@ textarea.e2e-trigger-input { height: 64px; }
 .e2e-cell-grid-row[data-row-selected] .e2e-cell-grid-rowheader input { opacity: 1; pointer-events: auto; }
 .e2e-cell-grid-row[data-row-selected] .e2e-cell-grid-rowheader,
 .e2e-cell-grid-row[data-row-selected] .e2e-cell-grid-cell { background: #eff6ff; }
+.e2e-cell-grid-row[data-drop-target]::after { content: ""; position: absolute; left: 0; right: 0; z-index: 5; height: 2px; background: #2563eb; pointer-events: none; }
+.e2e-cell-grid-row[data-drop-edge="before"]::after { top: -1px; }
+.e2e-cell-grid-row[data-drop-edge="after"]::after { bottom: -1px; }
 .e2e-cell-grid-select-header { box-sizing: border-box; display: flex; flex: 0 0 44px; align-items: center; justify-content: center; width: 44px; height: 30px; border-right: 1px solid #e5e7eb; }
 .e2e-cell-grid-select-header input { width: 14px; height: 14px; margin: 0; opacity: 0; pointer-events: none; accent-color: #2563eb; }
 .e2e-cell-grid-frame:hover .e2e-cell-grid-select-header input,

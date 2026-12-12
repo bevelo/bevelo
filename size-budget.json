@@ -3,7 +3,7 @@
   "limitBytes": {
     "core": 1105000,
     "motion": 152300,
-    "dnd": 59250,
+    "dnd": 59450,
     "virtual": 25400,
     "date": 24900,
     "react": 536864,
@@ -898,7 +898,7 @@
     "dnd/axis-overlap": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/axis-overlap.ts",
-      "maxGzipBytes": 12750,
+      "maxGzipBytes": 12900,
       "forbidDomains": [
         "virtual",
         "dom",

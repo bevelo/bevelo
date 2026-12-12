@@ -7,6 +7,10 @@ description: "What each Bevelo release adds and changes, newest first."
 
 ## 0.1.1
 
+### Drag and drop
+
+- **Multi-selection table reorder.** `axisOverlap({ multiSelection: "indicator" })` keeps sibling rows in place during a multi-row carry and exposes exact `before`/`after` target facts for a compact insertion indicator, so virtualized tables do not pay layout cost proportional to selection size.
+
 ### Canvas
 
 - **Selection style.** A session takes a selection style: outline colour and width, handle size and shape, and the marquee's look. The marquee selects live while it is dragged. An element may skip its selection outline, and may offer only some resize handles; named handles stay visible on short sides.
