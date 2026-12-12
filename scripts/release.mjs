@@ -6,7 +6,7 @@
 //   node scripts/release.mjs version <patch|minor|major|alpha|canary|X.Y.Z>
 //   node scripts/release.mjs version --verify-tag vX.Y.Z
 //   node scripts/release.mjs check
-//   node scripts/release.mjs publish [--tag latest|next|canary] [--dry-run] [--provenance]
+//   node scripts/release.mjs publish [--tag latest|next|canary] [--dry-run] [--provenance] [--packages canvas,runtime]
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -298,7 +298,7 @@ function cmdPublish(args) {
   const packages = discoverPublicPackages();
   const version = assertLockstep(packages);
   assertDistFilesPresent(packages);
-  const ordered = sortTopologically(packages);
+  const ordered = selectPackages(sortTopologically(packages), readFlagValue(args, "--packages"), version, dryRun);
 
   const tag = requestedTag === undefined || requestedTag === "" || requestedTag === "auto"
     ? autoDistTag(version)
@@ -342,6 +342,33 @@ function cmdPublish(args) {
   console.log(
     `release publish${dryRun ? " (dry-run)" : ""}: ${published} published, ${skipped} skipped at v${version} (tag: ${tag})`,
   );
+}
+
+/**
+ * The packages named in `--packages` (short names such as `canvas` or full `@bevelo/canvas`), or all
+ * of them. A chosen package's @bevelo dependencies must be chosen too or already on npm at this
+ * version, so nothing published depends on a version that does not exist.
+ */
+function selectPackages(ordered, list, version, dryRun) {
+  if (list === undefined || list.trim() === "") return ordered;
+  const fullName = (name) => (name.startsWith("@bevelo/") ? name : `@bevelo/${name}`);
+  const wanted = new Set(list.split(",").map((name) => name.trim()).filter(Boolean).map(fullName));
+  const known = new Set(ordered.map((pkg) => pkg.manifest.name));
+  const unknown = [...wanted].filter((name) => !known.has(name));
+  if (unknown.length > 0) throw new Error(`Unknown packages: ${unknown.join(", ")}`);
+  const chosen = ordered.filter((pkg) => wanted.has(pkg.manifest.name));
+  for (const pkg of chosen) {
+    const deps = { ...pkg.manifest.dependencies, ...pkg.manifest.peerDependencies };
+    for (const dep of Object.keys(deps).filter((name) => known.has(name) && !wanted.has(name))) {
+      if (dryRun) continue;
+      const check = spawnSync("npm", ["view", `${dep}@${version}`, "version"], { encoding: "utf8" });
+      if (check.status !== 0 || check.stdout.trim() !== version) {
+        throw new Error(`${pkg.manifest.name} depends on ${dep}@${version}, which is not on npm; add ${dep} to --packages`);
+      }
+    }
+  }
+  console.log(`publishing only: ${chosen.map((pkg) => pkg.manifest.name).join(", ")}`);
+  return chosen;
 }
 
 function main() {
