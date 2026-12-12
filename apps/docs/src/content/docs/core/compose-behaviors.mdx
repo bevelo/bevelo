@@ -41,6 +41,8 @@ Three decisions make a binding trustworthy:
 
 The catalog covers the keyboard-and-focus contracts most interfaces rebuild badly: `bindTabs`, `bindRadioGroup`, `bindToolbar`, `bindToggleGroup`, `bindListbox`, `bindComboboxInput`, `bindTree`, `bindAccordion`, `bindDisclosure`, `bindSelection`, `bindTypeahead`, `bindGridFocus`, `bindSpatialFocus` and more, all exported from `@bevelo/core`. Lower down, `attach()` and `restoringAttrs()` in `packages/core/src/attaching.ts` are the machinery a new attachable is built from — reach for them when the catalog does not cover the behaviour you need.
 
+Windowed rows need one extra ownership seam. A focus-owning binding cannot assume that its logical row is mounted, but it also cannot own scroll geometry. `bindTree` therefore accepts host-injected `revealRow(id)` and `retainFocused(id)` callbacks: the binding still owns logical focus, pending DOM focus and focus restoration, while a virtualizer owns reveal arithmetic and the retained row. This keeps virtual-tree composition out of a monolithic collection component.
+
 ## Platform: the document is one module's job
 
 Layers, dismissal, focus, inertness, scroll lock, announcements and the portal root live in `packages/core/src/platform.ts`, because only the document knows which element has focus, where a press landed, and where the next overlay may live. A component never installs its own Escape listener; it asks the stack.

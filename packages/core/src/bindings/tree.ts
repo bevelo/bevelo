@@ -70,6 +70,10 @@ export interface TreeBindingOptions<Node extends TreeNode<Node>> {
   readonly typeahead?: boolean;
   /** Whether keyboard movement scrolls the focused row into view. Defaults to true. */
   readonly scrollFocused?: boolean;
+  /** Reveals a focused row when host windowing may keep it unmounted. */
+  readonly revealRow?: (id: string) => void;
+  /** Keeps the focused row mounted while it owns logical DOM focus; the result releases that retention. */
+  readonly retainFocused?: (id: string) => () => void;
   /** Reports expansion after expand/collapse/toggle gestures and imperative toggle calls. */
   readonly onExpandedChange?: (ids: readonly string[]) => void;
   /** Reports Enter/Space and row-click activation. The host owns the selection or action that follows. */
@@ -180,6 +184,8 @@ export function bindTree<Node extends TreeNode<Node>>(
   let focused: string | undefined;
   let pendingDomFocus: string | undefined;
   let wantsDomFocus = false;
+  let releaseFocusRetention: (() => void) | undefined;
+  let retainedFocus: string | undefined;
   let typed = "";
   let disposed = false;
 
@@ -241,8 +247,18 @@ export function bindTree<Node extends TreeNode<Node>>(
     return domRows().find((entry) => entry.id === id && entry.row !== undefined)?.element;
   };
 
+  const syncFocusRetention = (current: string | undefined): void => {
+    const next = wantsDomFocus ? current : undefined;
+    if (next === retainedFocus) return;
+    releaseFocusRetention?.();
+    releaseFocusRetention = undefined;
+    retainedFocus = next;
+    if (next !== undefined) releaseFocusRetention = options.retainFocused?.(next);
+  };
+
   function write(): void {
     const current = rovingId();
+    syncFocusRetention(current);
     const selectedId = selected();
     container.setAttribute("role", "tree");
     if (options.label !== undefined && options.label !== "") {
@@ -303,12 +319,16 @@ export function bindTree<Node extends TreeNode<Node>>(
       return;
     }
     const element = elementFor(pendingDomFocus);
-    if (element === undefined) return;
+    if (element === undefined) {
+      if (options.scrollFocused !== false) options.revealRow?.(pendingDomFocus);
+      return;
+    }
     if (element.ownerDocument.activeElement !== element) {
       element.focus();
     }
-    if (options.scrollFocused !== false && typeof element.scrollIntoView === "function") {
-      element.scrollIntoView({ block: "nearest" });
+    if (options.scrollFocused !== false) {
+      if (options.revealRow !== undefined) options.revealRow(pendingDomFocus);
+      else if (typeof element.scrollIntoView === "function") element.scrollIntoView({ block: "nearest" });
     }
     pendingDomFocus = undefined;
   }
@@ -495,6 +515,7 @@ export function bindTree<Node extends TreeNode<Node>>(
       // replacing the row, which is exactly what refresh must recover from.
       wantsDomFocus = false;
     }
+    if (!wantsDomFocus) syncFocusRetention(rovingId());
   };
 
   container.addEventListener("keydown", onKeydown);
@@ -533,6 +554,9 @@ export function bindTree<Node extends TreeNode<Node>>(
       container.removeEventListener("click", onClick);
       container.removeEventListener("focusin", onFocusIn);
       container.removeEventListener("focusout", onFocusOut);
+      releaseFocusRetention?.();
+      releaseFocusRetention = undefined;
+      retainedFocus = undefined;
     },
   };
 }

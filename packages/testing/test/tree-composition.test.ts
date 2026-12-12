@@ -49,11 +49,14 @@ function renderTree(options: {
   readonly acceptControlled?: boolean;
   readonly selected?: string;
   readonly withChecks?: boolean;
+  readonly focusHooks?: boolean;
 } = {}) {
   let items = files();
   let controlled = options.controlledExpanded;
   const expansionReports: string[][] = [];
   const selections: string[] = [];
+  const retained: string[] = [];
+  const released: string[] = [];
   const root = document.createElement("div");
   document.body.append(root);
 
@@ -90,6 +93,14 @@ function renderTree(options: {
     label: "Files",
     ...(controlled === undefined ? {} : { expanded: () => controlled }),
     ...(options.selected === undefined ? {} : { selected: () => options.selected }),
+    ...(options.focusHooks === true
+      ? {
+          retainFocused: (id: string) => {
+            retained.push(id);
+            return () => released.push(id);
+          },
+        }
+      : {}),
     onExpandedChange: (ids) => {
       expansionReports.push([...ids]);
       if (controlled !== undefined && options.acceptControlled === true) {
@@ -121,6 +132,8 @@ function renderTree(options: {
     checked: () => checked,
     expansionReports,
     selections,
+    retained,
+    released,
     item,
     ids: () => [...root.querySelectorAll("[data-id]")].map((element) => element.getAttribute("data-id")),
     togglePart(id: string): HTMLElement {
@@ -334,6 +347,22 @@ describe("tree composition", () => {
 
     key(item("app"), "ArrowDown");
     expect(document.activeElement).toBe(item("test"));
+  });
+
+  it("moves and releases focused-row retention with focus ownership", () => {
+    const view = renderTree({ focusHooks: true });
+    const outside = document.createElement("button");
+    document.body.append(outside);
+
+    view.item("src").focus();
+    expect(view.retained).toEqual(["src"]);
+    key(view.item("src"), "ArrowDown");
+    expect(view.retained).toEqual(["src", "docs"]);
+    expect(view.released).toEqual(["src"]);
+
+    outside.focus();
+    expect(view.released).toEqual(["src", "docs"]);
+    view.tree.dispose();
   });
 
   it("does not steal focus back after the user deliberately leaves the tree", () => {

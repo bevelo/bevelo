@@ -103,6 +103,11 @@ function renderPilot() {
     items: () => nodes,
     defaultExpanded: Array.from({ length: 20 }, (_, index) => `root-${index}`),
     label: "Pilot collection",
+    revealRow(id) {
+      const index = logicalRows.findIndex((row) => row.id === id);
+      if (index >= 0) virtualizer.scrollToIndex(index, { align: "auto", behavior: "instant" });
+    },
+    retainFocused: (id) => virtualizer.retain([id]),
   });
 
   const selection = bindSelection(scroller, {
@@ -219,13 +224,6 @@ function renderPilot() {
     syncVirtualizer();
     render(virtualizer.get());
   }
-
-  scroller.addEventListener("keydown", (event) => {
-    if (!event.defaultPrevented) return;
-    const focused = tree.focusedId();
-    const index = logicalRows.findIndex((row) => row.id === focused);
-    if (index >= 0) virtualizer.scrollToIndex(index, { align: "auto", behavior: "instant" });
-  });
 
   virtualizer.subscribe(() => render(virtualizer.get()));
   renderNow();

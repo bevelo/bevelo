@@ -326,12 +326,33 @@ test.describe("dnd tree virtual composition", () => {
     expect(await zone.evaluate((el) => el.ownerDocument.activeElement?.tagName)).not.toBe("BODY");
   });
 
+  test("retains the focused row when the user scrolls it outside the window", async ({ page }) => {
+    const zone = zoneOf(page);
+    const first = zone.locator('[data-key="root-0"]');
+    await first.focus();
+    await expect(first).toBeFocused();
+    await zone.evaluate((el) => {
+      el.scrollTop = 5000;
+    });
+    await expect(first).toBeFocused();
+    await expect(first).toHaveCount(1);
+    expect(await zone.locator("[data-key]").count()).toBeLessThan(35);
+  });
+
   test("shift selection follows logical order across the virtual window", async ({ page }) => {
     const zone = zoneOf(page);
     await zone.locator('[data-key="root-0"]').click();
     await expect(page.locator('[data-metrics=""]')).toContainText("selected=1");
     await scrollUntilVisible(page, "root-20");
     await zone.locator('[data-key="root-20"]').click({ modifiers: ["Shift"] });
+    // Focus reveal and selection rendering are real asynchronous work; do not race them
+    // with the manual scroll this test performs next.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
     await expect(page.locator('[data-metrics=""]')).toContainText("selected=32");
     await expect(page.locator('[data-selection-text=""]')).toHaveText("root-0…root-20");
 

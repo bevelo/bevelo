@@ -51138,6 +51138,16 @@
           "text": "Whether keyboard movement scrolls the focused row into view. Defaults to true."
         },
         {
+          "name": "revealRow?",
+          "type": "(id: string) => void",
+          "text": "Reveals a focused row when host windowing may keep it unmounted."
+        },
+        {
+          "name": "retainFocused?",
+          "type": "(id: string) => () => void",
+          "text": "Keeps the focused row mounted while it owns logical DOM focus; the result releases that retention."
+        },
+        {
           "name": "onExpandedChange?",
           "type": "(ids: readonly string[]) => void",
           "text": "Reports expansion after expand/collapse/toggle gestures and imperative toggle calls."

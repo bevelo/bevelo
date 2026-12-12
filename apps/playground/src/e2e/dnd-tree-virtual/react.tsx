@@ -157,25 +157,15 @@ function useTreeBindings({
   useLayoutEffect(() => {
     const element = viewport.current;
     if (element === null) return;
-    let retention: { readonly id: string; readonly release: () => void } | undefined;
-    const retainFocus = (id: string): void => {
-      if (retention?.id === id) return;
-      retention?.release();
-      retention = { id, release: listRef.current.retain([id]) };
-    };
-    const revealFocus = (id: string): void => {
-      retainFocus(id);
-      listRef.current.scrollToKey(id, { align: "auto" });
-    };
-
     const treeBinding = bindTree<PilotNode>(element, {
       items: () => nestedRef.current,
       expanded: () => expandedRef.current,
-      scrollFocused: false,
       toggleOnBranchClick: false,
       itemSelector: "[data-tree-row]",
       idFor: (row) => row.getAttribute("data-key") ?? "",
       label: "Pages",
+      revealRow: (id) => listRef.current.scrollToKey(id, { align: "auto" }),
+      retainFocused: (id) => listRef.current.retain([id]),
       onExpandedChange: (ids) => setExpanded(ids),
     });
     const selection = bindSelection(element, {
@@ -192,35 +182,9 @@ function useTreeBindings({
     tree.current = treeBinding;
     selectionBinding.current = selection;
 
-    const afterKeydown = (event: KeyboardEvent): void => {
-      if (!event.defaultPrevented) return;
-      const id = treeBinding.focusedId();
-      if (id !== undefined) revealFocus(id);
-    };
-    const afterFocusIn = (event: FocusEvent): void => {
-      if (!(event.target instanceof Element)) return;
-      const row = event.target.closest("[data-tree-row]");
-      const id = row?.getAttribute("data-key");
-      if (id !== null && id !== undefined) retainFocus(id);
-    };
-    const afterFocusOut = (event: FocusEvent): void => {
-      const next = event.relatedTarget;
-      if (next instanceof Node && element.contains(next)) return;
-      if (next !== null) {
-        retention?.release();
-        retention = undefined;
-      }
-    };
-    element.addEventListener("keydown", afterKeydown);
-    element.addEventListener("focusin", afterFocusIn);
-    element.addEventListener("focusout", afterFocusOut);
     treeBinding.refresh();
     selection.sync();
     return () => {
-      element.removeEventListener("keydown", afterKeydown);
-      element.removeEventListener("focusin", afterFocusIn);
-      element.removeEventListener("focusout", afterFocusOut);
-      retention?.release();
       selection.release();
       treeBinding.dispose();
       tree.current = undefined;
