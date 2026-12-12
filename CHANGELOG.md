@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Drag and drop
+
+- **External drag handles.** A zone spec accepts `hitSlop`, expanding its hit frame independently of the measured track so handles in an external gutter can start vertical drags without changing slot projection.
+
 ## 0.1.2
 
 0.1.1 was not published to npm; its intended changes are included here.

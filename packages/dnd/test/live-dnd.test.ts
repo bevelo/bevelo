@@ -217,6 +217,25 @@ describe("createDnd pointer drags", () => {
     document.dispatchEvent(pointer("pointercancel", 100, 150));
   });
 
+  it("extends a zone hit frame by hitSlop without moving its track", () => {
+    const { dnd, drops } = setup();
+    const col = column("list", ["a", "b", "c"], 72);
+    const zone = dnd.zone({ id: "list", items: ["a", "b", "c"], hitSlop: { left: 56 } });
+    zone.attach(col.el);
+    for (const [key, row] of col.rows) dnd.item(key, row);
+
+    const a = col.rows.get("a")!;
+    a.dispatchEvent(pointer("pointerdown", 122, 10));
+    document.dispatchEvent(pointer("pointermove", 122, 14));
+    document.dispatchEvent(pointer("pointermove", 34, 56));
+    tick();
+    document.dispatchEvent(pointer("pointerup", 34, 56));
+
+    expect(drops).toEqual([
+      { operation: "move", zone: "list", ids: ["a"], from: [{ parentId: "list", before: "b" }], to: { parentId: "list", before: null }, depth: 0 },
+    ]);
+  });
+
   it("moves across zones", () => {
     const { dnd, drops } = setup({ plugins: [boardZones()] });
     const todo = register(dnd, "todo", ["a", "b"]);
