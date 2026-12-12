@@ -102,7 +102,7 @@ export function virtualZones(options: VirtualZonesOptions = {}): DndPlugin<never
  * Tree zones: a spec's `tree` makes the zone an outline, with `outline` from
  * `@bevelo/dnd/tree` (or a host's own) doing the projection. A lift carries the row's visible
  * descendants, horizontal travel and the cross-axis arrows set the depth, and `tree.expand`
- * hears the row the preview rests on.
+ * hears the non-carried row the preview rests on.
  */
 export function treeZones(outline: Outline): DndPlugin<never, never, { readonly tree?: TreeSpec }> {
   return {
@@ -112,7 +112,8 @@ export function treeZones(outline: Outline): DndPlugin<never, never, { readonly 
     },
     change(drag, state) {
       const memo = drag.memo as { key?: string | null; expand?: ((key: string | null) => void) | undefined };
-      const key = state?.hit?.item?.key ?? null;
+      const hitKey = state?.hit?.item?.key ?? null;
+      const key = hitKey !== null && state?.source.carried.includes(hitKey) === true ? null : hitKey;
       if (key === memo.key) return;
       memo.expand?.(null);
       memo.key = key;

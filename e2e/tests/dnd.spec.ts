@@ -248,16 +248,28 @@ test.describe("dnd tree virtual composition", () => {
 
   async function scrollUntilVisible(page: Parameters<typeof openScenario>[0], key: string): Promise<void> {
     const zone = zoneOf(page);
+    const row = zone.locator(`[data-key="${key}"]`);
+    const keys = () => zone.locator("[data-key]").evaluateAll((rows) => rows.map((entry) => entry.getAttribute("data-key") ?? "").join(","));
+    const inViewport = async (): Promise<boolean> => {
+      if ((await row.count()) === 0) return false;
+      return row.evaluate((el) => {
+        const viewportBox = el.closest('[data-zone="tree-virtual"]')?.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return viewportBox !== undefined && box.top >= viewportBox.top && box.bottom <= viewportBox.bottom;
+      });
+    };
     await zone.evaluate((el) => {
       el.scrollTop = 0;
     });
-    await page.waitForTimeout(40);
     for (let step = 0; step < 30; step += 1) {
-      if ((await zone.locator(`[data-key="${key}"]`).count()) > 0) return;
+      if (await inViewport()) return;
+      const before = await keys();
       await zone.evaluate((el) => {
-        el.scrollTop += 420;
+        el.scrollTop += 240;
       });
-      await page.waitForTimeout(40);
+      await expect
+        .poll(async () => ((await inViewport()) ? "target" : (await keys()) === before ? "same" : "moved"), { timeout: 1_000 })
+        .not.toBe("same");
     }
     throw new Error(`${key} did not enter the virtual window`);
   }

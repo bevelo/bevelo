@@ -270,6 +270,21 @@ describe("createDnd pointer drags", () => {
     expect(dnd.state.get()).toMatchObject({ target: { kind: "gap", depth: 1, placement: { parentId: "a" } } });
   });
 
+  it("does not report a carried row to tree expansion", () => {
+    const seen: (string | null)[] = [];
+    const { dnd } = setup({ plugins: [treeZones(outline)] });
+    const col = column("doc", ["a", "b", "c"]);
+    const zone = dnd.zone({
+      id: "doc",
+      items: ["a", "b", "c"],
+      tree: { indent: 24, depthOf: () => 0, expand: (key) => seen.push(key) },
+    });
+    zone.attach(col.el);
+    for (const [k, row] of col.rows) dnd.item(k, row);
+    drag(col.rows.get("b")!, 0, 4);
+    expect(seen).not.toContain("b");
+  });
+
   it("autoscrolls near the zone edge and stops away from it", () => {
     const { dnd } = setup({ plugins: [autoscroll()] });
     const { el, rows } = register(dnd, "list", ["a", "b", "c"]);

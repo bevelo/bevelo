@@ -35,7 +35,7 @@ export interface SourceShape {
 
 /** A tree zone's rules and its hover hook, with `treeZones()`. */
 export type TreeSpec = TreeRules & {
-  /** Hears the row the preview rests on (null when it leaves every row); `expandAfter` turns a long rest into an expand. */
+  /** Hears the non-carried row the preview rests on (null when it leaves every row or rests on a carried row); `expandAfter` turns a long rest into an expand. */
   readonly expand?: (key: string | null) => void;
 };
 
