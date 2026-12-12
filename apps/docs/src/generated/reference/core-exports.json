@@ -46224,6 +46224,11 @@
           "text": "The ordered ids a shift-press ranges over. Defaults to DOM order."
         },
         {
+          "name": "ignore?",
+          "type": "string",
+          "text": "Controls matching this selector inside a row do not change selection."
+        },
+        {
           "name": "onChange?",
           "type": "(selection: Selection) => void",
           "text": "Called after every press that changed the selection."

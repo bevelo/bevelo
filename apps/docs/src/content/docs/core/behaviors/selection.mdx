@@ -75,6 +75,9 @@ const binding = bindSelection(scroller, {
 	mode: "multiple",
 	order: () => rows.map((row) => row.id),
 	idFor: (row) => row.dataset.key ?? "",
+	// Nested controls own their press: expanding a tree row or starting its drag
+	// must not also change row selection.
+	ignore: "[data-tree-toggle],[data-handle]",
 	onChange: (selection) => storeSelection(selection),
 });
 
@@ -82,7 +85,7 @@ const binding = bindSelection(scroller, {
 binding.sync();
 ```
 
-A plain press selects one row. A Ctrl or Cmd press toggles one row. A Shift press extends the range from the anchor through the logical `order()` list. The range can cover rows the virtualizer never mounted. The state stores ids rather than row elements.
+A plain press selects one row. A Ctrl or Cmd press toggles one row. A Shift press extends the range from the anchor through the logical `order()` list. The range can cover rows the virtualizer never mounted. The state stores ids rather than row elements. A press inside a nested control matching `ignore` does not change selection, which lets a tree row contain a disclosure button or drag handle without giving that control a second meaning.
 
 `bindSelection` intentionally keeps toggle-selected ids in press order. A row drag must instead carry rows in visual order, so project the selection through the logical row order before feeding the drag engine's `selection()` plugin:
 

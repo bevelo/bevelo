@@ -196,3 +196,8 @@ textarea.e2e-trigger-input { height: 64px; }
 .e2e-rich-trigger-popup .e2e-trigger-status:empty { min-height: 0; height: 0; overflow: hidden; }
 .e2e-inserted-blocks { display: grid; gap: 4px; min-height: 20px; }
 .e2e-inserted-blocks [data-block] { padding: 5px 8px; border: 1px solid #ddd; border-radius: 4px; background: #f8fafc; }
+
+/* Virtual tree composition pilot: disclosure and drag handle are nested controls inside tree rows. */
+.e2e-tree-toggle, .e2e-tree-toggle-spacer { flex: 0 0 20px; width: 20px; height: 22px; padding: 0; border: 0; background: transparent; }
+.e2e-tree-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.e2e-tree-virtual-row[data-selected] { background: #dbeafe; }

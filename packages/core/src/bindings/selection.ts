@@ -29,6 +29,8 @@ export interface SelectionBindingOptions {
   readonly mode?: SelectionMode;
   /** The ordered ids a shift-press ranges over. Defaults to DOM order. */
   readonly order?: () => readonly string[];
+  /** Controls matching this selector inside a row do not change selection. */
+  readonly ignore?: string;
   /** Called after every press that changed the selection. */
   readonly onChange?: (selection: Selection) => void;
 }
@@ -84,6 +86,10 @@ export function bindSelection(
     const hit = items().find(({ element }) => element === target || element.contains(target));
     if (hit === undefined) return;
     if (hit.element.hasAttribute("disabled") || hit.element.getAttribute("aria-disabled") === "true") return;
+    if (options.ignore !== undefined) {
+      const ignored = target.closest(options.ignore);
+      if (ignored !== null && hit.element.contains(ignored)) return;
+    }
 
     if (mode === "single") {
       commit(selectRow(selection, hit.id, "single"));

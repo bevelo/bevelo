@@ -244,23 +244,149 @@ test.describe("dnd table-axis overlap projection", () => {
 });
 
 test.describe("dnd tree virtual composition", () => {
-  test("carries a selection through a large variable-height virtual tree", async ({ page }) => {
-    await openScenario(page, "dnd-tree-virtual", "react");
-    const zone = page.locator('[data-zone="tree-virtual"]');
-    const first = zone.locator('[data-key="root-0-child-0"]');
-    const second = zone.locator('[data-key="root-0-child-1"]');
-    await expect(first).toBeVisible();
-    expect(await zone.locator("[data-key]").count()).toBeLessThan(30);
+  const zoneOf = (page: Parameters<typeof openScenario>[0]) => page.locator('[data-zone="tree-virtual"]');
 
-    await first.focus();
-    await page.keyboard.press("Space");
-    await expect(first).toHaveAttribute("data-dragging", "");
-    await expect(second).toHaveAttribute("data-dragging", "");
-    for (let step = 0; step < 18; step += 1) await page.keyboard.press("ArrowDown");
-    await expect.poll(() => zone.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
-    await expect(first).toHaveCount(1);
-    await expect(second).toHaveCount(1);
+  async function scrollUntilVisible(page: Parameters<typeof openScenario>[0], key: string): Promise<void> {
+    const zone = zoneOf(page);
+    await zone.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await page.waitForTimeout(40);
+    for (let step = 0; step < 30; step += 1) {
+      if ((await zone.locator(`[data-key="${key}"]`).count()) > 0) return;
+      await zone.evaluate((el) => {
+        el.scrollTop += 420;
+      });
+      await page.waitForTimeout(40);
+    }
+    throw new Error(`${key} did not enter the virtual window`);
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "dnd-tree-virtual", "react");
+  });
+
+  test("windows a large variable-height expanded tree", async ({ page }) => {
+    const zone = zoneOf(page);
+    await expect(zone).toHaveAttribute("role", "tree");
+    await expect(zone).toHaveAttribute("aria-multiselectable", "true");
+    await expect(zone.locator('[data-key="root-0-child-0-grand-0-great-0"]')).toBeVisible();
+    expect(await zone.locator("[data-key]").count()).toBeLessThan(30);
+    await expect(page.locator('[data-metrics=""]')).toContainText("logical=131");
+    await expect(zone.locator('[data-key="root-0-child-0"]')).toHaveAttribute("aria-level", "2");
+    await expect(zone.locator('[data-key="root-0-child-0"]')).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("disclosure controls expand and collapse without selecting rows", async ({ page }) => {
+    const zone = zoneOf(page);
+    const root = zone.locator('[data-key="root-0"]');
+    await expect(zone.locator('[data-key="root-0-child-0"]')).toHaveCount(1);
+    await root.locator("[data-tree-toggle]").click();
+    await expect(zone.locator('[data-key="root-0-child-0"]')).toHaveCount(0);
+    await expect(page.locator('[data-metrics=""]')).toContainText("expanded=3");
+    await expect(page.locator('[data-metrics=""]')).toContainText("selected=0");
+    await root.locator("[data-tree-toggle]").click();
+    await expect(zone.locator('[data-key="root-0-child-0"]')).toHaveCount(1);
+    await expect(page.locator('[data-metrics=""]')).toContainText("expanded=4");
+    await expect(page.locator('[data-metrics=""]')).toContainText("selected=0");
+
+    await root.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(zone.locator('[data-key="root-0-child-0"]')).toHaveCount(0);
+    await page.keyboard.press("ArrowRight");
+    await expect(zone.locator('[data-key="root-0-child-0"]')).toHaveCount(1);
+  });
+
+  test("reveals keyboard focus across unmounted rows without losing DOM focus", async ({ page }) => {
+    const zone = zoneOf(page);
+    await zone.locator('[data-key="root-0"]').focus();
+    await page.keyboard.press("End");
+    const last = zone.locator('[data-key="root-119"]');
+    await expect(last).toBeFocused();
+    await expect(last).toBeVisible();
     expect(await zone.locator("[data-key]").count()).toBeLessThan(35);
+    await page.keyboard.press("Home");
+    await expect(zone.locator('[data-key="root-0"]')).toBeFocused();
+    for (let step = 0; step < 10; step += 1) await page.keyboard.press("ArrowDown");
+    await expect(zone.locator('[data-index="10"]')).toBeFocused();
+    expect(await zone.evaluate((el) => el.ownerDocument.activeElement?.tagName)).not.toBe("BODY");
+  });
+
+  test("shift selection follows logical order across the virtual window", async ({ page }) => {
+    const zone = zoneOf(page);
+    await zone.locator('[data-key="root-0"]').click();
+    await expect(page.locator('[data-metrics=""]')).toContainText("selected=1");
+    await scrollUntilVisible(page, "root-20");
+    await zone.locator('[data-key="root-20"]').click({ modifiers: ["Shift"] });
+    await expect(page.locator('[data-metrics=""]')).toContainText("selected=32");
+    await expect(page.locator('[data-selection-text=""]')).toHaveText("root-0…root-20");
+
+    await zone.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await expect(zone.locator('[data-key="root-0"]')).toHaveAttribute("data-selected", "");
+    expect(await zone.locator('[data-key="root-19"]').count()).toBe(0);
+    await scrollUntilVisible(page, "root-19");
+    await expect(zone.locator('[data-key="root-19"]')).toHaveAttribute("data-selected", "");
+    await expect(page.locator('[data-metrics=""]')).toContainText("selected=32");
+
+    await zone.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await zone.locator('[data-key="root-0"] [data-tree-toggle]').click();
+    await expect(zone.locator('[data-key="root-0-child-0"]')).toHaveCount(0);
+    await expect(page.locator('[data-metrics=""]')).toContainText("selected=32");
+    await zone.locator('[data-key="root-0"] [data-tree-toggle]').click();
+    await expect(zone.locator('[data-key="root-0-child-0"]')).toHaveAttribute("data-selected", "");
+  });
+
+  test("hovering a collapsed branch expands it during pointer drag", async ({ page }) => {
+    const zone = zoneOf(page);
+    await scrollUntilVisible(page, "root-2");
+    const source = zone.locator('[data-key="root-1-child-3"] [data-handle]');
+    const target = zone.locator('[data-key="root-2"]');
+    await expect(source).toBeVisible();
+    await expect(target).toHaveAttribute("aria-expanded", "false");
+    await press(page, source, await centerOf(target));
+    await expect(zone.locator('[data-key="root-2-child-0"]')).toHaveCount(1);
+    await expect(target).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator('[data-metrics=""]')).toContainText("expanded=5");
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expectSettled(page, zone);
+    await expect(page.locator('[data-drop-result=""]')).toHaveText("");
+    await expect(page.locator('[data-metrics=""]')).toContainText("selected=0");
+  });
+
+  test("commits nested parent, sibling and depth identity", async ({ page }) => {
+    const zone = zoneOf(page);
+    await zone.locator('[data-key="root-0-child-3"]').click();
+    const handle = zone.locator('[data-key="root-0-child-3"] [data-handle]');
+    await handle.focus();
+    await page.keyboard.press("Space");
+    for (let step = 0; step < 3; step += 1) await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Space");
+    await expect(page.locator('[data-drop-result=""]')).toHaveText("root-0-child-3->root-1#root-1-child-2@1");
+    await expectSettled(page, zone);
+    await expect(page.locator('[data-node-facts=""]')).toHaveText("root-0-child-3:root-1@1#2");
+    await expect(zone.locator('[data-key="root-0-child-3"]')).toBeVisible();
+  });
+
+  test("carries noncontiguous selected roots in visual order through a virtual tree", async ({ page }) => {
+    const zone = zoneOf(page);
+    for (const key of ["root-6", "root-2", "root-4"]) {
+      await scrollUntilVisible(page, key);
+      await zone.locator(`[data-key="${key}"]`).click({ modifiers: ["ControlOrMeta"] });
+    }
+    await expect(page.locator('[data-metrics=""]')).toContainText("selected=3");
+
+    const handle = zone.locator('[data-key="root-4"] [data-handle]');
+    await handle.focus();
+    await page.keyboard.press("Space");
+    await expect(zone.locator('[data-key="root-2"]')).toHaveAttribute("data-dragging", "");
+    await expect(zone.locator('[data-key="root-4"]')).toHaveAttribute("data-dragging", "");
+    await expect(zone.locator('[data-key="root-6"]')).toHaveAttribute("data-dragging", "");
+    for (let step = 0; step < 6; step += 1) await page.keyboard.press("ArrowDown");
     await expect
       .poll(() =>
         zone.evaluate((el) => {
@@ -272,13 +398,12 @@ test.describe("dnd tree virtual composition", () => {
         }),
       )
       .toBeGreaterThan(0);
-
     await page.keyboard.press("Space");
-    await expect(stateText(page)).toHaveText("root-0-child-0:root-3@1#2,root-0-child-1:root-3@1#3");
+    await expect(page.locator('[data-drop-result=""]')).toHaveText("root-2+root-4+root-6->root#root-12@0");
     await expectSettled(page, zone);
+    expect(await zone.locator("[data-key]").count()).toBeLessThan(35);
   });
 });
-
 
 
 test.describe("dnd editor block projection", () => {
