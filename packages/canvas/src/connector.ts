@@ -726,30 +726,18 @@ export function connectorHit(route: readonly Point[], strokeWidth: number, point
   if (first === undefined) return false;
   if (route.length === 1) return Math.hypot(point.x - first.x, point.y - first.y) <= reach;
   let nearest = Number.POSITIVE_INFINITY;
-  let nearestIndex = -1;
+  let at = -1;
   for (let index = 0; index + 1 < route.length; index += 1) {
     const a = route[index];
     const b = route[index + 1];
-    if (a === undefined || b === undefined) continue;
-    const distance = distanceToSegment(point, a, b);
-    if (distance < nearest) {
-      nearest = distance;
-      nearestIndex = index;
-    }
+    const distance = a === undefined || b === undefined ? nearest : distanceToSegment(point, a, b);
+    if (distance < nearest) [nearest, at] = [distance, index];
   }
   if (nearest > reach) return false;
-  // Past either end the line only reaches as far as its stroke, so a press on the element it joins,
-  // just beyond the end, lands on that element. Only the end segment's own side counts: a curve or
-  // an elbow route can come back past the line through an end, and its later segments still hit.
-  const lastIndex = route.length - 2;
-  const last = route[route.length - 1];
-  if (nearestIndex === 0 && beyondEnd(point, first, route[1])) {
-    return Math.hypot(point.x - first.x, point.y - first.y) <= strokeWidth / 2;
-  }
-  if (nearestIndex === lastIndex && last !== undefined && beyondEnd(point, last, route[route.length - 2])) {
-    return Math.hypot(point.x - last.x, point.y - last.y) <= strokeWidth / 2;
-  }
-  return true;
+  // Past the end of its nearest segment, the line reaches only its stroke: the press is on the joined element.
+  const cut = (tip: Point | undefined, inner: Point | undefined, segment: number): boolean =>
+    at === segment && tip !== undefined && beyondEnd(point, tip, inner) && Math.hypot(point.x - tip.x, point.y - tip.y) > strokeWidth / 2;
+  return !cut(first, route[1], 0) && !cut(route[route.length - 1], route[route.length - 2], route.length - 2);
 }
 
 /**
