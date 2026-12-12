@@ -725,18 +725,31 @@ export function connectorHit(route: readonly Point[], strokeWidth: number, point
   const first = route[0];
   if (first === undefined) return false;
   if (route.length === 1) return Math.hypot(point.x - first.x, point.y - first.y) <= reach;
-  // Past either end the line only reaches as far as its stroke, so a press on the element it joins,
-  // just beyond the end, lands on that element.
-  if (beyondEnd(point, first, route[1]) || beyondEnd(point, route[route.length - 1], route[route.length - 2])) {
-    const end = beyondEnd(point, first, route[1]) ? first : route[route.length - 1];
-    if (end !== undefined && Math.hypot(point.x - end.x, point.y - end.y) > strokeWidth / 2) return false;
-  }
+  let nearest = Number.POSITIVE_INFINITY;
+  let nearestIndex = -1;
   for (let index = 0; index + 1 < route.length; index += 1) {
     const a = route[index];
     const b = route[index + 1];
-    if (a !== undefined && b !== undefined && distanceToSegment(point, a, b) <= reach) return true;
+    if (a === undefined || b === undefined) continue;
+    const distance = distanceToSegment(point, a, b);
+    if (distance < nearest) {
+      nearest = distance;
+      nearestIndex = index;
+    }
   }
-  return false;
+  if (nearest > reach) return false;
+  // Past either end the line only reaches as far as its stroke, so a press on the element it joins,
+  // just beyond the end, lands on that element. Only the end segment's own side counts: a curve or
+  // an elbow route can come back past the line through an end, and its later segments still hit.
+  const lastIndex = route.length - 2;
+  const last = route[route.length - 1];
+  if (nearestIndex === 0 && beyondEnd(point, first, route[1])) {
+    return Math.hypot(point.x - first.x, point.y - first.y) <= strokeWidth / 2;
+  }
+  if (nearestIndex === lastIndex && last !== undefined && beyondEnd(point, last, route[route.length - 2])) {
+    return Math.hypot(point.x - last.x, point.y - last.y) <= strokeWidth / 2;
+  }
+  return true;
 }
 
 /**
