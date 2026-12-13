@@ -20,8 +20,8 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@bevelo/core": "workspace:*",
-    "@bevelo/virtual": "workspace:*"
+    "@bevelo/core": "workspace:^",
+    "@bevelo/virtual": "workspace:^"
   },
   "sideEffects": false,
   "files": [
@@ -41,7 +41,7 @@
     "access": "public"
   },
   "devDependencies": {
-    "@bevelo/dnd": "workspace:*",
-    "@bevelo/runtime": "workspace:*"
+    "@bevelo/dnd": "workspace:^",
+    "@bevelo/runtime": "workspace:^"
   }
 }

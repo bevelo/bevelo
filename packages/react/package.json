@@ -1081,16 +1081,16 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@bevelo/core": "workspace:*",
-    "@bevelo/dom": "workspace:*",
-    "@bevelo/date": "workspace:*",
-    "@bevelo/dnd": "workspace:*",
-    "@bevelo/icons": "workspace:*",
-    "@bevelo/motion": "workspace:*",
-    "@bevelo/query": "workspace:*",
-    "@bevelo/runtime": "workspace:*",
-    "@bevelo/shortcuts": "workspace:*",
-    "@bevelo/virtual": "workspace:*"
+    "@bevelo/core": "workspace:^",
+    "@bevelo/dom": "workspace:^",
+    "@bevelo/date": "workspace:^",
+    "@bevelo/dnd": "workspace:^",
+    "@bevelo/icons": "workspace:^",
+    "@bevelo/motion": "workspace:^",
+    "@bevelo/query": "workspace:^",
+    "@bevelo/runtime": "workspace:^",
+    "@bevelo/shortcuts": "workspace:^",
+    "@bevelo/virtual": "workspace:^"
   },
   "peerDependencies": {
     "react": ">=19",
@@ -1099,8 +1099,8 @@
   "devDependencies": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@bevelo/testing": "workspace:*",
-    "@bevelo/web": "workspace:*",
+    "@bevelo/testing": "workspace:^",
+    "@bevelo/web": "workspace:^",
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },

@@ -1,31 +1,36 @@
-# Publish all 18 public @bevelo/* packages to npm and create a GitHub Release on tag pushes.
+# Publish chosen @bevelo/* packages to npm, each at its own version.
 #
-# Tag push (`vX.Y.Z`, `vX.Y.Z-alpha.N`, `vX.Y.Z-canary.*`): verifies package versions match
-# the tag, runs the full `pnpm verify` + `pnpm run release:check` suite, publishes with
-# provenance attestation, and creates a GitHub Release.
+# Run it from the Actions tab (workflow_dispatch):
+# - `packages`: short names, comma separated (`ink` or `ink,canvas`); empty means every package.
+# - `bump`: `none` publishes the versions already committed that are not on npm yet; `patch`,
+#   `minor`, `major`, `alpha`, `canary` or an explicit X.Y.Z bumps the chosen packages first.
+# - `dry_run`: pack and run `npm publish --dry-run` without uploading.
+#
+# A real run with a bump commits the new versions to main (canary versions stay out of the
+# repo), then tags each published package as `@bevelo/<name>@<version>` with a GitHub Release.
 #
 # npm authenticates this workflow by OIDC (npm Trusted Publishing): each @bevelo/* package names
-# bevelo/bevelo and release.yml as its trusted publisher, so no npm token or one-time password is
-# involved. The `id-token: write` permission below is what lets the job request that identity.
-#
-# Manual dispatch (`workflow_dispatch`): supports dry-run validation and canary/alpha/semver
-# dispatches directly from GitHub Actions.
+# bevelo/bevelo and release.yml as its trusted publisher. A package that is not on npm yet cannot
+# have a trusted publisher, so its first release goes out with the `NPM_TOKEN` repository secret
+# when one is set, or locally with `pnpm release:publish --packages <name> --build`.
 
 name: release
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
-      version:
-        description: "Optional version or bump (patch, minor, major, alpha, canary, or X.Y.Z)"
+      packages:
+        description: "Packages to release, comma separated (e.g. ink,canvas); empty means all"
         required: false
         default: ""
         type: string
+      bump:
+        description: "none publishes committed unpublished versions; or patch, minor, major, alpha, canary, X.Y.Z"
+        required: false
+        default: "none"
+        type: string
       tag:
-        description: "npm dist-tag (auto chooses latest, next, or canary from version)"
+        description: "npm dist-tag (auto chooses latest, next, or canary from each version)"
         required: false
         default: "auto"
         type: choice
@@ -34,13 +39,8 @@ on:
           - latest
           - next
           - canary
-      packages:
-        description: "Only these packages, comma separated (e.g. canvas,runtime); empty publishes all"
-        required: false
-        default: ""
-        type: string
       dry_run:
-        description: "Run pnpm publish --dry-run without uploading to npm"
+        description: "Run npm publish --dry-run without uploading to npm"
         required: false
         default: true
         type: boolean
@@ -82,49 +82,65 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Verify or set lockstep package versions
-        run: |
-          if [[ "${{ github.event_name }}" == "push" ]]; then
-            node scripts/release.mjs version --verify-tag "${GITHUB_REF_NAME}"
-          elif [[ -n "${{ inputs.version }}" ]]; then
-            node scripts/release.mjs version "${{ inputs.version }}"
-          fi
+      - name: Bump versions
+        if: inputs.bump != 'none' && inputs.bump != ''
+        env:
+          PACKAGES: ${{ inputs.packages }}
+          BUMP: ${{ inputs.bump }}
+        run: node scripts/release.mjs version "${BUMP}" --packages "${PACKAGES}"
+
+      - name: Packages to release
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        run: node scripts/release.mjs status --packages "${PACKAGES}"
 
       - name: Full repository verification
         timeout-minutes: 35
         run: pnpm verify
 
-      - name: Pack and inspect all 18 npm tarballs
-        run: pnpm run release:check
-
-      - name: Publish @bevelo/* packages to npm
+      - name: Pack and inspect the chosen tarballs
         env:
           PACKAGES: ${{ inputs.packages }}
+        run: node scripts/release.mjs check --packages "${PACKAGES}"
+
+      - name: Publish to npm
+        env:
+          PACKAGES: ${{ inputs.packages }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          args=(publish)
+          args=(publish --packages "${PACKAGES}" --summary "${RUNNER_TEMP}/published.txt")
           if [[ "${{ github.event.repository.private }}" != "true" ]]; then
             args+=(--provenance)
           fi
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            if [[ "${{ inputs.tag }}" != "auto" ]]; then
-              args+=(--tag "${{ inputs.tag }}")
-            fi
-            if [[ "${{ inputs.dry_run }}" == "true" ]]; then
-              args+=(--dry-run)
-            fi
-            if [[ -n "${PACKAGES}" ]]; then
-              args+=(--packages "${PACKAGES}")
-            fi
+          if [[ "${{ inputs.tag }}" != "auto" ]]; then
+            args+=(--tag "${{ inputs.tag }}")
+          fi
+          if [[ "${{ inputs.dry_run }}" == "true" ]]; then
+            args+=(--dry-run)
           fi
           node scripts/release.mjs "${args[@]}"
 
-      - name: Create GitHub Release for tag push
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Commit bumped versions to main
+        if: inputs.dry_run == false && inputs.bump != 'none' && inputs.bump != '' && inputs.bump != 'canary'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/*/package.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore(release): $(paste -sd ' ' "${RUNNER_TEMP}/published.txt")"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Tag and create GitHub Releases
+        if: inputs.dry_run == false && inputs.bump != 'canary'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flags=(--generate-notes)
-          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
-            flags+=(--prerelease)
-          fi
-          gh release create "${GITHUB_REF_NAME}" "${flags[@]}"
+          while read -r released; do
+            [[ -z "${released}" ]] && continue
+            flags=(--target "$(git rev-parse HEAD)" --title "${released}" --generate-notes)
+            if [[ "${released##*@}" == *-* ]]; then
+              flags+=(--prerelease)
+            fi
+            gh release create "${released}" "${flags[@]}"
+          done < "${RUNNER_TEMP}/published.txt"

@@ -1,12 +1,19 @@
 #!/usr/bin/env node
-// Lockstep versioning, packed tarball verification, and npm publish runner for all
-// public @bevelo/* packages in packages/*.
+// Per-package versioning, packed tarball verification, and npm publish runner for the
+// public @bevelo/* packages in packages/*. Every package carries its own version; internal
+// dependencies are `workspace:^`, which pnpm packs as a caret range on the dependency's
+// version at publish time.
 //
 // Usage:
-//   node scripts/release.mjs version <patch|minor|major|alpha|canary|X.Y.Z>
-//   node scripts/release.mjs version --verify-tag vX.Y.Z
-//   node scripts/release.mjs check
-//   node scripts/release.mjs publish [--tag latest|next|canary] [--dry-run] [--provenance] [--packages canvas,runtime]
+//   node scripts/release.mjs status [--packages ink,canvas]
+//   node scripts/release.mjs version <patch|minor|major|alpha|canary|X.Y.Z> [--packages ink,canvas]
+//   node scripts/release.mjs check [--packages ink,canvas]
+//   node scripts/release.mjs publish [--packages ink,canvas] [--build] [--tag latest|next|canary]
+//                                    [--dry-run] [--provenance] [--otp <code>] [--summary <file>]
+//
+// `--packages` takes short names (`ink`) or full names (`@bevelo/ink`); without it a command
+// covers every public package. `publish` skips any package whose version is already on npm,
+// so it publishes exactly the packages whose version was bumped and not yet released.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -18,6 +25,7 @@ import { collectAllExportFiles } from "./lib/package-exports.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packagesDir = join(root, "packages");
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
+const DEP_SECTIONS = ["dependencies", "peerDependencies", "optionalDependencies"];
 
 function discoverPublicPackages() {
   const found = [];
@@ -28,29 +36,38 @@ function discoverPublicPackages() {
     const raw = readFileSync(manifestPath, "utf8");
     const manifest = JSON.parse(raw);
     if (manifest.private === true) continue;
+    if (manifest.publishConfig?.access !== "public") {
+      throw new Error(`${manifest.name} must set publishConfig.access = "public"`);
+    }
+    if (typeof manifest.version !== "string" || !SEMVER_RE.test(manifest.version)) {
+      throw new Error(`Invalid SemVer in ${manifest.name}: ${String(manifest.version)}`);
+    }
     found.push({ dir, pkgDir, manifestPath, raw, manifest });
   }
   if (found.length === 0) throw new Error("No public packages found under packages/*");
   return found;
 }
 
-function assertLockstep(packages) {
-  const first = packages[0];
-  const version = first.manifest.version;
-  if (typeof version !== "string" || !SEMVER_RE.test(version)) {
-    throw new Error(`Invalid SemVer in ${first.manifest.name}: ${String(version)}`);
-  }
-  for (const pkg of packages) {
-    if (pkg.manifest.publishConfig?.access !== "public") {
-      throw new Error(`${pkg.manifest.name} must set publishConfig.access = "public"`);
-    }
-    if (pkg.manifest.version !== version) {
-      throw new Error(
-        `Version mismatch: ${pkg.manifest.name} is ${pkg.manifest.version}, expected ${version} (from ${first.manifest.name})`,
-      );
+/** Internal dependency names of a package, across every dependency section. */
+function internalDeps(pkg, known) {
+  const names = new Set();
+  for (const section of DEP_SECTIONS) {
+    for (const name of Object.keys(pkg.manifest[section] ?? {})) {
+      if (known.has(name)) names.add(name);
     }
   }
-  return version;
+  return [...names].sort();
+}
+
+/** The packages named in `--packages`, or all of them when the flag is absent or empty. */
+function selectPackages(packages, list) {
+  if (list === undefined || list.trim() === "") return packages;
+  const fullName = (name) => (name.startsWith("@bevelo/") ? name : `@bevelo/${name}`);
+  const wanted = new Set(list.split(",").map((name) => name.trim()).filter(Boolean).map(fullName));
+  const known = new Set(packages.map((pkg) => pkg.manifest.name));
+  const unknown = [...wanted].filter((name) => !known.has(name));
+  if (unknown.length > 0) throw new Error(`Unknown packages: ${unknown.join(", ")}`);
+  return packages.filter((pkg) => wanted.has(pkg.manifest.name));
 }
 
 function autoDistTag(version) {
@@ -60,6 +77,18 @@ function autoDistTag(version) {
   if (pre === undefined) return "latest";
   if (pre === "canary" || pre.startsWith("canary.") || pre.includes("-canary")) return "canary";
   return "next";
+}
+
+/** Whether a release `version` falls inside the caret range `^base`, as npm reads it. */
+function satisfiesCaret(version, base) {
+  const a = SEMVER_RE.exec(version);
+  const b = SEMVER_RE.exec(base);
+  if (a === null || b === null || a[4] !== undefined) return false;
+  const [va, vb] = [a.slice(1, 4).map(Number), b.slice(1, 4).map(Number)];
+  const pivot = vb[0] !== 0 ? 0 : vb[1] !== 0 ? 1 : 2;
+  for (let i = 0; i <= pivot; i += 1) if (va[i] !== vb[i]) return false;
+  for (let i = pivot + 1; i < 3; i += 1) if (va[i] !== vb[i]) return va[i] > vb[i];
+  return true;
 }
 
 function shortGitSha() {
@@ -79,7 +108,7 @@ function computeNextVersion(current, target) {
   const pre = parsed[4];
   const base = `${major}.${minor}.${patch}`;
 
-  if (target === "patch") return `${major}.${minor}.${patch + 1}`;
+  if (target === "patch") return pre === undefined ? `${major}.${minor}.${patch + 1}` : base;
   if (target === "minor") return `${major}.${minor + 1}.0`;
   if (target === "major") return `${major + 1}.0.0`;
   if (target === "alpha") {
@@ -95,6 +124,12 @@ function computeNextVersion(current, target) {
     throw new Error(`Invalid version target "${target}" (use patch, minor, major, alpha, canary, or X.Y.Z)`);
   }
   return target;
+}
+
+/** Whether `name@version` exists on npm. */
+function onNpm(name, version) {
+  const check = spawnSync("npm", ["view", `${name}@${version}`, "version"], { encoding: "utf8" });
+  return check.status === 0 && check.stdout.trim() === version;
 }
 
 function hasDevCondition(value) {
@@ -152,93 +187,6 @@ function withPublishManifests(packages, fn) {
   }
 }
 
-function cmdVersion(args) {
-  const verifyAt = args.indexOf("--verify-tag");
-  const packages = discoverPublicPackages();
-  const current = assertLockstep(packages);
-
-  if (verifyAt !== -1) {
-    const tag = args[verifyAt + 1];
-    if (tag === undefined || tag === "") throw new Error("--verify-tag requires a tag argument like v0.1.0");
-    const expected = tag.startsWith("v") ? tag.slice(1) : tag;
-    if (!SEMVER_RE.test(expected)) throw new Error(`Invalid SemVer in tag "${tag}"`);
-    if (current !== expected) {
-      throw new Error(`Tag "${tag}" expects package version ${expected}, found ${current}`);
-    }
-    console.log(`release version: ${packages.length} packages match tag ${tag} (${current})`);
-    return;
-  }
-
-  const target = args.find((a) => !a.startsWith("-"));
-  if (target === undefined) {
-    throw new Error("Usage: node scripts/release.mjs version <patch|minor|major|alpha|canary|X.Y.Z>");
-  }
-  const next = computeNextVersion(current, target);
-  for (const pkg of packages) {
-    const updated = structuredClone(pkg.manifest);
-    updated.version = next;
-    writeFileSync(pkg.manifestPath, `${JSON.stringify(updated, null, 2)}\n`, "utf8");
-  }
-  console.log(`release version: updated ${packages.length} packages ${current} -> ${next} (tag: ${autoDistTag(next)})`);
-}
-
-function cmdCheck() {
-  const packages = discoverPublicPackages();
-  const version = assertLockstep(packages);
-  assertDistFilesPresent(packages);
-
-  const scratch = mkdtempSync(join(tmpdir(), "bevelo-release-check-"));
-  try {
-    withPublishManifests(packages, () => {
-      for (const pkg of packages) {
-        const before = new Set(readdirSync(scratch));
-        const packRes = spawnSync("pnpm", ["pack", "--pack-destination", scratch], {
-          cwd: pkg.pkgDir,
-          encoding: "utf8",
-        });
-        if (packRes.status !== 0) {
-          throw new Error(`pnpm pack failed for ${pkg.manifest.name}:\n${packRes.stdout}${packRes.stderr}`);
-        }
-        const tarball = readdirSync(scratch).find((name) => !before.has(name) && name.endsWith(".tgz"));
-        if (tarball === undefined) throw new Error(`No tarball written for ${pkg.manifest.name}`);
-        const tarballPath = join(scratch, tarball);
-
-        const filesRaw = execFileSync("tar", ["-tf", tarballPath], { encoding: "utf8" });
-        const packedFiles = new Set(filesRaw.split("\n").map((line) => line.trim()).filter(Boolean));
-        const packedManifestRaw = execFileSync("tar", ["-xOzf", tarballPath, "package/package.json"], {
-          encoding: "utf8",
-        });
-        const packed = JSON.parse(packedManifestRaw);
-
-        if (packed.version !== version) {
-          throw new Error(`${pkg.manifest.name}: packed version ${packed.version} !== ${version}`);
-        }
-        for (const section of ["dependencies", "peerDependencies", "optionalDependencies"]) {
-          const deps = packed[section] ?? {};
-          for (const [dep, spec] of Object.entries(deps)) {
-            if (typeof spec === "string" && spec.startsWith("workspace:")) {
-              throw new Error(`${pkg.manifest.name}: unresolved workspace spec in ${section}.${dep}: ${spec}`);
-            }
-          }
-        }
-        if (hasDevCondition(packed.exports)) {
-          throw new Error(`${pkg.manifest.name}: packed exports still expose "dev" condition`);
-        }
-        for (const rel of collectAllExportFiles(packed)) {
-          const archivePath = `package/${rel.replace(/^\.\//, "")}`;
-          if (!packedFiles.has(archivePath)) {
-            throw new Error(`${pkg.manifest.name}: packed tarball missing ${archivePath}`);
-          }
-        }
-      }
-    });
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
-  }
-
-  console.log(`release check: ${packages.length} packages verified at v${version} (tag: ${autoDistTag(version)})`);
-}
-
 function sortTopologically(packages) {
   const byName = new Map(packages.map((p) => [p.manifest.name, p]));
   const visited = new Set();
@@ -289,99 +237,195 @@ function packTarball(pkgDir, destination) {
   return join(destination, tarball);
 }
 
-function cmdPublish(args) {
-  const dryRun = args.includes("--dry-run");
-  const provenance = args.includes("--provenance");
-  const requestedTag = readFlagValue(args, "--tag");
-  const otp = readFlagValue(args, "--otp");
-
+function cmdStatus(args) {
   const packages = discoverPublicPackages();
-  const version = assertLockstep(packages);
-  assertDistFilesPresent(packages);
-  const ordered = selectPackages(sortTopologically(packages), readFlagValue(args, "--packages"), version, dryRun);
+  const chosen = selectPackages(packages, readFlagValue(args, "--packages"));
+  for (const pkg of chosen) {
+    const { name, version } = pkg.manifest;
+    const state = onNpm(name, version) ? "published" : "unpublished";
+    console.log(`${name.padEnd(20)} ${version.padEnd(12)} ${state}`);
+  }
+}
 
-  const tag = requestedTag === undefined || requestedTag === "" || requestedTag === "auto"
-    ? autoDistTag(version)
-    : requestedTag;
+function cmdVersion(args) {
+  const target = args.find((arg, i) => !arg.startsWith("-") && !args[i - 1]?.startsWith("--"));
+  if (target === undefined) {
+    throw new Error("Usage: node scripts/release.mjs version <patch|minor|major|alpha|canary|X.Y.Z> [--packages ink]");
+  }
+  const packages = discoverPublicPackages();
+  const chosen = selectPackages(packages, readFlagValue(args, "--packages"));
+  const bumped = new Map();
+  for (const pkg of chosen) {
+    const next = computeNextVersion(pkg.manifest.version, target);
+    const updated = structuredClone(pkg.manifest);
+    updated.version = next;
+    writeFileSync(pkg.manifestPath, `${JSON.stringify(updated, null, 2)}\n`, "utf8");
+    bumped.set(pkg.manifest.name, next);
+    console.log(`${pkg.manifest.name} ${pkg.manifest.version} -> ${next} (tag: ${autoDistTag(next)})`);
+  }
 
-  const scratch = mkdtempSync(join(tmpdir(), "bevelo-release-publish-"));
-  let published = 0;
-  let skipped = 0;
+  const known = new Set(packages.map((pkg) => pkg.manifest.name));
+  for (const pkg of packages) {
+    if (bumped.has(pkg.manifest.name)) continue;
+    for (const dep of internalDeps(pkg, known)) {
+      const next = bumped.get(dep);
+      const before = packages.find((p) => p.manifest.name === dep)?.manifest.version;
+      if (next === undefined || before === undefined || satisfiesCaret(next, before)) continue;
+      console.log(`note: ${pkg.manifest.name} takes ${dep} ^${before}, which excludes ${next}; bump ${pkg.dir} too so its next release takes ${next}`);
+    }
+  }
+}
+
+function cmdCheck(args) {
+  const packages = discoverPublicPackages();
+  const chosen = selectPackages(packages, readFlagValue(args, "--packages"));
+  assertDistFilesPresent(chosen);
+
+  const scratch = mkdtempSync(join(tmpdir(), "bevelo-release-check-"));
   try {
-    withPublishManifests(packages, () => {
-      for (const pkg of ordered) {
-        if (!dryRun) {
-          const check = spawnSync("npm", ["view", `${pkg.manifest.name}@${version}`, "version"], {
-            encoding: "utf8",
-          });
-          if (check.status === 0 && check.stdout.trim() === version) {
-            console.log(`skip ${pkg.manifest.name}@${version} (already published)`);
-            skipped += 1;
-            continue;
+    withPublishManifests(chosen, () => {
+      for (const pkg of chosen) {
+        const tarballPath = packTarball(pkg.pkgDir, scratch);
+        const filesRaw = execFileSync("tar", ["-tf", tarballPath], { encoding: "utf8" });
+        const packedFiles = new Set(filesRaw.split("\n").map((line) => line.trim()).filter(Boolean));
+        const packedManifestRaw = execFileSync("tar", ["-xOzf", tarballPath, "package/package.json"], {
+          encoding: "utf8",
+        });
+        const packed = JSON.parse(packedManifestRaw);
+
+        if (packed.version !== pkg.manifest.version) {
+          throw new Error(`${pkg.manifest.name}: packed version ${packed.version} !== ${pkg.manifest.version}`);
+        }
+        for (const section of DEP_SECTIONS) {
+          const deps = packed[section] ?? {};
+          for (const [dep, spec] of Object.entries(deps)) {
+            if (typeof spec === "string" && spec.startsWith("workspace:")) {
+              throw new Error(`${pkg.manifest.name}: unresolved workspace spec in ${section}.${dep}: ${spec}`);
+            }
+            const local = packages.find((p) => p.manifest.name === dep);
+            if (local !== undefined && spec !== `^${local.manifest.version}`) {
+              throw new Error(`${pkg.manifest.name}: ${section}.${dep} packs as ${spec}, expected ^${local.manifest.version}`);
+            }
           }
         }
-        const tarballPath = packTarball(pkg.pkgDir, scratch);
-        const npmArgs = ["publish", tarballPath, "--access", "public", "--tag", tag];
-        if (dryRun) npmArgs.push("--dry-run");
-        if (provenance) npmArgs.push("--provenance");
-        if (otp !== undefined && otp !== "") npmArgs.push(`--otp=${otp}`);
-
-        console.log(`\n==> ${dryRun ? "[dry-run] " : ""}npm publish ${pkg.manifest.name}@${version} (${tag})`);
-        const res = spawnSync("npm", npmArgs, { cwd: root, stdio: "inherit" });
-        if (res.error !== undefined) throw res.error;
-        if (res.status !== 0) {
-          throw new Error(`npm publish failed for ${pkg.manifest.name}@${version} (exit ${res.status})`);
+        if (hasDevCondition(packed.exports)) {
+          throw new Error(`${pkg.manifest.name}: packed exports still expose "dev" condition`);
         }
-        published += 1;
+        for (const rel of collectAllExportFiles(packed)) {
+          const archivePath = `package/${rel.replace(/^\.\//, "")}`;
+          if (!packedFiles.has(archivePath)) {
+            throw new Error(`${pkg.manifest.name}: packed tarball missing ${archivePath}`);
+          }
+        }
       }
     });
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
 
-  console.log(
-    `release publish${dryRun ? " (dry-run)" : ""}: ${published} published, ${skipped} skipped at v${version} (tag: ${tag})`,
-  );
+  console.log(`release check: ${chosen.length} packages verified (${chosen.map((p) => `${p.dir}@${p.manifest.version}`).join(", ")})`);
 }
 
-/**
- * The packages named in `--packages` (short names such as `canvas` or full `@bevelo/canvas`), or all
- * of them. A chosen package's @bevelo dependencies must be chosen too or already on npm at this
- * version, so nothing published depends on a version that does not exist.
- */
-function selectPackages(ordered, list, version, dryRun) {
-  if (list === undefined || list.trim() === "") return ordered;
-  const fullName = (name) => (name.startsWith("@bevelo/") ? name : `@bevelo/${name}`);
-  const wanted = new Set(list.split(",").map((name) => name.trim()).filter(Boolean).map(fullName));
-  const known = new Set(ordered.map((pkg) => pkg.manifest.name));
-  const unknown = [...wanted].filter((name) => !known.has(name));
-  if (unknown.length > 0) throw new Error(`Unknown packages: ${unknown.join(", ")}`);
-  const chosen = ordered.filter((pkg) => wanted.has(pkg.manifest.name));
-  for (const pkg of chosen) {
-    const deps = { ...pkg.manifest.dependencies, ...pkg.manifest.peerDependencies };
-    for (const dep of Object.keys(deps).filter((name) => known.has(name) && !wanted.has(name))) {
-      if (dryRun) continue;
-      const check = spawnSync("npm", ["view", `${dep}@${version}`, "version"], { encoding: "utf8" });
-      if (check.status !== 0 || check.stdout.trim() !== version) {
-        throw new Error(`${pkg.manifest.name} depends on ${dep}@${version}, which is not on npm; add ${dep} to --packages`);
-      }
+/** Runs build-packages.mjs for the chosen packages and the internal packages they depend on. */
+function buildFor(packages, chosen) {
+  const byName = new Map(packages.map((pkg) => [pkg.manifest.name, pkg]));
+  const known = new Set(byName.keys());
+  const needed = new Set();
+  const visit = (pkg) => {
+    if (needed.has(pkg.dir)) return;
+    needed.add(pkg.dir);
+    for (const dep of internalDeps(pkg, known)) visit(byName.get(dep));
+  };
+  chosen.forEach(visit);
+  const res = spawnSync("node", [join(root, "scripts", "build-packages.mjs"), "--filter", [...needed].join(",")], {
+    cwd: root,
+    stdio: "inherit",
+  });
+  if (res.error !== undefined) throw res.error;
+  if (res.status !== 0) throw new Error(`build-packages failed (exit ${res.status})`);
+}
+
+function cmdPublish(args) {
+  const dryRun = args.includes("--dry-run");
+  const provenance = args.includes("--provenance");
+  const requestedTag = readFlagValue(args, "--tag");
+  const otp = readFlagValue(args, "--otp");
+  const summary = readFlagValue(args, "--summary");
+
+  const packages = discoverPublicPackages();
+  const chosen = selectPackages(sortTopologically(packages), readFlagValue(args, "--packages"));
+  const pending = chosen.filter((pkg) => {
+    if (!onNpm(pkg.manifest.name, pkg.manifest.version)) return true;
+    console.log(`skip ${pkg.manifest.name}@${pkg.manifest.version} (already published)`);
+    return false;
+  });
+  if (summary !== undefined) writeFileSync(summary, "", "utf8");
+  if (pending.length === 0) {
+    console.log("release publish: nothing to publish; bump a version first with `release.mjs version`");
+    return;
+  }
+
+  const known = new Set(packages.map((pkg) => pkg.manifest.name));
+  const going = new Set(pending.map((pkg) => pkg.manifest.name));
+  for (const pkg of pending) {
+    for (const dep of internalDeps(pkg, known)) {
+      const depVersion = packages.find((p) => p.manifest.name === dep).manifest.version;
+      if (going.has(dep) || dryRun || onNpm(dep, depVersion)) continue;
+      throw new Error(`${pkg.manifest.name} depends on ${dep}@^${depVersion}, which is not on npm; publish ${dep} too`);
     }
   }
-  console.log(`publishing only: ${chosen.map((pkg) => pkg.manifest.name).join(", ")}`);
-  return chosen;
+
+  if (!dryRun && process.env.GITHUB_ACTIONS !== "true") {
+    const who = spawnSync("npm", ["whoami"], { encoding: "utf8" });
+    if (who.status !== 0) throw new Error("not logged in to npm; run `npm login` first");
+    console.log(`publishing as npm user ${who.stdout.trim()}`);
+  }
+  if (args.includes("--build")) buildFor(packages, pending);
+  assertDistFilesPresent(pending);
+
+  const scratch = mkdtempSync(join(tmpdir(), "bevelo-release-publish-"));
+  const published = [];
+  try {
+    withPublishManifests(pending, () => {
+      for (const pkg of pending) {
+        const { name, version } = pkg.manifest;
+        const tag = requestedTag === undefined || requestedTag === "" || requestedTag === "auto"
+          ? autoDistTag(version)
+          : requestedTag;
+        const tarballPath = packTarball(pkg.pkgDir, scratch);
+        const npmArgs = ["publish", tarballPath, "--access", "public", "--tag", tag];
+        if (dryRun) npmArgs.push("--dry-run");
+        if (provenance) npmArgs.push("--provenance");
+        if (otp !== undefined && otp !== "") npmArgs.push(`--otp=${otp}`);
+
+        console.log(`\n==> ${dryRun ? "[dry-run] " : ""}npm publish ${name}@${version} (${tag})`);
+        const res = spawnSync("npm", npmArgs, { cwd: root, stdio: "inherit" });
+        if (res.error !== undefined) throw res.error;
+        if (res.status !== 0) throw new Error(`npm publish failed for ${name}@${version} (exit ${res.status})`);
+        published.push(`${name}@${version}`);
+        if (summary !== undefined && !dryRun) writeFileSync(summary, `${published.join("\n")}\n`, "utf8");
+      }
+    });
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+
+  console.log(`release publish${dryRun ? " (dry-run)" : ""}: ${published.join(", ")}`);
 }
 
 function main() {
   const args = process.argv.slice(2).filter((arg) => arg !== "--");
   const [command, ...rest] = args;
-  if (command === "version") {
+  if (command === "status") {
+    cmdStatus(rest);
+  } else if (command === "version") {
     cmdVersion(rest);
   } else if (command === "check") {
-    cmdCheck();
+    cmdCheck(rest);
   } else if (command === "publish") {
     cmdPublish(rest);
   } else {
-    throw new Error(`Unknown command "${command ?? ""}". Expected: version | check | publish`);
+    throw new Error(`Unknown command "${command ?? ""}". Expected: status | version | check | publish`);
   }
 }
 

@@ -581,28 +581,28 @@ importers:
   packages/canvas:
     dependencies:
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
 
   packages/core:
     dependencies:
       '@bevelo/date':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../date
       '@bevelo/dnd':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dnd
       '@bevelo/dom':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dom
       '@bevelo/motion':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../motion
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
       '@bevelo/virtual':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../virtual
 
   packages/date: {}
@@ -610,16 +610,16 @@ importers:
   packages/dnd:
     dependencies:
       '@bevelo/motion':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../motion
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
 
   packages/dom:
     dependencies:
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
 
   packages/icons: {}
@@ -629,53 +629,53 @@ importers:
   packages/motion:
     dependencies:
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
 
   packages/query:
     dependencies:
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
 
   packages/react:
     dependencies:
       '@bevelo/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@bevelo/date':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../date
       '@bevelo/dnd':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dnd
       '@bevelo/dom':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dom
       '@bevelo/icons':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../icons
       '@bevelo/motion':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../motion
       '@bevelo/query':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../query
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
       '@bevelo/shortcuts':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../shortcuts
       '@bevelo/virtual':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../virtual
     devDependencies:
       '@bevelo/testing':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../testing
       '@bevelo/web':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../web
       '@types/react':
         specifier: 19.3.0
@@ -695,35 +695,35 @@ importers:
   packages/shortcuts:
     dependencies:
       '@bevelo/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
 
   packages/solid:
     dependencies:
       '@bevelo/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@bevelo/dnd':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dnd
       '@bevelo/dom':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dom
       '@bevelo/icons':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../icons
       '@bevelo/motion':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../motion
       '@bevelo/query':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../query
       '@bevelo/virtual':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../virtual
     devDependencies:
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
       solid-js:
         specifier: ^1.9.19
@@ -737,31 +737,31 @@ importers:
   packages/svelte:
     dependencies:
       '@bevelo/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@bevelo/date':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../date
       '@bevelo/dnd':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dnd
       '@bevelo/dom':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dom
       '@bevelo/icons':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../icons
       '@bevelo/motion':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../motion
       '@bevelo/query':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../query
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
       '@bevelo/virtual':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../virtual
     devDependencies:
       '@sveltejs/package':
@@ -780,53 +780,53 @@ importers:
   packages/testing:
     dependencies:
       '@bevelo/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@bevelo/virtual':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../virtual
     devDependencies:
       '@bevelo/dnd':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dnd
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
 
   packages/virtual:
     dependencies:
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
 
   packages/vue:
     dependencies:
       '@bevelo/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@bevelo/date':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../date
       '@bevelo/dnd':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dnd
       '@bevelo/dom':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dom
       '@bevelo/icons':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../icons
       '@bevelo/motion':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../motion
       '@bevelo/query':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../query
       '@bevelo/runtime':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../runtime
       '@bevelo/virtual':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../virtual
     devDependencies:
       '@vitejs/plugin-vue':
@@ -842,23 +842,23 @@ importers:
   packages/web:
     dependencies:
       '@bevelo/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       '@bevelo/dom':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../dom
       '@bevelo/icons':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../icons
       '@bevelo/motion':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../motion
       '@bevelo/query':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../query
     devDependencies:
       '@bevelo/testing':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../testing
 
 packages:

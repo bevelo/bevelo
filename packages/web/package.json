@@ -591,14 +591,14 @@
     "generate:check": "node scripts/sync-elements.mjs --check"
   },
   "dependencies": {
-    "@bevelo/core": "workspace:*",
-    "@bevelo/dom": "workspace:*",
-    "@bevelo/icons": "workspace:*",
-    "@bevelo/motion": "workspace:*",
-    "@bevelo/query": "workspace:*"
+    "@bevelo/core": "workspace:^",
+    "@bevelo/dom": "workspace:^",
+    "@bevelo/icons": "workspace:^",
+    "@bevelo/motion": "workspace:^",
+    "@bevelo/query": "workspace:^"
   },
   "devDependencies": {
-    "@bevelo/testing": "workspace:*"
+    "@bevelo/testing": "workspace:^"
   },
   "sideEffects": [
     "./src/elements.ts",

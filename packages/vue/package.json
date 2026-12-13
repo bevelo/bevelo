@@ -582,15 +582,15 @@
     "vue": "^3.5.45"
   },
   "dependencies": {
-    "@bevelo/core": "workspace:*",
-    "@bevelo/date": "workspace:*",
-    "@bevelo/dnd": "workspace:*",
-    "@bevelo/dom": "workspace:*",
-    "@bevelo/icons": "workspace:*",
-    "@bevelo/motion": "workspace:*",
-    "@bevelo/query": "workspace:*",
-    "@bevelo/runtime": "workspace:*",
-    "@bevelo/virtual": "workspace:*"
+    "@bevelo/core": "workspace:^",
+    "@bevelo/date": "workspace:^",
+    "@bevelo/dnd": "workspace:^",
+    "@bevelo/dom": "workspace:^",
+    "@bevelo/icons": "workspace:^",
+    "@bevelo/motion": "workspace:^",
+    "@bevelo/query": "workspace:^",
+    "@bevelo/runtime": "workspace:^",
+    "@bevelo/virtual": "workspace:^"
   },
   "sideEffects": false,
   "files": [

@@ -1346,12 +1346,12 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@bevelo/date": "workspace:*",
-    "@bevelo/dnd": "workspace:*",
-    "@bevelo/dom": "workspace:*",
-    "@bevelo/motion": "workspace:*",
-    "@bevelo/runtime": "workspace:*",
-    "@bevelo/virtual": "workspace:*"
+    "@bevelo/date": "workspace:^",
+    "@bevelo/dnd": "workspace:^",
+    "@bevelo/dom": "workspace:^",
+    "@bevelo/motion": "workspace:^",
+    "@bevelo/runtime": "workspace:^",
+    "@bevelo/virtual": "workspace:^"
   },
   "files": [
     "dist"
