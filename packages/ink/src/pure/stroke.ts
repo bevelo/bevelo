@@ -50,22 +50,24 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
   let arc = 0;
   let lastInput: InkInput | undefined;
 
-  const widthAt = (input: InkInput, distance: number): { width: number; alpha: number } => {
+  const widthAt = (input: InkInput, distance: number, angle: number): { width: number; alpha: number } => {
     const pressure = clamp01(input.pressure ?? NO_PRESSURE);
     const lean = Math.sin(clamp01((input.tilt ?? 0) / (Math.PI / 2)) * (Math.PI / 2)) ** 2;
     const pressureFactor = Math.max(0.1, 1 + brush.pressureWidth * (pressure * 2 - 1));
     const speedFactor = 1 - brush.speedThinning * smoothstep(SLOW, FAST, speed);
     const tiltFactor = 1 + brush.tiltWidth * lean;
+    // Down the page the nib is pressed and spread; going up it skates on one tine.
+    const stroke = brush.downstroke === undefined ? 1 : 1 - brush.downstroke * (1 - smoothstep(-0.35, 0.75, Math.sin(angle)));
     const entry = brush.taper.start > 0 ? TAPER_FLOOR + (1 - TAPER_FLOOR) * smoothstep(0, brush.taper.start * size, distance) : 1;
     const alpha = clamp01(1 - brush.pressureAlpha * (1 - Math.min(1, pressure / 0.7))) * (1 - (brush.tiltWidth > 0 ? 0.5 * lean : 0));
-    return { width: Math.max(0.05, size * brush.widthScale * pressureFactor * speedFactor * tiltFactor * entry), alpha };
+    return { width: Math.max(0.05, size * brush.widthScale * pressureFactor * speedFactor * tiltFactor * stroke * entry), alpha };
   };
 
   const push = (x: number, y: number, input: InkInput): void => {
     const previous = samples.at(-1);
-    const { width, alpha } = widthAt(input, arc);
+    const angle = previous === undefined ? Math.PI / 2 : Math.atan2(y - previous.y, x - previous.x);
+    const { width, alpha } = widthAt(input, arc, angle);
     const smoothedWidth = previous === undefined ? width : previous.width + (width - previous.width) * 0.5;
-    const angle = previous === undefined ? 0 : Math.atan2(y - previous.y, x - previous.x);
     samples.push({ x, y, time: input.time - start, width: smoothedWidth, alpha, angle });
   };
 
@@ -98,11 +100,11 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
         const gap = Math.hypot(lastInput.x - last.x, lastInput.y - last.y);
         if (gap > 1e-3) {
           arc += gap;
-          const { width, alpha } = widthAt(lastInput, arc);
+          const angle = Math.atan2(lastInput.y - last.y, lastInput.x - last.x);
+          const { width, alpha } = widthAt(lastInput, arc, angle);
           out.push({
             x: lastInput.x, y: lastInput.y, time: Math.max(last.time, lastInput.time - start),
-            width: last.width + (width - last.width) * 0.5, alpha,
-            angle: Math.atan2(lastInput.y - last.y, lastInput.x - last.x),
+            width: last.width + (width - last.width) * 0.5, alpha, angle,
           });
         }
       }

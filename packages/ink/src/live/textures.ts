@@ -100,12 +100,12 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       // dabs fill them in and the stroke reads as flat.
       const streaks = smooth(clamp01((line - 0.36) / 0.2));
       const pits = grain[at]! < 0.18 ? grain[at]! / 0.18 : 1;
-      return edge * (0.06 + streaks * 0.94) * pits;
+      return edge * (0.7 + streaks * 0.3) * pits;
     }
-    // Watercolour: an even, soft-edged disc with a wavering boundary. Pooling is a property of the
-    // whole stroke's edge, not of each dab, so it is shaped after the dabs are laid down.
+    // Watercolour: an even, soft-edged disc with a wavering boundary. Pigment builds up where dabs
+    // overlap, so a slow turn or a stroke crossing itself comes out darker, as a wet wash does.
     const boundary = 0.9 + (rimAt(angle) - 0.5) * 0.06;
-    const inside = smooth(clamp01((boundary - r) * 5));
+    const inside = smooth(clamp01((boundary - r) * 8));
     return inside * (0.8 + grain[at]! * 0.2);
   };
 }
@@ -129,7 +129,9 @@ export function paperTexture(factory: InkCanvasFactory, depth: number): InkCanva
   const quantized = Math.round(clamp01(depth) * 20) / 20;
   return cached(factory, `paper:${quantized}`, () => {
     const field = paperField();
-    return toCanvas(factory, PAPER, PAPER, (x, y) => 1 - quantized * (1 - field[y * PAPER + x]!));
+    // Grain is pits, not a tint: most of the paper takes full ink and the low hollows take none, so
+    // a heavily inked stroke stays dark with clear specks instead of turning evenly grey.
+    return toCanvas(factory, PAPER, PAPER, (x, y) => 1 - quantized * smooth(clamp01((0.37 - field[y * PAPER + x]!) / 0.12)));
   });
 }
 

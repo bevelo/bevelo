@@ -117,7 +117,6 @@ uniform vec2 u_origin;
 uniform float u_scale;
 uniform float u_grain;
 uniform float u_useGrain;
-uniform float u_pooling;
 uniform vec4 u_color;
 out vec4 outColor;
 void main() {
@@ -125,11 +124,7 @@ void main() {
   float coverage = texture(u_coverage, frag / u_capacity).a;
   vec2 world = u_origin + vec2(frag.x, u_size.y - frag.y) / u_scale;
   float paper = texture(u_paper, world / u_grain).a;
-  // Pooling shapes coverage so it peaks where it is still rising, at the stroke's soft outer edge,
-  // and settles lower in the fully covered middle.
-  // It also levels the wash: overlapping dabs pile up unevenly, and a wash reads as one even film.
-  float shaped = mix(coverage, smoothstep(0.02, 0.3, coverage) * (1.0 - u_pooling * smoothstep(0.3, 0.8, coverage)), step(0.001, u_pooling));
-  float a = shaped * mix(1.0, paper, u_useGrain) * u_color.a;
+  float a = coverage * mix(1.0, paper, u_useGrain) * u_color.a;
   outColor = vec4(u_color.rgb * a, a);
 }`;
 
@@ -471,8 +466,7 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
           gl.uniform1f(uniform(finishProgram, "u_scale"), view.scale);
           gl.uniform1f(uniform(finishProgram, "u_grain"), (brush.grain?.scale ?? 1) * PAPER_TEXELS);
           gl.uniform1f(uniform(finishProgram, "u_useGrain"), brush.grain !== undefined && brush.grain.depth > 0 ? 1 : 0);
-          gl.uniform1f(uniform(finishProgram, "u_pooling"), brush.pooling ?? 0);
-          gl.uniform4f(uniform(finishProgram, "u_color"), r, g, b, a);
+              gl.uniform4f(uniform(finishProgram, "u_color"), r, g, b, a);
           gl.bindVertexArray(finishVao);
           gl.drawArrays(gl.TRIANGLES, 0, 6);
           gl.bindVertexArray(null);

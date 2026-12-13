@@ -83,7 +83,8 @@ function InkBoard(): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState<string>(COLORS[5]);
-  const [sizeIndex, setSizeIndex] = useState(2);
+  // Undefined until the slider moves: each brush starts at its own default size.
+  const [sizeIndex, setSizeIndex] = useState<number | undefined>(undefined);
   const [gpuOn, setGpuOn] = useState(true);
   const [rulerOn, setRulerOn] = useState(false);
   const [stats, setStats] = useState<Stats>({ frameMs: 0, cacheMb: 0, strokes: 0, gpu: false });
@@ -213,7 +214,7 @@ function InkBoard(): JSX.Element {
 
   const brushSize = (brush: BrushId) => {
     const sizes = INK_BRUSHES[brush].sizes;
-    return sizes[Math.min(sizeIndex, sizes.length - 1)] ?? INK_BRUSHES[brush].defaultSize;
+    return (sizeIndex === undefined ? undefined : sizes[Math.min(sizeIndex, sizes.length - 1)]) ?? INK_BRUSHES[brush].defaultSize;
   };
 
   const snapped = (inputs: InkInput[]): InkInput[] => {
@@ -344,7 +345,7 @@ function InkBoard(): JSX.Element {
     <div className="canvas-ink" data-example="canvas-ink" data-testid="canvas-ink">
       <div className="canvas-ink__toolbar" role="toolbar" aria-label="Ink tools">
         {tools.map((t) => (
-          <button key={t.id} type="button" aria-pressed={tool === t.id} onClick={() => setTool(t.id)}>
+          <button key={t.id} type="button" aria-pressed={tool === t.id} onClick={() => { setTool(t.id); setSizeIndex(undefined); }}>
             {t.label}
           </button>
         ))}
@@ -354,7 +355,7 @@ function InkBoard(): JSX.Element {
         ))}
         <label>
           Size
-          <input type="range" min={0} max={4} value={sizeIndex} onChange={(e) => setSizeIndex(Number(e.target.value))} />
+          <input type="range" min={0} max={4} value={sizeIndex ?? Math.max(0, tool in INK_BRUSHES ? INK_BRUSHES[tool as BrushId].sizes.indexOf(INK_BRUSHES[tool as BrushId].defaultSize) : 2)} onChange={(e) => setSizeIndex(Number(e.target.value))} />
         </label>
         <button type="button" aria-pressed={rulerOn} onClick={() => setRulerOn((v) => !v)}>Ruler</button>
         <button type="button" aria-pressed={gpuOn} onClick={() => setGpuOn((v) => !v)}>GPU</button>

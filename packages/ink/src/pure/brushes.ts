@@ -51,11 +51,8 @@ export interface InkBrush {
   readonly widthScale: number;
   readonly paint: InkBrushPaint;
   readonly grain?: InkGrain;
-  /**
-   * 0..1: how much darker the stroke's outer edge is than its middle, as pigment that pools where a
-   * wash dries. Painted on the GPU, where the finish pass can shape coverage; Canvas2D paints it flat.
-   */
-  readonly pooling?: number;
+  /** 0..1: how much thinner a stroke going up the page is than one coming down, as a split nib draws. */
+  readonly downstroke?: number;
   /** How the stroke meets what is below it. Multiply lets earlier ink show through, as a highlighter does. */
   readonly blend: "normal" | "multiply";
   /** The opacity a new stroke starts with. */
@@ -83,57 +80,57 @@ const round: InkNib = { kind: "round" };
  */
 export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   pen: {
-    id: "pen", label: "Pen", sizes: [1, 2, 4, 6, 10], defaultSize: 4, widthScale: 0.5,
+    id: "pen", label: "Pen", sizes: [1, 2, 4, 6, 10], defaultSize: 4, widthScale: 0.75,
     paint: { kind: "swept", nib: round }, blend: "normal", defaultOpacity: 1,
     pressureWidth: 0.55, pressureAlpha: 0, speedThinning: 0.3, tiltWidth: 0,
     taper: { start: 1.5, end: 3 }, smoothing: 0.45,
   },
   fineliner: {
-    id: "fineliner", label: "Fineliner", sizes: [0.5, 1, 2, 3, 4], defaultSize: 2, widthScale: 1.35,
+    id: "fineliner", label: "Fineliner", sizes: [0.5, 1, 2, 3, 4], defaultSize: 0.5, widthScale: 1.9,
     paint: { kind: "swept", nib: round }, blend: "normal", defaultOpacity: 1,
     pressureWidth: 0, pressureAlpha: 0, speedThinning: 0, tiltWidth: 0,
     taper: { start: 0, end: 0 }, smoothing: 0.3,
   },
   marker: {
-    id: "marker", label: "Marker", sizes: [10, 17, 24, 32, 40], defaultSize: 24, widthScale: 0.5,
-    paint: { kind: "swept", nib: round },
-    grain: { depth: 0.08, scale: 0.4 }, blend: "multiply", defaultOpacity: 0.7,
+    id: "marker", label: "Marker", sizes: [10, 17, 24, 32, 40], defaultSize: 24, widthScale: 0.9,
+    paint: { kind: "swept", nib: { kind: "oval", aspect: 0.45, angle: "fixed", fixedAngle: 0 } },
+    grain: { depth: 0.08, scale: 0.4 }, blend: "multiply", defaultOpacity: 0.5,
     pressureWidth: 0.15, pressureAlpha: 0, speedThinning: 0, tiltWidth: 0.25,
     taper: { start: 0, end: 0 }, smoothing: 0.4,
   },
   pencil: {
-    id: "pencil", label: "Pencil", sizes: [1, 2, 3, 5, 8], defaultSize: 3, widthScale: 0.55,
-    paint: { kind: "stamped", texture: "graphite", spacing: 0.12, alpha: 0.62, scatter: 0.05, stretch: 1, spin: "random" },
-    grain: { depth: 0.55, scale: 0.25 }, blend: "normal", defaultOpacity: 1,
-    pressureWidth: 0.25, pressureAlpha: 0.85, speedThinning: 0, tiltWidth: 2.2,
+    id: "pencil", label: "Pencil", sizes: [1, 2, 3, 5, 8], defaultSize: 3, widthScale: 1.5,
+    paint: { kind: "stamped", texture: "graphite", spacing: 0.12, alpha: 0.9, scatter: 0.05, stretch: 1, spin: "random" },
+    grain: { depth: 0.6, scale: 0.25 }, blend: "normal", defaultOpacity: 1,
+    pressureWidth: 0.25, pressureAlpha: 0.5, speedThinning: 0, tiltWidth: 2.2,
     taper: { start: 0.8, end: 1.2 }, smoothing: 0.35,
   },
   crayon: {
-    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.3,
-    paint: { kind: "stamped", texture: "wax", spacing: 0.12, alpha: 0.75, scatter: 0, stretch: 1.35, spin: "travel" },
-    grain: { depth: 0.6, scale: 0.3 }, blend: "normal", defaultOpacity: 1,
-    pressureWidth: 0.2, pressureAlpha: 0.55, speedThinning: 0, tiltWidth: 0.6,
+    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.6,
+    paint: { kind: "stamped", texture: "wax", spacing: 0.1, alpha: 1, scatter: 0.04, stretch: 1.35, spin: "travel" },
+    grain: { depth: 0.7, scale: 0.55 }, blend: "normal", defaultOpacity: 1,
+    pressureWidth: 0.2, pressureAlpha: 0.25, speedThinning: 0, tiltWidth: 0.6,
     taper: { start: 0.25, end: 0.4 }, smoothing: 0.3,
   },
   fountain: {
-    id: "fountain", label: "Fountain pen", sizes: [1.5, 2.5, 4, 8, 14], defaultSize: 4, widthScale: 0.4,
-    paint: { kind: "swept", nib: { kind: "oval", aspect: 0.3, angle: "fixed", fixedAngle: -Math.PI / 5 } },
-    blend: "normal", defaultOpacity: 1,
+    id: "fountain", label: "Fountain pen", sizes: [1.5, 2.5, 4, 8, 14], defaultSize: 4, widthScale: 2,
+    paint: { kind: "swept", nib: round },
+    downstroke: 0.8, blend: "normal", defaultOpacity: 1,
     pressureWidth: 0.35, pressureAlpha: 0, speedThinning: 0.15, tiltWidth: 0,
     taper: { start: 0.6, end: 1.4 }, smoothing: 0.6,
   },
   calligraphy: {
-    id: "calligraphy", label: "Calligraphy", sizes: [5, 12, 18, 29, 40], defaultSize: 18, widthScale: 0.55,
-    paint: { kind: "swept", nib: { kind: "oval", aspect: 0.45, angle: "fixed", fixedAngle: 0.15 } },
+    id: "calligraphy", label: "Calligraphy", sizes: [5, 12, 18, 29, 40], defaultSize: 18, widthScale: 1.25,
+    paint: { kind: "swept", nib: { kind: "oval", aspect: 0.06, angle: "fixed", fixedAngle: 0 } },
     blend: "normal", defaultOpacity: 1,
     pressureWidth: 0.3, pressureAlpha: 0, speedThinning: 0.2, tiltWidth: 0,
     taper: { start: 0, end: 0.3 }, smoothing: 0.55,
   },
   watercolor: {
-    id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 0.95,
-    paint: { kind: "stamped", texture: "wash", spacing: 0.1, alpha: 0.08, scatter: 0.03, stretch: 1, spin: "random" },
-    grain: { depth: 0.22, scale: 0.8 }, pooling: 0.12, blend: "multiply", defaultOpacity: 0.55,
-    pressureWidth: 0.45, pressureAlpha: 0.6, speedThinning: 0.25, tiltWidth: 0,
+    id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 1.15,
+    paint: { kind: "stamped", texture: "wash", spacing: 0.1, alpha: 0.16, scatter: 0.03, stretch: 1, spin: "random" },
+    grain: { depth: 0.1, scale: 0.8 }, blend: "multiply", defaultOpacity: 0.9,
+    pressureWidth: 0.45, pressureAlpha: 0.3, speedThinning: 0.25, tiltWidth: 0,
     taper: { start: 0.2, end: 0.5 }, smoothing: 0.25,
   },
 };

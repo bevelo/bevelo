@@ -51,7 +51,7 @@ function frame(ctx: CanvasRenderingContext2D) {
 | `crayon` | Wax dabs dragged along the stroke, streaked, through coarse paper |
 | `fountain` | Oval nib at a fixed angle |
 | `calligraphy` | Broad oval nib: thick and thin by direction |
-| `watercolor` | Soft wash dabs levelled into one film, pigment pooled at the edge |
+| `watercolor` | Soft wash dabs that build up where the stroke slows or crosses itself |
 
 All textures are generated procedurally from fixed seeds at first use.
 

@@ -84,13 +84,6 @@ export function finishLayer(layer: InkLayer, factory: InkCanvasFactory, stroke: 
   const brush = INK_BRUSHES[stroke.brush];
   const ctx = layer.ctx;
   ctx.globalAlpha = 1;
-  if (brush.pooling !== undefined && brush.pooling > 0) {
-    // The GPU levels a wash with a curve over coverage; here the layer is composited onto itself,
-    // which raises alpha to 1 - (1 - a)^4: the same even film, without reading a pixel back.
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalCompositeOperation = "source-over";
-    for (let pass = 0; pass < 2; pass += 1) ctx.drawImage(ctx.canvas as CanvasImageSource, 0, 0);
-  }
   resetLayerTransform(layer);
   if (brush.grain !== undefined && brush.grain.depth > 0) {
     const pattern = ctx.createPattern(paperTexture(factory, brush.grain.depth), "repeat");
