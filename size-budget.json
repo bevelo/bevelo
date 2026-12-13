@@ -301,7 +301,7 @@
     "react/dnd-list": {
       "pkg": "react",
       "fixture": "packages/react/size-fixtures/react-dnd-list.tsx",
-      "maxGzipBytes": 13350,
+      "maxGzipBytes": 13370,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -313,7 +313,7 @@
     "react/dnd-kanban": {
       "pkg": "react",
       "fixture": "packages/react/size-fixtures/react-dnd-kanban.tsx",
-      "maxGzipBytes": 15550,
+      "maxGzipBytes": 15570,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -351,7 +351,7 @@
     "vue/dnd": {
       "pkg": "vue",
       "subpath": "./dnd",
-      "maxGzipBytes": 12850,
+      "maxGzipBytes": 12870,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -435,7 +435,7 @@
     "solid/dnd": {
       "pkg": "solid",
       "subpath": "./dnd",
-      "maxGzipBytes": 12780,
+      "maxGzipBytes": 12800,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -470,7 +470,7 @@
     "solid/dnd-list": {
       "pkg": "solid",
       "fixture": "packages/solid/size-fixtures/sortable-list.tsx",
-      "maxGzipBytes": 13160,
+      "maxGzipBytes": 13180,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -482,7 +482,7 @@
     "solid/dnd-list-animated": {
       "pkg": "solid",
       "fixture": "packages/solid/size-fixtures/sortable-list-animated.tsx",
-      "maxGzipBytes": 13770,
+      "maxGzipBytes": 13790,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -519,7 +519,7 @@
     "svelte/dnd": {
       "pkg": "svelte",
       "subpath": "./dnd",
-      "maxGzipBytes": 12750,
+      "maxGzipBytes": 12770,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -566,7 +566,7 @@
     "svelte/dnd-list-animated": {
       "pkg": "svelte",
       "fixture": "packages/svelte/size-fixtures/svelte-dnd-list-animated.svelte",
-      "maxGzipBytes": 13900,
+      "maxGzipBytes": 13920,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -615,7 +615,7 @@
     "dnd/list": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/list.ts",
-      "maxGzipBytes": 12400,
+      "maxGzipBytes": 12420,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -627,7 +627,7 @@
     "dnd/kanban": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/kanban.ts",
-      "maxGzipBytes": 14550,
+      "maxGzipBytes": 14570,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -639,7 +639,7 @@
     "dnd/kanban-animate": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/kanban-animate.ts",
-      "maxGzipBytes": 15070,
+      "maxGzipBytes": 15090,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -651,7 +651,7 @@
     "dnd/kanban-flip": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/kanban-flip.ts",
-      "maxGzipBytes": 16570,
+      "maxGzipBytes": 16590,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -662,7 +662,7 @@
     "dnd/tree": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/tree.ts",
-      "maxGzipBytes": 13432,
+      "maxGzipBytes": 13452,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -673,7 +673,7 @@
     "dnd/editor-blocks": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/editor-blocks.ts",
-      "maxGzipBytes": 14000,
+      "maxGzipBytes": 14020,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -744,7 +744,7 @@
     "dnd/list-monitor": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/list-monitor.ts",
-      "maxGzipBytes": 12550,
+      "maxGzipBytes": 12570,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -898,7 +898,7 @@
     "dnd/axis-overlap": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/axis-overlap.ts",
-      "maxGzipBytes": 12950,
+      "maxGzipBytes": 12970,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -909,7 +909,7 @@
     "dnd/entities": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/entities.ts",
-      "maxGzipBytes": 13270,
+      "maxGzipBytes": 13290,
       "forbidDomains": [
         "virtual",
         "dom",

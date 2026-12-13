@@ -116,6 +116,8 @@ export interface DndOptions<Op extends Operation = "move", P extends DndPlugins 
   readonly commitTimeoutMs?: number;
   /** When a press becomes a drag; a function decides per press, null refuses it. */
   readonly activation?: ActivationOptions | ((event: PointerEvent) => ActivationOptions | null);
+  /** Whether a lift key starts a keyboard drag. Default: the handle itself must be the target. */
+  readonly keyboardActivation?: (event: KeyboardEvent) => boolean;
   readonly document?: Document;
   readonly frame?: FrameLoop;
 }
@@ -299,7 +301,7 @@ export function createDnd<const P extends DndPlugins = []>(
     });
     bound.set(el, key);
     const offKey = listen<KeyboardEvent>(el, "keydown", (event) => {
-      if (event.target !== el || !isLiftKey(event.key) || !canLift(key, el)) return;
+      if (!isLiftKey(event.key) || !(opts.keyboardActivation?.(event) ?? event.target === el) || !canLift(key, el)) return;
       event.preventDefault();
       lift(key, null, modifiersOf(event));
     });

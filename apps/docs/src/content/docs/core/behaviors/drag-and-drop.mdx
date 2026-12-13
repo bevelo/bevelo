@@ -35,7 +35,7 @@ dnd.zone({ id: "list", items: items.map((item) => item.id) }).attach(listElement
 for (const row of rows) dnd.item(row.dataset.id, row);
 ```
 
-A pointer press past the activation distance lifts the item. Space or Enter on a focused handle lifts it too, arrows step it, Space drops and Escape cancels. Both paths run `dragReducer`, write the same announcements and end in the same `onDrop` result.
+A pointer press past the activation distance lifts the item. Space or Enter on a focused handle lifts it too, arrows step it, Space drops and Escape cancels. Both paths run `dragReducer`, write the same announcements and end in the same `onDrop` result. By default keyboard input must target the registered handle itself; `keyboardActivation` can opt into a nested keyboard grip inside a composite pointer handle.
 
 ## Board target resolution
 

@@ -439,6 +439,38 @@ describe("monitorDrag", () => {
 });
 
 describe("createDnd keyboard drags", () => {
+  it("lets a composite handle choose its nested keyboard input", () => {
+    const { dnd } = setup({
+      keyboardActivation: (event) =>
+        event.target instanceof HTMLElement && event.target.dataset["keyboardHandle"] !== undefined,
+    });
+    const { rows } = register(dnd, "list", ["a", "b", "c"]);
+    const a = rows.get("a")!;
+    dnd.handle("a", a);
+    const grip = document.createElement("button");
+    grip.dataset["keyboardHandle"] = "";
+    const action = document.createElement("button");
+    a.append(grip, action);
+
+    key(action, " ");
+    expect(dnd.state.get().phase).toBe("idle");
+    key(grip, " ");
+    expect(dnd.state.get()).toMatchObject({ phase: "dragging", input: "keyboard" });
+    key(grip, "Escape");
+  });
+
+  it("keeps nested key input inactive without a composite keyboard policy", () => {
+    const { dnd } = setup();
+    const { rows } = register(dnd, "list", ["a", "b", "c"]);
+    const a = rows.get("a")!;
+    dnd.handle("a", a);
+    const grip = document.createElement("button");
+    a.append(grip);
+
+    key(grip, " ");
+    expect(dnd.state.get().phase).toBe("idle");
+  });
+
   it("lifts, steps and drops with announcements", () => {
     const { dnd, drops } = setup({ label: (k) => "Card " + k });
     const { rows } = register(dnd, "list", ["a", "b", "c"]);

@@ -59,6 +59,7 @@ Pointer: press and move past the activation distance. Keyboard: focus an item, p
 - `spec.items` is the zone's order. After a drop, a changed `items` tells the engine that your app has committed, so the drop animation measures the new layout.
 - `spec.hitSlop` can extend the hit frame after ordinary scroll clipping, for example `hitSlop: { left: 56 }` when a row handle lives in an external gutter. It affects ownership only; slot projection still uses the zone origin and track.
 - Spread `attrs` on the element that starts the drag. Without `handleRef`, that element is the item. With `handleRef` on a grip, only the grip starts a drag.
+- Keyboard input normally starts only when the handle itself is the event target. For a composite card whose whole surface is the pointer handle and whose nested grip owns keyboard input, pass `keyboardActivation` to `useDnd` and inspect `event.target`.
 
 ## Lifecycle monitors
 
