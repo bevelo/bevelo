@@ -116,8 +116,8 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@bevelo/motion": "workspace:*",
-    "@bevelo/runtime": "workspace:*"
+    "@bevelo/motion": "workspace:^",
+    "@bevelo/runtime": "workspace:^"
   },
   "sideEffects": false,
   "files": [

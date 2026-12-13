@@ -50,7 +50,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@bevelo/runtime": "workspace:*"
+    "@bevelo/runtime": "workspace:^"
   },
   "sideEffects": false,
   "files": [

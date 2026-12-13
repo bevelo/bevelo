@@ -583,18 +583,18 @@
     "test": "vp test run"
   },
   "devDependencies": {
-    "@bevelo/runtime": "workspace:*",
+    "@bevelo/runtime": "workspace:^",
     "solid-js": "^1.9.19",
     "vite-plugin-solid": "^2.11.16"
   },
   "dependencies": {
-    "@bevelo/core": "workspace:*",
-    "@bevelo/dom": "workspace:*",
-    "@bevelo/dnd": "workspace:*",
-    "@bevelo/icons": "workspace:*",
-    "@bevelo/motion": "workspace:*",
-    "@bevelo/query": "workspace:*",
-    "@bevelo/virtual": "workspace:*"
+    "@bevelo/core": "workspace:^",
+    "@bevelo/dom": "workspace:^",
+    "@bevelo/dnd": "workspace:^",
+    "@bevelo/icons": "workspace:^",
+    "@bevelo/motion": "workspace:^",
+    "@bevelo/query": "workspace:^",
+    "@bevelo/virtual": "workspace:^"
   },
   "sideEffects": false,
   "files": [

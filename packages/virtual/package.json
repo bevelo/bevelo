@@ -27,7 +27,7 @@
     }
   },
   "dependencies": {
-    "@bevelo/runtime": "workspace:*"
+    "@bevelo/runtime": "workspace:^"
   },
   "scripts": {
     "build": "vp pack",

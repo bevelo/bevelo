@@ -43,6 +43,7 @@
     "check:hygiene": "node scripts/check-hygiene.mjs",
     "bench:perf": "pnpm --filter @bevelo/perf-bench perf",
     "check:perf": "pnpm --filter @bevelo/perf-bench check",
+    "release:status": "node scripts/release.mjs status",
     "release:version": "node scripts/release.mjs version",
     "release:check": "node scripts/release.mjs check",
     "release:publish": "node scripts/release.mjs publish",

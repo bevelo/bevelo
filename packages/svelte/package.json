@@ -514,15 +514,15 @@
     "svelte-check": "4.7.8"
   },
   "dependencies": {
-    "@bevelo/core": "workspace:*",
-    "@bevelo/icons": "workspace:*",
-    "@bevelo/dom": "workspace:*",
-    "@bevelo/date": "workspace:*",
-    "@bevelo/motion": "workspace:*",
-    "@bevelo/dnd": "workspace:*",
-    "@bevelo/query": "workspace:*",
-    "@bevelo/runtime": "workspace:*",
-    "@bevelo/virtual": "workspace:*"
+    "@bevelo/core": "workspace:^",
+    "@bevelo/icons": "workspace:^",
+    "@bevelo/dom": "workspace:^",
+    "@bevelo/date": "workspace:^",
+    "@bevelo/motion": "workspace:^",
+    "@bevelo/dnd": "workspace:^",
+    "@bevelo/query": "workspace:^",
+    "@bevelo/runtime": "workspace:^",
+    "@bevelo/virtual": "workspace:^"
   },
   "sideEffects": false,
   "peerDependencies": {
