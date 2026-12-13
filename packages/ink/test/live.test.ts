@@ -3,6 +3,9 @@ import {
   buildSamples, createInkGpu, sharedInkGpu, createInkRenderer, createLiveStroke, INK_BRUSHES, inkInputsFromPointer,
   type InkContext, type InkInput, type InkStroke,
 } from "../src/index";
+import { createStampWalker } from "../src/pure/stamps";
+import { createInstancePacker, fitRaster, growOutput, nibFrame, SEGMENT_STRIDE, STAMP_STRIDE } from "../src/live/instances";
+import type { InkCanvas } from "../src/live/surface";
 import { fakeContext, fakeFactory, installPath2D, type Recorded } from "./support/fake-canvas";
 
 beforeAll(installPath2D);
@@ -157,5 +160,36 @@ describe("gpu", () => {
   it("is absent where there is no WebGL2", () => {
     expect(createInkGpu({ createCanvas: fakeFactory().factory })).toBeUndefined();
     expect(sharedInkGpu(fakeFactory().factory)).toBeUndefined();
+  });
+});
+
+describe("gpu instances", () => {
+  const samples = buildSamples(inputs(12), INK_BRUSHES.pen, 6);
+
+  it("packs each segment from the sample before it, with both radii", () => {
+    const { data, count } = createInstancePacker().segments(samples, 1, 4);
+    expect(count).toBe(3);
+    expect(Array.from(data.subarray(0, SEGMENT_STRIDE))).toEqual(
+      [samples[0]!.x, samples[0]!.y, samples[1]!.x, samples[1]!.y, samples[0]!.width / 2, samples[1]!.width / 2].map(Math.fround),
+    );
+  });
+
+  it("packs dabs and erasures in the shared layout", () => {
+    const pack = createInstancePacker();
+    const dabs = pack.stamps(samples, samples.length, createStampWalker({ kind: "stamped", texture: "wax", spacing: 0.2, alpha: 1, scatter: 0, stretch: 1, spin: "travel" }, 1));
+    expect(dabs.count).toBeGreaterThan(3);
+    expect(dabs.data[STAMP_STRIDE * (dabs.count - 1) + 5]).toBeLessThanOrEqual(1);
+    const cut = pack.erasures([{ id: "e", width: 8, path: [{ x: 0, y: 0 }, { x: 10, y: 0 }] }]);
+    expect(cut.count).toBe(2);
+    expect(Array.from(cut.data.subarray(SEGMENT_STRIDE, 2 * SEGMENT_STRIDE))).toEqual([0, 0, 10, 0, 4, 4]);
+  });
+
+  it("fits rasters to the largest side, grows outputs by powers of two, and frames nibs", () => {
+    expect(fitRaster({ x: 0, y: 0, width: 1000, height: 10 }, 4, 2000)).toEqual({ scale: 2, width: 2000, height: 20 });
+    const canvas = { width: 1, height: 1 } as InkCanvas;
+    growOutput(canvas, 300, 70);
+    expect([canvas.width, canvas.height]).toEqual([512, 128]);
+    expect(nibFrame(INK_BRUSHES.calligraphy, { nibAngle: 1 })).toEqual({ rotation: 0, aspect: 0.06 });
+    expect(nibFrame(INK_BRUSHES.pen, { nibAngle: 1 })).toEqual({ rotation: 0, aspect: 1 });
   });
 });

@@ -114,8 +114,8 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   },
   crayon: {
     id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.9,
-    paint: { kind: "stamped", texture: "wax", spacing: 0.08, alpha: 0.5, scatter: 0.04, stretch: 1, spin: "random" },
-    grain: { depth: 0.3, scale: 0.75, softness: 0.55 }, blend: "normal", defaultOpacity: 1,
+    paint: { kind: "stamped", texture: "wax", spacing: 0.08, alpha: 0.6, scatter: 0.04, stretch: 1, spin: "random" },
+    grain: { depth: 0.24, scale: 0.6, softness: 0.55 }, blend: "normal", defaultOpacity: 1,
     pressureWidth: 0.2, pressureAlpha: 0.25, speedThinning: 0, tiltWidth: 0.6,
     taper: { start: 0.25, end: 0.4 }, smoothing: 0.3,
   },

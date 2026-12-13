@@ -1,7 +1,7 @@
 import { INK_BRUSHES, type InkGrain, type InkStampTexture } from "../pure/brushes";
-import { STAMP_VARIANTS, type InkStamp, type InkStampWalker } from "../pure/stamps";
+import { STAMP_VARIANTS, type InkStampWalker } from "../pure/stamps";
 import type { InkErasure, InkSample, InkStroke, Rect } from "../pure/types";
-import { nibOf } from "./paint";
+import { createInstancePacker, fitRaster, growOutput, nibFrame, SEGMENT_STRIDE, STAMP_STRIDE, type InkInstances } from "./instances";
 import { context2d, defaultCanvasFactory, type InkCanvas, type InkCanvasFactory } from "./surface";
 import { dabAtlas, PAPER_TEXELS, paperKey, paperTexture } from "./textures";
 
@@ -261,7 +261,7 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, QUAD, gl.STATIC_DRAW);
   const instances = gl.createBuffer();
-  let scratch = new Float32Array(4096);
+  const pack = createInstancePacker();
 
   const makeVao = (layout: readonly (readonly [location: number, size: number, offset: number])[], stride: number) => {
     const vao = gl.createVertexArray();
@@ -312,19 +312,14 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
   (canvas as EventTarget).addEventListener?.("webglcontextlost", onLost);
   const alive = () => !lost && !gl.isContextLost();
 
-  const reserve = (floats: number): Float32Array => {
-    if (scratch.length < floats) scratch = new Float32Array(2 ** Math.ceil(Math.log2(floats)));
-    return scratch;
-  };
-
-  const drawSweep = (segments: number, data: Float32Array, rotation: number, aspect: number): void => {
-    if (segments === 0) return;
+  const drawSweep = ({ data, count }: InkInstances, rotation: number, aspect: number): void => {
+    if (count === 0) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, instances);
-    gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, segments * 6), gl.STREAM_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * SEGMENT_STRIDE), gl.STREAM_DRAW);
     gl.uniform1f(uniform(sweepProgram, "u_rotation"), rotation);
-    gl.uniform1f(uniform(sweepProgram, "u_aspect"), Math.max(aspect, 1e-3));
+    gl.uniform1f(uniform(sweepProgram, "u_aspect"), aspect);
     gl.bindVertexArray(sweepVao);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, segments);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
     gl.bindVertexArray(null);
   };
 
@@ -378,9 +373,7 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
     return {
         begin(area, scale) {
           if (!alive()) return 0;
-          const fit = Math.min(scale, maxSide / Math.max(1, area.width), maxSide / Math.max(1, area.height));
-          const width = Math.max(1, Math.ceil(area.width * fit));
-          const height = Math.max(1, Math.ceil(area.height * fit));
+          const { scale: fit, width, height } = fitRaster(area, scale, maxSide);
           ensureCapacity(width, height);
           view = { x: area.x, y: area.y, scale: fit, width, height };
           sketching = false;
@@ -405,13 +398,8 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
           }
           gl.enable(gl.BLEND);
           if (brush.paint.kind === "stamped" && walker !== undefined) {
-            const stamps: InkStamp[] = [];
-            walker.walk(samples, end, (stamp) => stamps.push(stamp));
-            if (stamps.length === 0) return;
-            const data = reserve(stamps.length * 7);
-            stamps.forEach((stamp, index) => {
-              data.set([stamp.x, stamp.y, stamp.length / 2, stamp.width / 2, stamp.rotation, Math.min(1, stamp.alpha), stamp.variant], index * 7);
-            });
+            const { data, count } = pack.stamps(samples, end, walker);
+            if (count === 0) return;
             target(stampProgram);
             gl.uniform1f(uniform(stampProgram, "u_variants"), STAMP_VARIANTS);
             gl.activeTexture(gl.TEXTURE0);
@@ -420,59 +408,35 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
             gl.blendEquation(gl.FUNC_ADD);
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
             gl.bindBuffer(gl.ARRAY_BUFFER, instances);
-            gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, stamps.length * 7), gl.STREAM_DRAW);
+            gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * STAMP_STRIDE), gl.STREAM_DRAW);
             gl.bindVertexArray(stampVao);
-            gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, stamps.length);
+            gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
             gl.bindVertexArray(null);
             return;
           }
-          const nib = nibOf(brush);
-          const rotation = nib.kind === "oval" ? (nib.angle === "user" ? stroke.nibAngle : nib.fixedAngle) : 0;
-          const aspect = nib.kind === "oval" ? nib.aspect : 1;
-          const start = Math.max(0, from);
-          if (start >= end) return;
-          const data = reserve((end - start) * 6);
-          let count = 0;
-          for (let index = start; index < end; index += 1) {
-            const b = samples[index]!;
-            const a = index > 0 ? samples[index - 1]! : b;
-            data.set([a.x, a.y, b.x, b.y, a.width / 2, b.width / 2], count * 6);
-            count += 1;
-          }
+          const segments = pack.segments(samples, from, end);
+          if (segments.count === 0) return;
+          const { rotation, aspect } = nibFrame(brush, stroke);
           target(sweepProgram);
           gl.blendEquation(gl.MAX);
           gl.blendFunc(gl.ONE, gl.ONE);
-          drawSweep(count, data, rotation, aspect);
+          drawSweep(segments, rotation, aspect);
           gl.blendEquation(gl.FUNC_ADD);
         },
         erase(erasures) {
-          if (erasures.length === 0) return;
-          let total = 0;
-          for (const erasure of erasures) total += Math.max(1, erasure.path.length);
-          const data = reserve(total * 6);
-          let count = 0;
-          for (const erasure of erasures) {
-            const r = erasure.width / 2;
-            erasure.path.forEach((point, index) => {
-              const previous = erasure.path[Math.max(0, index - 1)]!;
-              data.set([previous.x, previous.y, point.x, point.y, r, r], count * 6);
-              count += 1;
-            });
-          }
+          const segments = pack.erasures(erasures);
+          if (segments.count === 0) return;
           gl.enable(gl.BLEND);
           target(sweepProgram);
           gl.blendEquation(gl.FUNC_ADD);
           gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
-          drawSweep(count, data, 0, 1);
+          drawSweep(segments, 0, 1);
         },
         finish(stroke) {
           const brush = INK_BRUSHES[stroke.brush];
           const [r, g, b, a] = parse(stroke.color);
-          // The output canvas only grows; resizing it clears it, which finishing overwrites anyway.
-          if (canvas.width < view.width || canvas.height < view.height) {
-            canvas.width = Math.max(canvas.width, 2 ** Math.ceil(Math.log2(view.width)));
-            canvas.height = Math.max(canvas.height, 2 ** Math.ceil(Math.log2(view.height)));
-          }
+          // Resizing clears the output canvas, which finishing overwrites anyway.
+          growOutput(canvas, view.width, view.height);
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
           gl.viewport(0, 0, view.width, view.height);
           gl.disable(gl.BLEND);

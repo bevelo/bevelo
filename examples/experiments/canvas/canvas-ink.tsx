@@ -390,7 +390,7 @@ export const experiment: Experiment = {
   id: "canvas-ink",
   group: "canvas",
   title: "Ink brushes",
-  blurb: "Eight brushes, paint-bucket fill, lasso, pixel and object erasers and a ruler, painted through a byte-bounded raster cache on WebGL2 or Canvas2D.",
+  blurb: "Eight brushes, paint-bucket fill, lasso, pixel and object erasers and a ruler, painted through a byte-bounded raster cache on WebGPU, WebGL2 or Canvas2D.",
   tryThis: [
     "Draw with each brush; with a stylus, press harder and tilt the pencil.",
     "Pick Fill and click inside a closed shape: the paint tucks under the ink.",

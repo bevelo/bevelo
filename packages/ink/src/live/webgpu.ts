@@ -1,7 +1,7 @@
 import { INK_BRUSHES, type InkStampTexture } from "../pure/brushes";
-import { STAMP_VARIANTS, type InkStamp } from "../pure/stamps";
+import { STAMP_VARIANTS } from "../pure/stamps";
 import { colorParser, sharedInkGpu, type InkGpu, type InkGpuOptions, type InkGpuTarget } from "./gpu";
-import { nibOf } from "./paint";
+import { createInstancePacker, fitRaster, growOutput, nibFrame, SEGMENT_STRIDE, STAMP_STRIDE, type InkInstances } from "./instances";
 import { context2d, defaultCanvasFactory, type InkCanvas, type InkCanvasFactory } from "./surface";
 import { dabAtlas, PAPER_TEXELS, paperKey, paperTexture } from "./textures";
 
@@ -233,12 +233,9 @@ export async function createInkWebGpu(options: InkGpuOptions = {}): Promise<InkG
   const viewData = new Float32Array(VIEW_FLOATS);
   let instances = device.createBuffer({ size: 1 << 16, usage: BUFFER_VERTEX | BUFFER_COPY_DST });
   let instanceBytes = 1 << 16;
-  let scratch = new Float32Array(4096);
-  const reserve = (floats: number): Float32Array => {
-    if (scratch.length < floats) scratch = new Float32Array(2 ** Math.ceil(Math.log2(floats)));
-    return scratch;
-  };
-  const upload = (data: Float32Array, floats: number): void => {
+  const pack = createInstancePacker();
+  const upload = ({ data, count }: InkInstances, stride: number): void => {
+    const floats = count * stride;
     if (floats * 4 > instanceBytes) {
       instances.destroy();
       instanceBytes = 2 ** Math.ceil(Math.log2(floats * 4));
@@ -317,7 +314,7 @@ export async function createInkWebGpu(options: InkGpuOptions = {}): Promise<InkG
     };
 
     const writeView = (rotation: number, aspect: number): void => {
-      viewData.set([view.x, view.y, view.width, view.height, view.scale, STAMP_VARIANTS, rotation, Math.max(aspect, 1e-3)], 0);
+      viewData.set([view.x, view.y, view.width, view.height, view.scale, STAMP_VARIANTS, rotation, aspect], 0);
       device.queue.writeBuffer(uniforms, 0, viewData);
     };
 
@@ -335,7 +332,7 @@ export async function createInkWebGpu(options: InkGpuOptions = {}): Promise<InkG
     const sweep = (render: GpuRenderPass, pipeline: GpuRenderPipeline, group: GpuBindGroup, count: number): void => {
       render.setPipeline(pipeline);
       render.setBindGroup(0, group);
-      render.setVertexBuffer(0, instances, 0, count * 24);
+      render.setVertexBuffer(0, instances, 0, count * SEGMENT_STRIDE * 4);
       render.draw(6, count);
     };
 
@@ -350,9 +347,7 @@ export async function createInkWebGpu(options: InkGpuOptions = {}): Promise<InkG
     return {
       begin(area, scale) {
         if (!alive()) return 0;
-        const fit = Math.min(scale, maxSide / Math.max(1, area.width), maxSide / Math.max(1, area.height));
-        const width = Math.max(1, Math.ceil(area.width * fit));
-        const height = Math.max(1, Math.ceil(area.height * fit));
+        const { scale: fit, width, height } = fitRaster(area, scale, maxSide);
         ensureCapacity(width, height);
         view = { x: area.x, y: area.y, scale: fit, width, height };
         sketching = false;
@@ -370,67 +365,38 @@ export async function createInkWebGpu(options: InkGpuOptions = {}): Promise<InkG
         const brush = INK_BRUSHES[stroke.brush];
         const end = Math.min(to, samples.length);
         if (brush.paint.kind === "stamped" && walker !== undefined) {
-          const stamps: InkStamp[] = [];
-          walker.walk(samples, end, (stamp) => stamps.push(stamp));
-          if (stamps.length === 0) return;
-          const data = reserve(stamps.length * 7);
-          stamps.forEach((stamp, index) => {
-            data.set([stamp.x, stamp.y, stamp.length / 2, stamp.width / 2, stamp.rotation, Math.min(1, stamp.alpha), stamp.variant], index * 7);
-          });
+          const dabs = pack.stamps(samples, end, walker);
+          if (dabs.count === 0) return;
           writeView(0, 1);
-          upload(data, stamps.length * 7);
+          upload(dabs, STAMP_STRIDE);
           const group = stampGroup(brush.paint.texture);
           pass("load", (render) => {
             render.setPipeline(stampPipeline);
             render.setBindGroup(0, group);
-            render.setVertexBuffer(0, instances, 0, stamps.length * 28);
-            render.draw(6, stamps.length);
+            render.setVertexBuffer(0, instances, 0, dabs.count * STAMP_STRIDE * 4);
+            render.draw(6, dabs.count);
           });
           return;
         }
-        const nib = nibOf(brush);
-        const rotation = nib.kind === "oval" ? (nib.angle === "user" ? stroke.nibAngle : nib.fixedAngle) : 0;
-        const aspect = nib.kind === "oval" ? nib.aspect : 1;
-        const start = Math.max(0, from);
-        if (start >= end) return;
-        const data = reserve((end - start) * 6);
-        let count = 0;
-        for (let index = start; index < end; index += 1) {
-          const b = samples[index]!;
-          const a = index > 0 ? samples[index - 1]! : b;
-          data.set([a.x, a.y, b.x, b.y, a.width / 2, b.width / 2], count * 6);
-          count += 1;
-        }
+        const segments = pack.segments(samples, from, end);
+        if (segments.count === 0) return;
+        const { rotation, aspect } = nibFrame(brush, stroke);
         writeView(rotation, aspect);
-        upload(data, count * 6);
-        pass("load", (render) => sweep(render, sweepPipeline, sweepGroup, count));
+        upload(segments, SEGMENT_STRIDE);
+        pass("load", (render) => sweep(render, sweepPipeline, sweepGroup, segments.count));
       },
       erase(erasures) {
-        if (!alive() || erasures.length === 0) return;
-        let total = 0;
-        for (const erasure of erasures) total += Math.max(1, erasure.path.length);
-        const data = reserve(total * 6);
-        let count = 0;
-        for (const erasure of erasures) {
-          const r = erasure.width / 2;
-          erasure.path.forEach((point, index) => {
-            const previous = erasure.path[Math.max(0, index - 1)]!;
-            data.set([previous.x, previous.y, point.x, point.y, r, r], count * 6);
-            count += 1;
-          });
-        }
+        if (!alive()) return;
+        const segments = pack.erasures(erasures);
+        if (segments.count === 0) return;
         writeView(0, 1);
-        upload(data, count * 6);
-        pass("load", (render) => sweep(render, erasePipeline, eraseGroup, count));
+        upload(segments, SEGMENT_STRIDE);
+        pass("load", (render) => sweep(render, erasePipeline, eraseGroup, segments.count));
       },
       finish(stroke) {
         const brush = INK_BRUSHES[stroke.brush];
         const [r, g, b, a] = parse(stroke.color);
-        // The output canvas only grows; each finish clears the part it draws.
-        if (canvas.width < view.width || canvas.height < view.height) {
-          canvas.width = Math.max(canvas.width, 2 ** Math.ceil(Math.log2(view.width)));
-          canvas.height = Math.max(canvas.height, 2 ** Math.ceil(Math.log2(view.height)));
-        }
+        growOutput(canvas, view.width, view.height);
         const raster = { canvas, sx: 0, sy: 0, width: view.width, height: view.height };
         if (!alive() || coverageView === undefined) return raster;
         const depth = brush.grain?.depth ?? 0;

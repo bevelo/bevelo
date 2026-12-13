@@ -1,4 +1,4 @@
-import { INK_BRUSHES, outlineNib, type InkBrush, type InkNib } from "../pure/brushes";
+import { INK_BRUSHES, outlineNib } from "../pure/brushes";
 import { sweepStroke } from "../pure/geometry";
 import { createStampWalker, type InkStamp, type InkStampWalker } from "../pure/stamps";
 import type { InkSample, InkStroke, Rect } from "../pure/types";
@@ -23,10 +23,6 @@ export function resetLayerTransform(layer: InkLayer): void {
   layer.ctx.setTransform(layer.scale, 0, 0, layer.scale, -layer.x * layer.scale, -layer.y * layer.scale);
 }
 
-/** The nib a stroke is swept with; for a stamped brush, the shape its dabs trace. */
-export function nibOf(brush: InkBrush): InkNib {
-  return outlineNib(brush);
-}
 
 /**
  * Paints the coverage of samples [from, to) in white. Swept brushes fill their outline in one path;
@@ -48,7 +44,7 @@ export function paintCoverage(
   ctx.globalCompositeOperation = "source-over";
   if (brush.paint.kind === "swept" || walker === undefined) {
     const path = new Path2D();
-    sweepStroke(path, samples, nibOf(brush), stroke.nibAngle, from, to);
+    sweepStroke(path, samples, outlineNib(brush), stroke.nibAngle, from, to);
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#fff";
     ctx.fill(path, "nonzero");
