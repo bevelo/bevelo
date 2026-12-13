@@ -25,6 +25,7 @@ const BUILD_ORDER = [
   "dnd",
   "motion",
   "canvas",
+  "ink",
   "shortcuts",
   "testing",
   "core",

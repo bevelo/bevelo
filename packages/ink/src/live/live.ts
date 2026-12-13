@@ -1,0 +1,179 @@
+import { INK_BRUSHES } from "../pure/brushes";
+import { samplesBounds } from "../pure/geometry";
+import { createStrokeBuilder } from "../pure/stroke";
+import type { InkStampWalker } from "../pure/stamps";
+import type { BrushId, InkInput, InkStroke, Rect } from "../pure/types";
+import type { InkGpu, InkGpuTarget } from "./gpu";
+import { blendOf, finishLayer, paintCoverage, walkerFor, type InkLayer } from "./paint";
+import { context2d, defaultCanvasFactory, type InkCanvas, type InkCanvasFactory, type InkContext } from "./surface";
+
+/** What a stroke being drawn looks like. */
+export interface InkLiveStrokeOptions {
+  readonly brush: BrushId;
+  readonly color: string;
+  readonly opacity: number;
+  readonly size: number;
+  readonly nibAngle?: number;
+  readonly seed: number;
+  /** Device pixels per world unit when the stroke starts; the live layer is painted at this density. */
+  readonly scale: number;
+  readonly createCanvas?: InkCanvasFactory;
+  /** The GPU rasteriser to paint with, usually `sharedInkGpu()`; absent paints with Canvas2D. */
+  readonly gpu?: InkGpu;
+  /** The longest side of the live layer in pixels. */
+  readonly maxSide?: number;
+}
+
+/**
+ * A stroke being drawn. Each `draw` paints only the samples added since the last one, onto a layer
+ * that grows in steps as the stroke leaves it; the cost of a frame does not grow with the stroke.
+ * The short stretch the smoothing has not settled yet is painted fresh each frame on top, so the
+ * line reaches the pointer.
+ */
+export interface InkLiveStroke {
+  /** Adds pointer samples; cheap, paints nothing until `draw`. */
+  add(...inputs: readonly InkInput[]): void;
+  /** Paints the stroke so far onto `ctx`, whose transform maps world units to device pixels. */
+  draw(ctx: InkContext): void;
+  /** The finished stroke, exit taper applied, or undefined if it had no samples. */
+  finish(id: string): InkStroke | undefined;
+  /** The world box the stroke covers so far, for a host's dirty rectangle. */
+  readonly bounds: Rect;
+}
+
+const MARGIN = 0.5;
+
+/** Begins a live stroke. */
+export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
+  const factory = options.createCanvas ?? defaultCanvasFactory;
+  const brush = INK_BRUSHES[options.brush];
+  const nibAngle = options.nibAngle ?? 0;
+  const maxSide = Math.max(64, options.maxSide ?? 4096);
+  const look = { brush: options.brush, nibAngle, color: options.color, seed: options.seed };
+  const builder = createStrokeBuilder(brush, options.size, { minDistance: 0.6 / Math.max(1e-3, options.scale) });
+  const reach = brush.paint.kind === "stamped" ? 0.6 : 0.5;
+
+  let area: Rect | undefined;
+  let scale = options.scale;
+  let painted = 0;
+  let walker: InkStampWalker | undefined;
+  let coverage: InkLayer | undefined;
+  let colour: { canvas: InkCanvas; layer: InkLayer } | undefined;
+  let gpuRaster: { canvas: InkCanvas; sx: number; sy: number; width: number; height: number } | undefined;
+  let dirty = false;
+  let tailed = false;
+  const gpuTarget: InkGpuTarget | undefined = options.gpu?.createTarget();
+  const onGpu = () => gpuTarget !== undefined && options.gpu!.available;
+
+  /**
+   * Re-places the layer around `needed` with room to grow. On Canvas2D at an unchanged density the
+   * old coverage is copied across, so the stroke so far is not painted again; otherwise (the GPU's
+   * shared target, or a layer that hit its largest side) every sample is replayed.
+   */
+  const relayout = (needed: Rect): void => {
+    const grow = Math.max(needed.width, needed.height, options.size * 4) * MARGIN;
+    const span = { width: needed.width + grow * 2, height: needed.height + grow * 2 };
+    const nextScale = Math.min(options.scale, maxSide / span.width, maxSide / span.height);
+    // Origins on the pixel grid, so coverage copied between layers lands on whole pixels.
+    const next = {
+      x: Math.floor((needed.x - grow) * nextScale) / nextScale,
+      y: Math.floor((needed.y - grow) * nextScale) / nextScale,
+      ...span,
+    };
+    if (onGpu()) {
+      area = next;
+      painted = 0;
+      walker = walkerFor(look);
+      scale = gpuTarget!.begin(area, nextScale);
+      return;
+    }
+    const width = Math.ceil(next.width * nextScale), height = Math.ceil(next.height * nextScale);
+    const make = (): InkLayer => {
+      const canvas = factory(width, height);
+      return { ctx: context2d(canvas), x: next.x, y: next.y, scale: nextScale, width, height };
+    };
+    const old = coverage;
+    const fresh = make();
+    if (old !== undefined && nextScale === scale) {
+      fresh.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      fresh.ctx.drawImage(old.ctx.canvas as InkCanvas, Math.round((old.x - next.x) * scale), Math.round((old.y - next.y) * scale));
+    } else {
+      painted = 0;
+      walker = walkerFor(look);
+    }
+    area = next;
+    scale = nextScale;
+    coverage = fresh;
+    const target = make();
+    colour = { canvas: target.ctx.canvas as InkCanvas, layer: target };
+  };
+
+  const contains = (outer: Rect, inner: Rect) =>
+    inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+
+  return {
+    get bounds() { return samplesBounds([...builder.samples, ...builder.tail()], reach); },
+    add(...inputs) {
+      for (const input of inputs) builder.add(input);
+    },
+    draw(ctx) {
+      const samples = builder.samples;
+      if (samples.length === 0) return;
+      // The tail, led by the last settled sample so it joins the line where that ends.
+      const ahead = builder.tail();
+      const tail = ahead.length === 0 ? undefined : [samples.at(-1)!, ...ahead];
+      if (painted < samples.length || tail !== undefined) {
+        const box = samplesBounds([...samples.slice(Math.max(0, painted - 1)), ...ahead], reach);
+        if (area === undefined || !contains(area, box)) relayout(samplesBounds([...samples, ...ahead], reach));
+      }
+      if (painted < samples.length) {
+        if (onGpu()) {
+          gpuTarget!.cover(look, samples, painted, samples.length, walker);
+        } else if (coverage !== undefined) {
+          paintCoverage(coverage, factory, look, samples, painted, samples.length, walker);
+        }
+        painted = samples.length;
+        dirty = true;
+      }
+      if (area === undefined) return;
+      // The tail's dabs carry on from the settled ones without advancing them.
+      const tailWalker = () => walker?.fork(samples.length - 1);
+      if (onGpu()) {
+        if (tail !== undefined) gpuTarget!.cover(look, tail, 1, tail.length, tailWalker(), true);
+        // The output canvas is shared with every other target, so the colour pass runs each frame.
+        gpuRaster = gpuTarget!.finish(look);
+        dirty = false;
+      } else if (dirty || tail !== undefined || tailed) {
+        dirty = false;
+        if (coverage !== undefined && colour !== undefined) {
+          const target = colour.layer.ctx;
+          target.setTransform(1, 0, 0, 1, 0, 0);
+          target.globalCompositeOperation = "copy";
+          target.drawImage(coverage.ctx.canvas as InkCanvas, 0, 0);
+          target.globalCompositeOperation = "source-over";
+          if (tail !== undefined) paintCoverage(colour.layer, factory, look, tail, 1, tail.length, tailWalker());
+          finishLayer(colour.layer, factory, look, area);
+        }
+      }
+      tailed = tail !== undefined;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, Math.max(0, options.opacity));
+      ctx.globalCompositeOperation = blendOf(look);
+      if (gpuRaster !== undefined && onGpu()) {
+        ctx.drawImage(gpuRaster.canvas, gpuRaster.sx, gpuRaster.sy, gpuRaster.width, gpuRaster.height, area.x, area.y, gpuRaster.width / scale, gpuRaster.height / scale);
+      } else if (colour !== undefined) {
+        ctx.drawImage(colour.canvas, area.x, area.y, colour.layer.width / scale, colour.layer.height / scale);
+      }
+      ctx.restore();
+    },
+    finish(id) {
+      gpuTarget?.dispose();
+      const samples = builder.finish();
+      if (samples.length === 0) return undefined;
+      return {
+        id, brush: options.brush, color: options.color, opacity: options.opacity, size: options.size,
+        nibAngle, seed: options.seed, samples,
+      };
+    },
+  };
+}

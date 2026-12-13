@@ -1,0 +1,39 @@
+{
+  "name": "@bevelo/ink",
+  "version": "0.1.6",
+  "type": "module",
+  "description": "Freehand ink for a whiteboard: pressure and tilt brushes, textured and vector strokes, fill, lasso and erasers, with incremental live drawing and a byte-bounded raster cache.",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "dev": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "scripts": {
+    "build": "vp pack",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/bevelo/bevelo#readme",
+  "bugs": {
+    "url": "https://github.com/bevelo/bevelo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bevelo/bevelo.git",
+    "directory": "packages/ink"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

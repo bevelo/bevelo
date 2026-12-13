@@ -39,6 +39,7 @@ const SPLITS = [
   },
   { pkg: "virtual", pure: "src/pure", live: "src/live", pureMay: ["@bevelo/runtime/geometry"], liveMay: ["@bevelo/runtime"] },
   { pkg: "query", pure: "src/pure", live: "src/live", pureMay: [], liveMay: ["@bevelo/runtime"] },
+  { pkg: "ink", pure: "src/pure", live: "src/live", pureMay: [], liveMay: [] },
 ];
 
 /** Whether `specifier` is one of `packages` or a subpath of one. */

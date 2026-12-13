@@ -1,0 +1,237 @@
+import type { InkBrush } from "./brushes";
+import type { InkInput, InkSample } from "./types";
+
+/** How a builder filters its input. */
+export interface InkStrokeBuilderOptions {
+  /**
+   * Samples closer than this many world units to the previous one are merged into it. Pass the
+   * size of a device pixel in world units so a zoomed-in stroke keeps its detail.
+   */
+  readonly minDistance?: number;
+}
+
+/**
+ * Turns pointer input into samples while the stroke is drawn.
+ *
+ * Positions are averaged along a short stretch of the path around each input, so samples trail
+ * the pointer by that stretch and a corner drawn quickly comes out rounded. Every value a sample holds
+ * depends only on input already seen, so a sample never changes after `add` returns it: a live renderer can paint each one once. The exit taper is the exception (a
+ * stroke's end is not known until the pointer lifts) and is applied by `finish`.
+ */
+export interface InkStrokeBuilder {
+  /** Adds one input sample. Returns the number of samples now in the stroke. */
+  add(input: InkInput): number;
+  /** The samples so far, entry taper applied, exit taper not. */
+  readonly samples: readonly InkSample[];
+  /**
+   * Where the stroke would run past `samples` if it ended now, up to the last input. These samples
+   * change as input arrives: paint them each frame apart from `samples`, so the line keeps up with
+   * the pointer while the samples behind it settle.
+   */
+  tail(): InkSample[];
+  /** The finished samples: the last input reached exactly and the exit taper applied. */
+  finish(): InkSample[];
+}
+
+const smoothstep = (edge0: number, edge1: number, value: number): number => {
+  const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+};
+const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+
+/** Speeds, in world units per millisecond, between which a brush thins from none to fully. */
+const SLOW = 0.3;
+const FAST = 3.5;
+/** The narrowest a taper pinches a stroke, as a fraction of its width there. */
+const TAPER_FLOOR = 0.18;
+/** Pressure a mouse is treated as having: the brush's nominal width and deposit. */
+const NO_PRESSURE = 0.5;
+/** Distance along the path either side of an input that its smoothed position averages, at no smoothing and at full. */
+const REACH_MIN = 4;
+const REACH_SPAN = 50;
+/** The reach is capped at the distance covered this many milliseconds either side, so slow writing keeps its corners. */
+const REACH_TIME = 80;
+/** Inputs ahead after which a sample is emitted however little time they span, for input without times. */
+const LOOKAHEAD_INPUTS = 12;
+/** Taps of the smoothing window and their weights, a triangle centred on the input. */
+const TAPS = [-4, -3, -2, -1, 0, 1, 2, 3, 4] as const;
+
+/** A builder for one stroke of `brush` at nominal width `size`. */
+export function createStrokeBuilder(brush: InkBrush, size: number, options: InkStrokeBuilderOptions = {}): InkStrokeBuilder {
+  const minDistance = Math.max(0, options.minDistance ?? 0.35);
+  const reach = REACH_MIN + brush.smoothing * REACH_SPAN;
+  const samples: InkSample[] = [];
+  // Every input, with its time made relative to the first and never decreasing, and its distance along the path.
+  const raw: { readonly x: number; readonly y: number; readonly t: number; readonly s: number; readonly input: InkInput }[] = [];
+  let emitted = 0;
+  let cursor = 0;
+  let start = 0;
+  let speed = 0;
+  let arc = 0;
+  let lastInput: InkInput | undefined;
+
+  // The first input at or after `value` of `key`, searched from the hint.
+  const seek = (key: "s" | "t", value: number): number => {
+    const last = raw.length - 1;
+    if (raw[cursor]![key] > value) cursor = 0;
+    while (cursor < last && raw[cursor + 1]![key] <= value) cursor += 1;
+    return cursor;
+  };
+
+  // The input path at distance `value` along it.
+  const at = (value: number): { x: number; y: number } => {
+    const last = raw.length - 1;
+    if (value <= 0) return raw[0]!;
+    if (value >= raw[last]!.s) return raw[last]!;
+    const a = raw[seek("s", value)]!;
+    const b = raw[Math.min(last, cursor + 1)]!;
+    const span = b.s - a.s;
+    const f = span > 0 ? (value - a.s) / span : 0;
+    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+  };
+  const distanceAt = (t: number): number => {
+    const last = raw.length - 1;
+    if (t >= raw[last]!.t) return raw[last]!.s;
+    const a = raw[seek("t", t)]!;
+    const b = raw[Math.min(last, cursor + 1)]!;
+    const span = b.t - a.t;
+    return a.s + (b.s - a.s) * (span > 0 ? Math.max(0, t - a.t) / span : 0);
+  };
+
+  // Input i's position averaged along the path around it. The window is symmetric and no longer
+  // than the path already drawn before i or known after it, so the ends stay where the pointer
+  // was, and no longer than the pointer covers in a moment, so a corner drawn quickly rounds while
+  // one drawn slowly stays sharp.
+  const smoothed = (index: number): { x: number; y: number } => {
+    const here = raw[index]!;
+    const moving = raw.length > 1 && raw.at(-1)!.t > 0 ? (distanceAt(here.t + REACH_TIME) - distanceAt(here.t - REACH_TIME)) / 2 : reach;
+    const half = Math.min(reach, moving, here.s, raw.at(-1)!.s - here.s);
+    if (!(half > 0)) return here;
+    let x = 0, y = 0, total = 0;
+    for (const tap of TAPS) {
+      const weight = 5 - Math.abs(tap);
+      const point = at(here.s + (tap / 4) * half);
+      x += point.x * weight;
+      y += point.y * weight;
+      total += weight;
+    }
+    return { x: x / total, y: y / total };
+  };
+
+  const widthAt = (input: InkInput, distance: number, angle: number): { width: number; alpha: number } => {
+    const pressure = clamp01(input.pressure ?? NO_PRESSURE);
+    const lean = Math.sin(clamp01((input.tilt ?? 0) / (Math.PI / 2)) * (Math.PI / 2)) ** 2;
+    const pressureFactor = Math.max(0.1, 1 + brush.pressureWidth * (pressure * 2 - 1));
+    const speedFactor = 1 - brush.speedThinning * smoothstep(SLOW, FAST, speed);
+    const tiltFactor = 1 + brush.tiltWidth * lean;
+    // Down the page the nib is pressed and spread; going up it skates on one tine.
+    const stroke = brush.downstroke === undefined ? 1 : 1 - brush.downstroke * (1 - smoothstep(-0.35, 0.75, Math.sin(angle)));
+    const entry = brush.taper.start > 0 ? TAPER_FLOOR + (1 - TAPER_FLOOR) * smoothstep(0, brush.taper.start * size, distance) : 1;
+    const alpha = clamp01(1 - brush.pressureAlpha * (1 - Math.min(1, pressure / 0.7))) * (1 - (brush.tiltWidth > 0 ? 0.5 * lean : 0));
+    return { width: Math.max(0.05, size * brush.widthScale * pressureFactor * speedFactor * tiltFactor * stroke * entry), alpha };
+  };
+
+  const push = (x: number, y: number, input: InkInput): void => {
+    const previous = samples.at(-1);
+    const angle = previous === undefined ? Math.PI / 2 : Math.atan2(y - previous.y, x - previous.x);
+    const { width, alpha } = widthAt(input, arc, angle);
+    const smoothedWidth = previous === undefined ? width : previous.width + (width - previous.width) * 0.5;
+    samples.push({ x, y, time: input.time - start, width: smoothedWidth, alpha, angle });
+  };
+
+  const emit = (index: number): void => {
+    const { input } = raw[index]!;
+    const previous = samples.at(-1);
+    if (previous === undefined) {
+      push(input.x, input.y, input);
+      return;
+    }
+    const { x, y } = smoothed(index);
+    const distance = Math.hypot(x - previous.x, y - previous.y);
+    if (distance < minDistance) return;
+    const elapsed = Math.max(1, raw[index]!.t - previous.time);
+    speed += (distance / elapsed - speed) * 0.35;
+    arc += distance;
+    push(x, y, input);
+  };
+
+  const flush = (): void => {
+    while (emitted < raw.length) {
+      emit(emitted);
+      emitted += 1;
+    }
+  };
+
+  // Ends `out` exactly on the last input.
+  const close = (out: InkSample[]): void => {
+    const last = out.at(-1);
+    if (last === undefined || lastInput === undefined) return;
+    const gap = Math.hypot(lastInput.x - last.x, lastInput.y - last.y);
+    if (gap <= 1e-3) return;
+    arc += gap;
+    const angle = Math.atan2(lastInput.y - last.y, lastInput.x - last.x);
+    const { width, alpha } = widthAt(lastInput, arc, angle);
+    out.push({
+      x: lastInput.x, y: lastInput.y, time: Math.max(last.time, lastInput.time - start),
+      width: last.width + (width - last.width) * 0.5, alpha, angle,
+    });
+  };
+
+  return {
+    get samples() { return samples; },
+    add(input) {
+      if (!Number.isFinite(input.x) || !Number.isFinite(input.y)) return samples.length;
+      if (raw.length === 0) start = Number.isFinite(input.time) ? input.time : 0;
+      const time = Number.isFinite(input.time) ? input.time - start : 0;
+      const before = raw.at(-1);
+      const along = before === undefined ? 0 : before.s + Math.hypot(input.x - before.x, input.y - before.y);
+      raw.push({ x: input.x, y: input.y, t: Math.max(before?.t ?? 0, time), s: along, input });
+      lastInput = input;
+      const latest = raw.at(-1)!;
+      const ready = (index: number): boolean => {
+        const pending = raw[index]!;
+        return index === 0 || latest.s >= pending.s + reach || latest.t >= pending.t + REACH_TIME || raw.length - 1 - index >= LOOKAHEAD_INPUTS;
+      };
+      while (emitted < raw.length && ready(emitted)) {
+        emit(emitted);
+        emitted += 1;
+      }
+      return samples.length;
+    },
+    tail() {
+      const kept = { length: samples.length, emitted, speed, arc };
+      flush();
+      close(samples);
+      const ahead = samples.splice(kept.length);
+      ({ emitted, speed, arc } = kept);
+      return ahead;
+    },
+    finish() {
+      flush();
+      const out = [...samples];
+      close(out);
+      if (out.length > 1) out[0] = { ...out[0]!, angle: out[1]!.angle };
+      const exit = brush.taper.end * size;
+      if (exit > 0 && out.length > 1) {
+        let fromEnd = 0;
+        for (let index = out.length - 1; index >= 0; index -= 1) {
+          const sample = out[index]!;
+          if (index < out.length - 1) {
+            const next = out[index + 1]!;
+            fromEnd += Math.hypot(next.x - sample.x, next.y - sample.y);
+          }
+          if (fromEnd >= exit) break;
+          out[index] = { ...sample, width: sample.width * (TAPER_FLOOR + (1 - TAPER_FLOOR) * smoothstep(0, exit, fromEnd)) };
+        }
+      }
+      return out;
+    },
+  };
+}
+
+/** The finished samples for a whole recorded input sequence; the one-shot form of the builder. */
+export function buildSamples(inputs: readonly InkInput[], brush: InkBrush, size: number, options?: InkStrokeBuilderOptions): InkSample[] {
+  const builder = createStrokeBuilder(brush, size, options);
+  for (const input of inputs) builder.add(input);
+  return builder.finish();
+}
