@@ -12,7 +12,7 @@ export type InkNib =
   | { readonly kind: "oval"; readonly aspect: number; readonly angle: "fixed" | "user"; readonly fixedAngle: number };
 
 /** The procedural textures a stamp brush can lay. */
-export type InkStampTexture = "graphite" | "wax" | "wash";
+export type InkStampTexture = "graphite" | "wax" | "wash" | "felt" | "reed";
 
 /** How a brush turns samples into pixels. */
 export type InkBrushPaint =
@@ -22,6 +22,10 @@ export type InkBrushPaint =
    * Textured dabs laid along the path. `spacing` is the gap between dabs as a fraction of the
    * width; `alpha` is what one dab deposits at full pressure; `scatter` moves each dab sideways by
    * up to that fraction of the width; `stretch` lengthens dabs along the path.
+   *
+   * `spin: "fixed"` holds every dab at `angle`, as a chisel or a flat reed is held, and makes it as
+   * long as the width and `stretch` times that thick. Dabs then pile up most where the stroke runs
+   * along the nib and comes out thin, and wherever the stroke crosses itself.
    */
   | {
       readonly kind: "stamped";
@@ -30,7 +34,8 @@ export type InkBrushPaint =
       readonly alpha: number;
       readonly scatter: number;
       readonly stretch: number;
-      readonly spin: "travel" | "random";
+      readonly spin: "travel" | "random" | "fixed";
+      readonly angle?: number;
     };
 
 /** What the paper does to the pigment: 0 leaves it alone, 1 lets only the tooth's peaks take it. */
@@ -92,9 +97,9 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.3,
   },
   marker: {
-    id: "marker", label: "Marker", sizes: [10, 17, 24, 32, 40], defaultSize: 24, widthScale: 0.9,
-    paint: { kind: "swept", nib: { kind: "oval", aspect: 0.45, angle: "fixed", fixedAngle: 0 } },
-    blend: "multiply", defaultOpacity: 0.5,
+    id: "marker", label: "Marker", sizes: [10, 17, 24, 32, 40], defaultSize: 24, widthScale: 1.15,
+    paint: { kind: "stamped", texture: "felt", spacing: 0.025, alpha: 0.085, scatter: 0, stretch: 0.28, spin: "fixed", angle: 0 },
+    blend: "multiply", defaultOpacity: 1,
     pressureWidth: 0.15, pressureAlpha: 0, speedThinning: 0, tiltWidth: 0.25,
     taper: { start: 0, end: 0 }, smoothing: 0.4,
   },
@@ -120,8 +125,8 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0.6, end: 1.4 }, smoothing: 0.6,
   },
   calligraphy: {
-    id: "calligraphy", label: "Calligraphy", sizes: [5, 12, 18, 29, 40], defaultSize: 18, widthScale: 1.25,
-    paint: { kind: "swept", nib: { kind: "oval", aspect: 0.06, angle: "fixed", fixedAngle: 0 } },
+    id: "calligraphy", label: "Calligraphy", sizes: [5, 12, 18, 29, 40], defaultSize: 18, widthScale: 1.6,
+    paint: { kind: "stamped", texture: "reed", spacing: 0.012, alpha: 0.85, scatter: 0, stretch: 0.06, spin: "fixed", angle: 0 },
     blend: "normal", defaultOpacity: 1,
     pressureWidth: 0.3, pressureAlpha: 0, speedThinning: 0.2, tiltWidth: 0,
     taper: { start: 0, end: 0.3 }, smoothing: 0.55,
@@ -141,4 +146,15 @@ export const INK_BRUSH_ORDER: readonly BrushId[] = ["pen", "fineliner", "marker"
 /** Whether `value` names a built-in brush; for data read back from storage. */
 export function isBrushId(value: unknown): value is BrushId {
   return typeof value === "string" && Object.hasOwn(INK_BRUSHES, value);
+}
+
+/**
+ * The nib whose sweep covers what a brush paints: a swept brush's own nib, the oval a fixed dab
+ * traces, or a disc.
+ */
+export function outlineNib(brush: InkBrush): InkNib {
+  const paint = brush.paint;
+  if (paint.kind === "swept") return paint.nib;
+  if (paint.spin === "fixed") return { kind: "oval", aspect: paint.stretch, angle: "fixed", fixedAngle: paint.angle ?? 0 };
+  return round;
 }

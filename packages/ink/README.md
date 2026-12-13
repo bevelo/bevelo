@@ -47,11 +47,11 @@ function frame(ctx: CanvasRenderingContext2D) {
 |---|---|
 | `pen` | Round nib swept along the line; pressure and speed thin it, both ends taper |
 | `fineliner` | Constant round line |
-| `marker` | Round nib, multiplied over what is below |
+| `marker` | Chisel tip held flat: translucent, darker where it runs thin or crosses itself, multiplied over what is below |
 | `pencil` | Graphite dabs through paper grain; tilt widens it |
 | `crayon` | Wax dabs dragged along the stroke, streaked, through coarse paper |
 | `fountain` | Oval nib at a fixed angle |
-| `calligraphy` | Broad oval nib: thick and thin by direction |
+| `calligraphy` | Flat reed: thick and thin by direction, its fibres showing in the ribbon |
 | `watercolor` | Soft wash dabs that build up where the stroke slows or crosses itself |
 
 All textures are generated procedurally from fixed seeds at first use.

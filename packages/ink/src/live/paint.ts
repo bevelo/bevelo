@@ -1,4 +1,4 @@
-import { INK_BRUSHES, type InkBrush, type InkNib } from "../pure/brushes";
+import { INK_BRUSHES, outlineNib, type InkBrush, type InkNib } from "../pure/brushes";
 import { sweepStroke } from "../pure/geometry";
 import { createStampWalker, type InkStamp, type InkStampWalker } from "../pure/stamps";
 import type { InkSample, InkStroke, Rect } from "../pure/types";
@@ -23,11 +23,9 @@ export function resetLayerTransform(layer: InkLayer): void {
   layer.ctx.setTransform(layer.scale, 0, 0, layer.scale, -layer.x * layer.scale, -layer.y * layer.scale);
 }
 
-const ROUND: InkNib = { kind: "round" };
-
-/** The nib a stroke is swept with; stamped brushes have none and fall back to a disc. */
+/** The nib a stroke is swept with; for a stamped brush, the shape its dabs trace. */
 export function nibOf(brush: InkBrush): InkNib {
-  return brush.paint.kind === "swept" ? brush.paint.nib : ROUND;
+  return outlineNib(brush);
 }
 
 /**

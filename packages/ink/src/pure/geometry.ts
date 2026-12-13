@@ -1,4 +1,4 @@
-import { INK_BRUSHES, type InkNib } from "./brushes";
+import { INK_BRUSHES, outlineNib, type InkNib } from "./brushes";
 import type { InkMatrix, InkRuler, InkSample, InkStroke, Point, Rect } from "./types";
 
 /**
@@ -95,8 +95,7 @@ export function sweepStroke(sink: InkPathSink, samples: readonly InkSample[], ni
 
 /** The swept outline of a whole stroke, for strokes whose brush paints a swept nib. */
 export function sweepInkStroke(sink: InkPathSink, stroke: InkStroke): void {
-  const paint = INK_BRUSHES[stroke.brush].paint;
-  sweepStroke(sink, stroke.samples, paint.kind === "swept" ? paint.nib : { kind: "round" }, stroke.nibAngle);
+  sweepStroke(sink, stroke.samples, outlineNib(INK_BRUSHES[stroke.brush]), stroke.nibAngle);
 }
 
 /** The box the painted stroke stays inside, before erasures. */

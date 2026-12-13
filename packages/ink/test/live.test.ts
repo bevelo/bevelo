@@ -120,7 +120,7 @@ describe("live stroke", () => {
     expect(painted).toBe(10);
     // Work per frame stays flat instead of growing with the stroke, relayouts included.
     expect(Math.max(...perFrame.slice(1))).toBeLessThanOrEqual(Math.min(...perFrame.slice(1)) * 2.5);
-    expect(made.count).toBeLessThan(12);
+    expect(made.count).toBeLessThanOrEqual(12);
     const done = live.finish("s");
     expect(done?.samples.length).toBeGreaterThan(10);
     expect(live.bounds.width).toBeGreaterThan(100);

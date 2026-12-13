@@ -46,14 +46,15 @@ export function createStampWalker(paint: StampedPaint, seed: number): InkStampWa
     const n = count;
     count += 1;
     const side = (hash01(seed, n, 1) - 0.5) * 2 * paint.scatter * width;
-    // Small size jitter: dabs that vary much scallop the stroke's outline.
-    const size = width * (0.95 + 0.1 * hash01(seed, n, 2));
-    const rotation = paint.spin === "random" ? hash01(seed, n, 3) * TAU : angle + (hash01(seed, n, 3) - 0.5) * 0.06;
+    const fixed = paint.spin === "fixed";
+    // Small size jitter: dabs that vary much scallop the stroke's outline. A held nib has none.
+    const size = fixed ? width : width * (0.95 + 0.1 * hash01(seed, n, 2));
+    const rotation = fixed ? paint.angle ?? 0 : paint.spin === "random" ? hash01(seed, n, 3) * TAU : angle + (hash01(seed, n, 3) - 0.5) * 0.06;
     emit({
       x: x - Math.sin(angle) * side,
       y: y + Math.cos(angle) * side,
-      width: size,
-      length: size * paint.stretch,
+      width: fixed ? size * paint.stretch : size,
+      length: fixed ? size : size * paint.stretch,
       rotation,
       alpha: paint.alpha * alpha * (0.8 + 0.4 * hash01(seed, n, 4)),
       variant: Math.min(STAMP_VARIANTS - 1, Math.floor(hash01(seed, n, 5) * STAMP_VARIANTS)),

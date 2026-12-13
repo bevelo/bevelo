@@ -60,8 +60,10 @@ function paperField(): Float32Array {
   const fine = tiledNoise(PAPER, 96, 13);
   const field = new Float32Array(PAPER * PAPER);
   for (let index = 0; index < field.length; index += 1) {
-    // Mostly fine tooth: a broad term strong enough to see reads as clouds, not as paper.
-    const value = broad[index]! * 0.04 + middle[index]! * 0.12 + fine[index]! * 0.4 + hash01(14, index) * 0.44;
+    // Fine tooth gathered into patches: the middle term decides where the valleys cluster, so
+    // pigment skips in irregular clumps instead of an even speckle. A broad term strong enough to
+    // see reads as clouds, not as paper.
+    const value = broad[index]! * 0.05 + middle[index]! * 0.2 + fine[index]! * 0.35 + hash01(14, index) * 0.4;
     field[index] = smooth(clamp01((value - 0.28) / 0.44));
   }
   paperHeight = field;
@@ -69,10 +71,10 @@ function paperField(): Float32Array {
 }
 
 /** Dab textures, one atlas per kind: `STAMP_VARIANTS` squares side by side. */
-const DAB_SIZE: Readonly<Record<InkStampTexture, number>> = { graphite: 48, wax: 128, wash: 128 };
+const DAB_SIZE: Readonly<Record<InkStampTexture, number>> = { graphite: 48, wax: 128, wash: 128, felt: 64, reed: 128 };
 
 function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: number, y: number) => number {
-  const seed = 100 + variant * 17 + (kind === "graphite" ? 0 : kind === "wax" ? 1000 : 2000);
+  const seed = 100 + variant * 17 + { graphite: 0, wax: 1000, wash: 2000, felt: 3000, reed: 4000 }[kind];
   const rim = tiledNoise(64, 8, seed);
   const grain = tiledNoise(size, kind === "graphite" ? 12 : 20, seed + 1);
   const rows = kind === "wax" ? tiledNoise(size, 6, seed + 2) : grain;
@@ -82,6 +84,21 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
     const r = Math.hypot(u, v) * 2;
     const angle = Math.atan2(v, u);
     const at = y * size + x;
+    if (kind === "felt" || kind === "reed") {
+      // A held nib: x runs along its edge, y across its thickness. Each column is one fibre of the
+      // tip, mostly shared by every variant, so the dabs laid as it moves draw faint lines along
+      // the stroke; the ends are soft so the stroke's outline stays smooth.
+      const line = hash01(kind === "felt" ? 3000 : 4000, x, 9) * 0.65 + grain[at]! * 0.35;
+      const across = Math.abs(v) * 2;
+      if (kind === "felt") {
+        const ends = smooth(clamp01((0.5 - Math.abs(u)) * 12));
+        return ends * smooth(clamp01((1 - across) * 4)) * (0.72 + line * 0.28);
+      }
+      // A cut reed: frayed ends and fibres that carry ink or skip, so the ribbon shows its grain.
+      const fray = (rimAt(angle) - 0.5) * 0.06;
+      const ends = smooth(clamp01((0.5 + fray - Math.abs(u)) * 10));
+      return ends * smooth(clamp01((1 - across) * 3)) * (0.12 + 0.88 * smooth(clamp01((line - 0.35) / 0.2)));
+    }
     if (kind === "graphite") {
       // A loose clump of grains: most of the disc is empty, so many dabs build a broken line.
       const edge = clamp01((0.92 + (rimAt(angle) - 0.5) * 0.3 - r) * 6);
