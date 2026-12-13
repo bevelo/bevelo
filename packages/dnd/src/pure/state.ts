@@ -481,7 +481,9 @@ function begin<Op extends Operation>(
     operation: null,
     target: null,
   };
-  return byPointer(config, hooks, start, input.pointer, layout);
+  return input.input === "keyboard"
+    ? byKeyboard(config, hooks, start, zone, rowsFor(zone.track, carried).rankOf(index), depth)
+    : byPointer(config, hooks, start, input.pointer, layout);
 }
 
 /** What a lift of one root carries: the root and its subtree. */

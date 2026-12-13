@@ -211,4 +211,38 @@ describe("editorBlocks tree placements", () => {
     const state = dragging(reduce(lifted, { type: "step", direction: "prev" }));
     expect(state.target?.kind).toBe("gap");
   });
+
+  it("keeps an empty scope as an append target", () => {
+    const emptyTrack = trackFromRects([], () => ({ x: 0, y: 0, width: 0, height: 0 }), "y", 1);
+    const empty = {
+      ...editorZone(emptyTrack),
+      id: "empty-scope",
+      frame: { x: 0, y: 0, width: 300, height: 40 },
+    };
+    const source = {
+      ...editorZone(),
+      frame: { x: 0, y: 100, width: 300, height: rows.length * ROW },
+      origin: { x: 0, y: 100 },
+    };
+    const layout = { zones: [empty, source] as const };
+    const reduce = dragReducer<"move">({ plugins: [editorBlocks({ acceptsInterior: () => false })] });
+    const lifted = reduce(idle, {
+      type: "start",
+      ids: ["payload"],
+      primary: "payload",
+      input: "pointer",
+      pointer: { x: 150, y: 100 + (rows.length - 1) * ROW + ROW / 2 },
+      layout,
+      modifiers: noModifiers,
+    });
+    const state = dragging(reduce(lifted, { type: "move", pointer: { x: 150, y: 20 } }));
+    expect(state.hit?.zoneId).toBe("empty-scope");
+    expect(state.target).toMatchObject({
+      kind: "gap",
+      zoneId: "empty-scope",
+      placement: { parentId: null, before: null },
+      index: 0,
+      depth: 0,
+    });
+  });
 });

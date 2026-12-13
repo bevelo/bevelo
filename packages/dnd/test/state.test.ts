@@ -291,6 +291,15 @@ describe("keyboard", () => {
     reduce(idle, startOn(layout, key, rowCentre(index, left), { input: "keyboard" }));
   const step = (direction: Extract<DragInput, { type: "step" }>["direction"]): DragInput => ({ type: "step", direction });
 
+  it("starts from the logical slot when the row centre is clipped outside the scroll frame", () => {
+    const zone = listZone("list", ["A", "B", "C", "D"]);
+    const clipped = layoutOf({ ...zone, frame: { ...zone.frame, height: 35 } });
+    const state = dragging(lift(clipped, "C", 2));
+    expect(state.hit).toMatchObject({ zoneId: "list", gap: 2 });
+    expect(state.target).toMatchObject({ kind: "gap", index: 2, placement: { parentId: "list", before: "D" } });
+    expect(resultOf(state)).toBeNull();
+  });
+
   it("steps over slots and puts the pointer on the target slot", () => {
     const next = dragging(reduce(lift(list, "B", 1), step("next")));
     expect(next.target).toMatchObject({ kind: "gap", index: 2, placement: { before: "D" } });

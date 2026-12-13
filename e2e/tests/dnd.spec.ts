@@ -1,3 +1,5 @@
+import type { Locator, Page } from "playwright/test";
+import type { Point } from "./support";
 import { centerOf, drag, ENGINE_FRAMEWORKS, expect, expectAnnounced, expectSettled, focusedKey, keysOf, openScenario, press, stateText, test } from "./support";
 
 declare global {
@@ -1007,5 +1009,157 @@ test.describe("dnd nested target resolution", () => {
     await expect(stateText(page)).toHaveText("outer:|inner:inner-1,outer-1");
     expect(await keysOf(inner)).toEqual(["inner-1", "outer-1"]);
     await expectSettled(page, page.locator(".e2e"));
+  });
+});
+
+test.describe("dnd document seam", () => {
+  const documentRows = (page: Page) => page.locator('[data-zone="document-root"] > .e2e-document-spacer > [data-key]');
+  const dropResult = (page: Page) => page.locator("output[data-drop-result]");
+  const liveIntent = (page: Page) => page.locator("output[data-live-intent]");
+
+  async function pointIn(locator: Locator, xFraction: number, yFraction: number): Promise<Point> {
+    const box = await locator.boundingBox();
+    if (box === null) throw new Error("the target has no box");
+    return { x: box.x + box.width * xFraction, y: box.y + box.height * yFraction };
+  }
+
+  async function showBlockHandle(page: Page, id: string, position: Point = { x: 20, y: 8 }): Promise<Point> {
+    await page.locator(`[data-key="${id}"]`).hover({ position });
+    const handle = page.locator("[data-floating-handle]");
+    await expect(handle).toHaveAttribute("data-for-block", id);
+    const box = await handle.boundingBox();
+    if (box === null) throw new Error("the floating handle has no box");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
+
+  async function dragBlock(page: Page, id: string, target: Locator, xFraction: number, yFraction: number, position?: Point): Promise<void> {
+    const from = await showBlockHandle(page, id, position);
+    const to = await pointIn(target, xFraction, yFraction);
+    await drag(page, from, to);
+  }
+
+  async function pressBlock(page: Page, id: string, target: Locator, xFraction: number, yFraction: number, position?: Point): Promise<void> {
+    const from = await showBlockHandle(page, id, position);
+    const to = await pointIn(target, xFraction, yFraction);
+    await press(page, from, to);
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "dnd-document-seam", "react");
+    await expect(documentRows(page).first()).toBeVisible();
+    await expect(page.locator("output[data-metrics]")).toContainText("root=61");
+  });
+
+  test("projects a nested scope interior target instead of the root row behind it", async ({ page }) => {
+    await dragBlock(page, "payload", page.locator('[data-key="toggle"]'), 0.5, 0.5);
+    await expect(dropResult(page)).toHaveText("payload@scope-callout:toggle:into");
+    await expect(stateText(page)).toContainText("scope-callout:note,toggle,toggle-child,payload|");
+  });
+
+  test("keeps an empty scoped lane as an append target", async ({ page }) => {
+    await dragBlock(page, "payload", page.locator('[data-zone="scope-lane-b"]'), 0.5, 0.5);
+    await expect(liveIntent(page)).toHaveText("idle");
+    await expect(dropResult(page)).toHaveText("payload@scope-lane-b:lane-b:into");
+    await expect(stateText(page)).toContainText("scope-lane-b:payload|");
+  });
+
+  test("rejects a scope whose owner is inside the carried subtree", async ({ page }) => {
+    const before = (await stateText(page).textContent()) ?? "";
+    await pressBlock(page, "callout", page.locator('[data-key="note"]'), 0.5, 0.5, { x: 10, y: 3 });
+    await expect(liveIntent(page)).toHaveText("none");
+    await page.mouse.up();
+    await expect(dropResult(page)).toHaveText("");
+    expect((await stateText(page).textContent()) ?? "").toBe(before);
+  });
+
+  test("carries a multi-block selection in document order across surfaces", async ({ page }) => {
+    for (const id of ["after", "intro", "columns"]) await page.locator(`[data-key="${id}"] > [data-block-select]`).click();
+    await dragBlock(page, "after", page.locator('[data-zone="board-inbox"]'), 0.5, 0.5, { x: 20, y: 10 });
+    await expect(dropResult(page)).toHaveText("intro+columns+after@board-inbox:board-inbox:into");
+    await expect(stateText(page)).toContainText("board-inbox:card-1,card-2,intro,columns,after");
+    await expect(stateText(page)).toContainText("scope-lane-a:|scope-lane-b:|");
+  });
+
+  test("transfers a board card into a document scope through the same coordinator", async ({ page }) => {
+    const target = await pointIn(page.locator('[data-zone="scope-lane-b"]'), 0.5, 0.5);
+    await drag(page, page.locator('[data-key="card-1"] [data-handle]'), target);
+    await expect(dropResult(page)).toHaveText("card-1@scope-lane-b:lane-b:into");
+    await expect(stateText(page)).toContainText("scope-lane-b:card-1|board-inbox:card-2");
+  });
+
+  test("re-registers a scoped surface after its virtual owner remounts", async ({ page }) => {
+    const root = page.locator('[data-zone="document-root"]');
+    await root.evaluate((el) => {
+      el.scrollTop = 1_000;
+    });
+    await expect(page.locator('[data-zone="scope-lane-b"]')).toHaveCount(0);
+    await root.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await expect(page.locator('[data-zone="scope-lane-b"]')).toBeVisible();
+    await dragBlock(page, "filler-0", page.locator('[data-zone="scope-lane-b"]'), 0.5, 0.5);
+    await expect(dropResult(page)).toHaveText("filler-0@scope-lane-b:lane-b:into");
+    await expect(stateText(page)).toContainText("scope-lane-b:filler-0|");
+  });
+
+  test("classifies beside-start intent on exact virtual root geometry", async ({ page }) => {
+    await page.locator('[data-zone="document-root"]').evaluate((el) => {
+      el.scrollTop = 430;
+    });
+    await expect(page.locator('[data-key="filler-6"]')).toBeVisible();
+    await pressBlock(page, "filler-6", page.locator('[data-key="filler-3"]'), 0.1, 0.5);
+    await expect(liveIntent(page)).toHaveText("filler-3:beside-start");
+    await page.mouse.up();
+    await expect(dropResult(page)).toHaveText("filler-6@document-root:filler-3:beside-start");
+  });
+
+  test("classifies beside-end intent on exact virtual root geometry", async ({ page }) => {
+    await page.locator('[data-zone="document-root"]').evaluate((el) => {
+      el.scrollTop = 430;
+    });
+    await expect(page.locator('[data-key="filler-6"]')).toBeVisible();
+    await pressBlock(page, "filler-6", page.locator('[data-key="filler-3"]'), 0.9, 0.5);
+    await expect(liveIntent(page)).toHaveText("filler-3:beside-end");
+    await page.mouse.up();
+    await expect(dropResult(page)).toHaveText("filler-6@document-root:filler-3:beside-end");
+  });
+
+  test("autoscrolls the virtual root while keeping the mounted window bounded", async ({ page }) => {
+    expect(await documentRows(page).count()).toBeLessThan(15);
+    const zone = page.locator('[data-zone="document-root"]');
+    const zoneBox = await zone.boundingBox();
+    if (zoneBox === null) throw new Error("the document viewport has no box");
+    const from = await showBlockHandle(page, "payload");
+    await press(page, from, { x: zoneBox.x + zoneBox.width / 2, y: zoneBox.y + zoneBox.height - 5 });
+    await expect.poll(() => zone.evaluate((el) => el.scrollTop), { timeout: 5_000 }).toBeGreaterThan(1_000);
+    expect(await documentRows(page).count()).toBeLessThan(25);
+    await expect(liveIntent(page)).toHaveText(/^filler-\d+:(before|after|beside-start|beside-end)$/);
+    await page.mouse.up();
+    await expect(dropResult(page)).toHaveText(/^payload@document-root:filler-\d+:(before|after|beside-start|beside-end)$/);
+    expect(await documentRows(page).count()).toBeLessThan(25);
+  });
+
+  test("lifts and drops through the dynamic floating handle by keyboard", async ({ page }) => {
+    await showBlockHandle(page, "payload");
+    const handle = page.locator("[data-floating-handle]");
+    await handle.focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowUp");
+    await expect(liveIntent(page)).toHaveText("columns:before");
+    await page.keyboard.press("Space");
+    await expect(dropResult(page)).toHaveText("payload@document-root:columns:before");
+    await expect(handle).toBeFocused();
+    await expect(handle).toHaveAttribute("data-for-block", "payload");
+  });
+
+  test("Escape cancels a pointer drag without committing", async ({ page }) => {
+    const before = (await stateText(page).textContent()) ?? "";
+    await pressBlock(page, "payload", page.locator('[data-key="note"]'), 0.5, 0.2);
+    await expect(liveIntent(page)).toHaveText("note:before");
+    await page.keyboard.press("Escape");
+    await expect(liveIntent(page)).toHaveText("idle");
+    await page.mouse.up();
+    await expect(dropResult(page)).toHaveText("");
+    expect((await stateText(page).textContent()) ?? "").toBe(before);
   });
 });

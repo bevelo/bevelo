@@ -123,7 +123,7 @@
     "react/consumer-sortable": {
       "pkg": "react",
       "fixture": "packages/react/size-fixtures/react-consumer-sortable.tsx",
-      "maxGzipBytes": 24950
+      "maxGzipBytes": 24980
     },
     "react/consumer-overlays": {
       "pkg": "react",
@@ -398,7 +398,7 @@
     "vue/dnd-list-animated": {
       "pkg": "vue",
       "fixture": "packages/vue/size-fixtures/sortable-list-animated.ts",
-      "maxGzipBytes": 14150,
+      "maxGzipBytes": 14160,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -435,7 +435,7 @@
     "solid/dnd": {
       "pkg": "solid",
       "subpath": "./dnd",
-      "maxGzipBytes": 12750,
+      "maxGzipBytes": 12780,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -470,7 +470,7 @@
     "solid/dnd-list": {
       "pkg": "solid",
       "fixture": "packages/solid/size-fixtures/sortable-list.tsx",
-      "maxGzipBytes": 13150,
+      "maxGzipBytes": 13160,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -482,7 +482,7 @@
     "solid/dnd-list-animated": {
       "pkg": "solid",
       "fixture": "packages/solid/size-fixtures/sortable-list-animated.tsx",
-      "maxGzipBytes": 13750,
+      "maxGzipBytes": 13770,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -639,7 +639,7 @@
     "dnd/kanban-animate": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/kanban-animate.ts",
-      "maxGzipBytes": 15050,
+      "maxGzipBytes": 15070,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -651,7 +651,7 @@
     "dnd/kanban-flip": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/kanban-flip.ts",
-      "maxGzipBytes": 16550,
+      "maxGzipBytes": 16570,
       "forbidDomains": [
         "virtual",
         "dom",
@@ -909,7 +909,7 @@
     "dnd/entities": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/entities.ts",
-      "maxGzipBytes": 13250,
+      "maxGzipBytes": 13270,
       "forbidDomains": [
         "virtual",
         "dom",
