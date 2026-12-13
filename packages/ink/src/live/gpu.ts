@@ -162,10 +162,13 @@ export interface InkGpuTarget {
 }
 
 /**
- * A WebGL2 ink rasteriser: one context with its shaders and textures, shared by every target made
- * from it. Browsers cap live WebGL contexts at a handful, so a page makes one and shares it.
+ * A GPU ink rasteriser: one WebGPU device or WebGL2 context with its shaders and textures, shared
+ * by every target made from it. Browsers cap live contexts at a handful, so a page makes one and
+ * shares it.
  */
 export interface InkGpu {
+  /** Which API paints. */
+  readonly backend: "webgpu" | "webgl2";
   /** False once the context is lost; callers then paint with Canvas2D. */
   readonly available: boolean;
   /** A new coverage buffer, or undefined when the context is gone. */
@@ -199,7 +202,7 @@ function compile(gl: WebGL2RenderingContext, vertex: string, fragment: string): 
 }
 
 /** A CSS colour as premultiplication-ready RGBA in 0..1, parsed by the platform itself. */
-function colorParser(factory: InkCanvasFactory): (color: string) => readonly [number, number, number, number] {
+export function colorParser(factory: InkCanvasFactory): (color: string) => readonly [number, number, number, number] {
   const ctx = context2d(factory(1, 1));
   const memo = new Map<string, readonly [number, number, number, number]>();
   return (color) => {
@@ -481,6 +484,7 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
   };
 
   return {
+    backend: "webgl2",
     get available() { return alive(); },
     createTarget,
     dispose() {

@@ -33,6 +33,7 @@ export { defaultCanvasFactory } from "./live/surface";
 export type { InkLayer } from "./live/paint";
 export type { InkGpu, InkGpuOptions, InkGpuRaster, InkGpuTarget } from "./live/gpu";
 export { createInkGpu, sharedInkGpu } from "./live/gpu";
+export { createInkWebGpu, requestInkGpu } from "./live/webgpu";
 export type { InkRenderer, InkRendererOptions } from "./live/renderer";
 export { createInkRenderer } from "./live/renderer";
 export type { InkLiveStroke, InkLiveStrokeOptions } from "./live/live";

@@ -2,7 +2,7 @@
 
 Freehand ink for a canvas board: eight brushes, paint-bucket fill, lasso selection, pixel and
 object erasers and a ruler. Strokes are plain data; ink turns pointer samples into strokes,
-paints them through a raster cache on WebGL2 (or Canvas2D where there is none), and answers the
+paints them through a raster cache on WebGPU, WebGL2 or Canvas2D, whichever the browser has, and answers the
 geometric questions an editor asks — what a lasso takes, what an eraser touches, which area a
 fill closes. There is no storage, no history and no frame loop: those stay with the host.
 
@@ -15,14 +15,15 @@ pnpm add @bevelo/ink
 ## Usage
 
 ```ts
-import { createInkRenderer, createLiveStroke, inkInputsFromPointer, sharedInkGpu, type InkStroke } from "@bevelo/ink";
+import { createInkRenderer, createLiveStroke, inkInputsFromPointer, requestInkGpu, type InkStroke } from "@bevelo/ink";
 
 let strokes: InkStroke[] = [];
-const renderer = createInkRenderer(); // WebGL2 when available, Canvas2D otherwise
+const gpu = await requestInkGpu(); // WebGPU, else WebGL2, else undefined
+const renderer = createInkRenderer(gpu === undefined ? { gpu: false } : { gpu }); // Canvas2D without a GPU
 let live: ReturnType<typeof createLiveStroke> | undefined;
 
 canvas.onpointerdown = (event) => {
-  live = createLiveStroke({ brush: "crayon", color: "#2e9e5b", opacity: 1, size: 30, seed: Date.now(), scale: devicePixelRatio, gpu: sharedInkGpu() });
+  live = createLiveStroke({ brush: "crayon", color: "#2e9e5b", opacity: 1, size: 30, seed: Date.now(), scale: devicePixelRatio, ...(gpu === undefined ? {} : { gpu }) });
   live.add(...inkInputsFromPointer(event, toWorld));
 };
 canvas.onpointermove = (event) => live?.add(...inkInputsFromPointer(event, toWorld));
@@ -63,8 +64,9 @@ All textures are generated procedurally from fixed seeds at first use.
   `fillRegion`, `selectionOutline` and a `createSpatialIndex`.
 - **Live**: `createInkRenderer` (a byte-bounded cache keyed by stroke object; zoom re-rasterises a
   few strokes per frame), `createLiveStroke` (paints only new samples each frame),
-  `createInkGpu`/`sharedInkGpu` (WebGL2: instanced dabs, an exact distance field for oval nibs,
-  one colour pass through the paper) and `inkInputsFromPointer` (coalesced events, pressure, tilt).
+  `requestInkGpu` (WebGPU where the browser has it, else WebGL2; both paint instanced dabs, an
+  exact distance field for oval nibs and one colour pass through the paper, and draw the same
+  pixels), `createInkWebGpu` and `createInkGpu`/`sharedInkGpu` for one backend directly, and `inkInputsFromPointer` (coalesced events, pressure, tilt).
 
 Edits return new objects only for the strokes they change, so a renderer that caches by identity
 redraws exactly those.

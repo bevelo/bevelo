@@ -13,7 +13,7 @@
     "icons": 4600,
     "runtime": 30600,
     "canvas": 175000,
-    "ink": 33000
+    "ink": 40000
   },
   "subpathBudgets": {
     "core/button": {

@@ -38,6 +38,8 @@ export interface InkRenderer {
   readonly bytes: number;
   /** Whether rasters are being painted on the GPU. */
   readonly gpu: boolean;
+  /** What paints rasters now: WebGPU, WebGL2, or Canvas2D when no GPU is in use. */
+  readonly backend: "webgpu" | "webgl2" | "canvas2d";
 }
 
 interface Entry {
@@ -128,6 +130,10 @@ export function createInkRenderer(options: InkRendererOptions = {}): InkRenderer
   return {
     get bytes() { return bytes; },
     get gpu() { return gpuNow() !== undefined; },
+    get backend() {
+      if (gpuNow() === undefined) return "canvas2d";
+      return options.gpu === undefined ? (sharedInkGpu(factory)?.backend ?? "canvas2d") : options.gpu === false ? "canvas2d" : options.gpu.backend;
+    },
     draw(ctx, strokes, view) {
       frame += 1;
       const level = levelOf(deviceScale(ctx));

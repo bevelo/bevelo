@@ -94,7 +94,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   marker: {
     id: "marker", label: "Marker", sizes: [10, 17, 24, 32, 40], defaultSize: 24, widthScale: 0.9,
     paint: { kind: "swept", nib: { kind: "oval", aspect: 0.45, angle: "fixed", fixedAngle: 0 } },
-    grain: { depth: 0.08, scale: 0.4 }, blend: "multiply", defaultOpacity: 0.5,
+    blend: "multiply", defaultOpacity: 0.5,
     pressureWidth: 0.15, pressureAlpha: 0, speedThinning: 0, tiltWidth: 0.25,
     taper: { start: 0, end: 0 }, smoothing: 0.4,
   },
@@ -107,8 +107,8 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   },
   crayon: {
     id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.6,
-    paint: { kind: "stamped", texture: "wax", spacing: 0.08, alpha: 0.62, scatter: 0, stretch: 1.35, spin: "travel" },
-    grain: { depth: 0.12, scale: 0.5 }, blend: "normal", defaultOpacity: 1,
+    paint: { kind: "stamped", texture: "wax", spacing: 0.08, alpha: 0.8, scatter: 0, stretch: 1.35, spin: "travel" },
+    grain: { depth: 0.3, scale: 0.7 }, blend: "normal", defaultOpacity: 1,
     pressureWidth: 0.2, pressureAlpha: 0.25, speedThinning: 0, tiltWidth: 0.6,
     taper: { start: 0.25, end: 0.4 }, smoothing: 0.3,
   },

@@ -13,12 +13,13 @@ import {
   recolorStrokes,
   removeStrokes,
   selectionOutline,
-  sharedInkGpu,
+  requestInkGpu,
   snapToRuler,
   strokesTouchedBy,
   transformStrokes,
   type BrushId,
   type InkFill,
+  type InkGpu,
   type InkInput,
   type InkLiveStroke,
   type InkRenderer,
@@ -56,7 +57,7 @@ interface Stats {
   readonly frameMs: number;
   readonly cacheMb: number;
   readonly strokes: number;
-  readonly gpu: boolean;
+  readonly backend: string;
 }
 
 let nextId = 0;
@@ -87,7 +88,7 @@ function InkBoard(): JSX.Element {
   const [sizeIndex, setSizeIndex] = useState<number | undefined>(undefined);
   const [gpuOn, setGpuOn] = useState(true);
   const [rulerOn, setRulerOn] = useState(false);
-  const [stats, setStats] = useState<Stats>({ frameMs: 0, cacheMb: 0, strokes: 0, gpu: false });
+  const [stats, setStats] = useState<Stats>({ frameMs: 0, cacheMb: 0, strokes: 0, backend: "canvas2d" });
 
   const strokes = useRef<InkStroke[]>(sampleStrokes());
   const fills = useRef<InkFill[]>([]);
@@ -98,10 +99,18 @@ function InkBoard(): JSX.Element {
   const ruler = useRef<InkRuler>({ center: { x: 420, y: 640 }, angle: -0.12, length: 700 });
   const frame = useRef(0);
 
+  // WebGPU where the browser has it, else WebGL2; the first frames paint with Canvas2D while the
+  // device starts.
+  const [gpu, setGpu] = useState<InkGpu | undefined>(undefined);
+  useEffect(() => {
+    let current = true;
+    void requestInkGpu().then((made) => { if (current) setGpu(made); });
+    return () => { current = false; };
+  }, []);
   const renderer = useMemo<InkRenderer>(() => {
-    return createInkRenderer(gpuOn ? {} : { gpu: false });
-  }, [gpuOn]);
-  const liveGpu = gpuOn ? sharedInkGpu() : undefined;
+    return createInkRenderer({ gpu: gpuOn && gpu !== undefined ? gpu : false });
+  }, [gpuOn, gpu]);
+  const liveGpu = gpuOn ? gpu : undefined;
 
   const toWorld = useCallback((clientX: number, clientY: number): Point => {
     const rect = canvasRef.current!.getBoundingClientRect();
@@ -178,7 +187,7 @@ function InkBoard(): JSX.Element {
       ctx.restore();
     }
     const frameMs = performance.now() - started;
-    setStats({ frameMs, cacheMb: renderer.bytes / 1048576, strokes: strokes.current.length, gpu: renderer.gpu });
+    setStats({ frameMs, cacheMb: renderer.bytes / 1048576, strokes: strokes.current.length, backend: renderer.backend });
     if (stale) schedule();
   }, [renderer, rulerOn]);
 
@@ -371,7 +380,7 @@ function InkBoard(): JSX.Element {
         onPointerCancel={onPointerUp}
       />
       <output className="canvas-ink__stats" data-testid="canvas-ink-stats">
-        {stats.strokes} strokes · repaint {stats.frameMs.toFixed(1)} ms · cache {stats.cacheMb.toFixed(1)} MB · {stats.gpu ? "WebGL2" : "Canvas2D"}
+        {stats.strokes} strokes · repaint {stats.frameMs.toFixed(1)} ms · cache {stats.cacheMb.toFixed(1)} MB · {stats.backend === "webgpu" ? "WebGPU" : stats.backend === "webgl2" ? "WebGL2" : "Canvas2D"}
       </output>
     </div>
   );
@@ -389,6 +398,6 @@ export const experiment: Experiment = {
     "Press +200 strokes, then Ctrl/⌘ + wheel to zoom and watch the repaint time.",
     "Turn GPU off and on: the strokes look the same.",
   ],
-  uses: ["createLiveStroke", "createInkRenderer", "sharedInkGpu", "fillRegion", "lassoTakesStroke", "erasePixels", "strokesTouchedBy", "selectionOutline", "snapToRuler"],
+  uses: ["createLiveStroke", "createInkRenderer", "requestInkGpu", "fillRegion", "lassoTakesStroke", "erasePixels", "strokesTouchedBy", "selectionOutline", "snapToRuler"],
   Component: InkBoard,
 };
