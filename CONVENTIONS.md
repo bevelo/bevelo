@@ -131,6 +131,6 @@ A component ships in every adapter at once; the gates fail on a partial one.
 5. **Docs.** Add a page per framework under
    `apps/docs/src/content/docs/<framework>/components/`; the docs build fails when
    a registry component has no page.
-6. **Size.** If the component adds a subpath worth guarding, add a budget to
-   `size-budget.json`.
+6. **Size.** If the component adds a subpath worth guarding, add an entry to
+   `size-budget.json` with the domains it must not pull in.
 7. Run `pnpm verify`.

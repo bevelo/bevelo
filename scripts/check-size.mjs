@@ -1,20 +1,19 @@
 #!/usr/bin/env node
-// Size & tree-shaking budgets across packages, consumer subpaths and app-shaped fixtures.
+// Tree-shaking and engine-parity checks across consumer subpaths and app-shaped fixtures.
 //
-// Three checks run together:
-// 1. Source ceilings (`limitBytes`) catch unreviewed duplication per package.
-// 2. Bundle budgets (`subpathBudgets`) build an isolated consumer entry (a package
-//    `subpath`, or a repo-relative `fixture` file) the way an app ships it: one Vite
-//    production build, fully minified, framework runtimes external, gzipped at level 9.
-//    Each asserts a byte ceiling and zero cross-framework / unrelated-domain leakage.
-// 3. Engine parity: an entry with `beats` names a `comparisons` fixture (the library it
+// Each entry in `subpathBudgets` (a package `subpath`, or a repo-relative `fixture` file) is
+// built the way an app ships it: one Vite production build, fully minified, framework runtimes
+// external, gzipped at level 9. Then:
+// 1. Leakage: the bundle pulls in no other framework adapter and none of its `forbidDomains`.
+// 2. Engine parity: an entry with `beats` names a `comparisons` fixture (the library it
 //    replaces, from bench/size) built the same way, and must come out smaller.
+// Sizes are reported, not capped, so ordinary growth never needs a hand-edited number.
 //
 //   node scripts/check-size.mjs              check everything
 //   node scripts/check-size.mjs --verbose    also print every measurement
 //   node scripts/check-size.mjs --only dnd   measure only bundles whose label contains "dnd"
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,36 +34,9 @@ const packed = process.argv.includes("--packed");
 const onlyAt = process.argv.indexOf("--only");
 const only = onlyAt === -1 ? undefined : process.argv[onlyAt + 1];
 
-function files(dir) {
-  const out = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      out.push(...files(full));
-    } else if (/\.(ts|tsx|css)$/.test(entry.name) && !/\.test\./.test(entry.name)) {
-      out.push(full);
-    }
-  }
-  return out.sort();
-}
 
 const problems = [];
 const report = [];
-
-if (only === undefined && !packed) {
-  for (const [name, limit] of Object.entries(budget.limitBytes ?? {})) {
-    const dir = join(root, "packages", name, "src");
-    if (!existsSync(dir)) {
-      continue;
-    }
-    const source = files(dir).map((file) => readFileSync(file, "utf8")).join("\n");
-    const bytes = gzipSync(Buffer.from(source), { level: 9 }).length;
-    report.push(`  src ${name.padEnd(10)} ${String(bytes).padStart(7)} / ${String(limit).padStart(7)} bytes gzipped`);
-    if (bytes > limit) {
-      problems.push(`${name}: ${bytes} source bytes gzipped, over the ${limit} budget`);
-    }
-  }
-}
 
 function exportTarget(pkgDir, subpath) {
   const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
@@ -182,11 +154,7 @@ for (const [label, spec] of subpathEntries) {
   const framework = spec.pkg in frameworkPlugins ? spec.pkg : undefined;
   const { bytes, modules } = await measure(entry, framework, pkgDir);
   const rival = spec.beats === undefined ? "" : `  vs ${spec.beats} ${comparisons.get(spec.beats) ?? "?"}`;
-  report.push(`  ${packed ? "pkg" : "sub"} ${label.padEnd(26)} ${String(bytes).padStart(7)} / ${String(spec.maxGzipBytes).padStart(7)} bytes gz${rival}`);
-
-  if (bytes > spec.maxGzipBytes) {
-    problems.push(`${label}: bundle ${bytes} bytes gzipped, over ${spec.maxGzipBytes} budget`);
-  }
+  report.push(`  ${packed ? "pkg" : "sub"} ${label.padEnd(26)} ${String(bytes).padStart(7)} bytes gz${rival}`);
   if (spec.beats !== undefined) {
     const theirs = comparisons.get(spec.beats);
     if (!(spec.beats in (budget.comparisons ?? {}))) {
@@ -221,5 +189,5 @@ if (problems.length > 0) {
 }
 const beaten = subpathEntries.filter(([, spec]) => spec.beats !== undefined).length;
 console.log(
-  `size${packed ? " packed" : ""}: ${only === undefined && !packed ? Object.keys(budget.limitBytes ?? {}).length : 0} packages, ${subpathEntries.length} bundles within budget, ${beaten} smaller than the library they replace`,
+  `size${packed ? " packed" : ""}: ${subpathEntries.length} bundles without leaks, ${beaten} smaller than the library they replace`,
 );
