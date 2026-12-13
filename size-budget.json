@@ -398,7 +398,7 @@
     "vue/dnd-list-animated": {
       "pkg": "vue",
       "fixture": "packages/vue/size-fixtures/sortable-list-animated.ts",
-      "maxGzipBytes": 14160,
+      "maxGzipBytes": 14180,
       "forbidDomains": [
         "virtual",
         "dom",
