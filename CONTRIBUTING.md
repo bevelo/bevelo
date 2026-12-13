@@ -48,7 +48,7 @@ pull request. Each gate is also a script you can run alone:
 | `check:capabilities` | a prop, part or controller React adds beyond the core schema that Vue, Svelte, Solid or `@bevelo/web` lacks or never tests; see below |
 | `check:exports` | a published module the package root does not re-export |
 | `check:framework-exports` | a component missing from Vue, Svelte or `@bevelo/web` |
-| `check:size` | a package, subpath or fixture over its budget in `size-budget.json`, a bundle pulling in an unrelated domain, or an engine fixture no smaller than the library it replaces; see below |
+| `check:size` | a bundle in `size-budget.json` pulling in another framework adapter or an unrelated domain, or an engine fixture no smaller than the library it replaces; see below |
 | `check:css` | stylesheets that do not parse or bundle |
 | `check:ssr` | an example that touches the DOM while server-rendering |
 | `check:a11y` | broken ARIA references and controls with no accessible name in any example |
@@ -61,7 +61,7 @@ pull request. Each gate is also a script you can run alone:
 | `check:reorder` | a keyed reorder that moves more DOM nodes than it needs |
 | `coverage` | a package below its threshold in `coverage.json`; each threshold sits two points under the measured number, rounded down, and never under 60 |
 
-### Size budgets
+### Size checks
 
 `check:size` (`scripts/check-size.mjs`) builds every entry in `size-budget.json`
 the way an app ships it: one Vite production build, minified by esbuild
@@ -73,10 +73,10 @@ unnoticed.
 An entry is a package `subpath` or an app-shaped `fixture` file. An entry with
 `beats` must also come out smaller than the named `comparisons` fixture: the
 library it replaces (dnd-kit, `@tanstack/react-virtual`, `motion/react`), built
-the same way from the private `bench/size` package. A new budget is the
-measured size plus about 3%, rounded up to 100 bytes. Run
-`node scripts/check-size.mjs --verbose --only <label>` to print the measurements
-for the matching entries.
+the same way from the private `bench/size` package. Sizes are reported, not
+capped: no byte limit is written down, so code that grows never needs a budget
+edited. Run `node scripts/check-size.mjs --verbose --only <label>` to print the
+measurements for the matching entries.
 
 ### Capability parity
 
