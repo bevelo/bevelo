@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7
+
+### Drag and drop
+
+- **Composite keyboard handles.** `keyboardActivation` lets a host keep the whole item as the pointer input boundary while a nested control owns keyboard lifting. Default keyboard activation remains strict when the predicate is not configured.
+
 ## 0.1.6
 
 ### Drag and drop

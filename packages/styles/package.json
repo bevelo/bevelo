@@ -1,6 +1,6 @@
 {
   "name": "@bevelo/styles",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Design tokens for the kit's attribute contract, plus an optional base layer.",
   "type": "module",
   "exports": {
