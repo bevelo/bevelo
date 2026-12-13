@@ -75,8 +75,6 @@ export function editorBlocks(options: EditorBlocksOptions): DragPlugin<"move"> {
       // Pointer intent is classified before that seat is chosen: an interior drop may still
       // be legal, and the edge-specific projection below applies the same nesting rules.
       const { track } = zone;
-      // An empty scope has no item rect to classify, but it is still a valid append seat.
-      // The tree projection already carries the host's nesting rule for that seat.
       if (track.count === 0) return [operation, gap];
       const index = track.indexAt(state.pointer.y - zone.origin.y);
       if (index < 0) return [operation, null];
