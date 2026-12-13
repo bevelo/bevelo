@@ -170,6 +170,22 @@ describe("editorBlocks tree placements", () => {
     });
   });
 
+  it("translates siblings for vertical reorder intent only when enabled", () => {
+    const vertical = dragTo({ x: 150, y: 36 }, { ...options, siblingShifts: true });
+    expect(vertical.target).toMatchObject({ facts: { edge: "after" }, siblingShifts: true });
+    expect(shiftOf(vertical, "child-a")).toEqual({ x: 0, y: 0 });
+    expect(shiftOf(vertical, "child-b")).toEqual({ x: 0, y: ROW });
+    expect(shiftOf(vertical, "root-b")).toEqual({ x: 0, y: ROW });
+
+    const lateral = dragTo({ x: 244.8, y: 30 }, { ...options, siblingShifts: true });
+    expect(lateral.target).toMatchObject({ facts: { edge: "beside-end" }, siblingShifts: false });
+    expect(shiftOf(lateral, "child-b")).toEqual({ x: 0, y: 0 });
+    expect(shiftOf(lateral, "root-b")).toEqual({ x: 0, y: 0 });
+
+    const interior = dragTo({ x: 150, y: 30 }, { ...options, siblingShifts: true });
+    expect(interior.target).toMatchObject({ facts: { edge: "into" }, siblingShifts: false });
+  });
+
   it("carries lateral intent in the drop result even when the fallback placement is unchanged", () => {
     const state = dragTo({ x: 240, y: 70 }, options);
     const result = resultOf(state);

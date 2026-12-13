@@ -16,6 +16,8 @@ export interface EditorBlocksOptions {
   interiorOnly?(key: string): boolean;
   /** Enables middle-band `beside-start` and `beside-end` intent. Default true. */
   readonly lateralWrap?: boolean;
+  /** Vertical reorder targets translate siblings open; interior/lateral stay indicators. Default false. */
+  readonly siblingShifts?: boolean;
 }
 
 function edgeAt(localX: number, localY: number, interior: boolean, lateralWrap: boolean): DropEdge {
@@ -102,7 +104,7 @@ export function editorBlocks(options: EditorBlocksOptions): DragPlugin<"move"> {
         index: gapIndex(zone, rows, index, edge),
         depth: projected.depth,
         facts: { key, edge },
-        siblingShifts: false,
+        siblingShifts: options.siblingShifts === true && (edge === "before" || edge === "after"),
       };
       return [operation, target];
     },

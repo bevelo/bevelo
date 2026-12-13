@@ -3,7 +3,7 @@
   "limitBytes": {
     "core": 1105700,
     "motion": 152300,
-    "dnd": 59900,
+    "dnd": 60000,
     "virtual": 25400,
     "date": 24900,
     "react": 536864,
@@ -673,7 +673,7 @@
     "dnd/editor-blocks": {
       "pkg": "dnd",
       "fixture": "packages/dnd/scripts/size-fixtures/editor-blocks.ts",
-      "maxGzipBytes": 14000,
+      "maxGzipBytes": 14050,
       "forbidDomains": [
         "virtual",
         "dom",
