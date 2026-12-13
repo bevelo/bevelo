@@ -22,6 +22,7 @@
     "@bevelo/core": "workspace:*",
     "@bevelo/dnd": "workspace:*",
     "@bevelo/icons": "workspace:*",
+    "@bevelo/ink": "workspace:*",
     "@bevelo/motion": "workspace:*",
     "@bevelo/react": "workspace:*",
     "@bevelo/runtime": "workspace:*",
