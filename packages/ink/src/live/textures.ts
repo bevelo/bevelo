@@ -61,7 +61,7 @@ function paperField(): Float32Array {
   const field = new Float32Array(PAPER * PAPER);
   for (let index = 0; index < field.length; index += 1) {
     // Mostly fine tooth: a broad term strong enough to see reads as clouds, not as paper.
-    const value = broad[index]! * 0.06 + middle[index]! * 0.24 + fine[index]! * 0.42 + hash01(14, index) * 0.28;
+    const value = broad[index]! * 0.04 + middle[index]! * 0.12 + fine[index]! * 0.4 + hash01(14, index) * 0.44;
     field[index] = smooth(clamp01((value - 0.28) / 0.44));
   }
   paperHeight = field;
@@ -75,7 +75,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
   const seed = 100 + variant * 17 + (kind === "graphite" ? 0 : kind === "wax" ? 1000 : 2000);
   const rim = tiledNoise(64, 8, seed);
   const grain = tiledNoise(size, kind === "graphite" ? 12 : 20, seed + 1);
-  const rows = kind === "wax" ? tiledNoise(size, 6, 1002) : grain;
+  const rows = kind === "wax" ? tiledNoise(size, 6, seed + 2) : grain;
   const rimAt = (angle: number) => rim[Math.floor(((angle / (Math.PI * 2) + 1) % 1) * 63)]!;
   return (x, y) => {
     const u = (x + 0.5) / size - 0.5, v = (y + 0.5) / size - 0.5;
@@ -92,21 +92,25 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       // Wax dragged along x, the dab's travel axis: each pixel row is one fine streak whose
       // strength drifts slowly along it, so dabs laid end to end draw continuous lines. The rim is
       // soft so the stroke's edge feathers instead of showing every dab.
-      const edge = smooth(clamp01((0.92 + (rimAt(angle) - 0.5) * 0.16 - r) * 6));
-      // The rows are the same in every variant, so overlapping dabs reinforce one set of streaks
-      // instead of averaging four sets into an even grey.
-      const line = hash01(1000, y, 9) * 0.65 + rows[y * size + (x % size)]! * 0.35;
+      // A wide, gentle falloff: few dabs reach the stroke's edge, so it thins into loose fibres.
+      const edge = smooth(clamp01((0.96 + (rimAt(angle) - 0.5) * 0.35 - r) * 3.5));
+      // Most of each row's strength is shared by every variant, so overlapping dabs reinforce one
+      // set of streaks instead of averaging into an even grey; the rest differs per variant, so a
+      // streak breaks and resumes instead of running unbroken along the whole stroke.
+      const line = hash01(1000, y, 9) * 0.55 + rows[y * size + (x % size)]! * 0.45;
       // Near-binary streaks: the gaps must stay almost clear in every dab, or a dozen overlapping
       // dabs fill them in and the stroke reads as flat.
-      const streaks = smooth(clamp01((line - 0.36) / 0.2));
-      const pits = grain[at]! < 0.18 ? grain[at]! / 0.18 : 1;
-      return edge * (0.7 + streaks * 0.3) * pits;
+      const streaks = smooth(clamp01((line - 0.4) / 0.12));
+      // Every dab skips a different scatter of single pixels, so overlapping dabs fill them in
+      // gradually: dense in the middle, broken where only a few dabs pass.
+      const skip = hash01(seed, at, 5) < 0.3 ? 0 : 1;
+      return edge * streaks * skip;
     }
     // Watercolour: an even, soft-edged disc with a wavering boundary. Pigment builds up where dabs
     // overlap, so a slow turn or a stroke crossing itself comes out darker, as a wet wash does.
     const boundary = 0.9 + (rimAt(angle) - 0.5) * 0.06;
-    const inside = smooth(clamp01((boundary - r) * 8));
-    return inside * (0.8 + grain[at]! * 0.2);
+    const inside = smooth(clamp01((boundary - r) * 4.5));
+    return inside * (0.75 + grain[at]! * 0.25) * (0.85 + hash01(seed, at, 6) * 0.15);
   };
 }
 
@@ -129,9 +133,11 @@ export function paperTexture(factory: InkCanvasFactory, depth: number): InkCanva
   const quantized = Math.round(clamp01(depth) * 20) / 20;
   return cached(factory, `paper:${quantized}`, () => {
     const field = paperField();
-    // Grain is pits, not a tint: most of the paper takes full ink and the low hollows take none, so
-    // a heavily inked stroke stays dark with clear specks instead of turning evenly grey.
-    return toCanvas(factory, PAPER, PAPER, (x, y) => 1 - quantized * smooth(clamp01((0.37 - field[y * PAPER + x]!) / 0.12)));
+    // Grain is pits, not a tint: the paper takes full ink except in its lowest hollows, which take
+    // none. Depth sets how deep the waterline sits, so more depth means more pits, each still clean,
+    // and a heavily inked stroke stays dark with crisp specks instead of turning evenly grey.
+    const waterline = 0.06 + quantized * 0.3;
+    return toCanvas(factory, PAPER, PAPER, (x, y) => quantized === 0 ? 1 : smooth(clamp01((field[y * PAPER + x]! - waterline) / 0.06 + 0.5)));
   });
 }
 

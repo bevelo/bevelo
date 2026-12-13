@@ -107,8 +107,8 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   },
   crayon: {
     id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.6,
-    paint: { kind: "stamped", texture: "wax", spacing: 0.1, alpha: 1, scatter: 0.04, stretch: 1.35, spin: "travel" },
-    grain: { depth: 0.7, scale: 0.55 }, blend: "normal", defaultOpacity: 1,
+    paint: { kind: "stamped", texture: "wax", spacing: 0.08, alpha: 0.62, scatter: 0, stretch: 1.35, spin: "travel" },
+    grain: { depth: 0.12, scale: 0.5 }, blend: "normal", defaultOpacity: 1,
     pressureWidth: 0.2, pressureAlpha: 0.25, speedThinning: 0, tiltWidth: 0.6,
     taper: { start: 0.25, end: 0.4 }, smoothing: 0.3,
   },
@@ -129,7 +129,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   watercolor: {
     id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 1.15,
     paint: { kind: "stamped", texture: "wash", spacing: 0.1, alpha: 0.16, scatter: 0.03, stretch: 1, spin: "random" },
-    grain: { depth: 0.1, scale: 0.8 }, blend: "multiply", defaultOpacity: 0.9,
+    blend: "multiply", defaultOpacity: 0.9,
     pressureWidth: 0.45, pressureAlpha: 0.3, speedThinning: 0.25, tiltWidth: 0,
     taper: { start: 0.2, end: 0.5 }, smoothing: 0.25,
   },
