@@ -26,7 +26,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const packagesDir = join(root, "packages");
 
 const TIERS = {
-  0: ["runtime", "date", "icons", "styles"],
+  0: ["runtime", "date", "icons", "styles", "ink"],
   1: ["motion", "virtual", "query", "dnd", "dom", "canvas"],
   2: ["core"],
   3: ["shortcuts", "testing", "web"],

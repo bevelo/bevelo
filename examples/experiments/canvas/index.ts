@@ -17,5 +17,6 @@ import { experiment as text } from "./canvas-text";
 import { experiment as exportBoard } from "./canvas-export";
 import { experiment as image } from "./canvas-image";
 import { experiment as features } from "./canvas-features";
+import { experiment as ink } from "./ink-brushes";
 
-export const EXPERIMENTS: readonly Experiment[] = [camera, board, connectors, text, exportBoard, image, features, grid];
+export const EXPERIMENTS: readonly Experiment[] = [camera, board, connectors, text, exportBoard, image, features, ink, grid];

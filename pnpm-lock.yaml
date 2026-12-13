@@ -519,6 +519,9 @@ importers:
       '@bevelo/icons':
         specifier: workspace:*
         version: link:../packages/icons
+      '@bevelo/ink':
+        specifier: workspace:*
+        version: link:../packages/ink
       '@bevelo/motion':
         specifier: workspace:*
         version: link:../packages/motion
@@ -620,6 +623,8 @@ importers:
         version: link:../runtime
 
   packages/icons: {}
+
+  packages/ink: {}
 
   packages/motion:
     dependencies:
