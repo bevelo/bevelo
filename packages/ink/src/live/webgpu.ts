@@ -3,7 +3,7 @@ import { STAMP_VARIANTS, type InkStamp } from "../pure/stamps";
 import { colorParser, sharedInkGpu, type InkGpu, type InkGpuOptions, type InkGpuTarget } from "./gpu";
 import { nibOf } from "./paint";
 import { context2d, defaultCanvasFactory, type InkCanvas, type InkCanvasFactory } from "./surface";
-import { dabAtlas, PAPER_TEXELS, paperTexture } from "./textures";
+import { dabAtlas, PAPER_TEXELS, paperKey, paperTexture } from "./textures";
 
 // The WebGPU rasteriser. It paints the same coverage as the WebGL2 and Canvas2D paths, from the
 // same samples, dabs and paper:
@@ -38,7 +38,11 @@ interface GpuRenderPass {
   end(): void;
 }
 interface GpuCommandBuffer { readonly __commands?: never }
-interface GpuCommandEncoder { beginRenderPass(descriptor: object): GpuRenderPass; finish(): GpuCommandBuffer }
+interface GpuCommandEncoder {
+  beginRenderPass(descriptor: object): GpuRenderPass;
+  copyTextureToTexture(source: object, destination: object, size: readonly number[]): void;
+  finish(): GpuCommandBuffer;
+}
 interface GpuQueue {
   writeBuffer(buffer: GpuBuffer, offset: number, data: Float32Array, dataOffset?: number, size?: number): void;
   submit(buffers: readonly GpuCommandBuffer[]): void;
@@ -65,7 +69,7 @@ interface GpuCanvasContext {
 
 // Usage flags, as the WebGPU specification numbers them.
 const BUFFER_VERTEX = 0x20, BUFFER_UNIFORM = 0x40, BUFFER_COPY_DST = 0x08;
-const TEXTURE_COPY_DST = 0x02, TEXTURE_BINDING = 0x04, TEXTURE_RENDER = 0x10;
+const TEXTURE_COPY_SRC = 0x01, TEXTURE_COPY_DST = 0x02, TEXTURE_BINDING = 0x04, TEXTURE_RENDER = 0x10;
 
 const COVERAGE_FORMAT = "rgba8unorm";
 
@@ -291,6 +295,10 @@ export async function createInkWebGpu(options: InkGpuOptions = {}): Promise<InkG
     if (!alive()) return undefined;
     let coverage: GpuTexture | undefined;
     let coverageView: GpuTextureView | undefined;
+    // The coverage plus this frame's provisional coverage, made on the first provisional cover.
+    let scratch: GpuTexture | undefined;
+    let scratchView: GpuTextureView | undefined;
+    let sketching = false;
     let capacityW = 0, capacityH = 0;
     let view = { x: 0, y: 0, scale: 1, width: 1, height: 1 };
     const finishGroups = new Map<string, GpuBindGroup>();
@@ -300,8 +308,11 @@ export async function createInkWebGpu(options: InkGpuOptions = {}): Promise<InkG
       capacityW = Math.max(capacityW, 2 ** Math.ceil(Math.log2(width)));
       capacityH = Math.max(capacityH, 2 ** Math.ceil(Math.log2(height)));
       coverage?.destroy();
-      coverage = device.createTexture({ size: [capacityW, capacityH], format: COVERAGE_FORMAT, usage: TEXTURE_RENDER | TEXTURE_BINDING });
+      scratch?.destroy();
+      coverage = device.createTexture({ size: [capacityW, capacityH], format: COVERAGE_FORMAT, usage: TEXTURE_RENDER | TEXTURE_BINDING | TEXTURE_COPY_SRC });
       coverageView = coverage.createView();
+      scratch = device.createTexture({ size: [capacityW, capacityH], format: COVERAGE_FORMAT, usage: TEXTURE_RENDER | TEXTURE_BINDING | TEXTURE_COPY_DST });
+      scratchView = scratch.createView();
       finishGroups.clear();
     };
 
@@ -311,9 +322,10 @@ export async function createInkWebGpu(options: InkGpuOptions = {}): Promise<InkG
     };
 
     const pass = (load: "load" | "clear", draw: (pass: GpuRenderPass) => void): void => {
-      if (coverageView === undefined) return;
+      const into = sketching ? scratchView : coverageView;
+      if (into === undefined) return;
       const encoder = device.createCommandEncoder();
-      const render = encoder.beginRenderPass({ colorAttachments: [{ view: coverageView, loadOp: load, storeOp: "store", clearValue: [0, 0, 0, 0] }] });
+      const render = encoder.beginRenderPass({ colorAttachments: [{ view: into, loadOp: load, storeOp: "store", clearValue: [0, 0, 0, 0] }] });
       render.setViewport(0, 0, view.width, view.height, 0, 1);
       draw(render);
       render.end();
@@ -327,7 +339,12 @@ export async function createInkWebGpu(options: InkGpuOptions = {}): Promise<InkG
       render.draw(6, count);
     };
 
-    const release = () => { coverage?.destroy(); coverage = undefined; coverageView = undefined; };
+    const release = () => {
+      coverage?.destroy();
+      scratch?.destroy();
+      coverage = scratch = undefined;
+      coverageView = scratchView = undefined;
+    };
     targets.add(release);
 
     return {
@@ -338,11 +355,18 @@ export async function createInkWebGpu(options: InkGpuOptions = {}): Promise<InkG
         const height = Math.max(1, Math.ceil(area.height * fit));
         ensureCapacity(width, height);
         view = { x: area.x, y: area.y, scale: fit, width, height };
+        sketching = false;
         pass("clear", () => {});
         return fit;
       },
-      cover(stroke, samples, from, to, walker) {
+      cover(stroke, samples, from, to, walker, provisional = false) {
         if (!alive()) return;
+        if (provisional && !sketching && coverage !== undefined && scratch !== undefined) {
+          const encoder = device.createCommandEncoder();
+          encoder.copyTextureToTexture({ texture: coverage }, { texture: scratch }, [view.width, view.height]);
+          device.queue.submit([encoder.finish()]);
+          sketching = true;
+        }
         const brush = INK_BRUSHES[stroke.brush];
         const end = Math.min(to, samples.length);
         if (brush.paint.kind === "stamped" && walker !== undefined) {
@@ -410,16 +434,19 @@ export async function createInkWebGpu(options: InkGpuOptions = {}): Promise<InkG
         const raster = { canvas, sx: 0, sy: 0, width: view.width, height: view.height };
         if (!alive() || coverageView === undefined) return raster;
         const depth = brush.grain?.depth ?? 0;
-        const key = `paper:${Math.round(depth * 20)}`;
-        let group = finishGroups.get(key);
+        const key = paperKey(brush.grain);
+        const source = sketching && scratchView !== undefined ? scratchView : coverageView;
+        const groupKey = `${key}:${source === coverageView ? "coverage" : "scratch"}`;
+        sketching = false;
+        let group = finishGroups.get(groupKey);
         if (group === undefined) {
           group = device.createBindGroup({ layout: finishPipeline.getBindGroupLayout(0), entries: [
             { binding: 0, resource: { buffer: uniforms } },
-            { binding: 1, resource: coverageView },
-            { binding: 2, resource: texture(key, paperTexture(factory, depth), true).createView() },
+            { binding: 1, resource: source },
+            { binding: 2, resource: texture(key, paperTexture(factory, brush.grain), true).createView() },
             { binding: 3, resource: repeatSampler },
           ] });
-          finishGroups.set(key, group);
+          finishGroups.set(groupKey, group);
         }
         viewData.set([view.x, view.y, view.width, view.height, view.scale, STAMP_VARIANTS, 0, 1,
           (brush.grain?.scale ?? 1) * PAPER_TEXELS, depth > 0 ? 1 : 0, 0, 0, r, g, b, a], 0);

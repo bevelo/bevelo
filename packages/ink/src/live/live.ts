@@ -27,6 +27,8 @@ export interface InkLiveStrokeOptions {
 /**
  * A stroke being drawn. Each `draw` paints only the samples added since the last one, onto a layer
  * that grows in steps as the stroke leaves it; the cost of a frame does not grow with the stroke.
+ * The short stretch the smoothing has not settled yet is painted fresh each frame on top, so the
+ * line reaches the pointer.
  */
 export interface InkLiveStroke {
   /** Adds pointer samples; cheap, paints nothing until `draw`. */
@@ -59,6 +61,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   let colour: { canvas: InkCanvas; layer: InkLayer } | undefined;
   let gpuRaster: { canvas: InkCanvas; sx: number; sy: number; width: number; height: number } | undefined;
   let dirty = false;
+  let tailed = false;
   const gpuTarget: InkGpuTarget | undefined = options.gpu?.createTarget();
   const onGpu = () => gpuTarget !== undefined && options.gpu!.available;
 
@@ -109,16 +112,21 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
     inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
 
   return {
-    get bounds() { return samplesBounds(builder.samples, reach); },
+    get bounds() { return samplesBounds([...builder.samples, ...builder.tail()], reach); },
     add(...inputs) {
       for (const input of inputs) builder.add(input);
     },
     draw(ctx) {
       const samples = builder.samples;
       if (samples.length === 0) return;
+      // The tail, led by the last settled sample so it joins the line where that ends.
+      const ahead = builder.tail();
+      const tail = ahead.length === 0 ? undefined : [samples.at(-1)!, ...ahead];
+      if (painted < samples.length || tail !== undefined) {
+        const box = samplesBounds([...samples.slice(Math.max(0, painted - 1)), ...ahead], reach);
+        if (area === undefined || !contains(area, box)) relayout(samplesBounds([...samples, ...ahead], reach));
+      }
       if (painted < samples.length) {
-        const box = samplesBounds(samples.slice(Math.max(0, painted - 1)), reach);
-        if (area === undefined || !contains(area, box)) relayout(area === undefined ? box : samplesBounds(samples, reach));
         if (onGpu()) {
           gpuTarget!.cover(look, samples, painted, samples.length, walker);
         } else if (coverage !== undefined) {
@@ -128,11 +136,14 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
         dirty = true;
       }
       if (area === undefined) return;
+      // The tail's dabs carry on from the settled ones without advancing them.
+      const tailWalker = () => walker?.fork(samples.length - 1);
       if (onGpu()) {
+        if (tail !== undefined) gpuTarget!.cover(look, tail, 1, tail.length, tailWalker(), true);
         // The output canvas is shared with every other target, so the colour pass runs each frame.
         gpuRaster = gpuTarget!.finish(look);
         dirty = false;
-      } else if (dirty) {
+      } else if (dirty || tail !== undefined || tailed) {
         dirty = false;
         if (coverage !== undefined && colour !== undefined) {
           const target = colour.layer.ctx;
@@ -140,9 +151,11 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
           target.globalCompositeOperation = "copy";
           target.drawImage(coverage.ctx.canvas as InkCanvas, 0, 0);
           target.globalCompositeOperation = "source-over";
+          if (tail !== undefined) paintCoverage(colour.layer, factory, look, tail, 1, tail.length, tailWalker());
           finishLayer(colour.layer, factory, look, area);
         }
       }
+      tailed = tail !== undefined;
       ctx.save();
       ctx.globalAlpha = Math.min(1, Math.max(0, options.opacity));
       ctx.globalCompositeOperation = blendOf(look);

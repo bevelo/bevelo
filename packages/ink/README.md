@@ -49,7 +49,7 @@ function frame(ctx: CanvasRenderingContext2D) {
 | `fineliner` | Constant round line |
 | `marker` | Chisel tip held flat: translucent, darker where it runs thin or crosses itself, multiplied over what is below |
 | `pencil` | Graphite dabs through paper grain; tilt widens it |
-| `crayon` | Wax dabs dragged along the stroke, streaked, through coarse paper |
+| `crayon` | Soft wax dabs over paper whose pits clump and shade to grey |
 | `fountain` | Oval nib at a fixed angle |
 | `calligraphy` | Flat reed: thick and thin by direction, its fibres showing in the ribbon |
 | `watercolor` | Soft wash dabs that build up where the stroke slows or crosses itself |

@@ -23,6 +23,12 @@ export interface InkStrokeBuilder {
   add(input: InkInput): number;
   /** The samples so far, entry taper applied, exit taper not. */
   readonly samples: readonly InkSample[];
+  /**
+   * Where the stroke would run past `samples` if it ended now, up to the last input. These samples
+   * change as input arrives: paint them each frame apart from `samples`, so the line keeps up with
+   * the pointer while the samples behind it settle.
+   */
+  tail(): InkSample[];
   /** The finished samples: the last input reached exactly and the exit taper applied. */
   finish(): InkSample[];
 }
@@ -149,6 +155,28 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
     push(x, y, input);
   };
 
+  const flush = (): void => {
+    while (emitted < raw.length) {
+      emit(emitted);
+      emitted += 1;
+    }
+  };
+
+  // Ends `out` exactly on the last input.
+  const close = (out: InkSample[]): void => {
+    const last = out.at(-1);
+    if (last === undefined || lastInput === undefined) return;
+    const gap = Math.hypot(lastInput.x - last.x, lastInput.y - last.y);
+    if (gap <= 1e-3) return;
+    arc += gap;
+    const angle = Math.atan2(lastInput.y - last.y, lastInput.x - last.x);
+    const { width, alpha } = widthAt(lastInput, arc, angle);
+    out.push({
+      x: lastInput.x, y: lastInput.y, time: Math.max(last.time, lastInput.time - start),
+      width: last.width + (width - last.width) * 0.5, alpha, angle,
+    });
+  };
+
   return {
     get samples() { return samples; },
     add(input) {
@@ -170,25 +198,18 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
       }
       return samples.length;
     },
+    tail() {
+      const kept = { length: samples.length, emitted, speed, arc };
+      flush();
+      close(samples);
+      const ahead = samples.splice(kept.length);
+      ({ emitted, speed, arc } = kept);
+      return ahead;
+    },
     finish() {
-      while (emitted < raw.length) {
-        emit(emitted);
-        emitted += 1;
-      }
+      flush();
       const out = [...samples];
-      const last = out.at(-1);
-      if (last !== undefined && lastInput !== undefined) {
-        const gap = Math.hypot(lastInput.x - last.x, lastInput.y - last.y);
-        if (gap > 1e-3) {
-          arc += gap;
-          const angle = Math.atan2(lastInput.y - last.y, lastInput.x - last.x);
-          const { width, alpha } = widthAt(lastInput, arc, angle);
-          out.push({
-            x: lastInput.x, y: lastInput.y, time: Math.max(last.time, lastInput.time - start),
-            width: last.width + (width - last.width) * 0.5, alpha, angle,
-          });
-        }
-      }
+      close(out);
       if (out.length > 1) out[0] = { ...out[0]!, angle: out[1]!.angle };
       const exit = brush.taper.end * size;
       if (exit > 0 && out.length > 1) {

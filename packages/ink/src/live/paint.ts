@@ -84,7 +84,7 @@ export function finishLayer(layer: InkLayer, factory: InkCanvasFactory, stroke: 
   ctx.globalAlpha = 1;
   resetLayerTransform(layer);
   if (brush.grain !== undefined && brush.grain.depth > 0) {
-    const pattern = ctx.createPattern(paperTexture(factory, brush.grain.depth), "repeat");
+    const pattern = ctx.createPattern(paperTexture(factory, brush.grain), "repeat");
     if (pattern !== null) {
       pattern.setTransform({ a: brush.grain.scale, b: 0, c: 0, d: brush.grain.scale, e: 0, f: 0 });
       ctx.globalCompositeOperation = "destination-in";

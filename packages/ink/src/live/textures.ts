@@ -1,6 +1,6 @@
 import { hash01 } from "../pure/random";
 import { STAMP_VARIANTS } from "../pure/stamps";
-import type { InkStampTexture } from "../pure/brushes";
+import type { InkGrain, InkStampTexture } from "../pure/brushes";
 import { context2d, type InkCanvas, type InkCanvasFactory } from "./surface";
 
 // Procedural textures: the paper's tooth and the dabs the stamped brushes lay. They are generated
@@ -50,11 +50,12 @@ function toCanvas(factory: InkCanvasFactory, width: number, height: number, alph
 
 const PAPER = 256;
 
-/** The paper's height field, 0 in the valleys and 1 on the peaks. */
-let paperHeight: Float32Array | undefined;
+/** The paper's height fields, 0 in the valleys and 1 on the peaks, by softness. */
+const paperHeights = new Map<number, Float32Array>();
 
-function paperField(): Float32Array {
-  if (paperHeight !== undefined) return paperHeight;
+function paperField(softness: number): Float32Array {
+  const known = paperHeights.get(softness);
+  if (known !== undefined) return known;
   const broad = tiledNoise(PAPER, 6, 11);
   const middle = tiledNoise(PAPER, 24, 12);
   const fine = tiledNoise(PAPER, 96, 13);
@@ -63,11 +64,27 @@ function paperField(): Float32Array {
     // Fine tooth gathered into patches: the middle term decides where the valleys cluster, so
     // pigment skips in irregular clumps instead of an even speckle. A broad term strong enough to
     // see reads as clouds, not as paper.
-    const value = broad[index]! * 0.05 + middle[index]! * 0.2 + fine[index]! * 0.35 + hash01(14, index) * 0.4;
+    // Soft paper loses most of the per-texel noise, so its valleys join into blotches instead of
+    // scattering as single-texel specks.
+    const speck = 0.4 * (1 - softness * 0.85);
+    const total = 0.6 + speck;
+    const value = (broad[index]! * 0.05 + middle[index]! * 0.2 + fine[index]! * 0.35 + hash01(14, index) * speck) / total;
     field[index] = smooth(clamp01((value - 0.28) / 0.44));
   }
-  paperHeight = field;
+  paperHeights.set(softness, field);
   return field;
+}
+
+/** Smooth noise along 0..1 with eleven knots, for bands that run the length of a stroke. */
+function bands(t: number, seed: number): number {
+  const knots = 11;
+  const at = t * knots;
+  const i = Math.floor(at);
+  const f = at - i;
+  const s = f * f * (3 - 2 * f);
+  // Variants differ a little in where the bands fall, so they are steady without being identical.
+  const knot = (k: number) => hash01(4000, k, 21) * 0.8 + hash01(Math.round(seed * 100), k, 22) * 0.2;
+  return knot(i) + (knot(i + 1) - knot(i)) * s;
 }
 
 /** Dab textures, one atlas per kind: `STAMP_VARIANTS` squares side by side. */
@@ -94,10 +111,13 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
         const ends = smooth(clamp01((0.5 - Math.abs(u)) * 12));
         return ends * smooth(clamp01((1 - across) * 4)) * (0.72 + line * 0.28);
       }
-      // A cut reed: frayed ends and fibres that carry ink or skip, so the ribbon shows its grain.
-      const fray = (rimAt(angle) - 0.5) * 0.06;
-      const ends = smooth(clamp01((0.5 + fray - Math.abs(u)) * 10));
-      return ends * smooth(clamp01((1 - across) * 3)) * (0.12 + 0.88 * smooth(clamp01((line - 0.35) / 0.2)));
+      // A cut reed: a crisp edge, and a few broad bands along its width that hold less ink, so the
+      // ribbon shows soft lighter stripes. The bands are smooth: per-pixel noise here turns into
+      // dotted lines once dabs are laid side by side.
+      const ends = smooth(clamp01((0.5 - Math.abs(u)) * 24));
+      const band = bands(x / size, kind === "reed" ? 4000 + variant * 0.15 : 0);
+      const fibre = hash01(4000, x, 9);
+      return ends * smooth(clamp01((1 - across) * 3)) * (0.42 + 0.43 * smooth(clamp01((band - 0.25) / 0.4)) + 0.15 * fibre);
     }
     if (kind === "graphite") {
       // A loose clump of grains: most of the disc is empty, so many dabs build a broken line.
@@ -106,22 +126,13 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       return edge * clump * (0.55 + hash01(seed, at, 3) * 0.45);
     }
     if (kind === "wax") {
-      // Wax dragged along x, the dab's travel axis: each pixel row is one fine streak whose
-      // strength drifts slowly along it, so dabs laid end to end draw continuous lines. The rim is
-      // soft so the stroke's edge feathers instead of showing every dab.
-      // A wide, gentle falloff: few dabs reach the stroke's edge, so it thins into loose fibres.
-      const edge = smooth(clamp01((0.96 + (rimAt(angle) - 0.5) * 0.35 - r) * 3.5));
-      // Most of each row's strength is shared by every variant, so overlapping dabs reinforce one
-      // set of streaks instead of averaging into an even grey; the rest differs per variant, so a
-      // streak breaks and resumes instead of running unbroken along the whole stroke.
-      const line = hash01(1000, y, 9) * 0.55 + rows[y * size + (x % size)]! * 0.45;
-      // Near-binary streaks: the gaps must stay almost clear in every dab, or a dozen overlapping
-      // dabs fill them in and the stroke reads as flat.
-      const streaks = smooth(clamp01((line - 0.4) / 0.12));
-      // Every dab skips a different scatter of single pixels, so overlapping dabs fill them in
-      // gradually: dense in the middle, broken where only a few dabs pass.
-      const skip = hash01(seed, at, 5) < 0.3 ? 0 : 1;
-      return edge * streaks * skip;
+      // A crayon tip pressed flat: a soft disc with a ragged rim, its deposit mottled in blotches of
+      // a few sizes. It has no direction, so laid at random angles the stroke builds an even,
+      // blotchy body, lighter towards its edge where fewer dabs reach.
+      const nick = (hash01(seed, Math.floor((angle + Math.PI) * 14), 7) - 0.5) * 0.12;
+      const edge = smooth(clamp01((0.88 + (rimAt(angle) - 0.5) * 0.2 + nick - r) * 12));
+      const blotch = smooth(clamp01((grain[at]! * 0.7 + rows[at]! * 0.3 - 0.25) / 0.5));
+      return edge * (0.35 + 0.65 * blotch);
     }
     // Watercolour: an even, soft-edged disc with a wavering boundary. Pigment builds up where dabs
     // overlap, so a slow turn or a stroke crossing itself comes out darker, as a wet wash does.
@@ -146,16 +157,32 @@ function cached(factory: InkCanvasFactory, key: string, make: () => InkCanvas): 
  * The paper as an alpha mask for `depth`: 1 everywhere at depth 0, and at depth 1 only the peaks.
  * Used with `destination-in`, it lets pigment stay on the tooth and drop out of the valleys.
  */
-export function paperTexture(factory: InkCanvasFactory, depth: number): InkCanvas {
-  const quantized = Math.round(clamp01(depth) * 20) / 20;
-  return cached(factory, `paper:${quantized}`, () => {
-    const field = paperField();
-    // Grain is pits, not a tint: the paper takes full ink except in its lowest hollows, which take
-    // none. Depth sets how deep the waterline sits, so more depth means more pits, each still clean,
-    // and a heavily inked stroke stays dark with crisp specks instead of turning evenly grey.
-    const waterline = 0.06 + quantized * 0.3;
-    return toCanvas(factory, PAPER, PAPER, (x, y) => quantized === 0 ? 1 : smooth(clamp01((field[y * PAPER + x]! - waterline) / 0.06 + 0.5)));
+export function paperTexture(factory: InkCanvasFactory, grain: InkGrain | undefined): InkCanvas {
+  const { depth, softness } = paperLevels(grain);
+  return cached(factory, paperKey(grain), () => {
+    const field = paperField(softness);
+    // Grain is pits, not a tint: the paper takes full ink except in its lowest hollows. Depth sets
+    // how deep the waterline sits, so more depth means more pits and a heavily inked stroke stays
+    // dark with specks instead of turning evenly grey. Softness widens each pit's shoulder and
+    // leaves some ink in its floor, so pits read as grey blotches rather than clean white dots.
+    const waterline = 0.06 + depth * 0.3;
+    const shoulder = 0.06 + softness * 0.4;
+    const floor = softness * 0.3;
+    return toCanvas(factory, PAPER, PAPER, (x, y) => depth === 0 ? 1 : floor + (1 - floor) * smooth(clamp01((field[y * PAPER + x]! - waterline) / shoulder + 0.5)));
   });
+}
+
+function paperLevels(grain: InkGrain | undefined): { depth: number; softness: number } {
+  return {
+    depth: Math.round(clamp01(grain?.depth ?? 0) * 20) / 20,
+    softness: Math.round(clamp01(grain?.softness ?? 0) * 10) / 10,
+  };
+}
+
+/** The cache key of the paper `paperTexture` makes for `grain`: equal keys, equal textures. */
+export function paperKey(grain: InkGrain | undefined): string {
+  const { depth, softness } = paperLevels(grain);
+  return `paper:${depth}:${softness}`;
 }
 
 /** The atlas for a dab texture, and the side of one variant in it. */

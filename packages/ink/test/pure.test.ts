@@ -56,6 +56,17 @@ describe("stroke builder", () => {
     expect(builder.samples.map((s) => s.width)).toEqual(seen);
   });
 
+  it("previews the unsettled tail up to the pointer without settling it", () => {
+    const builder = createStrokeBuilder(INK_BRUSHES.pen, 4);
+    for (const input of line({ x: 0, y: 0 }, { x: 80, y: 0 }, 16, 0.5)) builder.add(input);
+    const settled = builder.samples.map((s) => ({ ...s }));
+    const tail = builder.tail();
+    expect(tail.at(-1)).toMatchObject({ x: 80, y: 0 });
+    expect(builder.samples).toEqual(settled);
+    expect(builder.tail()).toEqual(tail);
+    expect(builder.finish().slice(0, settled.length).map((s) => s.x)).toEqual(settled.map((s) => s.x));
+  });
+
   it("presses harder into a wider pen", () => {
     const light = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.1), INK_BRUSHES.pen, 6);
     const hard = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 1), INK_BRUSHES.pen, 6);

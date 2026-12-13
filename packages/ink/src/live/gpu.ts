@@ -1,9 +1,9 @@
-import { INK_BRUSHES, type InkStampTexture } from "../pure/brushes";
+import { INK_BRUSHES, type InkGrain, type InkStampTexture } from "../pure/brushes";
 import { STAMP_VARIANTS, type InkStamp, type InkStampWalker } from "../pure/stamps";
 import type { InkErasure, InkSample, InkStroke, Rect } from "../pure/types";
 import { nibOf } from "./paint";
 import { context2d, defaultCanvasFactory, type InkCanvas, type InkCanvasFactory } from "./surface";
-import { dabAtlas, PAPER_TEXELS, paperTexture } from "./textures";
+import { dabAtlas, PAPER_TEXELS, paperKey, paperTexture } from "./textures";
 
 // The WebGL2 rasteriser. It paints the same coverage the Canvas2D path paints, from the same
 // samples, dabs and paper, but on the GPU:
@@ -148,8 +148,12 @@ export interface InkGpuTarget {
    * context is gone.
    */
   begin(area: Rect, scale: number): number;
-  /** Adds coverage for samples [from, to) of `stroke`; a stamped brush takes its dabs from `walker`. */
-  cover(stroke: Pick<InkStroke, "brush" | "nibAngle">, samples: readonly InkSample[], from: number, to: number, walker: InkStampWalker | undefined): void;
+  /**
+   * Adds coverage for samples [from, to) of `stroke`; a stamped brush takes its dabs from `walker`.
+   * Provisional coverage lasts until the next `finish` only, for a live stroke's unsettled end;
+   * add it after the frame's lasting coverage.
+   */
+  cover(stroke: Pick<InkStroke, "brush" | "nibAngle">, samples: readonly InkSample[], from: number, to: number, walker: InkStampWalker | undefined, provisional?: boolean): void;
   /** Cuts erasures out of the coverage. */
   erase(erasures: readonly InkErasure[]): void;
   /**
@@ -301,7 +305,7 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
     return texture;
   };
   const atlas = (kind: InkStampTexture) => upload(`dab:${kind}`, dabAtlas(factory, kind).canvas, false);
-  const paper = (depth: number) => upload(`paper:${Math.round(depth * 20)}`, paperTexture(factory, depth), true);
+  const paper = (grain: InkGrain | undefined) => upload(paperKey(grain), paperTexture(factory, grain), true);
 
   let lost = false;
   const onLost = () => { lost = true; };
@@ -330,6 +334,10 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
     if (!alive()) return undefined;
     const coverage = gl.createTexture();
     const framebuffer = gl.createFramebuffer();
+    // The coverage plus this frame's provisional coverage, made on the first provisional cover.
+    const scratch = gl.createTexture();
+    const scratchBuffer = gl.createFramebuffer();
+    let sketching = false;
     let capacityW = 0, capacityH = 0;
     let view = { x: 0, y: 0, scale: 1, width: 1, height: 1 };
 
@@ -337,20 +345,22 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
       if (width <= capacityW && height <= capacityH) return;
       capacityW = Math.max(capacityW, 2 ** Math.ceil(Math.log2(width)));
       capacityH = Math.max(capacityH, 2 ** Math.ceil(Math.log2(height)));
-      gl.bindTexture(gl.TEXTURE_2D, coverage);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, capacityW, capacityH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, coverage, 0);
+      for (const [texture, buffer] of [[coverage, framebuffer], [scratch, scratchBuffer]] as const) {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, capacityW, capacityH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     };
 
     const target = (program: WebGLProgram): void => {
       gl.useProgram(program);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sketching ? scratchBuffer : framebuffer);
       gl.viewport(0, 0, view.width, view.height);
       gl.uniform2f(uniform(program, "u_origin"), view.x, view.y);
       gl.uniform1f(uniform(program, "u_scale"), view.scale);
@@ -360,6 +370,8 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
     const release = () => {
       gl.deleteTexture(coverage);
       gl.deleteFramebuffer(framebuffer);
+      gl.deleteTexture(scratch);
+      gl.deleteFramebuffer(scratchBuffer);
     };
     targets.add(release);
 
@@ -371,6 +383,7 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
           const height = Math.max(1, Math.ceil(area.height * fit));
           ensureCapacity(width, height);
           view = { x: area.x, y: area.y, scale: fit, width, height };
+          sketching = false;
           gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
           gl.viewport(0, 0, width, height);
           gl.disable(gl.SCISSOR_TEST);
@@ -378,9 +391,18 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
           gl.clear(gl.COLOR_BUFFER_BIT);
           return fit;
         },
-        cover(stroke, samples, from, to, walker) {
+        cover(stroke, samples, from, to, walker, provisional = false) {
           const brush = INK_BRUSHES[stroke.brush];
           const end = Math.min(to, samples.length);
+          if (provisional && !sketching) {
+            gl.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
+            gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scratchBuffer);
+            gl.disable(gl.SCISSOR_TEST);
+            gl.blitFramebuffer(0, 0, view.width, view.height, 0, 0, view.width, view.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+            gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+            gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+            sketching = true;
+          }
           gl.enable(gl.BLEND);
           if (brush.paint.kind === "stamped" && walker !== undefined) {
             const stamps: InkStamp[] = [];
@@ -458,10 +480,11 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
           gl.clear(gl.COLOR_BUFFER_BIT);
           gl.useProgram(finishProgram);
           gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, coverage);
+          gl.bindTexture(gl.TEXTURE_2D, sketching ? scratch : coverage);
+          sketching = false;
           gl.uniform1i(uniform(finishProgram, "u_coverage"), 0);
           gl.activeTexture(gl.TEXTURE1);
-          gl.bindTexture(gl.TEXTURE_2D, paper(brush.grain?.depth ?? 0));
+          gl.bindTexture(gl.TEXTURE_2D, paper(brush.grain));
           gl.uniform1i(uniform(finishProgram, "u_paper"), 1);
           gl.uniform2f(uniform(finishProgram, "u_capacity"), capacityW, capacityH);
           gl.uniform2f(uniform(finishProgram, "u_size"), view.width, view.height);

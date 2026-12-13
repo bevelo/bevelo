@@ -31,16 +31,24 @@ export interface InkStampWalker {
   walk(samples: readonly InkSample[], upTo: number, emit: (stamp: InkStamp) => void): void;
   /** How many dabs have been emitted. */
   readonly count: number;
+  /**
+   * A copy that carries on from here without moving this walker, over an array whose first sample
+   * is sample `rebase` of the one walked so far. Use it for dabs that will be thrown away.
+   */
+  fork(rebase: number): InkStampWalker;
 }
 
 const TAU = Math.PI * 2;
 
 /** A walker for one stroke painted with `paint` and seeded with `seed`. */
 export function createStampWalker(paint: StampedPaint, seed: number): InkStampWalker {
-  let segment = 0;
-  let offset = 0;
-  let count = 0;
-  let started = false;
+  return walkerFrom(paint, seed, { segment: 0, offset: 0, count: 0, started: false });
+}
+
+interface WalkState { segment: number; offset: number; count: number; started: boolean }
+
+function walkerFrom(paint: StampedPaint, seed: number, state: WalkState): InkStampWalker {
+  let { segment, offset, count, started } = state;
 
   const stamp = (x: number, y: number, width: number, alpha: number, angle: number, emit: (stamp: InkStamp) => void): void => {
     const n = count;
@@ -63,6 +71,9 @@ export function createStampWalker(paint: StampedPaint, seed: number): InkStampWa
 
   return {
     get count() { return count; },
+    fork(rebase) {
+      return walkerFrom(paint, seed, { segment: Math.max(0, segment - rebase), offset, count, started });
+    },
     walk(samples, upTo, emit) {
       const end = Math.min(upTo, samples.length);
       if (end === 0) return;

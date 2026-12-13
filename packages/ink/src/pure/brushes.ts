@@ -43,6 +43,8 @@ export interface InkGrain {
   readonly depth: number;
   /** World units one texel of the paper covers. Larger is coarser paper. */
   readonly scale: number;
+  /** 0..1: 0 leaves clean pits, 1 lets each pit shade softly to grey, as wax smeared over tooth does. */
+  readonly softness?: number;
 }
 
 /** Everything that makes one brush look and respond the way it does. */
@@ -111,9 +113,9 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0.8, end: 1.2 }, smoothing: 0.35,
   },
   crayon: {
-    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.6,
-    paint: { kind: "stamped", texture: "wax", spacing: 0.08, alpha: 0.8, scatter: 0, stretch: 1.35, spin: "travel" },
-    grain: { depth: 0.3, scale: 0.7 }, blend: "normal", defaultOpacity: 1,
+    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.9,
+    paint: { kind: "stamped", texture: "wax", spacing: 0.08, alpha: 0.5, scatter: 0.04, stretch: 1, spin: "random" },
+    grain: { depth: 0.3, scale: 0.75, softness: 0.55 }, blend: "normal", defaultOpacity: 1,
     pressureWidth: 0.2, pressureAlpha: 0.25, speedThinning: 0, tiltWidth: 0.6,
     taper: { start: 0.25, end: 0.4 }, smoothing: 0.3,
   },
@@ -125,7 +127,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0.6, end: 1.4 }, smoothing: 0.6,
   },
   calligraphy: {
-    id: "calligraphy", label: "Calligraphy", sizes: [5, 12, 18, 29, 40], defaultSize: 18, widthScale: 1.6,
+    id: "calligraphy", label: "Calligraphy", sizes: [5, 12, 18, 29, 40], defaultSize: 18, widthScale: 2.05,
     paint: { kind: "stamped", texture: "reed", spacing: 0.012, alpha: 0.85, scatter: 0, stretch: 0.06, spin: "fixed", angle: 0 },
     blend: "normal", defaultOpacity: 1,
     pressureWidth: 0.3, pressureAlpha: 0, speedThinning: 0.2, tiltWidth: 0,
