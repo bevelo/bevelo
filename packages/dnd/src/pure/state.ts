@@ -377,7 +377,7 @@ export type Dragging<Op extends Operation = Operation> = Extract<DragState<Op>, 
 export type Dropping<Op extends Operation = Operation> = Extract<DragState<Op>, { readonly phase: "dropping" }>;
 
 const DEFAULT_HYSTERESIS = 8;
-const noKeys: ReadonlySet<string> = new Set();
+const noKeys: ReadonlySet<string> = /* @__PURE__ */ new Set();
 
 function endDrag<Op extends Operation>(state: Dragging<Op>, result: DropResult<Op> | null, outcome: DragOutcome): Dropping<Op> {
   return {

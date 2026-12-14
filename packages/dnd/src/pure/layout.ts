@@ -53,7 +53,7 @@ export function zoneById(layout: DragLayout, id: string | undefined): Zone | und
   return layout.zones.find((zone) => zone.id === id);
 }
 
-const locateCache = new WeakMap<DragLayout, Map<string, { zone: Zone; index: number } | null>>();
+const locateCache = /* @__PURE__ */ new WeakMap<DragLayout, Map<string, { zone: Zone; index: number } | null>>();
 
 export function locate(layout: DragLayout, key: string): { zone: Zone; index: number } | undefined {
   if (layout.zones.length <= 1) {

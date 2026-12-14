@@ -15,7 +15,7 @@ import type { ParsedValue } from "./types";
  * rather than a silent animation to the wrong place; compared lowercased because
  * CSS units are case-insensitive.
  */
-const UNITS: ReadonlySet<string> = new Set([
+const UNITS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "px",
   "rem",
   "em",

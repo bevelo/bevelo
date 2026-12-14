@@ -27,7 +27,7 @@ import type { StyleWriter } from "./types";
  * alternative: parse every value to discover its unit, which turns one hot path into a
  * regex per property per frame.
  */
-const TRANSFORM_UNITS: ReadonlyMap<string, "px" | "deg" | ""> = new Map<string, "px" | "deg" | "">([
+const TRANSFORM_UNITS: ReadonlyMap<string, "px" | "deg" | ""> = /* @__PURE__ */ new Map<string, "px" | "deg" | "">([
   ["x", "px"],
   ["y", "px"],
   ["z", "px"],
@@ -46,7 +46,7 @@ const TRANSFORM_UNITS: ReadonlyMap<string, "px" | "deg" | ""> = new Map<string, 
 ]);
 
 /** Channels written to transform-origin; a length, like a translation. */
-const ORIGIN_CHANNELS: ReadonlySet<string> = new Set(["originX", "originY"]);
+const ORIGIN_CHANNELS: ReadonlySet<string> = /* @__PURE__ */ new Set(["originX", "originY"]);
 
 /** True for a channel composed into transform (x, scale, rotate...). */
 export function isTransformChannel(property: string): boolean {
@@ -100,7 +100,10 @@ function formatChannel(property: string, value: number | string): string {
  * different names for the same axis cannot double the travel.
  */
 export function composeTransform(channels: Readonly<Record<string, number | string>>): string {
-  const parts: string[] = [];
+  let out = "";
+  const append = (fn: string): void => {
+    out = out === "" ? fn : out + " " + fn;
+  };
 
   // translate3d even for a 2D move: a 3D transform function is what promotes the
   // element to a compositor layer, and it keeps the later rotation and scale around the
@@ -113,18 +116,18 @@ export function composeTransform(channels: Readonly<Record<string, number | stri
     const x = formatChannel("x", translateX ?? 0);
     const y = formatChannel("y", translateY ?? 0);
     const z = formatChannel("z", translateZ ?? 0);
-    parts.push("translate3d(" + x + ", " + y + ", " + z + ")");
+    append("translate3d(" + x + ", " + y + ", " + z + ")");
   }
 
   const uniformScale = channels["scale"];
   const scaleX = channels["scaleX"];
   const scaleY = channels["scaleY"];
   if (uniformScale !== undefined && scaleX === undefined && scaleY === undefined) {
-    parts.push("scale(" + formatChannel("scale", uniformScale) + ")");
+    append("scale(" + formatChannel("scale", uniformScale) + ")");
   } else if (uniformScale !== undefined || scaleX !== undefined || scaleY !== undefined) {
     const x = formatChannel("scaleX", scaleX ?? uniformScale ?? 1);
     const y = formatChannel("scaleY", scaleY ?? uniformScale ?? 1);
-    parts.push("scale(" + x + ", " + y + ")");
+    append("scale(" + x + ", " + y + ")");
   }
 
   // One rotation slot, fixed inside as well: the axis rotations, then the 2D one, so a
@@ -134,10 +137,10 @@ export function composeTransform(channels: Readonly<Record<string, number | stri
   const rotateY = channels["rotateY"];
   const rotateZ = channels["rotateZ"] ?? channels["rotate"];
   const pathRotation = channels["pathRotation"];
-  if (pathRotation) parts.push("rotate(" + formatChannel("pathRotation", pathRotation) + ")");
-  if (rotateX !== undefined) parts.push("rotateX(" + formatChannel("rotateX", rotateX) + ")");
-  if (rotateY !== undefined) parts.push("rotateY(" + formatChannel("rotateY", rotateY) + ")");
-  if (rotateZ !== undefined) parts.push("rotate(" + formatChannel("rotateZ", rotateZ) + ")");
+  if (pathRotation) append("rotate(" + formatChannel("pathRotation", pathRotation) + ")");
+  if (rotateX !== undefined) append("rotateX(" + formatChannel("rotateX", rotateX) + ")");
+  if (rotateY !== undefined) append("rotateY(" + formatChannel("rotateY", rotateY) + ")");
+  if (rotateZ !== undefined) append("rotate(" + formatChannel("rotateZ", rotateZ) + ")");
 
   // skew() takes both axes, so one channel still renders as a pair: a caller that
   // animates only skewX must not be followed by a stale skewY it never set.
@@ -146,10 +149,10 @@ export function composeTransform(channels: Readonly<Record<string, number | stri
   if (skewX !== undefined || skewY !== undefined) {
     const x = formatChannel("skewX", skewX ?? 0);
     const y = formatChannel("skewY", skewY ?? 0);
-    parts.push("skew(" + x + ", " + y + ")");
+    append("skew(" + x + ", " + y + ")");
   }
 
-  return parts.join(" ");
+  return out;
 }
 
 /**
@@ -173,9 +176,19 @@ export function composeOrigin(origins: Readonly<Record<string, number | string>>
  * origin names are checked before this runs, so engine names like originX are
  * unaffected. Custom properties ("--myVar") are case-sensitive and pass through.
  */
+const CSS_PROPERTY_CACHE = /* @__PURE__ */ new Map<string, string>();
+const CSS_UPPER_RE = /[A-Z]/g;
+
 function cssPropertyName(property: string): string {
-  if (property.startsWith("--") || !/[A-Z]/.test(property)) return property;
-  return property.replace(/[A-Z]/g, (letter) => "-" + letter.toLowerCase());
+  if (property.startsWith("--")) return property;
+  let cached = CSS_PROPERTY_CACHE.get(property);
+  if (cached === undefined) {
+    cached = CSS_UPPER_RE.test(property)
+      ? property.replace(CSS_UPPER_RE, (letter) => "-" + letter.toLowerCase())
+      : property;
+    if (CSS_PROPERTY_CACHE.size < 256) CSS_PROPERTY_CACHE.set(property, cached);
+  }
+  return cached;
 }
 
 function clearRecord(record: Record<string, number | string>): void {
@@ -191,7 +204,7 @@ function inlineStyle(element: Element): CSSStyleDeclaration {
   return (element as Element & { readonly style: CSSStyleDeclaration }).style;
 }
 
-const COMPOSITED_PROPERTIES: ReadonlySet<string> = new Set([
+const COMPOSITED_PROPERTIES: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "opacity",
   "filter",
   "clip-path",

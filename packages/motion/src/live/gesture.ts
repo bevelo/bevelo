@@ -44,6 +44,7 @@
 //
 // @experimental — may change in any minor release.
 
+import { listen } from "@bevelo/runtime/events";
 import { notifyListeners } from "@bevelo/runtime/store";
 
 /** What createGestureState needs. */
@@ -163,11 +164,10 @@ interface DocumentModality {
   modality: Modality;
   seq: number;
   count: number;
-  readonly onKeyDown: () => void;
-  readonly onPointerDown: () => void;
+  readonly stop: () => void;
 }
 
-const documentModalities = new WeakMap<Document, DocumentModality>();
+const documentModalities = /* @__PURE__ */ new WeakMap<Document, DocumentModality>();
 
 function acquireModality(doc: Document): DocumentModality {
   let tracker = documentModalities.get(doc);
@@ -176,17 +176,29 @@ function acquireModality(doc: Document): DocumentModality {
       modality: "key",
       seq: 0,
       count: 0,
-      onKeyDown: () => {
+      stop: () => {
+        offKey();
+        offPointer();
+      },
+    };
+    const offKey = listen(
+      doc,
+      "keydown",
+      () => {
         entry.modality = "key";
         entry.seq += 1;
       },
-      onPointerDown: () => {
+      true,
+    );
+    const offPointer = listen(
+      doc,
+      "pointerdown",
+      () => {
         entry.modality = "pointer";
         entry.seq += 1;
       },
-    };
-    doc.addEventListener("keydown", entry.onKeyDown, true);
-    doc.addEventListener("pointerdown", entry.onPointerDown, true);
+      true,
+    );
     documentModalities.set(doc, entry);
     tracker = entry;
   }
@@ -197,8 +209,7 @@ function acquireModality(doc: Document): DocumentModality {
 function releaseModality(doc: Document, tracker: DocumentModality): void {
   tracker.count -= 1;
   if (tracker.count > 0) return;
-  doc.removeEventListener("keydown", tracker.onKeyDown, true);
-  doc.removeEventListener("pointerdown", tracker.onPointerDown, true);
+  tracker.stop();
   if (documentModalities.get(doc) === tracker) documentModalities.delete(doc);
 }
 
@@ -366,6 +377,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
   let binding: Binding | null = null;
   /** The press in flight, if one started on the attached element. */
   let press: Press | null = null;
+  let unbindPress: (() => void) | null = null;
   /** True while a hover-capable pointer is inside the element. A touch pointer never sets it. */
   let over = false;
   /** The published focus-visible answer: state, so it changes only on focus and blur. */
@@ -446,23 +458,24 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     // listener rides the same window: a pan is only observable while the press lives.
     // Scroll joins them: a scroll that wins the gesture stream is the platform's cancel,
     // and a press that outlives it would report a tap the user never completed.
-    doc.addEventListener("pointerup", onDocumentPointerUp, true);
-    doc.addEventListener("pointercancel", onDocumentPointerCancel, true);
-    doc.addEventListener("pointermove", onDocumentPointerMove, true);
-    doc.addEventListener("scroll", onDocumentScroll, true);
-    doc.addEventListener("keydown", onPressKeyDown, true);
+    const stops = [
+      listen(doc, "pointerup", onDocumentPointerUp, true),
+      listen(doc, "pointercancel", onDocumentPointerCancel, true),
+      listen(doc, "pointermove", onDocumentPointerMove, true),
+      listen(doc, "scroll", onDocumentScroll, true),
+      listen(doc, "keydown", onPressKeyDown, true),
+    ];
+    unbindPress = () => {
+      for (const stop of stops) stop();
+    };
   };
 
   /** Ends the press in flight, if any, and unbinds its document listeners. */
   const endPress = (): void => {
-    const held = press;
-    if (held === null) return;
+    if (press === null) return;
     press = null;
-    held.document.removeEventListener("pointerup", onDocumentPointerUp, true);
-    held.document.removeEventListener("pointercancel", onDocumentPointerCancel, true);
-    held.document.removeEventListener("pointermove", onDocumentPointerMove, true);
-    held.document.removeEventListener("scroll", onDocumentScroll, true);
-    held.document.removeEventListener("keydown", onPressKeyDown, true);
+    unbindPress?.();
+    unbindPress = null;
   };
 
   const onPointerDown = (event: Event): void => {
@@ -676,14 +689,29 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     const attachSeq = tracker.seq;
     let live = true;
 
+    const stops: (() => void)[] = [];
+    if (pointerEvents === "auto") {
+      // Bubble phase on the element, not capture: a nested control that stops a pointerdown is
+      // saying it handled the press, and the ancestor's press must not override that. The
+      // runtime pointer tracker captures instead because a drag sensor must not be disabled by
+      // a child; a hover/press state describes the element the event reached.
+      stops.push(
+        listen(element, "pointerenter", onPointerEnter),
+        listen(element, "pointerleave", onPointerLeave),
+        listen(element, "pointerdown", onPointerDown),
+      );
+    }
+    // Focus and blur are watched even on a pointer-transparent element: keyboard focus does not
+    // depend on hit testing, and an overlay that can be focused must still show its ring.
+    stops.push(
+      listen(element, "focus", onFocus),
+      listen(element, "blur", onBlur),
+    );
+
     const detach = (): void => {
       if (!live) return;
       live = false;
-      element.removeEventListener("pointerenter", onPointerEnter);
-      element.removeEventListener("pointerleave", onPointerLeave);
-      element.removeEventListener("pointerdown", onPointerDown);
-      element.removeEventListener("focus", onFocus);
-      element.removeEventListener("blur", onBlur);
+      for (const stop of stops) stop();
       releaseModality(doc, tracker);
       // The press's document listeners go through endPress, which is the one place that knows
       // which document they were bound to.
@@ -694,20 +722,6 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
       lastEvent = gesturePlaceholderEvent();
       publish();
     };
-
-    if (pointerEvents === "auto") {
-      // Bubble phase on the element, not capture: a nested control that stops a pointerdown is
-      // saying it handled the press, and the ancestor's press must not override that. The
-      // runtime pointer tracker captures instead because a drag sensor must not be disabled by
-      // a child; a hover/press state describes the element the event reached.
-      element.addEventListener("pointerenter", onPointerEnter);
-      element.addEventListener("pointerleave", onPointerLeave);
-      element.addEventListener("pointerdown", onPointerDown);
-    }
-    // Focus and blur are watched even on a pointer-transparent element: keyboard focus does not
-    // depend on hit testing, and an overlay that can be focused must still show its ring.
-    element.addEventListener("focus", onFocus);
-    element.addEventListener("blur", onBlur);
 
     binding = { element, document: doc, detach, focusVisible: canMatchFocusVisible(element), tracker, attachSeq };
     return detach;

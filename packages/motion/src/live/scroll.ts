@@ -51,6 +51,7 @@
 // @experimental — may change in any minor release.
 
 import { createRectCache, environmentOf } from "@bevelo/runtime";
+import { listen } from "@bevelo/runtime/events";
 import { processFrameLoop } from "./frame";
 import type { Environment, FrameLoop, Rect, RectCache } from "@bevelo/runtime";
 
@@ -256,8 +257,8 @@ export function createScrollSource(options: ScrollSourceOptions): ScrollSource {
     frame.request();
   };
 
-  eventTarget?.addEventListener("scroll", onActivity, { passive: true });
-  resizeTarget?.addEventListener("resize", onActivity, { passive: true });
+  const stopScroll = eventTarget === null ? null : listen(eventTarget, "scroll", onActivity, { passive: true });
+  const stopResize = resizeTarget === null ? null : listen(resizeTarget, "resize", onActivity, { passive: true });
 
   return {
     get x(): number {
@@ -297,8 +298,8 @@ export function createScrollSource(options: ScrollSourceOptions): ScrollSource {
       if (disposed) return;
       disposed = true;
       stopSampling();
-      eventTarget?.removeEventListener("scroll", onActivity);
-      resizeTarget?.removeEventListener("resize", onActivity);
+      stopScroll?.();
+      stopResize?.();
       listeners.clear();
       // The last sample is kept: a read after teardown answers the position the element
       // was left at, which is what a destroyed writer does with the style it wrote.

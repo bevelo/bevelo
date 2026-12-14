@@ -242,8 +242,8 @@ export type KeyboardSensorEvent = {
 const IDLE_KEYBOARD: IdleKeyboardState = { phase: "idle" };
 
 /** Space arrives as " " in modern browsers and as "Spacebar" or "Space" in older ones. */
-const ACTIVATE_KEYS = new Set([" ", "Spacebar", "Space", "Enter"]);
-const CANCEL_KEYS = new Set(["Escape", "Esc"]); // older browsers report "Esc"
+const ACTIVATE_KEYS = /* @__PURE__ */ new Set([" ", "Spacebar", "Space", "Enter"]);
+const CANCEL_KEYS = /* @__PURE__ */ new Set(["Escape", "Esc"]); // older browsers report "Esc"
 
 /**
  * A keyboard drag: Space or Enter lifts the focused item, arrows move it, Space

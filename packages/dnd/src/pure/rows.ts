@@ -45,7 +45,7 @@ function buildRows(track: ItemTrack, slots: number[]): Rows {
   };
 }
 
-const rowsCache = new WeakMap<ItemTrack, { keyObj: object; rows: Rows }>();
+const rowsCache = /* @__PURE__ */ new WeakMap<ItemTrack, { keyObj: object; rows: Rows }>();
 
 function cachedRows(track: ItemTrack, keyObj: object, items: Iterable<string>): Rows {
   const cached = rowsCache.get(track);

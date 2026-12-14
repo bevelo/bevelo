@@ -15,7 +15,7 @@ interface Shared {
   users: number;
 }
 
-const shared = new WeakMap<Document, Shared>();
+const shared = /* @__PURE__ */ new WeakMap<Document, Shared>();
 
 function hiddenNode(doc: Document): HTMLElement {
   const node = doc.createElement("div");

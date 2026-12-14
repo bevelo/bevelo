@@ -171,7 +171,7 @@ interface Session extends LiveDrag {
   settle?: SettleRun | undefined;
 }
 
-const EMPTY_ZONES: ReadonlyMap<string, HTMLElement> = new Map();
+const EMPTY_ZONES: ReadonlyMap<string, HTMLElement> = /* @__PURE__ */ new Map();
 
 function sameZoneConfig(prev: AnyZoneSpec, next: AnyZoneSpec): boolean {
   if (prev === next) return true;
