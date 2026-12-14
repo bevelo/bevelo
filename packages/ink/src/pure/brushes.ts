@@ -132,7 +132,7 @@ export interface InkBrush {
 }
 
 const round: InkNib = { kind: "round" };
-const VELOCITY_SCALE = 1 / 1000;
+const VELOCITY_SCALE = 1 / 5000;
 
 /** The shared smooth force/altitude ramp used by the modern ink descriptors. */
 const SMOOTH_POINTS = [[0, 0], [0.25, 0], [0.75, 1], [1, 1]] as const;
@@ -257,7 +257,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
       edgeWidth: [piecewise("altitude", [0.85, 1.1], [0, 1.5], [0.42, 0, 0.58, 1], { combine: "add" })],
       opacity: [
         piecewise("velocity", [300, 1000], [0.5, 0.2], [0, 0, 1, 1], { inputKinds: ["touch"], combine: "add" }),
-        piecewise("force", [0, 2], [0.03, 0.55, 0.8], [0, 0, 1, 1, 0, 0, 1, 1], { maxOutputStops: [0.03, 0.1, 0.2], inputKinds: ["stylus"], combine: "add" }),
+        piecewise("force", [0, 1, 2], [0.03, 0.55, 0.8], [0, 0, 1, 1, 0, 0, 1, 1], { maxOutputStops: [0.03, 0.1, 0.2], inputKinds: ["stylus"], combine: "add" }),
         piecewise("force", [0, 7.5], [0.18, 0.7], [0, 0, 1, 1], { inputScale: 7.5, inputKinds: ["forceTouch"], combine: "add" }),
       ],
     },

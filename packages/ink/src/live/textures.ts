@@ -125,8 +125,14 @@ function bands(t: number, seed: number): number {
 }
 
 /** Dab textures, one atlas per kind: square variants side by side. */
-const DAB_SIZE: Readonly<Record<InkStampTexture, number>> = { graphite: 48, wax: 128, wash: 486, washCore: 198, felt: 64, reed: 256, penRibbon: 256, pencilRibbon: 256, crayonRibbon: 256, basicRibbon: 256, basicRoundedRibbon: 256, basicSquareRibbon: 256, chalkRibbon: 256, dryRibbon: 256, featheredRibbon: 256 };
-const DAB_VARIANTS: Readonly<Record<InkStampTexture, number>> = { graphite: 16, wax: STAMP_VARIANTS, wash: 1, washCore: 1, felt: STAMP_VARIANTS, reed: 6, penRibbon: 5, pencilRibbon: 6, crayonRibbon: 6, basicRibbon: 1, basicRoundedRibbon: 3, basicSquareRibbon: 3, chalkRibbon: 8, dryRibbon: 1, featheredRibbon: 1 };
+const DAB_SIZE: Readonly<Record<InkStampTexture, number>> = { graphite: 16, wax: 512, wash: 486, washCore: 198, felt: 64, reed: 256, penRibbon: 256, pencilRibbon: 256, crayonRibbon: 256, basicRibbon: 256, basicRoundedRibbon: 256, basicSquareRibbon: 256, chalkRibbon: 256, dryRibbon: 256, featheredRibbon: 256 };
+const DAB_VARIANTS: Readonly<Record<InkStampTexture, number>> = { graphite: 16, wax: 1, wash: 1, washCore: 1, felt: STAMP_VARIANTS, reed: 6, penRibbon: 5, pencilRibbon: 6, crayonRibbon: 6, basicRibbon: 1, basicRoundedRibbon: 3, basicSquareRibbon: 3, chalkRibbon: 8, dryRibbon: 1, featheredRibbon: 1 };
+
+
+// Piecewise tone anchors measured from the reference particle distribution; they shape the
+// generated noise without embedding that texture.
+const WAX_INPUT = [0, 0, 0, 0, 0, 0, 0, 0, 0.1137, 0.2157, 0.3059, 0.3961, 0.502, 0.6471, 0.8118, 0.9529, 0.9529] as const;
+const WAX_OUTPUT = [0, 0, 0, 0, 0, 0, 0, 0, 0.003922, 0.03922, 0.1412, 0.2706, 0.3961, 0.5176, 0.6314, 0.7294, 0.9529] as const;
 
 function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: number, y: number) => number {
   const seed = 100 + variant * 17 + { graphite: 0, wax: 1000, wash: 2000, washCore: 2500, felt: 3000, reed: 4000, penRibbon: 5000, pencilRibbon: 6000, crayonRibbon: 8000, basicRibbon: 9000, basicRoundedRibbon: 10000, basicSquareRibbon: 11000, chalkRibbon: 12000, dryRibbon: 13000, featheredRibbon: 14000 }[kind];
@@ -234,7 +240,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const stripGrain = 0.43 + (grain[at]! - 0.5) * 0.24 + (fine[at]! - 0.5) * 0.24 + hash01(seed, at, 3) * 0.42;
       const separation = smooth(clamp01((0.43 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 0.7) * Math.PI * 2))) / 0.24));
       const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.5) * (1 - broadHole * 0.52) * (1 - microHole * 0.46);
-      return Math.pow(clamp01((wax - 0.1) / 0.59), 1.1) * 0.953;
+      return anchored(Math.pow(clamp01((wax - 0.1) / 0.59), 1.1) * 0.953, WAX_INPUT, WAX_OUTPUT);
     }
     if (kind === "washCore") {
       // Watercolour's secondary particle is an almost perfectly dense pool: solid through the
@@ -310,24 +316,41 @@ export function paperKey(grain: InkGrain | undefined): string {
 }
 
 
+
+function anchored(value: number, inputs: readonly number[], outputs: readonly number[]): number {
+  if (value <= inputs[0]!) return outputs[0]!;
+  for (let index = 1; index < inputs.length; index += 1) {
+    if (value <= inputs[index]!) {
+      const span = inputs[index]! - inputs[index - 1]!;
+      const t = span <= 1e-9 ? 1 : (value - inputs[index - 1]!) / span;
+      return outputs[index - 1]! + (outputs[index]! - outputs[index - 1]!) * t;
+    }
+  }
+  return outputs.at(-1)!;
+}
+
+// Same quantile-alignment method for the repeating wax mask.
+const CRAYON_MASK_INPUT = [0.1169, 0.1169, 0.212, 0.2569, 0.315, 0.3886, 0.4401, 0.4988, 0.5523, 0.6076, 0.663, 0.7213, 0.7774, 0.8341, 0.8978, 0.963, 0.9998] as const;
+const CRAYON_MASK_OUTPUT = [0.007843, 0.03529, 0.05882, 0.07843, 0.09804, 0.1176, 0.1333, 0.149, 0.1686, 0.1843, 0.2039, 0.2275, 0.251, 0.2784, 0.3098, 0.3647, 0.6824] as const;
+
 /** A repeating world-space particle mask, white where the mask leaves pigment untouched. */
 export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, depth = 1): InkCanvas {
   const level = Math.round(Math.min(1, Math.max(0, depth)) * 100) / 100;
   return cached(factory, `mask:${kind}:${level}`, () => {
-    const size = kind === "reedMask" ? 512 : PAPER;
+    const size = 512;
     const broad = tiledNoise(size, 5, kind === "crayonMask" ? 510 : 610);
     const middle = tiledNoise(size, 21, kind === "crayonMask" ? 511 : 611);
     const fine = tiledNoise(size, 83, kind === "crayonMask" ? 512 : 612);
     const ridgeA = tiledNoiseXY(size, 4, 7, 613);
     const ridgeB = tiledNoiseXY(size, 6, 4, 614);
-    const hatchA = tiledNoiseXY(size, 64, 5, 615);
-    const hatchB = tiledNoiseXY(size, 42, 4, 616);
+    const hatchA = tiledNoiseXY(size, 24, 8, 615);
+    const hatchB = tiledNoiseXY(size, 18, 7, 616);
     return toCanvas(factory, size, size, (x, y) => {
       const at = y * size + x;
       if (kind === "crayonMask") {
         const granular = broad[at]! * 0.1 + middle[at]! * 0.25 + fine[at]! * 0.45 + hash01(514, at) * 0.2;
         const pits = smooth(clamp01((granular - 0.2) / 0.56));
-        return (1 - level) + level * (0.06 + 0.35 * pits * pits);
+        return (1 - level) + level * anchored(pits, CRAYON_MASK_INPUT, CRAYON_MASK_OUTPUT);
       }
       const centredX = x - size * 0.5, centredY = y - size * 0.5;
       const rotated = (field: Float32Array, angle: number): number => {
@@ -346,8 +369,8 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
       const hatchLight = smooth(clamp01((hatch - 0.58) / 0.28));
       const grainLight = smooth(clamp01((fine[at]! - 0.7) / 0.22));
       const uneven = broad[at]! * 0.45 + middle[at]! * 0.35 + fine[at]! * 0.2;
-      const scratched = 0.44 - gouge * 0.38 - hatchDark * 0.22 + hatchLight * 0.32 + grainLight * 0.18 + (uneven - 0.5) * 0.16;
-      const shaped = scratched < 0.4 ? scratched * 0.82 + 0.09 : 0.4 + (scratched - 0.4) * 1.8;
+      const scratched = 0.44 - gouge * 0.38 - hatchDark * 0.22 + hatchLight * 0.32 + grainLight * 0.18 + (uneven - 0.5) * 0.16 + (hash01(617, at) - 0.5) * 0.25 + (hash01(618, at) - 0.5) * 0.09;
+      const shaped = scratched < 0.4 ? scratched * 0.82 + 0.09 : 0.4 + (scratched - 0.4) * 1.45;
       return (1 - level) + level * clamp01(shaped);
     });
   });
