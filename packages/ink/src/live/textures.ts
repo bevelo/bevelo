@@ -211,22 +211,26 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const along = u * 0.82 + v * 0.57;
       const across = -u * 0.57 + v * 0.82;
       let coverage = 0;
-      for (let strip = 0; strip < 6; strip += 1) {
-        const position = -0.43 + strip * 0.17 + (hash01(seed, strip, 33) - 0.5) * 0.06;
-        const width = 0.075 + hash01(seed, strip, 34) * 0.055;
-        const centre = (hash01(seed, strip, 35) - 0.5) * 0.18;
-        const length = 0.72 + hash01(seed, strip, 36) * 0.32;
-        const sideFade = smooth(clamp01((width - Math.abs(across - position)) / 0.055));
-        const endFade = smooth(clamp01((length * 0.5 - Math.abs(along - centre)) / 0.11));
-        const strength = 0.72 + hash01(seed, strip, 37) * 0.28;
+      for (let strip = 0; strip < 10; strip += 1) {
+        const position = (hash01(seed, strip, 33) - 0.5) * 0.6;
+        const width = 0.07 + hash01(seed, strip, 34) * 0.07;
+        const centre = (hash01(seed, strip, 35) - 0.5) * 0.24;
+        const length = 0.45 + hash01(seed, strip, 36) * 0.35;
+        const wobble = (bands((along * 0.62 + strip * 0.19 + 1) % 1, seed + strip * 7) - 0.5) * 0.075;
+        const sideFade = smooth(clamp01((width - Math.abs(across - position - wobble)) / (width * 0.82)));
+        const endFade = smooth(clamp01((length * 0.5 - Math.abs(along - centre)) / 0.12));
+        const strength = 0.62 + hash01(seed, strip, 37) * 0.38;
         coverage = 1 - (1 - coverage) * (1 - sideFade * endFade * strength);
       }
-      // Broad missing clumps and smaller wax specks break the strips into torn, layered marks.
-      const broadHole = smooth(clamp01((0.43 - (broad[at]! * 0.55 + fibredCloud[at]! * 0.25 + grain[at]! * 0.2)) / 0.16));
+      // The clump stays angular and diagonal, but its strips are interrupted rather than separated
+      // by regular canals. Irregular broad holes supply most of the dark structure.
+      const silhouette = smooth(clamp01((1.08 + (rimAt(angle) - 0.5) * 0.16 - r) / 0.3));
+      coverage *= 0.9 + silhouette * 0.1;
+      const broadHole = smooth(clamp01((0.47 - (broad[at]! * 0.55 + fibredCloud[at]! * 0.25 + grain[at]! * 0.2)) / 0.16));
       const microHole = smooth(clamp01((0.31 - (fine[at]! * 0.58 + hash01(seed, at, 8) * 0.42)) / 0.18));
-      const stripGrain = 0.43 + (grain[at]! - 0.5) * 0.24 + (fine[at]! - 0.5) * 0.24 + hash01(seed, at, 3) * 0.42;
-      const separation = smooth(clamp01((0.25 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 0.9) * Math.PI * 2))) / 0.12));
-      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.9) * (1 - broadHole * 0.52) * (1 - microHole * 0.46);
+      const stripGrain = 0.66 + (grain[at]! - 0.5) * 0.24 + (fine[at]! - 0.5) * 0.24 + hash01(seed, at, 3) * 0.42;
+      const separation = smooth(clamp01((0.25 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 1.8) * Math.PI * 2))) / 0.12));
+      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.12) * (1 - broadHole * 0.72) * (1 - microHole * 0.42);
       return anchored(Math.pow(clamp01((wax - 0.1) / 0.59), 1.1) * 0.953, WAX_INPUT, WAX_OUTPUT);
     }
     if (kind === "washCore") {
@@ -304,6 +308,16 @@ export function paperKey(grain: InkGrain | undefined): string {
 
 
 
+function quantileAnchors(values: Float32Array, count: number): number[] {
+  const sorted = values.slice().sort();
+  return Array.from({ length: count }, (_, index) => {
+    const position = index * (sorted.length - 1) / Math.max(1, count - 1);
+    const low = Math.floor(position), high = Math.min(sorted.length - 1, low + 1);
+    const fraction = position - low;
+    return sorted[low]! * (1 - fraction) + sorted[high]! * fraction;
+  });
+}
+
 function anchored(value: number, inputs: readonly number[], outputs: readonly number[]): number {
   if (value <= inputs[0]!) return outputs[0]!;
   for (let index = 1; index < inputs.length; index += 1) {
@@ -316,9 +330,9 @@ function anchored(value: number, inputs: readonly number[], outputs: readonly nu
   return outputs.at(-1)!;
 }
 
-// Same quantile-alignment method for the repeating wax mask.
-const CRAYON_MASK_INPUT = [0.1169, 0.1169, 0.212, 0.2569, 0.315, 0.3886, 0.4401, 0.4988, 0.5523, 0.6076, 0.663, 0.7213, 0.7774, 0.8341, 0.8978, 0.963, 0.9998] as const;
+// Quantile targets measured from the repeating particle masks.
 const CRAYON_MASK_OUTPUT = [0.007843, 0.03529, 0.05882, 0.07843, 0.09804, 0.1176, 0.1333, 0.149, 0.1686, 0.1843, 0.2039, 0.2275, 0.251, 0.2784, 0.3098, 0.3647, 0.6824] as const;
+const REED_MASK_OUTPUT = [0.01569, 0.2549, 0.27451, 0.29412, 0.31373, 0.32941, 0.34902, 0.37647, 0.40392, 0.43529, 0.46667, 0.50196, 0.5451, 0.58824, 0.65098, 0.73333, 1] as const;
 
 /** A repeating world-space particle mask, white where the mask leaves pigment untouched. */
 export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, depth = 1): InkCanvas {
@@ -326,39 +340,58 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
   return cached(factory, `mask:${kind}:${level}`, () => {
     const size = 512;
     const broad = tiledNoise(size, 5, kind === "crayonMask" ? 510 : 610);
-    const middle = tiledNoise(size, 21, kind === "crayonMask" ? 511 : 611);
-    const fine = tiledNoise(size, 83, kind === "crayonMask" ? 512 : 612);
-    const ridgeA = tiledNoiseXY(size, 4, 7, 613);
-    const ridgeB = tiledNoiseXY(size, 6, 4, 614);
-    const hatchA = tiledNoiseXY(size, 24, 8, 615);
-    const hatchB = tiledNoiseXY(size, 18, 7, 616);
-    return toCanvas(factory, size, size, (x, y) => {
-      const at = y * size + x;
-      if (kind === "crayonMask") {
-        const granular = broad[at]! * 0.18 + middle[at]! * 0.34 + fine[at]! * 0.38 + hash01(514, at) * 0.1;
-        const pits = smooth(clamp01((granular - 0.2) / 0.56));
-        return (1 - level) + level * anchored(pits, CRAYON_MASK_INPUT, CRAYON_MASK_OUTPUT);
+    const middle = tiledNoise(size, kind === "crayonMask" ? 31 : 21, kind === "crayonMask" ? 511 : 611);
+    const fine = tiledNoise(size, kind === "crayonMask" ? 117 : 83, kind === "crayonMask" ? 512 : 612);
+    const ridgeA = tiledNoiseXY(size, 8, 12, 613);
+    const ridgeB = tiledNoiseXY(size, 10, 7, 614);
+    const hatchA = tiledNoiseXY(size, 4, 104, 615);
+    const hatchB = tiledNoiseXY(size, 5, 128, 616);
+    const hatchC = tiledNoiseXY(size, 88, 6, 619);
+    let crayonPits: Float32Array | undefined;
+    let crayonInputs: readonly number[] = CRAYON_MASK_OUTPUT;
+    if (kind === "crayonMask") {
+      crayonPits = new Float32Array(size * size);
+      for (let index = 0; index < crayonPits.length; index += 1) {
+        const granular = broad[index]! * 0.12 + middle[index]! * 0.26 + fine[index]! * 0.42 + hash01(514, index) * 0.2;
+        crayonPits[index] = granular;
       }
-      const centredX = x - size * 0.5, centredY = y - size * 0.5;
-      const rotated = (field: Float32Array, angle: number): number => {
+      crayonInputs = quantileAnchors(crayonPits, CRAYON_MASK_OUTPUT.length);
+    }
+    let reedRaw: Float32Array | undefined;
+    let reedInputs: readonly number[] = REED_MASK_OUTPUT;
+    if (kind === "reedMask") {
+      reedRaw = new Float32Array(size * size);
+      const rotatedAt = (field: Float32Array, angle: number, x: number, y: number): number => {
+        const centredX = x - size * 0.5, centredY = y - size * 0.5;
         const c = Math.cos(angle), s = Math.sin(angle);
         return sampleNoiseWrapped(field, size, centredX * c + centredY * s + size * 0.5, -centredX * s + centredY * c + size * 0.5);
       };
-      const ridge1 = rotated(ridgeA, 0.52);
-      const ridge2 = rotated(ridgeB, -0.86);
-      const ridge3 = rotated(ridgeA, 1.28);
-      const gouge =
-        (1 - smooth(clamp01((Math.abs(ridge1 - 0.52) - 0.025) / 0.075))) * 0.48 +
-        (1 - smooth(clamp01((Math.abs(ridge2 - 0.48) - 0.018) / 0.06))) * 0.34 +
-        (1 - smooth(clamp01((Math.abs(ridge3 - 0.56) - 0.015) / 0.05))) * 0.18;
-      const hatch = rotated(hatchA, 0.1) * 0.68 + rotated(hatchB, -0.16) * 0.32;
-      const hatchDark = smooth(clamp01((0.46 - hatch) / 0.3));
-      const hatchLight = smooth(clamp01((hatch - 0.58) / 0.28));
-      const grainLight = smooth(clamp01((fine[at]! - 0.7) / 0.22));
-      const uneven = broad[at]! * 0.45 + middle[at]! * 0.35 + fine[at]! * 0.2;
-      const scratched = 0.44 - gouge * 0.38 - hatchDark * 0.22 + hatchLight * 0.32 + grainLight * 0.18 + (uneven - 0.5) * 0.16 + (hash01(617, at) - 0.5) * 0.25 + (hash01(618, at) - 0.5) * 0.09;
-      const shaped = scratched < 0.4 ? scratched * 0.82 + 0.09 : 0.4 + (scratched - 0.4) * 1.45;
-      return (1 - level) + level * clamp01(shaped);
+      for (let y = 0; y < size; y += 1) {
+        for (let x = 0; x < size; x += 1) {
+          const at = y * size + x;
+          const ridge1 = rotatedAt(ridgeA, 0.52, x, y);
+          const ridge2 = rotatedAt(ridgeB, -0.86, x, y);
+          const ridge3 = rotatedAt(ridgeA, 1.28, x, y);
+          const gouge =
+            (1 - smooth(clamp01((Math.abs(ridge1 - 0.52) - 0.012) / 0.05))) * 0.48 +
+            (1 - smooth(clamp01((Math.abs(ridge2 - 0.48) - 0.01) / 0.042))) * 0.34 +
+            (1 - smooth(clamp01((Math.abs(ridge3 - 0.56) - 0.008) / 0.036))) * 0.18;
+          const fibre1 = rotatedAt(hatchA, 0.1, x, y);
+          const fibre2 = rotatedAt(hatchB, -0.16, x, y);
+          const fibre3 = rotatedAt(hatchC, 0.82, x, y);
+          const cross = fibre1 * 0.36 + fibre2 * 0.34 + fibre3 * 0.3;
+          const peak = Math.max(fibre1, fibre2, fibre3);
+          reedRaw[at] = cross * 0.36 + peak * 0.14 + fine[at]! * 0.12 + broad[at]! * 0.12 + hash01(617, at) * 0.22 - gouge * 0.34;
+        }
+      }
+      reedInputs = quantileAnchors(reedRaw, REED_MASK_OUTPUT.length);
+    }
+    return toCanvas(factory, size, size, (x, y) => {
+      const at = y * size + x;
+      if (kind === "crayonMask") {
+        return (1 - level) + level * anchored(crayonPits![at]!, crayonInputs, CRAYON_MASK_OUTPUT);
+      }
+      return (1 - level) + level * anchored(reedRaw![at]!, reedInputs, REED_MASK_OUTPUT);
     });
   });
 }
