@@ -516,6 +516,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
           over: current.overContainerId === address.scope,
         }),
         attrs: (current, _opts, address): Record<string, AttrValue> => ({
+          role: "listitem",
           "data-part": "empty",
           "data-empty-for": address.scope,
           "data-drop-target": current.overContainerId === address.scope ? "" : undefined,

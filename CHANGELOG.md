@@ -11,6 +11,7 @@
 - **External handle geometry.** Strict sortable lists accept `hitSlop`, exposing the drag engine's hit-frame expansion through the controlled contract so a visual handle in a gutter outside the list can still own a strictly vertical drag.
 - **Vertical grouped containers.** Strict sortable boards accept `containerFlow: "vertical"`. Idle arrow focus reads vertically stacked groups as one top-to-bottom sequence, and keyboard drags can cross a container edge into the adjacent group.
 - **Grouped handle semantics.** Strict sortable board handles are aria-hidden visual handles like flat-list handles; keyboard interaction stays on the row.
+- **Empty grouped containers.** Strict board empty-container placeholders use `role="listitem"`, keeping a list container semantically valid while an empty drop target is present.
 
 ## 0.1.6
 

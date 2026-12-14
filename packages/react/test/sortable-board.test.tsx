@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   SortableBoardAnnouncer,
   SortableBoardContainer,
+  SortableBoardEmpty,
   SortableBoardHandle,
   SortableBoardInstructions,
   SortableBoardItem,
@@ -81,6 +82,7 @@ function board(
       <SortableBoardAnnouncer />
       {input.map((column) => (
         <SortableBoardContainer containerId={column.id} key={column.id}>
+          <SortableBoardEmpty containerId={column.id}>Empty</SortableBoardEmpty>
           {column.items.map((id, index) => (
             <SortableBoardItem containerId={column.id} index={index} itemId={id} key={id}>
               {options.handleOnly === true ? (
@@ -315,6 +317,13 @@ describe("SortableBoard composition", () => {
     pointer("pointermove", element, { clientX: 20, clientY: 70, timeStamp: 2016 });
     pointer("pointermove", element, { clientX: 300, clientY: 10, timeStamp: 2024 });
     expect(rootOf(view.container).getAttribute("data-state")).toBe("dragging");
+    view.unmount();
+  });
+
+  it("keeps an empty container placeholder inside the list semantics", () => {
+    const view = render(board([{ id: "empty", items: [] }]));
+    const empty = view.container.querySelector('[data-part="empty"]');
+    expect(empty?.getAttribute("role")).toBe("listitem");
     view.unmount();
   });
 
