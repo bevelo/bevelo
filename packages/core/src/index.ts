@@ -2824,6 +2824,7 @@ export {
 } from "./primitives/slider";
 export {
   type PrimitiveSortableStrictOrientation,
+  type PrimitiveSortableStrictCommit,
   type PrimitiveSortableStrictOptions,
   type PrimitiveSortableStrictState,
   type PrimitiveSortableStrictRootPartState,

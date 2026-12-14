@@ -29,6 +29,7 @@ const OPTION_KEYS = [
   "autoScroll",
   "items",
   "onSortChange",
+  "onSortCommit",
   "multiSelect",
   "selectedIds",
   "onSelectionChange",

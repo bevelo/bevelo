@@ -13,6 +13,7 @@ import { defineComponent, h, Fragment } from "vue";
 import type { PropType, SlotsType, VNodeChild } from "vue";
 import type { AttrValue, PrimitiveSortableStrictItemPartState, SortableItem } from "@bevelo/core";
 import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
+import type { PrimitiveSortableStrictCommit } from "@bevelo/core/primitives/sortable-strict";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 
@@ -62,7 +63,7 @@ export const Sortable = defineComponent({
   emits: {
     ...schema.emits,
     /** The committed id order after a drag or a keyboard move. */
-    reorder: (_ids: string[]) => true,
+    reorder: (_ids: string[], _activeIds: readonly string[]) => true,
     "update:modelValue": (_items: SortableItem[]) => true,
   },
   slots: Object as SlotsType<{
@@ -78,10 +79,10 @@ export const Sortable = defineComponent({
           (props.itemLabel as ((value: string) => string) | undefined)?.(id) ??
           rows().find((item) => item.id === id)?.label ??
           id,
-        onSortChange: (ids: string[]) => {
-          emit("sortChange", ids);
-          emit("reorder", ids);
-          emit("update:modelValue", inOrder(rows(), ids));
+        onSortCommit: (change: PrimitiveSortableStrictCommit) => {
+          emit("sortCommit", change);
+          emit("reorder", change.ids, change.activeIds);
+          emit("update:modelValue", inOrder(rows(), change.ids));
         },
       })),
     );

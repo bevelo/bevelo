@@ -29,6 +29,7 @@ const OPTION_NAMES = new Set([
   "autoScroll",
   "items",
   "onSortChange",
+  "onSortCommit",
   "multiSelect",
   "selectedIds",
   "onSelectionChange",

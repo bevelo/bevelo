@@ -1,7 +1,7 @@
 <script module lang="ts">
   // @stable — follows semver.
   import type { Snippet } from "svelte";
-  import type { AttrValue, PrimitiveSortableStrictItemPartState, PrimitiveSortableStrictOptions, SortableItem } from "@bevelo/core";
+  import type { AttrValue, PrimitiveSortableStrictCommit, PrimitiveSortableStrictItemPartState, PrimitiveSortableStrictOptions, SortableItem } from "@bevelo/core";
   import type { PreviewStrategy } from "@bevelo/dnd/dom";
   import type { PrimitiveProps } from "./props.js";
 
@@ -25,12 +25,12 @@
   /** Props for `Sortable`. `items` and `selectedIds` are bindable. */
   export interface SortableProps
     extends PrimitiveProps<
-      Omit<PrimitiveSortableStrictOptions<PreviewStrategy>, "onSortChange">,
+      Omit<PrimitiveSortableStrictOptions<PreviewStrategy>, "onSortChange" | "onSortCommit">,
       {
         /** The rows in rendered order; a drop writes the new order back. */
         items?: readonly SortableItem[] | undefined;
-        /** Reports the ids in their new order after a drop. */
-        onReorder?: ((ids: string[]) => void) | undefined;
+        /** Reports the ids in their new order and the rows that moved after a drop. */
+        onReorder?: ((ids: string[], activeIds: readonly string[]) => void) | undefined;
         /** Renders a row's content inside its item part; the label text when left out. */
         item?: Snippet<[SortableRowItem, SortableRowState, SortableRowRenderContext]> | undefined;
         /** The generated row element's class. */
@@ -69,10 +69,10 @@
         (split.options.itemLabel as ((value: string) => string) | undefined)?.(id) ??
         items.find((row) => row.id === id)?.label ??
         id,
-      onSortChange: (ids: string[]) => {
+      onSortCommit: ({ ids, activeIds }: PrimitiveSortableStrictCommit) => {
         const byId = new Map(items.map((row) => [row.id, row]));
         items = ids.flatMap((id) => byId.get(id) ?? []);
-        reportSort?.(ids);
+        reportSort?.(ids, activeIds);
       },
       selectedIds,
       onSelectionChange: (ids: string[]) => {

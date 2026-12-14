@@ -21,6 +21,7 @@ import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import type {
   AttrValue,
+  PrimitiveSortableStrictCommit,
   PrimitiveSortableStrictItemPartState,
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictRootPartState,
@@ -69,12 +70,12 @@ export type SortableItemClassName<Item extends SortableItem = SortableItem> =
 
 export type SortableProps<Item extends SortableItem = SortableItem> = Omit<
   PrimitiveSortableStrictOptions<PreviewStrategy>,
-  "items" | "onSortChange"
+  "items" | "onSortChange" | "onSortCommit"
 > & {
   /** The rows, in the order to render them; the host owns this order. */
   items?: readonly Item[];
-  /** Called once per drag with the id order the drag settled on. */
-  onReorder?: (ids: string[]) => void;
+  /** Called once per drag with the order the drag settled on and the rows that moved. */
+  onReorder?: (ids: string[], activeIds: readonly string[]) => void;
   /** Renders rich row content inside the item part. */
   renderItem?: SortableRenderItem<Item>;
   /** The generated row element's class. */
@@ -148,7 +149,7 @@ export function Sortable<Item extends SortableItem = SortableItem>(props: Sortab
     <SortableStrictRoot
       items={ids()}
       itemLabel={itemLabel}
-      onSortChange={local.onReorder}
+      onSortCommit={(change: PrimitiveSortableStrictCommit) => local.onReorder?.(change.ids, change.activeIds)}
       orientation={local.orientation}
       activationDistance={local.activationDistance}
       disabled={local.disabled}

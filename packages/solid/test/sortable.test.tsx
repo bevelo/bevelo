@@ -246,7 +246,7 @@ describe("Sortable (Solid)", () => {
 
     pointer("pointerup", element, { clientX: 20, clientY: 80 });
     expect(onReorder).toHaveBeenCalledTimes(1);
-    expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"]);
+    expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"], ["a"]);
     expect(list(view).getAttribute("data-state")).not.toBe("dragging");
   });
 
@@ -314,7 +314,7 @@ describe("Sortable (Solid)", () => {
     expect(row(view, "b").getAttribute("data-over")).toBe("");
 
     key(row(view, "a"), " ");
-    expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"]);
+    expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"], ["a"]);
     expect(list(view).getAttribute("data-state")).not.toBe("dragging");
   });
 

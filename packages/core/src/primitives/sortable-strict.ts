@@ -21,11 +21,20 @@ import { itemStyle } from "../bindings/sortable-dnd";
 
 export type PrimitiveSortableStrictOrientation = "vertical" | "horizontal";
 
+export type PrimitiveSortableStrictCommit = {
+  /** The row ids in the order the host should render. */
+  readonly ids: string[];
+  /** The rows carried by the drop, in payload order. */
+  readonly activeIds: readonly string[];
+};
+
 export type PrimitiveSortableStrictOptions<Preview = unknown> = {
   /** The row ids in rendered order; the host owns this order. */
   items?: readonly string[];
   /** Called once per drop that changes the order, with the order to render. */
   onSortChange?: (ids: string[]) => void;
+  /** Called once per drop that changes the order, with the committed order and the rows that moved. */
+  onSortCommit?: (change: PrimitiveSortableStrictCommit) => void;
   /** Enables selection-aware dragging. The host owns the selection; a lift carries it. */
   multiSelect?: boolean;
   /** The host's selected row ids. Selecting is host state; this is read as a plain fact. */
@@ -220,6 +229,7 @@ export const sortableStrictPrimitive = definePrimitive<
   options: {
     items: "list",
     onSortChange: "callback",
+    onSortCommit: "callback",
     multiSelect: "boolean",
     selectedIds: "list",
     onSelectionChange: "callback",

@@ -5,6 +5,7 @@ import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import type { AttrValue, SortableItem as SortableItemData } from "@bevelo/core";
 import type {
+  PrimitiveSortableStrictCommit,
   PrimitiveSortableStrictItemPartState,
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictRootPartState,
@@ -67,12 +68,12 @@ export type SortableItemClassName<Item extends SortableItemData = SortableItemDa
  */
 export type SortableProps<Item extends SortableItemData = SortableItemData> = Omit<
   PrimitiveSortableStrictOptions<PreviewStrategy>,
-  "items" | "onSortChange"
+  "items" | "onSortChange" | "onSortCommit"
 > & {
   /** The rows, in the order to render them; the host owns this order. */
   items?: readonly Item[];
-  /** Called once per drag with the id order the drag settled on. */
-  onReorder?: (ids: string[]) => void;
+  /** Called once per drag with the order the drag settled on and the rows that moved. */
+  onReorder?: (ids: string[], activeIds: readonly string[]) => void;
   /** Renders rich row content inside the item part. */
   renderItem?: SortableRenderItem<Item>;
   /** The generated row element's class. */
@@ -143,7 +144,9 @@ export function Sortable<Item extends SortableItemData = SortableItemData>(props
       itemLabel: (id: string) => labels.get(id) ?? id,
       ...element,
       items: ids,
-      ...(onReorder === undefined ? {} : { onSortChange: onReorder }),
+      ...(onReorder === undefined
+        ? {}
+        : { onSortCommit: (change: PrimitiveSortableStrictCommit) => onReorder(change.ids, change.activeIds) }),
     },
     content,
   );

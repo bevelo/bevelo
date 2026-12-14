@@ -83,7 +83,9 @@ export function bindSortableList(root: HTMLElement, ctx: SortableListBindingCont
       api.drag({ state, message });
     },
     drop(result) {
-      ctx.emit("onSortChange", applyListDrop(ctx.options().items ?? [], result, { key: String }));
+      const ids = applyListDrop(ctx.options().items ?? [], result, { key: String });
+      ctx.emit("onSortChange", ids);
+      ctx.emit("onSortCommit", { ids, activeIds: result.ids });
     },
   });
   const disconnect = api.connect(engine);

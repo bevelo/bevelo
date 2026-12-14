@@ -1,22 +1,22 @@
 ---
 title: "Sortable"
-description: "A list the user can reorder by dragging — keyboard accessible, with gap animations as items move. onReorder reports the new id order."
+description: "A list the user can reorder by dragging — keyboard accessible, with gap animations as items move. bevelo-sort-change reports the new id order."
 ---
 
 <ComponentMeta component="sortable" />
 
-Sortable is a list the user can reorder by dragging — keyboard accessible, with gap animations as items move. `onReorder` reports the new id order.
+Sortable is a list the user can reorder by dragging — keyboard accessible, with gap animations as items move. `bevelo-sort-change` reports the new id order.
 
 ## Usage
 
-`items` is the id list; each light-DOM child is the rich content of the row at its position. Assign `itemLabel` when announcements need a name different from the id; `disabledIds` keeps rows measured but unable to lift, and `hysteresis` or `preview` tune pointer targeting and the drag preview. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `onReorder` reports the reordered id array.
+`items` is the id list; each light-DOM child is the rich content of the row at its position. Assign `itemLabel` when announcements need a name different from the id; `disabledIds` keeps rows measured but unable to lift, and `hysteresis` or `preview` tune pointer targeting and the drag preview. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `bevelo-sort-change` reports the reordered id array.
 
 <ComponentExample name="sortable/basic"
   caption={"Three reorderable items whose children are their content; bevelo-sort-change reports the new order."} />
 
 ## Drag Is a Proposal
 
-`onReorder` fires with the new id order when a drag completes — the host owns the data and re-renders in the new order. `activationDistance` keeps clicks and text selection working; `animateGaps` makes room for the dragged item as siblings slide aside. Keyboard: Space lifts an item, arrows move it, Space drops — the same reorder without a pointer.
+`bevelo-sort-change` fires with the new id order when a drag completes, and `bevelo-sort-commit` carries `{ ids, activeIds }` for hosts that need the rows that moved — the host owns the data and re-renders in the new order. `activationDistance` keeps clicks and text selection working; `animateGaps` makes room for the dragged item as siblings slide aside. Keyboard: Space lifts an item, arrows move it, Space drops — the same reorder without a pointer.
 
 `gapDurationMs` tunes the settle animation; `reducedMotion` flattens it for users who prefer less movement.
 

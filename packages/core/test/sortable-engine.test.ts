@@ -46,7 +46,8 @@ afterEach(() => {
 
 function mountList(items = ["a", "b", "c"], options: Record<string, unknown> = {}) {
   const onSortChange = vi.fn();
-  const instance = sortableStrictPrimitive({ items, label: "Rows", id: "rows", onSortChange, ...options });
+  const onSortCommit = vi.fn();
+  const instance = sortableStrictPrimitive({ items, label: "Rows", id: "rows", onSortChange, onSortCommit, ...options });
   const root = document.createElement("div");
   const announcer = document.createElement("div");
   const rows = items.map((id, index) => {
@@ -68,7 +69,7 @@ function mountList(items = ["a", "b", "c"], options: Record<string, unknown> = {
   document.body.append(root);
   instance.subscribe(repaint);
   const unbind = bindSortableList(root, instance as never);
-  return { instance, root, rows, announcer, onSortChange, unbind };
+  return { instance, root, rows, announcer, onSortChange, onSortCommit, unbind };
 }
 
 describe("sortable list on createDnd", () => {
@@ -100,6 +101,7 @@ describe("sortable list on createDnd", () => {
     expect(view.instance.get().overId).toBe("b");
     key(a!, "Enter");
     expect(view.onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
+    expect(view.onSortCommit).toHaveBeenCalledWith({ ids: ["b", "a", "c"], activeIds: ["a"] });
     expect(view.announcer.textContent).toContain("a dropped");
     view.unbind();
   });
@@ -116,6 +118,7 @@ describe("sortable list on createDnd", () => {
     expect(a!.getAttribute("style")).toContain("translate: var(--bevelo-drag-x");
     pointer(document, "pointerup", 20, 80);
     expect(view.onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
+    expect(view.onSortCommit).toHaveBeenCalledWith({ ids: ["b", "a", "c"], activeIds: ["a"] });
     await new Promise((resolve) => setTimeout(resolve, 600));
     await frame();
     expect(view.root.getAttribute("data-state")).toBe("idle");
