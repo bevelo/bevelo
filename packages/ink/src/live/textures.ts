@@ -177,13 +177,21 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const cloudyY = -centredX * twistSin + centredY * twistCos + size * 0.5;
       const cloudy = sampleNoise(fibredCloud, size, cloudyX, cloudyY) * 0.72 + sampleNoise(fibredCloud, size, size - cloudyY, cloudyX) * 0.28;
       const torn = (bands((along + 0.37) % 1, seed + 5) - 0.5) * 0.11 + (cloudy - 0.5) * 0.075 + (grain[at]! - 0.5) * 0.02 + (fine[at]! - 0.5) * 0.015;
-      const half = 0.45 + (bands((along + 0.73) % 1, seed + 9) - 0.5) * 0.05 + torn;
-      const fibre = smooth(clamp01((half - Math.abs(v - centre)) * 7));
-      const shadow = smooth(clamp01((0.72 - cloudy) / 0.45)) * 0.18;
-      const fibreTone = (fibreLines[at]! - 0.5) * 0.32 + (fine[at]! - 0.5) * 0.08 + (grain[at]! - 0.5) * 0.05;
+      const half = 0.43 + (bands((along + 0.73) % 1, seed + 9) - 0.5) * 0.05 + torn;
+      const fibre = smooth(clamp01((half - Math.abs(v - centre)) * 11));
+      const shadow = smooth(clamp01((0.72 - cloudy) / 0.45)) * 0.055;
+      const fibreTone = (fibreLines[at]! - 0.5) * 0.2 + (fine[at]! - 0.5) * 0.05 + (grain[at]! - 0.5) * 0.025;
       const holes = smooth(clamp01((0.18 - (fine[at]! * 0.25 + fibreLines[at]! * 0.25 + fibredCloud[at]! * 0.5)) / 0.12));
+      let groove = 0;
+      for (let grooveIndex = 0; grooveIndex < 36; grooveIndex += 1) {
+        const position = (hash01(seed, grooveIndex, 81) - 0.5) * 0.92;
+        const width = 0.0015 + hash01(seed, grooveIndex, 82) * 0.004;
+        const depth = 0.03 + hash01(seed, grooveIndex, 83) * 0.15;
+        const drift = (hash01(seed, grooveIndex, 84) - 0.5) * 0.035 * v;
+        groove = Math.max(groove, smooth(clamp01((width - Math.abs(u - position - drift)) / width)) * depth * (0.55 + fibreLines[at]! * 0.45));
+      }
       const end = 0.85 + 0.15 * smooth(clamp01((0.52 - Math.abs(u)) * 28));
-      return fibre * end * clamp01(0.94 - shadow + fibreTone - holes * 0.12);
+      return fibre * end * clamp01(0.91 - shadow + fibreTone - holes * 0.05 - groove);
     }
     if (kind === "graphite") {
       // Graphite is a small cluster of separate mineral grains. Each variant places those grains
