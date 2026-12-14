@@ -200,6 +200,31 @@ describe("SortableRoot composition", () => {
     view.unmount();
   });
 
+  it("can project compact rows by the pointer instead of the preview centre", async () => {
+    const onSortChange = vi.fn();
+    const view = render(
+      <SortableRoot items={ITEMS} hitPoint="pointer" label="Sections" onSortChange={onSortChange}>
+        {ITEMS.map((id, index) => (
+          <SortableItem index={index} itemId={id} key={id}>
+            Row {id}
+          </SortableItem>
+        ))}
+      </SortableRoot>,
+    );
+    stubLayout(view.container);
+    const element = row(view.container, "a");
+    pointer("pointerdown", element, { clientX: 20, clientY: 3, timeStamp: 1000 });
+    pointer("pointermove", element, { clientX: 20, clientY: 13, timeStamp: 1016 });
+    // The preview centre is below the list here, while the pointer is inside c's lower half.
+    pointer("pointermove", element, { clientX: 20, clientY: 115, timeStamp: 1032 });
+    await frames();
+    expect(row(view.container, "c").getAttribute("data-over")).toBe("");
+
+    pointer("pointerup", element, { clientX: 20, clientY: 115, timeStamp: 1048 });
+    expect(onSortChange).toHaveBeenCalledWith(["b", "c", "a"]);
+    view.unmount();
+  });
+
   it("drags with pointer facts and reports once", async () => {
     const onSortChange = vi.fn();
     const view = render(list(ITEMS, onSortChange));
