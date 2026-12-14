@@ -843,8 +843,8 @@ interface TreeActions {
   readonly focused: (value: string) => void;
 }
 
-const TreeCompoundContext = createContext<TreeScope | null>(null);
-const TreeLevelContext = createContext<number>(1);
+const TreeCompoundContext = /* @__PURE__ */ createContext<TreeScope | null>(null);
+const TreeLevelContext = /* @__PURE__ */ createContext<number>(1);
 
 /** Events a part already acted on, which the row's own press then leaves alone. */
 const partPresses = new WeakSet<Event>();
@@ -1501,7 +1501,7 @@ interface TreeRowScope {
   readonly setLabelled: (labelled: boolean) => void;
 }
 
-const TreeRowItemContext = createContext<TreeRowScope | null>(null);
+const TreeRowItemContext = /* @__PURE__ */ createContext<TreeRowScope | null>(null);
 
 export interface TreeGroupProps extends ComponentPropsWithoutRef<"ul"> {
   /** Whether the group stays in the page, hidden, while collapsed. Overrides the tree's. */

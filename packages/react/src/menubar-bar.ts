@@ -26,6 +26,7 @@
 // Internal module: not a public subpath.
 
 import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { listen } from "@bevelo/runtime/events";
 import type { Placement, SafeTraversalPoint } from "@bevelo/core";
 import { createRovingFocus, layerRoot, pointInSafePolygon } from "@bevelo/core";
 import type { RovingFocus } from "@bevelo/core";
@@ -77,7 +78,7 @@ export interface MenubarBar {
   readonly pointerOff: (token: object) => void;
 }
 
-const MenubarContext = createContext<MenubarBar | null>(null);
+const MenubarContext = /* @__PURE__ */ createContext<MenubarBar | null>(null);
 
 /** The bar a `Menu` sits in, or null when it stands on its own. */
 export function useMenubar(): MenubarBar | null {
@@ -539,10 +540,7 @@ export function useMenubarBar(options: {
         cross(token, -1);
       }
     };
-    container.addEventListener("keydown", onPanelKeyDown);
-    return () => {
-      container.removeEventListener("keydown", onPanelKeyDown);
-    };
+    return listen(container, "keydown", onPanelKeyDown);
   }, [container]);
 
   useIsomorphicLayoutEffect(() => () => cancelRest(), []);

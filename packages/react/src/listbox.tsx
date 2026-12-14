@@ -194,7 +194,7 @@ function ListboxSection(props: SectionProps): ReactNode {
   );
 }
 
-const ListboxCompoundContext = createContext<{
+const ListboxCompoundContext = /* @__PURE__ */ createContext<{
   readonly handle: Handle;
   readonly indexByValue: Map<string, number>;
   readonly register: RegisterEntry<ListboxOption>;
@@ -202,7 +202,7 @@ const ListboxCompoundContext = createContext<{
   readonly itemToLabel: ((value: unknown) => string) | undefined;
 } | null>(null);
 /** The label of the group an item sits in, as the walk reads it. */
-const ListboxGroupLabelContext = createContext<string | undefined>(undefined);
+const ListboxGroupLabelContext = /* @__PURE__ */ createContext<string | undefined>(undefined);
 
 function groupLabelOf(label: unknown, children: ReactNode): string | undefined {
   if (typeof label === "string") return label;
@@ -232,7 +232,7 @@ function listboxEntry(
     ...(group ? { group } : {}),
   };
 }
-const ListboxItemStateContext = createContext<{ readonly selected: boolean } | null>(null);
+const ListboxItemStateContext = /* @__PURE__ */ createContext<{ readonly selected: boolean } | null>(null);
 
 function extractListboxOptions(
   children: ReactNode,

@@ -135,7 +135,7 @@ function thumbInputId(handle: SliderHandle, thumb: number): string {
     : `${handle.instance.get().baseId}-thumb-${String(thumb)}`;
 }
 
-const SliderContext = createContext<SliderHandle | null>(null);
+const SliderContext = /* @__PURE__ */ createContext<SliderHandle | null>(null);
 
 function useSliderHandle(part: string): SliderHandle {
   return requireScope(useContext(SliderContext), part, "Slider");

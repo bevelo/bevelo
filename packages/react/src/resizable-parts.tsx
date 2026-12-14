@@ -24,7 +24,7 @@ export type ResizableRootPartProps = HeadlessRootProps<PrimitiveResizableOptions
   readonly children?: ReactNode;
 };
 
-const parts = createParts(resizablePrimitive, {
+const parts = /* @__PURE__ */ createParts(resizablePrimitive, {
   panel: {},
   handle: {},
 });

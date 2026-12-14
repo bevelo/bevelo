@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type SeparatorRootPartProps = HeadlessRootPropsOf<typeof separatorPrimitive>;
 
-const parts = createParts(separatorPrimitive, {
+const parts = /* @__PURE__ */ createParts(separatorPrimitive, {
   root: "div",
   separator: "div",
 });

@@ -129,7 +129,7 @@ export type CarouselProps = {
 
 type CarouselHandle = HeadlessHandle<PrimitiveCarouselScrollOptions, PrimitiveCarouselScrollState, PrimitiveCarouselScrollApi>;
 
-const CarouselContext = createContext<{
+const CarouselContext = /* @__PURE__ */ createContext<{
   readonly handle: CarouselHandle;
   readonly registerSlide: RegisterEntry<CollectionEntry>;
   readonly slideIndex: ReadonlyMap<string, number>;

@@ -19,4 +19,4 @@ export interface CheckboxGroupScope {
   readonly hasChecked: boolean;
 }
 
-export const CheckboxGroupScopeContext = createContext<CheckboxGroupScope | null>(null);
+export const CheckboxGroupScopeContext = /* @__PURE__ */ createContext<CheckboxGroupScope | null>(null);

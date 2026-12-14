@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type ProgressRootPartProps = HeadlessRootPropsOf<typeof progressPrimitive>;
 
-const parts = createParts(progressPrimitive, {
+const parts = /* @__PURE__ */ createParts(progressPrimitive, {
   root: "div",
   label: "span",
   track: "span",

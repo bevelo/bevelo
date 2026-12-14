@@ -24,7 +24,7 @@ export type ImageRootPartProps = HeadlessRootProps<PrimitiveImageOptions> & {
   readonly children?: ReactNode;
 };
 
-const parts = createParts(imagePrimitive, {
+const parts = /* @__PURE__ */ createParts(imagePrimitive, {
   image: {},
   fallback: {},
   frame: {},

@@ -8,6 +8,7 @@
 
 import { createContext, useLayoutEffect, useEffect, useState } from "react";
 import type { MutableRefObject } from "react";
+import { listen } from "@bevelo/runtime/events";
 
 /** The browser's validity flags a `FieldError` may match. */
 export const VALIDITY_KEYS = [
@@ -132,7 +133,7 @@ export type FieldValidity = {
 };
 
 /** The field's validity, published to its error parts. */
-export const FieldValidityContext = createContext<FieldValidity | null>(null);
+export const FieldValidityContext = /* @__PURE__ */ createContext<FieldValidity | null>(null);
 
 /** Whether an error part shows, by its `match`, the way the browser's validation reads it. */
 export function errorShown(match: boolean | ValidityKey | undefined, validity: FieldValidity | null): boolean {
@@ -203,18 +204,15 @@ export function useControlValidity(
       setTimeout(() => update(false));
     };
     // `invalid` does not bubble, so it is listened for in the capture phase.
-    document.addEventListener("invalid", onEvent, true);
-    const bubbling = ["input", "change", "focusout"] as const;
-    for (const type of bubbling) {
-      document.addEventListener(type, onEvent);
-    }
-    document.addEventListener("reset", onReset);
+    const stops = [
+      listen(document, "invalid", onEvent, true),
+      listen(document, "input", onEvent),
+      listen(document, "change", onEvent),
+      listen(document, "focusout", onEvent),
+      listen(document, "reset", onReset),
+    ];
     return () => {
-      document.removeEventListener("invalid", onEvent, true);
-      for (const type of bubbling) {
-        document.removeEventListener(type, onEvent);
-      }
-      document.removeEventListener("reset", onReset);
+      for (const stop of stops) stop();
     };
     // `update` reads only the ref and setState, so the listeners stay valid across renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps

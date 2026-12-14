@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type InputRootPartProps = HeadlessRootPropsOf<typeof inputPrimitive>;
 
-const parts = createParts(inputPrimitive, {
+const parts = /* @__PURE__ */ createParts(inputPrimitive, {
   root: "div",
   "input-wrapper": "div",
 });

@@ -57,7 +57,7 @@ interface ToastScope {
   readonly toast: QueuedToast<ReactNode>;
 }
 
-const ToastScopeContext = createContext<ToastScope | null>(null);
+const ToastScopeContext = /* @__PURE__ */ createContext<ToastScope | null>(null);
 
 /** The region's part state, as a render function sees it. */
 export interface ToastRegionState {

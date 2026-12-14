@@ -3,6 +3,7 @@
  */
 import { createElement, Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { checkboxGroupPrimitive } from "@bevelo/core";
+import { listen } from "@bevelo/runtime/events";
 import type { ChangeDetails, CheckboxGroupChangeReason, CheckboxGroupItem } from "@bevelo/core";
 import { CheckboxGroupScopeContext } from "./checkbox-group-context";
 import { useControllerAttach } from "./controller";
@@ -164,11 +165,9 @@ export function CheckboxGroup(props: CheckboxGroupProps): ReactNode {
     if (children === undefined || form === null || form === undefined) {
       return undefined;
     }
-    const onReset = (): void => {
+    return listen(form, "reset", () => {
       setTimeout(() => setUncontrolledIds(initialIds.current), 0);
-    };
-    form.addEventListener("reset", onReset);
-    return () => form.removeEventListener("reset", onReset);
+    });
   }, [children === undefined]);
 
   const resolvedOnChange = onValueChange ?? onChange;

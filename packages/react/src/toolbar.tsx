@@ -16,6 +16,7 @@ import { createRovingFocus, fieldKeepsCaretKey, placeFieldCaret } from "@bevelo/
 import type { RovingFocus } from "@bevelo/dom";
 import type { ToolbarItem } from "@bevelo/core";
 import { toolbarPrimitive } from "@bevelo/core/primitives/toolbar";
+import { listen } from "@bevelo/runtime/events";
 import type {
   PrimitiveToolbarApi,
   PrimitiveToolbarOptions,
@@ -546,11 +547,11 @@ function useRefuseWhileDisabled(node: HTMLElement | null, disabled: boolean): vo
       event.preventDefault();
       event.stopImmediatePropagation();
     };
-    node.addEventListener("click", refuse, true);
-    node.addEventListener("keydown", refuse, true);
+    const offClick = listen(node, "click", refuse, true);
+    const offKeyDown = listen(node, "keydown", refuse, true);
     return () => {
-      node.removeEventListener("click", refuse, true);
-      node.removeEventListener("keydown", refuse, true);
+      offClick();
+      offKeyDown();
     };
   }, [node, disabled]);
 }

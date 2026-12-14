@@ -163,7 +163,7 @@ interface PaginationCompoundScope {
   readonly held: { readonly slot: PaginationStep; readonly page: number } | null;
   readonly press: (slot: "link" | PaginationStep, target: StepTarget, event: React.MouseEvent<HTMLElement>) => void;
 }
-const PaginationCompoundContext = createContext<PaginationCompoundScope | null>(null);
+const PaginationCompoundContext = /* @__PURE__ */ createContext<PaginationCompoundScope | null>(null);
 
 interface StepTarget {
   readonly page: number;

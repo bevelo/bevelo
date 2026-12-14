@@ -29,10 +29,10 @@ export interface ToolbarScope {
   readonly refresh: () => void;
 }
 
-export const ToolbarScopeContext = createContext<ToolbarScope | null>(null);
+export const ToolbarScopeContext = /* @__PURE__ */ createContext<ToolbarScope | null>(null);
 
 /** Whether the `ToolbarGroup` a control sits in is disabled. Nested groups add up. */
-export const ToolbarGroupDisabledContext = createContext(false);
+export const ToolbarGroupDisabledContext = /* @__PURE__ */ createContext(false);
 
 /** The attribute the toolbar's roving engine finds its items by. */
 export const TOOLBAR_ITEM_ATTRIBUTE = "data-toolbar-item";

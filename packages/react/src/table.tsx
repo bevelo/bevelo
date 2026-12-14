@@ -2,6 +2,7 @@
  * @stable
  */
 import { createElement, Fragment, memo } from "react";
+import { listen } from "@bevelo/runtime/events";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type {
   Child,
@@ -133,19 +134,13 @@ function cellDescription(description: Description, key?: number | string): React
   };
   const listeners = description.on ?? {};
   if (Object.keys(listeners).length > 0) {
-    let attached: { node: Element; type: string; handler: (event: Event) => void }[] = [];
-    const detach = (): void => {
-      for (const entry of attached) {
-        entry.node.removeEventListener(entry.type, entry.handler);
-      }
-      attached = [];
-    };
-    props["ref"] = (node: Element | null): void => {
-      detach();
+    let stops: (() => void)[] = [];
+    props["ref"] = (node: Element | null) => {
+      for (const stop of stops) stop();
+      stops = [];
       if (node === null) return;
       for (const [type, handler] of Object.entries(listeners)) {
-        node.addEventListener(type, handler);
-        attached.push({ node, type, handler });
+        stops.push(listen(node, type, handler));
       }
     };
   }

@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type MeterRootPartProps = HeadlessRootPropsOf<typeof meterPrimitive>;
 
-const parts = createParts(meterPrimitive, {
+const parts = /* @__PURE__ */ createParts(meterPrimitive, {
   root: "div",
   label: "span",
   track: "span",

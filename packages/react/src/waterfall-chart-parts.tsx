@@ -21,7 +21,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type WaterfallChartRootPartProps = HeadlessRootPropsOf<typeof waterfallChartPrimitive>;
 
-const parts = createParts(waterfallChartPrimitive, {
+const parts = /* @__PURE__ */ createParts(waterfallChartPrimitive, {
   root: "div",
   "waterfall-chart": "div",
   mark: "span",

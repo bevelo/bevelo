@@ -20,7 +20,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type ListboxRootPartProps = HeadlessRootPropsOf<typeof listboxPrimitive>;
 
-const parts = createParts(listboxPrimitive, {
+const parts = /* @__PURE__ */ createParts(listboxPrimitive, {
   root: "div",
   icon: "span",
   indicator: "span",

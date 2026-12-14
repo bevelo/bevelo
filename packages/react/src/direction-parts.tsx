@@ -23,7 +23,7 @@ export type DirectionRootPartProps = HeadlessRootProps<PrimitiveDirectionOptions
   readonly children?: ReactNode;
 };
 
-const parts = createParts(directionPrimitive, {
+const parts = /* @__PURE__ */ createParts(directionPrimitive, {
   direction: {},
 });
 

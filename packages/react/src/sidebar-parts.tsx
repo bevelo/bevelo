@@ -15,7 +15,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type SidebarRootPartProps = HeadlessRootPropsOf<typeof sidebarPrimitive>;
 
-const parts = createParts(sidebarPrimitive, {
+const parts = /* @__PURE__ */ createParts(sidebarPrimitive, {
   sidebar: {},
   nav: {},
 });

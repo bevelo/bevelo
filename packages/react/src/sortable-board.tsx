@@ -23,7 +23,7 @@ type BoardHandle = HeadlessHandle<
   PrimitiveSortableBoardApi
 >;
 
-const BoardContext = createContext<BoardHandle | null>(null);
+const BoardContext = /* @__PURE__ */ createContext<BoardHandle | null>(null);
 
 const OPTION_NAMES = new Set([
   "autoScroll",

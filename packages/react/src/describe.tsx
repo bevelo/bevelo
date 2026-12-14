@@ -87,7 +87,7 @@ const REACT_ATTRIBUTES: Record<string, string> = {
  * rather than an empty string (`inert=""` is read as false there, which is how a
  * closed dialog would come back interactive in the server markup).
  */
-const BOOLEAN_ATTRIBUTES = new Set([
+const BOOLEAN_ATTRIBUTES = /* @__PURE__ */ new Set([
   "allowfullscreen",
   "async",
   "autofocus",
@@ -190,7 +190,12 @@ export function reactAttributes(
   if (attrs === undefined) {
     return out;
   }
-  const isInitialTag = INITIAL_VALUE_TAG_RE.test(tag);
+  const isInitialTag =
+    tag === "input" ||
+    tag === "textarea" ||
+    tag === "select" ||
+    tag === "option" ||
+    (tag.length > 0 && tag.charCodeAt(0) < 97 && INITIAL_VALUE_TAG_RE.test(tag));
   for (const name in attrs) {
     const value = attrs[name];
     if (value === undefined || value === null || value === false) {
@@ -203,20 +208,19 @@ export function reactAttributes(
         value === true ? true : String(value);
       continue;
     }
-    const lower = name.toLowerCase();
-    if (BOOLEAN_ATTRIBUTES.has(lower) && (value === "" || value === true)) {
-      out[REACT_ATTRIBUTES[lower] ?? name] = true;
-      continue;
+    if (value === "" || value === true) {
+      const lower = name.toLowerCase();
+      if (BOOLEAN_ATTRIBUTES.has(lower)) {
+        out[REACT_ATTRIBUTES[lower] ?? name] = true;
+        continue;
+      }
+      if (value === true) {
+        out[REACT_ATTRIBUTES[name] ?? name] = "";
+        continue;
+      }
     }
     if (name === "style") {
       out["style"] = typeof value === "string" ? styleObject(value) : value;
-      continue;
-    }
-    // The DOM renderer writes `true` as an empty attribute; do the same, because
-    // React would otherwise read it as a boolean prop (`disabled={true}` is fine,
-    // but `aria-hidden={true}` differs from `aria-hidden=""`).
-    if (value === true) {
-      out[REACT_ATTRIBUTES[name] ?? name] = "";
       continue;
     }
     out[REACT_ATTRIBUTES[name] ?? name] = value;

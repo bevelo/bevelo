@@ -245,8 +245,8 @@ type TokenCompoundContextValue = {
   readonly readOnly: boolean;
   readonly setEditor: (node: HTMLElement | null) => void;
 };
-const TokenCompoundContext = createContext<TokenCompoundContextValue | null>(null);
-const TokenItemContext = createContext<Token | null>(null);
+const TokenCompoundContext = /* @__PURE__ */ createContext<TokenCompoundContextValue | null>(null);
+const TokenItemContext = /* @__PURE__ */ createContext<Token | null>(null);
 
 /** The default content of one token: its label and a remove button. */
 function DefaultToken(): ReactNode {

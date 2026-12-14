@@ -28,7 +28,7 @@ export type AlertRootPartProps = HeadlessRootProps<PrimitiveAlertOptions> & {
   readonly children?: ReactNode;
 };
 
-const parts = createParts(alertPrimitive, {
+const parts = /* @__PURE__ */ createParts(alertPrimitive, {
   close: {},
   title: {},
   description: {},

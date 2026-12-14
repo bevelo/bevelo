@@ -16,7 +16,7 @@ import { collapsiblePrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
-const parts = createParts(collapsiblePrimitive, {
+const parts = /* @__PURE__ */ createParts(collapsiblePrimitive, {
   root: "div",
   // The component's own name for the root element: the exported
   // `CollapsibleSurfacePart` is the same element as `CollapsibleRootPart` renders.

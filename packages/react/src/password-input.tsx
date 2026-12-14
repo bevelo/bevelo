@@ -165,9 +165,9 @@ function StrengthBar(props: {
 
 type FieldHandle = HeadlessHandle<PrimitivePasswordFieldOptions, PrimitivePasswordFieldState, PrimitivePasswordFieldApi>;
 
-const PasswordFieldContext = createContext<FieldHandle | null>(null);
+const PasswordFieldContext = /* @__PURE__ */ createContext<FieldHandle | null>(null);
 /** The value the host controls the field with, for the control to render as given. */
-const PasswordValueContext = createContext<string | undefined>(undefined);
+const PasswordValueContext = /* @__PURE__ */ createContext<string | undefined>(undefined);
 
 /** Whether the host placed parts, rather than leaving the whole field to the kit. */
 function isComposedPasswordInput(props: PasswordInputProps): props is PasswordInputComposedProps {

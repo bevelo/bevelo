@@ -117,7 +117,7 @@ export type OtpInputProps = PartProps<OtpInputState> & {
 
 type Handle = HeadlessHandle<PrimitiveOtpFieldOptions, PrimitiveOtpFieldState, PrimitiveOtpFieldApi>;
 
-const OtpContext = createContext<Handle | null>(null);
+const OtpContext = /* @__PURE__ */ createContext<Handle | null>(null);
 
 function useOtpHandle(part: string): Handle {
   return requireScope(useContext(OtpContext), part, "OTPInput");

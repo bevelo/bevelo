@@ -36,6 +36,7 @@ import {
 import { InputGroupInputContext, InputGroupScopeContext, NO_INPUT_STATE } from "./input-group-scope";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import { afterFormReset, inputPrimitive } from "@bevelo/core";
+import { listen } from "@bevelo/runtime/events";
 import type {
   ChangeDetails,
   InputChangeReason,
@@ -204,7 +205,7 @@ export function Input(props: InputProps): ReactNode {
     }
     const el = control.current!;
     let cancel: (() => void) | undefined;
-    const onReset = (event: Event) => {
+    const stop = listen(form, "reset", (event) => {
       cancel?.();
       cancel = afterFormReset(el, event, (edited) => {
         // Text typed since the reset stays, and a value already at its default is not a change to report.
@@ -212,10 +213,9 @@ export function Input(props: InputProps): ReactNode {
           kernel.setValue(defaultValue, { reason: "reset" });
         }
       });
-    };
-    form.addEventListener("reset", onReset);
+    });
     return () => {
-      form.removeEventListener("reset", onReset);
+      stop();
       cancel?.();
     };
   }, [kernel, value, defaultValue]);

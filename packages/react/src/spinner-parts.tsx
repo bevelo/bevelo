@@ -13,7 +13,7 @@ import { spinnerPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
-const parts = createParts(spinnerPrimitive, { root: "span", ring: "span" });
+const parts = /* @__PURE__ */ createParts(spinnerPrimitive, { root: "span", ring: "span" });
 
 /** Props for the composition root: the whole component's props, plus children. */
 export type SpinnerRootPartProps = HeadlessRootPropsOf<typeof spinnerPrimitive>;

@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type LoaderRootPartProps = HeadlessRootPropsOf<typeof loaderPrimitive>;
 
-const parts = createParts(loaderPrimitive, {
+const parts = /* @__PURE__ */ createParts(loaderPrimitive, {
   root: "div",
   status: "span",
   label: "span",

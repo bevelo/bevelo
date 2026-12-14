@@ -39,4 +39,4 @@ export interface MenuHosts {
   readonly panels: ReadonlyMap<string, MenuRowHost>;
 }
 
-export const MenuHostsContext = createContext<MenuHosts | null>(null);
+export const MenuHostsContext = /* @__PURE__ */ createContext<MenuHosts | null>(null);

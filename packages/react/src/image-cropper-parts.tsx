@@ -24,7 +24,7 @@ export type ImageCropperRootPartProps = HeadlessRootProps<PrimitiveImageCropperO
   readonly children?: ReactNode;
 };
 
-const parts = createParts(imageCropperPrimitive, {
+const parts = /* @__PURE__ */ createParts(imageCropperPrimitive, {
   grid: {},
   handle: {},
   preview: {},

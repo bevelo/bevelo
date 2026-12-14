@@ -10,7 +10,7 @@ import { toggleGroupPrimitive } from "@bevelo/core/primitives/toggle-group";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
-const parts = createParts(toggleGroupPrimitive, {
+const parts = /* @__PURE__ */ createParts(toggleGroupPrimitive, {
   root: "div",
   group: "div",
   toggle: "button",

@@ -118,7 +118,7 @@ type RatingHandle = HeadlessHandle<
 >;
 
 /** Which star a `RatingItem` is, and how its scores are spelled. */
-const RatingItemContext = createContext<{
+const RatingItemContext = /* @__PURE__ */ createContext<{
   readonly handle: RatingHandle;
   readonly index: number;
   readonly step: number | undefined;

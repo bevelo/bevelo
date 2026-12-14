@@ -24,7 +24,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type TreeGridRootPartProps = HeadlessRootPropsOf<typeof treeGridPrimitive>;
 
-const parts = createParts(treeGridPrimitive, {
+const parts = /* @__PURE__ */ createParts(treeGridPrimitive, {
   root: "table",
   caption: "caption",
   head: "thead",

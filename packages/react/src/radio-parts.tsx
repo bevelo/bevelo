@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type RadioRootPartProps = HeadlessRootPropsOf<typeof radioPrimitive>;
 
-const parts = createParts(radioPrimitive, {
+const parts = /* @__PURE__ */ createParts(radioPrimitive, {
   root: "div",
   group: "div",
   label: "label",

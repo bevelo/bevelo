@@ -86,7 +86,7 @@ import type {
   PrimitiveInput,
   PrimitivePart,
 } from "@bevelo/core";
-import { mergeProps, mergeRefs, renderElement } from "./primitive";
+import { mergeProps, mergeRefs, mergeStyle, renderElement } from "./primitive";
 export { mergeProps };
 import type { OpaqueRenderProp, PartElementProps, RenderProp } from "./primitive";
 import { reactAttributes } from "./describe";
@@ -257,19 +257,17 @@ const noop = (): void => {};
  * is a real React element the primitive keeps re-rendering, so the value has to
  * stay live, or a field would keep showing stale text.
  */
-const LIVE_VALUE_TAG_RE = /^(input|textarea|select)$/u;
+let pendingNativeListeners: NativeListeners | undefined;
 
-function reactPartProps(
-  part: PrimitivePart,
-  nativeOut?: NativeListeners,
-): Record<string, unknown> {
+function reactPartProps(part: PrimitivePart): Record<string, unknown> {
+  pendingNativeListeners = undefined;
   const props = reactAttributes(part.tag, part.attrs) as Record<string, unknown>;
   const value = part.attrs["value"];
   if (
     value !== undefined &&
     value !== null &&
     value !== false &&
-    LIVE_VALUE_TAG_RE.test(part.tag) &&
+    (part.tag === "input" || part.tag === "textarea" || part.tag === "select") &&
     "defaultValue" in props
   ) {
     props["value"] = value === true ? "" : String(value);
@@ -293,9 +291,7 @@ function reactPartProps(
       props[name] = wrapped;
       continue;
     }
-    if (nativeOut !== undefined) {
-      nativeOut[type] = (wrapped as unknown) as (event: Event) => void;
-    }
+    (pendingNativeListeners ??= {})[type] = (wrapped as unknown) as (event: Event) => void;
   }
   return props;
 }
@@ -345,29 +341,40 @@ function resolvePartOptions(
   tagOrOptions?: string | PartOptions,
   extra?: PartOptions,
 ): {
-  tag?: string;
-  portal?: boolean;
+  tag?: string | undefined;
+  portal?: boolean | undefined;
   portalTarget?: HTMLElement | DocumentFragment | undefined;
-  address?: PartAddress;
+  address?: PartAddress | undefined;
 } {
   if (tagOrOptions === undefined && extra === undefined) return EMPTY;
-  const merged: PartOptions =
-    typeof tagOrOptions === "string"
-      ? { ...extra, tag: tagOrOptions }
-      : { ...tagOrOptions, ...extra };
+  if (typeof tagOrOptions === "string") {
+    const index = extra?.index;
+    const id = extra?.id;
+    const scope = extra?.scope;
+    return {
+      tag: tagOrOptions,
+      portal: extra?.portal,
+      portalTarget: extra?.portalTarget,
+      address:
+        index !== undefined || id !== undefined || scope !== undefined
+          ? ({ index, id, scope } as PartAddress)
+          : undefined,
+    };
+  }
+  const tag = extra?.tag ?? tagOrOptions?.tag;
+  const portal = extra?.portal ?? tagOrOptions?.portal;
+  const portalTarget = extra?.portalTarget ?? tagOrOptions?.portalTarget;
+  const index = extra?.index ?? tagOrOptions?.index;
+  const id = extra?.id ?? tagOrOptions?.id;
+  const scope = extra?.scope ?? tagOrOptions?.scope;
   return {
-    tag: merged.tag,
-    portal: merged.portal,
-    portalTarget: merged.portalTarget,
+    tag,
+    portal,
+    portalTarget,
     address:
-      merged.index !== undefined || merged.id !== undefined || merged.scope !== undefined
-        ? ({ index: merged.index, id: merged.id, scope: merged.scope } as PartAddress)
+      index !== undefined || id !== undefined || scope !== undefined
+        ? ({ index, id, scope } as PartAddress)
         : undefined,
-  } as {
-    tag?: string;
-    portal?: boolean;
-    portalTarget?: HTMLElement | DocumentFragment | undefined;
-    address?: PartAddress;
   };
 }
 
@@ -402,7 +409,7 @@ export function usePart(
 export function usePart(
   handle: PartHandle,
   name: string,
-  props: Record<string, unknown> = {},
+  props: Record<string, unknown> = EMPTY,
   render?: OpaqueRenderProp,
   tagOrOptions?: string | PartOptions,
   extraOptions?: PartOptions,
@@ -412,12 +419,13 @@ export function usePart(
   const addressIndex = resolved.address?.index;
   const addressId = resolved.address?.id;
   const addressScope = resolved.address?.scope;
-  const sub = useRef<[number, number, string, string]>([0, 0, "", ""]);
-  sub.current[3] = JSON.stringify([name, addressIndex ?? null, addressId ?? null, addressScope ?? null]);
-  sub.current[1] = instance.version();
+  const sub = useRef<[number, number, string, string] | null>(null);
+  const subArr = (sub.current ??= [0, 0, "", ""]);
+  subArr[3] = JSON.stringify([name, addressIndex ?? null, addressId ?? null, addressScope ?? null]);
+  subArr[1] = instance.version();
   const subscribePartStore = useCallback(
     (onStoreChange: () => void) => {
-      const s = sub.current;
+      const s = sub.current!;
       const k = s[3];
       s[2] = k;
       if (s[1] !== instance.version()) s[0] += 1;
@@ -437,7 +445,7 @@ export function usePart(
     [instance, name, addressIndex, addressId, addressScope],
   );
   const getPartTick = useCallback(() => {
-    const s = sub.current;
+    const s = sub.current!;
     return s[2] === s[3] || s[1] === instance.version() ? s[0] : s[0] + 1;
   }, [instance]);
   const renderedTick = useSyncExternalStore(subscribePartStore, getPartTick, getPartTick);
@@ -446,8 +454,8 @@ export function usePart(
   const field = useContext(FieldContext);
 
   // The ref for listeners React cannot carry and Core `slot.bind` / `slot.live`.
-  const native = useRef<NativeListeners>({});
-  const nativeBound = useRef<Record<string, (event: Event) => void>>({});
+  const native = useRef<NativeListeners | null>(null);
+  const nativeBound = useRef<Record<string, (event: Event) => void> | null>(null);
   const target = useRef<Element | null>(null);
   const boundTarget = useRef<Element | null>(null);
   const bound = useRef<BoundPartHandle | null>(null);
@@ -463,7 +471,7 @@ export function usePart(
   useIsomorphicLayoutEffect(() => {
     const node = target.current;
     if (node !== boundTarget.current) {
-      clearNative(boundTarget.current, nativeBound.current);
+      if (nativeBound.current !== null) clearNative(boundTarget.current, nativeBound.current);
       bound.current?.dispose();
       bound.current = null;
       boundTarget.current = node;
@@ -473,7 +481,7 @@ export function usePart(
     }
     if (bound.current === null && typeof HTMLElement !== "undefined" && node instanceof HTMLElement) {
       bound.current = bindPart(instance, name, node, resolved.address, { attaches: "all" });
-    } else if (sub.current[0] === renderedTick) {
+    } else if (sub.current![0] === renderedTick) {
       // A part that changed after this render read it (a controlled option
       // applied in an earlier layout effect) has a stale element and a render
       // already queued; its commit runs the sync against the element it drew.
@@ -482,25 +490,31 @@ export function usePart(
     if (pendingNative !== undefined) native.current = pendingNative;
     const listeners = native.current;
     const nb = nativeBound.current;
-    for (const type in nb) {
-      if (!(type in listeners)) {
-        node.removeEventListener(type, nb[type]!);
-        delete nb[type];
+    if (listeners === null && nb === null) return;
+    if (nb !== null) {
+      for (const type in nb) {
+        if (listeners === null || !(type in listeners)) {
+          node.removeEventListener(type, nb[type]!);
+          delete nb[type];
+        }
       }
     }
-    for (const type in listeners) {
-      if (!(type in nb)) {
-        const dispatch = (event: Event): void => {
-          native.current[type]?.(event);
-        };
-        node.addEventListener(type, dispatch);
-        nb[type] = dispatch;
+    if (listeners !== null) {
+      const boundMap = (nativeBound.current ??= {});
+      for (const type in listeners) {
+        if (!(type in boundMap)) {
+          const dispatch = (event: Event): void => {
+            native.current?.[type]?.(event);
+          };
+          node.addEventListener(type, dispatch);
+          boundMap[type] = dispatch;
+        }
       }
     }
   });
   useIsomorphicLayoutEffect(() => {
     return () => {
-      clearNative(boundTarget.current, nativeBound.current);
+      if (nativeBound.current !== null) clearNative(boundTarget.current, nativeBound.current);
       bound.current?.dispose({ leaving: true });
       bound.current = null;
       boundTarget.current = null;
@@ -512,46 +526,57 @@ export function usePart(
     return null;
   }
 
-  const nativeOut: NativeListeners = {};
-  const base = reactPartProps(part, nativeOut);
-  pendingNative = nativeOut;
+  const base = reactPartProps(part);
+  pendingNative = pendingNativeListeners;
+  pendingNativeListeners = undefined;
   // Chain host listeners BEFORE kit listeners so host `preventDefault()` vetoes kit behavior.
-  const hostForMerge: Record<string, unknown> = { ...props };
-  if ("ref" in hostForMerge) delete hostForMerge["ref"];
-  for (const key of ["className", "style"]) {
-    const given = hostForMerge[key];
-    if (typeof given === "function") {
-      hostForMerge[key] = (given as (state: unknown) => unknown)(part.state);
-    }
-  }
-  for (const key in base) {
-    const baseVal = base[key];
-    const hostVal = hostForMerge[key];
-    if (typeof baseVal === "function" && typeof hostVal === "function") {
-      const kitHandler = baseVal as (event: Event) => unknown;
-      const hostHandler = hostVal as (event: Event) => unknown;
-      delete base[key];
-      hostForMerge[key] = (event: Event) => {
-        const prevented = (): boolean =>
-          (event as { defaultPrevented?: boolean } | undefined)?.defaultPrevented === true;
-        const wasPrevented = prevented();
-        hostHandler(event);
-        if (!wasPrevented && prevented()) {
-          return;
-        }
-        return kitHandler(event);
-      };
+  if (props !== EMPTY) {
+    for (const key in props) {
+      if (key === "ref") continue;
+      let value = props[key];
+      if (value === undefined) continue;
+      if ((key === "className" || key === "style") && typeof value === "function") {
+        value = (value as (state: unknown) => unknown)(part.state);
+        if (value === undefined) continue;
+      }
+      if ((key === "className" || key === "class") && typeof value === "string") {
+        const previous = base[key];
+        base[key] = typeof previous === "string" && previous !== "" ? previous + " " + value : value;
+        continue;
+      }
+      if (key === "style") {
+        base[key] = mergeStyle(base[key], value);
+        continue;
+      }
+      const previous = base[key];
+      if (typeof previous === "function" && typeof value === "function") {
+        const kitHandler = previous as (event: Event) => unknown;
+        const hostHandler = value as (event: Event) => unknown;
+        base[key] = (event: Event) => {
+          const wasPrevented =
+            (event as { defaultPrevented?: boolean } | undefined)?.defaultPrevented === true;
+          hostHandler(event);
+          if (
+            !wasPrevented &&
+            (event as { defaultPrevented?: boolean } | undefined)?.defaultPrevented === true
+          ) {
+            return;
+          }
+          return kitHandler(event);
+        };
+        continue;
+      }
+      base[key] = value;
     }
   }
   base["ref"] = partRef;
-  const merged = mergeProps(base, hostForMerge) as Record<string, unknown>;
   // A control inside a `Field` with no name of its own is named and described by it.
   if (field !== null && field.instance !== instance) {
-    Object.assign(merged, field.api.linksFor(resolved.tag ?? part.tag, merged));
+    Object.assign(base, field.api.linksFor(resolved.tag ?? part.tag, base));
   }
   const content = renderElement(
     resolved.tag ?? part.tag,
-    merged as PartElementProps<Record<string, unknown>> & { children?: ReactNode },
+    base as PartElementProps<Record<string, unknown>> & { children?: ReactNode },
     render,
     part.state,
   );

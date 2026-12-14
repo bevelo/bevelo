@@ -116,7 +116,7 @@ export type CheckboxProps = {
 };
 
 type CheckboxHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
-const CheckboxCompoundContext = createContext<CheckboxHandle | null>(null);
+const CheckboxCompoundContext = /* @__PURE__ */ createContext<CheckboxHandle | null>(null);
 
 const noop = (): void => {};
 

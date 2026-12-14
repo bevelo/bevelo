@@ -23,7 +23,7 @@ type SortableInstance = HeadlessHandle<
   PrimitiveSortableStrictApi
 >;
 
-const SortableContext = createContext<SortableInstance | null>(null);
+const SortableContext = /* @__PURE__ */ createContext<SortableInstance | null>(null);
 
 const OPTION_NAMES = new Set([
   "autoScroll",
