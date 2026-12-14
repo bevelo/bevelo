@@ -16,6 +16,7 @@
 // @experimental — may change in any minor release.
 
 import type { Size } from "@bevelo/runtime";
+import { listen } from "@bevelo/runtime/events";
 import type { CanvasSizing, CanvasSizingOptions } from "./size";
 import { canvasSizing, sameSizing, usableDpr } from "./size";
 
@@ -123,8 +124,9 @@ export function bindCanvasResize(
   const resizeCtor = (view as unknown as { readonly ResizeObserver?: ResizeObserverCtor })
     .ResizeObserver;
   const observer = resizeCtor === undefined ? undefined : new resizeCtor(notify);
+  let stopResize: (() => void) | undefined;
   if (observer === undefined) {
-    view.addEventListener("resize", notify);
+    stopResize = listen(view, "resize", notify);
   } else {
     observer.observe(canvas);
   }
@@ -143,8 +145,7 @@ export function bindCanvasResize(
         notify();
       };
       if (typeof list.addEventListener === "function") {
-        list.addEventListener("change", onRatio);
-        stopRatio = () => list?.removeEventListener("change", onRatio);
+        stopRatio = listen(list, "change", onRatio);
       } else if (typeof list.addListener === "function") {
         list.addListener(onRatio);
         stopRatio = () => list?.removeListener(onRatio);
@@ -155,7 +156,7 @@ export function bindCanvasResize(
 
   return () => {
     observer?.disconnect();
-    view.removeEventListener("resize", notify);
+    stopResize?.();
     stopRatio?.();
     stopRatio = undefined;
   };

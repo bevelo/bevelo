@@ -102,10 +102,10 @@ interface State {
 /** Canvas's miter limit, which this context does not let a caller change. SVG's own default is 4. */
 const MITER_LIMIT = 10;
 
-const TEXT_ALIGNS: ReadonlySet<string> = new Set(["start", "end", "left", "right", "center"]);
-const TEXT_BASELINES: ReadonlySet<string> = new Set(["top", "hanging", "middle", "alphabetic", "ideographic", "bottom"]);
-const LINE_CAPS: ReadonlySet<string> = new Set(["butt", "round", "square"]);
-const LINE_JOINS: ReadonlySet<string> = new Set(["miter", "round", "bevel"]);
+const TEXT_ALIGNS: ReadonlySet<string> = /* @__PURE__ */ new Set(["start", "end", "left", "right", "center"]);
+const TEXT_BASELINES: ReadonlySet<string> = /* @__PURE__ */ new Set(["top", "hanging", "middle", "alphabetic", "ideographic", "bottom"]);
+const LINE_CAPS: ReadonlySet<string> = /* @__PURE__ */ new Set(["butt", "round", "square"]);
+const LINE_JOINS: ReadonlySet<string> = /* @__PURE__ */ new Set(["miter", "round", "bevel"]);
 
 /** The SVG baseline for a canvas one. `alphabetic` is SVG's default and needs no attribute. */
 const BASELINES: Readonly<Record<CanvasTextBaseline, string | undefined>> = {

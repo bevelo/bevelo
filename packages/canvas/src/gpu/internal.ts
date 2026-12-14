@@ -37,7 +37,7 @@ export const S = 16, IB = S * 4;
 export const ZERO: CanvasGpuColor = [0, 0, 0, 0];
 export const WHITE_PACKED = 0xffffffff;
 export const SW_RE = /(swiftshader|llvmpipe|lavapipe|basic render)/i;
-export const TILE_VENDORS = new Set(["apple", "arm", "qualcomm", "img-tec"]);
+export const TILE_VENDORS = /* @__PURE__ */ new Set(["apple", "arm", "qualcomm", "img-tec"]);
 export const DEFAULT_ORDER: readonly CanvasBackendKind[] = ["webgpu", "webgl2", "2d"];
 
 export function orderFor(pref: CanvasBackendOptions["preferred"]): readonly CanvasBackendKind[] {

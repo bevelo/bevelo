@@ -19,6 +19,7 @@
 //
 // @experimental — may change in any minor release.
 
+import { listen as listenEvent } from "@bevelo/runtime/events";
 import { TEXT_FONT_FAMILY, TEXT_FONT_SIZE, TEXT_LINE_HEIGHT } from "./draw";
 import { TEXT_BOX } from "./tools/text";
 import type { Camera, CanvasEditableDocument, CanvasElement } from "./types";
@@ -283,11 +284,13 @@ export function createTextEditor<T extends CanvasElement>(options: CanvasTextEdi
       finish("commit");
     }
   };
-  textarea.addEventListener("focus", onFocus);
-  textarea.addEventListener("blur", onBlur);
-  textarea.addEventListener("keydown", onKeyDown);
-  textarea.addEventListener("compositionstart", onCompositionStart);
-  textarea.addEventListener("compositionend", onCompositionEnd);
+  const stops = [
+    listenEvent(textarea, "focus", onFocus),
+    listenEvent(textarea, "blur", onBlur),
+    listenEvent(textarea, "keydown", onKeyDown),
+    listenEvent(textarea, "compositionstart", onCompositionStart),
+    listenEvent(textarea, "compositionend", onCompositionEnd),
+  ];
 
   return {
     begin(id: string, next: Camera): boolean {
@@ -335,11 +338,7 @@ export function createTextEditor<T extends CanvasElement>(options: CanvasTextEdi
       if (destroyed) return;
       finish("destroy");
       destroyed = true;
-      textarea.removeEventListener("focus", onFocus);
-      textarea.removeEventListener("blur", onBlur);
-      textarea.removeEventListener("keydown", onKeyDown);
-      textarea.removeEventListener("compositionstart", onCompositionStart);
-      textarea.removeEventListener("compositionend", onCompositionEnd);
+      for (const stop of stops) stop();
     },
   };
 }

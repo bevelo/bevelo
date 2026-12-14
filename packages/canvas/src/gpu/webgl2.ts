@@ -1,3 +1,4 @@
+import { listen } from "@bevelo/runtime/events";
 import type { CanvasElement } from "../types";
 import type { CanvasBackendAttempt, CanvasBackendOptions, CanvasGpuBatch } from "./types";
 import type { CanvasBackendDevice, CanvasDeviceResources } from "./device";
@@ -73,8 +74,8 @@ export function initWebGl2<T extends CanvasElement>(
   let destroyed = false, lost = false;
   const onLost = (e: Event): void => { e.preventDefault(); lost = true; o.onLost?.({ kind: "webgl2", reason: "webglcontextlost" }); };
   const onRestored = (): void => { if (destroyed) return; lost = !build(canonicalCount * IB); if (!lost) o.onRestored?.({ kind: "webgl2" }); };
-  canvas.addEventListener("webglcontextlost", onLost);
-  canvas.addEventListener("webglcontextrestored", onRestored);
+  const stopLost = listen(canvas, "webglcontextlost", onLost);
+  const stopRestored = listen(canvas, "webglcontextrestored", onRestored);
   const u = new Float32Array(8), cc = resources.clearColor ?? ZERO;
   attempts.push({ kind: "webgl2", ok: true, reason: "selected" });
   return {
@@ -118,7 +119,7 @@ export function initWebGl2<T extends CanvasElement>(
     destroy() {
       if (destroyed) return;
       destroyed = true;
-      canvas.removeEventListener("webglcontextlost", onLost); canvas.removeEventListener("webglcontextrestored", onRestored);
+      stopLost(); stopRestored();
       if (glTex) gl.deleteTexture?.(glTex); if (vbo) gl.deleteBuffer(vbo); if (vao) gl.deleteVertexArray(vao); if (prog) gl.deleteProgram(prog);
     },
   };

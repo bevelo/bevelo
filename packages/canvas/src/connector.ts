@@ -192,7 +192,7 @@ export function centreOf(box: Rect): Point {
 }
 
 /** The names an anchor may take. Anything else is an unset anchor. */
-const NAMED_ANCHORS: ReadonlySet<string> = new Set(["centre", "nw", "n", "ne", "e", "se", "s", "sw", "w"]);
+const NAMED_ANCHORS: ReadonlySet<string> = /* @__PURE__ */ new Set(["centre", "nw", "n", "ne", "e", "se", "s", "sw", "w"]);
 
 /**
  * The anchor when the functions below can place it, or `undefined` for an unset or unusable one.

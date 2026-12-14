@@ -51,6 +51,16 @@ function usableBounds(bounds: Rect): boolean {
   );
 }
 
+function containsUsable(bounds: Rect, x: number, y: number): boolean {
+  return (
+    usableBounds(bounds) &&
+    x >= bounds.x &&
+    x < bounds.x + bounds.width &&
+    y >= bounds.y &&
+    y < bounds.y + bounds.height
+  );
+}
+
 /**
  * Whether a world point is inside a box, with the right and bottom edges
  * excluded.
@@ -60,15 +70,7 @@ function usableBounds(bounds: Rect): boolean {
  * painted pixel follows.
  */
 export function containsPoint(bounds: Rect, point: Point): boolean {
-  if (!usablePoint(point) || !usableBounds(bounds)) {
-    return false;
-  }
-  return (
-    point.x >= bounds.x &&
-    point.x < bounds.x + bounds.width &&
-    point.y >= bounds.y &&
-    point.y < bounds.y + bounds.height
-  );
+  return usablePoint(point) && containsUsable(bounds, point.x, point.y);
 }
 
 /**
@@ -85,9 +87,10 @@ export function hitTest(
   if (!usablePoint(point)) {
     return undefined;
   }
+  const { x, y } = point;
   for (let index = targets.length - 1; index >= 0; index -= 1) {
     const target = targets[index];
-    if (target !== undefined && target.enabled !== false && containsPoint(target.bounds, point)) {
+    if (target !== undefined && target.enabled !== false && containsUsable(target.bounds, x, y)) {
       return target;
     }
   }
@@ -102,10 +105,11 @@ export function hitTestAll(
   if (!usablePoint(point)) {
     return [];
   }
+  const { x, y } = point;
   const hits: HitTarget[] = [];
   for (let index = targets.length - 1; index >= 0; index -= 1) {
     const target = targets[index];
-    if (target !== undefined && target.enabled !== false && containsPoint(target.bounds, point)) {
+    if (target !== undefined && target.enabled !== false && containsUsable(target.bounds, x, y)) {
       hits.push(target);
     }
   }

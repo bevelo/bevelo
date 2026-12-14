@@ -115,29 +115,35 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
   const derivedBounds = new Map<string, Rect>();
   let destroyed = false;
 
+  const addDependent = (endpoint: string, connectorId: string): void => {
+    let set = dependents.get(endpoint);
+    if (set === undefined) {
+      set = new Set<string>();
+      dependents.set(endpoint, set);
+    }
+    set.add(connectorId);
+  };
+
+  const removeDependent = (endpoint: string, connectorId: string): void => {
+    const set = dependents.get(endpoint);
+    if (set === undefined) return;
+    set.delete(connectorId);
+    if (set.size === 0) dependents.delete(endpoint);
+  };
+
   const link = (connectorId: string, fromId: string, toId: string): void => {
     unlink(connectorId);
     ends.set(connectorId, { fromId, toId });
-    for (const endpoint of new Set([fromId, toId])) {
-      let set = dependents.get(endpoint);
-      if (set === undefined) {
-        set = new Set<string>();
-        dependents.set(endpoint, set);
-      }
-      set.add(connectorId);
-    }
+    addDependent(fromId, connectorId);
+    if (toId !== fromId) addDependent(toId, connectorId);
   };
 
   const unlink = (connectorId: string): void => {
     const previous = ends.get(connectorId);
     if (previous === undefined) return;
     ends.delete(connectorId);
-    for (const endpoint of new Set([previous.fromId, previous.toId])) {
-      const set = dependents.get(endpoint);
-      if (set === undefined) continue;
-      set.delete(connectorId);
-      if (set.size === 0) dependents.delete(endpoint);
-    }
+    removeDependent(previous.fromId, connectorId);
+    if (previous.toId !== previous.fromId) removeDependent(previous.toId, connectorId);
   };
 
   /** The obstacles an avoiding connector routes around, recorded so a change to one re-solves it. */

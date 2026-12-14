@@ -1,8 +1,8 @@
 import type { CanvasGpuColor } from "./types";
 import { ZERO } from "./internal";
 
-const colors = new Map<string, CanvasGpuColor>();
-const packedColors = new Map<string, number>();
+const colors = /* @__PURE__ */ new Map<string, CanvasGpuColor>();
+const packedColors = /* @__PURE__ */ new Map<string, number>();
 
 /** Parses CSS hex/rgb/rgba colors or `[r, g, b, a]` tuples into normalized `[0..1]` RGBA tuples. */
 export function parseGpuColor(c: string | CanvasGpuColor, alpha?: number): CanvasGpuColor {
