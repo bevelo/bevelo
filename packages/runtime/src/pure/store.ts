@@ -46,11 +46,11 @@ export function notifyListeners<Args extends readonly unknown[]>(
 export function createStore<S, E>(reducer: (state: S, event: E) => S, initial: S): Store<S, E> {
   let state = initial;
   // One record per subscription, so subscribing the same function twice is two subscriptions.
-  const listeners = new Set<{ readonly listener: () => void }>();
+  const listeners = new Set<readonly [() => void]>();
   return {
     get: () => state,
     subscribe(listener: () => void) {
-      const record = { listener };
+      const record = [listener] as const;
       listeners.add(record);
       return () => {
         listeners.delete(record);
@@ -60,7 +60,7 @@ export function createStore<S, E>(reducer: (state: S, event: E) => S, initial: S
       const next = reducer(state, event);
       if (Object.is(next, state)) return;
       state = next;
-      notifyEach(listeners, (record) => record.listener());
+      notifyEach(listeners, (record) => record[0]());
     },
   };
 }

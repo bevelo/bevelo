@@ -42,7 +42,7 @@ const BEATS: readonly Beat[] = ["measure", "input", "intent", "curve", "sample",
 
 /** The passes in the order a frame runs them, each with the beat a job gets when it names none. */
 const KINDS: readonly JobKind[] = ["read", "compute", "write"];
-const DEFAULT_BEATS: readonly Beat[] = ["measure", "sample", "write"];
+const DEFAULT_BEAT_RANK = [0, 4, 5] as const;
 
 const NOOP = (): void => {};
 
@@ -56,12 +56,7 @@ const NOOP = (): void => {};
  */
 const DEV = (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD !== true;
 
-/** One registered job. The beat rank is resolved at registration so the frame path does no string work. */
-interface JobRecord {
-  readonly job: FrameJob;
-  /** Rank of the job's beat. */
-  readonly beat: number;
-}
+type JobRecord = readonly [beat: number, job: FrameJob];
 
 /**
  * The index of `value` in `scale`. A kind or beat is not type-checked from JavaScript, so an
@@ -70,7 +65,7 @@ interface JobRecord {
  */
 function rankIn<T>(scale: readonly T[], value: T): number {
   const rank = scale.indexOf(value);
-  if (rank < 0) throw new TypeError("unknown frame job kind or beat: " + String(value));
+  if (rank < 0) throw new TypeError("unknown frame " + value);
   return rank;
 }
 
@@ -79,21 +74,14 @@ function rankIn<T>(scale: readonly T[], value: T): number {
  * callback queue, and the ordered pipeline. The two public loops differ only in how
  * a frame is scheduled, so the pipeline lives here once rather than twice.
  */
-interface FrameCore {
-  readonly scheduler: Scheduler;
-  job(job: FrameJob): () => void;
-  request(): void;
-  keepAlive(): () => void;
-  /** Whether the loop owes another frame. */
-  wantsFrame(): boolean;
-  readonly inFrame: boolean;
-  readonly disposed: boolean;
-  /** Runs one frame. Throws whatever a job throws. */
-  runFrame(now: number): void;
-  dispose(): void;
-}
+type FrameCore = readonly [
+  base: Pick<FrameLoop, "scheduler" | "job" | "request" | "keepAlive" | "dispose">,
+  wantsFrame: () => boolean,
+  runFrame: (now: number) => void,
+  inFrame: () => boolean,
+];
 
-function createCore(readNow: () => number, onDemand: () => void = NOOP): FrameCore {
+function createCore(readNow: () => number, onDemand: () => void = NOOP, onDispose: () => void = NOOP): FrameCore {
   /** One sorted job list per kind, in pass order: read, compute, write. */
   const lists: JobRecord[][] = [[], [], []];
   /** Scheduler callbacks not yet run, by handle, with the removal of the job that runs each. */
@@ -113,18 +101,13 @@ function createCore(readNow: () => number, onDemand: () => void = NOOP): FrameCo
   /** Files a job under a kind and beat rank; returns its idempotent removal. */
   function add(kind: number, beat: number, definition: FrameJob) {
     const list = lists[kind]!;
-    const record: JobRecord = { job: definition, beat };
+    const record: JobRecord = [beat, definition];
     // Insertion keeps the list sorted, which keeps registration order inside a beat
     // for free. Rejected alternative: sort a copy per frame, which allocates and
     // re-sorts the same list sixty times a second.
     let index = list.length;
-    while (index > 0 && list[index - 1]!.beat > beat) index -= 1;
+    while (index > 0 && list[index - 1]![0] > beat) index -= 1;
     list.splice(index, 0, record);
-    // Registering is itself a request: a job added while the loop sleeps, or from
-    // inside a frame, must get one frame to run in. It is *not* a standing demand --
-    // that is what keepAlive is for. Rejected alternative: a registered job keeps the
-    // loop awake, which makes an idle page with a settled stage spend a frame every
-    // 16 ms forever and makes keepAlive meaningless.
     ask();
     return () => {
       const at = list.indexOf(record);
@@ -135,56 +118,41 @@ function createCore(readNow: () => number, onDemand: () => void = NOOP): FrameCo
   function job(definition: FrameJob) {
     if (disposed) return NOOP;
     const kind = rankIn(KINDS, definition.kind);
-    return add(kind, rankIn(BEATS, definition.beat ?? DEFAULT_BEATS[kind]!), definition);
+    return add(kind, definition.beat === undefined ? DEFAULT_BEAT_RANK[kind]! : rankIn(BEATS, definition.beat), definition);
   }
 
   function request() {
-    if (disposed) return;
-    ask();
+    if (!disposed) ask();
   }
 
   function keepAlive() {
     if (disposed) return NOOP;
     keepAlives += 1;
-    // A held loop never runs out of demand, but it still has to start.
     onDemand();
     let released = false;
     return () => {
-      // Idempotent: releasing twice must not cancel a second caller's hold.
       if (released) return;
       released = true;
       keepAlives -= 1;
     };
   }
 
-  function wantsFrame() {
-    return !disposed && (requested || keepAlives > 0);
-  }
+  const wantsFrame = () => !disposed && (requested || keepAlives > 0);
 
   function runFrame(now: number) {
     if (disposed) return;
-    // Consume the demand this frame is paying for *before* any job runs: a job that
-    // asks during the frame is asking for the next one, which is what lets a settled
-    // loop go back to sleep instead of spinning.
     requested = false;
     inFrame = true;
-    // One snapshot of all three lists at frame start: a job registered mid-frame
-    // belongs to the next frame, and a job unsubscribed mid-frame still runs the frame
-    // it was registered for -- its owner cannot make another job skip by unsubscribing.
     const snapshot = lists.map((list) => list.slice());
     try {
       for (let i = 0; i < 3; i += 1) {
         for (const record of snapshot[i]!) {
-          // A job may throw: it propagates, because swallowing it would hide a broken
-          // animation behind a loop that looks healthy. A job may dispose the loop: the
-          // rest of the frame is abandoned rather than half-run.
           if (disposed) return;
-          // The passes run in a fixed order, so the one thing left to assert is a job that
-          // changed its kind after it was filed.
-          if (DEV && record.job.kind !== KINDS[i]) {
-            throw new Error(`frame job "${record.job.name}" of kind "${record.job.kind}" ran in the "${KINDS[i]}" pass`);
+          const current = record[1];
+          if (DEV && current.kind !== KINDS[i]) {
+            throw new Error(`frame job "${current.name}" of kind "${current.kind}" ran in the "${KINDS[i]}" pass`);
           }
-          record.job.run(now);
+          current.run(now);
         }
       }
     } finally {
@@ -192,14 +160,6 @@ function createCore(readNow: () => number, onDemand: () => void = NOOP): FrameCo
     }
   }
 
-  /**
-   * A scheduler callback is a one-shot compute job ranked before every beat: it runs after
-   * every read, so a callback that writes cannot force a reflow inside the pass built to
-   * prevent one, and before every compute, so a compute sees what it produced. Rejected
-   * alternative: run callbacks first -- simpler, and it would let a clock callback's DOM
-   * write precede every read of the frame. Handles are the scheduler's own, so a cancel can
-   * only ever reach a callback a caller scheduled, never the loop's private frame request.
-   */
   const scheduler: Scheduler = {
     now: readNow,
     request(callback: (now: number) => void): number {
@@ -210,8 +170,6 @@ function createCore(readNow: () => number, onDemand: () => void = NOOP): FrameCo
           kind: "compute",
           name: "scheduler",
           run(now) {
-            // Deleted before invoking: a callback that cancels itself must not run twice,
-            // and one cancelled earlier in this frame must not run at all.
             if (!callbacks.delete(handle)) return;
             stop();
             callback(now);
@@ -234,23 +192,15 @@ function createCore(readNow: () => number, onDemand: () => void = NOOP): FrameCo
     keepAlives = 0;
     for (const list of lists) list.length = 0;
     callbacks.clear();
+    onDispose();
   }
 
-  return {
-    scheduler,
-    job,
-    request,
-    keepAlive,
+  return [
+    { scheduler, job, request, keepAlive, dispose },
     wantsFrame,
     runFrame,
-    dispose,
-    get inFrame(): boolean {
-      return inFrame;
-    },
-    get disposed(): boolean {
-      return disposed;
-    },
-  };
+    () => inFrame,
+  ];
 }
 
 /** The bit of a Window the loop needs, so a test can pass a view with no DOM at all. */
@@ -265,22 +215,7 @@ interface FrameView {
 /** Takes back a frame that is waiting to be delivered. */
 type ScheduledFrame = () => void;
 
-function resolveView(doc?: Document): FrameView | null {
-  if (doc) return doc.defaultView as FrameView | null;
-  // No document: a test or a worker. The global object is the view the caller means.
-  return globalThis as FrameView;
-}
-
-/**
- * The loop's clock. performance.now() is the only clock requestAnimationFrame also
- * uses, so mixing Date.now() into the same loop would produce negative deltas on a
- * long frame. Date.now() is the fallback for a view that has no clock at all.
- */
-function viewNow(view: FrameView | null): number {
-  const clock = view?.performance;
-  if (clock) return clock.now();
-  return Date.now();
-}
+const viewNow = (view: FrameView | null) => view?.performance?.now() ?? Date.now();
 
 /** Schedules one frame and returns how to take it back. */
 function scheduleFrame(view: FrameView | null, callback: (time: number) => void): ScheduledFrame {
@@ -288,9 +223,6 @@ function scheduleFrame(view: FrameView | null, callback: (time: number) => void)
     const handle = view.requestAnimationFrame(callback);
     return () => view.cancelAnimationFrame!(handle);
   }
-  // No requestAnimationFrame: a 16 ms timer is the same cadence one tick late, which is
-  // the best a worker or a test double can promise. The timestamp is read from the view
-  // so the job still receives a monotonic clock.
   const timers = (view?.setTimeout && view.clearTimeout ? view : globalThis) as Required<Pick<FrameView, "setTimeout" | "clearTimeout">>;
   const handle = timers.setTimeout(() => callback(viewNow(view)), FRAME_MS);
   return () => timers.clearTimeout(handle);
@@ -298,39 +230,34 @@ function scheduleFrame(view: FrameView | null, callback: (time: number) => void)
 
 /** Creates the browser frame loop. `doc` decides which window is watched. */
 export function createFrameLoop(doc?: Document): FrameLoop {
-  const view = resolveView(doc);
-  const core = createCore(() => viewNow(view), schedule);
+  const view = (doc ? doc.defaultView : globalThis) as FrameView | null;
+  const [base, wantsFrame, runFrame, inFrame] = createCore(
+    () => viewNow(view),
+    schedule,
+    () => {
+      pending?.();
+      pending = null;
+    },
+  );
   let pending: ScheduledFrame | null = null;
 
   function schedule() {
-    if (core.disposed || pending !== null) return;
-    pending = scheduleFrame(view, deliver);
+    if (pending === null) pending = scheduleFrame(view, deliver);
   }
 
   function deliver(time: number) {
     pending = null;
     try {
-      core.runFrame(time);
+      runFrame(time);
     } finally {
-      // Re-arm only on demand: a settled page runs zero frames, which is the whole
-      // difference between this loop and a permanent requestAnimationFrame chain. A
-      // throwing job still gets here, so the loop is never left stuck "running".
-      if (!core.disposed && core.wantsFrame()) schedule();
+      if (wantsFrame()) schedule();
     }
   }
 
   return {
-    scheduler: core.scheduler,
-    job: core.job,
-    request: core.request,
-    keepAlive: core.keepAlive,
+    ...base,
     get running(): boolean {
-      return pending !== null || core.inFrame;
-    },
-    dispose(): void {
-      core.dispose();
-      pending?.();
-      pending = null;
+      return pending !== null || inFrame();
     },
   };
 }
@@ -343,50 +270,35 @@ export function createFrameLoop(doc?: Document): FrameLoop {
 export function createManualFrameLoop(): ManualFrameLoop {
   let time = 0;
   let frames = 0;
-  const core = createCore(() => time);
+  const [base, wantsFrame, runFrame, inFrame] = createCore(() => time);
 
   const stats: FrameStats = {
     get frames(): number {
       return frames;
     },
-    // There is no wall clock on a manual loop. Reporting a real duration would make a
-    // test compare two unrelated clocks; the timestamp the jobs receive is the number
-    // that matters here.
     get lastDurationMs(): number {
       return 0;
     },
   };
 
   return {
-    scheduler: core.scheduler,
-    job: core.job,
-    request: core.request,
-    keepAlive: core.keepAlive,
+    ...base,
     get running(): boolean {
-      // Nothing is ever "scheduled" without advance() to deliver it, so demand counts
-      // as running: a frame is owed and the next advance will pay it.
-      return core.inFrame || core.wantsFrame();
-    },
-    dispose(): void {
-      core.dispose();
+      return inFrame() || wantsFrame();
     },
     advance(ms: number): void {
-      // Rejected alternative: silently ignore a nonsense duration. A clock that
-      // swallows it hides the caller bug for the rest of the test.
       if (!Number.isFinite(ms) || ms < 0) {
         throw new RangeError("advance() needs a finite, non-negative duration, received " + ms);
       }
       const target = time + ms;
-      while (time < target && core.wantsFrame()) {
+      while (time < target && wantsFrame()) {
         time = Math.min(time + FRAME_MS, target);
         frames += 1;
-        core.runFrame(time);
+        runFrame(time);
       }
-      // Time lands on the target even when nothing was delivered: the next request
-      // must start from the timestamp its caller asked for, not from the last frame.
       time = target;
     },
-    stats: stats,
+    stats,
   };
 }
 
