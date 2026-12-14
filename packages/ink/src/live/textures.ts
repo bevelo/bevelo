@@ -141,8 +141,8 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
   const grain = tiledNoise(size, Math.max(2, Math.round((kind === "graphite" ? 10 : 18) * detail)), seed + 1);
   const broad = tiledNoise(size, Math.max(2, Math.round((kind === "wax" ? 5 : 7) * detail)), seed + 2);
   const fine = tiledNoise(size, Math.max(2, Math.round(48 * detail)), seed + 3);
-  const fibredCloud = tiledNoiseXY(size, 6, 2, seed + 4);
-  const fibreLines = tiledNoiseXY(size, 4, 12, seed + 5);
+  const fibredCloud = tiledNoiseXY(size, kind === "reed" ? 3 : 6, kind === "reed" ? 8 : 2, seed + 4);
+  const fibreLines = tiledNoiseXY(size, kind === "reed" ? 3 : 4, kind === "reed" ? 16 : 12, seed + 5);
   const rimAt = (angle: number) => rim[Math.floor(((angle / (Math.PI * 2) + 1) % 1) * 63)]!;
   const washPhase2 = hash01(seed, 71, 8) * Math.PI * 2;
   const washPhase3 = hash01(seed, 72, 8) * Math.PI * 2;
@@ -176,13 +176,13 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const cloudyX = centredX * twistCos + centredY * twistSin + size * 0.5;
       const cloudyY = -centredX * twistSin + centredY * twistCos + size * 0.5;
       const cloudy = sampleNoise(fibredCloud, size, cloudyX, cloudyY) * 0.72 + sampleNoise(fibredCloud, size, size - cloudyY, cloudyX) * 0.28;
-      const torn = (bands((along + 0.37) % 1, seed + 5) - 0.5) * 0.11 + (cloudy - 0.5) * 0.075 + (grain[at]! - 0.5) * 0.04 + (fine[at]! - 0.5) * 0.03;
+      const torn = (bands((along + 0.37) % 1, seed + 5) - 0.5) * 0.11 + (cloudy - 0.5) * 0.075 + (grain[at]! - 0.5) * 0.02 + (fine[at]! - 0.5) * 0.015;
       const half = 0.45 + (bands((along + 0.73) % 1, seed + 9) - 0.5) * 0.05 + torn;
       const fibre = smooth(clamp01((half - Math.abs(v - centre)) * 9));
-      const shadow = smooth(clamp01((0.72 - cloudy) / 0.45)) * 0.22;
+      const shadow = smooth(clamp01((0.72 - cloudy) / 0.45)) * 0.12;
       const fibreTone = (fibreLines[at]! - 0.5) * 0.18 + (fine[at]! - 0.5) * 0.05 + (grain[at]! - 0.5) * 0.03;
       const holes = smooth(clamp01((0.18 - (fine[at]! * 0.25 + fibreLines[at]! * 0.25 + fibredCloud[at]! * 0.5)) / 0.12));
-      const end = smooth(clamp01((0.52 - Math.abs(u)) * 28));
+      const end = 0.85 + 0.15 * smooth(clamp01((0.52 - Math.abs(u)) * 28));
       return fibre * end * clamp01(0.98 - shadow + fibreTone - holes * 0.1);
     }
     if (kind === "graphite") {
