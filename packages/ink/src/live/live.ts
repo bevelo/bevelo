@@ -35,8 +35,8 @@ export interface InkLiveStroke {
   add(...inputs: readonly InkInput[]): void;
   /** Paints the stroke so far onto `ctx`, whose transform maps world units to device pixels. */
   draw(ctx: InkContext): void;
-  /** The finished stroke, exit taper applied, or undefined if it had no samples. */
-  finish(id: string): InkStroke | undefined;
+  /** The finished stroke, exit taper applied, or undefined if it had no samples. Pass the release samples so end-duration responses see stationary holds. */
+  finish(id: string, release?: readonly InkInput[]): InkStroke | undefined;
   /** Cancels and releases any GPU targets and intermediate buffers without producing a stroke. */
   dispose(): void;
   /** The world box the stroke covers so far, for a host's dirty rectangle. */
@@ -174,7 +174,8 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
       }
       ctx.restore();
     },
-    finish(id) {
+    finish(id, release) {
+      if (release !== undefined) for (const input of release) builder.add(input);
       releaseGpuTarget();
       const samples = builder.finish();
       if (samples.length === 0) return undefined;

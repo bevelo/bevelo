@@ -296,9 +296,9 @@ function InkBoard(): JSX.Element {
     schedule();
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (live.current !== undefined) {
-      const done = live.current.finish(newId("s"));
+      const done = live.current.finish(newId("s"), snapped(inkInputsFromPointer(event.nativeEvent, toWorld)));
       live.current = undefined;
       if (done !== undefined) strokes.current = [...strokes.current, done];
     }
