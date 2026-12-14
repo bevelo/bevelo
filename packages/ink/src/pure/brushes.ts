@@ -248,8 +248,9 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   pencil: {
     id: "pencil", label: "Pencil", sizes: [1, 2, 3, 5, 8], defaultSize: 3, widthScale: 1,
     paint: {
-      kind: "stamped", texture: "pencilRibbon", spacing: 0,
-      alpha: 1, scatter: 0, stretch: 1, tileLengthRatio: 7.045, variants: 6, smallWidthThreshold: 5, smallTileLengthRatio: 5.062, bodyVariantCount: 3, smallVariantCount: 3, spin: "travel",
+      kind: "stamped", texture: "graphite", spacing: 0,
+      radiusSpacing: { base: 0.74, response: piecewise("velocity", [1, 8], [1, 0.1], [0, 1, 0, 1]) },
+      alpha: 1, scatter: 0, stretch: 1, variants: 16, spin: "random",
     },
     dynamics: {
       radius: [piecewise("altitude", [0.85, 1.1], [1, 2], [0.42, 0, 0.58, 1], { baseline: 0 })],
@@ -293,7 +294,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   calligraphy: {
     id: "calligraphy", label: "Calligraphy", sizes: [5, 12, 18, 29, 40], defaultSize: 29, widthScale: 2.05,
     paint: {
-      kind: "stamped", texture: "reed", spacing: 0.027, radiusSpacing: { base: 0.054 },
+      kind: "stamped", texture: "reed", spacing: 0.1,
       alpha: 1, scatter: 0, stretch: 0.1195652112364769, variants: 6, particleBlend: "add", spin: "user",
       mask: { texture: "reedMask", depth: 0.9252716898918152, scale: 28.40769958496094, scaleConstant: 390.6250305175781, movement: 0.01012447196990252 },
     },

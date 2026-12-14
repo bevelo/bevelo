@@ -183,9 +183,9 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       // Sparse graphite grains in a small cell. Most pixels are empty; pressure and overlap, not a
       // solid disc, build the line.
       const edge = clamp01((0.9 + (rimAt(angle) - 0.5) * 0.24 - r) * 5);
-      const cluster = smooth(clamp01((broad[at]! - 0.32) / 0.3));
-      const speck = smooth(clamp01((grain[at]! * 0.62 + fine[at]! * 0.38 - 0.58) / 0.2));
-      return edge * cluster * speck * (0.45 + hash01(seed, at, 3) * 0.55);
+      const cluster = smooth(clamp01((broad[at]! - 0.12) / 0.46));
+      const speck = smooth(clamp01((grain[at]! * 0.62 + fine[at]! * 0.38 - 0.4) / 0.38));
+      return edge * cluster * speck * (0.5 + hash01(seed, at, 3) * 0.5);
     }
     if (kind === "wax") {
       // Crayon deposit is clumpy rather than a soft disc: broad wax flecks, torn holes and a
