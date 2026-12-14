@@ -128,7 +128,8 @@ function evaluatePiecewise(response: InkPiecewiseResponse, input: number, output
 
 /** The uncombined value of one response at `state`. */
 export function responseValue(response: InkResponse, state: InkResponseState): number {
-  const input = state[response.input] * (response.inputScale ?? 1);
+  let input = state[response.input] * (response.inputScale ?? 1);
+  if (response.kind !== "piecewise" && response.input === "altitude") input = clamp01(input / (Math.PI / 2));
   const weight = Math.min(1, Math.max(-1, state.weight ?? 0));
   if (response.kind === "piecewise") {
     const narrow = evaluatePiecewise(response, input);

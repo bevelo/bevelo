@@ -174,7 +174,7 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
     const weight = widest === narrowest ? 0 : clamp01((size - narrowest) / (widest - narrowest)) * 2 - 1;
     const state: InkResponseState = {
       force: pressure,
-      altitude: clamp01((input.tilt ?? 0) / (Math.PI / 2)),
+      altitude: Math.min(Math.PI / 2, Math.max(0, input.tilt ?? 0)),
       velocity: speedValue * 1000,
       direction: (turn + Math.PI / 2) % (Math.PI * 2) / (Math.PI * 2),
       durationToStart: Math.max(0, (input.time - start) / 1000),

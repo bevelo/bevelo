@@ -433,7 +433,8 @@ describe("paint finishing", () => {
     const { factory, log } = fakeFactory();
     for (const kind of ["graphite", "wax", "wash", "washCore", "felt", "reed"] as const) {
       const atlas = dabAtlas(factory, kind);
-      expect(atlas.canvas.width).toBe(atlas.size * atlas.variants);
+      expect(atlas.canvas.width).toBe(atlas.size);
+      expect(atlas.canvas.height).toBe(atlas.size * atlas.variants);
     }
     expect(paperTexture(factory, { depth: 0.6, scale: 1, softness: 0.5 })).toBe(paperTexture(factory, { depth: 0.6, scale: 1, softness: 0.5 }));
     expect(maskTexture(factory, "crayonMask", 0.5).width).toBe(512);

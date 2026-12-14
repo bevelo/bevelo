@@ -124,7 +124,7 @@ function bands(t: number, seed: number): number {
   return knot(i) + (knot(i + 1) - knot(i)) * s;
 }
 
-/** Dab textures, one atlas per kind: square variants side by side. */
+/** Dab textures, one atlas per kind; particle variants stack vertically, ribbon variants stay side by side. */
 const DAB_SIZE: Readonly<Record<InkStampTexture, number>> = { graphite: 16, wax: 512, wash: 486, washCore: 198, felt: 64, reed: 256, penRibbon: 256, pencilRibbon: 256, crayonRibbon: 256, basicRibbon: 256, basicRoundedRibbon: 256, basicSquareRibbon: 256, chalkRibbon: 256, dryRibbon: 256, featheredRibbon: 256 };
 const DAB_VARIANTS: Readonly<Record<InkStampTexture, number>> = { graphite: 16, wax: 1, wash: 1, washCore: 1, felt: STAMP_VARIANTS, reed: 6, penRibbon: 5, pencilRibbon: 6, crayonRibbon: 6, basicRibbon: 1, basicRoundedRibbon: 3, basicSquareRibbon: 3, chalkRibbon: 8, dryRibbon: 1, featheredRibbon: 1 };
 
@@ -176,11 +176,11 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const cloudyX = centredX * twistCos + centredY * twistSin + size * 0.5;
       const cloudyY = -centredX * twistSin + centredY * twistCos + size * 0.5;
       const cloudy = sampleNoise(fibredCloud, size, cloudyX, cloudyY) * 0.72 + sampleNoise(fibredCloud, size, size - cloudyY, cloudyX) * 0.28;
-      const torn = (bands((along + 0.37) % 1, seed + 5) - 0.5) * 0.11 + (cloudy - 0.5) * 0.075 + (grain[at]! - 0.5) * 0.018 + (fine[at]! - 0.5) * 0.012;
+      const torn = (bands((along + 0.37) % 1, seed + 5) - 0.5) * 0.11 + (cloudy - 0.5) * 0.075 + (grain[at]! - 0.5) * 0.04 + (fine[at]! - 0.5) * 0.03;
       const half = 0.45 + (bands((along + 0.73) % 1, seed + 9) - 0.5) * 0.05 + torn;
       const fibre = smooth(clamp01((half - Math.abs(v - centre)) * 9));
       const shadow = smooth(clamp01((0.72 - cloudy) / 0.45)) * 0.22;
-      const fibreTone = (fibreLines[at]! - 0.5) * 0.05 + (fine[at]! - 0.5) * 0.025 + (grain[at]! - 0.5) * 0.015;
+      const fibreTone = (fibreLines[at]! - 0.5) * 0.18 + (fine[at]! - 0.5) * 0.05 + (grain[at]! - 0.5) * 0.03;
       const holes = smooth(clamp01((0.18 - (fine[at]! * 0.25 + fibreLines[at]! * 0.25 + fibredCloud[at]! * 0.5)) / 0.12));
       const end = smooth(clamp01((0.52 - Math.abs(u)) * 28));
       return fibre * end * clamp01(0.98 - shadow + fibreTone - holes * 0.1);
@@ -238,8 +238,8 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const broadHole = smooth(clamp01((0.43 - (broad[at]! * 0.55 + fibredCloud[at]! * 0.25 + grain[at]! * 0.2)) / 0.16));
       const microHole = smooth(clamp01((0.31 - (fine[at]! * 0.58 + hash01(seed, at, 8) * 0.42)) / 0.18));
       const stripGrain = 0.43 + (grain[at]! - 0.5) * 0.24 + (fine[at]! - 0.5) * 0.24 + hash01(seed, at, 3) * 0.42;
-      const separation = smooth(clamp01((0.43 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 0.7) * Math.PI * 2))) / 0.24));
-      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.65) * (1 - broadHole * 0.52) * (1 - microHole * 0.46);
+      const separation = smooth(clamp01((0.25 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 0.9) * Math.PI * 2))) / 0.12));
+      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.9) * (1 - broadHole * 0.52) * (1 - microHole * 0.46);
       return anchored(Math.pow(clamp01((wax - 0.1) / 0.59), 1.1) * 0.953, WAX_INPUT, WAX_OUTPUT);
     }
     if (kind === "washCore") {
@@ -348,7 +348,7 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
     return toCanvas(factory, size, size, (x, y) => {
       const at = y * size + x;
       if (kind === "crayonMask") {
-        const granular = broad[at]! * 0.1 + middle[at]! * 0.25 + fine[at]! * 0.45 + hash01(514, at) * 0.2;
+        const granular = broad[at]! * 0.18 + middle[at]! * 0.34 + fine[at]! * 0.38 + hash01(514, at) * 0.1;
         const pits = smooth(clamp01((granular - 0.2) / 0.56));
         return (1 - level) + level * anchored(pits, CRAYON_MASK_INPUT, CRAYON_MASK_OUTPUT);
       }
@@ -398,9 +398,17 @@ export function dabAtlas(factory: InkCanvasFactory, kind: InkStampTexture): { re
       return vector;
     }
     const variants = Array.from({ length: count }, (_, variant) => dabAlpha(kind, variant, size));
-    return toCanvas(factory, size * count, size, (x, y) => variants[Math.floor(x / size)]!(x % size, y));
+    // The particle kernel indexes variants along texture V: x stays 0..1 while each variant owns
+    // a horizontal band of the atlas. Vector ribbons keep side-by-side variants because their
+    // long middle sections are sliced along U instead.
+    return toCanvas(factory, size, size * count, (x, y) => variants[Math.floor(y / size)]!(x, y % size));
   });
   return { canvas, size, variants: count };
+}
+
+/** Whether the atlas stacks variants vertically, as particle textures do. */
+export function dabAtlasVertical(kind: InkStampTexture): boolean {
+  return !Object.hasOwn(VECTOR_RIBBONS, kind);
 }
 
 /** How many variants a procedural dab atlas carries. */

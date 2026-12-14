@@ -61,6 +61,7 @@ uniform float u_maskDepth;
 uniform float u_maskScale;
 uniform float u_maskMovement;
 uniform float u_useMask;
+uniform float u_verticalAtlas;
 out vec4 outColor;
 float aspectU(float u, float aspect) {
   float edge = 0.1875 / max(aspect, 1e-5);
@@ -71,7 +72,7 @@ float aspectU(float u, float aspect) {
 void main() {
   float localU = v_uvRange.x < 0.0 ? aspectU(v_local.x, v_aspect) : v_local.x;
   float tileU = mix(max(v_uvRange.x, 0.0), v_uvRange.y, localU);
-  vec2 particleUv = vec2((tileU + v_variant) / u_variants, v_uv.y);
+  vec2 particleUv = u_verticalAtlas > 0.5 ? vec2(tileU, (v_uv.y + v_variant) / u_variants) : vec2((tileU + v_variant) / u_variants, v_uv.y);
   float particle = texture(u_atlas, particleUv).a;
   float inverseMaskScale = 1.0 / max(u_maskScale, 1e-5);
   float maskCenterScale = u_maskMovement * inverseMaskScale;

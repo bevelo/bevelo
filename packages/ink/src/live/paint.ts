@@ -3,7 +3,7 @@ import { sweepStroke } from "../pure/geometry";
 import { createStampWalker, type InkStamp, type InkStampWalker } from "../pure/stamps";
 import type { InkSample, InkStroke, Rect } from "../pure/types";
 import type { InkCanvas, InkCanvasFactory, InkContext } from "./surface";
-import { dabAtlas, maskTexture, PAPER_TEXELS, paperTexture } from "./textures";
+import { dabAtlas, dabAtlasVertical, maskTexture, PAPER_TEXELS, paperTexture } from "./textures";
 
 /**
  * A pixel layer in world space: `ctx` maps world units to layer pixels, `x`/`y` is the world point
@@ -141,6 +141,7 @@ export function paintCoverage(
     const blend = layerConfig.particleBlend === "add" ? "lighter" : layerConfig.particleBlend === "max" ? "lighten" : "source-over";
     ctx.globalCompositeOperation = blend;
     const { canvas, size } = dabAtlas(factory, layerConfig.texture);
+    const verticalAtlas = dabAtlasVertical(layerConfig.texture);
     let scratch: { readonly canvas: InkCanvas; readonly ctx: InkContext } | undefined;
     const draw = (target: InkContext, stamp: InkStamp, ox: number, oy: number, alpha = Math.min(1, stamp.alpha)): void => {
       const cos = Math.cos(stamp.rotation) * scale, sin = Math.sin(stamp.rotation) * scale;
@@ -153,7 +154,7 @@ export function paintCoverage(
           const centre = (v0 + v1) / 2;
           const endScale = stamp.endpoint === 1 ? 2.5 - 2 * centre : 0.5 + 2 * centre;
           target.globalAlpha = alpha * endScale;
-          target.drawImage(canvas, stamp.variant * size, v0 * size, size, (v1 - v0) * size, -stamp.length / 2, -stamp.width / 2 + stamp.width * v0, stamp.length, stamp.width / slices + 0.08);
+          target.drawImage(canvas, verticalAtlas ? 0 : stamp.variant * size, (verticalAtlas ? stamp.variant * size : 0) + v0 * size, size, (v1 - v0) * size, -stamp.length / 2, -stamp.width / 2 + stamp.width * v0, stamp.length, stamp.width / slices + 0.08);
         }
         return;
       }
@@ -163,11 +164,11 @@ export function paintCoverage(
           const u0 = slice / slices, u1 = (slice + 1) / slices;
           const source0 = aspectU(u0, stamp.aspect), source1 = aspectU(u1, stamp.aspect);
           const destination0 = -stamp.length / 2 + stamp.length * u0;
-          target.drawImage(canvas, (stamp.variant + source0) * size, 0, (source1 - source0) * size, size, destination0, -stamp.width / 2, stamp.length / slices + 0.08, stamp.width);
+          target.drawImage(canvas, verticalAtlas ? source0 * size : (stamp.variant + source0) * size, verticalAtlas ? stamp.variant * size : 0, (source1 - source0) * size, size, destination0, -stamp.width / 2, stamp.length / slices + 0.08, stamp.width);
         }
         return;
       }
-      target.drawImage(canvas, (stamp.variant + Math.max(0, stamp.uvStart)) * size, 0, (stamp.uvEnd - Math.max(0, stamp.uvStart)) * size, size, -stamp.length / 2, -stamp.width / 2, stamp.length, stamp.width);
+      target.drawImage(canvas, verticalAtlas ? Math.max(0, stamp.uvStart) * size : (stamp.variant + Math.max(0, stamp.uvStart)) * size, verticalAtlas ? stamp.variant * size : 0, (stamp.uvEnd - Math.max(0, stamp.uvStart)) * size, size, -stamp.length / 2, -stamp.width / 2, stamp.length, stamp.width);
     };
     for (const stamp of stamps) {
       const exactParticles = layerConfig.particleBlend === "add" || layerConfig.particleBlend === "max";

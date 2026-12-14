@@ -210,7 +210,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   dryBrush: vectorRibbonBrush("dryBrush", "Dry brush", "dryRibbon", 7.226, 1, [10, 20, 30, 40, 50], 30),
   featheredBrush: vectorRibbonBrush("featheredBrush", "Feathered brush", "featheredRibbon", 7.226, 1, [10, 20, 30, 40, 50], 30),
   pen: {
-    id: "pen", label: "Pen", sizes: [1, 2, 4, 6, 10], defaultSize: 4, widthScale: 1,
+    id: "pen", label: "Pen", sizes: [1, 2, 4, 6, 10], defaultSize: 4, widthScale: 2.6,
     paint: { kind: "stamped", texture: "penRibbon", spacing: 0, alpha: 1, scatter: 0, stretch: 1, tileLengthRatio: 7.047, variants: 5, spin: "travel", bodyVariantCount: 3, capStartVariant: 3, capEndVariant: 4, capStartLengthRatio: 1.938, capEndLengthRatio: 1.89 },
     dynamics: {
       radius: [
@@ -246,7 +246,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.4,
   },
   pencil: {
-    id: "pencil", label: "Pencil", sizes: [1, 2, 3, 5, 8], defaultSize: 3, widthScale: 1,
+    id: "pencil", label: "Pencil", sizes: [1, 2, 3, 5, 8], defaultSize: 3, widthScale: 1.2,
     paint: {
       kind: "stamped", texture: "graphite", spacing: 0,
       radiusSpacing: { base: 0.74, response: piecewise("velocity", [1, 8], [1, 0.1], [0, 1, 0, 1]) },

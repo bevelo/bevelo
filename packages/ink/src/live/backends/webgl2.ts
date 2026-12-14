@@ -1,7 +1,7 @@
 import type { InkGrain, InkMaskTexture, InkStampTexture } from "../../pure/brushes";
 import { growOutput, SEGMENT_STRIDE, STAMP_STRIDE, type InkInstances } from "../instances";
 import { defaultCanvasFactory, type InkCanvas } from "../surface";
-import { dabAtlas, dabVariantCount, maskTexture, PAPER_TEXELS, paperKey, paperTexture } from "../textures";
+import { dabAtlas, dabAtlasVertical, dabVariantCount, maskTexture, PAPER_TEXELS, paperKey, paperTexture } from "../textures";
 import { colorParser } from "../raster/color";
 import type { InkRasterExecutor, InkRasterView } from "../raster/commands";
 import { createInkRasterTarget } from "../raster/target";
@@ -221,6 +221,7 @@ export function createWebGl2Backend(options: InkGpuOptions = {}): InkGpu | undef
         gl.uniform1f(uniform(stampProgram, "u_maskScale"), command.mask[1]);
         gl.uniform1f(uniform(stampProgram, "u_maskMovement"), command.mask[2]);
         gl.uniform1f(uniform(stampProgram, "u_useMask"), command.mask[3]);
+        gl.uniform1f(uniform(stampProgram, "u_verticalAtlas"), dabAtlasVertical(layer.texture) ? 1 : 0);
         gl.blendEquation(layer.particleBlend === "max" ? gl.MAX : gl.FUNC_ADD);
         if (layer.particleBlend === "add" || layer.particleBlend === "max") gl.blendFunc(gl.ONE, gl.ONE);
         else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

@@ -7,7 +7,7 @@ import { createInkRasterTarget } from "../raster/target";
 import { SHADER } from "./webgpu-shader";
 import { growOutput, SEGMENT_STRIDE, STAMP_STRIDE, type InkInstances } from "../instances";
 import { context2d, defaultCanvasFactory, type InkCanvas } from "../surface";
-import { dabAtlas, dabVariantCount, maskTexture, PAPER_TEXELS, paperKey, paperTexture } from "../textures";
+import { dabAtlas, dabAtlasVertical, dabVariantCount, maskTexture, PAPER_TEXELS, paperKey, paperTexture } from "../textures";
 
 // The WebGPU rasteriser. It paints the same coverage as the WebGL2 and Canvas2D paths, from the
 // same samples, dabs and paper:
@@ -218,8 +218,9 @@ export async function createWebGpuBackend(options: InkGpuOptions = {}): Promise<
       finishGroups.clear();
     };
 
-    const writeView = (view: InkRasterView, rotation: number, aspect: number, variants = 1, mask: readonly [number, number, number, number] = [0, 1, 0, 0]): void => {
+    const writeView = (view: InkRasterView, rotation: number, aspect: number, variants = 1, mask: readonly [number, number, number, number] = [0, 1, 0, 0], verticalAtlas = 0): void => {
       viewData.set([view.x, view.y, view.width, view.height, view.scale, variants, rotation, aspect], 0);
+      viewData[10] = verticalAtlas;
       viewData.set(mask, 16);
       device.queue.writeBuffer(uniforms, 0, viewData);
     };
@@ -269,7 +270,7 @@ export async function createWebGpuBackend(options: InkGpuOptions = {}): Promise<
       stamp(command) {
         if (!alive() || command.instances.count === 0) return;
         const layer = command.layer;
-        writeView(command.view, 0, 1, dabVariantCount(layer.texture), command.mask);
+        writeView(command.view, 0, 1, dabVariantCount(layer.texture), command.mask, dabAtlasVertical(layer.texture) ? 1 : 0);
         upload(command.instances, STAMP_STRIDE);
         const blend = layer.particleBlend;
         const group = stampGroup(layer.texture, blend, layer.mask?.texture);

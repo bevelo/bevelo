@@ -4,7 +4,7 @@ export const SHADER = /* wgsl */ `
 struct View {
   origin: vec2f, size: vec2f,
   scale: f32, variants: f32, rotation: f32, aspect: f32,
-  grain: f32, useGrain: f32, pad0: f32, pad1: f32,
+  grain: f32, useGrain: f32, verticalAtlas: f32, pad1: f32,
   color: vec4f,
   mask: vec4f,
   pad: vec4f,
@@ -73,7 +73,8 @@ fn aspectU(u: f32, aspect: f32) -> f32 {
 @fragment fn stampFragment(in: StampOut) -> @location(0) vec4f {
   let localU = select(in.localUv.x, aspectU(in.localUv.x, in.aspect), in.uvRange.x < 0.0);
   let tileU = mix(max(in.uvRange.x, 0.0), in.uvRange.y, localU);
-  let particleUv = vec2f((tileU + in.variant) / view.variants, in.uv.y);
+  var particleUv = vec2f((tileU + in.variant) / view.variants, in.uv.y);
+  if (view.verticalAtlas > 0.5) { particleUv = vec2f(tileU, (in.uv.y + in.variant) / view.variants); }
   let particle = textureSample(atlas, atlasSampler, particleUv).a;
   let inverseMaskScale = 1.0 / max(view.mask.y, 1e-5);
   let maskCenterScale = view.mask.z * inverseMaskScale;
