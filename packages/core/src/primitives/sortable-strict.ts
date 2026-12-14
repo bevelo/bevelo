@@ -88,6 +88,7 @@ export type PrimitiveSortableStrictItemPartState = {
   readonly travelling: boolean;
   readonly selected: boolean;
   readonly over: boolean;
+  readonly disabled: boolean;
   readonly tabbable: boolean;
 };
 
@@ -418,6 +419,7 @@ export const sortableStrictPrimitive = definePrimitive<
             current.focusedId,
             current.draggingIds,
             opts.selectedIds,
+            opts.disabledIds,
             opts.disabled === true,
           ];
         },
@@ -425,6 +427,7 @@ export const sortableStrictPrimitive = definePrimitive<
         state: (current, opts, address): PrimitiveSortableStrictItemPartState => {
           const index = address.index ?? 0;
           const id = itemAt(opts, address);
+          const disabled = opts.disabled === true || (id !== undefined && opts.disabledIds?.includes(id) === true);
           return {
             id,
             index: itemIndexAt(opts, id, index),
@@ -433,6 +436,7 @@ export const sortableStrictPrimitive = definePrimitive<
             travelling: id !== undefined && current.draggingIds.includes(id),
             selected: id !== undefined && selectedOf(opts).includes(id),
             over: current.overId === id,
+            disabled,
             tabbable: opts.disabled !== true && id === rovingStop(itemsOf(opts), current.focusedId),
           };
         },
@@ -441,6 +445,7 @@ export const sortableStrictPrimitive = definePrimitive<
           if (id === undefined) return {};
           const travelling = current.draggingIds.includes(id);
           const dragging = current.phase === "dragging";
+          const disabled = opts.disabled === true || opts.disabledIds?.includes(id) === true;
           const gap = opts.gapDurationMs ?? 0;
           const glides = dragging && !travelling && opts.animateGaps !== false && opts.reducedMotion !== true && gap > 0;
           return {
@@ -452,6 +457,8 @@ export const sortableStrictPrimitive = definePrimitive<
             "data-dragging": travelling ? "" : undefined,
             "data-selected": selectedOf(opts).includes(id) ? "" : undefined,
             "data-over": current.overId === id ? "" : undefined,
+            "aria-disabled": disabled ? "true" : undefined,
+            "data-disabled": disabled ? "" : undefined,
             tabindex: opts.disabled === true ? undefined : id === rovingStop(itemsOf(opts), current.focusedId) ? 0 : -1,
             // The active row follows the pointer itself; the rest of the cargo hides while it travels.
             style: itemStyle(glides ? String(gap) + "ms ease-out" : undefined, dragging && travelling && current.activeId !== id),

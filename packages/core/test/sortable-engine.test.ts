@@ -150,6 +150,10 @@ describe("sortable list on createDnd", () => {
   it("does not lift a row listed in disabledIds", () => {
     const view = mountList(["a", "b"], { disabledIds: ["a"] });
     const [a, b] = view.rows;
+    expect(a!.getAttribute("aria-disabled")).toBe("true");
+    expect(a!.getAttribute("data-disabled")).toBe("");
+    expect(b!.hasAttribute("aria-disabled")).toBe(false);
+    expect(b!.hasAttribute("data-disabled")).toBe(false);
     key(a!, " ");
     expect(view.root.getAttribute("data-state")).toBe("idle");
     key(b!, " ");
@@ -418,6 +422,10 @@ describe("sortable board on createDnd", () => {
 
   it("does not lift a card listed in disabledIds", () => {
     const view = mountBoard({ disabledIds: ["a"] });
+    expect(view.row("a").getAttribute("aria-disabled")).toBe("true");
+    expect(view.row("a").getAttribute("data-disabled")).toBe("");
+    expect(view.row("b").hasAttribute("aria-disabled")).toBe(false);
+    expect(view.row("b").hasAttribute("data-disabled")).toBe(false);
     key(view.row("a"), " ");
     expect(view.instance.get().phase).toBe("idle");
     key(view.row("b"), " ");

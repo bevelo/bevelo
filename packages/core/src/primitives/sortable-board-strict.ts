@@ -559,6 +559,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
             current.focusedId,
             current.draggingIds,
             opts.selectedIds,
+            opts.disabledIds,
             disabled,
             opts.dragOverlay,
           ];
@@ -569,6 +570,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
           const committed = boardOf(opts, current);
           const id = itemAt(committed, address.scope, index, address.id);
           const projected = id === undefined ? undefined : locate(current.containers, id);
+          const itemDisabled = disabled || (id !== undefined && opts.disabledIds?.includes(id) === true);
           return {
             id,
             containerId: address.scope,
@@ -580,6 +582,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
             travelling: id !== undefined && current.draggingIds.includes(id),
             selected: id !== undefined && selectedOf(opts, committed).includes(id),
             overContainer: current.overContainerId === address.scope,
+            disabled: itemDisabled,
             tabbable: !disabled && id === (current.focusedId ?? flatIds(committed)[0]),
           };
         },
@@ -591,6 +594,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
           const travelling = current.draggingIds.includes(id);
           const dragging = current.phase === "dragging";
           const overlaid = opts.dragOverlay !== false;
+          const itemDisabled = disabled || opts.disabledIds?.includes(id) === true;
           const gap = opts.gapDurationMs ?? 0;
           const glides = dragging && !travelling && opts.animateGaps !== false && opts.reducedMotion !== true && gap > 0;
           const focused = current.focusedId ?? flatIds(committed)[0];
@@ -603,6 +607,8 @@ export const sortableBoardStrictPrimitive = definePrimitive<
             "data-dragging": travelling ? "" : undefined,
             "data-selected": selectedOf(opts, committed).includes(id) ? "" : undefined,
             "data-over-container": current.overContainerId === address.scope ? "" : undefined,
+            "aria-disabled": itemDisabled ? "true" : undefined,
+            "data-disabled": itemDisabled ? "" : undefined,
             tabindex: disabled ? undefined : id === focused ? 0 : -1,
             "data-overlaid": overlaid && travelling && dragging ? "" : undefined,
             // With the overlay every travelling card hides; without it the active card moves itself.
