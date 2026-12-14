@@ -4,7 +4,7 @@ import { createStrokeBuilder } from "../pure/stroke";
 import type { InkStampWalker } from "../pure/stamps";
 import type { BrushId, InkInput, InkStroke, Rect } from "../pure/types";
 import type { InkGpu, InkGpuTarget } from "./gpu";
-import { blendOf, finishLayer, paintCoverage, walkerFor, type InkLayer } from "./paint";
+import { blendOf, finishLayer, paintCoverage, prepareCoverage, walkerFor, type InkLayer } from "./paint";
 import { context2d, defaultCanvasFactory, type InkCanvas, type InkCanvasFactory, type InkContext } from "./surface";
 
 /** What a stroke being drawn looks like. */
@@ -102,6 +102,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
     };
     const old = coverage;
     const fresh = make();
+    prepareCoverage(fresh);
     if (old !== undefined && nextScale === scale) {
       fresh.ctx.setTransform(1, 0, 0, 1, 0, 0);
       fresh.ctx.drawImage(old.ctx.canvas as InkCanvas, Math.round((old.x - next.x) * scale), Math.round((old.y - next.y) * scale));

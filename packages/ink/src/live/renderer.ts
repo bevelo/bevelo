@@ -1,7 +1,7 @@
 import { strokeBounds } from "../pure/geometry";
 import type { InkFill, InkStroke, Rect } from "../pure/types";
 import { sharedInkGpu, type InkGpu, type InkGpuTarget } from "./gpu";
-import { blendOf, finishLayer, paintCoverage, walkerFor, type InkLayer } from "./paint";
+import { blendOf, finishLayer, paintCoverage, prepareCoverage, walkerFor, type InkLayer } from "./paint";
 import { context2d, defaultCanvasFactory, type InkCanvas, type InkCanvasFactory, type InkContext } from "./surface";
 
 /** Limits and hooks for a renderer. */
@@ -113,6 +113,7 @@ export function createInkRenderer(options: InkRendererOptions = {}): InkRenderer
     }
     const canvas = factory(width, height);
     const layer: InkLayer = { ctx: context2d(canvas), x: area.x, y: area.y, scale, width, height };
+    prepareCoverage(layer);
     paintCoverage(layer, factory, stroke, stroke.samples, 0, stroke.samples.length, walkerFor(stroke));
     finishLayer(layer, factory, stroke, area);
     return { canvas, x: area.x, y: area.y, scale, level, bytes: width * height * 4, used: frame };

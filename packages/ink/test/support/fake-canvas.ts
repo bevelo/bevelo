@@ -47,6 +47,7 @@ export function fakeContext(log: Recorded[], canvas: { width: number; height: nu
     drawImage: record("drawImage"),
     createPattern: () => ({ setTransform: () => {} }),
     createImageData: (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
+    getImageData: (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
     putImageData: record("putImageData"),
   };
   return ctx;
