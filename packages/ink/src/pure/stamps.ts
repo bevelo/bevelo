@@ -61,13 +61,23 @@ export function createStampWalker(paint: StampedPaint, seed: number, nibAngle = 
   return composeWalkers(primary, secondary);
 }
 
-function composeWalkers(primary: InkStampWalker, secondary: InkStampWalker): InkStampWalker {
+function composeWalkers(primary: InkStampWalker, secondary: InkStampWalker, progress = 0): InkStampWalker {
   return {
     get count() { return primary.count + secondary.count; },
-    fork(rebase) { return composeWalkers(primary.fork(rebase), secondary.fork(rebase)); },
+    fork(rebase) { return composeWalkers(primary.fork(rebase), secondary.fork(rebase), Math.max(0, progress - rebase)); },
     walk(samples, upTo, emit, terminal) {
-      primary.walk(samples, upTo, emit, terminal);
-      secondary.walk(samples, upTo, emit, terminal);
+      const end = Math.min(upTo, samples.length);
+      // Interleave the two particle systems one path segment at a time. The emission order is then
+      // a property of the stroke, not of how many pointer batches happened to arrive in a frame.
+      while (progress < end) {
+        progress += 1;
+        primary.walk(samples, progress, emit, false);
+        secondary.walk(samples, progress, emit, false);
+      }
+      if (terminal) {
+        primary.walk(samples, end, emit, true);
+        secondary.walk(samples, end, emit, true);
+      }
     },
   };
 }
@@ -108,7 +118,7 @@ function layerWalker(layer: InkStampLayer, seed: number, state: WalkState, layer
     const side = (hash01(seed, n, 1) - 0.5) * 2 * layer.scatter * width;
     const fixed = layer.spin === "fixed" || layer.spin === "user";
     const size = width * (layer.lengthScale ?? 1);
-    const azimuth = sample.azimuth !== undefined && Math.abs(sample.azimuth) > 1e-6 ? sample.azimuth : nibAngle;
+    const azimuth = sample.azimuth ?? nibAngle;
     const rotation = layer.spin === "user" ? azimuth : layer.spin === "fixed" ? layer.angle ?? 0 : layer.spin === "random" ? hash01(seed, n, 3) * TAU : layer.spin === "travelRandom" ? angle + hash01(seed, 0, 3) * TAU : angle;
     const variants = Math.max(1, layer.variants ?? STAMP_VARIANTS);
     const aspect = sample.aspectRatio ?? 1;
