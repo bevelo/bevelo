@@ -37,7 +37,7 @@ document.body.append(list);
 
 ## Boards
 
-`<bevelo-strict-sortable-board>` moves rows between containers. Set `container-flow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. Write the board as light DOM: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, an empty container's placeholder `data-empty-for`, and the instructions and live region `data-part="instructions"` and `data-part="announcer"`. Assign `containers`; the element writes each part's ARIA and state attributes onto the markup and dispatches `board-change` with the committed containers.
+`<bevelo-strict-sortable-board>` moves rows between containers. Set `container-flow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. Write the board as light DOM: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, an empty container's placeholder `data-empty-for`, and the instructions and live region `data-part="instructions"` and `data-part="announcer"`. Assign `containers`; the element writes each part's ARIA and state attributes onto the markup and dispatches `board-change` with the committed containers and `board-commit` with `{ containers, activeIds }`.
 
 ## Keyboard
 

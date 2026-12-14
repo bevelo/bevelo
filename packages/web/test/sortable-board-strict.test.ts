@@ -109,7 +109,9 @@ describe("StrictSortableBoardElement", () => {
   it("runs a cross-container keyboard drag and emits the committed board", () => {
     const element = mountBoard();
     const onBoardChange = vi.fn();
+    const onBoardCommit = vi.fn();
     element.addEventListener("board-change", (event) => onBoardChange((event as CustomEvent).detail));
+    element.addEventListener("board-commit", (event) => onBoardCommit((event as CustomEvent).detail));
     stubLayout(element);
     const active = row(element, "b");
 
@@ -124,6 +126,13 @@ describe("StrictSortableBoardElement", () => {
       { id: "left", items: ["a"] },
       { id: "right", items: ["c", "b"] },
     ]);
+    expect(onBoardCommit).toHaveBeenCalledWith({
+      containers: [
+        { id: "left", items: ["a"] },
+        { id: "right", items: ["c", "b"] },
+      ],
+      activeIds: ["b"],
+    });
     expect(element.getAttribute("data-state")).not.toBe("dragging");
   });
 

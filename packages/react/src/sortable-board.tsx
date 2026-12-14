@@ -32,6 +32,7 @@ const OPTION_NAMES = new Set([
   "containers",
   "defaultContainers",
   "onBoardChange",
+  "onBoardCommit",
   "multiSelect",
   "selectedIds",
   "onSelectionChange",

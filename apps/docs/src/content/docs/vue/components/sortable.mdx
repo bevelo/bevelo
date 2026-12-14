@@ -69,7 +69,7 @@ The `item` slot replaces a row's content without exposing the drag primitive. It
 
 ## Boards
 
-`StrictSortableBoard` moves rows between containers. Set `container-flow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. Write the board as markup in the default slot: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup, and `@board-change` reports the committed containers.
+`StrictSortableBoard` moves rows between containers. Set `container-flow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. Write the board as markup in the default slot: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup, and `@board-change` reports the committed containers; `@board-commit` reports the same containers with the ids that moved.
 
 ```vue
 <StrictSortableBoard :containers="board" label="Board" @board-change="(next) => (board = next)">

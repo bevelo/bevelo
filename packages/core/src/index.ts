@@ -2842,6 +2842,7 @@ export {
 } from "./primitives/sortable-board-strict";
 export type {
   PrimitiveSortableBoardApi,
+  PrimitiveSortableBoardCommit,
   PrimitiveSortableBoardContainerInput,
   PrimitiveSortableBoardKeyInput,
   PrimitiveSortableBoardEffects,

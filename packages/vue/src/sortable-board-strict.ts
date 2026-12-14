@@ -8,7 +8,7 @@ import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, watchEffect 
 import type { ComponentPublicInstance, PropType } from "vue";
 import { bindSortableBoard, syncSortableBoardParts } from "@bevelo/core/bindings/sortable-board";
 import { sortableBoardStrictPrimitive } from "@bevelo/core/primitives/sortable-board-strict";
-import type { PrimitiveSortableBoardContainerInput, PrimitiveSortableBoardOptions } from "@bevelo/core/primitives/sortable-board-strict";
+import type { PrimitiveSortableBoardCommit, PrimitiveSortableBoardContainerInput, PrimitiveSortableBoardOptions } from "@bevelo/core/primitives/sortable-board-strict";
 import type { PreviewStrategy, SettleStrategy } from "@bevelo/dnd/dom";
 
 /** Host-composed strict board. Rows and containers are light Vue markup inside the default slot. */
@@ -39,14 +39,18 @@ export const StrictSortableBoard = defineComponent({
     sourceFor: { type: Function as PropType<PrimitiveSortableBoardOptions["sourceFor"]>, required: false },
     reducedMotion: { type: Boolean as PropType<boolean | undefined>, default: undefined },
     onBoardChange: { type: Function as PropType<(containers: readonly PrimitiveSortableBoardContainerInput[]) => void>, required: false },
+    onBoardCommit: { type: Function as PropType<(change: PrimitiveSortableBoardCommit) => void>, required: false },
     onSelectionChange: { type: Function as PropType<(ids: string[]) => void>, required: false },
   },
-  emits: ["board-change", "selection-change"],
+  emits: ["board-change", "board-commit", "selection-change"],
   setup(props, { attrs, slots, emit }) {
     const reportBoard = (containers: readonly PrimitiveSortableBoardContainerInput[]): void => {
       // Vue delivers a camelCase `onBoardChange` listener for this hyphenated
       // event already; invoking the prop as well would report one commit twice.
       emit("board-change", containers);
+    };
+    const reportCommit = (change: PrimitiveSortableBoardCommit): void => {
+      emit("board-commit", change);
     };
     const reportSelection = (ids: string[]): void => {
       emit("selection-change", ids);
@@ -54,6 +58,7 @@ export const StrictSortableBoard = defineComponent({
     const primitiveOptions = () => ({
       containers: props.containers,
       onBoardChange: reportBoard,
+      onBoardCommit: reportCommit,
       onSelectionChange: reportSelection,
       multiSelect: props.multiSelect,
       selectedIds: props.selectedIds,

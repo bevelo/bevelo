@@ -10,7 +10,7 @@ import {
   syncSortableBoardParts,
 } from "@bevelo/core/bindings/sortable-board";
 import { sortableBoardStrictPrimitive } from "@bevelo/core/primitives/sortable-board-strict";
-import type { PrimitiveSortableBoardContainerInput } from "@bevelo/core/primitives/sortable-board-strict";
+import type { PrimitiveSortableBoardCommit, PrimitiveSortableBoardContainerInput } from "@bevelo/core/primitives/sortable-board-strict";
 import type { PreviewStrategy } from "@bevelo/dnd/dom";
 import { elementBase, hasElementRegistry, registerElement } from "./runtime/index";
 
@@ -150,6 +150,16 @@ export class StrictSortableBoardElement extends elementBase() {
       onBoardChange: (containers: readonly PrimitiveSortableBoardContainerInput[]) => {
         this.dispatchEvent(new CustomEvent("board-change", {
           detail: containers.map((container) => ({ id: container.id, items: [...container.items] })),
+          bubbles: true,
+          composed: true,
+        }));
+      },
+      onBoardCommit: (change: PrimitiveSortableBoardCommit) => {
+        this.dispatchEvent(new CustomEvent("board-commit", {
+          detail: {
+            containers: change.containers.map((container) => ({ id: container.id, items: [...container.items] })),
+            activeIds: [...change.activeIds],
+          },
           bubbles: true,
           composed: true,
         }));

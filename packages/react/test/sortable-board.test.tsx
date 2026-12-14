@@ -68,7 +68,7 @@ type BoardInput = readonly { readonly id: string; readonly items: readonly strin
 function board(
   input: BoardInput = BOARD,
   onBoardChange?: (containers: readonly { readonly id: string; readonly items: readonly string[] }[]) => void,
-  options: { handleOnly?: boolean; settleDurationMs?: number; multiSelect?: boolean; selectedIds?: readonly string[] } = {},
+  options: { handleOnly?: boolean; settleDurationMs?: number; multiSelect?: boolean; selectedIds?: readonly string[]; onBoardCommit?: (change: { readonly containers: BoardInput; readonly activeIds: readonly string[] }) => void } = {},
 ) {
   return (
     <SortableBoardRoot
@@ -235,7 +235,8 @@ describe("SortableBoard composition", () => {
 
   it("drags across containers without changing host DOM order before commit", async () => {
     const onBoardChange = vi.fn();
-    const view = render(board(BOARD, onBoardChange));
+    const onBoardCommit = vi.fn();
+    const view = render(board(BOARD, onBoardChange, { onBoardCommit }));
     stubLayout(view.container);
     const element = dragBToRight(view.container);
     await frames();
@@ -258,6 +259,13 @@ describe("SortableBoard composition", () => {
       { id: "left", items: ["a"] },
       { id: "right", items: ["b", "c"] },
     ]);
+    expect(onBoardCommit).toHaveBeenCalledWith({
+      containers: [
+        { id: "left", items: ["a"] },
+        { id: "right", items: ["b", "c"] },
+      ],
+      activeIds: ["b"],
+    });
     expect(rootOf(view.container).getAttribute("data-state")).toBe("settling");
     expect(idsIn(view.container, "left")).toEqual(["a", "b"]);
     view.rerender(board([

@@ -23,6 +23,13 @@ export interface PrimitiveSortableBoardContainerInput {
   readonly items: readonly string[];
 }
 
+export type PrimitiveSortableBoardCommit = {
+  /** The containers in the order the host should render. */
+  readonly containers: readonly PrimitiveSortableBoardContainerInput[];
+  /** The rows carried by the drop, in payload order. */
+  readonly activeIds: readonly string[];
+};
+
 export type PrimitiveSortableBoardOptions<Preview = unknown> = {
   /** The board the host controls. Present, the host owns the order and must apply `onBoardChange`. */
   containers?: readonly PrimitiveSortableBoardContainerInput[];
@@ -30,6 +37,8 @@ export type PrimitiveSortableBoardOptions<Preview = unknown> = {
   defaultContainers?: readonly PrimitiveSortableBoardContainerInput[];
   /** Called once per drop that changes the board, with the board to render. */
   onBoardChange?: (containers: readonly PrimitiveSortableBoardContainerInput[]) => void;
+  /** Called once per drop that changes the board, with the committed board and the rows that moved. */
+  onBoardCommit?: (change: PrimitiveSortableBoardCommit) => void;
   /** Enables selection-aware dragging. The host owns selection; a lift carries it. */
   multiSelect?: boolean;
   /** The host's selected row ids. */
@@ -290,6 +299,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     containers: "list",
     defaultContainers: "list",
     onBoardChange: "callback",
+    onBoardCommit: "callback",
     multiSelect: "boolean",
     selectedIds: "list",
     onSelectionChange: "callback",
@@ -391,6 +401,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
         const next = boardWith(board(), result);
         if (!Array.isArray(options().containers)) set({ uncontrolled: next });
         emit("onBoardChange", next);
+        emit("onBoardCommit", { containers: next, activeIds: result.ids });
       },
       connect(next) {
         engine = next;

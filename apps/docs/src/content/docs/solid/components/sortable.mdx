@@ -84,7 +84,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Boards
 
-`SortableBoardStrictRoot` moves rows between containers. Set `containerFlow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. The host places `SortableBoardStrictContainer` per column, `SortableBoardStrictItem` and `SortableBoardStrictHandle` per row (by `containerId` and stable `itemId`), and `SortableBoardStrictEmpty` for a column with no rows. `onBoardChange` reports the committed containers.
+`SortableBoardStrictRoot` moves rows between containers. Set `containerFlow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. The host places `SortableBoardStrictContainer` per column, `SortableBoardStrictItem` and `SortableBoardStrictHandle` per row (by `containerId` and stable `itemId`), and `SortableBoardStrictEmpty` for a column with no rows. `onBoardChange` reports the committed containers; `onBoardCommit` reports the same containers with the ids that moved.
 
 ```tsx
 <SortableBoardStrictRoot containers={board()} label="Board" onBoardChange={setBoard}>

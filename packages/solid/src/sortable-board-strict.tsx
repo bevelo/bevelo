@@ -32,6 +32,7 @@ const OPTION_KEYS = [
   "containers",
   "defaultContainers",
   "onBoardChange",
+  "onBoardCommit",
   "multiSelect",
   "selectedIds",
   "onSelectionChange",

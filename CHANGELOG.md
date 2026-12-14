@@ -12,6 +12,7 @@
 - **Vertical grouped containers.** Strict sortable boards accept `containerFlow: "vertical"`. Idle arrow focus reads vertically stacked groups as one top-to-bottom sequence, and keyboard drags can cross a container edge into the adjacent group.
 - **Grouped handle semantics.** Strict sortable board handles are aria-hidden visual handles like flat-list handles; keyboard interaction stays on the row.
 - **Empty grouped containers.** Strict board empty-container placeholders use `role="listitem"`, keeping a list container semantically valid while an empty drop target is present.
+- **Board commit metadata.** Strict boards emit `onBoardCommit` with `{ containers, activeIds }` while `onBoardChange` keeps its original shape. Vue emits `board-commit`, and web components dispatch a `board-commit` event with the same object.
 
 ## 0.1.6
 
