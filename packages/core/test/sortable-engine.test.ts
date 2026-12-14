@@ -72,6 +72,17 @@ function mountList(items = ["a", "b", "c"], options: Record<string, unknown> = {
 }
 
 describe("sortable list on createDnd", () => {
+  it("keeps a repeated item part bound to its stable identity", () => {
+    const instance = sortableStrictPrimitive({ items: ["a", "b", "c"], label: "Rows", id: "rows" });
+    expect(instance.part("item", { id: "b" })?.attrs["data-id"]).toBe("b");
+    expect(instance.part("item", { id: "b" })?.state["index"]).toBe(1);
+
+    instance.update({ items: ["b", "a", "c"] });
+    expect(instance.part("item", { id: "b" })?.attrs["data-id"]).toBe("b");
+    expect(instance.part("item", { id: "b" })?.state["index"]).toBe(0);
+    instance.dispose();
+  });
+
   it("lifts, steps and drops from the keyboard, announcing through dnd's messages", () => {
     const view = mountList();
     const [a] = view.rows;
@@ -250,6 +261,21 @@ function mountBoard(options: Record<string, unknown> = {}) {
 }
 
 describe("sortable board on createDnd", () => {
+  it("keeps a repeated card part bound to its stable identity across containers", () => {
+    const instance = sortableBoardStrictPrimitive({
+      defaultContainers: [{ id: "left", items: ["a", "b"] }, { id: "right", items: ["c"] }],
+      label: "Board",
+      id: "board",
+    });
+    expect(instance.part("item", { scope: "left", id: "b" })?.attrs["data-id"]).toBe("b");
+    expect(instance.part("item", { scope: "left", id: "b" })?.state["index"]).toBe(1);
+
+    instance.update({ containers: [{ id: "left", items: ["a"] }, { id: "right", items: ["c", "b"] }] });
+    expect(instance.part("item", { scope: "right", id: "b" })?.attrs["data-id"]).toBe("b");
+    expect(instance.part("item", { scope: "right", id: "b" })?.state["index"]).toBe(1);
+    instance.dispose();
+  });
+
   it("moves a card to the next container from the keyboard and adopts the drop when uncontrolled", () => {
     const view = mountBoard();
     key(view.row("b"), "Enter");

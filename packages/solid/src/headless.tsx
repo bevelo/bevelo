@@ -266,7 +266,7 @@ export function usePrimitive<
   });
 
   const readPartTick = (name: string, address?: PartAddress): void => {
-    const key = `${name}:${address?.index ?? ""}:${address?.scope ?? ""}`;
+    const key = `${name}:${address?.index ?? ""}:${address?.id ?? ""}:${address?.scope ?? ""}`;
     let entry = partTicks.get(key);
     if (entry === undefined) {
       const [read, setTick] = createSignal(0);
@@ -342,10 +342,11 @@ export type OpaqueHeadlessPartRender = HeadlessPartRender<never>;
  * Which part, and how, a caller means.
  *
  * A part name is a role, not an identity: a rating renders one star per star
- * and a listbox one option per row. `index` picks the repetition, `scope` is a
- * caller label the slot sees, and `tag`/`portal` describe where the part goes.
- * Neither `index` nor `scope` is written on the element; both reach the slot
- * callbacks in the kernel as PartAddress.
+ * and a listbox one option per row. `index` picks the repetition, `id` is a
+ * stable repetition identity, `scope` is a caller label the slot sees, and
+ * `tag`/`portal` describe where the part goes. None of `index`, `id` or
+ * `scope` is written on the element; all reach the slot callbacks in the
+ * kernel as PartAddress.
  */
 export interface PartOptions {
   /** 0-based position among the parts with this name. */
@@ -367,7 +368,6 @@ const PART_INTERNALS = new Set([
   "render",
   "handle",
   "index",
-  "id",
   "scope",
   "tag",
   "portal",
@@ -1133,6 +1133,7 @@ export function createParts<
         "render",
         "handle",
         "index",
+        "itemId",
         "scope",
         "tag",
         "portal",
@@ -1148,6 +1149,9 @@ export function createParts<
       const partOptions: PartOptions = {
         get index() {
           return typeof specials["index"] === "number" ? specials["index"] : undefined;
+        },
+        get id() {
+          return typeof specials["itemId"] === "string" ? specials["itemId"] : undefined;
         },
         get scope() {
           return typeof specials["scope"] === "string" ? specials["scope"] : undefined;

@@ -142,7 +142,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
   const partTicks = new Map<string, { readonly tick: ShallowRef<number>; readonly unsub: () => void }>();
 
   const readPartTick = (name: string, address?: PartAddress): void => {
-    const key = `${name}:${address?.index ?? ""}:${address?.scope ?? ""}`;
+    const key = `${name}:${address?.index ?? ""}:${address?.id ?? ""}:${address?.scope ?? ""}`;
     let entry = partTicks.get(key);
     if (entry === undefined) {
       const tick = shallowRef(0);

@@ -423,10 +423,10 @@ function isPortalPart(part: PrimitivePart): boolean {
  * Which part, and how, a caller means.
  *
  * A part name is a role, not an identity: a rating renders one star per star
- * and a listbox one option per row. `index` picks the repetition, `id` is its stable identity, `scope` is a
- * caller label the slot sees, and `tag`/`portal` describe where the part goes.
- * Neither `index`, `id` nor `scope` is written on the element; all reach the slot
- * callbacks in the kernel as PartAddress.
+ * and a listbox one option per row. `index` picks the repetition, `id` is its
+ * stable identity, `scope` is a caller label the slot sees, and `tag`/`portal`
+ * describe where the part goes. Neither `index`, `id` nor `scope` is written
+ * on the element; all reach the slot callbacks in the kernel as PartAddress.
  */
 export interface PartOptions {
   /** 0-based position among the parts with this name. */
@@ -519,9 +519,10 @@ export function usePart(
   const resolved = resolvePartOptions(tagOrOptions, extraOptions);
   const instance = handle.instance;
   const addressIndex = resolved.address?.index;
+  const addressId = resolved.address?.id;
   const addressScope = resolved.address?.scope;
   const sub = useRef<[number, number, string, string]>([0, 0, "", ""]);
-  sub.current[3] = name + "\0" + addressIndex + "\0" + addressScope;
+  sub.current[3] = name + "\0" + addressIndex + "\0" + addressId + "\0" + addressScope;
   sub.current[1] = instance.version();
   const subscribePartStore = useCallback(
     (onStoreChange: () => void) => {
@@ -542,7 +543,7 @@ export function usePart(
         unsub();
       };
     },
-    [instance, name, addressIndex, addressScope],
+    [instance, name, addressIndex, addressId, addressScope],
   );
   const getPartTick = useCallback(() => {
     const s = sub.current;
@@ -777,10 +778,10 @@ function definitionPortal(definition: HeadlessPartDefinition | undefined): boole
  * and listeners on it.
  *
  * A tag is either a string or `{ tag?, portal? }`; a part prop of the same name
- * (`tag`, `portal`) wins over the definition, and `index`/`scope` select a
- * repetition. `Root` routes props by `primitive.optionNames`: anything else is
- * an element prop, so `aria-*`, `className`, `ref` and data attributes reach
- * the element rather than the primitive.
+ * (`tag`, `portal`) wins over the definition, and `index`, `itemId` or `scope`
+ * select a repetition. `Root` routes props by `primitive.optionNames`:
+ * anything else is an element prop, so `aria-*`, `className`, `ref` and
+ * data attributes reach the element rather than the primitive.
  */
 export function createParts<
   Options extends PrimitiveOptions,
@@ -855,6 +856,7 @@ export function createParts<
         handle: given,
         render,
         index,
+        itemId,
         scope,
         tag,
         portal,
@@ -872,10 +874,11 @@ export function createParts<
       const definitionPortalFlag = definitionPortal(definition);
       const finalTag = typeof tag === "string" ? tag : definitionTagName;
       const finalPortal = typeof portal === "boolean" ? portal : definitionPortalFlag;
-      const partOptions: { tag?: string; portal?: boolean; index?: number; scope?: string } = {};
+      const partOptions: { tag?: string; portal?: boolean; index?: number; id?: string; scope?: string } = {};
       if (finalTag !== undefined) partOptions.tag = finalTag;
       if (finalPortal !== undefined) partOptions.portal = finalPortal;
       if (typeof index === "number") partOptions.index = index;
+      if (typeof itemId === "string") partOptions.id = itemId;
       if (typeof scope === "string") partOptions.scope = scope;
       const partProps = rest as Record<string, unknown>;
       if (children !== undefined) {

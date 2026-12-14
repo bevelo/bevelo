@@ -160,7 +160,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
     const key =
       typeof address === "number"
         ? `${name}:${address}:`
-        : `${name}:${address?.index ?? ""}:${address?.scope ?? ""}`;
+        : `${name}:${address?.index ?? ""}:${address?.id ?? ""}:${address?.scope ?? ""}`;
     let subscribe = partSubscribers.get(key);
     if (subscribe === undefined) {
       subscribe = createSubscriber((update) =>
@@ -361,7 +361,7 @@ function attachmentFor(binding: PartBinding): PartAttachment {
     byPart = new Map();
     attachments.set(handle.instance, byPart);
   }
-  const id = `${name}:${address?.index ?? ""}:${address?.scope ?? ""}`;
+  const id = `${name}:${address?.index ?? ""}:${address?.id ?? ""}:${address?.scope ?? ""}`;
   let entry = byPart.get(id);
   if (entry === undefined) {
     entry = {

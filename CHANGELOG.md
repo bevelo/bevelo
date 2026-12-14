@@ -4,7 +4,7 @@
 
 ### Sortable
 
-- **Stable row identity.** Strict sortable item and handle parts accept a stable `itemId` in React, Vue and Solid composition, and the high-level adapters pass row identity through the kernel. A controlled reorder can no longer transiently reassign one row's attributes to another row or move the roving tab stop away from the row that was just dragged.
+- **Stable row identity.** Strict sortable item and handle parts accept a stable `itemId` in React, Vue, Solid and Svelte composition, and the high-level adapters pass row identity through the kernel. A controlled reorder can no longer transiently reassign one row's attributes to another row or move the roving tab stop away from the row that was just dragged.
 
 ## 0.1.6
 
