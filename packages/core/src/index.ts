@@ -2825,6 +2825,7 @@ export {
 export {
   type PrimitiveSortableStrictOrientation,
   type PrimitiveSortableStrictCommit,
+  type PrimitiveSortableHitSlop,
   type PrimitiveSortableStrictOptions,
   type PrimitiveSortableStrictState,
   type PrimitiveSortableStrictRootPartState,

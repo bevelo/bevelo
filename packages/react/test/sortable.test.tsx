@@ -217,6 +217,37 @@ describe("Sortable", () => {
     view.unmount();
   });
 
+  it("extends the hit frame for handles outside the list bounds", async () => {
+    const onReorder = vi.fn();
+    const view = render(
+      <Sortable
+        {...base({
+          handleOnly: true,
+          hitSlop: { left: 40 },
+          onReorder,
+        })}
+        renderItem={(item, _state, { handleProps }) => (
+          <>
+            <span {...handleProps}>grip</span>
+            {item.label}
+          </>
+        )}
+      />,
+    );
+    stubLayout(view.container);
+    const handle = row(view.container, "a").querySelector<HTMLElement>('[data-part="handle"]');
+    expect(handle).not.toBeNull();
+    pointer("pointerdown", handle!, { clientX: -32, clientY: 20 });
+    pointer("pointermove", handle!, { clientX: -32, clientY: 30 });
+    pointer("pointermove", handle!, { clientX: -32, clientY: 80 });
+    await frames();
+    expect(row(view.container, "b").getAttribute("data-over")).toBe("");
+    pointer("pointerup", handle!, { clientX: -32, clientY: 80 });
+    await frames();
+    expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"], ["a"]);
+    view.unmount();
+  });
+
   it("applies itemClassName to generated rows", () => {
     const view = render(<Sortable {...base({ itemClassName: (item) => `row-${item.id}` })} />);
     expect(row(view.container, "a").className).toContain("row-a");

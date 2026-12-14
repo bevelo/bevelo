@@ -37,6 +37,7 @@ const OPTION_KEYS = [
   "itemLabel",
   "disabledIds",
   "hysteresis",
+  "hitSlop",
   "preview",
   "orientation",
   "activationDistance",

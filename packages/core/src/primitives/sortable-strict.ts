@@ -21,6 +21,8 @@ import { itemStyle } from "../bindings/sortable-dnd";
 
 export type PrimitiveSortableStrictOrientation = "vertical" | "horizontal";
 
+export type PrimitiveSortableHitSlop = Partial<Record<"top" | "right" | "bottom" | "left", number>>;
+
 export type PrimitiveSortableStrictCommit = {
   /** The row ids in the order the host should render. */
   readonly ids: string[];
@@ -49,6 +51,8 @@ export type PrimitiveSortableStrictOptions<Preview = unknown> = {
   disabledIds?: readonly string[];
   /** Pointer overlap required before hit testing leaves the prior slot, in pixels. */
   hysteresis?: number;
+  /** Pixels by which the list hit frame extends after scroll clipping. Does not move the rows. */
+  hitSlop?: PrimitiveSortableHitSlop;
   /** Adapter-specific strategy that chooses what follows the pointer. Default: the pressed row itself. */
   preview?: Preview;
   /** Whether displaced rows animate between slots. */
@@ -243,6 +247,7 @@ export const sortableStrictPrimitive = definePrimitive<
     itemLabel: "callback",
     disabledIds: "list",
     hysteresis: "number",
+    hitSlop: "value",
     preview: "value",
     handleOnly: "boolean",
     animateGaps: "boolean",

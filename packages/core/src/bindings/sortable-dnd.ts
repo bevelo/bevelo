@@ -22,6 +22,7 @@ export interface SortableZoneInput {
   readonly el: HTMLElement;
   readonly items: readonly string[];
   readonly axis: "x" | "y";
+  readonly hitSlop?: ZoneSpecBase["hitSlop"];
   readonly source?: TrackSource | undefined;
   /** Tree projection rules; a present value makes this zone hierarchical. */
   readonly tree?: TreeSpec | undefined;
@@ -183,9 +184,10 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
     for (const input of inputs) {
       seen.add(input.id);
       const treeSpec = input.tree === undefined ? {} : { tree: input.tree };
+      const hitSpec = input.hitSlop === undefined ? {} : { hitSlop: input.hitSlop };
       const spec = input.source === undefined
-        ? { id: input.id, axis: input.axis, items: input.items, disabled: settings.disabled, ...treeSpec }
-        : { id: input.id, axis: input.axis, source: input.source, disabled: settings.disabled, ...treeSpec };
+        ? { id: input.id, axis: input.axis, items: input.items, disabled: settings.disabled, ...treeSpec, ...hitSpec }
+        : { id: input.id, axis: input.axis, source: input.source, disabled: settings.disabled, ...treeSpec, ...hitSpec };
       let entry = zones.get(input.id);
       if (entry === undefined) {
         entry = { zone: dnd.zone(spec), el: null, detach: null };
