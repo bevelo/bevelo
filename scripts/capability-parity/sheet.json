@@ -1,0 +1,5 @@
+{
+  "reactOnly": {
+    "SheetDrawer": "a Sheet preset (side left/right, one detent); every adapter's Sheet takes the same `side` and `detents`"
+  }
+}

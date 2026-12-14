@@ -488,7 +488,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type ${title}RootPartProps = HeadlessRootPropsOf<typeof ${facts.primitive.factory}>;
 
-const parts = createParts(${facts.primitive.factory}, {
+const parts = /* @__PURE__ */ createParts(${facts.primitive.factory}, {
   root: ${rootDefinition},
 ${entries}
 });

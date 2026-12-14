@@ -83,7 +83,7 @@ function coreComponents() {
   for (const file of readdirSync(dir)) {
     if (!file.endsWith(".ts") || file.endsWith(".test.ts")) continue;
     const source = readFileSync(join(dir, file), "utf8");
-    for (const match of source.matchAll(/export const ([a-z][A-Za-z0-9]*)Primitive\s*=\s*definePrimitive/gu)) {
+    for (const match of source.matchAll(/export const ([a-z][A-Za-z0-9]*)Primitive\s*=\s*(?:\/\*\s*@__PURE__\s*\*\/\s*)?definePrimitive/gu)) {
       // camelCase factory name to the component's kebab-case: alertDialog → alert-dialog.
       names.add(match[1].replace(/([a-z0-9])([A-Z])/gu, "$1-$2").toLowerCase());
     }
