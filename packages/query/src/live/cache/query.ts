@@ -21,6 +21,7 @@ import {
   type StaleWindow,
 } from "../../pure/types";
 import type { ClockTimerHandle } from "../drivers";
+import { notifyManager } from "../manager/notify";
 import { createDemandAbortHandle, createTaskRunner, isTaskCancelled } from "../runner";
 import type { TaskRunner } from "../runner";
 import { DEFAULT_GC_TIME_MS, defaultEnv, isEnv, notifyEach, type CacheRuntimeEnv } from "./shared";
@@ -62,6 +63,7 @@ export interface FetchStrategy<
     readonly fetchFn: () => TData | Promise<TData>;
     readonly setData: (data: TData) => void;
     readonly signal: AbortSignal;
+    readonly isAborted?: (() => boolean) | undefined;
     readonly direction?: FetchDirection | undefined;
   }) => Promise<TData> | TData;
 }
@@ -96,7 +98,6 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
   #abort: ReturnType<typeof createDemandAbortHandle> | undefined;
   #promise: Promise<TData> | undefined;
   #preFetch: QueryEntryState<TData, TError> | undefined;
-  #gcTimer: ClockTimerHandle | undefined;
   #gcMs = DEFAULT_GC_TIME_MS;
   #hasGc = false;
   #counted = false;
@@ -256,17 +257,20 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
     if (options === prev) return;
     const prevRecord = prev as unknown as Record<string, unknown>;
     const nextRecord = options as unknown as Record<string, unknown>;
-    const keys = Object.keys(nextRecord);
-    if (keys.length === Object.keys(prevRecord).length) {
-      let same = true;
-      for (const key of keys) {
-        if (!Object.is(prevRecord[key], nextRecord[key])) {
-          same = false;
-          break;
-        }
-      }
-      if (same) return;
+    let prevCount = 0;
+    for (const k in prevRecord) {
+      if (Object.hasOwn(prevRecord, k)) prevCount += 1;
     }
+    let nextCount = 0;
+    let same = true;
+    for (const k in nextRecord) {
+      if (!Object.hasOwn(nextRecord, k)) continue;
+      nextCount += 1;
+      if (same && (!Object.hasOwn(prevRecord, k) || !Object.is(prevRecord[k], nextRecord[k]))) {
+        same = false;
+      }
+    }
+    if (same && prevCount === nextCount) return;
     this.#opts = { ...prev, ...options };
     this.updateGcTime(options.gcTime);
   }
@@ -278,21 +282,15 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
   }
 
   #clearGc(): void {
-    if (this.#gcTimer !== undefined) {
-      this.#gcTimer.cancel();
-      this.#gcTimer = undefined;
-    }
+    this.#cache.cancelEntryGc(this as unknown as QueryEntry<unknown, unknown>);
   }
 
   scheduleGc(): void {
-    this.#clearGc();
-    if (this.#watchers.size > 0 || !Number.isFinite(this.#gcMs) || this.#env.clock.isServer) return;
-    this.#gcTimer = this.#env.clock.setTimeout(() => {
-      this.#gcTimer = undefined;
-      if (this.#watchers.size === 0 && this.#state.fetchPhase === "idle") {
-        this.#cache.remove(this as unknown as QueryEntry<unknown, unknown>);
-      }
-    }, this.#gcMs);
+    if (this.#watchers.size > 0 || !Number.isFinite(this.#gcMs) || this.#env.clock.isServer) {
+      this.#clearGc();
+      return;
+    }
+    this.#cache.scheduleEntryGc(this as unknown as QueryEntry<unknown, unknown>, this.#gcMs);
   }
 
   addWatcher(watcher: QueryWatcherRef): void {
@@ -498,7 +496,7 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
           type: "setData",
           data: chunkData as TData,
           updatedAt: this.#env.clock.now(),
-          structuralSharing: this.#opts.structuralSharing ?? true,
+          structuralSharing: false,
         };
         this.#state = reduceQueryState(this.#state, action);
         this.#notifyUpdated(action);
@@ -528,7 +526,10 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
           setData: (d) => {
             this.setData(d);
           },
-          signal: abortHandle.consumeAwareTarget.signal,
+          get signal() {
+            return abortHandle.consumeAwareTarget.signal;
+          },
+          isAborted: abortHandle.isAborted,
           direction,
         });
       }
@@ -539,7 +540,9 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
           state: this.#state as QueryEntryState<unknown, Error>,
           query: this as unknown as QueryLike<unknown, Error, QueryKey>,
           client: clientRef,
-          signal: abortHandle.consumeAwareTarget.signal,
+          get signal() {
+            return abortHandle.consumeAwareTarget.signal;
+          },
           meta: context.meta,
           options: this.#opts as QuerySpec<unknown, Error, unknown, QueryKey>,
           direction,
@@ -631,6 +634,9 @@ export class QueryCache {
   readonly #byRoot = new Map<string, Set<QueryEntry<unknown, unknown>>>();
   readonly #active = new Set<QueryEntry<unknown, unknown>>();
   readonly #listeners = new Set<(event: QueryCacheEvent) => void>();
+  readonly #gcDeadlines = new Map<QueryEntry<unknown, unknown>, number>();
+  #gcTimer: ClockTimerHandle | undefined;
+  #nextGcAt = Infinity;
   #env: CacheRuntimeEnv;
   #client: QueryClientLike = FALLBACK_CLIENT;
   #fetchingCount = 0;
@@ -645,11 +651,71 @@ export class QueryCache {
     }
   }
 
+  #armGc(now: number, at: number): void {
+    this.#gcTimer?.cancel();
+    this.#nextGcAt = at;
+    this.#gcTimer = this.#env.clock.setTimeout(() => this.#sweepGc(), Math.max(0, at - now));
+  }
+
+  #sweepGc(): void {
+    this.#gcTimer = undefined;
+    this.#nextGcAt = Infinity;
+    const now = this.#env.clock.now();
+    const due: QueryEntry<unknown, unknown>[] = [];
+    let earliest = Infinity;
+    for (const [entry, deadline] of this.#gcDeadlines) {
+      if (deadline <= now) due.push(entry);
+      else if (deadline < earliest) earliest = deadline;
+    }
+    for (let i = 0; i < due.length; i += 1) {
+      const entry = due[i]!;
+      this.#gcDeadlines.delete(entry);
+      if (entry.watcherCount === 0 && entry.state.fetchPhase === "idle") {
+        this.remove(entry);
+      }
+    }
+    if (this.#gcDeadlines.size > 0 && earliest < Infinity && !this.#env.clock.isServer) {
+      this.#armGc(this.#env.clock.now(), earliest);
+    }
+  }
+
+  scheduleEntryGc(entry: QueryEntry<unknown, unknown>, delayMs: number): void {
+    if (!Number.isFinite(delayMs) || this.#env.clock.isServer) {
+      this.cancelEntryGc(entry);
+      return;
+    }
+    const now = this.#env.clock.now();
+    const at = now + Math.max(0, delayMs);
+    this.#gcDeadlines.set(entry, at);
+    if (this.#gcTimer === undefined || at < this.#nextGcAt) {
+      this.#armGc(now, at);
+    }
+  }
+
+  cancelEntryGc(entry: QueryEntry<unknown, unknown>): void {
+    if (!this.#gcDeadlines.delete(entry)) return;
+    if (this.#gcDeadlines.size === 0 && this.#gcTimer !== undefined) {
+      this.#gcTimer.cancel();
+      this.#gcTimer = undefined;
+      this.#nextGcAt = Infinity;
+    }
+  }
+
   /** Attaches the owning `QueryClient` runtime environment and client handle. */
   bindRuntime(env: CacheRuntimeEnv, client: QueryClientLike): void {
+    this.#gcTimer?.cancel();
+    this.#gcTimer = undefined;
+    this.#nextGcAt = Infinity;
     this.#env = env;
     this.#client = client;
     for (const entry of this.#entries.values()) entry.setRuntimeEnv(env);
+    if (this.#gcDeadlines.size > 0 && !env.clock.isServer) {
+      let earliest = Infinity;
+      for (const deadline of this.#gcDeadlines.values()) {
+        if (deadline < earliest) earliest = deadline;
+      }
+      if (earliest < Infinity) this.#armGc(env.clock.now(), earliest);
+    }
   }
 
   getClient(): QueryClientLike {
@@ -719,7 +785,7 @@ export class QueryCache {
 
   emit(event: QueryCacheEvent): void {
     if (this.#listeners.size === 0) return;
-    this.#env.scheduler.batch(() => notifyEach(this.#listeners, (l) => l(event)));
+    this.#env.scheduler.batch(() => notifyEach(this.#listeners, (l) => notifyManager.wrapNotify(() => l(event))));
   }
 
   subscribe(listener: (event: QueryCacheEvent) => void): () => void {
@@ -765,6 +831,7 @@ export class QueryCache {
 
   remove(entry: QueryEntry<unknown, unknown>): void {
     if (this.#entries.get(entry.queryHash) !== entry) return;
+    this.cancelEntryGc(entry);
     entry.destroy();
     this.#entries.delete(entry.queryHash);
     this.#active.delete(entry);
@@ -774,6 +841,10 @@ export class QueryCache {
   }
 
   clear(): void {
+    this.#gcTimer?.cancel();
+    this.#gcTimer = undefined;
+    this.#nextGcAt = Infinity;
+    this.#gcDeadlines.clear();
     for (const entry of Array.from(this.#entries.values())) this.remove(entry);
     this.#byRoot.clear();
     this.#active.clear();
@@ -793,7 +864,7 @@ export class QueryCache {
     const now = this.#env.clock.now();
     if (filter?.queryKey !== undefined && filter.exact === true) {
       const fast = this.#entries.get(serializeKey(filter.queryKey));
-      if (fast !== undefined && matchesQueryFilter(fast, filter, now)) return [fast];
+      if (fast !== undefined) return matchesQueryFilter(fast, filter, now) ? [fast] : [];
     }
     const rootKey = typeof filter?.queryKey?.[0] === "string" ? filter.queryKey[0] : undefined;
     const candidates =

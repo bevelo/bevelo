@@ -49,6 +49,15 @@ export type ParseDateOptions = {
 
 const DEFAULT_LOCALE = "en-US";
 const DEFAULT_STYLE: DateFormatStyle = "medium";
+const FORMATTER_CACHE_LIMIT = 128;
+
+function cacheSet<K, V>(map: Map<K, V>, key: K, value: V, limit = FORMATTER_CACHE_LIMIT): void {
+  if (!map.has(key) && map.size >= limit) {
+    const oldest = map.keys().next().value;
+    if (oldest !== undefined) map.delete(oldest);
+  }
+  map.set(key, value);
+}
 
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -59,7 +68,7 @@ function dateFormatter(locale: string, style: DateFormatStyle): Intl.DateTimeFor
     return cached;
   }
   const formatter = new Intl.DateTimeFormat(locale, { dateStyle: style, timeZone: "UTC" });
-  dateFormatters.set(cacheKey, formatter);
+  cacheSet(dateFormatters, cacheKey, formatter);
   return formatter;
 }
 
@@ -105,7 +114,7 @@ function rangeFormatter(locale: string): RangeCapableFormatter {
     dateStyle: DEFAULT_STYLE,
     timeZone: "UTC",
   }) as unknown as RangeCapableFormatter;
-  rangeFormatters.set(locale, formatter);
+  cacheSet(rangeFormatters, locale, formatter);
   return formatter;
 }
 
@@ -153,6 +162,18 @@ type RelativeUnit = "day" | "week" | "month" | "year";
  *
  * Falls back to the date's ISO form when Intl is unavailable.
  */
+const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>();
+
+function relativeFormatter(locale: string): Intl.RelativeTimeFormat {
+  const cached = relativeFormatters.get(locale);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  cacheSet(relativeFormatters, locale, formatter);
+  return formatter;
+}
+
 export function formatRelative(
   date: CivilDate,
   now: CivilDate,
@@ -166,8 +187,7 @@ export function formatRelative(
   const locale = options.locale ?? DEFAULT_LOCALE;
   const { value, unit } = relativeValue(differenceInDays(now, date));
   try {
-    const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-    return formatter.format(value, unit);
+    return relativeFormatter(locale).format(value, unit);
   } catch (error) {
     if (error instanceof RangeError) {
       return formatISODate(date);

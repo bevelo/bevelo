@@ -112,9 +112,16 @@ export function useDropZone<Op extends Operation, Spec extends ZoneSpecBase>(dnd
     // A field read for the first time may have changed while nothing tracked it, so every read
     // comes from the store; `view` only decides when the component renders and when the
     // returned object changes identity.
+    let cachedState: DragState | undefined;
+    let cachedView: ZoneView | undefined;
     const field = <K extends keyof ZoneView>(bit: number, key: K): ZoneView[K] => {
       read.current |= bit;
-      return zoneView(dnd.state.get(), id)[key];
+      const state = dnd.state.get();
+      if (state !== cachedState || cachedView === undefined) {
+        cachedState = state;
+        cachedView = zoneView(state, id);
+      }
+      return cachedView[key];
     };
     return Object.defineProperties({ ref } as DropZone<Op>, {
       over: { enumerable: true, get: () => field(OVER, "over") },

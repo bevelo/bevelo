@@ -28,6 +28,7 @@ import {
   partialMatchKey,
   queryOptions,
   replaceEqualDeep,
+  syncQueryClientAcrossTabs,
   timeoutManager,
 } from "../src/live/index";
 
@@ -404,4 +405,95 @@ describe("Query core conformance", () => {
     defaultClient.dispose();
     hydratedClient.dispose();
   });
+
+  it("preserves demand-abort semantics on infinite queries", async () => {
+    const clock = createManualClock(1_000);
+    const client = new QueryClient({ clock });
+
+    let resolveIgnored!: (v: string) => void;
+    const ignoredObs = new InfiniteQueryObserver(client, {
+      queryKey: ["inf-no-signal"],
+      initialPageParam: 0,
+      getNextPageParam: () => undefined,
+      queryFn: () =>
+        new Promise<string>((resolve) => {
+          resolveIgnored = resolve;
+        }),
+    });
+    const unsubIgnored = ignoredObs.subscribe(() => undefined);
+    await Promise.resolve();
+    const ignoredEntry = client.getQueryCache().find({ queryKey: ["inf-no-signal"] });
+    expect(ignoredEntry).toBeDefined();
+    unsubIgnored();
+    expect(ignoredEntry?.state.fetchPhase).toBe("fetching");
+    resolveIgnored("done");
+    await flushMicrotasks();
+    expect(ignoredEntry?.state.status).toBe("success");
+    expect(ignoredEntry?.state.data).toEqual({ pages: ["done"], pageParams: [0] });
+
+    let consumedAborted = false;
+    const abortObs = new InfiniteQueryObserver(client, {
+      queryKey: ["inf-with-signal"],
+      initialPageParam: 0,
+      getNextPageParam: () => undefined,
+      queryFn: ({ signal }) =>
+        new Promise<string>((_resolve, reject) => {
+          signal.addEventListener("abort", () => {
+            consumedAborted = true;
+            reject(new Error("aborted"));
+          });
+        }),
+    });
+    const unsubAbort = abortObs.subscribe(() => undefined);
+    await Promise.resolve();
+    unsubAbort();
+    await flushMicrotasks();
+    expect(consumedAborted).toBe(true);
+    client.dispose();
+  });
+
+  it("relays broadcast sync messages when default senderIds are generated", () => {
+    const listeners = new Set<(event: { readonly data: unknown }) => void>();
+    const createChannel = () => {
+      const ch = {
+        onmessage: null as ((event: { readonly data: unknown }) => void) | null,
+        postMessage(data: unknown) {
+          for (const listener of listeners) {
+            if (listener !== ch.onmessage) listener({ data });
+          }
+        },
+        close() {
+          if (ch.onmessage) listeners.delete(ch.onmessage);
+        },
+      };
+      queueMicrotask(() => {
+        if (ch.onmessage) listeners.add(ch.onmessage);
+      });
+      return ch;
+    };
+    const clientA = new QueryClient();
+    const clientB = new QueryClient();
+    const channelA = createChannel();
+    const channelB = createChannel();
+    const channels = [channelA, channelB];
+    let idx = 0;
+    const factory = () => channels[idx++]!;
+    const stopA = beveloSync(clientA, factory);
+    const stopB = beveloSync(clientB, factory);
+    listeners.add(channelA.onmessage!);
+    listeners.add(channelB.onmessage!);
+    clientA.setQueryData(["broadcast-key"], "hello");
+    expect(clientB.getQueryData(["broadcast-key"])).toBe("hello");
+    stopA();
+    stopB();
+    clientA.dispose();
+    clientB.dispose();
+  });
 });
+
+function beveloSync(
+  client: QueryClient,
+  createChannel: (name: string) => { postMessage(m: unknown): void; onmessage: ((e: { readonly data: unknown }) => void) | null; close(): void },
+): () => void {
+  return syncQueryClientAcrossTabs({ queryClient: client, createChannel });
+}

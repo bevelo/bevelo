@@ -11,8 +11,8 @@ export { defaultRangeExtractor, keepMounted, normalizeIndices, withStickyIndices
 export type { ExtractContext, RangeExtractor } from "./extract";
 export { gridCells, gridWindow } from "./grid";
 export type { FrozenEdges, GridCell, GridWindow, GridWindowOptions, SizeSource } from "./grid";
-export { createSizeIndex, toRangeIndex } from "./measure";
-export type { SizeIndex, SizeIndexOptions, SizeIndexReader } from "./measure";
+export { createSizeIndex, createUniformSizeIndex, toRangeIndex } from "./measure";
+export type { SizeIndex, SizeIndexOptions, SizeIndexReader, SizeIndexWriter } from "./measure";
 export { createSheetSizeIndex } from "./sheet-index";
 export type { SheetSizeIndex, SheetSizeIndexOptions } from "./sheet-index";
 export { alignedOffset, anchoredStart, captureAnchor, restoreAnchor, trackOf } from "./anchor";

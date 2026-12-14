@@ -169,6 +169,14 @@ describe("TanStack query-core public API parity", () => {
     expect(data).toBe("hashed");
     expect(client.getQueryData(["custom-fn", 1])).toBe("hashed");
     expect(client.getQueryCache().find({ queryKey: ["custom-fn", 1], exact: true })?.state.data).toBe("hashed");
+
+    await client.fetchQuery({
+      queryKey: ["custom-fn", 2],
+      queryFn: async () => "hashed-2",
+    });
+    const exactOne = client.getQueryCache().findAll({ queryKey: ["custom-fn", 1], exact: true });
+    expect(exactOne).toHaveLength(1);
+    expect(exactOne[0]?.queryKey).toEqual(["custom-fn", 1]);
   });
 
   it("emits TanStack observerAdded and observerRemoved cache events", async () => {

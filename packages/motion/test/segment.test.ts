@@ -78,6 +78,12 @@ describe("springSegment", () => {
     expect(byVelocity.durationMs).toBeLessThan(defaulted.durationMs);
     expect(Math.abs(byDistance.at(byDistance.durationMs).value - UP.to)).toBeLessThanOrEqual(0.5);
     expect(Math.abs(byVelocity.at(byVelocity.durationMs).velocity)).toBeLessThanOrEqual(10);
+
+    // An underdamped spring with restDistance only must not cut off on its first target crossing while still swinging.
+    const raw = solveSpring({ stiffness: 170, damping: 10, mass: 1, from: UP.from, to: UP.to, velocity: 0 });
+    const omegaD = Math.sqrt(170) * Math.sqrt(1 - (10 / (2 * Math.sqrt(170))) ** 2);
+    const lookaheadMs = (Math.PI / (2 * omegaD)) * 1000;
+    expect(Math.abs(raw.at((byDistance.durationMs + lookaheadMs) / 1000) - UP.to)).toBeLessThanOrEqual(0.51);
   });
 
   it("runs longer when the thresholds are tighter than the solver's default", () => {

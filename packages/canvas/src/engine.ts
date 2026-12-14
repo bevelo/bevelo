@@ -100,6 +100,7 @@ export function createCanvasEngine<T extends CanvasElement>(
   let visible: Rect = { x: 0, y: 0, width: 0, height: 0 };
   let batch: DirtyBatch = dirtyBatch(visible, options.maxDirtyRects === undefined ? {} : { maxRects: options.maxDirtyRects });
   const boundsOf = new Map<string, Rect>();
+  let boundsStale = false;
   const retainedGpu = backend?.supportsRetained === true;
   let docRevision = 1;
   let uploadedRevision = 0;
@@ -132,7 +133,7 @@ export function createCanvasEngine<T extends CanvasElement>(
     batch = markEverythingDirty(batch);
     if (!retainedGpu) {
       boundsOf.clear();
-      for (const element of document.list(visible)) boundsOf.set(element.id, element.bounds);
+      boundsStale = true;
     }
   };
 
@@ -161,6 +162,7 @@ export function createCanvasEngine<T extends CanvasElement>(
       }
       return;
     }
+    if (boundsStale) return;
     const previous = boundsOf.get(id);
     if (kind === "remove") {
       if (previous !== undefined) {
@@ -387,6 +389,7 @@ export function createCanvasEngine<T extends CanvasElement>(
     const claimed = r2d.drawOverlay === undefined ? undefined : r2d.overlayBounds?.();
     const windowWide = r2d.drawOverlay !== undefined && claimed === undefined;
     const toPaint: readonly Rect[] = windowWide ? [visible] : whole ? [visible] : rects;
+    const recordBounds = boundsStale && toPaint.length === 1 && toPaint[0] === visible;
     let drawn = 0;
     let candidates = 0;
 
@@ -395,6 +398,7 @@ export function createCanvasEngine<T extends CanvasElement>(
       for (const element of document.list(aligned)) {
         candidates += 1;
         if (intersectRects(element.bounds, aligned) === undefined) continue;
+        if (recordBounds) boundsOf.set(element.id, element.bounds);
         c2d.save();
         try {
           r2d.draw(c2d, element, camera);
@@ -421,6 +425,7 @@ export function createCanvasEngine<T extends CanvasElement>(
           c2d.restore();
         }
       }
+      if (recordBounds) boundsStale = false;
 
       const hasOverlay = r2d.drawOverlay !== undefined;
       if (windowWide) {
@@ -471,6 +476,11 @@ export function createCanvasEngine<T extends CanvasElement>(
 
     invalidate(): void {
       if (destroyed) return;
+      if (retainedGpu) {
+        uploadedRevision = 0;
+        structureDirty = true;
+        dirtyIds.clear();
+      }
       batch = markEverythingDirty(batch);
     },
 
@@ -500,6 +510,16 @@ export function createCanvasEngine<T extends CanvasElement>(
 export async function createCanvasEngineAsync<T extends CanvasElement>(
   options: CanvasAsyncEngineOptions<T>,
 ): Promise<CanvasEngine<T>> {
-  const backend = await createCanvasBackend(options.canvas, options.gpu, options.backendOptions);
-  return createCanvasEngine({ ...options, backend });
+  let engine: CanvasEngine<T> | undefined;
+  const userOnRestored = options.backendOptions?.onRestored;
+  const backendOptions: CanvasBackendOptions = {
+    ...options.backendOptions,
+    onRestored(event) {
+      engine?.invalidate();
+      userOnRestored?.(event);
+    },
+  };
+  const backend = await createCanvasBackend(options.canvas, options.gpu, backendOptions);
+  engine = createCanvasEngine({ ...options, backend });
+  return engine;
 }

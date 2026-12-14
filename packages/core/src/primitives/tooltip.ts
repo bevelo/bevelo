@@ -321,7 +321,7 @@ export const tooltipPrimitive = definePrimitive<
     instant: false,
     autoId: generateId("tooltip", options.idSeed),
   }),
-  api: ({ get, set, options, emit, onDestroy }) => {
+  api: ({ get, set, options, emit, whenKept, onDestroy }) => {
     // One pending delay at a time. show() replaces a pending close and hide()
     // replaces a pending open; two timers would race and whichever fired last
     // would win, which is not the same as whichever gesture was last.
@@ -355,6 +355,7 @@ export const tooltipPrimitive = definePrimitive<
       isOpen,
       close: (details) => shut(details),
     };
+    whenKept(() => () => dropWarm(owner));
     onDestroy(() => dropWarm(owner));
 
     const open = (details: HoverPopupChangeDetails): void => {

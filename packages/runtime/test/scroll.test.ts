@@ -143,6 +143,22 @@ describe("onScroll and scrolling", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  it("removes native scroll and scrollend listeners when the last onScroll subscriber unsubscribes", () => {
+    const el = stubElement({ x: 0, y: 0 });
+    const addSpy = vi.spyOn(el, "addEventListener");
+    const removeSpy = vi.spyOn(el, "removeEventListener");
+    const off1 = onScroll(el, () => undefined);
+    const off2 = onScroll(el, () => undefined);
+    expect(addSpy).toHaveBeenCalledWith("scroll", expect.any(Function), { passive: true });
+    expect(addSpy).toHaveBeenCalledWith("scrollend", expect.any(Function), { passive: true });
+
+    off1();
+    expect(removeSpy).not.toHaveBeenCalled();
+    off2();
+    expect(removeSpy).toHaveBeenCalledWith("scroll", expect.any(Function));
+    expect(removeSpy).toHaveBeenCalledWith("scrollend", expect.any(Function));
+  });
+
   it("is scrolling from the first scroll event until scrollend", () => {
     const el = stubElement({ x: 0, y: 0 });
     expect(isScrolling(el)).toBe(false);

@@ -34,6 +34,8 @@ export interface InkRenderer {
   retain(keep: Iterable<InkStroke>): void;
   /** Drops every cached raster. */
   clear(): void;
+  /** Drops every cached raster and frees any shared GPU target. */
+  dispose(): void;
   /** Bytes of rasters now cached. */
   readonly bytes: number;
   /** Whether rasters are being painted on the GPU. */
@@ -73,6 +75,15 @@ export function createInkRenderer(options: InkRendererOptions = {}): InkRenderer
   const budget = Math.max(1, options.rasterBudget ?? 16);
   const maxSide = Math.max(64, options.maxRasterSide ?? 4096);
   const cache = new Map<InkStroke, Entry>();
+  const boundsCache = new WeakMap<InkStroke, { readonly len: number; readonly box: Rect }>();
+  const boundsOf = (stroke: InkStroke): Rect => {
+    const len = stroke.samples.length;
+    const cached = boundsCache.get(stroke);
+    if (cached !== undefined && cached.len === len) return cached.box;
+    const box = strokeBounds(stroke);
+    boundsCache.set(stroke, { len, box });
+    return box;
+  };
   let bytes = 0;
   let frame = 0;
   let target: InkGpuTarget | undefined;
@@ -85,7 +96,7 @@ export function createInkRenderer(options: InkRendererOptions = {}): InkRenderer
   };
 
   const raster = (stroke: InkStroke, level: number): Entry => {
-    const box = strokeBounds(stroke);
+    const box = boundsOf(stroke);
     const area = { x: box.x - PAD, y: box.y - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 };
     const scale = Math.min(level, maxSide / Math.max(1, area.width), maxSide / Math.max(1, area.height));
     const width = Math.max(1, Math.ceil(area.width * scale));
@@ -123,7 +134,7 @@ export function createInkRenderer(options: InkRendererOptions = {}): InkRenderer
 
   const visible = (stroke: InkStroke, view: Rect | undefined): boolean => {
     if (view === undefined) return true;
-    const box = strokeBounds(stroke);
+    const box = boundsOf(stroke);
     return box.x <= view.x + view.width && view.x <= box.x + box.width && box.y <= view.y + view.height && view.y <= box.y + box.height;
   };
 
@@ -192,6 +203,12 @@ export function createInkRenderer(options: InkRendererOptions = {}): InkRenderer
       }
     },
     clear() {
+      cache.clear();
+      bytes = 0;
+    },
+    dispose() {
+      target?.dispose();
+      target = undefined;
       cache.clear();
       bytes = 0;
     },

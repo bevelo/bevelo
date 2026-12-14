@@ -179,11 +179,30 @@ interface TreeDerived {
   readonly rovingId: string | undefined;
 }
 
+let cachedTreeItems: readonly TreeItem[] | undefined;
+let cachedTreeExpanded: readonly string[] | undefined;
+let cachedTreeDisabled = false;
+let cachedTreeRows: TreeRow[] | undefined;
+
 /** The rows and the tab stop for one (options, state) pair. */
 function derive(options: PrimitiveTreeOptions, state: PrimitiveTreeState): TreeDerived {
   const items = options.items ?? EMPTY_ITEMS;
   const disabled = options.disabled === true;
-  const rows = flattenTree(items, new Set(state.expanded), disabled);
+  let rows: TreeRow[];
+  if (
+    cachedTreeRows !== undefined &&
+    cachedTreeItems === items &&
+    cachedTreeExpanded === state.expanded &&
+    cachedTreeDisabled === disabled
+  ) {
+    rows = cachedTreeRows;
+  } else {
+    rows = flattenTree(items, new Set(state.expanded), disabled);
+    cachedTreeItems = items;
+    cachedTreeExpanded = state.expanded;
+    cachedTreeDisabled = disabled;
+    cachedTreeRows = rows;
+  }
   const rovingId = rovingIdOf(rows, items, state.focused, options);
   return {
     items,
@@ -342,12 +361,13 @@ export const treePrimitive = definePrimitive<
   api: ({ get, set, options, emit }) => {
     const setExpanded = (id: string, expand: boolean): void => {
       const current = get().expanded;
+      const currentSet = new Set(current);
       const next = expand
-        ? current.includes(id)
+        ? currentSet.has(id)
           ? [...current]
           : [...current, id]
         : current.filter((entry) => entry !== id);
-      if (next.length === current.length && next.every((entry) => current.includes(entry))) {
+      if (next.length === current.length && next.every((entry) => currentSet.has(entry))) {
         return;
       }
       // The kernel drops the write when the host controls the field; asking
@@ -422,12 +442,16 @@ export const treePrimitive = definePrimitive<
     row: {
       tag: "li",
       role: "treeitem",
-      selects: (_current, currentOptions, address) => [
-        rowInProjection(address)?.item.id,
-        rowInProjection(address)?.expanded,
-        rovingId,
-        currentOptions.selected,
-      ],
+      selects: (_current, currentOptions, address) => {
+        const row = rowInProjection(address);
+        return [
+          row?.item.id,
+          row?.expanded,
+          row?.disabled,
+          row !== undefined && row.item.id === rovingId,
+          row !== undefined && currentOptions.selected === row.item.id,
+        ];
+      },
       state: (_current, currentOptions, address) => {
         const row = rowInProjection(address);
         if (row === undefined) return {};

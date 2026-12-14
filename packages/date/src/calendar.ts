@@ -147,38 +147,10 @@ export function isoWeeksInYear(year: number): number {
   return isoJanuaryFirst === 4 || (isLeapYear(year) && isoJanuaryFirst === 3) ? 53 : 52;
 }
 
-/**
- * Short weekday names in a locale, ordered from `weekStartsOn`.
- *
- * Intl supplies the names (never a hand-rolled table: that is wrong for most
- * locales). When Intl is unavailable or the locale is malformed, the English
- * three-letter names are returned so a calendar still renders instead of
- * throwing over a locale string.
- */
-export function weekdayNames(locale: string, weekStartsOn: Weekday): string[] {
-  assertWeekday(weekStartsOn);
-  let base = ENGLISH_WEEKDAYS;
-  if (typeof Intl !== "undefined" && typeof Intl.DateTimeFormat === "function") {
-    try {
-      const formatter = new Intl.DateTimeFormat(locale, {
-        weekday: "short",
-        timeZone: "UTC",
-      });
-      // 2021-01-03 was a Sunday; seven consecutive days from there.
-      base = SUNDAY_OFFSETS.map((offset) =>
-        formatter.format(new Date(Date.UTC(2021, 0, 3 + offset))),
-      );
-    } catch {
-      base = ENGLISH_WEEKDAYS;
-    }
-  }
-  return SUNDAY_OFFSETS.map((offset) => {
-    const name = base[(weekStartsOn + offset) % 7];
-    return name ?? "";
-  });
-}
-
 const SUNDAY_OFFSETS = [0, 1, 2, 3, 4, 5, 6] as const;
+const SUNDAY_DATES: readonly Date[] = SUNDAY_OFFSETS.map((offset) => new Date(Date.UTC(2021, 0, 3 + offset)));
+const WEEKDAY_CACHE_LIMIT = 64;
+const weekdayCache = new Map<string, readonly string[]>();
 
 const ENGLISH_WEEKDAYS: readonly string[] = [
   "Sun",
@@ -189,3 +161,45 @@ const ENGLISH_WEEKDAYS: readonly string[] = [
   "Fri",
   "Sat",
 ];
+
+function cachedWeekdaysFor(locale: string): readonly string[] {
+  const cached = weekdayCache.get(locale);
+  if (cached !== undefined) {
+    return cached;
+  }
+  if (typeof Intl !== "undefined" && typeof Intl.DateTimeFormat === "function") {
+    try {
+      const formatter = new Intl.DateTimeFormat(locale, {
+        weekday: "short",
+        timeZone: "UTC",
+      });
+      const resolved = SUNDAY_DATES.map((probe) => formatter.format(probe));
+      if (weekdayCache.size >= WEEKDAY_CACHE_LIMIT) {
+        const oldest = weekdayCache.keys().next().value;
+        if (oldest !== undefined) weekdayCache.delete(oldest);
+      }
+      weekdayCache.set(locale, resolved);
+      return resolved;
+    } catch {
+      return ENGLISH_WEEKDAYS;
+    }
+  }
+  return ENGLISH_WEEKDAYS;
+}
+
+/**
+ * Short weekday names in a locale, ordered from `weekStartsOn`.
+ *
+ * Intl supplies the names (never a hand-rolled table: that is wrong for most
+ * locales). When Intl is unavailable or the locale is malformed, the English
+ * three-letter names are returned so a calendar still renders instead of
+ * throwing over a locale string.
+ */
+export function weekdayNames(locale: string, weekStartsOn: Weekday): string[] {
+  assertWeekday(weekStartsOn);
+  const base = cachedWeekdaysFor(locale);
+  return SUNDAY_OFFSETS.map((offset) => {
+    const name = base[(weekStartsOn + offset) % 7];
+    return name ?? "";
+  });
+}

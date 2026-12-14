@@ -1,13 +1,18 @@
 // Notification batching singleton for coalescing subscriber callbacks.
 
+const DEFAULT_NOTIFY = (fn: () => void): void => fn();
+const DEFAULT_BATCH_NOTIFY = (fn: () => void): void => fn();
+const DEFAULT_SCHEDULE = (cb: () => void): void => {
+  setTimeout(cb, 0);
+};
+
 export class NotifyManager {
   #queue: (() => void)[] = [];
   #depth = 0;
-  #notifyFn: (fn: () => void) => void = (fn) => fn();
-  #batchNotifyFn: (fn: () => void) => void = (fn) => fn();
-  #scheduleFn: (cb: () => void) => void = (cb) => {
-    setTimeout(cb, 0);
-  };
+  #notifyFn: (fn: () => void) => void = DEFAULT_NOTIFY;
+  #batchNotifyFn: (fn: () => void) => void = DEFAULT_BATCH_NOTIFY;
+  #scheduleFn: (cb: () => void) => void = DEFAULT_SCHEDULE;
+  #customSchedule = false;
 
   setNotifyFunction(fn: (callback: () => void) => void): void {
     this.#notifyFn = fn;
@@ -19,6 +24,30 @@ export class NotifyManager {
 
   setScheduler(fn: (callback: () => void) => void): void {
     this.#scheduleFn = fn;
+    this.#customSchedule = true;
+  }
+
+  reset(): void {
+    this.#notifyFn = DEFAULT_NOTIFY;
+    this.#batchNotifyFn = DEFAULT_BATCH_NOTIFY;
+    this.#scheduleFn = DEFAULT_SCHEDULE;
+    this.#customSchedule = false;
+  }
+
+  wrapNotify(callback: () => void): void {
+    this.#notifyFn(callback);
+  }
+
+  wrapBatch(callback: () => void): void {
+    this.#batchNotifyFn(callback);
+  }
+
+  hasCustomScheduler(): boolean {
+    return this.#customSchedule;
+  }
+
+  scheduleWithCustom(callback: () => void): void {
+    this.#scheduleFn(callback);
   }
 
   batch<T>(callback: () => T): T {

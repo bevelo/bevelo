@@ -461,8 +461,14 @@ export function requestInkGpu(factory: InkCanvasFactory = defaultCanvasFactory):
     pending = createInkWebGpu({ createCanvas: factory }).then((gpu) => gpu ?? sharedInkGpu(factory));
     shared.set(factory, pending);
   }
-  return pending.then((gpu) => {
+  const current = pending;
+  return current.then((gpu) => {
     if (gpu === undefined || gpu.available) return gpu;
+    const latest = shared.get(factory);
+    if (latest !== current && latest !== undefined) {
+      return latest;
+    }
+    gpu.dispose();
     // The device or context was lost: make a fresh one, once, for this and later requests.
     const fresh = createInkWebGpu({ createCanvas: factory }).then((made) => made ?? sharedInkGpu(factory));
     shared.set(factory, fresh);

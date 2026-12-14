@@ -2,13 +2,9 @@
 // @experimental
 
 import {
-  createContext,
-  createElement,
   useCallback,
-  useContext,
   useEffect,
   useRef,
-  useState,
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
@@ -25,7 +21,6 @@ import {
   createInfiniteWatcher,
   createMutationWatcher,
   createQueryClient,
-  createQueryWatcher,
   defaultShouldDehydrateMutation,
   defaultShouldDehydrateQuery,
   dehydrate,
@@ -59,7 +54,6 @@ import {
   timeoutManager,
 } from "@bevelo/query";
 import type {
-  BivariantFn,
   CancelOptions,
   DefaultOptions,
   DehydratedCache,
@@ -110,85 +104,46 @@ import type {
   SetDataOptions,
   SkipToken,
 } from "@bevelo/query";
-import type { QueryCoreClient } from "@bevelo/query";
 import { useEngine } from "./engine";
+import {
+  IsRestoringContext,
+  IsRestoringProvider,
+  QueryClientContext,
+  QueryClientProvider,
+  QueryErrorResetBoundary,
+  noopSubscribe,
+  useIsRestoring,
+  useQuery,
+  useQueryClient,
+  useQueryErrorReset,
+  useQueryErrorResetBoundary,
+  useSuspenseQuery,
+  useSyncedQueryStore,
+} from "./query-core";
+import type {
+  QueryClientProviderProps,
+  QueryErrorResetBoundaryProps,
+  QueryErrorResetValue,
+} from "./query-core";
 
-export const QueryClientContext = createContext<QueryCoreClient | undefined>(undefined);
-
-export interface QueryClientProviderProps {
-  readonly client: QueryClient | QueryCoreClient;
-  readonly children?: ReactNode;
-}
-
-/** Provides a `QueryClient` instance to descendant React trees. */
-export function QueryClientProvider(props: QueryClientProviderProps): ReactNode {
-  const { client, children } = props;
-  useEffect(() => {
-    client.mount();
-    return () => client.unmount();
-  }, [client]);
-  return createElement(QueryClientContext.Provider, { value: client }, children);
-}
-
-/** Returns the nearest `QueryClient`, or an explicit override when provided. */
-export function useQueryClient(explicitClient?: QueryClient): QueryClient {
-  const client = explicitClient ?? (useContext(QueryClientContext) as QueryClient | undefined);
-  if (!client) {
-    throw new Error("No QueryClient set; wrap the tree in <QueryClientProvider client={...}>");
-  }
-  return client;
-}
-
-export const IsRestoringContext = createContext<boolean>(false);
-
-/** Marks a subtree whose persistence layer is actively restoring cache state. */
-export function IsRestoringProvider(props: { readonly value: boolean; readonly children?: ReactNode }): ReactNode {
-  return createElement(IsRestoringContext.Provider, { value: props.value }, props.children);
-}
-
-export function useIsRestoring(): boolean {
-  return useContext(IsRestoringContext);
-}
-
-export interface QueryErrorResetValue {
-  reset(): void;
-  clearReset(): void;
-  isReset(): boolean;
-}
-
-function createErrorResetValue(): QueryErrorResetValue {
-  let resetFlag = false;
-  return {
-    reset: () => {
-      resetFlag = true;
-    },
-    clearReset: () => {
-      resetFlag = false;
-    },
-    isReset: () => resetFlag,
-  };
-}
-
-const defaultErrorResetValue = createErrorResetValue();
-const QueryErrorResetContext = createContext<QueryErrorResetValue>(defaultErrorResetValue);
-
-export interface QueryErrorResetBoundaryProps {
-  readonly children: ReactNode | ((value: QueryErrorResetValue) => ReactNode);
-}
-
-/** Coordinates error boundary recovery for failed queries under the boundary. */
-export function QueryErrorResetBoundary(props: QueryErrorResetBoundaryProps): ReactNode {
-  const [value] = useState(createErrorResetValue);
-  const content = typeof props.children === "function" ? props.children(value) : props.children;
-  return createElement(QueryErrorResetContext.Provider, { value }, content);
-}
-
-export function useQueryErrorReset(): QueryErrorResetValue {
-  return useContext(QueryErrorResetContext);
-}
-
-/** Returns the nearest `QueryErrorResetBoundary` reset controller. */
-export const useQueryErrorResetBoundary = useQueryErrorReset;
+export {
+  IsRestoringContext,
+  IsRestoringProvider,
+  QueryClientContext,
+  QueryClientProvider,
+  QueryErrorResetBoundary,
+  useIsRestoring,
+  useQuery,
+  useQueryClient,
+  useQueryErrorReset,
+  useQueryErrorResetBoundary,
+  useSuspenseQuery,
+};
+export type {
+  QueryClientProviderProps,
+  QueryErrorResetBoundaryProps,
+  QueryErrorResetValue,
+};
 
 export interface HydrationBoundaryProps {
   readonly state?: DehydratedCache | null | undefined;
@@ -206,135 +161,6 @@ export function HydrationBoundary(props: HydrationBoundaryProps): ReactNode {
     hydrate(client, props.state, props.options);
   }
   return props.children ?? null;
-}
-
-const noopSubscribe = (): (() => void) => () => undefined;
-
-type SyncedQueryOptions<TQueryKey extends QueryKey> = {
-  readonly queryKey: TQueryKey;
-  readonly queryHash?: string | undefined;
-  readonly queryKeyHashFn?: BivariantFn<[queryKey: TQueryKey], string> | undefined;
-  readonly queryFn?: unknown;
-  readonly enabled?: unknown;
-  readonly throwOnError?: unknown;
-};
-
-function hashQueryKeyWithSpec<TQueryKey extends QueryKey>(spec: SyncedQueryOptions<TQueryKey>): string {
-  return spec.queryHash ?? hashQueryKeyByOptions(spec.queryKey, spec);
-}
-
-function shouldThrowQueryError<TQueryFnData, TError, TQueryKey extends QueryKey>(
-  throwOnError: unknown,
-  error: TError,
-  query: QueryLike<TQueryFnData, TError, TQueryKey>,
-): boolean {
-  if (typeof throwOnError === "function") {
-    return (throwOnError as (error: TError, query: QueryLike<TQueryFnData, TError, TQueryKey>) => boolean)(error, query);
-  }
-  return throwOnError === true;
-}
-
-function useSyncedQueryStore<
-  TSnapshot extends QuerySnapshot<unknown, unknown>,
-  TOptions extends SyncedQueryOptions<TQueryKey>,
-  TQueryFnData,
-  TError,
-  TQueryKey extends QueryKey,
->(
-  client: QueryClient,
-  options: TOptions,
-  createWatcher: () => {
-    get(): TSnapshot;
-    getOptimistic(opts: TOptions): TSnapshot;
-    update(opts: TOptions): void;
-    subscribe(listener: () => void): () => void;
-    getCurrentQuery(): QueryLike<TQueryFnData, TError, TQueryKey>;
-    track(snap: TSnapshot): TSnapshot;
-    dispose(): void;
-  },
-): TSnapshot {
-  const isRestoring = useIsRestoring();
-  const errorReset = useQueryErrorReset();
-  const watcher = useEngine(createWatcher);
-
-  useEffect(() => {
-    watcher.update(options);
-  });
-
-  useEffect(() => {
-    errorReset.clearReset();
-  }, [errorReset]);
-
-  const subscribe = useCallback(
-    (listener: () => void) => (isRestoring ? noopSubscribe() : watcher.subscribe(listener)),
-    [watcher, isRestoring],
-  );
-
-  const snapshot = useSyncExternalStore(subscribe, watcher.get, () => watcher.getOptimistic(options));
-  const currentQuery = watcher.getCurrentQuery();
-  const skippedChanged = (options.queryFn === skipToken) === snapshot.isEnabled;
-  const boolEnabledChanged =
-    typeof options.enabled === "boolean" && !skippedChanged && snapshot.isEnabled !== options.enabled;
-  const result =
-    currentQuery.queryHash !== hashQueryKeyWithSpec(client.defaultQueryOptions(options)) || skippedChanged || boolEnabledChanged
-      ? watcher.getOptimistic(options)
-      : snapshot;
-
-  if (result.isError && !result.isFetching && !errorReset.isReset()) {
-    if (shouldThrowQueryError(options.throwOnError, result.error as TError, currentQuery)) {
-      throw result.error;
-    }
-  }
-
-  return watcher.track(result);
-}
-
-/** Subscribes a React component to a single cached query with tracked property reads. */
-export function useQuery<
-  TQueryFnData = unknown,
-  TError = Error,
-  TData = TQueryFnData,
-  TQueryKey extends QueryKey = QueryKey,
->(
-  options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
-  queryClient?: QueryClient,
-): QuerySnapshot<TData, TError> {
-  const client = useQueryClient(queryClient);
-  return useSyncedQueryStore<
-    QuerySnapshot<TData, TError>,
-    QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
-    TQueryFnData,
-    TError,
-    TQueryKey
-  >(client, options, () => createQueryWatcher(client, options));
-}
-
-/** Suspense-enabled query hook that guarantees `data` is defined once resolved. */
-export function useSuspenseQuery<
-  TQueryFnData = unknown,
-  TError = Error,
-  TData = TQueryFnData,
-  TQueryKey extends QueryKey = QueryKey,
->(
-  options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
-  queryClient?: QueryClient,
-): DefinedQuerySnapshot<TData, TError> {
-  const client = useQueryClient(queryClient);
-  const errorReset = useQueryErrorReset();
-  const safeOptions: QuerySpec<TQueryFnData, TError, TData, TQueryKey> = {
-    ...options,
-    enabled: true,
-    gcTime: Math.max(options.gcTime ?? 1_000, 1_000),
-    throwOnError: true,
-  };
-  const result = useQuery(safeOptions, client);
-
-  if (result.isPending || (result.isError && errorReset.isReset())) {
-    const entry = client.getQueryCache().build(client.defaultQueryOptions(safeOptions));
-    throw entry.promise ?? entry.fetch();
-  }
-
-  return result as DefinedQuerySnapshot<TData, TError>;
 }
 
 /** Subscribes a React component to paginated/infinite query results. */

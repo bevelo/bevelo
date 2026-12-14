@@ -161,6 +161,132 @@ describe("gpu", () => {
     expect(createInkGpu({ createCanvas: fakeFactory().factory })).toBeUndefined();
     expect(sharedInkGpu(fakeFactory().factory)).toBeUndefined();
   });
+
+  it("releases targets on renderer.dispose() and liveStroke.dispose(), guards lost contexts, and deletes VAOs", () => {
+    const deletedVaos: unknown[] = [];
+    const deletedTextures: unknown[] = [];
+    const deletedFramebuffers: unknown[] = [];
+    const listeners = new Map<string, Set<(event?: Event) => void>>();
+    let contextLost = false;
+    let nextId = 1;
+    const gl = {
+      VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4,
+      ARRAY_BUFFER: 5, STATIC_DRAW: 6, STREAM_DRAW: 7, FLOAT: 8, TEXTURE_2D: 9,
+      RGBA: 10, RGBA8: 11, UNSIGNED_BYTE: 12, TEXTURE_WRAP_S: 13, TEXTURE_WRAP_T: 14,
+      TEXTURE_MIN_FILTER: 15, TEXTURE_MAG_FILTER: 16, REPEAT: 17, CLAMP_TO_EDGE: 18,
+      LINEAR: 19, LINEAR_MIPMAP_LINEAR: 20, NEAREST: 21, FRAMEBUFFER: 22,
+      COLOR_ATTACHMENT0: 23, READ_FRAMEBUFFER: 24, DRAW_FRAMEBUFFER: 25,
+      COLOR_BUFFER_BIT: 26, SCISSOR_TEST: 27, BLEND: 28, TEXTURE0: 29, TEXTURE1: 30,
+      FUNC_ADD: 31, MAX: 32, ONE: 33, ZERO: 34, ONE_MINUS_SRC_ALPHA: 35, TRIANGLES: 36,
+      UNPACK_PREMULTIPLY_ALPHA_WEBGL: 37,
+      createShader: () => ({ id: nextId++ }),
+      shaderSource: () => undefined,
+      compileShader: () => undefined,
+      getShaderParameter: () => true,
+      createProgram: () => ({ id: nextId++ }),
+      attachShader: () => undefined,
+      linkProgram: () => undefined,
+      getProgramParameter: () => true,
+      deleteShader: () => undefined,
+      getUniformLocation: () => ({ id: nextId++ }),
+      createBuffer: () => ({ id: nextId++ }),
+      bindBuffer: () => undefined,
+      bufferData: () => undefined,
+      createVertexArray: () => ({ id: nextId++ }),
+      bindVertexArray: () => undefined,
+      enableVertexAttribArray: () => undefined,
+      vertexAttribPointer: () => undefined,
+      vertexAttribDivisor: () => undefined,
+      createTexture: () => ({ id: nextId++ }),
+      bindTexture: () => undefined,
+      pixelStorei: () => undefined,
+      texImage2D: () => undefined,
+      texParameteri: () => undefined,
+      generateMipmap: () => undefined,
+      createFramebuffer: () => ({ id: nextId++ }),
+      framebufferTexture2D: () => undefined,
+      bindFramebuffer: () => undefined,
+      viewport: () => undefined,
+      disable: () => undefined,
+      enable: () => undefined,
+      clearColor: () => undefined,
+      clear: () => undefined,
+      useProgram: () => undefined,
+      uniform1f: () => undefined,
+      uniform1i: () => undefined,
+      uniform2f: () => undefined,
+      uniform4f: () => undefined,
+      activeTexture: () => undefined,
+      blendEquation: () => undefined,
+      blendFunc: () => undefined,
+      drawArrays: () => undefined,
+      drawArraysInstanced: () => undefined,
+      blitFramebuffer: () => undefined,
+      isContextLost: () => contextLost,
+      deleteVertexArray: (vao: unknown) => deletedVaos.push(vao),
+      deleteTexture: (tex: unknown) => deletedTextures.push(tex),
+      deleteFramebuffer: (fb: unknown) => deletedFramebuffers.push(fb),
+      deleteBuffer: () => undefined,
+      deleteProgram: () => undefined,
+    };
+
+    const { factory } = fakeFactory();
+    const gpuFactory = ((width: number, height: number) => {
+      const canvas = factory(width, height) as unknown as {
+        width: number;
+        height: number;
+        getContext(type: string, opts?: unknown): unknown;
+        addEventListener(type: string, fn: (event?: Event) => void): void;
+        removeEventListener(type: string, fn: (event?: Event) => void): void;
+      };
+      const origGetContext = canvas.getContext.bind(canvas);
+      canvas.getContext = (type: string, opts?: unknown) =>
+        type === "webgl2" ? gl : origGetContext(type, opts);
+      canvas.addEventListener = (type, fn) => {
+        const set = listeners.get(type) ?? new Set();
+        set.add(fn);
+        listeners.set(type, set);
+      };
+      canvas.removeEventListener = (type, fn) => {
+        listeners.get(type)?.delete(fn);
+      };
+      return canvas as unknown as InkCanvas;
+    }) as typeof factory;
+
+    const gpu = createInkGpu({ createCanvas: gpuFactory });
+    expect(gpu).toBeDefined();
+    expect(gpu!.available).toBe(true);
+
+    // Renderer disposes its target cleanly
+    const renderer = createInkRenderer({ createCanvas: gpuFactory, gpu: gpu! });
+    renderer.draw(screen().ctx, [stroke("g1")]);
+    expect(deletedTextures).toHaveLength(0);
+    renderer.dispose();
+    expect(deletedTextures.length).toBeGreaterThanOrEqual(2);
+    expect(deletedFramebuffers.length).toBeGreaterThanOrEqual(2);
+
+    // Live stroke disposes its GPU target cleanly on cancel/dispose without calling finish()
+    const texBefore = deletedTextures.length;
+    const live = createLiveStroke({ brush: "pen", color: "#000", opacity: 1, size: 4, seed: 1, scale: 1, createCanvas: gpuFactory, gpu: gpu! });
+    live.add(...inputs(5));
+    live.draw(screen().ctx);
+    live.dispose();
+    expect(deletedTextures.length).toBeGreaterThan(texBefore);
+
+    // Lost context calls preventDefault() and guards cover/erase/finish
+    const target = gpu!.createTarget()!;
+    let prevented = false;
+    const lostEvent = { preventDefault: () => { prevented = true; } } as unknown as Event;
+    for (const fn of listeners.get("webglcontextlost") ?? []) fn(lostEvent);
+    expect(prevented).toBe(true);
+    expect(gpu!.available).toBe(false);
+    target.cover(stroke("lost"), inputs(2) as never, 0, 2, undefined);
+    target.erase([{ id: "e", width: 4, path: [{ x: 0, y: 0 }, { x: 5, y: 5 }] }]);
+    expect(target.finish(stroke("lost")).width).toBe(0);
+
+    gpu!.dispose();
+    expect(deletedVaos).toHaveLength(3);
+  });
 });
 
 describe("gpu instances", () => {

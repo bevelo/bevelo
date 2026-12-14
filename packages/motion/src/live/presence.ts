@@ -296,15 +296,31 @@ export function createPresenceGroup<T>(options: PresenceGroupOptions = {}): Pres
   let synced = false;
   let disposed = false;
 
-  function pop(member: Member<T>): void {
+  interface PopMeasurement {
+    readonly member: Member<T>;
+    readonly top: number;
+    readonly left: number;
+    readonly width: number;
+    readonly height: number;
+  }
+
+  function measurePop(member: Member<T>): PopMeasurement | null {
     const el = member.el;
-    if (el === null || member.popped !== null) return;
+    if (el === null || member.popped !== null) return null;
     const view = el.ownerDocument.defaultView;
     const computed = view?.getComputedStyle(el);
-    const top = el.offsetTop - (parseFloat(computed?.marginTop ?? "") || 0);
-    const left = el.offsetLeft - (parseFloat(computed?.marginLeft ?? "") || 0);
-    const width = el.offsetWidth;
-    const height = el.offsetHeight;
+    return {
+      member,
+      top: el.offsetTop - (parseFloat(computed?.marginTop ?? "") || 0),
+      left: el.offsetLeft - (parseFloat(computed?.marginLeft ?? "") || 0),
+      width: el.offsetWidth,
+      height: el.offsetHeight,
+    };
+  }
+
+  function applyPop({ member, top, left, width, height }: PopMeasurement): void {
+    const el = member.el;
+    if (el === null || member.popped !== null) return;
     const { style } = el;
     member.popped = { position: style.position, top: style.top, left: style.left, width: style.width, height: style.height };
     style.position = "absolute";
@@ -344,15 +360,22 @@ export function createPresenceGroup<T>(options: PresenceGroupOptions = {}): Pres
     const previous = new Map(state.entries.map((entry) => [entry.key, entry.state]));
     state = next;
     const changed: [string, Member<T>, PresenceState][] = [];
+    const pendingPops: PopMeasurement[] = [];
     states = new Map();
     for (const entry of next.entries) {
       states.set(entry.key, entry.state);
       const member = members.get(entry.key);
       if (member === undefined) continue;
       if (previous.get(entry.key) === entry.state) continue;
+      if (entry.state === "exiting" && next.mode === "popLayout") {
+        const measured = measurePop(member);
+        if (measured !== null) pendingPops.push(measured);
+      }
       member.el?.setAttribute("data-state", entry.state);
-      if (entry.state === "exiting" && next.mode === "popLayout") pop(member);
       changed.push([entry.key, member, entry.state]);
+    }
+    for (const measurement of pendingPops) {
+      applyPop(measurement);
     }
     let exited = 0;
     for (const [key, member] of members) {
@@ -431,7 +454,10 @@ export function createPresenceGroup<T>(options: PresenceGroupOptions = {}): Pres
       member.el = el;
       const entryState = states.get(key) ?? "closed";
       el.setAttribute("data-state", entryState);
-      if (entryState === "exiting" && state.mode === "popLayout") pop(member);
+      if (entryState === "exiting" && state.mode === "popLayout") {
+        const measured = measurePop(member);
+        if (measured !== null) applyPop(measured);
+      }
       reconcile(key, member, entryState);
       // A detach stops the run but settles nothing; the element comes back through `attach`.
       return () => {

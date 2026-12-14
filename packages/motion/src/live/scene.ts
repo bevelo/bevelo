@@ -481,13 +481,19 @@ export function createScene(options: SceneOptions): Scene {
       projection.travelling = travelling;
     }
     applyCounters();
-    let travelling = false;
-    for (const projection of projections.values()) {
-      const ancestor = projection.counter === null ? null : projection.counter.projection;
+    const resolved = new Set<Projection>();
+    const resolveRunning = (p: Projection): boolean => {
+      if (resolved.has(p)) return p.running;
+      resolved.add(p);
+      const ancestor = p.counter === null ? null : p.counter.projection;
       // A counter child stays alive while its ancestor travels, even after its own channels
       // have landed: its scale is only identity once the ancestor's scale is.
-      projection.running = projection.travelling || (ancestor !== null && ancestor.running);
-      if (projection.running) travelling = true;
+      p.running = p.travelling || (ancestor !== null && resolveRunning(ancestor));
+      return p.running;
+    };
+    let travelling = false;
+    for (const projection of projections.values()) {
+      if (resolveRunning(projection)) travelling = true;
     }
     if (travelling) frame.request();
   }

@@ -213,17 +213,38 @@ function searchTextOf(
   return text === valueOf(state, options) ? "" : text;
 }
 
+let cachedAutoOptions: readonly string[] | undefined;
+let cachedAutoSearch: string | undefined;
+let cachedAutoFilter: PrimitiveAutocompleteOptions["filter"] | undefined;
+let cachedAutoVisible: readonly string[] | undefined;
+
 /** The suggestions the current text leaves, in host order. */
 function visibleOf(
   state: PrimitiveAutocompleteState,
   options: PrimitiveAutocompleteOptions,
 ): readonly string[] {
-  return filterOptions(
-    options.options ?? [],
-    searchTextOf(state, options),
-    options.filter ?? defaultAutocompleteFilter,
-  );
+  const rawOptions = options.options ?? [];
+  const searchText = searchTextOf(state, options);
+  const filter = options.filter;
+  if (
+    cachedAutoVisible !== undefined &&
+    cachedAutoOptions === rawOptions &&
+    cachedAutoSearch === searchText &&
+    cachedAutoFilter === filter
+  ) {
+    return cachedAutoVisible;
+  }
+  const result = filterOptions(rawOptions, searchText, filter ?? defaultAutocompleteFilter);
+  cachedAutoOptions = rawOptions;
+  cachedAutoSearch = searchText;
+  cachedAutoFilter = filter;
+  cachedAutoVisible = result;
+  return result;
 }
+
+let cachedAutoActiveList: readonly string[] | undefined;
+let cachedAutoActiveId: string | undefined;
+let cachedAutoActiveIndex = -1;
 
 /** The highlighted row's index in `visible`, or -1 when nothing is highlighted. */
 function activeIndexOf(
@@ -233,7 +254,14 @@ function activeIndexOf(
   if (active === undefined) {
     return -1;
   }
-  return visible.indexOf(active);
+  if (cachedAutoActiveList === visible && cachedAutoActiveId === active) {
+    return cachedAutoActiveIndex;
+  }
+  const idx = visible.indexOf(active);
+  cachedAutoActiveList = visible;
+  cachedAutoActiveId = active;
+  cachedAutoActiveIndex = idx;
+  return idx;
 }
 
 /** The visible label's text. */

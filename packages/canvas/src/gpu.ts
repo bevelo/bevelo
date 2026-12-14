@@ -486,7 +486,7 @@ function createRetainedState<T extends CanvasElement>(enc: CanvasGpuEncoder<T>) 
   const batch = createGpuBatch();
   const patchBatch = createGpuBatch(4);
   const idToSlot = new Map<string, number>();
-  let patchable = true, sceneCount = 0, sceneElementCount = 0;
+  let sceneCount = 0, sceneElementCount = 0;
 
   const prepare = (
     f: CanvasRenderFrame<T>,
@@ -496,10 +496,12 @@ function createRetainedState<T extends CanvasElement>(enc: CanvasGpuEncoder<T>) 
       return { mode: "retained", totalCount: sceneCount, drawn: sceneElementCount, overlay: false };
     }
     if (f.dirtyIds !== undefined && !f.structureDirty && enc.encodeOverlay === undefined) {
-      if (!patchable || f.dirtyIds.size === 0) return { mode: "needsFull", totalCount: 0, drawn: 0, overlay: false };
+      if (f.dirtyIds.size === 0) return { mode: "needsFull", totalCount: 0, drawn: 0, overlay: false };
       for (let i = 0; i < f.elements.length; i += 1) {
-        const el = f.elements[i]!, slot = idToSlot.get(el.id);
-        if (slot === undefined) return { mode: "needsFull", totalCount: 0, drawn: 0, overlay: false };
+        if (!idToSlot.has(f.elements[i]!.id)) return { mode: "needsFull", totalCount: 0, drawn: 0, overlay: false };
+      }
+      for (let i = 0; i < f.elements.length; i += 1) {
+        const el = f.elements[i]!, slot = idToSlot.get(el.id)!;
         patchBatch.clear(); enc.encode(patchBatch, el, f.camera);
         if (patchBatch.count !== 1) return { mode: "needsFull", totalCount: 0, drawn: 0, overlay: false };
         const base = slot * S;
@@ -508,12 +510,11 @@ function createRetainedState<T extends CanvasElement>(enc: CanvasGpuEncoder<T>) 
       }
       return { mode: "patch", totalCount: sceneCount, drawn: sceneElementCount, overlay: false };
     }
-    batch.clear(); idToSlot.clear(); patchable = true;
+    batch.clear(); idToSlot.clear();
     for (let i = 0; i < f.elements.length; i += 1) {
       const el = f.elements[i]!, start = batch.count;
       enc.encode(batch, el, f.camera);
       if (batch.count - start === 1) idToSlot.set(el.id, start);
-      else patchable = false;
     }
     sceneCount = batch.count; sceneElementCount = f.elements.length;
     const overlay = enc.encodeOverlay !== undefined;

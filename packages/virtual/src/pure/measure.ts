@@ -239,6 +239,7 @@ export function createUniformSizeIndex({ count, size }: { readonly count: number
   const compressed = {
     count: sizeCount,
     set(index: number, measured: number): void {
+      if (sanitizeSize(measured) === uniform) return;
       // Replacing the methods keeps one object identity without a delegation branch on every read.
       Object.assign(compressed, createSizeIndex({ count: sizeCount, estimate: () => uniform })).set(index, measured);
     },
@@ -273,13 +274,13 @@ export function createUniformSizeIndex({ count, size }: { readonly count: number
  * would be a function, the window's arithmetic would produce `NaN`, and every offset would
  * come back zero. One adapter, exported, so the grid and the DOM layer cannot each get it subtly wrong.
  */
-export function toRangeIndex(index: SizeIndex | RangeIndex): RangeIndex {
+export function toRangeIndex(index: SizeIndexReader | RangeIndex): RangeIndex {
   // Already a range index: `total` is a number rather than the method `SizeIndex` publishes.
   // Accepting both here means the grid, the column window and the DOM layer each hand over
   // whatever index they hold instead of all three spelling the adapter differently.
   const total: unknown = index.total;
   if (typeof total === "number") return index as RangeIndex;
-  const sizes = index as SizeIndex;
+  const sizes = index as SizeIndexReader;
   return {
     get count() {
       return sizes.count;

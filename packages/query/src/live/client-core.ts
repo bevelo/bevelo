@@ -21,10 +21,10 @@ import type {
   ResetQueryFilters,
   SetDataOptions,
 } from "../pure/types";
-import { QueryCache } from "./cache";
-import type { CacheRuntimeEnv, FetchCallOptions } from "./cache";
+import { QueryCache, type FetchCallOptions } from "./cache/query";
+import type { CacheRuntimeEnv } from "./cache/shared";
 import {
-  createBatchScheduler,
+  createGlobalBatchScheduler,
   createGlobalFocusSignal,
   createGlobalOnlineSignal,
   createSystemClock,
@@ -102,7 +102,7 @@ export class QueryCoreClient implements QueryClientLike {
       clock: config.clock ?? createSystemClock(),
       focus: config.focus ?? createGlobalFocusSignal(),
       online: config.online ?? createGlobalOnlineSignal(),
-      scheduler: config.scheduler ?? createBatchScheduler(),
+      scheduler: config.scheduler ?? createGlobalBatchScheduler(),
       onActivity: () => this.#notifyAct(),
     };
     this.#qc = config.queryCache ?? new QueryCache({}, this.#env);

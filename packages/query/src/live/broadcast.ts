@@ -25,6 +25,13 @@ type SyncMessage =
 
 let nextFallbackSender = 1;
 
+function generateSenderId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}-${nextFallbackSender++}`;
+}
+
 /** Broadcasts query data updates, invalidations, and removals across browser tabs. */
 export function syncQueryClientAcrossTabs(options: BroadcastSyncOptions): () => void {
   const name = options.channelName ?? "bevelo:query-sync";
@@ -39,7 +46,7 @@ export function syncQueryClientAcrossTabs(options: BroadcastSyncOptions): () => 
   }
 
   const channel = createChannel(name);
-  const sender = options.senderId ?? `tab-${nextFallbackSender++}`;
+  const sender = options.senderId ?? generateSenderId();
   const suppressedHashes = new Set<string>();
 
   const unsub = options.queryClient.getQueryCache().subscribe((event) => {

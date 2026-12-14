@@ -28,11 +28,18 @@ export function insidePolygon(point: Point, path: readonly Point[]): boolean {
 }
 
 function boundsOf(path: readonly Point[]): Rect {
-  const xs = path.map((point) => point.x);
-  const ys = path.map((point) => point.y);
-  const left = Math.min(...xs);
-  const top = Math.min(...ys);
-  return { x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < path.length; i += 1) {
+    const p = path[i]!;
+    if (p.x < minX) minX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y > maxY) maxY = p.y;
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
 /** Creates a lasso tool. Not in the default list: a host registers it. */

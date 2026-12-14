@@ -168,21 +168,15 @@ function derive(options: PrimitiveTableOptions, state: PrimitiveTableState): Tab
       state.focused === undefined
         ? -1
         : rows.findIndex((row) => row.disabled !== true && row.id === state.focused);
-    if (preferred === -1) {
-      preferred = rows.findIndex((row) => row.disabled !== true && selected.includes(row.id));
+    if (preferred === -1 && selected.length > 0) {
+      const selectedSet = new Set(selected);
+      preferred = rows.findIndex((row) => row.disabled !== true && selectedSet.has(row.id));
     }
     const grid = tableGridFocus(rows);
     const cell = preferred !== -1 ? grid.focus(preferred, 0) : grid.active();
     rovingId = cell === undefined ? undefined : rows[cell.row]?.id;
   }
   return { rows, selected, focused: state.focused, enabled, rovingId };
-}
-
-function columnAt(
-  options: PrimitiveTableOptions,
-  id: string | undefined,
-): TableColumn | undefined {
-  return (options.columns ?? EMPTY_COLUMNS).find((column) => column.id === id);
 }
 
 /**
@@ -201,13 +195,17 @@ export function tableCellValue(
 }
 
 function selectedCount(
-  options: PrimitiveTableOptions,
+  selectedSet: ReadonlySet<string>,
   enabled: readonly TableRow[],
 ): { readonly all: boolean; readonly some: boolean } {
-  const selected = options.selected ?? EMPTY_IDS;
-  const chosen = enabled.filter((row) => selected.includes(row.id));
-  const all = enabled.length > 0 && chosen.length === enabled.length;
-  return { all, some: chosen.length > 0 && !all };
+  let chosenCount = 0;
+  if (selectedSet.size > 0) {
+    for (const row of enabled) {
+      if (selectedSet.has(row.id)) chosenCount += 1;
+    }
+  }
+  const all = enabled.length > 0 && chosenCount === enabled.length;
+  return { all, some: chosenCount > 0 && !all };
 }
 
 /**
@@ -233,9 +231,10 @@ function selectionName(
 function selectAllState(
   options: PrimitiveTableOptions,
   enabled: readonly TableRow[],
+  selectedSet: ReadonlySet<string> = new Set(options.selected ?? EMPTY_IDS),
 ): "checked" | "unchecked" | "indeterminate" {
   if ((options.selection ?? "none") !== "multiple") return "unchecked";
-  const { all, some } = selectedCount(options, enabled);
+  const { all, some } = selectedCount(selectedSet, enabled);
   return some ? "indeterminate" : all ? "checked" : "unchecked";
 }
 
@@ -393,7 +392,7 @@ export const tablePrimitive = definePrimitive<
         const enabled = (optionsNow.rows ?? EMPTY_ROWS).filter((row) => row.disabled !== true);
         if (enabled.length === 0) return;
         const selected = optionsNow.selected ?? EMPTY_IDS;
-        const { all } = selectedCount(optionsNow, enabled);
+        const { all } = selectedCount(new Set(selected), enabled);
         if (all) {
           const selectable = new Set(enabled.map((row) => row.id));
           reportSelection(selected.filter((id) => !selectable.has(id)));
@@ -431,6 +430,11 @@ export const tablePrimitive = definePrimitive<
     const rovingId = derived.rovingId;
     const interactive = selection !== "none" || options.onActivate !== undefined;
     const columnCount = columns.length + (selection === "none" ? 0 : 1);
+    const selectedSet = new Set(derived.selected);
+    const columnById = new Map(columns.map((column) => [column.id, column]));
+    let cachedAllState: "checked" | "unchecked" | "indeterminate" | undefined;
+    const resolvedAllState = (): "checked" | "unchecked" | "indeterminate" =>
+      (cachedAllState ??= selectAllState(options, enabledRows, selectedSet));
 
     return {
       root: {
@@ -485,11 +489,11 @@ export const tablePrimitive = definePrimitive<
         role: "checkbox",
         when: () => selection !== "none",
         state: () => {
-          const state = selectAllState(options, enabledRows);
+          const state = resolvedAllState();
           return { state, disabled: selectAllDisabled(options, enabledRows) };
         },
         attrs: (): Record<string, AttrValue> => {
-          const state = selectAllState(options, enabledRows);
+          const state = resolvedAllState();
           const disabled = selectAllDisabled(options, enabledRows);
           return checkboxAttributes(state, {
             "aria-label": "Select all rows",
@@ -592,15 +596,19 @@ export const tablePrimitive = definePrimitive<
       },
       row: {
         tag: "tr",
-        selects: (_current, currentOptions, address) => [
-          rovingId,
-          currentOptions.selected,
-          currentOptions.rows?.[address.index ?? 0],
-        ],
-        state: (_current, currentOptions, address) => {
+        selects: (_current, currentOptions, address) => {
+          const row = rows[address.index ?? 0];
+          return [
+            row !== undefined && row.id === rovingId,
+            row !== undefined && selectedSet.has(row.id),
+            row,
+            currentOptions.selection,
+          ];
+        },
+        state: (_current, _currentOptions, address) => {
           const row = rows[address.index ?? 0];
           if (row === undefined) return {};
-          const selected = (currentOptions.selected ?? EMPTY_IDS).includes(row.id);
+          const selected = selectedSet.has(row.id);
           return {
             id: row.id,
             index: address.index ?? 0,
@@ -610,10 +618,10 @@ export const tablePrimitive = definePrimitive<
             tabStop: row.id === rovingId,
           };
         },
-        attrs: (_current, currentOptions, address): Record<string, AttrValue> => {
+        attrs: (_current, _currentOptions, address): Record<string, AttrValue> => {
           const row = rows[address.index ?? 0];
           if (row === undefined) return {};
-          const selected = (currentOptions.selected ?? EMPTY_IDS).includes(row.id);
+          const selected = selectedSet.has(row.id);
           const disabled = row.disabled === true;
           return {
             "data-row": row.id,
@@ -649,11 +657,22 @@ export const tablePrimitive = definePrimitive<
       "row-selection": {
         tag: "span",
         role: "checkbox",
+        selects: (_current, currentOptions, address) => {
+          const row = rows[address.index ?? 0];
+          return [
+            selection,
+            row !== undefined && selectedSet.has(row.id),
+            row?.disabled === true,
+            row,
+            columns[0],
+            currentOptions.selectionLabel,
+          ];
+        },
         when: () => selection !== "none",
         state: (_current, currentOptions, address) => {
           const row = rows[address.index ?? 0];
           const index = address.index ?? 0;
-          const selected = row !== undefined && (currentOptions.selected ?? EMPTY_IDS).includes(row.id);
+          const selected = row !== undefined && selectedSet.has(row.id);
           return {
             state: selected ? "checked" : "unchecked",
             disabled: row?.disabled === true,
@@ -664,7 +683,7 @@ export const tablePrimitive = definePrimitive<
           const row = rows[address.index ?? 0];
           if (row === undefined) return {};
           const index = address.index ?? 0;
-          const selected = (currentOptions.selected ?? EMPTY_IDS).includes(row.id);
+          const selected = selectedSet.has(row.id);
           const disabled = row.disabled === true;
           return checkboxAttributes(selected ? "checked" : "unchecked", {
             "aria-label": selectionName(currentOptions, row, index),
@@ -690,13 +709,13 @@ export const tablePrimitive = definePrimitive<
         // for it to call once. Computing it here would run a host `column.cell`
         // callback again on every part read, and an adapter reads a part more
         // than once per render.
-        state: (_current, currentOptions, address) => {
+        state: (_current, _currentOptions, address) => {
           const row = rows[address.index ?? 0];
-          const column = columnAt(currentOptions, address.scope);
+          const column = address.scope === undefined ? undefined : columnById.get(address.scope);
           return { rowId: row?.id, columnId: column?.id ?? "" };
         },
-        attrs: (_current, currentOptions, address): Record<string, AttrValue> => {
-          const column = columnAt(currentOptions, address.scope);
+        attrs: (_current, _currentOptions, address): Record<string, AttrValue> => {
+          const column = address.scope === undefined ? undefined : columnById.get(address.scope);
           if (column === undefined) return {};
           return {
             "data-column": column.id,

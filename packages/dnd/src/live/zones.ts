@@ -119,6 +119,7 @@ export function createRegistry(layoutRect: (el: Element) => Rect): Registry {
     const { spec, el } = record;
     if (spec.disabled === true || el === null) return null;
     const axis = spec.axis ?? "y";
+    const box = el.getBoundingClientRect();
     const measured = reader.measure?.(spec);
     let origin: Point;
     let track: ItemTrack;
@@ -126,7 +127,6 @@ export function createRegistry(layoutRect: (el: Element) => Rect): Registry {
       ({ origin, track } = measured);
     } else {
       // The viewport position of the zone's content offset 0.
-      const box = el.getBoundingClientRect();
       const at = { x: box.left + el.clientLeft - el.scrollLeft, y: box.top + el.clientTop - el.scrollTop };
       if (record.dirty || record.track === null) {
         const rectOf = (key: string): Rect | undefined => {
@@ -141,7 +141,6 @@ export function createRegistry(layoutRect: (el: Element) => Rect): Registry {
       origin = at;
       track = record.track;
     }
-    const box = el.getBoundingClientRect();
     const slop = spec.hitSlop;
     let clip: Rect | undefined = box;
     for (const scroller of scrollersOf(record)) clip = clip && intersection(clip, scroller.viewport());

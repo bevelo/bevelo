@@ -1,6 +1,7 @@
 // Injectable clock, focus, online, and batching drivers bridged to global managers by default.
 import { environmentManager } from "./manager/environment";
 import { focusManager } from "./manager/focus";
+import { notifyManager } from "./manager/notify";
 import { onlineManager } from "./manager/online";
 import { timeoutManager } from "./manager/timeout";
 
@@ -245,8 +246,7 @@ export interface BatchScheduler {
   setNotifyWrapper(wrapper: (fn: () => void) => void): void;
 }
 
-/** Microtask-batched notification scheduler with synchronous `batch()` support. */
-export function createBatchScheduler(): BatchScheduler {
+function createScheduler(useGlobalNotify: boolean): BatchScheduler {
   let queue: (() => void)[] = [];
   let depth = 0;
   let notifyWrapper: (fn: () => void) => void = (fn) => fn();
@@ -255,6 +255,14 @@ export function createBatchScheduler(): BatchScheduler {
     const items = queue;
     queue = [];
     if (items.length === 0) return;
+    if (useGlobalNotify) {
+      notifyManager.wrapBatch(() => {
+        notifyWrapper(() => {
+          for (const item of items) notifyManager.wrapNotify(item);
+        });
+      });
+      return;
+    }
     notifyWrapper(items.length === 1 ? items[0]! : () => { for (const item of items) item(); });
   };
 
@@ -266,22 +274,40 @@ export function createBatchScheduler(): BatchScheduler {
     const hadItems = queue.length > 0;
     queue.push(callback);
     if (!hadItems) {
-      void Promise.resolve().then(() => {
+      const runFlush = (): void => {
         if (depth === 0) flush();
-      });
+      };
+      if (useGlobalNotify && notifyManager.hasCustomScheduler()) {
+        notifyManager.scheduleWithCustom(runFlush);
+      } else {
+        void Promise.resolve().then(runFlush);
+      }
     }
   };
 
   return {
     schedule,
     batch<T>(fn: () => T): T {
-      depth += 1;
-      try {
-        return fn();
-      } finally {
-        depth -= 1;
-        if (depth === 0) flush();
+      if (!useGlobalNotify) {
+        depth += 1;
+        try {
+          return fn();
+        } finally {
+          depth -= 1;
+          if (depth === 0) flush();
+        }
       }
+      let result!: T;
+      notifyManager.wrapBatch(() => {
+        depth += 1;
+        try {
+          result = fn();
+        } finally {
+          depth -= 1;
+          if (depth === 0) flush();
+        }
+      });
+      return result;
     },
     batchCalls<TArgs extends readonly unknown[]>(fn: (...args: TArgs) => void): (...args: TArgs) => void {
       return (...args: TArgs) => schedule(() => fn(...args));
@@ -290,4 +316,14 @@ export function createBatchScheduler(): BatchScheduler {
       notifyWrapper = wrapper;
     },
   };
+}
+
+/** Microtask-batched notification scheduler with synchronous `batch()` support. */
+export function createBatchScheduler(): BatchScheduler {
+  return createScheduler(false);
+}
+
+/** Batch scheduler connected to the global `notifyManager` singleton while preserving microtask flush by default. */
+export function createGlobalBatchScheduler(): BatchScheduler {
+  return createScheduler(true);
 }

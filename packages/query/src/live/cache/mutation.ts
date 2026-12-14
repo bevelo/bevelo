@@ -10,6 +10,7 @@ import type {
   MutationSpec,
 } from "../../pure/types";
 import type { ClockTimerHandle } from "../drivers";
+import { notifyManager } from "../manager/notify";
 import { createTaskRunner } from "../runner";
 import type { TaskRunner } from "../runner";
 import { DEFAULT_GC_TIME_MS, defaultEnv, isEnv, notifyEach, type CacheRuntimeEnv } from "./shared";
@@ -281,7 +282,7 @@ export class MutationCache {
 
   emit(event: MutationCacheEvent): void {
     if (this.#listeners.size === 0) return;
-    this.#env.scheduler.batch(() => notifyEach(this.#listeners, (l) => l(event)));
+    this.#env.scheduler.batch(() => notifyEach(this.#listeners, (l) => notifyManager.wrapNotify(() => l(event))));
   }
 
   subscribe(listener: (event: MutationCacheEvent) => void): () => void {

@@ -42,10 +42,9 @@ import type { LayerPhase } from "./layer";
 import {
   applyInertRegions,
   type InertRegionsOptions,
+  MEDIA_QUERIES,
   focusPull,
   lockPageScroll,
-  readMediaSnapshot,
-  inputProfile,
 } from "./foundation/platform";
 import { decideFocusRestore } from "./foundation/popups";
 import type { Cleanup } from "./signal";
@@ -942,9 +941,21 @@ export const PRESENCE_TIMEOUT = 200;
  * answer, and the snapshot's fallback (no preference expressed) is what it
  * reports.
  */
+function queryMediaMatches(view: Window, queryText: string): boolean | undefined {
+  const query = view.matchMedia;
+  if (typeof query !== "function") {
+    return undefined;
+  }
+  try {
+    return query.call(view, queryText).matches;
+  } catch {
+    return undefined;
+  }
+}
+
 export function prefersReducedMotion(doc: Document = document): boolean {
   const view = doc.defaultView;
-  return view === null ? false : readMediaSnapshot(view).reducedMotion;
+  return view === null ? false : queryMediaMatches(view, MEDIA_QUERIES.reducedMotion) === true;
 }
 
 /**
@@ -957,7 +968,37 @@ export function prefersReducedMotion(doc: Document = document): boolean {
 export function hoverCapability(
   view: Window | undefined = typeof window === "undefined" ? undefined : window,
 ): boolean {
-  return view !== undefined && inputProfile(readMediaSnapshot(view)).hovers;
+  if (view === undefined) {
+    return false;
+  }
+  const anyHover = queryMediaMatches(view, MEDIA_QUERIES.anyHover);
+  if (anyHover !== undefined) {
+    return anyHover;
+  }
+  const hover = queryMediaMatches(view, MEDIA_QUERIES.hover);
+  if (hover !== undefined) {
+    return hover;
+  }
+  const anyFine = queryMediaMatches(view, MEDIA_QUERIES.anyFinePointer);
+  if (anyFine === true) {
+    return true;
+  }
+  const anyCoarse = queryMediaMatches(view, MEDIA_QUERIES.anyCoarsePointer);
+  if (anyFine === false && anyCoarse === false) {
+    return false;
+  }
+  if (anyFine !== undefined || anyCoarse !== undefined) {
+    return anyFine !== false;
+  }
+  const fine = queryMediaMatches(view, MEDIA_QUERIES.finePointer);
+  if (fine === true) {
+    return true;
+  }
+  const coarse = queryMediaMatches(view, MEDIA_QUERIES.coarsePointer);
+  if (coarse === true || (fine === false && coarse === false)) {
+    return false;
+  }
+  return fine !== undefined && fine !== false;
 }
 
 /** Runs `run` one frame later. A missing `requestAnimationFrame` (jsdom
@@ -1714,22 +1755,26 @@ export function trapFocus(root: HTMLElement): () => void {
       (shift ? last : first).focus();
       return;
     }
-    const list = focusables(root);
-    const tree = root.getRootNode();
-    const ahead = positiveTabStops(list, root);
-    if (ahead.length > 0) {
-      const light = list.filter((element) => element.getRootNode() === tree);
-      const order = [...ahead, ...light.filter((element) => !ahead.includes(element))];
-      const index = order.indexOf(active);
-      const next = active === root ? order.at(shift ? -1 : 0) : order.at((index + (shift ? -1 : 1)) % order.length);
-      const crossing = ahead.includes(active) || (next !== undefined && ahead.includes(next));
-      const entersShadow = !shift && active.shadowRoot !== null && focusables(active).length > 0;
-      if (active !== root && (index < 0 || !crossing || entersShadow)) {
+    let cachedList: HTMLElement[] | undefined;
+    const listOf = (): HTMLElement[] => (cachedList ??= focusables(root));
+    if (stops.some((el) => el.tabIndex > 0)) {
+      const list = listOf();
+      const tree = root.getRootNode();
+      const ahead = positiveTabStops(list, root);
+      if (ahead.length > 0) {
+        const light = list.filter((element) => element.getRootNode() === tree);
+        const order = [...ahead, ...light.filter((element) => !ahead.includes(element))];
+        const index = order.indexOf(active);
+        const next = active === root ? order.at(shift ? -1 : 0) : order.at((index + (shift ? -1 : 1)) % order.length);
+        const crossing = ahead.includes(active) || (next !== undefined && ahead.includes(next));
+        const entersShadow = !shift && active.shadowRoot !== null && focusables(active).length > 0;
+        if (active !== root && (index < 0 || !crossing || entersShadow)) {
+          return;
+        }
+        event.preventDefault();
+        next?.focus();
         return;
       }
-      event.preventDefault();
-      next?.focus();
-      return;
     }
     if (shift ? active === first || active === root : active === last) {
       event.preventDefault();
@@ -1738,6 +1783,7 @@ export function trapFocus(root: HTMLElement): () => void {
     }
     // Some engines skip a radio group whose checked radio is behind the
     // modal, so the trap steps into such a group itself.
+    const list = listOf();
     const index = list.indexOf(active);
     const next = index < 0 ? undefined : list[index + (shift ? -1 : 1)];
     const group = next instanceof HTMLInputElement && !next.checked ? radioGroup(next) : [];

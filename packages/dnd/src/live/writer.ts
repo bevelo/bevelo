@@ -90,13 +90,19 @@ export const DRAG_HIDDEN = "data-drag-hidden";
  */
 export const varsChannel: DragChannelFactory = () => {
   const touched = new Set<HTMLElement>();
+  const moved = new Set<HTMLElement>();
   const clear = (el: HTMLElement): void => {
     el.style.removeProperty(DRAG_X);
     el.style.removeProperty(DRAG_Y);
   };
   return {
     move(el, by) {
-      if (by === null) return clear(el);
+      if (by === null) {
+        if (!moved.has(el)) return;
+        moved.delete(el);
+        return clear(el);
+      }
+      moved.add(el);
       touched.add(el);
       el.style.setProperty(DRAG_X, by.x + "px");
       el.style.setProperty(DRAG_Y, by.y + "px");
@@ -119,6 +125,7 @@ export const varsChannel: DragChannelFactory = () => {
         clear(el);
         el.removeAttribute(DRAG_HIDDEN);
       }
+      moved.clear();
       touched.clear();
     },
   };

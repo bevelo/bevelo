@@ -221,7 +221,11 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
       }
 
       onChange?.(track);
-      for (const listener of Array.from(listeners)) listener(value);
+      if (listeners.size === 1) {
+        for (const listener of listeners) listener(value);
+      } else if (listeners.size > 1) {
+        for (const listener of Array.from(listeners)) listener(value);
+      }
       return running;
     },
 

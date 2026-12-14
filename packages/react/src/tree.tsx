@@ -1440,23 +1440,45 @@ function CompoundTree(props: TreeProps): ReactElement {
     [shape],
   );
 
-  const scope: TreeScope = {
-    id,
-    mode,
-    checkable: checkboxes,
-    disabled,
-    keepMounted,
-    shown,
-    selected: selectedSet,
-    checks,
-    current,
-    tabStop,
-    loading: useMemo(() => new Set(loadingIds), [loadingIds]),
-    failed: useMemo(() => new Set(failedIds), [failedIds]),
-    position,
-    register: collection.register,
-    actions,
-  };
+  const loadingSet = useMemo(() => new Set(loadingIds), [loadingIds]);
+  const failedSet = useMemo(() => new Set(failedIds), [failedIds]);
+
+  const scope = useMemo<TreeScope>(
+    () => ({
+      id,
+      mode,
+      checkable: checkboxes,
+      disabled,
+      keepMounted,
+      shown,
+      selected: selectedSet,
+      checks,
+      current,
+      tabStop,
+      loading: loadingSet,
+      failed: failedSet,
+      position,
+      register: collection.register,
+      actions,
+    }),
+    [
+      id,
+      mode,
+      checkboxes,
+      disabled,
+      keepMounted,
+      shown,
+      selectedSet,
+      checks,
+      current,
+      tabStop,
+      loadingSet,
+      failedSet,
+      position,
+      collection.register,
+      actions,
+    ],
+  );
 
   return createElement(
     TreeCompoundContext.Provider,

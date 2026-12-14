@@ -235,6 +235,11 @@ function activationOf(options: PrimitiveListboxOptions): "automatic" | "manual" 
   return options.activation ?? (options.multiple === true ? "manual" : "automatic");
 }
 
+let cachedStopOptions: readonly ListboxOption[] | undefined;
+let cachedStopActive: string | undefined;
+let cachedStopSelected: readonly string[] | undefined;
+let cachedStopResult: string | undefined;
+
 /**
  * The option that holds the tab stop: the one focused last while it is in the
  * list, else the first enabled selected one, else the first enabled one, else
@@ -245,12 +250,47 @@ function stopOf(
   active: string | undefined,
   selected: readonly string[],
 ): string | undefined {
-  if (active !== undefined && options.some((option) => option.value === active)) {
-    return active;
+  if (
+    cachedStopOptions === options &&
+    cachedStopActive === active &&
+    cachedStopSelected === selected
+  ) {
+    return cachedStopResult;
   }
-  const enabled = options.filter((option) => option.disabled !== true);
-  const chosen = enabled.find((option) => selected.includes(option.value));
-  return (chosen ?? enabled[0] ?? options[0])?.value;
+  let result: string | undefined;
+  if (active !== undefined && options.some((option) => option.value === active)) {
+    result = active;
+  } else {
+    const selectedSet = new Set(selected);
+    let firstEnabledOpt: ListboxOption | undefined;
+    let firstSelectedOpt: ListboxOption | undefined;
+    for (const option of options) {
+      if (option.disabled === true) continue;
+      if (firstEnabledOpt === undefined) firstEnabledOpt = option;
+      if (selectedSet.has(option.value)) {
+        firstSelectedOpt = option;
+        break;
+      }
+    }
+    result = (firstSelectedOpt ?? firstEnabledOpt ?? options[0])?.value;
+  }
+  cachedStopOptions = options;
+  cachedStopActive = active;
+  cachedStopSelected = selected;
+  cachedStopResult = result;
+  return result;
+}
+
+let cachedListboxRawVal: string | readonly string[] | null | undefined;
+let cachedListboxValSet: ReadonlySet<string> = new Set();
+
+function selectedSetOf(value: string | readonly string[] | null | undefined): ReadonlySet<string> {
+  if (value === cachedListboxRawVal) {
+    return cachedListboxValSet;
+  }
+  cachedListboxRawVal = value;
+  cachedListboxValSet = new Set(asValues(value));
+  return cachedListboxValSet;
 }
 
 /** Ctrl on Windows and Linux, Cmd on Apple platforms. */
@@ -340,6 +380,13 @@ export const listboxPrimitive = definePrimitive<
     const instanceId = (): string => instanceIdOf(get(), options());
     const isDisabled = (): boolean => options().disabled === true || get().formDisabled;
     const order = (): string[] => rows().map((option) => option.value);
+    const enabledSet = (): Set<string> => {
+      const set = new Set<string>();
+      for (const option of rows()) {
+        if (option.disabled !== true) set.add(option.value);
+      }
+      return set;
+    };
     const selectable = (value: string): boolean =>
       rows().some((option) => option.value === value && option.disabled !== true);
     const stop = (): string | undefined => stopOf(rows(), get().active, currentValues());
@@ -427,7 +474,8 @@ export const listboxPrimitive = definePrimitive<
       if (anchor === null || !list.includes(anchor.value)) {
         anchor = { value: from ?? to, base: [...currentValues()] };
       }
-      const next = rangeSelection(list, anchor, to, additive, selectable);
+      const allowed = enabledSet();
+      const next = rangeSelection(list, anchor, to, additive, (value) => allowed.has(value));
       if (!sameValues(next, currentValues())) {
         commit(next, reason, event);
       }
@@ -553,7 +601,8 @@ export const listboxPrimitive = definePrimitive<
           return;
         }
         preventInputDefault(event);
-        const next = allToggled(currentValues(), order().filter(selectable));
+        const allowed = enabledSet();
+        const next = allToggled(currentValues(), order().filter((value) => allowed.has(value)));
         if (!sameValues(next, currentValues())) {
           commit(next, "list-navigation", event);
         }
@@ -667,7 +716,9 @@ export const listboxPrimitive = definePrimitive<
           return false;
         }
         const selected = currentValues();
-        const missing = order().filter((value) => selectable(value) && !selected.includes(value));
+        const selectedSet = new Set(selected);
+        const allowed = enabledSet();
+        const missing = order().filter((value) => allowed.has(value) && !selectedSet.has(value));
         return missing.length > 0 && commit([...selected, ...missing], "imperative");
       },
       clear() {
@@ -720,6 +771,7 @@ export const listboxPrimitive = definePrimitive<
   },
   slots: (state, options) => {
     const values = asValues(state.value);
+    const selectedSet = selectedSetOf(state.value);
     const instanceId = (): string => instanceIdOf(state, options);
     const listDisabled = options.disabled === true || state.formDisabled;
     const virtual = options.virtualFocus === true;
@@ -727,8 +779,11 @@ export const listboxPrimitive = definePrimitive<
     const stop = stopOf(options.options ?? [], state.active, values);
     const disabledRow = (option: ListboxOption | undefined): boolean =>
       listDisabled || option?.disabled === true;
-    const groupAt = (index: number | undefined): OptionSection | undefined =>
-      groupOptionSections(indexOptions(options.options ?? []))[index ?? 0];
+    let cachedSections: OptionSection[] | undefined;
+    const groupAt = (index: number | undefined): OptionSection | undefined => {
+      cachedSections ??= groupOptionSections(indexOptions(options.options ?? []));
+      return cachedSections[index ?? 0];
+    };
     const name = options.name ?? "";
     const optionTabIndex = (option: ListboxOption): number | undefined => {
       if (listDisabled || virtual) {
@@ -806,12 +861,13 @@ export const listboxPrimitive = definePrimitive<
         selects: (current, opts, address) => {
           const option = optionAt(opts, address.index);
           const selected = asValues(current.value);
+          const currentSelected = selectedSetOf(current.value);
           return [
             option?.value,
             option?.label,
             option?.disabled === true,
             option?.icon,
-            option !== undefined && isSelected(selected, option.value),
+            option !== undefined && currentSelected.has(option.value),
             opts.disabled === true || current.formDisabled,
             opts.virtualFocus === true,
             option !== undefined && stopOf(opts.options ?? [], current.active, selected) === option.value,
@@ -827,7 +883,7 @@ export const listboxPrimitive = definePrimitive<
             value: option?.value,
             label: option?.label,
             disabled: disabledRow(option),
-            selected: option === undefined ? false : isSelected(values, option.value),
+            selected: option === undefined ? false : selectedSet.has(option.value),
             active: option !== undefined && state.active === option.value,
           };
         },
@@ -837,7 +893,7 @@ export const listboxPrimitive = definePrimitive<
             return {};
           }
           const optionDisabled = disabledRow(option);
-          const optionSelected = isSelected(values, option.value);
+          const optionSelected = selectedSet.has(option.value);
           return {
             role: "option",
             id: optionDomId(instanceId(), address.index ?? 0),

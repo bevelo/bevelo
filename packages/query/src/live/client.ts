@@ -8,8 +8,8 @@ import type {
   PrefetchInfiniteQueryOptions,
   QueryKey,
 } from "../pure/types";
-import { MutationCache } from "./cache";
-import { createInfiniteBehavior } from "./observers";
+import { MutationCache } from "./cache/mutation";
+import { createInfiniteBehavior } from "./observers/infinite";
 import { infiniteBaseQuerySpec } from "./observers/infinite-base";
 import {
   QueryCoreClient,

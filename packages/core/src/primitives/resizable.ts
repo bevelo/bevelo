@@ -314,7 +314,7 @@ export const resizablePrimitive = definePrimitive<
         : seedLayout(options, ids, bounds);
     return { ...settings, signature, bounds, ids, layout };
   },
-  api: ({ get, set, options, emit, subscribe, onDestroy }) => {
+  api: ({ get, set, options, emit, subscribe, whenKept, onDestroy }) => {
     /** The drag's own facts: they are not rendered, so they live in this closure. */
     let drag: { readonly index: number; readonly base: readonly number[] } | undefined;
     /** A key is down; its change completes when it comes up. */
@@ -508,8 +508,13 @@ export const resizablePrimitive = definePrimitive<
       else collapsePanel(target, "collapse", event, lockedFlags());
     };
 
+    whenKept(() => () => {
+      stopWaiting?.();
+      stopWaiting = undefined;
+    });
     onDestroy(() => {
       stopWaiting?.();
+      stopWaiting = undefined;
     });
 
     return {

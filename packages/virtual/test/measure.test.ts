@@ -323,4 +323,15 @@ describe("createUniformSizeIndex", () => {
       }
     }
   });
+
+  it("stays compressed when measured size matches the uniform estimate", () => {
+    const compressed = createUniformSizeIndex({ count: 1000, size: 32 });
+    const initialOffsetOf = compressed.offsetOf;
+    compressed.set(5, 32);
+    expect(compressed.offsetOf).toBe(initialOffsetOf);
+    expect(compressed.offsetOf(10)).toBe(320);
+    compressed.set(5, 40);
+    expect(compressed.offsetOf).not.toBe(initialOffsetOf);
+    expect(compressed.offsetOf(10)).toBe(328);
+  });
 });

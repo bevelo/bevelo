@@ -213,8 +213,15 @@ export function matchesQueryFilter(
             readonly queryKeyHashFn?: ((queryKey: QueryKey) => string) | undefined;
           }
         | undefined;
-      const exactHash = options?.queryHash ?? hashQueryKeyByOptions(queryKey, options);
-      if (record.queryHash !== exactHash) return false;
+      if (options?.queryKeyHashFn !== undefined) {
+        if (record.queryHash !== options.queryKeyHashFn(queryKey)) return false;
+      } else if (options?.queryHash !== undefined) {
+        if (record.queryHash !== options.queryHash || serializeKey(record.queryKey) !== serializeKey(queryKey)) {
+          return false;
+        }
+      } else if (record.queryHash !== serializeKey(queryKey)) {
+        return false;
+      }
     } else if (!keyStartsWith(record.queryKey, queryKey)) {
       return false;
     }

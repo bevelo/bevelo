@@ -250,22 +250,55 @@ function effectiveQueryOf(
   return text === label ? "" : text;
 }
 
+let cachedComboRaw: readonly ListboxOption[] | undefined;
+let cachedComboIndexed: IndexedOption[] | undefined;
+let cachedComboSectionsRaw: readonly ListboxOption[] | undefined;
+let cachedComboSections: OptionSection[] | undefined;
+
+function indexedComboOptions(options: PrimitiveComboboxOptions): IndexedOption[] {
+  const raw = options.options ?? [];
+  if (cachedComboIndexed !== undefined && cachedComboRaw === raw) {
+    return cachedComboIndexed;
+  }
+  const indexed = indexOptions(raw);
+  cachedComboRaw = raw;
+  cachedComboIndexed = indexed;
+  return indexed;
+}
+
+let cachedComboFilterOptions: readonly ListboxOption[] | undefined;
+let cachedComboFilterQuery: string | undefined;
+let cachedComboFilterFn: PrimitiveComboboxOptions["filter"] | undefined;
+let cachedComboFilterResult: IndexedOption[] | undefined;
+
 function filterEntriesOf(
   _state: PrimitiveComboboxState,
   options: PrimitiveComboboxOptions,
   rawQuery: string,
 ): IndexedOption[] {
+  const rawOptions = options.options ?? [];
   const query = rawQuery.trim();
-  const all = indexOptions(options.options ?? []);
-  if (query === "") {
-    return all;
-  }
   const filter = options.filter;
-  // A host's predicate is asked the trimmed query. The default is
-  // foundation/lists' folded match.
-  return filter === undefined
-    ? filterItems(all, query, (entry) => entry.option.label)
-    : all.filter((entry) => filter(entry.option, query));
+  if (
+    cachedComboFilterResult !== undefined &&
+    cachedComboFilterOptions === rawOptions &&
+    cachedComboFilterQuery === query &&
+    cachedComboFilterFn === filter
+  ) {
+    return cachedComboFilterResult;
+  }
+  const all = indexedComboOptions(options);
+  const result =
+    query === ""
+      ? all
+      : filter === undefined
+        ? filterItems(all, query, (entry) => entry.option.label)
+        : all.filter((entry) => filter(entry.option, query));
+  cachedComboFilterOptions = rawOptions;
+  cachedComboFilterQuery = query;
+  cachedComboFilterFn = filter;
+  cachedComboFilterResult = result;
+  return result;
 }
 
 function visibleOf(
@@ -299,6 +332,10 @@ function createEntryOf(text: string): IndexedOption {
   return { option: { value: CREATE, label: `Create “${text}”` }, index: -1 };
 }
 
+let cachedComboNavEntries: IndexedOption[] | undefined;
+let cachedComboNavCreate: string | undefined;
+let cachedComboNavResult: IndexedOption[] | undefined;
+
 /** The rows the keyboard walks, with the create row after the matches. */
 function navOf(
   state: PrimitiveComboboxState,
@@ -306,7 +343,18 @@ function navOf(
 ): IndexedOption[] {
   const entries = visibleOf(state, options);
   const createText = createTextOf(state, options);
-  return createText === "" ? entries : [...entries, createEntryOf(createText)];
+  if (
+    cachedComboNavResult !== undefined &&
+    cachedComboNavEntries === entries &&
+    cachedComboNavCreate === createText
+  ) {
+    return cachedComboNavResult;
+  }
+  const result = createText === "" ? entries : [...entries, createEntryOf(createText)];
+  cachedComboNavEntries = entries;
+  cachedComboNavCreate = createText;
+  cachedComboNavResult = result;
+  return result;
 }
 
 function openOf(
@@ -319,16 +367,34 @@ function openOf(
   return options.open ?? state.open;
 }
 
+let cachedComboActiveOpen = false;
+let cachedComboActiveNav: readonly IndexedOption[] | undefined;
+let cachedComboActiveId: string | undefined;
+let cachedComboActiveEntry: IndexedOption | undefined;
+
 function activeEntryOf(
   state: PrimitiveComboboxState,
   options: PrimitiveComboboxOptions,
 ): IndexedOption | undefined {
-  if (!openOf(state, options)) {
+  const isOpen = openOf(state, options);
+  if (!isOpen) {
     return undefined;
   }
   const nav = navOf(state, options);
+  if (
+    cachedComboActiveOpen &&
+    cachedComboActiveNav === nav &&
+    cachedComboActiveId === state.active
+  ) {
+    return cachedComboActiveEntry;
+  }
   const index = resolveActive(nav, state.active);
-  return index === undefined ? undefined : nav[index];
+  const entry = index === undefined ? undefined : nav[index];
+  cachedComboActiveOpen = true;
+  cachedComboActiveNav = nav;
+  cachedComboActiveId = state.active;
+  cachedComboActiveEntry = entry;
+  return entry;
 }
 
 function optionAt(
@@ -342,7 +408,12 @@ function groupAt(
   options: PrimitiveComboboxOptions,
   index: number | undefined,
 ): OptionSection | undefined {
-  return groupOptionSections(indexOptions(options.options ?? []))[index ?? 0];
+  const raw = options.options ?? [];
+  if (cachedComboSections === undefined || cachedComboSectionsRaw !== raw) {
+    cachedComboSections = groupOptionSections(indexedComboOptions(options));
+    cachedComboSectionsRaw = raw;
+  }
+  return cachedComboSections[index ?? 0];
 }
 
 function selectedOptionOf(

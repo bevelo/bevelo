@@ -23,6 +23,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { buttonPrimitive, definePrimitive, switchPrimitive } from "@bevelo/core";
 import { createParts, usePart, usePrimitive } from "../src/headless";
+import { useEngine } from "../src/engine";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -974,6 +975,61 @@ describe("server render and lifetime", () => {
     });
     expect(onAny).toHaveBeenCalledTimes(1);
     act(() => root.unmount());
+    host.remove();
+  });
+
+  it("useEngine keeps the same instance across StrictMode and recreates one if re-rendered after disposal", async () => {
+    const instances: { id: number; disposed: number; dispose(): void }[] = [];
+    let seenEngine: { id: number; disposed: number } | undefined;
+
+    function EngineHarness({ label }: { label: string }): ReactNode {
+      const engine = useEngine(() => {
+        const entry = {
+          id: instances.length + 1,
+          disposed: 0,
+          dispose() {
+            this.disposed += 1;
+          },
+        };
+        instances.push(entry);
+        return entry;
+      });
+      seenEngine = engine;
+      return createElement("span", null, `${label}:${engine.id}`);
+    }
+
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    act(() => {
+      root.render(createElement(StrictMode, null, createElement(EngineHarness, { label: "a" })));
+    });
+    expect(seenEngine?.id).toBe(1);
+    expect(seenEngine?.disposed).toBe(0);
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(seenEngine?.disposed).toBe(0);
+
+    await act(async () => {
+      root.unmount();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(instances[0]?.disposed).toBe(1);
+
+    const root2 = createRoot(host);
+    act(() => {
+      root2.render(createElement(EngineHarness, { label: "b" }));
+    });
+    expect(seenEngine?.id).toBeGreaterThanOrEqual(2);
+    expect(seenEngine?.disposed).toBe(0);
+
+    await act(async () => {
+      root2.unmount();
+    });
     host.remove();
   });
 });

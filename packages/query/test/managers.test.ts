@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+import { QueryClient } from "../src/live/client";
 import { EnvironmentManager } from "../src/live/manager/environment";
 import { FocusManager } from "../src/live/manager/focus";
-import { NotifyManager } from "../src/live/manager/notify";
+import { NotifyManager, notifyManager } from "../src/live/manager/notify";
 import { OnlineManager } from "../src/live/manager/online";
 import { TimeoutManager } from "../src/live/manager/timeout";
 
@@ -135,5 +136,31 @@ describe("query singleton managers", () => {
     expect(provider.setInterval).toHaveBeenCalledWith(expect.any(Function), 20);
     expect(provider.clearTimeout).toHaveBeenCalledWith(timeout);
     expect(provider.clearInterval).toHaveBeenCalledWith(interval);
+  });
+
+  it("routes QueryClient notifications through the global notifyManager singleton", async () => {
+    const events: string[] = [];
+    notifyManager.setBatchNotifyFunction((cb) => {
+      events.push("batch");
+      cb();
+    });
+    notifyManager.setNotifyFunction((cb) => {
+      events.push("notify");
+      cb();
+    });
+    const client = new QueryClient();
+    const unsub = client.getQueryCache().subscribe(() => {
+      events.push("listener");
+    });
+    try {
+      await client.fetchQuery({ queryKey: ["notify-wire"], queryFn: async () => 1 });
+      expect(events).toContain("batch");
+      expect(events).toContain("notify");
+      expect(events).toContain("listener");
+    } finally {
+      unsub();
+      notifyManager.reset();
+      client.dispose();
+    }
   });
 });

@@ -279,6 +279,42 @@ describe("createPresenceGroup", () => {
     expect(el.style.top).toBe("");
   });
 
+  it("measures all simultaneously exiting popLayout members before writing position absolute", () => {
+    const group = createPresenceGroup<string>({ runner: manualRunner().runner, initial: false, mode: "popLayout" });
+    group.sync(["a", "b"], (value) => value);
+    const elA = element();
+    const elB = element();
+    const events: string[] = [];
+    Object.defineProperties(elA, {
+      offsetTop: {
+        get() {
+          events.push(`read:a:bPos=${elB.style.position}`);
+          return 10;
+        },
+      },
+      offsetLeft: { value: 0 },
+      offsetWidth: { value: 100 },
+      offsetHeight: { value: 20 },
+    });
+    Object.defineProperties(elB, {
+      offsetTop: {
+        get() {
+          events.push(`read:b:aPos=${elA.style.position}`);
+          return 30;
+        },
+      },
+      offsetLeft: { value: 0 },
+      offsetWidth: { value: 100 },
+      offsetHeight: { value: 20 },
+    });
+    group.attach("a", elA);
+    group.attach("b", elB);
+    group.sync([], (value) => value);
+    expect(events).toEqual(["read:a:bPos=", "read:b:aPos="]);
+    expect(elA.style.top).toBe("10px");
+    expect(elB.style.top).toBe("30px");
+  });
+
   it("sync mode leaves an exiting element in flow", () => {
     const group = createPresenceGroup<string>({ runner: manualRunner().runner, initial: false });
     group.sync(["a"], (value) => value);

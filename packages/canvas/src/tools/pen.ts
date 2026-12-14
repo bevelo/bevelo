@@ -81,6 +81,30 @@ export function penTool<T extends CanvasElement>(): CanvasTool<T> {
   let real = false;
   let lastScreen = { x: 0, y: 0 };
   let pressure = DEFAULT_PRESSURE;
+  let cachedLen = -1;
+  let cachedStroke: InkPoint[] | undefined;
+  let cachedOutlined = false;
+  let cachedBounds: Rect | undefined;
+
+  const invalidateCache = (): void => {
+    cachedLen = -1;
+    cachedStroke = undefined;
+    cachedBounds = undefined;
+  };
+
+  const snapshot = (samples: readonly InkPoint[]): { readonly stroke: InkPoint[]; readonly isOutlined: boolean; readonly bounds: Rect } => {
+    if (cachedLen === samples.length && cachedStroke !== undefined && cachedBounds !== undefined) {
+      return { stroke: cachedStroke, isOutlined: cachedOutlined, bounds: cachedBounds };
+    }
+    const stroke = committed(samples);
+    const isOutlined = outlined(stroke);
+    const bounds = strokeBounds(stroke, PEN_STROKE_WIDTH, isOutlined);
+    cachedLen = samples.length;
+    cachedStroke = stroke;
+    cachedOutlined = isOutlined;
+    cachedBounds = bounds;
+    return { stroke, isOutlined, bounds };
+  };
 
   /** The pressure of the next sample, from the event's own reading or from the speed since the last one. */
   const pressureAt = (event: CanvasPointerEvent): number => {
@@ -103,6 +127,7 @@ export function penTool<T extends CanvasElement>(): CanvasTool<T> {
 
     onPointerDown(_ctx, event): void {
       if (event.button !== 0) return;
+      invalidateCache();
       real = hasRealPressure(event);
       lastScreen = { x: event.screen.x, y: event.screen.y };
       pressure = real ? Math.min(1, event.pressure ?? DEFAULT_PRESSURE) : DEFAULT_PRESSURE;
@@ -124,35 +149,37 @@ export function penTool<T extends CanvasElement>(): CanvasTool<T> {
       if (last === undefined || last.x !== event.world.x || last.y !== event.world.y) {
         samples.push({ x: event.world.x, y: event.world.y, pressure: pressureAt(event) });
       }
-      const stroke = committed(samples);
+      const { stroke, bounds } = snapshot(samples);
+      invalidateCache();
       ctx.create({
         kind: "ink",
         points: stroke,
         strokeWidth: PEN_STROKE_WIDTH,
-        bounds: strokeBounds(stroke, PEN_STROKE_WIDTH, outlined(stroke)),
+        bounds,
       });
     },
 
     cancel(): boolean {
       const was = points !== undefined;
       points = undefined;
+      invalidateCache();
       return was;
     },
 
     deactivate(): void {
       points = undefined;
+      invalidateCache();
     },
 
     drawOverlay(ctx: CanvasRenderingContext2D): void {
       if (points === undefined || points.length === 0) return;
-      const stroke = committed(points);
-      drawStroke(ctx, stroke, { stroke: SELECTION_COLOUR, strokeWidth: PEN_STROKE_WIDTH, outline: outlined(stroke) });
+      const { stroke, isOutlined } = snapshot(points);
+      drawStroke(ctx, stroke, { stroke: SELECTION_COLOUR, strokeWidth: PEN_STROKE_WIDTH, outline: isOutlined });
     },
 
     overlayBounds(): Rect | undefined {
       if (points === undefined || points.length === 0) return NO_AREA;
-      const stroke = committed(points);
-      return strokeBounds(stroke, PEN_STROKE_WIDTH, outlined(stroke));
+      return snapshot(points).bounds;
     },
   };
 }

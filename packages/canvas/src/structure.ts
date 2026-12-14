@@ -52,6 +52,7 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
   let parents = new Map<string, string>();
   let children = new Map<string, string[]>();
   let kinds = new Map<string, ContainerKind>();
+  let groupIds = new Set<string>();
   let orders = new Map<string, string>();
   const boundsCache = new Map<string, Rect | undefined>();
   let destroyed = false;
@@ -62,6 +63,7 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
     parents = new Map();
     children = new Map();
     kinds = new Map();
+    groupIds = new Set();
     orders = new Map();
     boundsCache.clear();
     if (parentField === undefined) return;
@@ -70,7 +72,10 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
     for (const element of all) {
       orders.set(element.id, element.order);
       const kind = options.containerOf(element);
-      if (kind !== undefined) kinds.set(element.id, kind);
+      if (kind !== undefined) {
+        kinds.set(element.id, kind);
+        if (kind === "group") groupIds.add(element.id);
+      }
     }
     for (const element of all) {
       const parent = (element as unknown as Record<string, unknown>)[parentField];
@@ -301,13 +306,15 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
 
   const document: CanvasEditableDocument<T> = {
     list(rect: Rect): readonly T[] {
+      if (parentField === undefined) return inner.list(rect);
       const found = inner.list(rect).map(view);
-      if (parentField === undefined) return found;
       rebuild();
-      const seen = new Set(found.map((element) => element.id));
+      if (groupIds.size === 0) return found;
+      const seen = new Set<string>();
+      for (let i = 0; i < found.length; i += 1) seen.add(found[i]!.id);
       let added = false;
-      for (const [id, kind] of kinds) {
-        if (kind !== "group" || seen.has(id)) continue;
+      for (const id of groupIds) {
+        if (seen.has(id)) continue;
         const element = inner.get(id);
         if (element === undefined) continue;
         const next = view(element);

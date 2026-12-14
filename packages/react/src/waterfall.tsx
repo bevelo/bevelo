@@ -636,23 +636,39 @@ function WaterfallTraceRoot(props: WaterfallProps): ReactNode {
     if (column !== -1) setFocus({ value: val, column });
   };
 
+  const expanded = useMemo(() => new Set(expandedList), [expandedList]);
+  const traceContextValue = useMemo(
+    () => ({
+      range,
+      spansByValue,
+      places,
+      expanded,
+      toggleExpand,
+      activeValue,
+      setActiveValue,
+      barLabel,
+      tabStop,
+      stopColumn,
+      shows,
+    }),
+    [
+      range,
+      spansByValue,
+      places,
+      expanded,
+      toggleExpand,
+      activeValue,
+      setActiveValue,
+      barLabel,
+      tabStop,
+      stopColumn,
+      shows,
+    ],
+  );
+
   return createElement(
     WaterfallTraceContext.Provider,
-    {
-      value: {
-        range,
-        spansByValue,
-        places,
-        expanded: new Set(expandedList),
-        toggleExpand,
-        activeValue,
-        setActiveValue,
-        barLabel,
-        tabStop,
-        stopColumn,
-        shows,
-      },
-    },
+    { value: traceContextValue },
     createElement(
       "div",
       {
@@ -852,9 +868,10 @@ export function WaterfallRow({
     posinset: place?.posinset,
     setsize: place?.setsize,
   } as Record<string, unknown>;
+  const rowContextValue = useMemo(() => ({ value, item }), [value, item]);
   return createElement(
     WaterfallRowContext.Provider,
-    { value: { value, item } },
+    { value: rowContextValue },
     renderElement(
       "div",
       {

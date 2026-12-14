@@ -172,6 +172,11 @@ export function createQueriesWatcher<TCombined = readonly QuerySnapshot<unknown,
 /** Class observer watching multiple parallel queries with optional combiner. */
 export class QueriesObserver<TCombined = readonly QuerySnapshot<unknown, unknown>[]> {
   readonly #w: QueriesWatcherHandle<TCombined>;
+  readonly #onPropTracked = (key: string): void => {
+    for (const target of this.#w.getObservers()) {
+      target.trackProp(key as keyof QuerySnapshot<unknown, unknown>);
+    }
+  };
 
   constructor(
     readonly client: QueryClientCore,
@@ -204,23 +209,49 @@ export class QueriesObserver<TCombined = readonly QuerySnapshot<unknown, unknown
     track: () => readonly QuerySnapshot<unknown, unknown>[],
   ] {
     const defaultedQueries = queries.map((input) => this.client.defaultQueryOptions(input));
-    const previousByHash = new Map<string, QueryObserver<unknown, unknown, unknown, QueryKey>[]>();
-    for (const observer of this.#w.getObservers()) {
-      const hash = observer.getCurrentQuery().queryHash;
-      const bucket = previousByHash.get(hash);
-      if (bucket) bucket.push(observer);
-      else previousByHash.set(hash, [observer]);
+    const currentObservers = this.#w.getObservers();
+    let steadyState = currentObservers.length === defaultedQueries.length;
+    if (steadyState) {
+      for (let i = 0; i < defaultedQueries.length; i += 1) {
+        const defaulted = defaultedQueries[i]!;
+        const hash = defaulted.queryHash ?? hashOfSpec(defaulted);
+        if (currentObservers[i]!.getCurrentQuery().queryHash !== hash) {
+          steadyState = false;
+          break;
+        }
+      }
     }
-    const matches = defaultedQueries.map((defaulted) => {
-      const hash = defaulted.queryHash ?? hashOfSpec(defaulted);
-      return {
-        defaulted,
-        observer: previousByHash.get(hash)?.shift() ?? new QueryObserver(this.client, defaulted),
-      };
-    });
+
+    const matches = steadyState
+      ? defaultedQueries.map((defaulted, index) => ({
+          defaulted,
+          observer: currentObservers[index]!,
+        }))
+      : (() => {
+          const previousByHash = new Map<string, QueryObserver<unknown, unknown, unknown, QueryKey>[]>();
+          for (const observer of currentObservers) {
+            const hash = observer.getCurrentQuery().queryHash;
+            const bucket = previousByHash.get(hash);
+            if (bucket) bucket.push(observer);
+            else previousByHash.set(hash, [observer]);
+          }
+          return defaultedQueries.map((defaulted) => {
+            const hash = defaulted.queryHash ?? hashOfSpec(defaulted);
+            return {
+              defaulted,
+              observer: previousByHash.get(hash)?.shift() ?? new QueryObserver(this.client, defaulted),
+            };
+          });
+        })();
+
     const raw = matches.map((match) => match.observer.getOptimisticResult(match.defaulted));
     const asCombined = (input: readonly QuerySnapshot<unknown, unknown>[]): TCombined =>
       combine !== undefined ? combine(input) : (input as unknown as TCombined);
+    const trackFn = steadyState
+      ? this.#onPropTracked
+      : (key: string): void => {
+          for (const target of matches) target.observer.trackProp(key as keyof QuerySnapshot<unknown, unknown>);
+        };
     return [
       raw,
       (input) => asCombined(input ?? raw),
@@ -229,9 +260,7 @@ export class QueriesObserver<TCombined = readonly QuerySnapshot<unknown, unknown
           const result = raw[index]!;
           return match.defaulted.notifyOnChangeProps !== undefined
             ? result
-            : match.observer.trackResult(result, (key) => {
-                for (const target of matches) target.observer.trackProp(key as keyof QuerySnapshot<unknown, unknown>);
-              });
+            : match.observer.trackResult(result, trackFn);
         }),
     ];
   }

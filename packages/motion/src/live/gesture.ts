@@ -156,13 +156,64 @@ interface Press {
   readonly geometry: PressGeometry;
 }
 
-/** One attachment: the element, its document, its detach, and the platform probe. */
+/** Shared document modality tracker: one keydown + pointerdown capture pair per Document. */
+interface DocumentModality {
+  modality: Modality;
+  seq: number;
+  count: number;
+  readonly onKeyDown: () => void;
+  readonly onPointerDown: () => void;
+}
+
+const documentModalities = new WeakMap<Document, DocumentModality>();
+
+function acquireModality(doc: Document): DocumentModality {
+  let tracker = documentModalities.get(doc);
+  if (tracker === undefined) {
+    const entry: DocumentModality = {
+      modality: "key",
+      seq: 0,
+      count: 0,
+      onKeyDown: () => {
+        entry.modality = "key";
+        entry.seq += 1;
+      },
+      onPointerDown: () => {
+        entry.modality = "pointer";
+        entry.seq += 1;
+      },
+    };
+    doc.addEventListener("keydown", entry.onKeyDown, true);
+    doc.addEventListener("pointerdown", entry.onPointerDown, true);
+    documentModalities.set(doc, entry);
+    tracker = entry;
+  }
+  tracker.count += 1;
+  return tracker;
+}
+
+function releaseModality(doc: Document, tracker: DocumentModality): void {
+  tracker.count -= 1;
+  if (tracker.count > 0) return;
+  doc.removeEventListener("keydown", tracker.onKeyDown, true);
+  doc.removeEventListener("pointerdown", tracker.onPointerDown, true);
+  if (documentModalities.get(doc) === tracker) documentModalities.delete(doc);
+}
+
+let placeholderEvent: Event | undefined;
+function gesturePlaceholderEvent(): Event {
+  return (placeholderEvent ??= new Event("gesture"));
+}
+
+/** One attachment: the element, its document, its detach, the platform probe, and its modality tracker. */
 interface Binding {
   readonly element: Element;
   readonly document: Document;
   readonly detach: () => void;
   /** Whether this element's engine can evaluate `:focus-visible`, probed once at attach. */
   readonly focusVisible: boolean;
+  readonly tracker: DocumentModality;
+  readonly attachSeq: number;
 }
 
 /**
@@ -307,7 +358,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
   /** The last pointer position any handler saw: hover events have no event of their own. */
   let lastPoint: GesturePoint = { x: 0, y: 0 };
   /** The event behind lastPoint: hoverStart/End are published without one of their own. */
-  let lastEvent: Event = new Event("gesture");
+  let lastEvent: Event = gesturePlaceholderEvent();
 
   /** The attachment in force. Attaching another element tears this one down first. */
   let binding: Binding | null = null;
@@ -317,8 +368,6 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
   let over = false;
   /** The published focus-visible answer: state, so it changes only on focus and blur. */
   let focused = false;
-  /** The last input that can decide a focus ring. Seeded "key" for the page's first focus. */
-  let modality: Modality = "key";
   let disposed = false;
 
   /**
@@ -344,7 +393,11 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     // A copy, so a listener that subscribes or unsubscribes during the dispatch cannot change
     // who hears about the change it is being told about. Rejected alternative: iterating the
     // live set, which skips a listener removed mid-dispatch and hands a disposed host a state.
-    for (const listener of Array.from(listeners)) listener(snapshot);
+    if (listeners.size === 1) {
+      for (const listener of listeners) listener(snapshot);
+    } else if (listeners.size > 1) {
+      for (const listener of Array.from(listeners)) listener(snapshot);
+    }
     // The hovered bit's transitions are gesture events too: a press that keeps an
     // element hovered (or a touch press that never hovered) still crosses the bit.
     if (nextHovered !== wasHovered) {
@@ -353,7 +406,11 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
   };
 
   const emit = (event: GestureEvent): void => {
-    for (const listener of Array.from(gestureListeners)) listener(event);
+    if (gestureListeners.size === 1) {
+      for (const listener of gestureListeners) listener(event);
+    } else if (gestureListeners.size > 1) {
+      for (const listener of Array.from(gestureListeners)) listener(event);
+    }
   };
 
   /** The pan's geometry as the event reports it. */
@@ -400,6 +457,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     doc.addEventListener("pointercancel", onDocumentPointerCancel, true);
     doc.addEventListener("pointermove", onDocumentPointerMove, true);
     doc.addEventListener("scroll", onDocumentScroll, true);
+    doc.addEventListener("keydown", onPressKeyDown, true);
   };
 
   /** Ends the press in flight, if any, and unbinds its document listeners. */
@@ -411,6 +469,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     held.document.removeEventListener("pointercancel", onDocumentPointerCancel, true);
     held.document.removeEventListener("pointermove", onDocumentPointerMove, true);
     held.document.removeEventListener("scroll", onDocumentScroll, true);
+    held.document.removeEventListener("keydown", onPressKeyDown, true);
   };
 
   const onPointerDown = (event: Event): void => {
@@ -546,10 +605,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     publish();
   };
 
-  const onDocumentKeyDown = (event: Event): void => {
-    // Any key makes the keyboard the last input, so the next focus is a keyboard focus. The
-    // document pointerdown listener sets the other side of the same flag.
-    modality = "key";
+  const onPressKeyDown = (event: Event): void => {
     if ((event as KeyboardEvent).key !== "Escape") return;
     // Escape is the third way a press can end, because a control that cannot be finished with
     // the pointer must be cancellable from the keyboard. It has no separate state: after it,
@@ -564,14 +620,6 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     }
     endPress();
     publish();
-  };
-
-  const onDocumentPointerDown = (): void => {
-    // The modality, not the press: a press anywhere on the page (or on nothing) makes the
-    // keyboard no longer the last input, which is the browser heuristic behind
-    // :focus-visible. Listening on the document rather than the element is what makes a click
-    // elsewhere still demote the ring.
-    modality = "pointer";
   };
 
   /**
@@ -593,7 +641,9 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
   };
 
   const onFocus = (event: Event): void => {
-    focused = modality === "key" && platformFocusVisible();
+    const activeModality: Modality =
+      binding !== null && binding.tracker.seq > binding.attachSeq ? binding.tracker.modality : "key";
+    focused = activeModality === "key" && platformFocusVisible();
     publish();
     if (focused) emit({ type: "focus", event, point: eventPoint(event, binding?.element) });
   };
@@ -629,6 +679,8 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     }
 
     const doc = element.ownerDocument;
+    const tracker = acquireModality(doc);
+    const attachSeq = tracker.seq;
     let live = true;
 
     const detach = (): void => {
@@ -639,15 +691,14 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
       element.removeEventListener("pointerdown", onPointerDown);
       element.removeEventListener("focus", onFocus);
       element.removeEventListener("blur", onBlur);
-      doc.removeEventListener("keydown", onDocumentKeyDown, true);
-      doc.removeEventListener("pointerdown", onDocumentPointerDown, true);
+      releaseModality(doc, tracker);
       // The press's document listeners go through endPress, which is the one place that knows
       // which document they were bound to.
       endPress();
       binding = null;
       over = false;
       focused = false;
-      lastEvent = new Event("gesture");
+      lastEvent = gesturePlaceholderEvent();
       publish();
     };
 
@@ -664,14 +715,8 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     // depend on hit testing, and an overlay that can be focused must still show its ring.
     element.addEventListener("focus", onFocus);
     element.addEventListener("blur", onBlur);
-    // The document listeners are the page's input history, not the element's: a click anywhere
-    // decides that the next focus is not a keyboard focus, and a key anywhere decides that it
-    // is. Capture phase, because a control that stops keydown propagation must not make the
-    // ring disappear.
-    doc.addEventListener("keydown", onDocumentKeyDown, true);
-    doc.addEventListener("pointerdown", onDocumentPointerDown, true);
 
-    binding = { element, document: doc, detach, focusVisible: canMatchFocusVisible(element) };
+    binding = { element, document: doc, detach, focusVisible: canMatchFocusVisible(element), tracker, attachSeq };
     return detach;
   };
 

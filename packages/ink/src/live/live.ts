@@ -37,6 +37,8 @@ export interface InkLiveStroke {
   draw(ctx: InkContext): void;
   /** The finished stroke, exit taper applied, or undefined if it had no samples. */
   finish(id: string): InkStroke | undefined;
+  /** Cancels and releases any GPU targets and intermediate buffers without producing a stroke. */
+  dispose(): void;
   /** The world box the stroke covers so far, for a host's dirty rectangle. */
   readonly bounds: Rect;
 }
@@ -62,8 +64,14 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   let gpuRaster: { canvas: InkCanvas; sx: number; sy: number; width: number; height: number } | undefined;
   let dirty = false;
   let tailed = false;
+  let targetDisposed = false;
   const gpuTarget: InkGpuTarget | undefined = options.gpu?.createTarget();
-  const onGpu = () => gpuTarget !== undefined && options.gpu!.available;
+  const releaseGpuTarget = (): void => {
+    if (targetDisposed) return;
+    targetDisposed = true;
+    gpuTarget?.dispose();
+  };
+  const onGpu = () => !targetDisposed && gpuTarget !== undefined && options.gpu!.available;
 
   /**
    * Re-places the layer around `needed` with room to grow. On Canvas2D at an unchanged density the
@@ -167,13 +175,21 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
       ctx.restore();
     },
     finish(id) {
-      gpuTarget?.dispose();
+      releaseGpuTarget();
       const samples = builder.finish();
       if (samples.length === 0) return undefined;
       return {
         id, brush: options.brush, color: options.color, opacity: options.opacity, size: options.size,
         nibAngle, seed: options.seed, samples,
       };
+    },
+    dispose() {
+      releaseGpuTarget();
+      coverage = undefined;
+      colour = undefined;
+      gpuRaster = undefined;
+      dirty = false;
+      tailed = false;
     },
   };
 }

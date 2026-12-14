@@ -1,6 +1,6 @@
 // Shared cache runtime types and helpers.
 import {
-  createBatchScheduler,
+  createGlobalBatchScheduler,
   createGlobalFocusSignal,
   createGlobalOnlineSignal,
   createSystemClock,
@@ -24,7 +24,7 @@ export function defaultEnv(): CacheRuntimeEnv {
     clock: createSystemClock(),
     online: createGlobalOnlineSignal(),
     focus: createGlobalFocusSignal(),
-    scheduler: createBatchScheduler(),
+    scheduler: createGlobalBatchScheduler(),
   };
 }
 

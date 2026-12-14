@@ -112,10 +112,8 @@ function probeFor(doc: Document): HTMLElement {
   return probe;
 }
 
-/** A computed length, or 0 when the environment reports nothing usable (jsdom
- * reports an empty string for a property nothing set). */
-function computedLength(view: Window, element: Element, property: string): number {
-  const value = Number.parseFloat(view.getComputedStyle(element).getPropertyValue(property));
+function styleLength(style: CSSStyleDeclaration, property: string): number {
+  const value = Number.parseFloat(style.getPropertyValue(property));
   return Number.isFinite(value) ? value : 0;
 }
 
@@ -127,12 +125,12 @@ function computedLength(view: Window, element: Element, property: string): numbe
  * no extra padding, which is the browser's own behaviour.
  */
 function readSafeArea(view: Window): Insets {
-  const probe = probeFor(view.document);
+  const style = view.getComputedStyle(probeFor(view.document));
   return {
-    top: computedLength(view, probe, "padding-top"),
-    right: computedLength(view, probe, "padding-right"),
-    bottom: computedLength(view, probe, "padding-bottom"),
-    left: computedLength(view, probe, "padding-left"),
+    top: styleLength(style, "padding-top"),
+    right: styleLength(style, "padding-right"),
+    bottom: styleLength(style, "padding-bottom"),
+    left: styleLength(style, "padding-left"),
   };
 }
 

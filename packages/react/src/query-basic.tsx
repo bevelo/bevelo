@@ -2,7 +2,7 @@
 // @experimental
 import { useContext } from "react";
 import type { QueryCoreClient } from "@bevelo/query/query";
-import { QueryClientContext } from "./query";
+import { QueryClientContext } from "./query-core";
 
 export {
   QueryClientContext,
@@ -10,8 +10,8 @@ export {
   useQuery,
   useQueryClient,
   useSuspenseQuery,
-} from "./query";
-export type { QueryClientProviderProps } from "./query";
+} from "./query-core";
+export type { QueryClientProviderProps } from "./query-core";
 export { QueryCoreClient, createQueryCoreClient } from "@bevelo/query/query";
 export type { QueryCoreClientConfig } from "@bevelo/query/query";
 export { queryOptions } from "@bevelo/query/core";

@@ -77,7 +77,9 @@ export function createInfiniteBehavior<
       const fetchPage = (pageParam: TPageParam, d?: FetchDirection): Promise<TQueryFnData> => {
         const context: InfiniteQueryFnContext<TQueryKey, TPageParam> = {
           queryKey: spec.queryKey,
-          signal: ctx.signal,
+          get signal() {
+            return ctx.signal;
+          },
           meta: spec.meta,
           client: ctx.client,
           pageParam,
@@ -107,7 +109,7 @@ export function createInfiniteBehavior<
       let current: TPageParam | undefined | null = oldParams[0] ?? spec.initialPageParam;
 
       for (let i = 0; i < total; i += 1) {
-        if (ctx.signal.aborted || current == null) break;
+        if ((ctx.isAborted ? ctx.isAborted() : ctx.signal.aborted) || current == null) break;
         const page = await fetchPage(current, dir);
         pages.push(page);
         pageParams.push(current);
@@ -152,6 +154,8 @@ export function createInfiniteWatcher<
     currentSnap = compute(await baseWatcher.refetch(opts), spec, false);
     return currentSnap;
   };
+  const fetchNextPage = (opts?: QueryRefetchOptions) => fetchDir("forward", opts);
+  const fetchPreviousPage = (opts?: QueryRefetchOptions) => fetchDir("backward", opts);
 
   function projectPromise(rawPromise: Promise<PageData<TQueryFnData, TPageParam>>, activeSpec: typeof spec): Promise<TData> {
     if (rawPromise === lastRawPromise && activeSpec === lastPromiseSpec && lastProjectedPromise !== undefined) {
@@ -235,8 +239,8 @@ export function createInfiniteWatcher<
       isFetchingPreviousPage: base.isFetching && currentDir === "backward",
       isFetchNextPageError: base.isError && errDir === "forward",
       isFetchPreviousPageError: base.isError && errDir === "backward",
-      fetchNextPage: (opts) => fetchDir("forward", opts),
-      fetchPreviousPage: (opts) => fetchDir("backward", opts),
+      fetchNextPage,
+      fetchPreviousPage,
     });
   }
 

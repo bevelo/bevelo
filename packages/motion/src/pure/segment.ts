@@ -28,7 +28,7 @@ import {
   type Easing,
 } from "../easing";
 import { sampleValidatedFrames, type Keyframe } from "../keyframes";
-import { solveSpring, type SpringConfig, type SpringSolution } from "../spring";
+import { DEFAULT_SPRING, solveSpring, type SpringConfig, type SpringSolution } from "../spring";
 import type {
   Ease,
   EaseName,
@@ -148,7 +148,7 @@ function entryAt<T>(table: readonly T[], index: number): T {
   return entry;
 }
 
-function isSpringSettled(
+function isSpringPointSettled(
   solution: SpringSolution,
   restingValue: number,
   distance: number | undefined,
@@ -160,22 +160,37 @@ function isSpringSettled(
   return true;
 }
 
+function isSpringSettled(
+  solution: SpringSolution,
+  restingValue: number,
+  distance: number | undefined,
+  velocity: number | undefined,
+  lookahead: number,
+  seconds: number,
+): boolean {
+  if (!isSpringPointSettled(solution, restingValue, distance, velocity, seconds)) return false;
+  if (lookahead > 0 && !isSpringPointSettled(solution, restingValue, distance, velocity, seconds + lookahead)) return false;
+  return true;
+}
+
 /**
- * The first time a spring is inside *both* rest thresholds.
+ * The first time a spring stays inside its rest thresholds across a quarter
+ * oscillation lookahead so an underdamped crossing or velocity peak never stops early.
  */
 function settleSeconds(
   solution: SpringSolution,
   restingValue: number,
   distance: number | undefined,
   velocity: number | undefined,
+  lookahead: number,
 ): number {
   const canSettleAtZero =
     distance === undefined || velocity !== undefined || Math.abs(solution.velocityAt(0)) <= 1e-6;
-  if (canSettleAtZero && isSpringSettled(solution, restingValue, distance, velocity, 0)) return 0;
+  if (canSettleAtZero && isSpringSettled(solution, restingValue, distance, velocity, lookahead, 0)) return 0;
 
   let horizon = 0.1;
   let guard = 0;
-  while (!isSpringSettled(solution, restingValue, distance, velocity, horizon) && guard < 64) {
+  while (!isSpringSettled(solution, restingValue, distance, velocity, lookahead, horizon) && guard < 64) {
     horizon *= 2;
     guard += 1;
   }
@@ -184,12 +199,12 @@ function settleSeconds(
   let previous = 0;
   for (let index = 1; index <= samples; index += 1) {
     const seconds = index * step;
-    if (isSpringSettled(solution, restingValue, distance, velocity, seconds)) {
+    if (isSpringSettled(solution, restingValue, distance, velocity, lookahead, seconds)) {
       let low = previous;
       let high = seconds;
       for (let iteration = 0; iteration < 60; iteration += 1) {
         const mid = (low + high) / 2;
-        if (isSpringSettled(solution, restingValue, distance, velocity, mid)) high = mid;
+        if (isSpringSettled(solution, restingValue, distance, velocity, lookahead, mid)) high = mid;
         else low = mid;
       }
       return high;
@@ -197,6 +212,15 @@ function settleSeconds(
     previous = seconds;
   }
   return horizon;
+}
+
+function dampedFrequency(stiffness: number, damping: number, mass: number): number {
+  const discriminant = damping * damping - 4 * mass * stiffness;
+  const criticalScale = Math.max(1, damping * damping, 4 * mass * stiffness);
+  if (discriminant >= -1e-12 * criticalScale) return 0;
+  const omega = Math.sqrt(stiffness / mass);
+  const ratio = damping / (2 * Math.sqrt(stiffness * mass));
+  return omega * Math.sqrt(1 - ratio * ratio);
 }
 
 /**
@@ -234,10 +258,16 @@ export function springSegment(policy: SpringPolicy, input: SegmentInput): Segmen
   if (policy.mass !== undefined) config.mass = policy.mass;
 
   const solution = solveSpring(config satisfies SpringConfig);
+  const omegaD = dampedFrequency(
+    config.stiffness ?? DEFAULT_SPRING.stiffness,
+    config.damping ?? DEFAULT_SPRING.damping,
+    config.mass ?? DEFAULT_SPRING.mass,
+  );
+  const lookahead = omegaD > 0 ? Math.PI / (2 * omegaD) : 0;
   const durationMs =
     (distance === undefined && velocity === undefined
       ? solution.duration()
-      : settleSeconds(solution, input.to, distance, velocity)) * 1000;
+      : settleSeconds(solution, input.to, distance, velocity, lookahead)) * 1000;
 
   return {
     durationMs,

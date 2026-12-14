@@ -52,6 +52,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -943,48 +944,101 @@ export function Popover<TPayload = unknown, TReturn = unknown>(
     });
   }, [controller]);
 
+  const resolvedContainer = typeof container === "function" ? container() : container;
+  const resolvedPlacement = useMemo(
+    () => pickPlacement(props),
+    [
+      props.placement,
+      props.offset,
+      props.side,
+      props.align,
+      props.alignOffset,
+      props.padding,
+      props.boundary,
+      props.arrowPadding,
+    ],
+  );
+  const stablePress = useCallback((details: OverlayPressDetails, trigger: HTMLElement | null) => {
+    const claimed = gestures.current.claimPress();
+    const moved = trigger !== null && trigger !== latestRef.current.effectiveAnchor;
+    if (moved) {
+      setCtrlAnchor(null);
+      setAnchor(trigger);
+    }
+    // Another trigger takes over the open panel instead of closing it.
+    if (claimed || (latestRef.current.open && moved)) return;
+    latestRef.current.request(!latestRef.current.open, createDetails(details));
+  }, []);
+  const stableClose = useCallback(
+    (event?: Event) => latestRef.current.request(false, createDetails({ reason: "close-press", event })),
+    [],
+  );
+  const stableRequest = useCallback(
+    (next: boolean, details: PopoverChangeDetails) =>
+      latestRef.current.request(next, details as PopoverChangeDetails<TReturn>),
+    [],
+  );
+  const contextValue = useMemo(
+    () => ({
+      open,
+      panelId,
+      anchor: effectiveAnchor,
+      payload,
+      modal,
+      placement: resolvedPlacement,
+      container: resolvedContainer,
+      arrow,
+      press: stablePress,
+      hover,
+      activeTrigger: anchor,
+      close: stableClose,
+      request: stableRequest,
+      registerTrigger,
+      unregisterTrigger,
+      registerArrow,
+      labelling,
+      titleId: panelId + "-title",
+      descriptionId: panelId + "-description",
+      openDelay: delay,
+      closeDelay,
+      dismissible,
+      consumeOutsidePress,
+      onDismissAttempt,
+      intent,
+      hoverController,
+      registerPanel,
+    }),
+    [
+      open,
+      panelId,
+      effectiveAnchor,
+      payload,
+      modal,
+      resolvedPlacement,
+      resolvedContainer,
+      arrow,
+      stablePress,
+      hover,
+      anchor,
+      stableClose,
+      stableRequest,
+      registerTrigger,
+      unregisterTrigger,
+      registerArrow,
+      labelling,
+      delay,
+      closeDelay,
+      dismissible,
+      consumeOutsidePress,
+      onDismissAttempt,
+      intent,
+      hoverController,
+      registerPanel,
+    ],
+  );
+
   return (
-    <PopoverContext.Provider
-      value={{
-        open,
-        panelId,
-        anchor: effectiveAnchor,
-        payload,
-        modal,
-        placement: pickPlacement(props),
-        container: typeof container === "function" ? container() : container,
-        arrow,
-        press: (details, trigger) => {
-          const claimed = claimPress();
-          const moved = trigger !== null && trigger !== effectiveAnchor;
-          if (moved) {
-            setCtrlAnchor(null);
-            setAnchor(trigger);
-          }
-          // Another trigger takes over the open panel instead of closing it.
-          if (claimed || (open && moved)) return;
-          request(!open, createDetails(details));
-        },
-        hover,
-        activeTrigger: anchor,
-        close: (event) => request(false, createDetails({ reason: "close-press", event })),
-        request: request as (next: boolean, details: PopoverChangeDetails) => void,
-        registerTrigger,
-        unregisterTrigger,
-        registerArrow,
-        labelling,
-        titleId: panelId + "-title",
-        descriptionId: panelId + "-description",
-        openDelay: delay,
-        closeDelay,
-        dismissible,
-        consumeOutsidePress,
-        onDismissAttempt,
-        intent,
-        hoverController,
-        registerPanel,
-      }}
-    >
+    <PopoverContext.Provider value={contextValue}>
       {children}
     </PopoverContext.Provider>
   );

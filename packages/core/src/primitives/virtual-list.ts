@@ -27,8 +27,8 @@
 
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
-import { alignedOffset, computeRange, createSizeIndex, toRangeIndex } from "@bevelo/virtual/core";
-import type { Range, SizeIndex } from "@bevelo/virtual/core";
+import { alignedOffset, computeRange, createUniformSizeIndex, toRangeIndex } from "@bevelo/virtual/core";
+import type { Range, SizeIndexReader } from "@bevelo/virtual/core";
 import { bindVirtualListViewport, scrollVirtualListToIndex } from "../bindings/virtual-list";
 
 /** Where a scrollToIndex call puts an item in the viewport. */
@@ -104,9 +104,9 @@ function pixels(value: number): number {
 }
 
 /** The prefix-sum index of the rows the props describe: every row is `itemSize` tall. */
-function sizeIndexOf(options: PrimitiveVirtualListOptions): SizeIndex {
+function sizeIndexOf(options: PrimitiveVirtualListOptions): SizeIndexReader {
   const itemSize = options.itemSize ?? DEFAULT_ITEM_SIZE;
-  return createSizeIndex({ count: options.count ?? 0, estimate: () => itemSize });
+  return createUniformSizeIndex({ count: options.count ?? 0, size: itemSize });
 }
 
 /** The window the props describe at a scroll position and a viewport size. */
@@ -184,7 +184,20 @@ export const virtualListPrimitive = definePrimitive<
     setViewportMetrics(metrics) {
       const scrollTop = pixels(metrics.scrollTop);
       const viewportHeight = pixels(metrics.viewportHeight);
-      set(stateFor(options(), scrollTop, viewportHeight, true));
+      const next = stateFor(options(), scrollTop, viewportHeight, true);
+      const prev = get();
+      if (
+        prev.start === next.start &&
+        prev.end === next.end &&
+        prev.offset === next.offset &&
+        prev.total === next.total &&
+        prev.scrollTop === next.scrollTop &&
+        prev.viewportHeight === next.viewportHeight &&
+        prev.viewportMeasured === next.viewportMeasured
+      ) {
+        return;
+      }
+      set(next);
     },
     scrollTargetForIndex(index, align = "start") {
       const sizes = sizeIndexOf(options());

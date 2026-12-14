@@ -63,10 +63,30 @@ export function zoneById(layout: DragLayout, id: string | undefined): Zone | und
   return layout.zones.find((zone) => zone.id === id);
 }
 
+const locateCache = new WeakMap<DragLayout, Map<string, { zone: Zone; index: number } | null>>();
+
 export function locate(layout: DragLayout, key: string): { zone: Zone; index: number } | undefined {
+  if (layout.zones.length <= 1) {
+    const zone = layout.zones[0];
+    if (zone === undefined) return undefined;
+    const index = zone.track.indexOf(key);
+    return index >= 0 ? { zone, index } : undefined;
+  }
+  let cache = locateCache.get(layout);
+  if (cache === undefined) {
+    cache = new Map();
+    locateCache.set(layout, cache);
+  }
+  const hit = cache.get(key);
+  if (hit !== undefined) return hit ?? undefined;
   for (const zone of layout.zones) {
     const index = zone.track.indexOf(key);
-    if (index >= 0) return { zone, index };
+    if (index >= 0) {
+      const found = { zone, index };
+      cache.set(key, found);
+      return found;
+    }
   }
+  cache.set(key, null);
   return undefined;
 }

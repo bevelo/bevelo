@@ -143,9 +143,12 @@ export function useCollectionItem<T extends CollectionEntry, E extends Element =
   entry: T,
 ): RefObject<E | null> {
   const ref = useRef<E | null>(null);
-  const key = JSON.stringify(entry);
   const latest = useRef(entry);
-  latest.current = entry;
-  useIsomorphicLayoutEffect(() => register?.(latest.current, () => ref.current), [register, key]);
+  const version = useRef(0);
+  if (!sameEntry(latest.current, entry)) {
+    latest.current = entry;
+    version.current += 1;
+  }
+  useIsomorphicLayoutEffect(() => register?.(latest.current, () => ref.current), [register, version.current]);
   return ref;
 }

@@ -278,21 +278,55 @@ function listboxIdOf(state: PrimitiveSelectState, options: PrimitiveSelectOption
   return instanceIdOf(state, options) + "-listbox";
 }
 
+let cachedSelectRaw: readonly ListboxOption[] | undefined;
+let cachedSelectIndexed: IndexedOption[] | undefined;
+
 function entriesOf(options: PrimitiveSelectOptions): IndexedOption[] {
-  return indexOptions(options.options ?? []);
+  const raw = options.options ?? [];
+  if (cachedSelectIndexed !== undefined && cachedSelectRaw === raw) {
+    return cachedSelectIndexed;
+  }
+  const indexed = indexOptions(raw);
+  cachedSelectRaw = raw;
+  cachedSelectIndexed = indexed;
+  return indexed;
 }
 
 function selectedValueOf(state: PrimitiveSelectState): readonly string[] {
   return asValues(state.value);
 }
 
+let cachedSelectVisibleOptions: readonly ListboxOption[] | undefined;
+let cachedSelectVisibleQuery: string | undefined;
+let cachedSelectVisibleFilter: PrimitiveSelectOptions["filter"] | undefined;
+let cachedSelectVisibleSearchable = false;
+let cachedSelectVisibleResult: IndexedOption[] | undefined;
+
 /** The rows the panel shows: the search field filters them by label. */
 function visibleOf(state: PrimitiveSelectState, options: PrimitiveSelectOptions): IndexedOption[] {
-  const entries = entriesOf(options);
-  if (options.searchable !== true || options.filter === false) {
-    return entries;
+  const rawOptions = options.options ?? [];
+  const shouldFilter = options.searchable === true && options.filter !== false;
+  const query = shouldFilter ? state.query : "";
+  const filterOpt = options.filter;
+  if (
+    cachedSelectVisibleResult !== undefined &&
+    cachedSelectVisibleOptions === rawOptions &&
+    cachedSelectVisibleSearchable === shouldFilter &&
+    cachedSelectVisibleQuery === query &&
+    cachedSelectVisibleFilter === filterOpt
+  ) {
+    return cachedSelectVisibleResult;
   }
-  return filterItems(entries, state.query, (entry) => entry.option.label);
+  const entries = entriesOf(options);
+  const result = shouldFilter
+    ? filterItems(entries, query, (entry) => entry.option.label)
+    : entries;
+  cachedSelectVisibleOptions = rawOptions;
+  cachedSelectVisibleSearchable = shouldFilter;
+  cachedSelectVisibleQuery = query;
+  cachedSelectVisibleFilter = filterOpt;
+  cachedSelectVisibleResult = result;
+  return result;
 }
 
 function selectAllEnabledOf(options: PrimitiveSelectOptions): boolean {
@@ -303,10 +337,26 @@ function selectAllEntry(): IndexedOption {
   return { option: { value: SELECT_ALL, label: "Select all" }, index: -1 };
 }
 
+let cachedSelectNavVisible: IndexedOption[] | undefined;
+let cachedSelectNavAll = false;
+let cachedSelectNavResult: IndexedOption[] | undefined;
+
 /** The rows keyboard movement walks, with the select-all row first. */
 function navOf(state: PrimitiveSelectState, options: PrimitiveSelectOptions): IndexedOption[] {
   const entries = visibleOf(state, options);
-  return selectAllEnabledOf(options) ? [selectAllEntry(), ...entries] : entries;
+  const withAll = selectAllEnabledOf(options);
+  if (
+    cachedSelectNavResult !== undefined &&
+    cachedSelectNavVisible === entries &&
+    cachedSelectNavAll === withAll
+  ) {
+    return cachedSelectNavResult;
+  }
+  const result = withAll ? [selectAllEntry(), ...entries] : entries;
+  cachedSelectNavVisible = entries;
+  cachedSelectNavAll = withAll;
+  cachedSelectNavResult = result;
+  return result;
 }
 
 function disabledOf(state: PrimitiveSelectState, options: PrimitiveSelectOptions): boolean {
@@ -335,6 +385,11 @@ function activeIndexOf(
   return index === undefined && options.searchable === true ? firstEnabled(nav) : index;
 }
 
+let cachedHighlightNav: readonly IndexedOption[] | undefined;
+let cachedHighlightActive: string | undefined;
+let cachedHighlightSearchable = false;
+let cachedHighlightEntry: IndexedOption | undefined;
+
 /**
  * The row the panel highlights, open or not. Closing keeps the highlight, so
  * nothing inside the panel changes as it leaves the page.
@@ -344,8 +399,21 @@ function highlightedOf(
   options: PrimitiveSelectOptions,
 ): IndexedOption | undefined {
   const nav = navOf(state, options);
+  const searchable = options.searchable === true;
+  if (
+    cachedHighlightNav === nav &&
+    cachedHighlightActive === state.active &&
+    cachedHighlightSearchable === searchable
+  ) {
+    return cachedHighlightEntry;
+  }
   const index = activeIndexOf(nav, state, options);
-  return index === undefined ? undefined : nav[index];
+  const entry = index === undefined ? undefined : nav[index];
+  cachedHighlightNav = nav;
+  cachedHighlightActive = state.active;
+  cachedHighlightSearchable = searchable;
+  cachedHighlightEntry = entry;
+  return entry;
 }
 
 /** The active row while the panel is open. */

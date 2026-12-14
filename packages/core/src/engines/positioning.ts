@@ -721,6 +721,10 @@ export function positionElement(
     const screenY = snap(position.y);
     const x = localX(screenX - origin.x);
     const y = localY(screenY - origin.y);
+    const floatingClientLeft = floating.clientLeft;
+    const floatingClientTop = floating.clientTop;
+    const floatingClientWidth = floating.clientWidth;
+    const floatingClientHeight = floating.clientHeight;
     // The edge facing the anchor, which the arrow slides along.
     const horizontalEdge = position.side === "top" || position.side === "bottom";
     writeMargins(popup, x, y);
@@ -745,9 +749,9 @@ export function positionElement(
     // of the padding box, so a ::before can draw the arrow without an element.
     const arrowGap = options.arrowPadding ?? DEFAULT_ARROW_PADDING;
     const centre = horizontalEdge
-      ? localX(anchorBox.x + anchorBox.width / 2 - screenX) - floating.clientLeft
-      : localY(anchorBox.y + anchorBox.height / 2 - screenY) - floating.clientTop;
-    const length = horizontalEdge ? floating.clientWidth : floating.clientHeight;
+      ? localX(anchorBox.x + anchorBox.width / 2 - screenX) - floatingClientLeft
+      : localY(anchorBox.y + anchorBox.height / 2 - screenY) - floatingClientTop;
+    const length = horizontalEdge ? floatingClientWidth : floatingClientHeight;
     const edge = Math.min(Math.max(centre, arrowGap), Math.max(arrowGap, length - arrowGap));
     styleChanged(floating, "--arrow-offset", `${Math.round(edge)}px`);
     setChanged(floating, "data-placement", current);
@@ -759,7 +763,7 @@ export function positionElement(
       // along the edge facing the anchor; an absolutely positioned arrow is
       // placed from the padding box, inside the border. The arrow keeps its
       // `transform` for the stylesheet (a rotation, an entrance).
-      const inset = horizontalEdge ? floating.clientLeft : floating.clientTop;
+      const inset = horizontalEdge ? floatingClientLeft : floatingClientTop;
       const local = horizontalEdge ? localX : localY;
       const offset = `${local(position.arrow.offset) - inset}px`;
       styleChanged(arrowElement, "position", "absolute");
@@ -806,14 +810,14 @@ export function positionElement(
       ...shadowRootsAbove(floating),
     ];
     for (const root of rootsWatched) {
-      root.addEventListener("scroll", update, true);
+      root.addEventListener("scroll", update, { capture: true, passive: true });
     }
   }
 
   update();
 
   const view = doc.defaultView;
-  view?.addEventListener("scroll", update, true);
+  view?.addEventListener("scroll", update, { capture: true, passive: true });
   view?.addEventListener("resize", update);
 
   return {

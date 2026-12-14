@@ -93,8 +93,11 @@ export function scrollerOf(target: Element | Window): Scroller {
 /** The scroll events of one target: one native listener pair, shared by every subscriber. */
 interface ScrollWatch {
   readonly listeners: Set<(offset: Point) => void>;
+  readonly onScrollEvent: () => void;
+  readonly onScrollEnd: () => void;
   active: boolean;
   dirty: boolean;
+  directPolling: boolean;
   idleTimer: ReturnType<typeof setTimeout> | undefined;
   stopJob: (() => void) | null;
 }
@@ -102,32 +105,38 @@ interface ScrollWatch {
 const watches = new WeakMap<Element | Window, ScrollWatch>();
 
 /**
- * The target's watch, with its native listeners installed on first use. They live as long
- * as the target; the cache is weak, so they go with it.
+ * The target's watch, with its native listeners installed on first use. Listeners
+ * are detached once no `onScroll` subscriber or `isScrolling` poller uses them.
  */
 function watchOf(target: Element | Window): ScrollWatch {
   let watch = watches.get(target);
   if (watch !== undefined) return watch;
   const doc = documentOf(target);
   const timers = doc.defaultView ?? globalThis;
-  const w: ScrollWatch = { listeners: new Set(), active: false, dirty: false, idleTimer: undefined, stopJob: null };
   const idle = (): void => {
     timers.clearTimeout(w.idleTimer);
     w.idleTimer = undefined;
     w.active = false;
   };
-  target.addEventListener(
-    "scroll",
-    () => {
-      idle();
-      w.active = true;
-      w.idleTimer = timers.setTimeout(idle, SCROLL_IDLE_MS);
-      if (w.listeners.size === 0) return;
-      w.dirty = true;
-      frameLoopOf(doc).request();
-    },
-    { passive: true },
-  );
+  const onScrollEvent = (): void => {
+    idle();
+    w.active = true;
+    w.idleTimer = timers.setTimeout(idle, SCROLL_IDLE_MS);
+    if (w.listeners.size === 0) return;
+    w.dirty = true;
+    frameLoopOf(doc).request();
+  };
+  const w: ScrollWatch = {
+    listeners: new Set(),
+    onScrollEvent,
+    onScrollEnd: idle,
+    active: false,
+    dirty: false,
+    directPolling: false,
+    idleTimer: undefined,
+    stopJob: null,
+  };
+  target.addEventListener("scroll", onScrollEvent, { passive: true });
   target.addEventListener("scrollend", idle, { passive: true });
   watches.set(target, (watch = w));
   return watch;
@@ -159,6 +168,15 @@ export function onScroll(target: Element | Window, listener: (offset: Point) => 
     watch.stopJob?.();
     watch.stopJob = null;
     watch.dirty = false;
+    if (!watch.directPolling) {
+      const timers = doc.defaultView ?? globalThis;
+      timers.clearTimeout(watch.idleTimer);
+      watch.idleTimer = undefined;
+      watch.active = false;
+      target.removeEventListener("scroll", watch.onScrollEvent);
+      target.removeEventListener("scrollend", watch.onScrollEnd);
+      watches.delete(target);
+    }
   };
 }
 
@@ -167,7 +185,11 @@ export function onScroll(target: Element | Window, listener: (offset: Point) => 
  * scroll event. The first call starts watching, so it answers false.
  */
 export function isScrolling(target: Element | Window): boolean {
-  return watchOf(target).active;
+  const watch = watchOf(target);
+  if (watch.listeners.size === 0) {
+    watch.directPolling = true;
+  }
+  return watch.active;
 }
 
 const SCROLLABLE = /(auto|scroll|overlay)/;

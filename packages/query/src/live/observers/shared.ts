@@ -9,6 +9,8 @@ import type {
   RefetchIntervalValue,
   RefetchTrigger,
 } from "../../pure/types";
+import { notifyManager } from "../manager/notify";
+
 import type { QueryEntry } from "../cache";
 
 export const PENDING_PROMISE: Promise<never> = /* @__PURE__ */ new Promise(() => undefined);
@@ -16,11 +18,12 @@ export const PENDING_PROMISE: Promise<never> = /* @__PURE__ */ new Promise(() =>
 export function notifyListeners(listeners: Set<() => void>): void {
   if (listeners.size === 0) return;
   if (listeners.size === 1) {
-    listeners.values().next().value?.();
+    const first = listeners.values().next().value;
+    if (first !== undefined) notifyManager.wrapNotify(first);
     return;
   }
   for (const listener of Array.from(listeners)) {
-    if (listeners.has(listener)) listener();
+    if (listeners.has(listener)) notifyManager.wrapNotify(listener);
   }
 }
 

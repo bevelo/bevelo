@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { createElement, Fragment } from "react";
+import { createElement, Fragment, memo } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type {
   Child,
@@ -22,8 +22,9 @@ import type {
   PrimitiveTableState,
 } from "@bevelo/core/primitives/table";
 import { reactAttributes } from "./describe";
-import { usePart, usePrimitive } from "./headless";
+import { usePart } from "./headless";
 import type { HeadlessHandle } from "./headless";
+import { usePrimitiveCore } from "./headless-core";
 import type { PartElementProps, RenderProp } from "./primitive";
 
 // The headless path for the table.
@@ -164,7 +165,7 @@ function cellDescription(description: Description, key?: number | string): React
  * documents, so a host `column.cell` callback runs once per render — the
  * primitive's own part carries attributes, not content.
  */
-function TableDataCell(props: {
+const TableDataCell = memo(function TableDataCell(props: {
   readonly handle: Handle;
   readonly row: TableRow;
   readonly rowIndex: number;
@@ -179,10 +180,10 @@ function TableDataCell(props: {
     undefined,
     { index: props.rowIndex, scope: props.column.id },
   );
-}
+});
 
 /** One body row: the selection cell, the data cells and the row's own press. */
-function TableBodyRow(props: {
+const TableBodyRow = memo(function TableBodyRow(props: {
   readonly handle: Handle;
   readonly index: number;
   readonly row: TableRow;
@@ -214,10 +215,10 @@ function TableBodyRow(props: {
     undefined,
     address,
   );
-}
+});
 
 /** One header cell: a sort button inside a sortable column, the label otherwise. */
-function TableHeaderCell(props: {
+const TableHeaderCell = memo(function TableHeaderCell(props: {
   readonly handle: Handle;
   readonly index: number;
   readonly column: TableColumn;
@@ -237,7 +238,7 @@ function TableHeaderCell(props: {
     undefined,
     address,
   );
-}
+});
 
 export function Table(props: TableProps): ReactElement {
   const {
@@ -262,7 +263,7 @@ export function Table(props: TableProps): ReactElement {
     ...element
   } = props;
 
-  const handle = usePrimitive(tablePrimitive, {
+  const handle = usePrimitiveCore(tablePrimitive, {
     columns,
     rows,
     sortedBy,

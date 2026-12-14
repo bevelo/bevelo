@@ -233,37 +233,41 @@ function linearEasing(segment: Segment, from: number, to: number, stops: number)
   const travel = to - from;
   const valueAt = (progress: number): number =>
     (segment.at(progress * segment.durationMs).value - from) / travel;
+  const probeInterval = (left: CurveStop, right: CurveStop): { error: number; stop: CurveStop } => {
+    let bestError = -1;
+    let bestStop = left;
+    for (const fraction of PROBES) {
+      const progress = left.progress + (right.progress - left.progress) * fraction;
+      const sampled = valueAt(progress);
+      const chord = left.value + (right.value - left.value) * fraction;
+      const deviation = Math.abs(sampled - chord);
+      if (deviation > bestError) {
+        bestError = deviation;
+        bestStop = { progress, value: sampled };
+      }
+    }
+    return { error: bestError, stop: bestStop };
+  };
   const table: CurveStop[] = [
     { progress: 0, value: 0 },
     { progress: 1, value: 1 },
   ];
+  const intervals = [probeInterval(table[0]!, table[1]!)];
   while (table.length < stops) {
     let worstIndex = 0;
     let worstError = -1;
-    let worstStop: CurveStop = { progress: 0, value: 0 };
-    for (let index = 0; index < table.length - 1; index += 1) {
-      const left = stopAt(table, index);
-      const right = stopAt(table, index + 1);
-      // Three probes per interval, at the quarters and the middle: the chord through the
-      // interval's endpoints says what it would show at each, and the worst gap names both the
-      // interval to split and the point to split it at. Rejected alternative: splitting every
-      // interval at its midpoint, one evaluation instead of three — measured on the spring
-      // that overshoots a quarter of its travel at 32 stops, the midpoint split leaves 1.82 px
-      // of error where the probe split leaves 0.71 px, because the crest is a small part of a
-      // long duration and a midpoint probe walks past it.
-      for (const fraction of PROBES) {
-        const progress = left.progress + (right.progress - left.progress) * fraction;
-        const sampled = valueAt(progress);
-        const chord = left.value + (right.value - left.value) * fraction;
-        const deviation = Math.abs(sampled - chord);
-        if (deviation > worstError) {
-          worstError = deviation;
-          worstIndex = index;
-          worstStop = { progress, value: sampled };
-        }
+    for (let index = 0; index < intervals.length; index += 1) {
+      const candidate = intervals[index]!;
+      if (candidate.error > worstError) {
+        worstError = candidate.error;
+        worstIndex = index;
       }
     }
+    const left = stopAt(table, worstIndex);
+    const right = stopAt(table, worstIndex + 1);
+    const worstStop = intervals[worstIndex]!.stop;
     table.splice(worstIndex + 1, 0, worstStop);
+    intervals.splice(worstIndex, 1, probeInterval(left, worstStop), probeInterval(worstStop, right));
   }
   return (
     "linear(" +

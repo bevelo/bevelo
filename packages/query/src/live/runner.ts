@@ -29,6 +29,7 @@ export const isCancelledError = isTaskCancelled;
 export function createDemandAbortHandle(): {
   readonly consumeAwareTarget: { readonly signal: AbortSignal };
   readonly wasConsumed: () => boolean;
+  readonly isAborted: () => boolean;
   readonly abort: (reason?: unknown) => void;
 } {
   let controller: AbortController | undefined;
@@ -50,6 +51,7 @@ export function createDemandAbortHandle(): {
   return {
     consumeAwareTarget,
     wasConsumed: () => consumed,
+    isAborted: () => aborted,
     abort: (reason?: unknown) => {
       if (aborted) return;
       aborted = true;

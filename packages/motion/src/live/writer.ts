@@ -178,11 +178,8 @@ function cssPropertyName(property: string): string {
   return property.replace(/[A-Z]/g, (letter) => "-" + letter.toLowerCase());
 }
 
-/** A lookup map as a plain record, the shape the pure composers take. */
-function recordOf(source: ReadonlyMap<string, number | string>): Record<string, number | string> {
-  const record: Record<string, number | string> = {};
-  for (const [name, value] of source) record[name] = value;
-  return record;
+function clearRecord(record: Record<string, number | string>): void {
+  for (const key in record) delete record[key];
 }
 
 /**
@@ -207,6 +204,8 @@ export function createStyleWriter(element: Element): StyleWriter {
   // differently: channels compose into one string, properties are written one by one.
   const channels = new Map<string, number | string>();
   const origins = new Map<string, number | string>();
+  const channelRecord: Record<string, number | string> = {};
+  const originRecord: Record<string, number | string> = {};
   const properties = new Map<string, string>();
   // What changed since the last flush. Separate sets so a flush knows which composition
   // is stale without diffing two maps.
@@ -221,7 +220,7 @@ export function createStyleWriter(element: Element): StyleWriter {
   let disposed = false;
 
   const currentTransform = (): string => {
-    transformCache ??= composeTransform(recordOf(channels));
+    transformCache ??= composeTransform(channelRecord);
     return transformCache;
   };
 
@@ -243,6 +242,7 @@ export function createStyleWriter(element: Element): StyleWriter {
       if (isTransformChannel(property)) {
         if (channels.get(property) === value) return;
         channels.set(property, value);
+        channelRecord[property] = value;
         pendingChannels.add(property);
         transformCache = undefined;
         return;
@@ -250,6 +250,7 @@ export function createStyleWriter(element: Element): StyleWriter {
       if (isOriginChannel(property)) {
         if (origins.get(property) === value) return;
         origins.set(property, value);
+        originRecord[property] = value;
         pendingOrigins.add(property);
         return;
       }
@@ -275,12 +276,13 @@ export function createStyleWriter(element: Element): StyleWriter {
 
       // will-change is written before compositable properties: promoting non-composited layout/paint
       // properties (width, box-shadow, custom properties) wastes compositor memory for zero benefit.
-      const hinted = new Set<string>();
-      if (pendingChannels.size > 0 || pendingOrigins.size > 0) hinted.add("transform");
+      let nextHint = "";
+      if (pendingChannels.size > 0 || pendingOrigins.size > 0) nextHint = "transform";
       for (const property of pendingProperties) {
-        if (COMPOSITED_PROPERTIES.has(property)) hinted.add(property);
+        if (COMPOSITED_PROPERTIES.has(property)) {
+          nextHint = nextHint.length === 0 ? property : nextHint + ", " + property;
+        }
       }
-      const nextHint = [...hinted].join(", ");
       if (nextHint.length === 0) {
         clearHint();
       } else if (nextHint !== hint) {
@@ -295,7 +297,7 @@ export function createStyleWriter(element: Element): StyleWriter {
         else style.setProperty("transform", transform);
       }
       if (pendingOrigins.size > 0) {
-        const origin = composeOrigin(recordOf(origins));
+        const origin = composeOrigin(originRecord);
         if (origin.length === 0) style.removeProperty("transform-origin");
         else style.setProperty("transform-origin", origin);
       }
@@ -320,7 +322,7 @@ export function createStyleWriter(element: Element): StyleWriter {
       const snapshot: Record<string, string> = {};
       const transform = currentTransform();
       if (transform.length > 0) snapshot["transform"] = transform;
-      const origin = composeOrigin(recordOf(origins));
+      const origin = composeOrigin(originRecord);
       if (origin.length > 0) snapshot["transform-origin"] = origin;
       for (const [property, value] of properties) snapshot[property] = value;
       return snapshot;
@@ -339,6 +341,8 @@ export function createStyleWriter(element: Element): StyleWriter {
       // Only the hint this writer added is removed, because nothing else would remove it.
       channels.clear();
       origins.clear();
+      clearRecord(channelRecord);
+      clearRecord(originRecord);
       properties.clear();
       pendingChannels.clear();
       pendingOrigins.clear();

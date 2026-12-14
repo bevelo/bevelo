@@ -30,23 +30,46 @@ export function createInstancePacker(): InkInstancePacker {
     if (scratch.length < floats) scratch = new Float32Array(2 ** Math.ceil(Math.log2(floats)));
     return scratch;
   };
+  const growPreserve = (floats: number, preserve: number) => {
+    if (scratch.length < floats) {
+      const next = new Float32Array(2 ** Math.ceil(Math.log2(floats)));
+      if (preserve > 0) next.set(scratch.subarray(0, preserve));
+      scratch = next;
+    }
+    return scratch;
+  };
   return {
     stamps(samples, end, walker) {
-      const floats: number[] = [];
-      walker.walk(samples, end, (s) => floats.push(s.x, s.y, s.length / 2, s.width / 2, s.rotation, Math.min(1, s.alpha), s.variant));
-      const data = reserve(floats.length);
-      data.set(floats);
-      return { data, count: floats.length / STAMP_STRIDE };
+      let off = 0;
+      let data = scratch;
+      walker.walk(samples, end, (s) => {
+        if (off + STAMP_STRIDE > data.length) data = growPreserve(off + STAMP_STRIDE, off);
+        data[off] = s.x;
+        data[off + 1] = s.y;
+        data[off + 2] = s.length / 2;
+        data[off + 3] = s.width / 2;
+        data[off + 4] = s.rotation;
+        data[off + 5] = s.alpha < 1 ? s.alpha : 1;
+        data[off + 6] = s.variant;
+        off += STAMP_STRIDE;
+      });
+      return { data, count: off / STAMP_STRIDE };
     },
     segments(samples, from, end) {
       const start = Math.max(0, from);
-      const data = reserve(Math.max(0, end - start) * SEGMENT_STRIDE);
-      let count = 0;
+      const count = Math.max(0, end - start);
+      const data = reserve(count * SEGMENT_STRIDE);
+      let off = 0;
       for (let index = start; index < end; index += 1) {
         const b = samples[index]!;
         const a = index > 0 ? samples[index - 1]! : b;
-        data.set([a.x, a.y, b.x, b.y, a.width / 2, b.width / 2], count * SEGMENT_STRIDE);
-        count += 1;
+        data[off] = a.x;
+        data[off + 1] = a.y;
+        data[off + 2] = b.x;
+        data[off + 3] = b.y;
+        data[off + 4] = a.width / 2;
+        data[off + 5] = b.width / 2;
+        off += SEGMENT_STRIDE;
       }
       return { data, count };
     },
@@ -54,16 +77,23 @@ export function createInstancePacker(): InkInstancePacker {
       let total = 0;
       for (const erasure of erasures) total += erasure.path.length;
       const data = reserve(total * SEGMENT_STRIDE);
-      let count = 0;
+      let off = 0;
       for (const erasure of erasures) {
         const r = erasure.width / 2;
-        erasure.path.forEach((point, index) => {
-          const previous = erasure.path[Math.max(0, index - 1)]!;
-          data.set([previous.x, previous.y, point.x, point.y, r, r], count * SEGMENT_STRIDE);
-          count += 1;
-        });
+        const path = erasure.path;
+        for (let index = 0; index < path.length; index += 1) {
+          const point = path[index]!;
+          const previous = path[index > 0 ? index - 1 : 0]!;
+          data[off] = previous.x;
+          data[off + 1] = previous.y;
+          data[off + 2] = point.x;
+          data[off + 3] = point.y;
+          data[off + 4] = r;
+          data[off + 5] = r;
+          off += SEGMENT_STRIDE;
+        }
       }
-      return { data, count };
+      return { data, count: off / SEGMENT_STRIDE };
     },
   };
 }

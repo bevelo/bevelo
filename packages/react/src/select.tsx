@@ -717,17 +717,24 @@ function SelectCompound(props: SelectProps): ReactNode {
     // Only a move of the highlight asks; rows arriving do not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.activeValue]);
-  const indexByValue = new Map<string, number>();
-  for (const s of sections) {
-    for (const entry of s.options) {
-      indexByValue.set(entry.option.value, entry.index);
+  const indexByValue = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of sections) {
+      for (const entry of s.options) {
+        map.set(entry.option.value, entry.index);
+      }
     }
-  }
-  const labelByValue = new Map<string, string>();
-  for (const option of resolvedOptions) labelByValue.set(option.value, option.label);
-  for (const option of dataProp === undefined ? [] : dataOptions(dataProp as ListData, itemToValue, itemToLabel)) {
-    if (!labelByValue.has(option.value)) labelByValue.set(option.value, option.label);
-  }
+    return map;
+  }, [sections]);
+  const labelByValue = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const option of resolvedOptions) map.set(option.value, option.label);
+    for (const option of dataProp === undefined ? [] : dataOptions(dataProp as ListData, itemToValue, itemToLabel)) {
+      if (!map.has(option.value)) map.set(option.value, option.label);
+    }
+    return map;
+  }, [resolvedOptions, dataProp, itemToValue, itemToLabel]);
+  const contextItems = useMemo(() => sectionData(sections, originals), [sections, originals]);
   const resolvedContainer = typeof container === "function" ? container() : container;
   const containerElement = resolvedContainer === null ? undefined : resolvedContainer;
   const carriers = state.values.map((v, index) => (
@@ -735,43 +742,76 @@ function SelectCompound(props: SelectProps): ReactNode {
   ));
   const instanceId = api.instanceId();
   const validity = usePart(handle, "validity");
+  const contextStatus = status ?? "idle";
+  const contextOwnList = walked.ownList || listPresence.present;
+  const contextTriggerId = instanceId + "-trigger";
+  const contextLabelId = labelPresence.present ? instanceId + "-label" : undefined;
+  const contextLoadingMoreLabel = loadingMoreLabel ?? "Loading more\u2026";
+  const contextValue = useMemo(
+    () => ({
+      handle,
+      state,
+      placeholder,
+      status: contextStatus,
+      items: contextItems,
+      count: shownCount,
+      indexByValue,
+      labelByValue,
+      originals,
+      itemToValue,
+      itemToLabel,
+      iconByValue: walked.icons,
+      triggerRef,
+      containerElement,
+      register: collection.register,
+      setContentPlacement,
+      triggerId: contextTriggerId,
+      labelId: contextLabelId,
+      ownList: contextOwnList,
+      announceLabel: labelPresence.announce,
+      announceList: listPresence.announce,
+      announceInput: inputPresence.announce,
+      announceSelectAll: selectAllPresence.announce,
+      announceClear: clearPresence.announce,
+      setTapFocus,
+      loadMore: more,
+      loadingMoreLabel: contextLoadingMoreLabel,
+    }),
+    [
+      handle,
+      state,
+      placeholder,
+      contextStatus,
+      contextItems,
+      shownCount,
+      indexByValue,
+      labelByValue,
+      originals,
+      itemToValue,
+      itemToLabel,
+      walked.icons,
+      containerElement,
+      collection.register,
+      setContentPlacement,
+      contextTriggerId,
+      contextLabelId,
+      contextOwnList,
+      labelPresence.announce,
+      listPresence.announce,
+      inputPresence.announce,
+      selectAllPresence.announce,
+      clearPresence.announce,
+      more,
+      contextLoadingMoreLabel,
+    ],
+  );
 
   return createElement(
     PortalTargetProvider,
     { container: containerElement },
     createElement(
       SelectCompoundContext.Provider,
-      {
-        value: {
-          handle,
-          state,
-          placeholder,
-          status: status ?? "idle",
-          items: sectionData(sections, originals),
-          count: sections.reduce((total, section) => total + section.options.length, 0),
-          indexByValue,
-          labelByValue,
-          originals,
-          itemToValue,
-          itemToLabel,
-          iconByValue: walked.icons,
-          triggerRef,
-          containerElement,
-          register: collection.register,
-          setContentPlacement,
-          triggerId: instanceId + "-trigger",
-          labelId: labelPresence.present ? instanceId + "-label" : undefined,
-          ownList: walked.ownList || listPresence.present,
-          announceLabel: labelPresence.announce,
-          announceList: listPresence.announce,
-          announceInput: inputPresence.announce,
-          announceSelectAll: selectAllPresence.announce,
-          announceClear: clearPresence.announce,
-          setTapFocus,
-          loadMore: more,
-          loadingMoreLabel: loadingMoreLabel ?? "Loading more\u2026",
-        },
-      },
+      { value: contextValue },
       usePart<SelectPartState>(
         handle,
         "root",
@@ -1389,7 +1429,7 @@ export function SelectItem({
   const content = typeof children === "function" ? children(itemState) : children;
   return createElement(
     SelectItemStateContext.Provider,
-    { value: { selected } },
+    { value: selected ? SELECTED_TRUE : SELECTED_FALSE },
     createElement(OptionPart, {
       handle: scope.handle,
       index,
@@ -1405,6 +1445,8 @@ export function SelectItem({
 }
 
 type SelectItemState = { readonly selected: boolean; readonly disabled: boolean; readonly active: boolean };
+const SELECTED_TRUE = { selected: true } as const;
+const SELECTED_FALSE = { selected: false } as const;
 
 /** An option part as its own component, so an item that has no index yet calls no part hooks. */
 function OptionPart(props: {

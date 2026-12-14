@@ -97,6 +97,7 @@ export function createQueryWatcher<
   let lastPromiseSpec: typeof options | undefined;
   let lastProjectedPromise: Promise<TData> | undefined;
   let lastTrackedSnap: QuerySnapshot<unknown, unknown> | undefined;
+  let lastTrackedCb: ((key: string) => void) | undefined;
   let lastTrackedProxy: QuerySnapshot<unknown, unknown> | undefined;
 
   const clearTimer = (): void => {
@@ -425,7 +426,9 @@ export function createQueryWatcher<
     },
     track<TSnapshot extends QuerySnapshot<unknown, unknown>>(snapshot: TSnapshot, onPropTracked?: (key: string) => void): TSnapshot {
       if (resolveChangeProps(options.notifyOnChangeProps ?? options.trackedProps) !== undefined) return snapshot;
-      if (onPropTracked === undefined && snapshot === lastTrackedSnap && lastTrackedProxy !== undefined) return lastTrackedProxy as TSnapshot;
+      if (snapshot === lastTrackedSnap && onPropTracked === lastTrackedCb && lastTrackedProxy !== undefined) {
+        return lastTrackedProxy as TSnapshot;
+      }
       const proxy = new Proxy(snapshot, {
         get(target, prop, receiver) {
           if (typeof prop === "string") {
@@ -435,10 +438,9 @@ export function createQueryWatcher<
           return Reflect.get(target, prop, receiver);
         },
       });
-      if (onPropTracked === undefined) {
-        lastTrackedSnap = snapshot;
-        lastTrackedProxy = proxy;
-      }
+      lastTrackedSnap = snapshot;
+      lastTrackedCb = onPropTracked;
+      lastTrackedProxy = proxy;
       return proxy;
     },
     update(nextSpec): void {

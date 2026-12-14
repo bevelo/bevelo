@@ -297,11 +297,12 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
 
   const document: CanvasEditableDocument<T> = {
     list(rect: Rect): readonly T[] {
+      if (ends.size === 0) return inner.list(rect);
       const found = inner.list(rect).map(view);
-      if (ends.size === 0) return found;
       // A connector whose stored box is elsewhere is not in the inner answer, but its derived box
       // may intersect `rect`.
-      const seen = new Set(found.map((element) => element.id));
+      const seen = new Set<string>();
+      for (let i = 0; i < found.length; i += 1) seen.add(found[i]!.id);
       let added = false;
       for (const connectorId of ends.keys()) {
         if (seen.has(connectorId)) continue;

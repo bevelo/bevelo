@@ -1059,17 +1059,27 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
 
   const resolvedContainer = typeof props.container === "function" ? props.container() : props.container;
   const inherited = usePortalTarget();
-  const placement = resolvePlacement({
-    placement: props.placement,
-    side: props.side,
-    align: props.align,
-    offset: props.offset,
-    alignOffset: props.alignOffset,
-    padding: props.padding,
-    boundary: props.boundary,
-    defaultPlacement: "bottom-start",
-    defaultOffset: 4,
-  });
+  const placement = useMemo(
+    () =>
+      resolvePlacement({
+        placement: props.placement,
+        side: props.side,
+        align: props.align,
+        offset: props.offset,
+        alignOffset: props.alignOffset,
+        padding: props.padding,
+        boundary: props.boundary,
+        defaultPlacement: "bottom-start",
+        defaultOffset: 4,
+      }),
+    [props.placement, props.side, props.align, props.offset, props.alignOffset, props.padding, props.boundary],
+  );
+  const registerStatus = useCallback(() => {
+    statusParts.current += 1;
+    return () => {
+      statusParts.current -= 1;
+    };
+  }, []);
 
   return {
     kind,
@@ -1115,12 +1125,7 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     requestMore: more.request,
     loadingMore: more.loading,
     loadingMoreLabel: props.loadingMoreLabel ?? "Loading more…",
-    registerStatus: () => {
-      statusParts.current += 1;
-      return () => {
-        statusParts.current -= 1;
-      };
-    },
+    registerStatus,
     inputProps,
     inputRef,
     anchorRef,
@@ -1165,6 +1170,13 @@ export function ListFieldRoot({
           }),
         )
       : null;
+  const mergedRef = useCallback(
+    (node: HTMLElement | null) => {
+      scope.rootRef.current = node;
+      assignRef(ref, node);
+    },
+    [scope.rootRef, ref],
+  );
   return createElement(
     ListFieldContext.Provider,
     { value: scope },
@@ -1175,10 +1187,7 @@ export function ListFieldRoot({
         "data-slot": scope.kind,
         "data-state": scope.open ? "open" : "closed",
         "data-disabled": scope.disabled ? "" : undefined,
-        ref: (node: HTMLElement | null) => {
-          scope.rootRef.current = node;
-          assignRef(ref, node);
-        },
+        ref: mergedRef,
       },
       children,
       hidden,

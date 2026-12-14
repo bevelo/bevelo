@@ -170,8 +170,51 @@ interface Session extends LiveDrag {
   settle?: SettleRun | undefined;
 }
 
+const EMPTY_ZONES: ReadonlyMap<string, HTMLElement> = new Map();
+
 const sameItems = (a: readonly string[], b: readonly string[]): boolean =>
   a === b || (a.length === b.length && a.every((key, i) => key === b[i]));
+
+function sameShallowRecord(a: object | undefined, b: object | undefined): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  const aRec = a as Record<string, unknown>;
+  const bRec = b as Record<string, unknown>;
+  const keys = Object.keys(aRec);
+  if (keys.length !== Object.keys(bRec).length) return false;
+  for (let i = 0; i < keys.length; i += 1) {
+    const k = keys[i]!;
+    if (aRec[k] !== bRec[k]) return false;
+  }
+  return true;
+}
+
+function sameZoneConfig(prev: AnyZoneSpec, next: AnyZoneSpec): boolean {
+  if (prev === next) return true;
+  const prevRec = prev as unknown as Record<string, unknown>;
+  const nextRec = next as unknown as Record<string, unknown>;
+  const keys = Object.keys(prevRec);
+  if (keys.length !== Object.keys(nextRec).length) return false;
+  for (let i = 0; i < keys.length; i += 1) {
+    const k = keys[i]!;
+    if (k === "items") continue;
+    if (k === "entity" || k === "hitSlop") {
+      if (!sameShallowRecord(prevRec[k] as object | undefined, nextRec[k] as object | undefined)) return false;
+      continue;
+    }
+    if (prevRec[k] !== nextRec[k]) return false;
+  }
+  return true;
+}
+
+function samePluginList(a: DndPlugins, b: DndPlugins): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
 
 /** The public drag reason for a pointer tracker cancellation. */
 function cancelReasonOf(reason: PointerCancelReason): DragCancelReason {
@@ -216,11 +259,25 @@ export function createDnd<const P extends DndPlugins = []>(
   let previous: DragState<Op> = idle;
   let disposed = false;
 
+  let configured = false;
   function configure(next: DndOptions<Op, DndPlugins>): void {
+    const prevOpts = opts;
+    const nextPlugins = next.plugins ?? [];
+    const samePlugins = configured && samePluginList(nextPlugins, plugins);
+    const sameReducerConfig =
+      samePlugins &&
+      prevOpts.policy === next.policy &&
+      prevOpts.hysteresis === next.hysteresis &&
+      prevOpts.rtl === next.rtl;
     opts = next;
-    plugins = next.plugins ?? [];
-    hooks = Object.assign({}, ...plugins);
-    reduce = dragReducer<Op>({ ...next, plugins: plugins as readonly AnyPlugin[] });
+    if (!samePlugins) {
+      plugins = nextPlugins;
+      hooks = Object.assign({}, ...plugins);
+    }
+    if (!sameReducerConfig) {
+      reduce = dragReducer<Op>({ ...next, plugins: plugins as readonly AnyPlugin[] });
+    }
+    configured = true;
   }
   configure(options);
 
@@ -372,7 +429,16 @@ export function createDnd<const P extends DndPlugins = []>(
   function keyboard(event: KeyboardEvent): void {
     const state = dragging();
     if (state === null) return;
-    dispatch({ type: "modifiers", modifiers: modifiersOf(event) });
+    const nextMods = modifiersOf(event);
+    const prevMods = state.modifiers;
+    if (
+      nextMods.alt !== prevMods.alt ||
+      nextMods.ctrl !== prevMods.ctrl ||
+      nextMods.meta !== prevMods.meta ||
+      nextMods.shift !== prevMods.shift
+    ) {
+      dispatch({ type: "modifiers", modifiers: nextMods });
+    }
     if (event.type !== "keydown" || state.input !== "keyboard") return;
     const zone = state.layout.zones.find((z) => z.id === (state.hit?.zoneId ?? state.source.zoneId));
     const intent = keyboardIntent(event.key, zone?.axis ?? "y", zone?.kind === "tree", opts.rtl === true);
@@ -457,7 +523,7 @@ export function createDnd<const P extends DndPlugins = []>(
         at.x = constrained.x - s.base.x;
         at.y = constrained.y - s.base.y;
       }
-      writer.drag(state, registry.items, registry.zoneElements(), { el: s.preview.el, at }, s.full);
+      writer.drag(state, registry.items, s.full ? registry.zoneElements() : EMPTY_ZONES, { el: s.preview.el, at }, s.full);
       s.full = false;
       s.scroll?.();
       s.scroll = null;
@@ -598,11 +664,18 @@ export function createDnd<const P extends DndPlugins = []>(
           };
         },
         update(next) {
-          const before = record.spec.items;
-          const items = (next as AnyZoneSpec).items;
-          if (before === undefined || items === undefined || !sameItems(before, items)) record.dirty = true;
-          record.spec = next as AnyZoneSpec;
-          touched();
+          const prev = record.spec;
+          const nextSpec = next as AnyZoneSpec;
+          const before = prev.items;
+          const items = nextSpec.items;
+          const itemsChanged = before === undefined || items === undefined || before !== items;
+          const configChanged = !sameZoneConfig(prev, nextSpec) || hooks.signal?.(prev) !== hooks.signal?.(nextSpec);
+          record.spec = nextSpec;
+          if (itemsChanged) record.dirty = true;
+          if ((itemsChanged || configChanged) && session !== null) {
+            session.full = true;
+            frame.request();
+          }
         },
         dispose() {
           detach?.();

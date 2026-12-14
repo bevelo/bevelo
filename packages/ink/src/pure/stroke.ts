@@ -70,12 +70,25 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
   let arc = 0;
   let lastInput: InkInput | undefined;
 
-  // The first input at or after `value` of `key`, searched from the hint.
+  // The first input at or after `value` of `key`: O(1) for monotonic advances, O(log N) otherwise.
   const seek = (key: "s" | "t", value: number): number => {
     const last = raw.length - 1;
-    if (raw[cursor]![key] > value) cursor = 0;
-    while (cursor < last && raw[cursor + 1]![key] <= value) cursor += 1;
-    return cursor;
+    if (cursor <= last && raw[cursor]![key] <= value && (cursor === last || raw[cursor + 1]![key] > value)) {
+      return cursor;
+    }
+    if (cursor < last && raw[cursor + 1]![key] <= value && (cursor + 1 === last || raw[cursor + 2]![key] > value)) {
+      cursor += 1;
+      return cursor;
+    }
+    let lo = 0;
+    let hi = last;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (raw[mid]![key] <= value) lo = mid;
+      else hi = mid - 1;
+    }
+    cursor = lo;
+    return lo;
   };
 
   // The input path at distance `value` along it.

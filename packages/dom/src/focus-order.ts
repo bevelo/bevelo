@@ -93,6 +93,10 @@ function isNodeRendered(node: Element, view: Window | null): boolean {
   ) {
     return false;
   }
+  const inlineStyle = (node as Partial<HTMLElement>).style;
+  if (inlineStyle?.display === "none") {
+    return false;
+  }
   const style = view?.getComputedStyle(node);
   if (style !== undefined) {
     // display is not inherited, so every ancestor has to be checked; visibility
@@ -205,10 +209,19 @@ function collectInDocumentOrder(
   const children = childrenOf(container);
   for (let i = 0; i < children.length; i += 1) {
     const child = children[i]!;
+    const tabbable = isTabbableSelf(child);
+    if (
+      !tabbable &&
+      typeof child.childElementCount === "number" &&
+      child.childElementCount === 0 &&
+      child.shadowRoot === null
+    ) {
+      continue;
+    }
     if (!isNodeRendered(child, view)) {
       continue;
     }
-    if (isTabbableSelf(child)) {
+    if (tabbable) {
       out.push(child);
     }
     if (child.shadowRoot && !hostSkipsShadow(child)) {
@@ -280,20 +293,27 @@ function walkTabScope(
   scope: TabScopeEntry[],
 ): void {
   for (const element of nodes) {
-    if (!isNodeRendered(element, view)) {
-      continue;
-    }
     const shadow = element.shadowRoot;
+    const isSlot = typeof HTMLSlotElement !== "undefined" && element instanceof HTMLSlotElement;
     const hasTabIndex = element.hasAttribute("tabindex");
     const index = hasTabIndex ? (element as HTMLElement).tabIndex : 0;
     if (shadow !== null && hasTabIndex && index < 0) {
       continue;
     }
     const selfStop = !shadow?.delegatesFocus && isTabbableSelf(element) ? element : undefined;
-    const slotted =
-      typeof HTMLSlotElement !== "undefined" && element instanceof HTMLSlotElement
-        ? element.assignedElements()
-        : [];
+    if (
+      selfStop === undefined &&
+      !shadow &&
+      !isSlot &&
+      typeof element.childElementCount === "number" &&
+      element.childElementCount === 0
+    ) {
+      continue;
+    }
+    if (!isNodeRendered(element, view)) {
+      continue;
+    }
+    const slotted = isSlot ? element.assignedElements() : [];
     if (shadow || slotted.length > 0) {
       // A shadow root or a slot is a scope of its own: its positive tabindex
       // values order only among themselves, inside the host's place.

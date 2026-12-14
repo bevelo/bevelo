@@ -135,6 +135,15 @@ function isWindow(target: Element | Window): target is Window {
   return (target as Window).window === target;
 }
 
+function sameNumberList(a: readonly number[] | undefined, b: readonly number[] | undefined): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 /**
  * Creates a virtualizer. Without a scroller (a server render, a ref not attached yet) the
  * snapshot is computed from `initialRect` and `initialOffset`; the engine binds to the
@@ -165,6 +174,15 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   let armedStart = true;
   let armedEnd = true;
   const retained = new Map<string, number>();
+  let retainedVersion = 0;
+  let lastVisible = false;
+  let lastStartRow = -1;
+  let lastEndRow = -1;
+  let lastCount = -1;
+  let lastVersion = -1;
+  let lastRetainedVersion = -1;
+  let lastExtract: VirtualizerOptions["extract"];
+  let lastSticky: readonly number[] | undefined;
 
   let target: Element | Window | null = null;
   let scroller: Scroller | null = null;
@@ -241,7 +259,13 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   function rebuild(next: string[]): void {
     keys = next;
     keyIndex = null;
-    index = sizes.size === 0 && lanes === 1 && gap === 0 && typeof opts.estimate === "number"
+    if (sizes.size > next.length * 2 + 64) {
+      const alive = new Set(next);
+      for (const k of sizes.keys()) {
+        if (!alive.has(k)) sizes.delete(k);
+      }
+    }
+    index = sizes.size === 0 && gap === 0 && typeof opts.estimate === "number"
       ? createUniformSizeIndex({ count: rowCount(), size: estimateOf(0) })
       : createSizeIndex({ count: rowCount(), estimate: rowSize });
     version += 1;
@@ -304,6 +328,25 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   }
 
   function snapshotItems(range: Range, count: number): VirtualItem[] {
+    if (opts.extract === undefined && (opts.sticky === undefined || opts.sticky.length === 0) && retained.size === 0) {
+      const len = Math.max(0, range.end - range.start);
+      const out = new Array<VirtualItem>(len);
+      for (let i = range.start, j = 0; i < range.end; i += 1, j += 1) {
+        const start = index.offsetOf(Math.floor(i / lanes));
+        const size = itemSize(i);
+        out[j] = {
+          key: keys[i] ?? "",
+          index: i,
+          start,
+          size,
+          end: start + size,
+          lane: i % lanes,
+          sticky: false,
+          retained: false,
+        };
+      }
+      return out;
+    }
     const extracted = (opts.extract ?? defaultRangeExtractor)({ range, count });
     const sticky = new Set(normalizeIndices(opts.sticky ?? [], count));
     const extra: number[] = [];
@@ -329,6 +372,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   }
 
   function sameItems(a: readonly VirtualItem[], b: readonly VirtualItem[]): boolean {
+    if (a === b) return true;
     if (a.length !== b.length) return false;
     return a.every((x, i) => {
       const y = b[i]!;
@@ -365,8 +409,27 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       size,
       total: totalSize,
     };
-    const items = snapshotItems(range, count);
     const previous = store.get();
+    const canReuseItems =
+      visible === lastVisible &&
+      startRow === lastStartRow &&
+      endRow === lastEndRow &&
+      count === lastCount &&
+      version === lastVersion &&
+      retainedVersion === lastRetainedVersion &&
+      opts.extract === lastExtract &&
+      sameNumberList(opts.sticky, lastSticky);
+    const items = canReuseItems ? previous.items : snapshotItems(range, count);
+    if (!canReuseItems) {
+      lastVisible = visible;
+      lastStartRow = startRow;
+      lastEndRow = endRow;
+      lastCount = count;
+      lastVersion = version;
+      lastRetainedVersion = retainedVersion;
+      lastExtract = opts.extract;
+      lastSticky = opts.sticky;
+    }
     const atEnd = isAtEnd();
     const r = previous.range;
     const same = sameItems(items, previous.items) && r.start === range.start && r.end === range.end &&
@@ -528,6 +591,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
 
   function retain(list: readonly string[]): () => void {
     for (const key of list) retained.set(key, (retained.get(key) ?? 0) + 1);
+    retainedVersion += 1;
     publish();
     let live = true;
     return () => {
@@ -538,6 +602,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
         if (n > 0) retained.set(key, n);
         else retained.delete(key);
       }
+      retainedVersion += 1;
       publish();
     };
   }
@@ -602,10 +667,28 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       const layout = (next.lanes ?? 1) !== (previous.lanes ?? 1) || (next.gap ?? 0) !== (previous.gap ?? 0) ||
         (typeof next.estimate === "number" && next.estimate !== previous.estimate) || (next.axis ?? "y") !== axis;
       if (layout || keysNext !== keys) rekey(keysNext);
-      if (next.element !== undefined) marginDirty = true;
+      const prevEl = resolve(previous.element ?? null);
+      const nextEl = resolve(next.element ?? null);
+      const marginConfigChanged = nextEl !== prevEl || next.scrollMargin !== previous.scrollMargin || layout;
+      if (marginConfigChanged || (next.element !== undefined && next.scrollMargin === undefined)) {
+        marginDirty = true;
+      }
+      const prevTarget = target;
       bind();
+      const targetChanged = target !== prevTarget;
       publish();
-      frame?.request();
+      if (
+        layout ||
+        keysNext !== keys ||
+        marginConfigChanged ||
+        targetChanged ||
+        (next.overscan ?? 2) !== (previous.overscan ?? 2) ||
+        next.extract !== previous.extract ||
+        !sameNumberList(next.sticky, previous.sticky) ||
+        (next.atEndThreshold ?? 2) !== (previous.atEndThreshold ?? 2)
+      ) {
+        frame?.request();
+      }
     },
     measure,
     connect: bind,

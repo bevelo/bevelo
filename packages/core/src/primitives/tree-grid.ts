@@ -191,10 +191,26 @@ interface TreeGridDerived {
   readonly rovingId: string | undefined;
 }
 
+let cachedTgItems: readonly TreeItem[] | undefined;
+let cachedTgExpanded: readonly string[] | undefined;
+let cachedTgRows: TreeRow[] | undefined;
+
 /** The rows and the tab stop for one (options, state) pair. */
 function derive(options: PrimitiveTreeGridOptions, state: PrimitiveTreeGridState): TreeGridDerived {
   const items = options.items ?? EMPTY_ITEMS;
-  const rows = flattenTree(items, new Set(state.expanded), false);
+  let rows: TreeRow[];
+  if (
+    cachedTgRows !== undefined &&
+    cachedTgItems === items &&
+    cachedTgExpanded === state.expanded
+  ) {
+    rows = cachedTgRows;
+  } else {
+    rows = flattenTree(items, new Set(state.expanded), false);
+    cachedTgItems = items;
+    cachedTgExpanded = state.expanded;
+    cachedTgRows = rows;
+  }
   return {
     items,
     expanded: state.expanded,
@@ -203,10 +219,6 @@ function derive(options: PrimitiveTreeGridOptions, state: PrimitiveTreeGridState
     rows,
     rovingId: rovingIdOf(rows, state.selected, state.focused),
   };
-}
-
-function columnAt(options: PrimitiveTreeGridOptions, id: string | undefined): TreeGridColumn | undefined {
-  return treeGridColumns(options).find((column) => column.id === id);
 }
 
 /** A cell's content for one row, from the column's own seam. */
@@ -221,11 +233,11 @@ export function treeGridCellValue(
 function rowAttributes(
   row: TreeRow,
   rovingId: string | undefined,
-  selected: readonly string[],
+  selectedSet: ReadonlySet<string>,
   options: PrimitiveTreeGridOptions,
 ): Record<string, AttrValue> {
   const selectable = (options.selection ?? "none") !== "none";
-  const chosen = selectable && selected.includes(row.item.id);
+  const chosen = selectable && selectedSet.has(row.item.id);
   return {
     role: "row",
     "aria-level": row.level,
@@ -375,12 +387,13 @@ export const treeGridPrimitive = definePrimitive<
 
     const setExpanded = (id: string, expand: boolean): void => {
       const current = get().expanded;
+      const currentSet = new Set(current);
       const next = expand
-        ? current.includes(id)
+        ? currentSet.has(id)
           ? [...current]
           : [...current, id]
         : current.filter((entry) => entry !== id);
-      if (next.length === current.length && next.every((entry) => current.includes(entry))) {
+      if (next.length === current.length && next.every((entry) => currentSet.has(entry))) {
         return;
       }
       // Report-only while the host controls the field.
@@ -392,7 +405,8 @@ export const treeGridPrimitive = definePrimitive<
 
     const setSelected = (ids: readonly string[]): void => {
       const current = get().selected;
-      const unchanged = ids.length === current.length && ids.every((id) => current.includes(id));
+      const currentSet = new Set(current);
+      const unchanged = ids.length === current.length && ids.every((id) => currentSet.has(id));
       if (unchanged) return;
       if (options().selected === undefined) {
         set({ selected: [...ids] });
@@ -449,8 +463,10 @@ export const treeGridPrimitive = definePrimitive<
     SlotDefinition<PrimitiveTreeGridOptions, PrimitiveTreeGridState, PrimitiveTreeGridApi>
   > => {
     const columns = treeGridColumns(options);
+    const columnById = new Map(columns.map((column) => [column.id, column]));
     const first = columns[0] ?? FALLBACK_COLUMN;
     const derived = derive(options, state);
+    const selectedSet = new Set(state.selected);
     const rovingId = derived.rovingId;
     const rowInProjection = (address: { readonly index?: number }): TreeRow | undefined =>
       derived.rows[address.index ?? 0];
@@ -525,13 +541,18 @@ export const treeGridPrimitive = definePrimitive<
       row: {
         tag: "tr",
         role: "row",
-        selects: (current, _currentOptions, address) => [
-          rowInProjection(address)?.item.id,
-          rowInProjection(address)?.expanded,
-          rovingId,
-          current.selected,
-        ],
-        state: (current, _currentOptions, address) => {
+        selects: (_current, currentOptions, address) => {
+          const row = rowInProjection(address);
+          return [
+            row?.item.id,
+            row?.expanded,
+            row?.disabled,
+            row !== undefined && row.item.id === rovingId,
+            row !== undefined && selectedSet.has(row.item.id),
+            currentOptions.selection,
+          ];
+        },
+        state: (_current, _currentOptions, address) => {
           const row = rowInProjection(address);
           if (row === undefined) return {};
           return {
@@ -541,17 +562,17 @@ export const treeGridPrimitive = definePrimitive<
             hasChildren: row.hasChildren,
             expanded: row.expanded,
             disabled: row.disabled,
-            selected: current.selected.includes(row.item.id),
+            selected: selectedSet.has(row.item.id),
             tabStop: row.item.id === rovingId,
           };
         },
-        attrs: (current, currentOptions, address) => {
+        attrs: (_current, currentOptions, address) => {
           const row = rowInProjection(address);
           if (row === undefined) return {};
           return rowAttributes(
             row,
             rovingId,
-            current.selected,
+            selectedSet,
             currentOptions,
           );
         },
@@ -650,14 +671,14 @@ export const treeGridPrimitive = definePrimitive<
         // for it to call once. Computing it here would run a host `column.cell`
         // callback again on every part read, and an adapter reads a part more
         // than once per render.
-        state: (_current, currentOptions, address) => {
+        state: (_current, _currentOptions, address) => {
           const row = rowInProjection(address);
-          const column = columnAt(currentOptions, address.scope);
+          const column = address.scope === undefined ? undefined : columnById.get(address.scope);
           return { rowId: row?.item.id, columnId: column?.id ?? "" };
         },
-        attrs: (_current, currentOptions, address): Record<string, AttrValue> => {
+        attrs: (_current, _currentOptions, address): Record<string, AttrValue> => {
           const row = rowInProjection(address);
-          const column = columnAt(currentOptions, address.scope);
+          const column = address.scope === undefined ? undefined : columnById.get(address.scope);
           if (row === undefined || column === undefined) return {};
           return { role: "gridcell", "data-column": column.id };
         },

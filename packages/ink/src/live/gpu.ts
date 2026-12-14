@@ -308,14 +308,30 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
   const paper = (grain: InkGrain | undefined) => upload(paperKey(grain), paperTexture(factory, grain), true);
 
   let lost = false;
-  const onLost = () => { lost = true; };
+  const onLost = (event?: Event) => {
+    event?.preventDefault?.();
+    lost = true;
+  };
   (canvas as EventTarget).addEventListener?.("webglcontextlost", onLost);
   const alive = () => !lost && !gl.isContextLost();
 
+  let instanceCapacity = 0;
+  const uploadInstances = (sub: Float32Array): void => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, instances);
+    if (typeof gl.bufferSubData === "function") {
+      if (sub.byteLength > instanceCapacity) {
+        instanceCapacity = Math.max(4096, 2 ** Math.ceil(Math.log2(sub.byteLength)));
+        gl.bufferData(gl.ARRAY_BUFFER, instanceCapacity, gl.STREAM_DRAW);
+      }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, sub);
+    } else {
+      gl.bufferData(gl.ARRAY_BUFFER, sub, gl.STREAM_DRAW);
+    }
+  };
+
   const drawSweep = ({ data, count }: InkInstances, rotation: number, aspect: number): void => {
     if (count === 0) return;
-    gl.bindBuffer(gl.ARRAY_BUFFER, instances);
-    gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * SEGMENT_STRIDE), gl.STREAM_DRAW);
+    uploadInstances(data.subarray(0, count * SEGMENT_STRIDE));
     gl.uniform1f(uniform(sweepProgram, "u_rotation"), rotation);
     gl.uniform1f(uniform(sweepProgram, "u_aspect"), aspect);
     gl.bindVertexArray(sweepVao);
@@ -385,6 +401,7 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
           return fit;
         },
         cover(stroke, samples, from, to, walker, provisional = false) {
+          if (!alive()) return;
           const brush = INK_BRUSHES[stroke.brush];
           const end = Math.min(to, samples.length);
           if (provisional && !sketching) {
@@ -407,8 +424,7 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
             gl.uniform1i(uniform(stampProgram, "u_atlas"), 0);
             gl.blendEquation(gl.FUNC_ADD);
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-            gl.bindBuffer(gl.ARRAY_BUFFER, instances);
-            gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * STAMP_STRIDE), gl.STREAM_DRAW);
+            uploadInstances(data.subarray(0, count * STAMP_STRIDE));
             gl.bindVertexArray(stampVao);
             gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
             gl.bindVertexArray(null);
@@ -424,6 +440,7 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
           gl.blendEquation(gl.FUNC_ADD);
         },
         erase(erasures) {
+          if (!alive()) return;
           const segments = pack.erasures(erasures);
           if (segments.count === 0) return;
           gl.enable(gl.BLEND);
@@ -433,6 +450,7 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
           drawSweep(segments, 0, 1);
         },
         finish(stroke) {
+          if (!alive()) return { canvas, sx: 0, sy: 0, width: 0, height: 0 };
           const brush = INK_BRUSHES[stroke.brush];
           const [r, g, b, a] = parse(stroke.color);
           // Resizing clears the output canvas, which finishing overwrites anyway.
@@ -482,6 +500,9 @@ export function createInkGpu(options: InkGpuOptions = {}): InkGpu | undefined {
       textures.clear();
       gl.deleteBuffer(quad);
       gl.deleteBuffer(instances);
+      gl.deleteVertexArray?.(stampVao);
+      gl.deleteVertexArray?.(sweepVao);
+      gl.deleteVertexArray?.(finishVao);
       for (const program of [stampProgram, sweepProgram, finishProgram]) gl.deleteProgram(program);
       lost = true;
     },

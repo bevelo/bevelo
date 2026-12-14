@@ -106,11 +106,12 @@ export function createDraftDocument<T extends CanvasElement>(options: DraftDocum
 
   const document: CanvasEditableDocument<T> = {
     list(rect: Rect): readonly T[] {
+      if (recorded.size === 0) return base.list(rect);
       const found = base.list(rect).map(patched);
-      if (recorded.size === 0) return found;
       // An element the gesture moved into `rect` is not in the host's answer, which is by the
       // host's own box. It is added here; one moved out may stay, because a superset is allowed.
-      const seen = new Set(found.map((element) => element.id));
+      const seen = new Set<string>();
+      for (let i = 0; i < found.length; i += 1) seen.add(found[i]!.id);
       let added = false;
       for (const id of recorded.keys()) {
         if (seen.has(id)) continue;

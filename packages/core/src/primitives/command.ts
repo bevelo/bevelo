@@ -215,6 +215,63 @@ function resolveActiveIndex(
   return options.findIndex((option) => option.item.disabled !== true);
 }
 
+interface CommandViewCacheEntry {
+  readonly groups: readonly CommandGroup[];
+  readonly query: string;
+  readonly filter: PrimitiveCommandOptions["filter"];
+  readonly matched: CommandMatch[];
+  readonly flattened: CommandFlatOption[];
+  readonly rowsByGroup: CommandFlatOption[][];
+}
+
+let cachedCommandView: CommandViewCacheEntry | undefined;
+
+function filteredCommandView(
+  groups: readonly CommandGroup[] | undefined,
+  query: string,
+  filter: PrimitiveCommandOptions["filter"],
+): CommandViewCacheEntry {
+  const safeGroups = groups ?? [];
+  if (
+    cachedCommandView !== undefined &&
+    cachedCommandView.groups === safeGroups &&
+    cachedCommandView.query === query &&
+    cachedCommandView.filter === filter
+  ) {
+    return cachedCommandView;
+  }
+  const matched = filterCommandGroups(safeGroups, query, filter);
+  const flattened = flatten(matched);
+  const rowsByGroup: CommandFlatOption[][] = matched.map(() => []);
+  for (const row of flattened) {
+    const bucket = rowsByGroup[row.groupIndex];
+    if (bucket !== undefined) {
+      bucket[row.itemIndex] = row;
+    }
+  }
+  cachedCommandView = { groups: safeGroups, query, filter, matched, flattened, rowsByGroup };
+  return cachedCommandView;
+}
+
+let cachedCommandActiveList: readonly CommandFlatOption[] | undefined;
+let cachedCommandActiveId: string | undefined;
+let cachedCommandActiveRow: CommandFlatOption | undefined;
+
+function activeCommandRow(
+  flattened: readonly CommandFlatOption[],
+  activeId: string | undefined,
+): CommandFlatOption | undefined {
+  if (cachedCommandActiveList === flattened && cachedCommandActiveId === activeId) {
+    return cachedCommandActiveRow;
+  }
+  const idx = resolveActiveIndex(flattened, activeId);
+  const row = idx === -1 ? undefined : flattened[idx];
+  cachedCommandActiveList = flattened;
+  cachedCommandActiveId = activeId;
+  cachedCommandActiveRow = row;
+  return row;
+}
+
 export const commandPrimitive = definePrimitive<
   PrimitiveCommandOptions,
   PrimitiveCommandState,
@@ -424,15 +481,15 @@ export const commandPrimitive = definePrimitive<
     const placeholder = options.placeholder ?? "";
     // The resolved open value: the prop wins while it is present.
     const open = options.open ?? state.internalOpen;
-    const matched = filterCommandGroups(
-      options.groups ?? [],
+    const view = filteredCommandView(
+      options.groups,
       options.query ?? state.internalQuery,
       options.filter,
     );
-    const flattened = flatten(matched);
+    const matched = view.matched;
+    const flattened = view.flattened;
     const total = flattened.length;
-    const activeIndex = resolveActiveIndex(flattened, state.active);
-    const active = activeIndex === -1 ? undefined : flattened[activeIndex];
+    const active = activeCommandRow(flattened, state.active);
     const ids = {
       input: state.instanceId + "-input",
       listbox: state.instanceId + "-listbox",
@@ -449,13 +506,7 @@ export const commandPrimitive = definePrimitive<
     const rowAt = (at: {
       readonly index?: number;
       readonly scope?: string;
-    }): CommandFlatOption | undefined => {
-      const groupIndex = groupOf(at.scope);
-      const itemIndex = at.index ?? 0;
-      return flattened.find(
-        (row) => row.groupIndex === groupIndex && row.itemIndex === itemIndex,
-      );
-    };
+    }): CommandFlatOption | undefined => view.rowsByGroup[groupOf(at.scope)]?.[at.index ?? 0];
 
     return {
       root: {
@@ -543,10 +594,8 @@ export const commandPrimitive = definePrimitive<
         live: (current, opts) => {
           const isOpenNow = opts.open ?? current.internalOpen;
           const currentQuery = opts.query ?? current.internalQuery;
-          const currentMatched = filterCommandGroups(opts.groups ?? [], currentQuery, opts.filter);
-          const currentFlat = flatten(currentMatched);
-          const currentIdx = resolveActiveIndex(currentFlat, current.active);
-          const currentActive = currentIdx === -1 ? undefined : currentFlat[currentIdx];
+          const currentView = filteredCommandView(opts.groups, currentQuery, opts.filter);
+          const currentActive = activeCommandRow(currentView.flattened, current.active);
           return {
             "aria-activedescendant":
               isOpenNow && currentActive !== undefined
@@ -640,11 +689,10 @@ export const commandPrimitive = definePrimitive<
         role: "option",
         selects: (current, opts, address) => {
           const currentQuery = opts.query ?? current.internalQuery;
-          const currentMatched = filterCommandGroups(opts.groups ?? [], currentQuery, opts.filter);
-          const currentFlat = flatten(currentMatched);
+          const currentView = filteredCommandView(opts.groups, currentQuery, opts.filter);
           const g = groupOf(address.scope);
           const i = address.index ?? 0;
-          const row = currentFlat.find((r) => r.groupIndex === g && r.itemIndex === i);
+          const row = currentView.rowsByGroup[g]?.[i];
           return [
             opts.open ?? current.internalOpen,
             row?.item.id,
@@ -691,13 +739,11 @@ export const commandPrimitive = definePrimitive<
         },
         live: (current, opts, address) => {
           const currentQuery = opts.query ?? current.internalQuery;
-          const currentMatched = filterCommandGroups(opts.groups ?? [], currentQuery, opts.filter);
-          const currentFlat = flatten(currentMatched);
+          const currentView = filteredCommandView(opts.groups, currentQuery, opts.filter);
           const g = groupOf(address.scope);
           const i = address.index ?? 0;
-          const row = currentFlat.find((r) => r.groupIndex === g && r.itemIndex === i);
-          const activeIdx = resolveActiveIndex(currentFlat, current.active);
-          const currentActive = activeIdx === -1 ? undefined : currentFlat[activeIdx];
+          const row = currentView.rowsByGroup[g]?.[i];
+          const currentActive = activeCommandRow(currentView.flattened, current.active);
           const highlighted =
             row !== undefined &&
             currentActive !== undefined &&

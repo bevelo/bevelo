@@ -76,6 +76,7 @@ export function flip(moves: readonly LayoutMove[], options: FlipOptions = {}): F
   }
 
   // Progress 0 is the inverse, 1 is identity.
+  let originSet = false;
   const progress = createSpringValue(0, {
     frame,
     spring: options.spring,
@@ -86,9 +87,12 @@ export function flip(moves: readonly LayoutMove[], options: FlipOptions = {}): F
         restore();
         return;
       }
+      if (!originSet) {
+        originSet = true;
+        for (const inverse of inverses) inverse.style.transformOrigin = "0 0";
+      }
       const rest = 1 - p;
       for (const inverse of inverses) {
-        inverse.style.transformOrigin = "0 0";
         inverse.style.transform =
           `translate(${inverse.dx * rest}px, ${inverse.dy * rest}px) ` +
           `scale(${1 + (inverse.sx - 1) * rest}, ${1 + (inverse.sy - 1) * rest})`;

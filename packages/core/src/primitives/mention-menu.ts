@@ -224,21 +224,40 @@ function liveOf(
   return options.disabled !== true && state.open;
 }
 
+let cachedMentionItems: readonly MentionItem[] | undefined;
+let cachedMentionQuery: string | undefined;
+let cachedMentionFilter: PrimitiveMentionMenuOptions["filter"] | undefined;
+let cachedMentionVisible: MentionEntry[] | undefined;
+
 /** The rows a query leaves. An empty query is the whole list and never asks the
  * filter, which is what a menu with nothing typed after the trigger shows. */
 function visibleOf(
   state: PrimitiveMentionMenuState,
   options: PrimitiveMentionMenuOptions,
 ): MentionEntry[] {
+  const items = options.items ?? [];
   const query = state.match?.query ?? "";
-  const filter = options.filter ?? defaultMentionFilter;
+  const filter = options.filter;
+  if (
+    cachedMentionVisible !== undefined &&
+    cachedMentionItems === items &&
+    cachedMentionQuery === query &&
+    cachedMentionFilter === filter
+  ) {
+    return cachedMentionVisible;
+  }
+  const predicate = filter ?? defaultMentionFilter;
   const entries: MentionEntry[] = [];
-  (options.items ?? []).forEach((item, index) => {
-    if (query !== "" && !filter(item, query)) {
+  items.forEach((item, index) => {
+    if (query !== "" && !predicate(item, query)) {
       return;
     }
     entries.push({ item, index });
   });
+  cachedMentionItems = items;
+  cachedMentionQuery = query;
+  cachedMentionFilter = filter;
+  cachedMentionVisible = entries;
   return entries;
 }
 

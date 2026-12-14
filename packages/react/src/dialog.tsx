@@ -797,13 +797,6 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
       controller?._resolve(details.reason, details.returnValue, details.source);
     }
   };
-  const close = (returnValue?: unknown, event?: Event): void =>
-    request(
-      false,
-      Object.assign(createDetails({ reason: "close-press", event }), {
-        returnValue: returnValue as TReturn | undefined,
-      }),
-    );
 
   const latestRef = useRef({ open, payload, stack, request });
   latestRef.current = { open, payload, stack, request };
@@ -860,35 +853,79 @@ export function Dialog<TPayload = unknown, TReturn = unknown>(
     });
   }, [controller]);
 
+  const nested = parentDialog !== null;
+  const stableRequest = useCallback(
+    (next: boolean, details: DialogChangeDetails<unknown>) =>
+      latestRef.current.request(next, details as DialogChangeDetails<TReturn>),
+    [],
+  );
+  const stableClose = useCallback(
+    (returnValue?: unknown, event?: Event) =>
+      latestRef.current.request(
+        false,
+        Object.assign(createDetails({ reason: "close-press", event }), {
+          returnValue: returnValue as TReturn | undefined,
+        }),
+      ),
+    [],
+  );
+  const contextValue = useMemo(
+    () => ({
+      open,
+      titleId,
+      descriptionId,
+      modal,
+      dismissible,
+      closeOnOutsidePress,
+      initialFocus,
+      trigger,
+      setTrigger,
+      payload,
+      nested,
+      stack,
+      touchOpened,
+      closeReason,
+      shown,
+      addNested,
+      restack,
+      labelling,
+      backdrop,
+      setBackdrop,
+      persistentElements,
+      request: stableRequest,
+      close: stableClose,
+      onDismissAttempt,
+    }),
+    [
+      open,
+      titleId,
+      descriptionId,
+      modal,
+      dismissible,
+      closeOnOutsidePress,
+      initialFocus,
+      trigger,
+      setTrigger,
+      payload,
+      nested,
+      stack,
+      touchOpened,
+      closeReason,
+      shown,
+      addNested,
+      restack,
+      labelling,
+      backdrop,
+      setBackdrop,
+      persistentElements,
+      stableRequest,
+      stableClose,
+      onDismissAttempt,
+    ],
+  );
+
   return (
-    <DialogContext.Provider
-      value={{
-        open,
-        titleId,
-        descriptionId,
-        modal,
-        dismissible,
-        closeOnOutsidePress,
-        initialFocus,
-        trigger,
-        setTrigger,
-        payload,
-        nested: parentDialog !== null,
-        stack,
-        touchOpened,
-        closeReason,
-        shown,
-        addNested,
-        restack,
-        labelling,
-        backdrop,
-        setBackdrop,
-        persistentElements,
-        request: request as (next: boolean, details: DialogChangeDetails<unknown>) => void,
-        close,
-        onDismissAttempt,
-      }}
-    >
+    <DialogContext.Provider value={contextValue}>
       {children}
     </DialogContext.Provider>
   );

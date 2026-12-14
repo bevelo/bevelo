@@ -45,21 +45,20 @@ function buildRows(track: ItemTrack, slots: number[]): Rows {
   };
 }
 
-let cTrack: ItemTrack | undefined;
-let cKey: object | undefined;
-let cRows: Rows | undefined;
+const rowsCache = new WeakMap<ItemTrack, { keyObj: object; rows: Rows }>();
 
 function cachedRows(track: ItemTrack, keyObj: object, items: Iterable<string>): Rows {
-  if (track === cTrack && keyObj === cKey && cRows !== undefined) return cRows;
+  const cached = rowsCache.get(track);
+  if (cached !== undefined && cached.keyObj === keyObj) return cached.rows;
   const slots: number[] = [];
   for (const key of items) {
     const idx = track.indexOf(key);
     if (idx >= 0) slots.push(idx);
   }
   if (slots.length > 1) slots.sort((a, b) => a - b);
-  cTrack = track;
-  cKey = keyObj;
-  return (cRows = buildRows(track, slots));
+  const rows = buildRows(track, slots);
+  rowsCache.set(track, { keyObj, rows });
+  return rows;
 }
 
 export function rowsOf(track: ItemTrack, carried: ReadonlySet<string>): Rows {
