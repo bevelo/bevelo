@@ -141,8 +141,8 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
   const grain = tiledNoise(size, Math.max(2, Math.round((kind === "graphite" ? 10 : 18) * detail)), seed + 1);
   const broad = tiledNoise(size, Math.max(2, Math.round((kind === "wax" ? 5 : 7) * detail)), seed + 2);
   const fine = tiledNoise(size, Math.max(2, Math.round(48 * detail)), seed + 3);
-  const fibredCloud = tiledNoiseXY(size, kind === "reed" ? 3 : 6, kind === "reed" ? 8 : 2, seed + 4);
-  const fibreLines = tiledNoiseXY(size, kind === "reed" ? 3 : 4, kind === "reed" ? 16 : 12, seed + 5);
+  const fibredCloud = tiledNoiseXY(size, kind === "reed" ? 8 : 6, kind === "reed" ? 3 : 2, seed + 4);
+  const fibreLines = tiledNoiseXY(size, kind === "reed" ? 16 : 4, kind === "reed" ? 4 : 12, seed + 5);
   const rimAt = (angle: number) => rim[Math.floor(((angle / (Math.PI * 2) + 1) % 1) * 63)]!;
   const washPhase2 = hash01(seed, 71, 8) * Math.PI * 2;
   const washPhase3 = hash01(seed, 72, 8) * Math.PI * 2;
@@ -179,11 +179,11 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const torn = (bands((along + 0.37) % 1, seed + 5) - 0.5) * 0.11 + (cloudy - 0.5) * 0.075 + (grain[at]! - 0.5) * 0.02 + (fine[at]! - 0.5) * 0.015;
       const half = 0.45 + (bands((along + 0.73) % 1, seed + 9) - 0.5) * 0.05 + torn;
       const fibre = smooth(clamp01((half - Math.abs(v - centre)) * 7));
-      const shadow = smooth(clamp01((0.72 - cloudy) / 0.45)) * 0.16;
+      const shadow = smooth(clamp01((0.72 - cloudy) / 0.45)) * 0.18;
       const fibreTone = (fibreLines[at]! - 0.5) * 0.32 + (fine[at]! - 0.5) * 0.08 + (grain[at]! - 0.5) * 0.05;
       const holes = smooth(clamp01((0.18 - (fine[at]! * 0.25 + fibreLines[at]! * 0.25 + fibredCloud[at]! * 0.5)) / 0.12));
       const end = 0.85 + 0.15 * smooth(clamp01((0.52 - Math.abs(u)) * 28));
-      return fibre * end * clamp01(0.99 - shadow + fibreTone - holes * 0.12);
+      return fibre * end * clamp01(0.94 - shadow + fibreTone - holes * 0.12);
     }
     if (kind === "graphite") {
       // Graphite is a small cluster of separate mineral grains. Each variant places those grains
