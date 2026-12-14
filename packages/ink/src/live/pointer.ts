@@ -20,8 +20,9 @@ const RIGHT = Math.PI / 2;
 function tiltOf(event: InkPointerEvent): number | undefined {
   if (event.pointerType !== "pen") return undefined;
   if (typeof event.altitudeAngle === "number" && Number.isFinite(event.altitudeAngle)) return Math.max(0, RIGHT - event.altitudeAngle);
+  if (typeof event.tiltX !== "number" && typeof event.tiltY !== "number") return undefined;
   const x = ((event.tiltX ?? 0) * Math.PI) / 180, y = ((event.tiltY ?? 0) * Math.PI) / 180;
-  if (x === 0 && y === 0) return undefined;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
   return Math.atan(Math.hypot(Math.tan(x), Math.tan(y)));
 }
 

@@ -251,7 +251,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
       opacity: [
         piecewise("velocity", [300, 1000], [0.5, 0.2], [0, 0, 1, 1], { inputKinds: ["touch"] }),
         piecewise("force", [0, 2], [0.03, 0.55, 0.8], [0, 0, 1, 1, 0, 0, 1, 1], { maxOutputStops: [0.03, 0.1, 0.2], inputKinds: ["stylus"] }),
-        piecewise("force", [0, 7.5], [0.18, 0.7], [0, 0, 1, 1], { inputKinds: ["forceTouch"] }),
+        piecewise("force", [0, 7.5], [0.18, 0.7], [0, 0, 1, 1], { inputScale: 7.5, inputKinds: ["forceTouch"] }),
       ],
     },
     baseAlpha: 2, blend: "normal", defaultOpacity: 1,

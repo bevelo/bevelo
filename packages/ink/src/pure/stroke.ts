@@ -183,10 +183,10 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
       weight,
     };
     const inputKind = input.kind ?? (input.tilt !== undefined || input.pressure !== undefined || input.azimuth !== undefined ? "stylus" : "touch");
-    // Altitude is a stylus-only input. Applying its low upright value to mouse or touch input
-    // would make every textured brush artificially narrow; without a stylus that response is absent.
+    // Altitude applies only when the input actually carries tilt. Treating a missing channel as
+    // upright would make every stylus without tilt data artificially narrow.
     const available = (responses: typeof brush.dynamics.radius) => responses?.filter((response) =>
-      (inputKind === "stylus" || response.input !== "altitude") &&
+      (input.tilt !== undefined || response.input !== "altitude") &&
       (input.pressure !== undefined || response.input !== "force") &&
       (input.azimuth !== undefined || response.input !== "inkAzimuth") &&
       (response.inputKinds === undefined || response.inputKinds.includes(inputKind)));

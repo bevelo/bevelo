@@ -70,7 +70,14 @@ export function transformStrokes(strokes: readonly InkStroke[], ids: Iterable<st
       ...stroke,
       size: stroke.size * scale,
       nibAngle: stroke.nibAngle + turn,
-      samples: stroke.samples.map((sample) => ({ ...sample, ...applyMatrix(matrix, sample), width: sample.width * scale, angle: sample.angle + turn })),
+      samples: stroke.samples.map((sample) => ({
+        ...sample,
+        ...applyMatrix(matrix, sample),
+        width: sample.width * scale,
+        ...(sample.width2 === undefined ? {} : { width2: sample.width2 * scale }),
+        ...(sample.edgeWidth === undefined ? {} : { edgeWidth: sample.edgeWidth * scale }),
+        angle: sample.angle + turn,
+      })),
       ...(stroke.erasures === undefined
         ? {}
         : { erasures: stroke.erasures.map((erasure) => ({ ...erasure, width: erasure.width * scale, path: erasure.path.map((point) => applyMatrix(matrix, point)) })) }),
