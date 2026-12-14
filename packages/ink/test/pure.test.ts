@@ -214,7 +214,7 @@ describe("geometry", () => {
   });
 
   it("hit-tests terminal ribbon caps beyond the last sample", () => {
-    const s = stroke("capped", line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5), "pen", 6);
+    const s = stroke("capped", line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5), "chalk", 6);
     const width = s.samples.at(-1)!.width;
     expect(strokesTouchedBy([s], [{ x: 100 + width * 1.2, y: 0 }], 0)).toEqual(["capped"]);
   });
@@ -367,7 +367,7 @@ describe("fill", () => {
 
 
   it("extends a stroke barrier into its terminal caps", () => {
-    const s = stroke("cap", line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5), "pen", 6);
+    const s = stroke("cap", line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5), "chalk", 6);
     const barrier = strokeFillBarrier(s);
     expect(barrier.path.at(-1)!.x).toBeGreaterThan(100 + s.samples.at(-1)!.width);
   });
