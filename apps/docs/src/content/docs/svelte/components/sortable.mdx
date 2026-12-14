@@ -50,7 +50,7 @@ The `item` snippet replaces a row's content without exposing the drag primitive.
 </Sortable>
 ```
 
-`state` reports facts such as `index`, `dragging`, `over` and `tabbable`. Announcements use the row label by default; `itemLabel` overrides that name, `disabledIds` keeps rows measured but unable to lift, and `hysteresis`, `hitSlop` or `preview` tune pointer targeting and the drag preview.
+`state` reports facts such as `index`, `dragging`, `over` and `tabbable`. Announcements use the row label by default; `itemLabel` overrides that name, `disabledIds` keeps rows measured but unable to lift, and `hysteresis`, `hitSlop`, `hitPoint` or `preview` tune pointer targeting and the drag preview.
 
 ## Compose the List
 
@@ -73,7 +73,7 @@ The `item` snippet replaces a row's content without exposing the drag primitive.
 
 ## Boards
 
-`StrictSortableBoard` moves rows between containers. Set `containerFlow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. Write the board as markup in `children`: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup; `containers` is bindable and `onBoardChange` reports each commit; `onBoardCommit` adds the ids that moved.
+`StrictSortableBoard` moves rows between containers. Set `containerFlow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. Use `hitPoint="pointer"` for compact stacked rows so insertion after the final row stays reachable. Write the board as markup in `children`: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup; `containers` is bindable and `onBoardChange` reports each commit; `onBoardCommit` adds the ids that moved.
 
 ```svelte
 <StrictSortableBoard bind:containers label="Board">

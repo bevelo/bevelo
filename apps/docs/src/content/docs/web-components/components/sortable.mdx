@@ -9,7 +9,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Usage
 
-`items` is the id list; each light-DOM child is the rich content of the row at its position. Assign `itemLabel` when announcements need a name different from the id; `disabledIds` keeps rows measured but unable to lift, and `hysteresis`, the `hitSlop` property or `preview` tune pointer targeting and the drag preview. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `bevelo-sort-change` reports the reordered id array.
+`items` is the id list; each light-DOM child is the rich content of the row at its position. Assign `itemLabel` when announcements need a name different from the id; `disabledIds` keeps rows measured but unable to lift, and `hysteresis`, the `hitSlop` or `hitPoint` properties or `preview` tune pointer targeting and the drag preview. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `bevelo-sort-change` reports the reordered id array.
 
 <ComponentExample name="sortable/basic"
   caption={"Three reorderable items whose children are their content; bevelo-sort-change reports the new order."} />

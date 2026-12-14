@@ -53,6 +53,8 @@ export type PrimitiveSortableBoardOptions<Preview = unknown> = {
   disabledIds?: readonly string[];
   /** Pointer overlap required before hit testing leaves the prior slot, in pixels. */
   hysteresis?: number;
+  /** The point projected onto the row track for pointer hit testing. Default: the preview centre. */
+  hitPoint?: "preview-center" | "pointer";
   /** Adapter-specific strategy that chooses what follows the pointer. Default: `dragOverlay` chooses a clone or the pressed row. */
   preview?: Preview;
   /** How containers are arranged. Vertical containers read as one top-to-bottom sequence. */
@@ -312,6 +314,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     itemLabel: "callback",
     disabledIds: "list",
     hysteresis: "number",
+    hitPoint: "string",
     preview: "value",
     containerFlow: "string",
     handleOnly: "boolean",

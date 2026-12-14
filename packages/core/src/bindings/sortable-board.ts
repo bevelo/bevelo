@@ -195,7 +195,8 @@ export function bindSortableBoard(root: HTMLElement, ctx: SortableBoardBindingCo
         const items = board.find((container) => container.id === id)?.items;
         if (items === undefined) return [];
         const source = sourceFor?.(id);
-        return [{ id, el, items, axis: "y" as const, ...(source === undefined ? {} : { source }) }];
+        const hitPoint = ctx.options().hitPoint;
+        return [{ id, el, items, axis: "y" as const, ...(source === undefined ? {} : { source }), ...(hitPoint === undefined ? {} : { hitPoint }) }];
       });
     },
     rows: rowsIn,

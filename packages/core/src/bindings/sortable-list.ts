@@ -76,6 +76,7 @@ export function bindSortableList(root: HTMLElement, ctx: SortableListBindingCont
       items: ctx.options().items ?? [],
       axis: ctx.options().orientation === "horizontal" ? "x" : "y",
       ...(ctx.options().hitSlop === undefined ? {} : { hitSlop: ctx.options().hitSlop }),
+      ...(ctx.options().hitPoint === undefined ? {} : { hitPoint: ctx.options().hitPoint }),
     }],
     rows: rowsOf,
     settings: settingsOf,

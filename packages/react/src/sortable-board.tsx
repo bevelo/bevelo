@@ -40,6 +40,7 @@ const OPTION_NAMES = new Set([
   "itemLabel",
   "disabledIds",
   "hysteresis",
+  "hitPoint",
   "preview",
   "containerFlow",
   "activationDistance",

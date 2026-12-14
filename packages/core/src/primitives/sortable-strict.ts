@@ -53,6 +53,8 @@ export type PrimitiveSortableStrictOptions<Preview = unknown> = {
   hysteresis?: number;
   /** Pixels by which the list hit frame extends after scroll clipping. Does not move the rows. */
   hitSlop?: PrimitiveSortableHitSlop;
+  /** The point projected onto the row track for pointer hit testing. Default: the preview centre. */
+  hitPoint?: "preview-center" | "pointer";
   /** Adapter-specific strategy that chooses what follows the pointer. Default: the pressed row itself. */
   preview?: Preview;
   /** Whether displaced rows animate between slots. */
@@ -248,6 +250,7 @@ export const sortableStrictPrimitive = definePrimitive<
     disabledIds: "list",
     hysteresis: "number",
     hitSlop: "value",
+    hitPoint: "string",
     preview: "value",
     handleOnly: "boolean",
     animateGaps: "boolean",

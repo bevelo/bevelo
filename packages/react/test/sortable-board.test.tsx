@@ -68,7 +68,7 @@ type BoardInput = readonly { readonly id: string; readonly items: readonly strin
 function board(
   input: BoardInput = BOARD,
   onBoardChange?: (containers: readonly { readonly id: string; readonly items: readonly string[] }[]) => void,
-  options: { handleOnly?: boolean; settleDurationMs?: number; multiSelect?: boolean; selectedIds?: readonly string[]; onBoardCommit?: (change: { readonly containers: BoardInput; readonly activeIds: readonly string[] }) => void } = {},
+  options: { handleOnly?: boolean; settleDurationMs?: number; multiSelect?: boolean; selectedIds?: readonly string[]; hitPoint?: "preview-center" | "pointer"; onBoardCommit?: (change: { readonly containers: BoardInput; readonly activeIds: readonly string[] }) => void } = {},
 ) {
   return (
     <SortableBoardRoot
@@ -291,6 +291,36 @@ describe("SortableBoard composition", () => {
     expect(active.getAttribute("style")).toContain("visibility: hidden");
     expect(row(view.container, "c").getAttribute("style")).toContain("visibility: hidden");
     expect(row(view.container, "a").getAttribute("style")).not.toContain("visibility: hidden");
+    view.unmount();
+  });
+
+  it("can project compact vertical containers by the pointer instead of the preview centre", async () => {
+    const compact = [
+      { id: "todo", items: ["a"] },
+      { id: "done", items: ["b", "c"] },
+    ] as const;
+    const onBoardChange = vi.fn();
+    const view = render(board(compact, onBoardChange, { hitPoint: "pointer" }));
+    column(view.container, "todo").getBoundingClientRect = () => rect(0, 0, 200, 30);
+    column(view.container, "done").getBoundingClientRect = () => rect(0, 30, 200, 60);
+    row(view.container, "a").getBoundingClientRect = painted(row(view.container, "a"), 0, 0, 180, 30);
+    row(view.container, "b").getBoundingClientRect = painted(row(view.container, "b"), 0, 30, 180, 30);
+    row(view.container, "c").getBoundingClientRect = painted(row(view.container, "c"), 0, 60, 180, 30);
+
+    const element = row(view.container, "a");
+    pointer("pointerdown", element, { clientX: 20, clientY: 3, timeStamp: 1000 });
+    pointer("pointermove", element, { clientX: 20, clientY: 13, timeStamp: 1016 });
+    // The preview centre is below the final container here, while the pointer is
+    // still inside the lower half of c. Pointer projection must reach the end slot.
+    pointer("pointermove", element, { clientX: 30, clientY: 85, timeStamp: 1032 });
+    await frames();
+    expect(column(view.container, "done").getAttribute("data-drop-target")).toBe("");
+
+    pointer("pointerup", element, { clientX: 30, clientY: 85, timeStamp: 1048 });
+    expect(onBoardChange).toHaveBeenCalledWith([
+      { id: "todo", items: [] },
+      { id: "done", items: ["b", "c", "a"] },
+    ]);
     view.unmount();
   });
 
