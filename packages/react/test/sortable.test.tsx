@@ -217,6 +217,13 @@ describe("Sortable", () => {
     view.unmount();
   });
 
+  it("uses itemTag for generated rows", () => {
+    const view = render(<Sortable {...base()} itemTag="li" tag="ul" />);
+    expect(row(view.container, "a").tagName).toBe("LI");
+    expect(list(view.container).tagName).toBe("UL");
+    view.unmount();
+  });
+
   it("uses item labels in keyboard announcements", () => {
     const view = render(<Sortable {...base()} />);
     key(row(view.container, "a"), " ");

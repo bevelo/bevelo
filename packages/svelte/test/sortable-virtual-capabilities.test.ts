@@ -134,11 +134,15 @@ describe("Sortable facade on Svelte", () => {
           { id: "a", label: "Alpha", detail: "first" },
           { id: "b", label: "Beta", detail: "second" },
         ],
+        itemTag: "li",
+        tag: "ul",
       },
     });
     flushSync();
     const root = host.querySelector<HTMLElement>('[role="list"]') as HTMLElement;
+    expect(root.tagName).toBe("UL");
     const a = row(root, "a");
+    expect(a.tagName).toBe("LI");
     const grip = a.querySelector<HTMLElement>('[data-part="handle"]');
     expect(grip?.getAttribute("data-handle-for")).toBe("a");
     expect(grip?.className).toBe("grip");

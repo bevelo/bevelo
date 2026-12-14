@@ -51,6 +51,10 @@ export const Sortable = defineComponent({
     items: { type: Array as PropType<readonly SortableItem[]>, required: false },
     /** The rows, bound with `v-model`. */
     modelValue: { type: Array as PropType<readonly SortableItem[]>, required: false },
+    /** The generated list element. */
+    tag: { type: String, required: false },
+    /** The generated row element. */
+    itemTag: { type: String, required: false },
   },
   emits: {
     ...schema.emits,
@@ -87,7 +91,7 @@ export const Sortable = defineComponent({
         return renderPart(
           handle,
           "item",
-          { key: item.id },
+          { key: item.id, ...(typeof props.itemTag === "string" ? { tag: props.itemTag } : {}) },
           slots.item !== undefined && itemPart !== undefined
             ? slots.item({
                 item: item as SortableItem & { readonly [key: string]: unknown },
@@ -107,7 +111,12 @@ export const Sortable = defineComponent({
         typeof instructionsText === "string" ? instructionsText : undefined,
       );
       const announcer = renderPart(handle, "announcer", { key: "announcer" });
-      return renderPart(handle, "root", { ...attrs }, [h(Fragment, null, [instructions, announcer, ...items])]);
+      return renderPart(
+        handle,
+        "root",
+        { ...attrs, ...(typeof props.tag === "string" ? { tag: props.tag } : {}) },
+        [h(Fragment, null, [instructions, announcer, ...items])],
+      );
     };
   },
 });

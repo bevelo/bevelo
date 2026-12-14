@@ -28,6 +28,10 @@
         onReorder?: ((ids: string[]) => void) | undefined;
         /** Renders a row's content inside its item part; the label text when left out. */
         item?: Snippet<[SortableRowItem, SortableRowState, SortableRowRenderContext]> | undefined;
+        /** The generated list element. */
+        tag?: string | undefined;
+        /** The generated row element. */
+        itemTag?: string | undefined;
       },
       HTMLDivElement
     > {}
@@ -46,6 +50,8 @@
     selectedIds = $bindable(),
     onReorder,
     item: itemSnippet,
+    tag,
+    itemTag,
     ...rest
   }: SortableProps = $props();
 
@@ -80,13 +86,13 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
+  <svelte:element this={tag ?? root.tag} {...partProps(root, split.attrs)}>
     {#if instructions}<svelte:element this={instructions.tag} {...partProps(instructions)}>{(instructions.state as { text?: string }).text ?? ""}</svelte:element>{/if}
     {#if announcer}<svelte:element this={announcer.tag} {...partProps(announcer)}></svelte:element>{/if}
     {#each items as row (row.id)}
       {@const itemPart = handle.part("item", { id: row.id })}
       {@const handlePart = handle.part("handle", { id: row.id })}
-      {#if itemPart}<svelte:element this={itemPart.tag} {...partProps(itemPart)}>{#if itemSnippet}{@render itemSnippet(row as SortableRowItem, itemPart.state as unknown as SortableRowState, { handleProps: handlePart?.attrs ?? {} })}{:else}{row.label}{/if}</svelte:element>{/if}
+      {#if itemPart}<svelte:element this={itemTag ?? itemPart.tag} {...partProps(itemPart)}>{#if itemSnippet}{@render itemSnippet(row as SortableRowItem, itemPart.state as unknown as SortableRowState, { handleProps: handlePart?.attrs ?? {} })}{:else}{row.label}{/if}</svelte:element>{/if}
     {/each}
   </svelte:element>
 {/if}

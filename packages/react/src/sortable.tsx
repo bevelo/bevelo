@@ -70,6 +70,10 @@ export type SortableProps<Item extends SortableItemData = SortableItemData> = Om
   onReorder?: (ids: string[]) => void;
   /** Renders rich row content inside the item part. */
   renderItem?: SortableRenderItem<Item>;
+  /** The generated list element. */
+  tag?: string;
+  /** The generated row element. */
+  itemTag?: string;
   className?: string;
   style?: CSSProperties;
   /** Replace the list element; the attributes, listeners and behaviour stay the kit's. */
@@ -82,14 +86,16 @@ export type SortableProps<Item extends SortableItemData = SortableItemData> = Om
 
 function SortableFacadeRow<Item extends SortableItemData>({
   item,
+  itemTag,
   renderItem,
 }: {
   readonly item: Item;
+  readonly itemTag?: string | undefined;
   readonly renderItem?: SortableRenderItem<Item> | undefined;
 }): ReactNode {
   const sortable = useSortableHandle();
   return (
-    <SortableItem<SortableRowState> itemId={item.id}>
+    <SortableItem<SortableRowState> itemId={item.id} {...(itemTag === undefined ? {} : { tag: itemTag })}>
       {(state) => {
         if (renderItem === undefined) return item.label;
         const handleProps = sortable.part("handle", { id: item.id })?.attrs ?? {};
@@ -104,7 +110,7 @@ function SortableFacadeRow<Item extends SortableItemData>({
  * with motion.
  */
 export function Sortable<Item extends SortableItemData = SortableItemData>(props: SortableProps<Item>): ReactNode {
-  const { items, onReorder, renderItem, ...element } = props;
+  const { items, onReorder, renderItem, itemTag, ...element } = props;
 
   const rows = items ?? [];
   const ids = rows.map((item) => item.id);
@@ -116,7 +122,12 @@ export function Sortable<Item extends SortableItemData = SortableItemData>(props
     createElement(SortableInstructions, null),
     createElement(SortableAnnouncer, null),
     rows.map((item) => (
-      <SortableFacadeRow key={item.id} item={item} {...(renderItem === undefined ? {} : { renderItem })} />
+      <SortableFacadeRow
+        key={item.id}
+        item={item}
+        {...(itemTag === undefined ? {} : { itemTag })}
+        {...(renderItem === undefined ? {} : { renderItem })}
+      />
     )),
   );
 

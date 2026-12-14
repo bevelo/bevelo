@@ -72,6 +72,10 @@ export type SortableProps<Item extends SortableItem = SortableItem> = Omit<
   onReorder?: (ids: string[]) => void;
   /** Renders rich row content inside the item part. */
   renderItem?: SortableRenderItem<Item>;
+  /** The generated list element. */
+  tag?: string;
+  /** The generated row element. */
+  itemTag?: string;
   /** Accepted for compatibility; the motion is declarative and no frame source is read. */
   scheduler?: SortableScheduler;
   class?: string;
@@ -90,6 +94,8 @@ const HOST_KEYS = [
   "items",
   "onReorder",
   "renderItem",
+  "tag",
+  "itemTag",
   "orientation",
   "activationDistance",
   "disabled",
@@ -104,11 +110,12 @@ const HOST_KEYS = [
 
 function SortableFacadeRow<Item extends SortableItem>(props: {
   readonly item: Item;
+  readonly itemTag?: string | undefined;
   readonly renderItem?: SortableRenderItem<Item> | undefined;
 }): JSX.Element {
   const sortable = useStrictSortableHandle();
   return (
-    <SortableStrictItem itemId={props.item.id}>
+    <SortableStrictItem itemId={props.item.id} tag={props.itemTag ?? "div"}>
       {(state) => {
         if (props.renderItem === undefined) return props.item.label;
         const handleProps = sortable.part("handle", { id: props.item.id })?.attrs ?? {};
@@ -147,13 +154,14 @@ export function Sortable<Item extends SortableItem = SortableItem>(props: Sortab
       gapDurationMs={local.gapDurationMs}
       reducedMotion={local.reducedMotion}
       {...element}
+      tag={local.tag ?? "div"}
       render={props.render}
       ref={props.ref}
     >
       <SortableStrictInstructions />
       <SortableStrictAnnouncer />
       <For each={items()}>
-        {(item) => <SortableFacadeRow item={item} renderItem={local.renderItem} />}
+        {(item) => <SortableFacadeRow item={item} itemTag={local.itemTag} renderItem={local.renderItem} />}
       </For>
     </SortableStrictRoot>
   );

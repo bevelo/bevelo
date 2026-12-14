@@ -146,7 +146,7 @@
       "description": null,
       "entryPoints": 177,
       "modules": 277,
-      "lines": 62041,
+      "lines": 62052,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -168,7 +168,7 @@
       "description": null,
       "entryPoints": 94,
       "modules": 182,
-      "lines": 29503,
+      "lines": 29511,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -187,7 +187,7 @@
       "description": null,
       "entryPoints": 96,
       "modules": 203,
-      "lines": 15705,
+      "lines": 15711,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/icons",
@@ -208,7 +208,7 @@
       "description": null,
       "entryPoints": 93,
       "modules": 186,
-      "lines": 18873,
+      "lines": 18882,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

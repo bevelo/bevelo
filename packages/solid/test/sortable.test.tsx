@@ -188,6 +188,12 @@ describe("Sortable (Solid)", () => {
     key(row(view, "a"), "Escape");
   });
 
+  it("uses itemTag for generated rows", () => {
+    const view = renderView(() => <Sortable {...BASE} itemTag="li" tag="ul" />);
+    expect(row(view, "a").tagName).toBe("LI");
+    expect(list(view).tagName).toBe("UL");
+  });
+
   it("uses item labels in keyboard announcements", () => {
     const view = renderView(() => <Sortable {...BASE} />);
     key(row(view, "a"), " ");
