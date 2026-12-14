@@ -305,10 +305,10 @@ export function typeaheadEnabled(
   buffer: string,
 ): number | undefined {
   const fromId = from === undefined ? null : (entries[from]?.option.value ?? null);
-  const rows: TypeaheadRow[] = new Array(entries.length);
+  const rows: TypeaheadRow[] = [];
   for (let i = 0; i < entries.length; i += 1) {
     const opt = entries[i]!.option;
-    rows[i] = { id: opt.value, label: opt.label, disabled: opt.disabled === true };
+    rows.push({ id: opt.value, label: opt.label, disabled: opt.disabled === true });
   }
   const step = typeaheadStep(rows, fromId, "", buffer);
   return step.claimed ? positionOf(entries, step.target) : undefined;

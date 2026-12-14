@@ -233,8 +233,8 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
 
   function nextKeys(): string[] {
     const count = normalizeCount(opts.count);
-    const next = new Array<string>(count);
-    for (let i = 0; i < count; i += 1) next[i] = opts.key(i);
+    const next: string[] = [];
+    for (let i = 0; i < count; i += 1) next.push(opts.key(i));
     return next;
   }
 
@@ -321,12 +321,11 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
 
   function snapshotItems(range: Range, count: number): VirtualItem[] {
     if (opts.extract === undefined && (opts.sticky === undefined || opts.sticky.length === 0) && retained.size === 0) {
-      const len = Math.max(0, range.end - range.start);
-      const out = new Array<VirtualItem>(len);
-      for (let i = range.start, j = 0; i < range.end; i += 1, j += 1) {
+      const out: VirtualItem[] = [];
+      for (let i = range.start; i < range.end; i += 1) {
         const start = index.offsetOf(Math.floor(i / lanes));
         const size = itemSize(i);
-        out[j] = {
+        out.push({
           key: keys[i] ?? "",
           index: i,
           start,
@@ -335,7 +334,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
           lane: i % lanes,
           sticky: false,
           retained: false,
-        };
+        });
       }
       return out;
     }

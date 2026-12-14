@@ -656,7 +656,7 @@ export const ratingRadiosPrimitive = definePrimitive<
             disabled: current.disabled,
             slot: "rating-input",
           });
-          return { ...(carrier ?? {}), "data-part": "input" };
+          return { ...carrier, "data-part": "input" };
         },
         bind: (el, ctx) => {
           const input = el as HTMLInputElement;

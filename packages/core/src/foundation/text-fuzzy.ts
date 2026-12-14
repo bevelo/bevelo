@@ -83,22 +83,22 @@ function foldAscii(text: string): Folded | null {
     const code = text.charCodeAt(i);
     if (code < 32 || code > 126) return null;
   }
-  const starts = new Array<number>(n);
-  const ends = new Array<number>(n);
-  const upper = new Array<boolean>(n);
+  const starts: number[] = [];
+  const ends: number[] = [];
+  const upper: boolean[] = [];
   let folded = "";
   let chunkStart = 0;
   for (let i = 0; i < n; i += 1) {
     const code = text.charCodeAt(i);
-    starts[i] = i;
-    ends[i] = i + 1;
+    starts.push(i);
+    ends.push(i + 1);
     if (code >= 65 && code <= 90) {
-      upper[i] = true;
+      upper.push(true);
       if (i > chunkStart) folded += text.slice(chunkStart, i);
       folded += String.fromCharCode(code + 32);
       chunkStart = i + 1;
     } else {
-      upper[i] = false;
+      upper.push(false);
     }
   }
   if (chunkStart === 0) folded = text;
@@ -280,7 +280,7 @@ function alignToken(folded: Folded, token: string, from: number): Alignment | un
   if (end < 0) {
     return undefined;
   }
-  const positions = new Array<number>(m);
+  const positions = Array.from<number>({ length: m });
   let cursor = end;
   for (let position = m - 1; position >= 0; position -= 1) {
     positions[position] = cursor;

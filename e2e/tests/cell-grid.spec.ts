@@ -933,7 +933,7 @@ test.describe("cell grid range selection", () => {
     await expectSettled(page, page.locator("[data-cell-grid]"));
   });
 
-  test("saves on Escape and focus-out for verdeln-style close semantics", async ({ page }) => {
+  test("saves on Escape and focus-out when escape saves drafts", async ({ page }) => {
     const cell = (row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
 
     await cell(3, 1).dblclick();

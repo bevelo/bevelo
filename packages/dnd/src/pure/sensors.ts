@@ -373,13 +373,13 @@ export function createDragInputSensor(options: DragInputSensorOptions): DragInpu
       if (input.channel === "pointer") {
         const result = pointer(state?.pointer, input.event);
         return {
-          state: { ...(state ?? {}), pointer: result.state },
+          state: { ...state, pointer: result.state },
           ...(result.emit === undefined ? {} : { emit: result.emit }),
         };
       }
       const result = keyboard(state?.keyboard, input.event);
       return {
-        state: { ...(state ?? {}), keyboard: result.state },
+        state: { ...state, keyboard: result.state },
         ...(result.emit === undefined ? {} : { emit: result.emit }),
       };
     },

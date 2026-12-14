@@ -1372,7 +1372,7 @@ function ContentPart(props: {
         node.current = el;
         assignRef(domProps.ref as Ref<HTMLElement> | undefined, el);
       },
-      style: { ...PANEL_STYLE, ...(style ?? {}) },
+      style: style === undefined ? PANEL_STYLE : { ...PANEL_STYLE, ...style },
       children: scope.ownList
         ? createElement(Fragment, null, body, loading)
         : createElement(ListboxPart, { scope, host: { children: createElement(Fragment, null, body, loading) } }),

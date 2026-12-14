@@ -25,13 +25,10 @@ function normalizeForKey(val: unknown): unknown {
       const item = val[i];
       const next = normalizeForKey(item);
       if (copy !== undefined) {
-        copy[i] = next;
+        copy.push(next);
       } else if (!Object.is(next, item)) {
-        copy = new Array(len);
-        for (let j = 0; j < i; j += 1) {
-          copy[j] = val[j];
-        }
-        copy[i] = next;
+        copy = val.slice(0, i);
+        copy.push(next);
       }
     }
     return copy ?? val;

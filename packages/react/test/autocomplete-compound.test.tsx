@@ -307,4 +307,27 @@ describe("compound Autocomplete", () => {
     act(() => controller.focus());
     expect(document.activeElement).toBe(input(view.container));
   });
+
+  it("accepts inline completion on End and moves highlight with Home/End when no completion is active", () => {
+    const onChange = vi.fn();
+    const inlineView = render(<City inlineComplete onChange={onChange} />);
+    const inlineField = input(inlineView.container);
+    act(() => inlineField.focus());
+    type(inlineField, "am");
+    expect(inlineField.value).toBe("amsterdam");
+    press(inlineField, "End");
+    expect(onChange).toHaveBeenLastCalledWith("amsterdam", expect.objectContaining({ reason: "input-commit" }));
+    expect(inlineField.value).toBe("amsterdam");
+
+    unmount?.();
+    unmount = undefined;
+    document.body.innerHTML = "";
+
+    const navView = render(<City defaultOpen />);
+    const navField = input(navView.container);
+    press(navField, "End");
+    expect(highlighted(navView.container)).toBe("Lisbon");
+    press(navField, "Home");
+    expect(highlighted(navView.container)).toBe("Amsterdam");
+  });
 });

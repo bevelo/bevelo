@@ -76,12 +76,12 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
   const sizeCount = normalizeCount(count);
 
   // base[i] is the estimate for i; measured[i] overrides it once set.
-  const base: number[] = new Array<number>(sizeCount);
-  const measured: Array<number | undefined> = new Array<number | undefined>(sizeCount);
+  const base: number[] = [];
+  const measured = Array.from<number | undefined>({ length: sizeCount });
   let baseTotal = 0;
   for (let index = 0; index < sizeCount; index += 1) {
     const size = sanitizeSize(estimate(index));
-    base[index] = size;
+    base.push(size);
     baseTotal += size;
   }
 

@@ -164,9 +164,8 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   let activationVersion = 0;
   // Mutated in place and re-read by `binding.update()`, so a change to anything
   // but the placement applies on the next measurement without a rebuild.
-  const position: MutablePositionOptions = {
-    ...(api.anchorHidden === undefined ? {} : { onAnchorHidden: () => api.anchorHidden?.() }),
-  };
+  const position: MutablePositionOptions =
+    api.anchorHidden === undefined ? {} : { onAnchorHidden: () => api.anchorHidden?.() };
   let reduced: (() => boolean) | undefined;
   // Only an open that follows a closed sync moves focus: a panel open from its
   // first sync was there with the page, and taking focus would steal it. A

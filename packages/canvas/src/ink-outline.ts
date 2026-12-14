@@ -163,10 +163,10 @@ export function strokeOutline(points: readonly InkPoint[], options: StrokeOutlin
     const radius = Math.max(floor, nominal * (thinBase + thinScale * p0));
     const ox = buf[cxOff]!;
     const oy = buf[cyOff]!;
-    const circle = new Array<{ x: number; y: number }>(CAP_SEGMENTS * 2);
+    const circle: { x: number; y: number }[] = [];
     for (let step = 0; step < CAP_SEGMENTS * 2; step += 1) {
       const angle = (Math.PI * step) / CAP_SEGMENTS;
-      circle[step] = { x: ox + Math.cos(angle) * radius, y: oy + Math.sin(angle) * radius };
+      circle.push({ x: ox + Math.cos(angle) * radius, y: oy + Math.sin(angle) * radius });
     }
     return circle;
   }
@@ -182,7 +182,7 @@ export function strokeOutline(points: readonly InkPoint[], options: StrokeOutlin
   const endLength = Math.min(taperEnd, total / 2);
 
   const capPoints = CAP_SEGMENTS - 1;
-  const polygon = new Array<{ x: number; y: number }>(count * 2 + capPoints * 2);
+  const polygon = Array.from<{ x: number; y: number }>({ length: count * 2 + capPoints * 2 });
   const rightBase = count + capPoints + count - 1;
 
   let prevTx = 1;

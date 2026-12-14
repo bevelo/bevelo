@@ -11,6 +11,7 @@ import type {
   PopupPlacementProps,
 } from "@bevelo/core";
 import { whenSettled } from "@bevelo/dom";
+import { shallowEqualRecord } from "@bevelo/runtime/equal";
 import {
   navigationMenuPrimitive,
   type NavigationMenuItem as NavigationMenuItemData,
@@ -836,14 +837,24 @@ export function NavigationMenuContent(props: NavigationMenuContentProps): ReactN
   const walked = scope === null || id === undefined || scope.walkedPanels.has(id);
   const setPanel = scope?.setPanel;
   const entry = navPanelEntry(props);
-  const key = JSON.stringify([entry.keepMounted, entry.hiddenUntilFound, Object.keys(entry.props)]);
+  const entryVersionRef = useRef<{ entry: typeof entry; version: number } | undefined>(undefined);
+  const prevEntry = entryVersionRef.current?.entry;
+  if (
+    prevEntry === undefined ||
+    prevEntry.keepMounted !== entry.keepMounted ||
+    prevEntry.hiddenUntilFound !== entry.hiddenUntilFound ||
+    !shallowEqualRecord(prevEntry.props, entry.props)
+  ) {
+    entryVersionRef.current = { entry, version: (entryVersionRef.current?.version ?? 0) + 1 };
+  }
+  const entryVersion = entryVersionRef.current!.version;
   const latest = useRef(entry);
   latest.current = entry;
   const { children } = props;
   useIsomorphicLayoutEffect(() => {
     if (walked || setPanel === undefined || id === undefined) return;
     return setPanel(id, latest.current);
-  }, [walked, setPanel, id, children, key]);
+  }, [walked, setPanel, id, children, entryVersion]);
   if (scope === null || scope.hasViewport || id === undefined || index === null) return null;
   // Without a viewport the panel is its own positioned box, here in its row.
   return createElement(NavPanelSlot, {

@@ -177,10 +177,15 @@ function sameZoneConfig(prev: AnyZoneSpec, next: AnyZoneSpec): boolean {
   if (prev === next) return true;
   const prevRec = prev as unknown as Record<string, unknown>;
   const nextRec = next as unknown as Record<string, unknown>;
-  const keys = Object.keys(prevRec);
-  if (keys.length !== Object.keys(nextRec).length) return false;
-  for (let i = 0; i < keys.length; i += 1) {
-    const k = keys[i]!;
+  let prevCount = 0;
+  for (const k in prevRec) {
+    if (Object.hasOwn(prevRec, k)) prevCount += 1;
+  }
+  let nextCount = 0;
+  for (const k in nextRec) {
+    if (!Object.hasOwn(nextRec, k)) continue;
+    nextCount += 1;
+    if (!Object.hasOwn(prevRec, k)) return false;
     if (k === "items") continue;
     if (k === "entity" || k === "hitSlop") {
       if (!shallowEqualRecord(prevRec[k] as object | undefined, nextRec[k] as object | undefined)) return false;
@@ -188,7 +193,7 @@ function sameZoneConfig(prev: AnyZoneSpec, next: AnyZoneSpec): boolean {
     }
     if (prevRec[k] !== nextRec[k]) return false;
   }
-  return true;
+  return prevCount === nextCount;
 }
 
 /** The public drag reason for a pointer tracker cancellation. */

@@ -86,7 +86,7 @@ describe("editorBlocks pointer geometry", () => {
     ["after", { x: 150, y: 36 }],
     ["beside-start", { x: 79.2, y: 30 }],
     ["beside-end", { x: 244.8, y: 30 }],
-  ] as const)("classifies %s with verdeln's local fractions", (edge, pointer) => {
+  ] as const)("classifies %s with local vertical and lateral fractions", (edge, pointer) => {
     const state = dragTo(pointer);
     expect(state.target).toMatchObject({ facts: { key: "child-a", edge } });
   });

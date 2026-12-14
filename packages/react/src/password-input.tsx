@@ -299,7 +299,7 @@ function WholePasswordInput(props: PasswordInputWholeProps): ReactNode {
     id = "",
     showStrength = true,
     idSeed,
-    children,
+    children: _children,
     className,
     style,
     render,

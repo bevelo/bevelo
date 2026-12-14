@@ -394,7 +394,7 @@ export const ratingPrimitive = definePrimitive<
             disabled: options.disabled === true,
             slot: "rating-input",
           });
-          return { ...(carrier ?? {}), "data-part": "input" };
+          return { ...carrier, "data-part": "input" };
         },
       },
     };

@@ -565,7 +565,7 @@ export const otpInputPrimitive = definePrimitive<
             disabled: current.disabled,
             slot: "otp-input-input",
           });
-          return { ...(carrier ?? {}), "data-part": "input" } as Record<string, AttrValue>;
+          return { ...carrier, "data-part": "input" } as Record<string, AttrValue>;
         },
       },
     };

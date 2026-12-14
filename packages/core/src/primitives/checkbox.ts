@@ -171,7 +171,7 @@ function carrierAttributes(
     slot: "checkbox-input",
   });
   return {
-    ...(carrier ?? {}),
+    ...carrier,
     required: state.required ? true : undefined,
     form: options.form || undefined,
   } as Record<string, AttrValue>;

@@ -623,11 +623,17 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
   // Inline completion: once the list shows what was typed, the first item that
   // starts with it fills in the rest, selected after the caret.
   useIsomorphicLayoutEffect(() => {
-    if (inlinePending === null) return;
+    if (inlinePending === null || !open) return;
+    const keys = navKeys(listRef.current);
+    if (keys.length === 0) {
+      for (const [k, entry] of entries.current) {
+        if (isRowKey(k) && entry.visible && !entry.disabled) return;
+      }
+    }
     const typed = inlinePending;
     setInlinePending(null);
     const folded = foldSearchText(typed);
-    const key = navKeys(listRef.current).find(
+    const key = keys.find(
       (candidate) => candidate !== CREATE_KEY && foldSearchText(entries.current.get(candidate)?.label ?? "").startsWith(folded),
     );
     if (key === undefined || folded === "") return;
@@ -930,10 +936,20 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
         return;
       }
       case "Home":
-      case "End":
         if (!open || completion !== undefined) break;
         event.preventDefault();
-        move(event.key === "Home" ? "first" : "last");
+        move("first");
+        return;
+      case "End":
+        if (completion !== undefined) {
+          setCompletion(undefined);
+          setQuery(completion);
+          emitText(completion, "input-commit", event);
+          return;
+        }
+        if (!open) break;
+        event.preventDefault();
+        move("last");
         return;
       case "Enter": {
         if (open && active !== undefined) {
@@ -965,7 +981,6 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
         escapeList(event);
         return;
       case "ArrowRight":
-      case "End":
         if (completion !== undefined) {
           setCompletion(undefined);
           setQuery(completion);

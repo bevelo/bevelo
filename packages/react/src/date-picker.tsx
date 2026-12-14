@@ -1339,7 +1339,7 @@ export function DatePickerContent({
       ...(scope.mode === "range" ? { "aria-label": "Choose dates" } : {}),
       ...rest,
       ref: scope.panelRef,
-      style: { position: "fixed", left: 0, top: 0, ...(style ?? {}) },
+      style: style === undefined ? { position: "fixed", left: 0, top: 0 } : { position: "fixed", left: 0, top: 0, ...style },
       children: content,
     },
     undefined,

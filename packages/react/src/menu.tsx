@@ -870,9 +870,16 @@ function useMenuPart(type: ElementType, props: Record<string, unknown>): object 
     if (entry === null || entry.props === props) return;
     const before = entry.props;
     entry.props = props;
-    const keys = new Set([...Object.keys(before), ...Object.keys(props)]);
-    for (const key of keys) {
-      if (key !== "children" && !Object.is(before[key], props[key])) {
+    for (const key in before) {
+      if (!Object.hasOwn(before, key) || key === "children") continue;
+      if (!Object.hasOwn(props, key) || !Object.is(before[key], props[key])) {
+        registry?.changed();
+        return;
+      }
+    }
+    for (const key in props) {
+      if (!Object.hasOwn(props, key) || key === "children") continue;
+      if (!Object.hasOwn(before, key) && props[key] !== undefined) {
         registry?.changed();
         return;
       }

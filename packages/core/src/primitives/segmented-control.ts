@@ -502,7 +502,7 @@ export const segmentedControlPrimitive = definePrimitive<
             disabled: current.disabled,
             slot: "segmented-control-input",
           });
-          return { ...(carrier ?? {}), "data-part": "input" };
+          return { ...carrier, "data-part": "input" };
         },
         bind: (el, ctx) =>
           bindFormCarrier(el as HTMLInputElement, {

@@ -1545,13 +1545,13 @@ export const colorPickerPrimitive = definePrimitive<
         ],
         state: () => ({ value: hex, name: options.name ?? "", ...partState() }),
         attrs: (): Record<string, AttrValue> => ({
-          ...(formValueCarrier({
+          ...formValueCarrier({
             name: options.name ?? "",
             type: "hidden",
             value: hex,
             disabled,
             slot: "color-picker-input-value",
-          }) ?? {}),
+          }),
           "data-part": "form-value",
         }),
         bind: (el, ctx) => {

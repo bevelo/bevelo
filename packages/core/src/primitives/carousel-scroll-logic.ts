@@ -110,7 +110,7 @@ export function carouselPages(slides: readonly CarouselSlideBox[], view: Carouse
 /** Where each slide sits when the track shows slide `first` first. */
 export function placeSlides(track: CarouselTrack, first: number): CarouselSlideBox[] {
   const count = track.sizes.length;
-  const boxes: CarouselSlideBox[] = new Array<CarouselSlideBox>(count);
+  const boxes = Array.from<CarouselSlideBox>({ length: count });
   let at = track.start;
   for (let step = 0; step < count; step += 1) {
     const index = (first + step) % count;

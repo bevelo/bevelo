@@ -192,7 +192,7 @@ export function dateSegmentList(
 ): readonly DateSegment[] {
   const { locale, granularity, hour12 } = options;
   const template = segmentTemplateFor(locale, granularity, hour12);
-  const out: DateSegment[] = new Array(template.length);
+  const out = Array.from<DateSegment>({ length: template.length });
   for (let i = 0; i < template.length; i += 1) {
     const part = template[i]!;
     if (!part.editable) {

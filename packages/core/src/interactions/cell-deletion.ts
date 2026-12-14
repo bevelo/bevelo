@@ -148,7 +148,7 @@ export function createCellDeletion(options: CellDeletionOptions): CellDeletion {
     dispose() {
       if (disposed) return;
       disposed = true;
-      for (const cleanup of [...cleanups]) cleanup();
+      for (const cleanup of Array.from(cleanups)) cleanup();
     },
   };
 }

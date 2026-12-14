@@ -305,9 +305,11 @@ export function useQueries<
 
   const observer = useEngine(
     () =>
-      new QueriesObserver(client, normalizedQueries, {
-        ...(normalizedCombine !== undefined ? { combine: normalizedCombine } : {}),
-      }),
+      new QueriesObserver(
+        client,
+        normalizedQueries,
+        normalizedCombine !== undefined ? { combine: normalizedCombine } : {},
+      ),
   );
 
   const [, getCombinedResult, trackResult] = observer.getOptimisticResult(
@@ -316,9 +318,10 @@ export function useQueries<
   );
 
   useEffect(() => {
-    observer.setQueries(normalizedQueries, {
-      ...(normalizedCombine !== undefined ? { combine: normalizedCombine } : {}),
-    });
+    observer.setQueries(
+      normalizedQueries,
+      normalizedCombine !== undefined ? { combine: normalizedCombine } : {},
+    );
   });
 
   const subscribe = useCallback(

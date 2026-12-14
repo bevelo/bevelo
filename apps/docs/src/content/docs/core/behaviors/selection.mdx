@@ -322,7 +322,7 @@ Consumers that need only one operation can still use `createCellClipboard`, `cre
 
 ## Inline editing
 
-`createInlineEdit` owns the editing session for a value shown in place. Enter or F2 starts with the existing value selected, a printable key starts a replacement draft, Enter and Tab save, Escape cancels by default, and focus-out saves. The binding fills, focuses and wires the host-rendered input, keeps a refused commit open, and restores focus after keyboard closes. Hosts that need verdeln-style close-without-losing-drafts behavior can set `escape: "save"`. Printable keys typed after activation but before the host editor element is bound are buffered into the draft, so a lazy editor mount does not lose fast typing.
+`createInlineEdit` owns the editing session for a value shown in place. Enter or F2 starts with the existing value selected, a printable key starts a replacement draft, Enter and Tab save, Escape cancels by default, and focus-out saves. The binding fills, focuses and wires the host-rendered input, keeps a refused commit open, and restores focus after keyboard closes. Hosts that need commit-on-escape close-without-losing-drafts behavior can set `escape: "save"`. Printable keys typed after activation but before the host editor element is bound are buffered into the draft, so a lazy editor mount does not lose fast typing.
 
 A plaintext-only `contenteditable` element uses `plaintextEditAdapter`. The adapter owns `textContent`, initial select-all versus typed-caret placement and the busy editable state. Its optional `draftUndo` reverts Mod/Ctrl+Z to the session's initial text; leave it off when external history owns undo. Its optional `arrowNavigation` saves on unmodified ArrowUp/ArrowDown, and on unmodified ArrowLeft/ArrowRight only at the corresponding text boundary; modified arrows remain text-selection and caret-movement keys. Shift+Enter remains inside the editable element as a newline instead of saving. Use `navigate` for selection movement and landing focus caused by Tab or those arrows: navigation is separate from persistence because an unchanged draft closes without a commit but still has to move the cell. A refused commit does not navigate; the editor stays open with the rejected draft. When `navigate` is present, directional closes do not use `restoreFocus` because the navigation target owns focus.
 
@@ -351,7 +351,7 @@ function gridKeydown(event: KeyboardEvent, cell: CellAddress) {
 }
 ```
 
-The collection-grid pilot composes this behavior with logical selection in a virtual grid: Enter preserves the existing value, a printable key replaces it, Enter commits and restores cell focus, Tab and boundary arrows move to the next logical cell even when the text did not change, Mod/Ctrl+Z reverts only the in-session draft, Escape saves under verdeln-style semantics, and focus-out commits without pulling focus back.
+The collection-grid pilot composes this behavior with logical selection in a virtual grid: Enter preserves the existing value, a printable key replaces it, Enter commits and restores cell focus, Tab and boundary arrows move to the next logical cell even when the text did not change, Mod/Ctrl+Z reverts only the in-session draft, Escape saves when configured with `escape: "save"`, and focus-out commits without pulling focus back.
 
 ## Select cell pickers
 

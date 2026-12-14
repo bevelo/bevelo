@@ -428,9 +428,11 @@ export function PopoverTrigger<TPayload = unknown>(
     if (!shortcut || (!isTriggerOpen && !element)) {
       return;
     }
-    return registerShortcut(shortcut, (event) => press("shortcut", event), {
-      ...(isTriggerOpen || !element ? {} : { element }),
-    });
+    return registerShortcut(
+      shortcut,
+      (event) => press("shortcut", event),
+      isTriggerOpen || !element ? {} : { element },
+    );
   }, [shortcut, isTriggerOpen, element, press]);
   const hint = useShortcutHint(shortcut);
   const keyshortcuts = hint.ariaKeyshortcuts === "" ? undefined : hint.ariaKeyshortcuts;

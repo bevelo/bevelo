@@ -618,7 +618,7 @@ export const radioPrimitive = definePrimitive<
             slot: "radio-input",
           });
           return {
-            ...(carrier ?? {}),
+            ...carrier,
             required: current.required ? true : undefined,
             "data-part": "input",
           };

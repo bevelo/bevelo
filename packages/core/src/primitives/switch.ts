@@ -342,7 +342,7 @@ export const switchPrimitive = definePrimitive<
             slot: "switch-input",
           });
           return {
-            ...(carrier ?? {}),
+            ...carrier,
             form: options.form || undefined,
           } as Record<string, AttrValue>;
         },

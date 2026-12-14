@@ -550,7 +550,7 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
     container,
     children,
     onOpenChange,
-    onPayloadChange,
+    onPayloadChange: _onPayloadChange,
     onOpenChangeComplete: _onOpenChangeComplete,
     schedule,
     className,
@@ -600,7 +600,7 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
         {
           ...element,
           className,
-          style: { ...BASE_STYLE, ...(style ?? {}) },
+          style: style === undefined ? BASE_STYLE : { ...BASE_STYLE, ...style },
           ...(ref === undefined ? {} : { ref }),
           children: state.showing ? content : null,
         },

@@ -30,18 +30,15 @@ function keepEqualInner<T>(
     const pArr = prev as readonly unknown[];
     const nArr = next as readonly unknown[];
     const len = nArr.length;
-    let copy: unknown[] | undefined = pArr.length === len ? undefined : new Array(len);
+    let copy: unknown[] | undefined = pArr.length === len ? undefined : [];
     for (let i = 0; i < len; i += 1) {
       const prevItem = i < pArr.length ? pArr[i] : undefined;
       const child = keepEqualInner(prevItem, nArr[i], depth + 1, seen);
       if (copy !== undefined) {
-        copy[i] = child;
+        copy.push(child);
       } else if (!Object.is(child, pArr[i])) {
-        copy = new Array(len);
-        for (let j = 0; j < i; j += 1) {
-          copy[j] = pArr[j];
-        }
-        copy[i] = child;
+        copy = pArr.slice(0, i);
+        copy.push(child);
       }
     }
     return (copy ?? pArr) as unknown as T;

@@ -11,6 +11,7 @@
 
 import type { Axis, ItemTrack, Point, Rect, Size } from "@bevelo/runtime/geometry";
 import { rectContains } from "@bevelo/runtime/geometry";
+import { shallowEqualRecord } from "@bevelo/runtime/equal";
 import {
   along,
   crossOf,
@@ -396,7 +397,7 @@ const keep = <T>(previous: T, next: T): T => (same(previous, next) ? previous : 
 
 /** `state` when every field of `next` is the very same value, so an input that changes nothing returns it. */
 const unless = <T extends object>(state: T, next: T): T =>
-  Object.keys(next).every((key) => next[key as keyof T] === state[key as keyof T]) ? state : next;
+  shallowEqualRecord(state, next) ? state : next;
 
 /**
  * Pure and total. An input that changes nothing returns the same reference.
