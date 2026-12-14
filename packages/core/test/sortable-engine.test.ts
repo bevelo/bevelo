@@ -77,9 +77,15 @@ describe("sortable list on createDnd", () => {
     expect(instance.part("item", { id: "b" })?.attrs["data-id"]).toBe("b");
     expect(instance.part("item", { id: "b" })?.state["index"]).toBe(1);
 
+    let notifications = 0;
+    const unsubscribe = instance.subscribePart("item", () => {
+      notifications += 1;
+    }, { id: "b" });
     instance.update({ items: ["b", "a", "c"] });
+    expect(notifications).toBe(1);
     expect(instance.part("item", { id: "b" })?.attrs["data-id"]).toBe("b");
     expect(instance.part("item", { id: "b" })?.state["index"]).toBe(0);
+    unsubscribe();
     instance.dispose();
   });
 
@@ -270,9 +276,15 @@ describe("sortable board on createDnd", () => {
     expect(instance.part("item", { scope: "left", id: "b" })?.attrs["data-id"]).toBe("b");
     expect(instance.part("item", { scope: "left", id: "b" })?.state["index"]).toBe(1);
 
+    let notifications = 0;
+    const unsubscribe = instance.subscribePart("item", () => {
+      notifications += 1;
+    }, { scope: "right", id: "b" });
     instance.update({ containers: [{ id: "left", items: ["a"] }, { id: "right", items: ["c", "b"] }] });
+    expect(notifications).toBe(1);
     expect(instance.part("item", { scope: "right", id: "b" })?.attrs["data-id"]).toBe("b");
     expect(instance.part("item", { scope: "right", id: "b" })?.state["index"]).toBe(1);
+    unsubscribe();
     instance.dispose();
   });
 

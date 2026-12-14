@@ -517,17 +517,24 @@ export const sortableBoardStrictPrimitive = definePrimitive<
       item: {
         tag: "div",
         role: "listitem",
-        selects: (current, opts, address) => [
-          itemAt(boardOf(opts, current), address.scope, address.index ?? 0, address.id),
-          current.phase,
-          current.activeId,
-          current.overContainerId,
-          current.focusedId,
-          current.draggingIds,
-          opts.selectedIds,
-          disabled,
-          opts.dragOverlay,
-        ],
+        selects: (current, opts, address) => {
+          const committed = boardOf(opts, current);
+          const id = itemAt(committed, address.scope, address.index ?? 0, address.id);
+          const at = locate(committed, id);
+          return [
+            id,
+            at?.containerId,
+            at?.index ?? address.index ?? 0,
+            current.phase,
+            current.activeId,
+            current.overContainerId,
+            current.focusedId,
+            current.draggingIds,
+            opts.selectedIds,
+            disabled,
+            opts.dragOverlay,
+          ];
+        },
         when: (current, opts, address) => itemAt(boardOf(opts, current), address.scope, address.index, address.id) !== undefined,
         state: (current, opts, address) => {
           const index = address.index ?? 0;

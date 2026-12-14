@@ -383,16 +383,20 @@ export const sortableStrictPrimitive = definePrimitive<
       item: {
         tag: "div",
         role: "listitem",
-        selects: (current, opts, address) => [
-          itemAt(opts, address),
-          current.phase,
-          current.activeId,
-          current.overId,
-          current.focusedId,
-          current.draggingIds,
-          opts.selectedIds,
-          opts.disabled === true,
-        ],
+        selects: (current, opts, address) => {
+          const id = itemAt(opts, address);
+          return [
+            id,
+            itemIndexAt(opts, id, address.index),
+            current.phase,
+            current.activeId,
+            current.overId,
+            current.focusedId,
+            current.draggingIds,
+            opts.selectedIds,
+            opts.disabled === true,
+          ];
+        },
         when: (_current, opts, address) => itemAt(opts, address) !== undefined,
         state: (current, opts, address) => {
           const index = address.index ?? 0;
