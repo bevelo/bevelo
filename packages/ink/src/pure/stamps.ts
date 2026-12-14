@@ -1,5 +1,6 @@
-import type { InkBrushPaint } from "./brushes";
+import type { InkBrushPaint, InkStampLayer } from "./brushes";
 import { hash01 } from "./random";
+import { responseInputValue } from "./responses";
 import type { InkSample } from "./types";
 
 /** How many variants of each dab texture there are; a stamp picks one by its hash. */
@@ -17,6 +18,16 @@ export interface InkStamp {
   /** 0..1 before the stroke's opacity. */
   readonly alpha: number;
   readonly variant: number;
+  /** Particle threshold used by the fragment response. */
+  readonly threshold: number;
+  /** Random mask tile offset, for masks whose descriptor randomises their origin. */
+  readonly maskX: number;
+  readonly maskY: number;
+  /** Horizontal texture range within the variant, used to bend long ribbon tiles along the path. */
+  readonly uvStart: number;
+  readonly uvEnd: number;
+  /** 0 for the primary particle system, 1 for the secondary one. */
+  readonly layer: 0 | 1;
 }
 
 type StampedPaint = Extract<InkBrushPaint, { kind: "stamped" }>;
@@ -28,7 +39,7 @@ type StampedPaint = Extract<InkBrushPaint, { kind: "stamped" }>;
  */
 export interface InkStampWalker {
   /** Emits every dab between where the walk stopped and sample `upTo - 1`. */
-  walk(samples: readonly InkSample[], upTo: number, emit: (stamp: InkStamp) => void): void;
+  walk(samples: readonly InkSample[], upTo: number, emit: (stamp: InkStamp) => void, terminal?: boolean): void;
   /** How many dabs have been emitted. */
   readonly count: number;
   /**
@@ -40,48 +51,139 @@ export interface InkStampWalker {
 
 const TAU = Math.PI * 2;
 
-/** A walker for one stroke painted with `paint` and seeded with `seed`. */
-export function createStampWalker(paint: StampedPaint, seed: number): InkStampWalker {
-  return walkerFrom(paint, seed, { segment: 0, offset: 0, count: 0, started: false });
-}
-
 interface WalkState { segment: number; offset: number; count: number; started: boolean }
 
-function walkerFrom(paint: StampedPaint, seed: number, state: WalkState): InkStampWalker {
-  let { segment, offset, count, started } = state;
+/** A walker for one stroke painted with `paint` and seeded with `seed`. */
+export function createStampWalker(paint: StampedPaint, seed: number, nibAngle = 0): InkStampWalker {
+  const primary = layerWalker(paint, seed, { segment: 0, offset: 0, count: 0, started: false }, 0, nibAngle);
+  if (paint.secondary === undefined) return primary;
+  const secondary = layerWalker(paint.secondary, seed + 911, { segment: 0, offset: 0, count: 0, started: false }, 1, nibAngle);
+  return composeWalkers(primary, secondary);
+}
 
-  const stamp = (x: number, y: number, width: number, alpha: number, angle: number, emit: (stamp: InkStamp) => void): void => {
+function composeWalkers(primary: InkStampWalker, secondary: InkStampWalker): InkStampWalker {
+  return {
+    get count() { return primary.count + secondary.count; },
+    fork(rebase) { return composeWalkers(primary.fork(rebase), secondary.fork(rebase)); },
+    walk(samples, upTo, emit, terminal) {
+      primary.walk(samples, upTo, emit, terminal);
+      secondary.walk(samples, upTo, emit, terminal);
+    },
+  };
+}
+
+function layerWalker(layer: InkStampLayer, seed: number, state: WalkState, layerIndex: 0 | 1, nibAngle: number): InkStampWalker {
+  let { segment, offset, count, started } = state;
+  const widthOf = (sample: InkSample): number => layerIndex === 1 ? sample.width2 ?? sample.width : sample.width;
+
+  const cap = (sample: InkSample, width: number, angle: number, start: boolean, emit: (stamp: InkStamp) => void): void => {
+    const variant = start ? layer.capStartVariant : layer.capEndVariant;
+    const ratio = start ? layer.capStartLengthRatio : layer.capEndLengthRatio;
+    if (variant === undefined || ratio === undefined) return;
+    const length = width * ratio;
+    const direction = start ? -1 : 1;
+    // Caps butt against the first body slice; overlap slightly so both antialiased edges cannot
+    // leave a vertical seam at the joint.
+    const overlap = Math.min(0.5, width * 0.04);
+    emit({
+      x: sample.x + Math.cos(angle) * (length / 2 - overlap) * direction,
+      y: sample.y + Math.sin(angle) * (length / 2 - overlap) * direction,
+      width,
+      length,
+      rotation: angle,
+      alpha: layer.alpha * sample.alpha,
+      variant,
+      threshold: sample.threshold ?? 0,
+      maskX: 0,
+      maskY: 0,
+      uvStart: -1,
+      uvEnd: 1,
+      layer: layerIndex,
+    });
+  };
+
+  const stamp = (sample: InkSample, x: number, y: number, width: number, alpha: number, angle: number, emit: (stamp: InkStamp) => void): void => {
     const n = count;
     count += 1;
-    const side = (hash01(seed, n, 1) - 0.5) * 2 * paint.scatter * width;
-    const fixed = paint.spin === "fixed";
-    // Small size jitter: dabs that vary much scallop the stroke's outline. A held nib has none.
-    const size = fixed ? width : width * (0.95 + 0.1 * hash01(seed, n, 2));
-    const rotation = fixed ? paint.angle ?? 0 : paint.spin === "random" ? hash01(seed, n, 3) * TAU : angle + (hash01(seed, n, 3) - 0.5) * 0.06;
+    const side = (hash01(seed, n, 1) - 0.5) * 2 * layer.scatter * width;
+    const fixed = layer.spin === "fixed" || layer.spin === "user";
+    const size = width * (layer.lengthScale ?? 1);
+    const azimuth = sample.azimuth !== undefined && Math.abs(sample.azimuth) > 1e-6 ? sample.azimuth : nibAngle;
+    const rotation = layer.spin === "user" ? azimuth : layer.spin === "fixed" ? layer.angle ?? 0 : layer.spin === "random" ? hash01(seed, n, 3) * TAU : layer.spin === "travelRandom" ? angle + hash01(seed, 0, 3) * TAU : angle;
+    const variants = Math.max(1, layer.variants ?? STAMP_VARIANTS);
+    const aspect = sample.aspectRatio ?? 1;
+    const edgeRandom = Math.min(1, hash01(seed, n, 9) * 0.5);
+    const edge = (sample.edgeWidth ?? 0) * edgeRandom * (2 * edgeRandom) * (3 - 2 * edgeRandom);
+    if (layer.tileLengthRatio !== undefined) {
+      const slices = 16;
+      const slice = n % slices;
+      const tile = Math.floor(n / slices);
+      const small = layer.smallWidthThreshold !== undefined && width < layer.smallWidthThreshold && layer.smallTileLengthRatio !== undefined;
+      const ratio = small ? layer.smallTileLengthRatio! : layer.tileLengthRatio;
+      const bodyVariants = Math.max(1, layer.bodyVariantCount ?? variants);
+      const localVariants = small ? Math.max(1, layer.smallVariantCount ?? bodyVariants) : bodyVariants;
+      const variantBase = small ? bodyVariants : 0;
+      const length = size * ratio / slices;
+      emit({
+        x: x - Math.sin(angle) * (side + edge) + Math.cos(angle) * length / 2,
+        y: y + Math.cos(angle) * (side + edge) + Math.sin(angle) * length / 2,
+        width: size,
+        length: length + 0.15,
+        rotation,
+        alpha: layer.alpha * alpha,
+        variant: variantBase + Math.min(localVariants - 1, Math.floor(hash01(seed, tile, 5) * localVariants)),
+        threshold: sample.threshold ?? 0,
+        maskX: hash01(seed, tile, 11),
+        maskY: hash01(seed, tile, 13),
+        uvStart: slice / slices,
+        uvEnd: (slice + 1) / slices,
+        layer: layerIndex,
+      });
+      return;
+    }
     emit({
-      x: x - Math.sin(angle) * side,
-      y: y + Math.cos(angle) * side,
-      width: fixed ? size * paint.stretch : size,
-      length: fixed ? size : size * paint.stretch,
+      x: x - Math.sin(angle) * (side + edge),
+      y: y + Math.cos(angle) * (side + edge),
+      width: fixed ? size * layer.stretch : size,
+      length: fixed ? size * aspect : size * layer.stretch * aspect,
       rotation,
-      alpha: paint.alpha * alpha * (0.8 + 0.4 * hash01(seed, n, 4)),
-      variant: Math.min(STAMP_VARIANTS - 1, Math.floor(hash01(seed, n, 5) * STAMP_VARIANTS)),
+      alpha: layer.alpha * alpha,
+      variant: Math.min(variants - 1, Math.floor(hash01(seed, n, 5) * variants)),
+      threshold: sample.threshold ?? 0,
+      maskX: hash01(seed, 0, 11),
+      maskY: hash01(seed, 0, 13),
+      uvStart: -1,
+      uvEnd: 1,
+      layer: layerIndex,
     });
+  };
+
+  const spacingFor = (width: number): number => {
+    if (layer.tileLengthRatio !== undefined) {
+      const small = layer.smallWidthThreshold !== undefined && width < layer.smallWidthThreshold && layer.smallTileLengthRatio !== undefined;
+      return Math.max(0.25, width * (small ? layer.smallTileLengthRatio! : layer.tileLengthRatio) / 16);
+    }
+    if (layer.radiusSpacing === undefined) return layer.spacing * width;
+    const radius = width / 2;
+    const scale = layer.radiusSpacing.response === undefined ? 1 : responseInputValue(layer.radiusSpacing.response, radius);
+    return radius * layer.radiusSpacing.base * scale;
   };
 
   return {
     get count() { return count; },
     fork(rebase) {
-      return walkerFrom(paint, seed, { segment: Math.max(0, segment - rebase), offset, count, started });
+      return layerWalker(layer, seed, { segment: Math.max(0, segment - rebase), offset, count, started }, layerIndex, nibAngle);
     },
-    walk(samples, upTo, emit) {
+    walk(samples, upTo, emit, terminal = false) {
       const end = Math.min(upTo, samples.length);
       if (end === 0) return;
       if (!started) {
         started = true;
         const first = samples[0]!;
-        stamp(first.x, first.y, first.width, first.alpha, samples[1]?.angle ?? first.angle, emit);
-        offset = Math.max(0.25, paint.spacing * first.width);
+        const firstAngle = samples[1]?.angle ?? first.angle;
+        cap(first, widthOf(first), firstAngle, true, emit);
+        stamp(first, first.x, first.y, widthOf(first), first.alpha, firstAngle, emit);
+        offset = Math.max(0.25, spacingFor(widthOf(first)));
       }
       while (segment + 1 < end) {
         const a = samples[segment]!;
@@ -89,12 +191,23 @@ function walkerFrom(paint: StampedPaint, seed: number, state: WalkState): InkSta
         const length = Math.hypot(b.x - a.x, b.y - a.y);
         while (offset <= length) {
           const t = length === 0 ? 0 : offset / length;
-          const width = a.width + (b.width - a.width) * t;
-          stamp(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, width, a.alpha + (b.alpha - a.alpha) * t, b.angle, emit);
-          offset += Math.max(0.25, paint.spacing * width);
+          const widthA = widthOf(a), widthB = widthOf(b);
+          const width = widthA + (widthB - widthA) * t;
+          const interpolated: InkSample = {
+            ...b,
+            threshold: (a.threshold ?? 0) + ((b.threshold ?? 0) - (a.threshold ?? 0)) * t,
+            edgeWidth: (a.edgeWidth ?? 0) + ((b.edgeWidth ?? 0) - (a.edgeWidth ?? 0)) * t,
+            aspectRatio: (a.aspectRatio ?? 1) + ((b.aspectRatio ?? 1) - (a.aspectRatio ?? 1)) * t,
+          };
+          stamp(interpolated, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, width, a.alpha + (b.alpha - a.alpha) * t, b.angle, emit);
+          offset += Math.max(0.25, spacingFor(width));
         }
         offset -= length;
         segment += 1;
+      }
+      if (terminal) {
+        const last = samples[end - 1]!;
+        cap(last, widthOf(last), last.angle, false, emit);
       }
     },
   };

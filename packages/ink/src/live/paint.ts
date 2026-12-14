@@ -3,7 +3,7 @@ import { sweepStroke } from "../pure/geometry";
 import { createStampWalker, type InkStamp, type InkStampWalker } from "../pure/stamps";
 import type { InkSample, InkStroke, Rect } from "../pure/types";
 import type { InkCanvasFactory, InkContext } from "./surface";
-import { dabAtlas, paperTexture } from "./textures";
+import { dabAtlas, maskTexture, PAPER_TEXELS, paperTexture } from "./textures";
 
 /**
  * A pixel layer in world space: `ctx` maps world units to layer pixels, `x`/`y` is the world point
@@ -32,11 +32,12 @@ export function resetLayerTransform(layer: InkLayer): void {
 export function paintCoverage(
   layer: InkLayer,
   factory: InkCanvasFactory,
-  stroke: Pick<InkStroke, "brush" | "nibAngle">,
+  stroke: Pick<InkStroke, "brush" | "nibAngle" | "size">,
   samples: readonly InkSample[],
   from: number,
   to: number,
   walker: InkStampWalker | undefined,
+  terminal = true,
 ): void {
   const brush = INK_BRUSHES[stroke.brush];
   const ctx = layer.ctx;
@@ -50,23 +51,32 @@ export function paintCoverage(
     ctx.fill(path, "nonzero");
     return;
   }
-  const { canvas, size } = dabAtlas(factory, brush.paint.texture);
-  const s = layer.scale;
-  const draw = (stamp: InkStamp) => {
-    const cos = Math.cos(stamp.rotation) * s, sin = Math.sin(stamp.rotation) * s;
-    ctx.setTransform(cos, sin, -sin, cos, (stamp.x - layer.x) * s, (stamp.y - layer.y) * s);
-    ctx.globalAlpha = Math.min(1, stamp.alpha);
-    ctx.drawImage(canvas, stamp.variant * size, 0, size, size, -stamp.length / 2, -stamp.width / 2, stamp.length, stamp.width);
+  const paint = brush.paint;
+  if (paint.kind !== "stamped") return;
+  const byLayer: [InkStamp[], InkStamp[]] = [[], []];
+  walker.walk(samples, to, (stamp) => byLayer[stamp.layer].push(stamp), terminal);
+  const scale = layer.scale;
+  const drawLayer = (stamps: readonly InkStamp[], layerConfig: typeof paint | NonNullable<typeof paint.secondary>): void => {
+    if (stamps.length === 0) return;
+    ctx.globalCompositeOperation = layerConfig.particleBlend === "add" ? "lighter" : layerConfig.particleBlend === "max" ? "lighten" : "source-over";
+    const { canvas, size } = dabAtlas(factory, layerConfig.texture);
+    for (const stamp of stamps) {
+      const cos = Math.cos(stamp.rotation) * scale, sin = Math.sin(stamp.rotation) * scale;
+      ctx.setTransform(cos, sin, -sin, cos, (stamp.x - layer.x) * scale, (stamp.y - layer.y) * scale);
+      ctx.globalAlpha = Math.min(1, stamp.alpha);
+      ctx.drawImage(canvas, (stamp.variant + Math.max(0, stamp.uvStart)) * size, 0, (stamp.uvEnd - Math.max(0, stamp.uvStart)) * size, size, -stamp.length / 2, -stamp.width / 2, stamp.length, stamp.width);
+    }
   };
-  walker.walk(samples, to, draw);
+  drawLayer(byLayer[0], paint);
+  if (paint.secondary !== undefined) drawLayer(byLayer[1], paint.secondary);
   ctx.globalAlpha = 1;
   resetLayerTransform(layer);
 }
 
 /** A fresh dab walker for a stroke, or undefined for brushes that sweep. */
-export function walkerFor(stroke: Pick<InkStroke, "brush" | "seed">): InkStampWalker | undefined {
+export function walkerFor(stroke: Pick<InkStroke, "brush" | "seed" | "nibAngle">): InkStampWalker | undefined {
   const paint = INK_BRUSHES[stroke.brush].paint;
-  return paint.kind === "stamped" ? createStampWalker(paint, stroke.seed) : undefined;
+  return paint.kind === "stamped" ? createStampWalker(paint, stroke.seed, stroke.nibAngle) : undefined;
 }
 
 /**
@@ -74,7 +84,7 @@ export function walkerFor(stroke: Pick<InkStroke, "brush" | "seed">): InkStampWa
  * goes on, and erasures are cut out. The paper pattern is anchored to world coordinates, so a
  * stroke's grain does not move when the stroke is repainted at another zoom or position on the layer.
  */
-export function finishLayer(layer: InkLayer, factory: InkCanvasFactory, stroke: Pick<InkStroke, "brush" | "color" | "erasures">, area: Rect): void {
+export function finishLayer(layer: InkLayer, factory: InkCanvasFactory, stroke: Pick<InkStroke, "brush" | "color" | "erasures" | "size">, area: Rect): void {
   const brush = INK_BRUSHES[stroke.brush];
   const ctx = layer.ctx;
   ctx.globalAlpha = 1;
@@ -86,6 +96,21 @@ export function finishLayer(layer: InkLayer, factory: InkCanvasFactory, stroke: 
       ctx.globalCompositeOperation = "destination-in";
       ctx.fillStyle = pattern;
       ctx.fillRect(area.x, area.y, area.width, area.height);
+    }
+  }
+  if (brush.paint.kind === "stamped") {
+    for (const stamped of [brush.paint, brush.paint.secondary]) {
+      if (stamped?.mask === undefined) continue;
+      const pattern = ctx.createPattern(maskTexture(factory, stamped.mask.texture, stamped.mask.depth), "repeat");
+      if (pattern !== null) {
+        const first = brush.sizes[0] ?? stroke.size, last = brush.sizes.at(-1) ?? first;
+        const weight = Math.max(-1, Math.min(1, -1 + 2 * (stroke.size - first) / Math.max(1e-9, last - first)));
+        const texel = (stamped.mask.scale * weight + stamped.mask.scaleConstant) / PAPER_TEXELS;
+        pattern.setTransform({ a: texel, b: 0, c: 0, d: texel, e: 0, f: 0 });
+        ctx.globalCompositeOperation = "destination-in";
+        ctx.fillStyle = pattern;
+        ctx.fillRect(area.x, area.y, area.width, area.height);
+      }
     }
   }
   ctx.globalCompositeOperation = "source-in";

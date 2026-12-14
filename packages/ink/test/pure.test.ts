@@ -5,6 +5,7 @@ import {
   snapToRuler, strokeBounds, strokesTouchedBy, sweepStroke, transformFills, transformStrokes, ungroupStrokes,
   type InkInput, type InkPathSink, type InkStroke, type Point,
 } from "../src/index";
+import { combineResponses, responseValue, type InkBezierResponse } from "../src/pure/responses";
 
 const line = (from: Point, to: Point, steps = 20, pressure?: number): InkInput[] =>
   Array.from({ length: steps + 1 }, (_, i) => ({
@@ -29,10 +30,35 @@ const square = (size: number, gap = 0): InkStroke[] => [
 
 describe("brushes", () => {
   it("lists every brush once and recognises ids", () => {
-    expect(new Set(INK_BRUSH_ORDER).size).toBe(8);
+    expect(new Set(INK_BRUSH_ORDER).size).toBe(Object.keys(INK_BRUSHES).length);
     for (const id of INK_BRUSH_ORDER) expect(INK_BRUSHES[id].id).toBe(id);
     expect(isBrushId("crayon")).toBe(true);
     expect(isBrushId("airbrush")).toBe(false);
+  });
+});
+
+
+describe("descriptor responses", () => {
+  const state = { force: 0, altitude: 0, velocity: 0, direction: 0, durationToStart: 0, durationToEnd: 0, inkAzimuth: 0, weight: 0 };
+  const smooth: readonly (readonly [number, number])[] = [[0, 0], [0.25, 0], [0.75, 1], [1, 1]];
+  const bezier = (overrides: Partial<InkBezierResponse>): InkBezierResponse => ({ kind: "bezier-points", input: "force", points: smooth, output: [0.4, 1], ...overrides });
+
+  it("maps curve progress into the output range instead of scaling from zero", () => {
+    expect(responseValue(bezier({}), state)).toBeCloseTo(0.4, 6);
+    expect(responseValue(bezier({}), { ...state, force: 1 })).toBeCloseTo(1, 6);
+  });
+
+  it("uses fixed input domains and wide-weight output ranges", () => {
+    const response = bezier({ input: "durationToEnd", maxInput: [0, 0.4], maxOutput: [0.2, 0.8] });
+    expect(responseValue(response, { ...state, durationToEnd: 0.4, weight: -1 })).toBeCloseTo(1, 6);
+    expect(responseValue(response, { ...state, durationToEnd: 0.4, weight: 1 })).toBeCloseTo(0.8, 6);
+  });
+
+  it("multiplies descriptor responses by default and follows non-monotonic curves in parameter order", () => {
+    const half = bezier({ output: [0.5, 0.5] });
+    expect(combineResponses([half, half], state)).toBeCloseTo(0.25, 6);
+    const looping = bezier({ input: "velocity", points: [[0, 1], [0.25, 1], [0, 0], [1, 0]], output: [0, 1] });
+    expect(responseValue(looping, { ...state, velocity: 0.01 })).toBeGreaterThan(0.95);
   });
 });
 
@@ -74,10 +100,10 @@ describe("stroke builder", () => {
     expect(mid(hard)).toBeGreaterThan(mid(light));
   });
 
-  it("tapers the pen's exit but not the fineliner's", () => {
+  it("keeps ribbon pen and fineliner exits blunt", () => {
     const pen = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.6), INK_BRUSHES.pen, 6);
     const fine = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.6), INK_BRUSHES.fineliner, 6);
-    expect(pen.at(-1)!.width).toBeLessThan(pen[Math.floor(pen.length / 2)]!.width);
+    expect(pen.at(-1)!.width).toBeCloseTo(pen[Math.floor(pen.length / 2)]!.width, 5);
     expect(fine.at(-1)!.width).toBeCloseTo(fine[Math.floor(fine.length / 2)]!.width, 5);
   });
 });
@@ -118,6 +144,15 @@ describe("geometry", () => {
     expect(lassoTakesStroke(ring.map((p) => ({ x: p.x + 200, y: p.y })), s)).toBe(false);
   });
 
+  it("handles one-point hits, empty lassos and lasso crossings", () => {
+    const dot = stroke("dot", [{ x: 0, y: 0, time: 0, pressure: 0.5 }]);
+    expect(hitStroke({ x: 1, y: 0 }, dot)).toBe(true);
+    expect(lassoTakesStroke([], dot)).toBe(false);
+    const crossing = stroke("crossing", line({ x: -10, y: 10 }, { x: 60, y: 10 }));
+    const ring = [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 50 }, { x: 0, y: 50 }];
+    expect(lassoTakesStroke(ring, crossing)).toBe(true);
+  });
+
   it("snaps to a ruler's edge only within the threshold", () => {
     const ruler = { center: { x: 0, y: 0 }, angle: 0, length: 400 };
     const near = snapToRuler({ x: 10, y: 3 }, ruler, 8);
@@ -144,6 +179,20 @@ describe("stamps", () => {
   it("is a pure function of the seed", () => {
     expect(hash01(3, 4, 5)).toBe(hash01(3, 4, 5));
     expect(hash01(3, 4, 5)).not.toBe(hash01(4, 4, 5));
+  });
+
+  it("uses small ribbon sections and emits terminal caps only at the end", () => {
+    const paint = INK_BRUSHES.chalk.paint;
+    if (paint.kind !== "stamped") throw new Error("chalk stamps");
+    const samples = [0, 1, 2].map((i) => ({ x: i * 8, y: 0, time: i, width: 4, alpha: 1, angle: 0 }));
+    const open: { variant: number; uvStart: number }[] = [];
+    createStampWalker(paint, 2).walk(samples, samples.length, (s) => open.push({ variant: s.variant, uvStart: s.uvStart }), false);
+    const closed: { variant: number; uvStart: number }[] = [];
+    createStampWalker(paint, 2).walk(samples, samples.length, (s) => closed.push({ variant: s.variant, uvStart: s.uvStart }), true);
+    expect(open.some((s) => s.variant === 6)).toBe(true);
+    expect(open.some((s) => s.variant === 7)).toBe(false);
+    expect(closed.some((s) => s.variant === 7)).toBe(true);
+    expect(closed.some((s) => s.variant >= 3 && s.variant < 6 && s.uvStart >= 0)).toBe(true);
   });
 });
 

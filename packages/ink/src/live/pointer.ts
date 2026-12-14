@@ -10,6 +10,7 @@ export interface InkPointerEvent {
   readonly tiltX?: number;
   readonly tiltY?: number;
   readonly altitudeAngle?: number;
+  readonly azimuthAngle?: number;
   getCoalescedEvents?(): InkPointerEvent[];
 }
 
@@ -44,6 +45,8 @@ export function inkInputsFromPointer(event: InkPointerEvent, toWorld: (clientX: 
     const point = toWorld(sample.clientX, sample.clientY);
     const pressure = pressureOf(sample);
     const tilt = tiltOf(sample);
-    return { x: point.x, y: point.y, time: sample.timeStamp, ...(pressure === undefined ? {} : { pressure }), ...(tilt === undefined ? {} : { tilt }) };
+    const azimuth = typeof sample.azimuthAngle === "number" && Number.isFinite(sample.azimuthAngle) ? sample.azimuthAngle : undefined;
+    const kind = sample.pointerType === "pen" ? "stylus" as const : sample.pointerType === "touch" && pressure !== undefined ? "forceTouch" as const : "touch" as const;
+    return { x: point.x, y: point.y, time: sample.timeStamp, kind, ...(pressure === undefined ? {} : { pressure }), ...(tilt === undefined ? {} : { tilt }), ...(azimuth === undefined ? {} : { azimuth }) };
   });
 }

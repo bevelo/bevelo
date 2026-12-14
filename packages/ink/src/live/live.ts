@@ -1,5 +1,5 @@
 import { INK_BRUSHES } from "../pure/brushes";
-import { samplesBounds } from "../pure/geometry";
+import { brushReach, samplesBounds } from "../pure/geometry";
 import { createStrokeBuilder } from "../pure/stroke";
 import type { InkStampWalker } from "../pure/stamps";
 import type { BrushId, InkInput, InkStroke, Rect } from "../pure/types";
@@ -51,9 +51,9 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   const brush = INK_BRUSHES[options.brush];
   const nibAngle = options.nibAngle ?? 0;
   const maxSide = Math.max(64, options.maxSide ?? 4096);
-  const look = { brush: options.brush, nibAngle, color: options.color, seed: options.seed };
+  const look = { brush: options.brush, nibAngle, color: options.color, seed: options.seed, size: options.size };
   const builder = createStrokeBuilder(brush, options.size, { minDistance: 0.6 / Math.max(1e-3, options.scale) });
-  const reach = brush.paint.kind === "stamped" ? 0.6 : 0.5;
+  const reach = brushReach(brush);
 
   let area: Rect | undefined;
   let scale = options.scale;
@@ -136,9 +136,9 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
       }
       if (painted < samples.length) {
         if (onGpu()) {
-          gpuTarget!.cover(look, samples, painted, samples.length, walker);
+          gpuTarget!.cover(look, samples, painted, samples.length, walker, false, false);
         } else if (coverage !== undefined) {
-          paintCoverage(coverage, factory, look, samples, painted, samples.length, walker);
+          paintCoverage(coverage, factory, look, samples, painted, samples.length, walker, false);
         }
         painted = samples.length;
         dirty = true;
@@ -147,7 +147,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
       // The tail's dabs carry on from the settled ones without advancing them.
       const tailWalker = () => walker?.fork(samples.length - 1);
       if (onGpu()) {
-        if (tail !== undefined) gpuTarget!.cover(look, tail, 1, tail.length, tailWalker(), true);
+        if (tail !== undefined) gpuTarget!.cover(look, tail, 1, tail.length, tailWalker(), true, true);
         // The output canvas is shared with every other target, so the colour pass runs each frame.
         gpuRaster = gpuTarget!.finish(look);
         dirty = false;
@@ -159,7 +159,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
           target.globalCompositeOperation = "copy";
           target.drawImage(coverage.ctx.canvas as InkCanvas, 0, 0);
           target.globalCompositeOperation = "source-over";
-          if (tail !== undefined) paintCoverage(colour.layer, factory, look, tail, 1, tail.length, tailWalker());
+          if (tail !== undefined) paintCoverage(colour.layer, factory, look, tail, 1, tail.length, tailWalker(), true);
           finishLayer(colour.layer, factory, look, area);
         }
       }

@@ -15,6 +15,9 @@ export interface Rect {
   readonly height: number;
 }
 
+/** The input modality a pointer sample came from. */
+export type InkInputKind = "stylus" | "touch" | "forceTouch";
+
 /** One pointer sample as the host read it, already in world units. */
 export interface InkInput extends Point {
   /** Milliseconds on any monotonic clock; only differences are used. */
@@ -23,22 +26,36 @@ export interface InkInput extends Point {
   readonly pressure?: number;
   /** Radians the stylus leans away from upright: 0 is upright, π/2 lies flat. */
   readonly tilt?: number;
+  /** Radians around the stylus axis, when the platform provides them. */
+  readonly azimuth?: number;
+  /** Input modality; absent samples are inferred from whether stylus-only channels exist. */
+  readonly kind?: InkInputKind;
 }
 
 /** One point of a finished stroke: where the nib was and what it laid down there. */
 export interface InkSample extends Point {
   /** Milliseconds since the stroke began. */
   readonly time: number;
-  /** Full width of the nib at this point, in world units. */
+  /** Full width of the primary particle/nib at this point, in world units. */
   readonly width: number;
+  /** Full width of a brush's secondary particle system, absent when it follows `width`. */
+  readonly width2?: number;
   /** 0..1, how much pigment this point deposits. */
   readonly alpha: number;
   /** Direction of travel in radians. */
   readonly angle: number;
+  /** Particle threshold at this point, for brushes whose texture edge is dynamic. */
+  readonly threshold?: number;
+  /** Lateral graphite edge width in world units. */
+  readonly edgeWidth?: number;
+  /** Dynamic particle aspect ratio where the descriptor makes it input-dependent. */
+  readonly aspectRatio?: number;
+  /** Azimuth output in radians. */
+  readonly azimuth?: number;
 }
 
 /** The brushes this package draws. */
-export type BrushId = "pen" | "fineliner" | "marker" | "pencil" | "crayon" | "fountain" | "calligraphy" | "watercolor";
+export type BrushId = "pen" | "fineliner" | "marker" | "pencil" | "crayon" | "fountain" | "calligraphy" | "watercolor" | "basic" | "basicRounded" | "basicSquare" | "chalk" | "dryBrush" | "featheredBrush";
 
 /** A pixel-eraser pass over one stroke: the area under `path` at `width` is cut away. */
 export interface InkErasure {

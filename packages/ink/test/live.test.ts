@@ -5,6 +5,12 @@ import {
 } from "../src/index";
 import { createStampWalker } from "../src/pure/stamps";
 import { createInstancePacker, fitRaster, growOutput, nibFrame, SEGMENT_STRIDE, STAMP_STRIDE } from "../src/live/instances";
+import { colorParser } from "../src/live/raster/color";
+import { createCoverageState } from "../src/live/raster/coverage";
+import { maskParameters, normalisedWeight, planCover } from "../src/live/raster/plans";
+import { createInkRasterTarget } from "../src/live/raster/target";
+import { finishLayer, type InkLayer } from "../src/live/paint";
+import { dabAtlas, maskTexture, paperTexture } from "../src/live/textures";
 import type { InkCanvas } from "../src/live/surface";
 import { fakeContext, fakeFactory, installPath2D, type Recorded } from "./support/fake-canvas";
 
@@ -149,7 +155,7 @@ describe("pointer", () => {
   });
 
   it("gives a mouse no pressure and a pen tilt from tiltX/Y", () => {
-    expect(inkInputsFromPointer({ clientX: 4, clientY: 4, timeStamp: 1, pointerType: "mouse", pressure: 0.5 }, toWorld)[0]).toEqual({ x: 2, y: 2, time: 1 });
+    expect(inkInputsFromPointer({ clientX: 4, clientY: 4, timeStamp: 1, pointerType: "mouse", pressure: 0.5 }, toWorld)[0]).toEqual({ x: 2, y: 2, time: 1, kind: "touch" });
     const pen = inkInputsFromPointer({ clientX: 0, clientY: 0, timeStamp: 1, pointerType: "pen", pressure: 0.3, tiltX: 30, tiltY: 0 }, toWorld)[0]!;
     expect(pen.tilt).toBeCloseTo(Math.PI / 6, 6);
     expect(inkInputsFromPointer({ clientX: 0, clientY: 0, timeStamp: 1, pointerType: "touch", pressure: 0.5 }, toWorld)[0]!.pressure).toBeUndefined();
@@ -315,7 +321,109 @@ describe("gpu instances", () => {
     const canvas = { width: 1, height: 1 } as InkCanvas;
     growOutput(canvas, 300, 70);
     expect([canvas.width, canvas.height]).toEqual([512, 128]);
-    expect(nibFrame(INK_BRUSHES.calligraphy, { nibAngle: 1 })).toEqual({ rotation: 0, aspect: 0.06 });
+    expect(nibFrame(INK_BRUSHES.calligraphy, { nibAngle: 1 })).toEqual({ rotation: 1, aspect: 0.1195652112364769 });
     expect(nibFrame(INK_BRUSHES.pen, { nibAngle: 1 })).toEqual({ rotation: 0, aspect: 1 });
+  });
+});
+
+
+describe("raster pipeline", () => {
+  it("turns stamped and swept brushes into backend-neutral cover plans", () => {
+    const pack = createInstancePacker();
+    const water = stroke("water", "watercolor");
+    const walker = createStampWalker(INK_BRUSHES.watercolor.paint.kind === "stamped" ? INK_BRUSHES.watercolor.paint : (() => { throw new Error("watercolor stamps"); })(), water.seed);
+    const stamped = planCover(water, water.samples, 0, water.samples.length, walker, pack, true);
+    expect(stamped.kind).toBe("stamped");
+    if (stamped.kind !== "stamped") return;
+    expect(stamped.primary.instances.count).toBeGreaterThan(0);
+    expect(stamped.secondary?.instances.count).toBeGreaterThan(0);
+
+    const fountain = stroke("fountain", "fountain");
+    const swept = planCover(fountain, fountain.samples, 0, fountain.samples.length, undefined, pack, true);
+    expect(swept.kind).toBe("sweep");
+    if (swept.kind !== "sweep") return;
+    expect(swept.segments.count).toBe(fountain.samples.length);
+    expect(swept.aspect).toBeLessThan(1);
+    expect(planCover(fountain, [], 0, 0, undefined, pack, true).kind).toBe("none");
+  });
+
+  it("shares coverage sizing, capacity growth and provisional scratch state", () => {
+    const state = createCoverageState(512);
+    expect(state.begin({ x: 0, y: 0, width: 100, height: 40 }, 2)).toEqual({ scale: 2, width: 200, height: 80 });
+    expect(state.capacityW).toBe(256);
+    expect(state.capacityH).toBe(128);
+    expect(state.finishSource()).toBe("coverage");
+    state.begin({ x: 0, y: 0, width: 100, height: 40 }, 2);
+    expect(state.startProvisional()).toBe(true);
+    expect(state.startProvisional()).toBe(false);
+    expect(state.finishSource()).toBe("scratch");
+    expect(state.finishSource()).toBe("coverage");
+  });
+
+  it("translates target state into ordered backend execution commands", () => {
+    const events: string[] = [];
+    const { factory } = fakeFactory();
+    const target = createInkRasterTarget({
+      begin: (_view, capacityW, capacityH) => { events.push(`begin:${capacityW}:${capacityH}`); return true; },
+      copyCoverage: () => { events.push("copy"); },
+      stamp: (command) => { events.push(`stamp:${command.provisional}`); },
+      sweep: (command) => { events.push(`sweep:${command.operation}:${command.provisional}`); },
+      finish: (command) => { events.push(`finish:${command.source}`); return { canvas: factory(1, 1), sx: 0, sy: 0, width: command.view.width, height: command.view.height }; },
+      dispose: () => { events.push("dispose"); },
+    }, 512);
+    const fountain = stroke("fountain-target", "fountain");
+    expect(target.begin({ x: 0, y: 0, width: 100, height: 40 }, 2)).toBe(2);
+    target.cover(fountain, fountain.samples, 0, fountain.samples.length, undefined, false);
+    target.cover(fountain, fountain.samples, 0, fountain.samples.length, undefined, true);
+    target.erase([{ id: "cut", width: 4, path: [{ x: 0, y: 0 }, { x: 20, y: 0 }] }]);
+    target.finish(fountain);
+    target.dispose();
+    expect(events).toEqual(["begin:256:128", "sweep:cover:false", "copy", "sweep:cover:true", "sweep:erase:false", "finish:scratch", "dispose"]);
+  });
+
+  it("parses and caches colours and reports mask uniforms", () => {
+    const parse = colorParser(fakeFactory().factory);
+    expect(parse("#336699")).toEqual([0.2, 0.4, 0.6, 1]);
+    expect(parse("#336699")).toBe(parse("#336699"));
+    const paint = INK_BRUSHES.calligraphy.paint;
+    if (paint.kind !== "stamped") throw new Error("calligraphy stamps");
+    expect(maskParameters(paint, INK_BRUSHES.calligraphy, 24)[3]).toBe(1);
+    expect(normalisedWeight(INK_BRUSHES.calligraphy, INK_BRUSHES.calligraphy.sizes[0]!)).toBe(-1);
+  });
+});
+
+describe("paint finishing", () => {
+  it("applies masks, colour and erasures to a finished layer", () => {
+    const { factory, log } = fakeFactory();
+    const canvas = factory(128, 128);
+    const layer: InkLayer = { ctx: canvas.getContext("2d") as InkContext, x: 0, y: 0, scale: 1, width: 128, height: 128 };
+    const target = { ...stroke("calligraphy", "calligraphy"), erasures: [
+      { id: "dot", width: 6, path: [{ x: 20, y: 20 }] },
+      { id: "cut", width: 4, path: [{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 60, y: 0 }] },
+    ] };
+    finishLayer(layer, factory, target, { x: 0, y: 0, width: 80, height: 40 });
+    expect(log.filter((c) => c.op === "fillRect").length).toBeGreaterThanOrEqual(2);
+    expect(log.some((c) => c.op === "fill" || c.op === "stroke")).toBe(true);
+  });
+
+  it("builds vector ribbon atlases with body and terminal variants", () => {
+    const { factory } = fakeFactory();
+    for (const kind of ["penRibbon", "pencilRibbon", "crayonRibbon", "basicRoundedRibbon"] as const) {
+      const atlas = dabAtlas(factory, kind);
+      expect(atlas.canvas.width).toBe(atlas.size * atlas.variants);
+      expect(atlas.variants).toBeGreaterThan(0);
+    }
+  });
+
+  it("builds procedural particle atlases, paper tooth and masks deterministically", () => {
+    const { factory, log } = fakeFactory();
+    for (const kind of ["graphite", "wax", "wash", "washCore", "felt", "reed"] as const) {
+      const atlas = dabAtlas(factory, kind);
+      expect(atlas.canvas.width).toBe(atlas.size * atlas.variants);
+    }
+    expect(paperTexture(factory, { depth: 0.6, scale: 1, softness: 0.5 })).toBe(paperTexture(factory, { depth: 0.6, scale: 1, softness: 0.5 }));
+    expect(maskTexture(factory, "crayonMask", 0.5).width).toBe(256);
+    expect(maskTexture(factory, "reedMask", 0.5).width).toBe(256);
+    expect(log.filter((c) => c.op === "putImageData").length).toBeGreaterThan(8);
   });
 });

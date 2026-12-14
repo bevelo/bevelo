@@ -1,6 +1,6 @@
 # @bevelo/ink
 
-Freehand ink for a canvas board: eight brushes, paint-bucket fill, lasso selection, pixel and
+Freehand ink for a canvas board: pressure and texture brushes, paint-bucket fill, lasso selection, pixel and
 object erasers and a ruler. Strokes are plain data; ink turns pointer samples into strokes,
 paints them through a raster cache on WebGPU, WebGL2 or Canvas2D, whichever the browser has, and answers the
 geometric questions an editor asks — what a lasso takes, what an eraser touches, which area a
@@ -45,28 +45,33 @@ function frame(ctx: CanvasRenderingContext2D) {
 
 | Brush | How it paints |
 |---|---|
-| `pen` | Round nib swept along the line; pressure and speed thin it, both ends taper |
+| `pen`, `pencil`, `crayon` | Vector ribbon sections bent along the path, with small-width sections and terminal caps where the source art has them |
+| `basic`, `basicRounded`, `basicSquare` | Solid vector ribbon bodies; rounded and square variants use distinct terminal sections |
+| `chalk`, `dryBrush`, `featheredBrush` | Textured vector ribbon sections bent along the path |
 | `fineliner` | Constant round line |
 | `marker` | Chisel tip held flat: translucent, darker where it runs thin or crosses itself, multiplied over what is below |
-| `pencil` | Graphite dabs through paper grain; tilt widens it |
-| `crayon` | Soft wax dabs over paper whose pits clump and shade to grey |
 | `fountain` | Oval nib at a fixed angle |
 | `calligraphy` | Flat reed: thick and thin by direction, its fibres showing in the ribbon |
 | `watercolor` | Soft wash dabs that build up where the stroke slows or crosses itself |
 
-All textures are generated procedurally from fixed seeds at first use.
+Ribbon atlases are embedded vector sections rasterised at first use. Particle textures are generated procedurally from fixed seeds.
 
 ## Pieces
 
 - **Pure** (no DOM): `createStrokeBuilder`/`buildSamples`, `INK_BRUSHES`, `createStampWalker`,
-  geometry (`hitStroke`, `lassoTakesStroke`, `pathTouchesStroke`, `snapToRuler`), document edits
+  geometry (`hitStroke`, `lassoTakesStroke`, `pathTouchesStroke`, `snapToRuler`), ribbon tiling and terminal-section emission, document edits
   (`erasePixels`, `removeStrokes`, `recolorStrokes`, `transformStrokes`, groups),
   `fillRegion`, `selectionOutline` and a `createSpatialIndex`.
 - **Live**: `createInkRenderer` (a byte-bounded cache keyed by stroke object; zoom re-rasterises a
-  few strokes per frame), `createLiveStroke` (paints only new samples each frame),
-  `requestInkGpu` (WebGPU where the browser has it, else WebGL2; both paint instanced dabs, an
-  exact distance field for oval nibs and one colour pass through the paper, and draw the same
-  pixels), `createInkWebGpu` and `createInkGpu`/`sharedInkGpu` for one backend directly, and `inkInputsFromPointer` (coalesced events, pressure, tilt).
+  few strokes per frame), `createLiveStroke` (paints only new samples each frame), and
+  `inkInputsFromPointer` (coalesced events, pressure, tilt).
+- **Raster pipeline**: brush sections and particle textures are assets; `createStampWalker` and the
+  instance packer feed one backend-neutral raster target. That target owns coverage/provisional state
+  and emits explicit stamp, sweep, copy and finish commands. WebGPU and WebGL2 executors in
+  `live/backends` own only device, texture, buffer, shader and draw execution, while Canvas2D remains
+  the compatibility fallback.
+- **GPU selection**: `requestInkGpu` uses WebGPU where the browser has it, else WebGL2;
+  `createInkWebGpu` and `createInkGpu`/`sharedInkGpu` select one backend directly.
 
 Edits return new objects only for the strokes they change, so a renderer that caches by identity
 redraws exactly those.

@@ -1,4 +1,4 @@
-import { INK_BRUSHES, outlineNib, type InkNib } from "./brushes";
+import { INK_BRUSHES, outlineNib, type InkBrush, type InkNib } from "./brushes";
 import type { InkMatrix, InkRuler, InkSample, InkStroke, Point, Rect } from "./types";
 
 /**
@@ -98,9 +98,15 @@ export function sweepInkStroke(sink: InkPathSink, stroke: InkStroke): void {
   sweepStroke(sink, stroke.samples, outlineNib(INK_BRUSHES[stroke.brush]), stroke.nibAngle);
 }
 
+/** How far beyond a sample centre the brush can paint, as a multiple of its width. */
+export function brushReach(brush: InkBrush): number {
+  if (brush.paint.kind !== "stamped") return 0.5;
+  return Math.max(0.6, brush.paint.capStartLengthRatio ?? 0, brush.paint.capEndLengthRatio ?? 0);
+}
+
 /** The box the painted stroke stays inside, before erasures. */
 export function strokeBounds(stroke: InkStroke): Rect {
-  return samplesBounds(stroke.samples, INK_BRUSHES[stroke.brush].paint.kind === "stamped" ? 0.6 : 0.5);
+  return samplesBounds(stroke.samples, brushReach(INK_BRUSHES[stroke.brush]));
 }
 
 /** The box of `samples`, each grown by `reach` times its width. */
