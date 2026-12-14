@@ -77,7 +77,7 @@ export function createWebGl2Backend(options: InkGpuOptions = {}): InkGpu | undef
     gl.bindVertexArray(null);
     return vao;
   };
-  const stampVao = makeVao([[1, 4, 0], [2, 4, 4], [3, 4, 8]], STAMP_STRIDE);
+  const stampVao = makeVao([[1, 4, 0], [2, 4, 4], [3, 4, 8], [4, 1, 12], [5, 1, 13]], STAMP_STRIDE);
   const sweepVao = makeVao([[1, 4, 0], [2, 2, 4]], 6);
   const finishVao = gl.createVertexArray();
   gl.bindVertexArray(finishVao);
@@ -276,7 +276,7 @@ export function createWebGl2Backend(options: InkGpuOptions = {}): InkGpu | undef
         gl.uniform1f(uniform(finishProgram, "u_scale"), command.view.scale);
         gl.uniform1f(uniform(finishProgram, "u_grain"), (brush.grain?.scale ?? 1) * PAPER_TEXELS);
         gl.uniform1f(uniform(finishProgram, "u_useGrain"), brush.grain !== undefined && brush.grain.depth > 0 ? 1 : 0);
-        gl.uniform4f(uniform(finishProgram, "u_color"), r, g, b, a);
+        gl.uniform4f(uniform(finishProgram, "u_color"), r, g, b, a * (brush.blendAlpha ?? 1));
         gl.bindVertexArray(finishVao);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
         gl.bindVertexArray(null);

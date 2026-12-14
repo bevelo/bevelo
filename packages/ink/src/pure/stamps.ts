@@ -26,6 +26,12 @@ export interface InkStamp {
   /** Horizontal texture range within the variant, used to bend long ribbon tiles along the path. */
   readonly uvStart: number;
   readonly uvEnd: number;
+  /** Dynamic texture aspect ratio from the stroke point, independent of the quad dimensions. */
+  readonly aspect: number;
+  /** Whether the particle kernel adjusts alpha at stroke endpoints. */
+  readonly adjustEndCapAlpha: boolean;
+  /** 1 for the first particle of a stroke; the packer marks the terminal particle as 2. */
+  readonly endpoint: number;
   /** 0 for the primary particle system, 1 for the secondary one. */
   readonly layer: 0 | 1;
 }
@@ -50,6 +56,13 @@ export interface InkStampWalker {
 }
 
 const TAU = Math.PI * 2;
+
+/** Circular interpolation matching the particle kernel's wrap-aware azimuth interpolation. */
+function interpolateAngle(a: number, b: number, t: number): number {
+  let end = b;
+  if (Math.abs(b - a) > Math.PI) end = a > b ? b + TAU : b - TAU;
+  return a + (end - a) * t;
+}
 
 interface WalkState { segment: number; offset: number; count: number; started: boolean }
 
@@ -108,6 +121,9 @@ function layerWalker(layer: InkStampLayer, seed: number, state: WalkState, layer
       maskY: 0,
       uvStart: -1,
       uvEnd: 1,
+      aspect: sample.aspectRatio ?? 1,
+      adjustEndCapAlpha: layer.adjustEndCapAlpha === true,
+      endpoint: 0,
       layer: layerIndex,
     });
   };
@@ -116,10 +132,12 @@ function layerWalker(layer: InkStampLayer, seed: number, state: WalkState, layer
     const n = count;
     count += 1;
     const side = (hash01(seed, n, 1) - 0.5) * 2 * layer.scatter * width;
-    const fixed = layer.spin === "fixed" || layer.spin === "user";
+    const fixed = layer.spin === "fixed" || layer.spin === "user" || layer.spin === "travelPerpendicular";
     const size = width * (layer.lengthScale ?? 1);
-    const azimuth = sample.azimuth ?? nibAngle;
-    const rotation = layer.spin === "user" ? azimuth : layer.spin === "fixed" ? layer.angle ?? 0 : layer.spin === "random" ? hash01(seed, n, 3) * TAU : layer.spin === "travelRandom" ? angle + hash01(seed, 0, 3) * TAU : angle;
+    // Without measured stylus azimuth the input pipeline synthesises it from travel direction.
+    // A nonzero host-selected nib angle remains an explicit override.
+    const azimuth = sample.azimuth ?? (nibAngle === 0 ? angle : nibAngle);
+    const rotation = layer.spin === "user" ? azimuth : layer.spin === "fixed" ? layer.angle ?? 0 : layer.spin === "random" ? hash01(seed, n, 3) * TAU : layer.spin === "travelRandom" ? angle + hash01(seed, 0, 3) * TAU : layer.spin === "travelPerpendicular" ? angle + Math.PI / 2 : angle;
     const variants = Math.max(1, layer.variants ?? STAMP_VARIANTS);
     const aspect = sample.aspectRatio ?? 1;
     const edgeRandom = Math.min(1, hash01(seed, n, 9) * 0.5);
@@ -147,6 +165,9 @@ function layerWalker(layer: InkStampLayer, seed: number, state: WalkState, layer
         maskY: hash01(seed, tile, 13),
         uvStart: slice / slices,
         uvEnd: (slice + 1) / slices,
+        aspect,
+        adjustEndCapAlpha: layer.adjustEndCapAlpha === true,
+        endpoint: layer.adjustEndCapAlpha === true && n === 0 ? 1 : 0,
         layer: layerIndex,
       });
       return;
@@ -155,7 +176,7 @@ function layerWalker(layer: InkStampLayer, seed: number, state: WalkState, layer
       x: x - Math.sin(angle) * (side + edge),
       y: y + Math.cos(angle) * (side + edge),
       width: fixed ? size * layer.stretch : size,
-      length: fixed ? size * aspect : size * layer.stretch * aspect,
+      length: fixed ? size : size * layer.stretch,
       rotation,
       alpha: layer.alpha * alpha,
       variant: Math.min(variants - 1, Math.floor(hash01(seed, n, 5) * variants)),
@@ -164,6 +185,9 @@ function layerWalker(layer: InkStampLayer, seed: number, state: WalkState, layer
       maskY: hash01(seed, 0, 13),
       uvStart: -1,
       uvEnd: 1,
+      aspect,
+      adjustEndCapAlpha: layer.adjustEndCapAlpha === true,
+      endpoint: layer.adjustEndCapAlpha === true && n === 0 ? 1 : 0,
       layer: layerIndex,
     });
   };
@@ -208,6 +232,7 @@ function layerWalker(layer: InkStampLayer, seed: number, state: WalkState, layer
             threshold: (a.threshold ?? 0) + ((b.threshold ?? 0) - (a.threshold ?? 0)) * t,
             edgeWidth: (a.edgeWidth ?? 0) + ((b.edgeWidth ?? 0) - (a.edgeWidth ?? 0)) * t,
             aspectRatio: (a.aspectRatio ?? 1) + ((b.aspectRatio ?? 1) - (a.aspectRatio ?? 1)) * t,
+            ...(a.azimuth !== undefined || b.azimuth !== undefined ? { azimuth: interpolateAngle(a.azimuth ?? b.azimuth ?? 0, b.azimuth ?? a.azimuth ?? 0, t) } : {}),
           };
           stamp(interpolated, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, width, a.alpha + (b.alpha - a.alpha) * t, b.angle, emit);
           offset += Math.max(0.25, spacingFor(width));

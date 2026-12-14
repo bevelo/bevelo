@@ -48,7 +48,9 @@ export interface InkStampLayer {
   readonly variants?: number;
   /** How one particle adds to the stroke's coverage before colour is applied. */
   readonly particleBlend?: "sourceOver" | "add" | "max";
-  readonly spin: "travel" | "travelRandom" | "random" | "fixed" | "user";
+  /** Fades the outer side and strengthens the inner side of the first and last particle. */
+  readonly adjustEndCapAlpha?: boolean;
+  readonly spin: "travel" | "travelPerpendicular" | "travelRandom" | "random" | "fixed" | "user";
   readonly angle?: number;
   /** World-space luminance mask sampled by the particle fragment path. */
   readonly mask?: {
@@ -113,6 +115,8 @@ export interface InkBrush {
   };
   /** Multiplies the opacity response before clamping. */
   readonly baseAlpha: number;
+  /** Scales the finished coverage alpha before the stroke colour is applied. */
+  readonly blendAlpha?: number;
   /** How the stroke meets what is below it. Multiply lets earlier ink show through, as a highlighter does. */
   readonly blend: "normal" | "multiply";
   /** The opacity a new stroke starts with. */
@@ -231,14 +235,14 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
         base: 1.5,
         response: piecewise("velocity", [5, 30], [0.07, 0.03], [0, 0, 1, 1]),
       },
-      alpha: 0.35, scatter: 0, stretch: 0.375, lengthScale: 0.75, variants: 1, spin: "travel",
+      alpha: 0.35, scatter: 0, stretch: 0.375, lengthScale: 0.75, variants: 1, adjustEndCapAlpha: true, spin: "travelPerpendicular",
     },
     dynamics: {
       radius: [piecewise("altitude", [0.9, 1.1], [1, 1.5], [0, 0, 1, 1], { baseline: 0 })],
       opacity: [piecewise("force", [0, 1], [0.3, 1], [0, 0, 1, 1], { inputKinds: ["stylus"], combine: "add" })],
       aspectRatio: [piecewise("altitude", [0.9, 1.1], [1, 2], [0, 0, 1, 1])],
     },
-    baseAlpha: 1, blend: "multiply", defaultOpacity: 1,
+    baseAlpha: 1, blendAlpha: 0.67, blend: "multiply", defaultOpacity: 1,
     taper: { start: 0, end: 0 }, smoothing: 0.4,
   },
   pencil: {
@@ -262,8 +266,9 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   crayon: {
     id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1,
     paint: {
-      kind: "stamped", texture: "crayonRibbon", spacing: 0,
-      alpha: 1, scatter: 0, stretch: 1, tileLengthRatio: 6.968, variants: 6, smallWidthThreshold: 5, smallTileLengthRatio: 5, bodyVariantCount: 3, smallVariantCount: 3, spin: "travel",
+      kind: "stamped", texture: "wax", spacing: 0.12,
+      alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "travelRandom",
+      mask: { texture: "crayonMask", depth: 1, scale: 0, scaleConstant: 250, movement: 1 },
     },
     dynamics: {
       radius: [
@@ -314,7 +319,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 1.15,
     paint: {
       kind: "stamped", texture: "wash", spacing: 0.185, radiusSpacing: { base: 0.37 },
-      alpha: 1, scatter: 0, stretch: 1, variants: 2, particleBlend: "add", spin: "random",
+      alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "random",
       secondary: {
         texture: "washCore", spacing: 0.115, radiusSpacing: { base: 0.23 },
         alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "max", spin: "random",
@@ -324,16 +329,16 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
       radius: [
         bezier("force", [0.4025245308876038, 1], SMOOTH_POINTS),
         bezier("altitude", [0.5, 1.333], WATERCOLOUR_ALTITUDE),
-        bezier("velocity", [0.5007012486457825, 1], WATERCOLOUR_RADIUS_VELOCITY, { inputScale: VELOCITY_SCALE, inputKinds: ["touch"] }),
+        bezier("velocity", [0.5007012486457825, 1], WATERCOLOUR_RADIUS_VELOCITY, { inputScale: VELOCITY_SCALE, inputKinds: ["stylus"] }),
       ],
       radius2: [
         bezier("force", [0.3183730840682983, 0.8709677457809448], SMOOTH_POINTS),
         bezier("altitude", [0.32, 1.333], WATERCOLOUR_ALTITUDE),
-        bezier("velocity", [0.4137447476387024, 1.00280499458313], WATERCOLOUR_RADIUS_VELOCITY, { inputScale: VELOCITY_SCALE, inputKinds: ["touch"] }),
+        bezier("velocity", [0.4137447476387024, 1.00280499458313], WATERCOLOUR_RADIUS_VELOCITY, { inputScale: VELOCITY_SCALE, inputKinds: ["stylus"] }),
       ],
       opacity: [
         bezier("force", [0, 0.2377279102802277], SMOOTH_POINTS, { combine: "add" }),
-        bezier("velocity", [0, 0.191444605588913], WATERCOLOUR_OPACITY_VELOCITY, { inputScale: VELOCITY_SCALE, combine: "add" }),
+        bezier("velocity", [0, 0.191444605588913], WATERCOLOUR_OPACITY_VELOCITY, { inputScale: VELOCITY_SCALE, inputKinds: ["stylus"], combine: "add" }),
       ],
     },
     baseAlpha: 1, blend: "multiply", defaultOpacity: 0.9,

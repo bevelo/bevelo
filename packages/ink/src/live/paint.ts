@@ -67,12 +67,19 @@ function smooth01(value: number): number {
   return x * x * (3 - 2 * x);
 }
 
+function aspectU(u: number, aspect: number): number {
+  const edge = 0.1875 / Math.max(aspect, 1e-5);
+  if (u < edge) return u * aspect;
+  if (u < 1 - edge) return (u - edge) * 0.625 / Math.max(1 - 2 * edge, 1e-5) + 0.1875;
+  return 1 - (1 - u) * aspect;
+}
+
 /**
  * Canvas2D has no maximum-alpha blend mode, but it does have exact luminance blend modes. Coverage
  * is therefore accumulated as white intensity over opaque black; this one pass turns intensity into
  * alpha before paper, colour and erasures are applied.
  */
-function coverageToAlpha(layer: InkLayer): void {
+function coverageToAlpha(layer: InkLayer, alphaScale = 1): void {
   if (typeof layer.ctx.getImageData !== "function") return;
   const image = layer.ctx.getImageData(0, 0, layer.width, layer.height);
   const data = image.data;
@@ -81,7 +88,7 @@ function coverageToAlpha(layer: InkLayer): void {
     data[at] = 255;
     data[at + 1] = 255;
     data[at + 2] = 255;
-    data[at + 3] = coverage;
+    data[at + 3] = Math.round(coverage * alphaScale);
   }
   layer.ctx.putImageData(image, 0, 0);
 }
@@ -118,6 +125,16 @@ export function paintCoverage(
   if (paint.kind !== "stamped") return;
   const byLayer: [InkStamp[], InkStamp[]] = [[], []];
   walker.walk(samples, to, (stamp) => byLayer[stamp.layer].push(stamp), terminal);
+  if (terminal) {
+    for (const stamps of byLayer) {
+      for (let index = stamps.length - 1; index >= 0; index -= 1) {
+        if (stamps[index]!.adjustEndCapAlpha) {
+          stamps[index] = { ...stamps[index]!, endpoint: 2 };
+          break;
+        }
+      }
+    }
+  }
   const scale = layer.scale;
   const drawLayer = (stamps: readonly InkStamp[], layerConfig: typeof paint | NonNullable<typeof paint.secondary>): void => {
     if (stamps.length === 0) return;
@@ -129,6 +146,27 @@ export function paintCoverage(
       const cos = Math.cos(stamp.rotation) * scale, sin = Math.sin(stamp.rotation) * scale;
       target.setTransform(cos, sin, -sin, cos, (stamp.x - layer.x) * scale - ox, (stamp.y - layer.y) * scale - oy);
       target.globalAlpha = alpha;
+      if (stamp.endpoint !== 0) {
+        const slices = 16;
+        for (let slice = 0; slice < slices; slice += 1) {
+          const v0 = slice / slices, v1 = (slice + 1) / slices;
+          const centre = (v0 + v1) / 2;
+          const endScale = stamp.endpoint === 1 ? 2.5 - 2 * centre : 0.5 + 2 * centre;
+          target.globalAlpha = alpha * endScale;
+          target.drawImage(canvas, stamp.variant * size, v0 * size, size, (v1 - v0) * size, -stamp.length / 2, -stamp.width / 2 + stamp.width * v0, stamp.length, stamp.width / slices + 0.08);
+        }
+        return;
+      }
+      if (stamp.uvStart < 0 && Math.abs(stamp.aspect - 1) > 1e-4) {
+        const slices = 16;
+        for (let slice = 0; slice < slices; slice += 1) {
+          const u0 = slice / slices, u1 = (slice + 1) / slices;
+          const source0 = aspectU(u0, stamp.aspect), source1 = aspectU(u1, stamp.aspect);
+          const destination0 = -stamp.length / 2 + stamp.length * u0;
+          target.drawImage(canvas, (stamp.variant + source0) * size, 0, (source1 - source0) * size, size, destination0, -stamp.width / 2, stamp.length / slices + 0.08, stamp.width);
+        }
+        return;
+      }
       target.drawImage(canvas, (stamp.variant + Math.max(0, stamp.uvStart)) * size, 0, (stamp.uvEnd - Math.max(0, stamp.uvStart)) * size, size, -stamp.length / 2, -stamp.width / 2, stamp.length, stamp.width);
     };
     for (const stamp of stamps) {
@@ -233,7 +271,7 @@ export function finishLayer(layer: InkLayer, factory: InkCanvasFactory, stroke: 
   const ctx = layer.ctx;
   ctx.globalAlpha = 1;
   resetLayerTransform(layer);
-  coverageToAlpha(layer);
+  coverageToAlpha(layer, brush.blendAlpha ?? 1);
   if (brush.grain !== undefined && brush.grain.depth > 0) {
     const pattern = ctx.createPattern(paperTexture(factory, brush.grain), "repeat");
     if (pattern !== null) {

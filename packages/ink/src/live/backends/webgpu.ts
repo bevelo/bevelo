@@ -113,7 +113,7 @@ export async function createWebGpuBackend(options: InkGpuOptions = {}): Promise<
   void device.lost.then(() => { lost = true; });
 
   const module = device.createShaderModule({ code: SHADER });
-  const stampBuffers = [{ arrayStride: STAMP_STRIDE * 4, stepMode: "instance", attributes: [{ shaderLocation: 0, offset: 0, format: "float32x4" }, { shaderLocation: 1, offset: 16, format: "float32x4" }, { shaderLocation: 2, offset: 32, format: "float32x4" }] }];
+  const stampBuffers = [{ arrayStride: STAMP_STRIDE * 4, stepMode: "instance", attributes: [{ shaderLocation: 0, offset: 0, format: "float32x4" }, { shaderLocation: 1, offset: 16, format: "float32x4" }, { shaderLocation: 2, offset: 32, format: "float32x4" }, { shaderLocation: 3, offset: 48, format: "float32" }, { shaderLocation: 4, offset: 52, format: "float32" }] }];
   const sweepBuffers = [{ arrayStride: 24, stepMode: "instance", attributes: [{ shaderLocation: 0, offset: 0, format: "float32x4" }, { shaderLocation: 1, offset: 16, format: "float32x2" }] }];
   const add = { operation: "add", srcFactor: "one", dstFactor: "one-minus-src-alpha" };
   const union = { operation: "max", srcFactor: "one", dstFactor: "one" };
@@ -310,7 +310,7 @@ export async function createWebGpuBackend(options: InkGpuOptions = {}): Promise<
           finishGroups.set(groupKey, group);
         }
         viewData.set([command.view.x, command.view.y, command.view.width, command.view.height, command.view.scale, 1, 0, 1,
-          (brush.grain?.scale ?? 1) * PAPER_TEXELS, depth > 0 ? 1 : 0, 0, 0, r, g, b, a], 0);
+          (brush.grain?.scale ?? 1) * PAPER_TEXELS, depth > 0 ? 1 : 0, 0, 0, r, g, b, a * (brush.blendAlpha ?? 1)], 0);
         device.queue.writeBuffer(uniforms, 0, viewData);
         const encoder = device.createCommandEncoder();
         const render = encoder.beginRenderPass({ colorAttachments: [{ view: context!.getCurrentTexture().createView(), loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }] });

@@ -5,6 +5,8 @@ layout(location = 0) in vec2 a_corner;
 layout(location = 1) in vec4 a_shape;
 layout(location = 2) in vec4 a_more;
 layout(location = 3) in vec4 a_maskOffset;
+layout(location = 4) in float a_aspectRatio;
+layout(location = 5) in float a_endpoint;
 uniform vec2 u_origin;
 uniform float u_scale;
 uniform vec2 u_size;
@@ -19,6 +21,7 @@ out float v_alpha;
 out float v_threshold;
 out float v_variant;
 out float v_aspect;
+out float v_endpoint;
 void main() {
   float c = cos(a_more.x), s = sin(a_more.x);
   vec2 local = a_corner * a_shape.zw;
@@ -34,7 +37,8 @@ void main() {
   v_alpha = a_more.y;
   v_threshold = a_more.w;
   v_variant = a_more.z;
-  v_aspect = max(a_shape.z, a_shape.w) / max(min(a_shape.z, a_shape.w), 1e-5);
+  v_aspect = max(a_aspectRatio, 1e-5);
+  v_endpoint = a_endpoint;
 }`;
 
 export const STAMP_FRAGMENT = `#version 300 es
@@ -49,6 +53,7 @@ in float v_alpha;
 in float v_threshold;
 in float v_variant;
 in float v_aspect;
+in float v_endpoint;
 uniform sampler2D u_atlas;
 uniform sampler2D u_mask;
 uniform float u_variants;
@@ -58,7 +63,7 @@ uniform float u_maskMovement;
 uniform float u_useMask;
 out vec4 outColor;
 float aspectU(float u, float aspect) {
-  float edge = 0.1875 / max(aspect, 1.0);
+  float edge = 0.1875 / max(aspect, 1e-5);
   if (u < edge) return u * aspect;
   if (u < 1.0 - edge) return (u - edge) * 0.625 / max(1.0 - 2.0 * edge, 1e-5) + 0.1875;
   return 1.0 - (1.0 - u) * aspect;
@@ -76,7 +81,10 @@ void main() {
   float x = clamp((value - v_threshold) * 100.0, 0.0, 1.0);
   float thresholded = value * (x * x * (3.0 - 2.0 * x));
   float shaped = mix(particle, thresholded, u_useMask);
-  outColor = vec4(shaped * v_alpha);
+  float alpha = v_alpha;
+  if (v_endpoint > 1.5) alpha *= mix(0.5, 2.5, v_local.y);
+  else if (v_endpoint > 0.5) alpha *= mix(2.5, 0.5, v_local.y);
+  outColor = vec4(shaped * alpha);
 }`;
 
 export const SWEEP_VERTEX = `#version 300 es

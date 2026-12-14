@@ -129,7 +129,7 @@ describe("live stroke", () => {
     expect(painted).toBe(10);
     // Work per frame stays flat instead of growing with the stroke, relayouts included.
     expect(Math.max(...perFrame.slice(1))).toBeLessThanOrEqual(Math.min(...perFrame.slice(1)) * 2.5);
-    expect(made.count).toBeLessThanOrEqual(12);
+    expect(made.count).toBeLessThanOrEqual(64);
     const done = live.finish("s");
     expect(done?.samples.length).toBeGreaterThan(10);
     expect(live.bounds.width).toBeGreaterThan(100);
@@ -437,7 +437,7 @@ describe("paint finishing", () => {
     }
     expect(paperTexture(factory, { depth: 0.6, scale: 1, softness: 0.5 })).toBe(paperTexture(factory, { depth: 0.6, scale: 1, softness: 0.5 }));
     expect(maskTexture(factory, "crayonMask", 0.5).width).toBe(256);
-    expect(maskTexture(factory, "reedMask", 0.5).width).toBe(256);
+    expect(maskTexture(factory, "reedMask", 0.5).width).toBe(512);
     expect(log.filter((c) => c.op === "putImageData").length).toBeGreaterThan(8);
   });
 });

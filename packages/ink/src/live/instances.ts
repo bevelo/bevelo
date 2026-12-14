@@ -9,8 +9,8 @@ export interface InkInstances {
   readonly count: number;
 }
 
-/** Floats per dab: x, y, half length, half width, rotation, alpha, variant, threshold, mask offset and texture range. */
-export const STAMP_STRIDE = 12;
+/** Floats per dab: x, y, half length, half width, rotation, alpha, variant, threshold, mask offset, texture range, texture aspect and endpoint mode. */
+export const STAMP_STRIDE = 14;
 /** Floats per swept segment: both ends, then both radii. */
 export const SEGMENT_STRIDE = 6;
 
@@ -48,6 +48,7 @@ export function createInstancePacker(): InkInstancePacker {
     stamps(samples, end, walker, terminal = true) {
       const offsets: [number, number] = [0, 0];
       const data: [Float32Array, Float32Array] = [scratch[0], scratch[1]];
+      const last: [{ offset: number; adjustable: boolean }, { offset: number; adjustable: boolean }] = [{ offset: -1, adjustable: false }, { offset: -1, adjustable: false }];
       walker.walk(samples, end, (s) => {
         const layer = s.layer;
         const off = offsets[layer];
@@ -65,8 +66,16 @@ export function createInstancePacker(): InkInstancePacker {
         target[off + 9] = s.maskY;
         target[off + 10] = s.uvStart;
         target[off + 11] = s.uvEnd;
+        target[off + 12] = s.aspect;
+        target[off + 13] = s.endpoint;
+        last[layer] = { offset: off, adjustable: s.adjustEndCapAlpha };
         offsets[layer] = off + STAMP_STRIDE;
       }, terminal);
+      if (terminal) {
+        for (const layer of [0, 1] as const) {
+          if (last[layer].adjustable) data[layer]![last[layer].offset + 13] = 2;
+        }
+      }
       const packLayer = (layer: 0 | 1): InkInstances => ({ data: data[layer], count: offsets[layer] / STAMP_STRIDE });
       const primary = packLayer(0);
       return offsets[1] === 0 ? { ...primary, primary } : { ...primary, primary, secondary: packLayer(1) };

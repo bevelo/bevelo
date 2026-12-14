@@ -33,9 +33,10 @@ struct StampOut {
   @location(7) variant: f32,
   @location(8) aspect: f32,
   @location(9) uvRange: vec2f,
+  @location(10) endpoint: f32,
 };
 
-@vertex fn stampVertex(@builtin(vertex_index) vertex: u32, @location(0) shape: vec4f, @location(1) more: vec4f, @location(2) maskUv: vec4f) -> StampOut {
+@vertex fn stampVertex(@builtin(vertex_index) vertex: u32, @location(0) shape: vec4f, @location(1) more: vec4f, @location(2) maskUv: vec4f, @location(3) aspect: f32, @location(4) endpoint: f32) -> StampOut {
   let c = corner(vertex);
   let cs = cos(more.x);
   let sn = sin(more.x);
@@ -52,7 +53,8 @@ struct StampOut {
   out.uvRange = maskUv.zw;
   out.threshold = more.w;
   out.variant = more.z;
-  out.aspect = max(shape.z, shape.w) / max(min(shape.z, shape.w), 1e-5);
+  out.aspect = max(aspect, 1e-5);
+  out.endpoint = endpoint;
   return out;
 }
 
@@ -62,7 +64,7 @@ struct StampOut {
 @group(0) @binding(4) var maskSampler: sampler;
 
 fn aspectU(u: f32, aspect: f32) -> f32 {
-  let edge = 0.1875 / max(aspect, 1.0);
+  let edge = 0.1875 / max(aspect, 1e-5);
   if (u < edge) { return u * aspect; }
   if (u < 1.0 - edge) { return (u - edge) * 0.625 / max(1.0 - 2.0 * edge, 1e-5) + 0.1875; }
   return 1.0 - (1.0 - u) * aspect;
@@ -81,7 +83,10 @@ fn aspectU(u: f32, aspect: f32) -> f32 {
   let x = clamp((value - in.threshold) * 100.0, 0.0, 1.0);
   let thresholded = value * (x * x * (3.0 - 2.0 * x));
   let shaped = mix(particle, thresholded, view.mask.w);
-  return vec4f(shaped * in.alpha);
+  var alpha = in.alpha;
+  if (in.endpoint > 1.5) { alpha *= mix(0.5, 2.5, in.localUv.y); }
+  else if (in.endpoint > 0.5) { alpha *= mix(2.5, 0.5, in.localUv.y); }
+  return vec4f(shaped * alpha);
 }
 
 struct SweepOut {

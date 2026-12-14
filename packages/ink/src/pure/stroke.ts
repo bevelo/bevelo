@@ -43,7 +43,7 @@ const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 /** The narrowest a taper pinches a stroke, as a fraction of its width there. */
 const TAPER_FLOOR = 0.18;
 /** Pressure a mouse is treated as having: the brush's nominal width and deposit. */
-const NO_PRESSURE = 0.5;
+const NO_PRESSURE = 1;
 /** Distance along the path either side of an input that its smoothed position averages, at no smoothing and at full. */
 const REACH_MIN = 4;
 const REACH_SPAN = 50;
@@ -183,11 +183,11 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
       weight,
     };
     const inputKind = input.kind ?? (input.tilt !== undefined || input.pressure !== undefined || input.azimuth !== undefined ? "stylus" : "touch");
-    // Altitude applies only when the input actually carries tilt. Treating a missing channel as
-    // upright would make every stylus without tilt data artificially narrow.
+    // Altitude applies only when the input actually carries tilt. Touch and mouse force use the
+    // nominal full-force reading, matching input devices that report no pressure resolution.
     const available = (responses: typeof brush.dynamics.radius) => responses?.filter((response) =>
       (input.tilt !== undefined || response.input !== "altitude") &&
-      (input.pressure !== undefined || response.input !== "force") &&
+      (input.pressure !== undefined || inputKind === "touch" || response.input !== "force") &&
       (input.azimuth !== undefined || response.input !== "inkAzimuth") &&
       (response.inputKinds === undefined || response.inputKinds.includes(inputKind)));
     const response = combineResponses(available(brush.dynamics.radius), state, 1, true);
