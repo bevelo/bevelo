@@ -1,4 +1,5 @@
 import { INK_BRUSHES, outlineNib, type InkBrush, type InkNib, type InkStampLayer } from "./brushes";
+import type { InkResponse } from "./responses";
 import type { InkMatrix, InkRuler, InkSample, InkStroke, Point, Rect } from "./types";
 
 /**
@@ -98,10 +99,38 @@ export function sweepInkStroke(sink: InkPathSink, stroke: InkStroke): void {
   sweepStroke(sink, stroke.samples, outlineNib(INK_BRUSHES[stroke.brush]), stroke.nibAngle);
 }
 
-/** How far beyond a sample centre the brush can paint, as a multiple of its width. */
+const responseUpperBound = (response: InkResponse): number => {
+  if (response.kind === "piecewise") {
+    return Math.max(...response.outputStops, ...(response.maxOutputStops ?? []), 1);
+  }
+  return Math.max(...response.output, ...(response.maxOutput ?? []), 1);
+};
+
+/**
+ * How far beyond a sample centre the brush can paint, as a multiple of its width. Randomly
+ * rotated dabs are bounded by their diagonal: their corners, not just their horizontal radius,
+ * decide how much raster the stroke needs.
+ */
 export function brushReach(brush: InkBrush): number {
   if (brush.paint.kind !== "stamped") return 0.5;
-  return Math.max(0.6, brush.paint.capStartLengthRatio ?? 0, brush.paint.capEndLengthRatio ?? 0);
+  const paint = brush.paint;
+  let aspect = 1;
+  for (const response of brush.dynamics.aspectRatio ?? []) aspect *= responseUpperBound(response);
+  const layerReach = (layer: InkStampLayer): number => {
+    const fixed = layer.spin === "fixed" || layer.spin === "user";
+    const widthRatio = fixed ? layer.stretch : 1;
+    const lengthRatio = layer.tileLengthRatio !== undefined
+      ? Math.max(layer.tileLengthRatio, layer.smallTileLengthRatio ?? 0) / 16
+      : fixed ? aspect : layer.stretch * aspect;
+    return Math.hypot(widthRatio, lengthRatio) / 2 + layer.scatter;
+  };
+  return Math.max(
+    0.6,
+    layerReach(paint),
+    paint.secondary === undefined ? 0 : layerReach(paint.secondary),
+    paint.capStartLengthRatio ?? 0,
+    paint.capEndLengthRatio ?? 0,
+  );
 }
 
 /** One terminal ribbon section as a round-ended span, for hit tests and fill barriers. */
@@ -155,7 +184,7 @@ export function strokeBounds(stroke: InkStroke): Rect {
 export function samplesBounds(samples: readonly InkSample[], reach: number): Rect {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const sample of samples) {
-    const r = sample.width * reach;
+    const r = sample.width * reach + (sample.edgeWidth ?? 0);
     if (sample.x - r < minX) minX = sample.x - r;
     if (sample.y - r < minY) minY = sample.y - r;
     if (sample.x + r > maxX) maxX = sample.x + r;

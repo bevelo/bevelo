@@ -176,6 +176,15 @@ describe("geometry", () => {
     expect(strokesTouchedBy([s], [{ x: 80, y: width * 0.08 }], 0)).toEqual(["oval"]);
   });
 
+  it("bounds randomly rotated particles by their diagonal and their edge scatter", () => {
+    const water = stroke("water-bound", line({ x: 0, y: 0 }, { x: 10, y: 0 }, 2, 0.5), "watercolor", 40);
+    const squareDab = { ...water, samples: [{ x: 0, y: 0, time: 0, width: 40, alpha: 1, angle: 0 }] };
+    expect(strokeBounds(squareDab).height).toBeGreaterThanOrEqual(40 * Math.SQRT2 - 0.01);
+    const pencil = stroke("pencil-bound", line({ x: 0, y: 0 }, { x: 10, y: 0 }, 2, 0.5), "pencil", 10);
+    const edged = { ...pencil, samples: [{ x: 0, y: 0, time: 0, width: 10, edgeWidth: 30, alpha: 1, angle: 0 }] };
+    expect(strokeBounds(edged).height).toBeGreaterThanOrEqual(72);
+  });
+
   it("hit-tests terminal ribbon caps beyond the last sample", () => {
     const s = stroke("capped", line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5), "pen", 6);
     const width = s.samples.at(-1)!.width;
