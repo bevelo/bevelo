@@ -225,13 +225,13 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const across = -u * 0.57 + v * 0.82;
       let coverage = smooth(clamp01((clearance + (rimAt(angle) - 0.5) * 0.1 + (fine[at]! - 0.5) * 0.07) / 0.055));
       for (let strip = 0; strip < 6; strip += 1) {
-        const position = -0.43 + strip * 0.17 + (hash01(seed, strip, 33) - 0.5) * 0.08;
-        const width = 0.09 + hash01(seed, strip, 34) * 0.07;
+        const position = -0.43 + strip * 0.17 + (hash01(seed, strip, 33) - 0.5) * 0.06;
+        const width = 0.075 + hash01(seed, strip, 34) * 0.055;
         const centre = (hash01(seed, strip, 35) - 0.5) * 0.18;
         const length = 0.72 + hash01(seed, strip, 36) * 0.32;
         const sideFade = smooth(clamp01((width - Math.abs(across - position)) / 0.055));
         const endFade = smooth(clamp01((length * 0.5 - Math.abs(along - centre)) / 0.11));
-        const strength = 0.56 + hash01(seed, strip, 37) * 0.44;
+        const strength = 0.72 + hash01(seed, strip, 37) * 0.28;
         coverage = 1 - (1 - coverage) * (1 - sideFade * endFade * strength);
       }
       // Broad missing clumps and smaller wax specks break the strips into torn, layered marks.
@@ -239,7 +239,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const microHole = smooth(clamp01((0.31 - (fine[at]! * 0.58 + hash01(seed, at, 8) * 0.42)) / 0.18));
       const stripGrain = 0.43 + (grain[at]! - 0.5) * 0.24 + (fine[at]! - 0.5) * 0.24 + hash01(seed, at, 3) * 0.42;
       const separation = smooth(clamp01((0.43 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 0.7) * Math.PI * 2))) / 0.24));
-      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.5) * (1 - broadHole * 0.52) * (1 - microHole * 0.46);
+      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.65) * (1 - broadHole * 0.52) * (1 - microHole * 0.46);
       return anchored(Math.pow(clamp01((wax - 0.1) / 0.59), 1.1) * 0.953, WAX_INPUT, WAX_OUTPUT);
     }
     if (kind === "washCore") {

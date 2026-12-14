@@ -267,7 +267,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   crayon: {
     id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1,
     paint: {
-      kind: "stamped", texture: "wax", spacing: 0.12,
+      kind: "stamped", texture: "wax", spacing: 0.042,
       alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "travelRandom",
       mask: { texture: "crayonMask", depth: 1, scale: 0, scaleConstant: 250, movement: 1 },
     },
@@ -294,7 +294,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   calligraphy: {
     id: "calligraphy", label: "Calligraphy", sizes: [5, 12, 18, 29, 40], defaultSize: 29, widthScale: 2.05,
     paint: {
-      kind: "stamped", texture: "reed", spacing: 0.1,
+      kind: "stamped", texture: "reed", spacing: 0.054,
       alpha: 1, scatter: 0, stretch: 0.1195652112364769, variants: 6, particleBlend: "add", spin: "user",
       mask: { texture: "reedMask", depth: 0.9252716898918152, scale: 28.40769958496094, scaleConstant: 390.6250305175781, movement: 0.01012447196990252 },
     },
