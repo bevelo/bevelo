@@ -124,7 +124,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const along = x / size;
       const centre = (bands(along, seed) - 0.5) * 0.1;
       const torn = (bands((along + 0.37) % 1, seed + 5) - 0.5) * 0.16;
-      const half = 0.4 + (bands((along + 0.73) % 1, seed + 9) - 0.5) * 0.06 + torn;
+      const half = 0.45 + (bands((along + 0.73) % 1, seed + 9) - 0.5) * 0.06 + torn;
       const fibre = smooth(clamp01((half - Math.abs(v - centre)) * 9));
       const stripeKnots = 43;
       const stripeAt = along * stripeKnots;
@@ -134,7 +134,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const stripe = stripeNoise(stripeIndex) + (stripeNoise(stripeIndex + 1) - stripeNoise(stripeIndex)) * stripeMix;
       const blotch = broad[at]! * 0.58 + grain[at]! * 0.28 + fine[at]! * 0.14;
       const end = smooth(clamp01((0.52 - Math.abs(u)) * 28));
-      return fibre * end * (0.58 + 0.3 * stripe) * (0.78 + 0.22 * blotch);
+      return fibre * end * (0.76 + 0.2 * stripe) * (0.88 + 0.12 * blotch);
     }
     if (kind === "graphite") {
       // Sparse graphite grains in a small cell. Most pixels are empty; pressure and overlap, not a
@@ -162,8 +162,8 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
     if (kind === "washCore") {
       // Watercolour's secondary particle is the dense pool underneath the granular primary wash:
       // nearly solid through the centre, with only a slightly uneven perimeter.
-      const boundary = 0.73 + (rimAt(angle) - 0.5) * 0.1 + (broad[at]! - 0.5) * 0.06 + (grain[at]! - 0.5) * 0.025;
-      const inside = smooth(clamp01((boundary - r) * 11));
+      const boundary = 0.8 + (rimAt(angle) - 0.5) * 0.1 + (broad[at]! - 0.5) * 0.06 + (grain[at]! - 0.5) * 0.025;
+      const inside = smooth(clamp01((boundary - r) * 9));
       return inside * (0.985 + 0.015 * grain[at]!);
     }
     // Watercolour: a dense, uneven pool with a cauliflower rim. Its centre stays strong while the
@@ -171,8 +171,8 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
     // The pool is not circular: a few large lobes and smaller hairs break the outline.
     // Because every stamp is randomly rotated, those lobes keep overlaps from reading as scallops.
     const squash = Math.hypot(u * 1.16, v * 0.88) / Math.max(1e-6, Math.hypot(u, v));
-    const boundary = 0.82 * washLobes(angle) + (rimAt(angle) - 0.5) * 0.19 + (broad[at]! - 0.5) * 0.09 + (grain[at]! - 0.5) * 0.06;
-    const inside = smooth(clamp01((boundary - r * squash) * 5.5));
+    const boundary = 0.93 * washLobes(angle) + (rimAt(angle) - 0.5) * 0.19 + (broad[at]! - 0.5) * 0.09 + (grain[at]! - 0.5) * 0.06;
+    const inside = smooth(clamp01((boundary - r * squash) * 9));
     const core = 0.94 + 0.05 * smooth(clamp01((grain[at]! - 0.2) / 0.55)) + 0.02 * broad[at]!;
     const rimProximity = smooth(clamp01((r - 0.58) / 0.22));
     const fibres = 1 - 0.28 * rimProximity * smooth(clamp01((fine[at]! - 0.28) / 0.48));
@@ -249,7 +249,8 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
       const dark = scratch(0.22, 31, 0.4, 15) * 0.32 + scratch(-0.31, 41, 1.7, 18) * 0.25 + scratch(1.08, 24, 2.8, 13) * 0.2 + scratch(-1.24, 19, 0.9, 16) * 0.16;
       const light = scratch(0.84, 27, 2.1, 22) * 0.13 + scratch(-0.72, 35, 0.2, 20) * 0.1;
       const uneven = broad[at]! * 0.45 + middle[at]! * 0.35 + fine[at]! * 0.2;
-      return (1 - level) + level * clamp01(0.58 - dark + light + (uneven - 0.5) * 0.18);
+      const scratched = 0.46 + ((0.51 - dark + light + (uneven - 0.5) * 0.18) - 0.46) * 1.8;
+      return (1 - level) + level * clamp01(scratched);
     });
   });
 }
