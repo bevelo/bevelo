@@ -226,7 +226,7 @@ interface DrawerSnapHandlers {
 }
 
 /** The snap handlers a mounted Drawer registered with its controller. */
-const drawerSnapHandlers = new WeakMap<object, DrawerSnapHandlers>();
+const drawerSnapHandlers = /* @__PURE__ */ new WeakMap<object, DrawerSnapHandlers>();
 
 /**
  * What connects a drawer to its triggers and outlets. A controller owns one
@@ -243,7 +243,7 @@ function createChannel(): DrawerChannel {
   return { outlets: new Set(), listeners: new Set(), press: undefined };
 }
 
-const drawerChannels = new WeakMap<object, DrawerChannel>();
+const drawerChannels = /* @__PURE__ */ new WeakMap<object, DrawerChannel>();
 
 function channelOf(controller: object): DrawerChannel {
   let channel = drawerChannels.get(controller);

@@ -31,7 +31,7 @@ export type LabelProps = {
   ref?: Ref<unknown>;
 } & Record<`data-${string}`, string | number | boolean | undefined>;
 
-const LABELABLE_TAGS: ReadonlySet<string> = new Set([
+const LABELABLE_TAGS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "BUTTON",
   "INPUT",
   "METER",

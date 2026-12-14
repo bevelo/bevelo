@@ -99,7 +99,7 @@ function typesOf({ kind, granularity, hourCycle }: Omit<Format, "locale">): Edit
   return types;
 }
 
-const hourCycles = new Map<string, HourCycle>();
+const hourCycles = /* @__PURE__ */ new Map<string, HourCycle>();
 
 /** The clock a locale uses when none is given. */
 export function hourCycleOf(locale: string): HourCycle {
@@ -113,7 +113,7 @@ export function hourCycleOf(locale: string): HourCycle {
 }
 
 type LayoutItem = { readonly type: SegmentType; text: string };
-const layouts = new Map<string, LayoutItem[]>();
+const layouts = /* @__PURE__ */ new Map<string, LayoutItem[]>();
 
 function layoutOf(format: Format): readonly LayoutItem[] {
   const key = JSON.stringify(format);
@@ -157,7 +157,7 @@ function layoutOf(format: Format): readonly LayoutItem[] {
   return layout;
 }
 
-const periodNames = new Map<string, readonly [string, string]>();
+const periodNames = /* @__PURE__ */ new Map<string, readonly [string, string]>();
 
 function dayPeriodsOf(locale: string): readonly [string, string] {
   let names = periodNames.get(locale);
@@ -180,7 +180,7 @@ const englishNames: Record<EditableType, string> = {
   second: "second",
   dayPeriod: "AM/PM",
 };
-const fieldNames = new Map<string, string>();
+const fieldNames = /* @__PURE__ */ new Map<string, string>();
 
 function labelOf(type: EditableType, locale: string): string {
   const key = `${locale}|${type}`;
@@ -494,8 +494,8 @@ const separators = /[\s/.,:\-–]/u;
 
 // A browser counts every segment as a text field that blocks implicit
 // submission, which a native date input doesn't.
-const segmentInputs = new WeakSet<HTMLInputElement>();
-const blocksImplicitSubmission = new Set([
+const segmentInputs = /* @__PURE__ */ new WeakSet<HTMLInputElement>();
+const blocksImplicitSubmission = /* @__PURE__ */ new Set([
   "text",
   "search",
   "url",
@@ -520,7 +520,7 @@ function hasDefaultButton(form: HTMLFormElement): boolean {
 
 // Enter in a segment of a form with no other text field, or in a form's one
 // text field beside segments, submits the form, which the browser doesn't.
-const nudged = new WeakSet<Event>();
+const nudged = /* @__PURE__ */ new WeakSet<Event>();
 function submitOnEnter(event: KeyboardEvent): void {
   const target = event.composedPath()[0];
   if (

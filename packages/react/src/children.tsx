@@ -39,7 +39,7 @@ import type { AttrValue, Child, Description } from "@bevelo/core";
 type UnknownRecord = Record<string, unknown>;
 
 /** React props React uses itself: they are not attributes, so they never copy. */
-const RESERVED: ReadonlySet<string> = new Set(["children", "key", "ref"]);
+const RESERVED: ReadonlySet<string> = /* @__PURE__ */ new Set(["children", "key", "ref"]);
 
 /** React prop names that differ from the attribute they stand for. */
 const ATTR_NAMES: Readonly<Record<string, string>> = {

@@ -25,7 +25,7 @@ type BoardHandle = HeadlessHandle<
 
 const BoardContext = /* @__PURE__ */ createContext<BoardHandle | null>(null);
 
-const OPTION_NAMES = new Set([
+const OPTION_NAMES = /* @__PURE__ */ new Set([
   "autoScroll",
   "motion",
   "sourceFor",

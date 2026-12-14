@@ -441,7 +441,7 @@ function textOf(node: ReactNode): string {
 }
 
 /** The props the model or the row's own contents take, which are no attributes. */
-const MODEL_PROPS = new Set([
+const MODEL_PROPS = /* @__PURE__ */ new Set([
   "checked", "children", "className", "closeOnSelect", "defaultChecked", "defaultValue", "destructive",
   "disabled", "icon", "kind", "label", "loop", "name", "onChange", "onCheckedChange", "onSelect", "render",
   "shortcut", "style", "value",

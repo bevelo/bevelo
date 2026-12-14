@@ -847,7 +847,7 @@ const TreeCompoundContext = /* @__PURE__ */ createContext<TreeScope | null>(null
 const TreeLevelContext = /* @__PURE__ */ createContext<number>(1);
 
 /** Events a part already acted on, which the row's own press then leaves alone. */
-const partPresses = new WeakSet<Event>();
+const partPresses = /* @__PURE__ */ new WeakSet<Event>();
 
 /**
  * A controller request that may need rows the tree has not mounted yet. While

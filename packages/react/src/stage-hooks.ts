@@ -129,7 +129,7 @@ export interface StageHandle {
  * second table here, which drifts the first time a channel is added and shows up as
  * a property the server renders and the client never animates.
  */
-const CHANNEL_KINDS = new Map<string, "transform" | "origin" | "property">();
+const CHANNEL_KINDS = /* @__PURE__ */ new Map<string, "transform" | "origin" | "property">();
 
 function channelKind(property: string): "transform" | "origin" | "property" {
   const known = CHANNEL_KINDS.get(property);

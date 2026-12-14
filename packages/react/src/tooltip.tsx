@@ -479,7 +479,7 @@ interface ShortcutStore {
   value: string | undefined;
   readonly listeners: Set<() => void>;
 }
-const shortcutStores = new WeakMap<object, ShortcutStore>();
+const shortcutStores = /* @__PURE__ */ new WeakMap<object, ShortcutStore>();
 
 function shortcutStoreOf(controller: object): ShortcutStore {
   let store = shortcutStores.get(controller);

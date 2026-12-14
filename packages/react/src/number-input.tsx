@@ -135,7 +135,7 @@ type ControllerTarget = {
   readonly listeners: Set<() => void>;
 };
 
-const controllerTargets = new WeakMap<object, ControllerTarget>();
+const controllerTargets = /* @__PURE__ */ new WeakMap<object, ControllerTarget>();
 
 function controllerTarget(controller: object): ControllerTarget {
   let target = controllerTargets.get(controller);

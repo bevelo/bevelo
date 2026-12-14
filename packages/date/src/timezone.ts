@@ -59,7 +59,7 @@ const DEFAULT_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeSt
  * positive answers are memoized. Negative answers are not cached: a miss is a
  * programming error, not a hot path.
  */
-const knownZones = new Set<string>();
+const knownZones = /* @__PURE__ */ new Set<string>();
 
 /**
  * Rejects anything that is not a representation a Date can hold.
@@ -271,7 +271,7 @@ export function dayLength(instant: number, zone: string): number {
  * TypeError from Intl for an invalid combination of options (dateStyle plus
  * individual fields, for example) - that is Intl's documented contract.
  */
-const formattersCache = new Map<string, Intl.DateTimeFormat>();
+const formattersCache = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat>();
 
 export function formatInZone(
   instant: number,

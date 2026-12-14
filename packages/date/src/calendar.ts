@@ -150,7 +150,7 @@ export function isoWeeksInYear(year: number): number {
 const SUNDAY_OFFSETS = [0, 1, 2, 3, 4, 5, 6] as const;
 const SUNDAY_DATES: readonly Date[] = SUNDAY_OFFSETS.map((offset) => new Date(Date.UTC(2021, 0, 3 + offset)));
 const WEEKDAY_CACHE_LIMIT = 64;
-const weekdayCache = new Map<string, readonly string[]>();
+const weekdayCache = /* @__PURE__ */ new Map<string, readonly string[]>();
 
 const ENGLISH_WEEKDAYS: readonly string[] = [
   "Sun",

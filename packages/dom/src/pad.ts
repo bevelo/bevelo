@@ -8,6 +8,8 @@
 //
 // @stable — follows semver.
 
+import { listen } from "@bevelo/runtime/events";
+
 /** A position inside a pad, each axis a fraction of the pad's box. */
 export interface PadPoint {
   /** 0 at the left edge, 1 at the right. */
@@ -34,7 +36,7 @@ interface Session {
 }
 
 /** The pads with a live session; one gesture per pad at a time. */
-const activeSessions = new WeakMap<Element, Session>();
+const activeSessions = /* @__PURE__ */ new WeakMap<Element, Session>();
 
 function pointIn(pad: Element, clientX: number, clientY: number): PadPoint {
   const rect = pad.getBoundingClientRect();
@@ -98,9 +100,9 @@ export function startPadSession(
   const end = (): void => {
     if (session.ended) return;
     session.ended = true;
-    doc.removeEventListener("pointermove", onMove, true);
-    doc.removeEventListener("pointerup", onUp, true);
-    doc.removeEventListener("pointercancel", onCancel, true);
+    stopMove();
+    stopUp();
+    stopCancel();
     try {
       (pad as HTMLElement).releasePointerCapture?.(session.pointerId);
     } catch {
@@ -147,9 +149,9 @@ export function startPadSession(
   }
 
   activeSessions.set(pad, session);
-  doc.addEventListener("pointermove", onMove, true);
-  doc.addEventListener("pointerup", onUp, true);
-  doc.addEventListener("pointercancel", onCancel, true);
+  const stopMove = listen(doc, "pointermove", onMove, true);
+  const stopUp = listen(doc, "pointerup", onUp, true);
+  const stopCancel = listen(doc, "pointercancel", onCancel, true);
   try {
     (pad as HTMLElement).setPointerCapture?.(session.pointerId);
   } catch {

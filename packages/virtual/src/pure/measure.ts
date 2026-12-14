@@ -146,7 +146,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
   return {
     count: sizeCount,
 
-    set(index: number, size: number): void {
+    set(index: number, size: number) {
       // A DOM observer can report -1 or NaN (an element detached mid-measure).
       // Recording that would poison every later prefix sum, so it is dropped and
       // the estimate stays in place.
@@ -157,7 +157,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       if (previous !== size) applyDelta(index, size - previous);
     },
 
-    reset(index: number): void {
+    reset(index: number) {
       if (!inRange(index)) return;
       const previous = measured[index];
       if (previous === undefined) return;
@@ -176,7 +176,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       return runningTotal;
     },
 
-    clear(): void {
+    clear() {
       measured.length = 0;
       buildTree();
       runningTotal = baseTotal;

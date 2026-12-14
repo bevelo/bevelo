@@ -2,9 +2,9 @@
 //
 // Internal: not exported from any public subpath.
 
-const numberFormats = new Map<string, Intl.NumberFormat>();
-const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
-const displayNamesCache = new Map<string, Intl.DisplayNames>();
+const numberFormats = /* @__PURE__ */ new Map<string, Intl.NumberFormat>();
+const dateTimeFormats = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat>();
+const displayNamesCache = /* @__PURE__ */ new Map<string, Intl.DisplayNames>();
 
 function cacheKey(locale: string | undefined, options: unknown): string | undefined {
   if (options === undefined) return locale ?? "";

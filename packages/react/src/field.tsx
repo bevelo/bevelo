@@ -110,7 +110,7 @@ const LegendIdContext = /* @__PURE__ */ createContext<string | undefined>(undefi
  * The parts this family owns, compared by identity so another family's part
  * cannot switch this component into composition.
  */
-const FIELD_PARTS: ReadonlySet<unknown> = new Set<unknown>([
+const FIELD_PARTS: ReadonlySet<unknown> = /* @__PURE__ */ new Set<unknown>([
   FieldLabel,
   FieldControl,
   FieldDescription,
@@ -158,7 +158,7 @@ export function createFieldController(): Controller<FieldApi> {
   return createController<FieldApi>();
 }
 
-const OPTION_NAMES: ReadonlySet<string> = new Set([
+const OPTION_NAMES: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "id",
   "label",
   "hint",

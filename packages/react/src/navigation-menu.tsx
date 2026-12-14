@@ -136,7 +136,7 @@ type NavPartProps<P> = Omit<P, "className"> & {
 
 /** One shared empty list: the kernel compares options by identity. */
 const EMPTY_ITEMS: readonly NavigationMenuItemData[] = [];
-const EMPTY_PANELS: ReadonlyMap<string, NavPanelEntry> = new Map();
+const EMPTY_PANELS: ReadonlyMap<string, NavPanelEntry> = /* @__PURE__ */ new Map();
 
 /** How a panel moves as it takes the viewport, or gives it up. */
 type NavMotion = "from-start" | "from-end" | "to-start" | "to-end";

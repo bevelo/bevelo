@@ -25,7 +25,7 @@ type SortableInstance = HeadlessHandle<
 
 const SortableContext = /* @__PURE__ */ createContext<SortableInstance | null>(null);
 
-const OPTION_NAMES = new Set([
+const OPTION_NAMES = /* @__PURE__ */ new Set([
   "autoScroll",
   "items",
   "onSortChange",

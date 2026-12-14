@@ -16,6 +16,7 @@
 // @experimental — the shape may change in any minor release; it becomes semver-stable
 // when a component ships on it.
 
+import { listen } from "@bevelo/runtime/events";
 import {
   canReadClipboard,
   clipboardFailure,
@@ -90,7 +91,7 @@ function present<T>(value: T | null | undefined): value is T {
 /** The safe-area probe, one per document. A fixed zero-size element that reads the
  * `env()` insets through its padding: `env()` cannot be read from script, and a
  * stylesheet that declared the insets would be a second copy of the numbers. */
-const probes = new WeakMap<Document, HTMLElement>();
+const probes = /* @__PURE__ */ new WeakMap<Document, HTMLElement>();
 
 const SAFE_AREA_SIDES: readonly (keyof Insets)[] = ["top", "right", "bottom", "left"];
 
@@ -190,13 +191,13 @@ export function bindViewportMetrics(
     last = next;
     onChange(next);
   };
-  view.addEventListener("resize", emit);
-  visual?.addEventListener("resize", emit);
-  visual?.addEventListener("scroll", emit);
+  const stopViewResize = listen(view, "resize", emit);
+  const stopVisualResize = visual ? listen(visual, "resize", emit) : undefined;
+  const stopVisualScroll = visual ? listen(visual, "scroll", emit) : undefined;
   return () => {
-    view.removeEventListener("resize", emit);
-    visual?.removeEventListener("resize", emit);
-    visual?.removeEventListener("scroll", emit);
+    stopViewResize();
+    stopVisualResize?.();
+    stopVisualScroll?.();
   };
 }
 
@@ -329,7 +330,7 @@ export function bindMediaQueries(
       bindings.push({ list, addListener: true });
     }
   }
-  view.addEventListener("resize", emit);
+  const stopViewResize = listen(view, "resize", emit);
   return () => {
     for (const { list, addListener } of bindings) {
       if (addListener) {
@@ -338,7 +339,7 @@ export function bindMediaQueries(
         list.removeEventListener("change", emit);
       }
     }
-    view.removeEventListener("resize", emit);
+    stopViewResize();
   };
 }
 
@@ -542,8 +543,7 @@ export function bindObservation(
         }),
       });
     };
-    doc.addEventListener("scroll", onScroll, true);
-    cleanups.push(() => doc.removeEventListener("scroll", onScroll, true));
+    cleanups.push(listen(doc, "scroll", onScroll, true));
   }
 
   return () => {
@@ -667,17 +667,15 @@ export function trackPointer(
     schedule();
   };
 
-  for (const type of POINTER_EVENTS) {
-    view.addEventListener(type, onEvent, { passive: true });
-  }
+  const stops = POINTER_EVENTS.map((type) => listen(view, type, onEvent, { passive: true }));
   schedule();
 
   return {
     state: () => state,
     check,
     stop(): void {
-      for (const type of POINTER_EVENTS) {
-        view.removeEventListener(type, onEvent);
+      for (const stop of stops) {
+        stop();
       }
       if (timer !== undefined) {
         clearTimeout(timer);
@@ -801,7 +799,7 @@ interface ScrollLockState {
   restore: () => void;
 }
 
-const scrollLocks = new WeakMap<Document, ScrollLockState>();
+const scrollLocks = /* @__PURE__ */ new WeakMap<Document, ScrollLockState>();
 
 /**
  * Lock the page's scroll without moving it sideways.

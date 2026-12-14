@@ -137,7 +137,7 @@ const CarouselContext = /* @__PURE__ */ createContext<{
   readonly indicatorIndex: ReadonlyMap<string, number>;
 } | null>(null);
 
-const PART_TYPES = new Set<unknown>();
+const PART_TYPES = /* @__PURE__ */ new Set<unknown>();
 
 function hasCarouselParts(node: ReactNode): boolean {
   let found = false;

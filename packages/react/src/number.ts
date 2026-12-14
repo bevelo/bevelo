@@ -37,7 +37,7 @@ export function roundTo(value: number, decimals: number): number {
 /** The number formatting a control accepts: options, or a formatter of its own. */
 export type NumberFormat = Intl.NumberFormatOptions | ((value: number) => string);
 
-const formatters = new Map<string, Intl.NumberFormat>();
+const formatters = /* @__PURE__ */ new Map<string, Intl.NumberFormat>();
 
 /** The cached formatter for a locale and options. */
 export function numberFormatter(

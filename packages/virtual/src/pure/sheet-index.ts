@@ -44,7 +44,7 @@ export function createSheetSizeIndex(options: SheetSizeIndexOptions): SheetSizeI
     }
   }
 
-  const rebuildTree = (): void => {
+  const rebuildTree = () => {
     let total = 0;
     for (let i = 1; i <= sizeCount; i += 1) {
       const v = sizes[i - 1] ?? 0;
@@ -61,7 +61,7 @@ export function createSheetSizeIndex(options: SheetSizeIndexOptions): SheetSizeI
 
   rebuildTree();
 
-  const ensureCapacity = (needed: number): void => {
+  const ensureCapacity = (needed: number) => {
     if (needed <= cap) return;
     while (cap < needed) cap *= 2;
     const nextSizes = new Float64Array(cap);
@@ -73,7 +73,7 @@ export function createSheetSizeIndex(options: SheetSizeIndexOptions): SheetSizeI
     tree = new Float64Array(cap + 1);
   };
 
-  const add = (index: number, delta: number): void => {
+  const add = (index: number, delta: number) => {
     for (let node = index + 1; node <= sizeCount; node += node & -node) {
       tree[node] = (tree[node] ?? 0) + delta;
     }
@@ -93,7 +93,7 @@ export function createSheetSizeIndex(options: SheetSizeIndexOptions): SheetSizeI
     },
     defaultSize: defaultSz,
 
-    set(index: number, size: number): void {
+    set(index: number, size: number) {
       if (!inRange(index) || !isSize(size)) return;
       const previous = sizes[index] ?? 0;
       measured[index] = 1;
@@ -104,7 +104,7 @@ export function createSheetSizeIndex(options: SheetSizeIndexOptions): SheetSizeI
       runningTotal = Math.max(0, runningTotal + delta);
     },
 
-    reset(index: number): void {
+    reset(index: number) {
       if (!inRange(index) || measured[index] === 0) return;
       const previous = sizes[index] ?? 0;
       measured[index] = 0;
@@ -125,7 +125,7 @@ export function createSheetSizeIndex(options: SheetSizeIndexOptions): SheetSizeI
       return runningTotal > 0 ? runningTotal : 0;
     },
 
-    clear(): void {
+    clear() {
       measured.fill(0, 0, sizeCount);
       sizes.fill(defaultSz, 0, sizeCount);
       rebuildTree();
@@ -181,7 +181,7 @@ export function createSheetSizeIndex(options: SheetSizeIndexOptions): SheetSizeI
       return Math.min(index + 1, sizeCount);
     },
 
-    insert(at: number, count: number, insertSizes?: readonly (number | undefined)[]): void {
+    insert(at: number, count: number, insertSizes?: readonly (number | undefined)[]) {
       const n = normalizeCount(count);
       if (n === 0) return;
       const pos = Number.isNaN(at) || at <= 0 ? 0 : Math.min(sizeCount, Math.floor(at));
@@ -204,7 +204,7 @@ export function createSheetSizeIndex(options: SheetSizeIndexOptions): SheetSizeI
       rebuildTree();
     },
 
-    remove(at: number, count: number): void {
+    remove(at: number, count: number) {
       const n = normalizeCount(count);
       if (n === 0 || sizeCount === 0) return;
       const start = Number.isNaN(at) || at <= 0 ? 0 : Math.min(sizeCount, Math.floor(at));
@@ -219,7 +219,7 @@ export function createSheetSizeIndex(options: SheetSizeIndexOptions): SheetSizeI
       rebuildTree();
     },
 
-    move(from: number, to: number, count = 1): void {
+    move(from: number, to: number, count = 1) {
       const len = normalizeCount(count);
       if (len === 0 || sizeCount <= 1) return;
       const src = clampIndex(from, sizeCount);

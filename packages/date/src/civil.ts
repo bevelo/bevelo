@@ -243,7 +243,7 @@ function localInstant(civil: CivilDateTime): Date {
   return instant;
 }
 
-const zoneDayOffsets = new Map<string, Map<number, number>>();
+const zoneDayOffsets = /* @__PURE__ */ new Map<string, Map<number, number>>();
 
 const isUtcZone = (timeZone: string): boolean => timeZone === "UTC" || timeZone === "Etc/UTC";
 
@@ -309,7 +309,7 @@ function sameWallClock(a: CivilDateTime, b: CivilDateTime): boolean {
  * of that call. The locale is pinned to Gregorian/Latin digits so the parsed
  * values are numbers regardless of the host locale.
  */
-const zoneFormatters = new Map<string, Intl.DateTimeFormat>();
+const zoneFormatters = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat>();
 
 function zoneFormatter(timeZone: string): Intl.DateTimeFormat {
   const cached = zoneFormatters.get(timeZone);
