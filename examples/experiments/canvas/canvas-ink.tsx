@@ -45,7 +45,7 @@ import type { Experiment } from "../types";
 
 type Tool = BrushId | "fill" | "lasso" | "erase-pixel" | "erase-object";
 
-const COLORS = ["#1c1c1e", "#d0312d", "#f08a24", "#f4c430", "#2e9e5b", "#2f6fdf", "#7b4bc4", "#ffffff"] as const;
+const COLORS = ["#1c1c1e", "#d0312d", "#f08a24", "#4b5563", "#2e9e5b", "#2f6fdf", "#7b4bc4", "#ffffff"] as const;
 
 interface Camera {
   readonly x: number;
