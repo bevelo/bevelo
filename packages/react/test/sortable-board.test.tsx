@@ -310,6 +310,7 @@ describe("SortableBoard composition", () => {
 
     const handle = element.querySelector('[data-part="handle"]');
     expect(handle).not.toBeNull();
+    expect(handle?.getAttribute("aria-hidden")).toBe("true");
     pointer("pointerdown", handle as Element, { clientX: 20, clientY: 60, timeStamp: 2000 });
     pointer("pointermove", element, { clientX: 20, clientY: 70, timeStamp: 2016 });
     pointer("pointermove", element, { clientX: 300, clientY: 10, timeStamp: 2024 });

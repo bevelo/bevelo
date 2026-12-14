@@ -10,6 +10,7 @@
 - **Commit metadata.** Strict lists emit `onSortCommit` with `{ ids, activeIds }` while the existing `onSortChange` order callback and `bevelo-sort-change` event keep their original shape. The React, Solid, Vue and Svelte facades pass the moved ids as `onReorder`/`reorder`'s second argument, and web components expose the object through `bevelo-sort-commit`.
 - **External handle geometry.** Strict sortable lists accept `hitSlop`, exposing the drag engine's hit-frame expansion through the controlled contract so a visual handle in a gutter outside the list can still own a strictly vertical drag.
 - **Vertical grouped containers.** Strict sortable boards accept `containerFlow: "vertical"`. Idle arrow focus reads vertically stacked groups as one top-to-bottom sequence, and keyboard drags can cross a container edge into the adjacent group.
+- **Grouped handle semantics.** Strict sortable board handles are aria-hidden visual handles like flat-list handles; keyboard interaction stays on the row.
 
 ## 0.1.6
 

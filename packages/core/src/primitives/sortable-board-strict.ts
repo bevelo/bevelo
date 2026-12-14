@@ -539,6 +539,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
           return {
             "data-part": "handle",
             "data-handle-for": id,
+            "aria-hidden": "true",
           };
         },
       },
