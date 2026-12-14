@@ -46,7 +46,8 @@ afterEach(() => {
 
 function mountList(items = ["a", "b", "c"], options: Record<string, unknown> = {}) {
   const onSortChange = vi.fn();
-  const instance = sortableStrictPrimitive({ items, label: "Rows", id: "rows", onSortChange, ...options });
+  const onSortCommit = vi.fn();
+  const instance = sortableStrictPrimitive({ items, label: "Rows", id: "rows", onSortChange, onSortCommit, ...options });
   const root = document.createElement("div");
   const announcer = document.createElement("div");
   const rows = items.map((id, index) => {
@@ -68,10 +69,27 @@ function mountList(items = ["a", "b", "c"], options: Record<string, unknown> = {
   document.body.append(root);
   instance.subscribe(repaint);
   const unbind = bindSortableList(root, instance as never);
-  return { instance, root, rows, announcer, onSortChange, unbind };
+  return { instance, root, rows, announcer, onSortChange, onSortCommit, unbind };
 }
 
 describe("sortable list on createDnd", () => {
+  it("keeps a repeated item part bound to its stable identity", () => {
+    const instance = sortableStrictPrimitive({ items: ["a", "b", "c"], label: "Rows", id: "rows" });
+    expect(instance.part("item", { id: "b" })?.attrs["data-id"]).toBe("b");
+    expect(instance.part("item", { id: "b" })?.state["index"]).toBe(1);
+
+    let notifications = 0;
+    const unsubscribe = instance.subscribePart("item", () => {
+      notifications += 1;
+    }, { id: "b" });
+    instance.update({ items: ["b", "a", "c"] });
+    expect(notifications).toBe(1);
+    expect(instance.part("item", { id: "b" })?.attrs["data-id"]).toBe("b");
+    expect(instance.part("item", { id: "b" })?.state["index"]).toBe(0);
+    unsubscribe();
+    instance.dispose();
+  });
+
   it("lifts, steps and drops from the keyboard, announcing through dnd's messages", () => {
     const view = mountList();
     const [a] = view.rows;
@@ -83,6 +101,7 @@ describe("sortable list on createDnd", () => {
     expect(view.instance.get().overId).toBe("b");
     key(a!, "Enter");
     expect(view.onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
+    expect(view.onSortCommit).toHaveBeenCalledWith({ ids: ["b", "a", "c"], activeIds: ["a"] });
     expect(view.announcer.textContent).toContain("a dropped");
     view.unbind();
   });
@@ -99,6 +118,7 @@ describe("sortable list on createDnd", () => {
     expect(a!.getAttribute("style")).toContain("translate: var(--bevelo-drag-x");
     pointer(document, "pointerup", 20, 80);
     expect(view.onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
+    expect(view.onSortCommit).toHaveBeenCalledWith({ ids: ["b", "a", "c"], activeIds: ["a"] });
     await new Promise((resolve) => setTimeout(resolve, 600));
     await frame();
     expect(view.root.getAttribute("data-state")).toBe("idle");
@@ -118,6 +138,68 @@ describe("sortable list on createDnd", () => {
     key(a!, "ArrowDown");
     expect(document.activeElement).toBe(b);
     expect(b!.getAttribute("tabindex")).toBe("0");
+    view.unbind();
+  });
+
+  it("uses row labels in announcements", () => {
+    const view = mountList(["a", "b"], { itemLabel: (id: string) => (id === "a" ? "Alpha row" : id) });
+    const [a] = view.rows;
+    key(a!, " ");
+    expect(view.announcer.textContent).toContain("Picked up Alpha row");
+    view.instance.api.cancel();
+    view.unbind();
+  });
+
+  it("does not lift a row listed in disabledIds", () => {
+    const view = mountList(["a", "b"], { disabledIds: ["a"] });
+    const [a, b] = view.rows;
+    expect(a!.getAttribute("aria-disabled")).toBe("true");
+    expect(a!.getAttribute("data-disabled")).toBe("");
+    expect(b!.hasAttribute("aria-disabled")).toBe(false);
+    expect(b!.hasAttribute("data-disabled")).toBe(false);
+    key(a!, " ");
+    expect(view.root.getAttribute("data-state")).toBe("idle");
+    key(b!, " ");
+    expect(view.root.getAttribute("data-state")).toBe("dragging");
+    view.instance.api.cancel();
+    view.unbind();
+  });
+
+  it("keeps every row disabled when the root is disabled", () => {
+    const view = mountList(["a", "b"], { disabled: true, disabledIds: [] });
+    const [a, b] = view.rows;
+    key(a!, " ");
+    expect(view.root.getAttribute("data-state")).toBe("idle");
+    key(b!, " ");
+    expect(view.root.getAttribute("data-state")).toBe("idle");
+    view.unbind();
+  });
+
+  it("honors the host hysteresis before leaving the prior slot", async () => {
+    const view = mountList(["a", "b", "c"], { hysteresis: 30 });
+    const [a] = view.rows;
+    pointer(a!, "pointerdown", 20, 20);
+    pointer(document, "pointermove", 20, 30);
+    pointer(document, "pointermove", 20, 80);
+    await frame();
+    expect(view.instance.get().order).toEqual(["a", "b", "c"]);
+    pointer(document, "pointermove", 20, 115);
+    await frame();
+    expect(view.instance.get().order).toEqual(["b", "c", "a"]);
+    pointer(document, "pointerup", 20, 115);
+    view.unbind();
+  });
+
+  it("uses the host preview strategy", () => {
+    const preview = vi.fn(inPlacePreview);
+    const view = mountList(["a", "b"], { preview });
+    const [a] = view.rows;
+    pointer(a!, "pointerdown", 20, 20);
+    pointer(document, "pointermove", 20, 30);
+    expect(view.root.getAttribute("data-state")).toBe("dragging");
+    expect(preview).toHaveBeenCalledOnce();
+    view.instance.api.cancel();
+    pointer(document, "pointerup", 20, 30);
     view.unbind();
   });
 
@@ -250,6 +332,27 @@ function mountBoard(options: Record<string, unknown> = {}) {
 }
 
 describe("sortable board on createDnd", () => {
+  it("keeps a repeated card part bound to its stable identity across containers", () => {
+    const instance = sortableBoardStrictPrimitive({
+      defaultContainers: [{ id: "left", items: ["a", "b"] }, { id: "right", items: ["c"] }],
+      label: "Board",
+      id: "board",
+    });
+    expect(instance.part("item", { scope: "left", id: "b" })?.attrs["data-id"]).toBe("b");
+    expect(instance.part("item", { scope: "left", id: "b" })?.state["index"]).toBe(1);
+
+    let notifications = 0;
+    const unsubscribe = instance.subscribePart("item", () => {
+      notifications += 1;
+    }, { scope: "right", id: "b" });
+    instance.update({ containers: [{ id: "left", items: ["a"] }, { id: "right", items: ["c", "b"] }] });
+    expect(notifications).toBe(1);
+    expect(instance.part("item", { scope: "right", id: "b" })?.attrs["data-id"]).toBe("b");
+    expect(instance.part("item", { scope: "right", id: "b" })?.state["index"]).toBe(1);
+    unsubscribe();
+    instance.dispose();
+  });
+
   it("moves a card to the next container from the keyboard and adopts the drop when uncontrolled", () => {
     const view = mountBoard();
     key(view.row("b"), "Enter");
@@ -287,6 +390,51 @@ describe("sortable board on createDnd", () => {
     await frame();
     expect(view.instance.get().phase).toBe("idle");
     again();
+  });
+
+  it("reads vertical containers as one focus sequence", () => {
+    const instance = sortableBoardStrictPrimitive({
+      containers: [{ id: "shown", items: ["a", "b"] }, { id: "hidden", items: ["c"] }],
+      containerFlow: "vertical",
+      label: "Groups",
+      id: "groups",
+    });
+    expect(instance.api.keyDown({ key: "ArrowDown", id: "b" }).focusItem).toBe("c");
+    expect(instance.api.keyDown({ key: "ArrowUp", id: "c" }).focusItem).toBe("b");
+    expect(instance.api.keyDown({ key: "Home", id: "c" }).focusItem).toBe("a");
+    expect(instance.api.keyDown({ key: "End", id: "a" }).focusItem).toBe("c");
+    instance.dispose();
+  });
+
+  it("continues a vertical container keyboard drag past a container edge", () => {
+    const view = mountBoard({ containerFlow: "vertical" });
+    key(view.row("b"), " ");
+    key(view.row("b"), "ArrowDown");
+    expect(view.instance.get().overContainerId).toBe("right");
+    key(view.row("b"), "Escape");
+    view.unbind();
+  });
+
+  it("uses card labels in board announcements", () => {
+    const view = mountBoard({ itemLabel: (id: string) => (id === "a" ? "Alpha card" : id) });
+    key(view.row("a"), " ");
+    expect(view.announcer.textContent).toContain("Picked up Alpha card");
+    key(view.row("a"), "Escape");
+    view.unbind();
+  });
+
+  it("does not lift a card listed in disabledIds", () => {
+    const view = mountBoard({ disabledIds: ["a"] });
+    expect(view.row("a").getAttribute("aria-disabled")).toBe("true");
+    expect(view.row("a").getAttribute("data-disabled")).toBe("");
+    expect(view.row("b").hasAttribute("aria-disabled")).toBe(false);
+    expect(view.row("b").hasAttribute("data-disabled")).toBe(false);
+    key(view.row("a"), " ");
+    expect(view.instance.get().phase).toBe("idle");
+    key(view.row("b"), " ");
+    expect(view.instance.get().phase).toBe("dragging");
+    key(view.row("b"), "Escape");
+    view.unbind();
   });
 
   it("collapses the selection to an unselected card it lifts", () => {

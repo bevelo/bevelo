@@ -266,7 +266,7 @@ export function usePrimitive<
   });
 
   const readPartTick = (name: string, address?: PartAddress): void => {
-    const key = `${name}:${address?.index ?? ""}:${address?.scope ?? ""}`;
+    const key = JSON.stringify([name, address?.index ?? null, address?.id ?? null, address?.scope ?? null]);
     let entry = partTicks.get(key);
     if (entry === undefined) {
       const [read, setTick] = createSignal(0);
@@ -342,14 +342,17 @@ export type OpaqueHeadlessPartRender = HeadlessPartRender<never>;
  * Which part, and how, a caller means.
  *
  * A part name is a role, not an identity: a rating renders one star per star
- * and a listbox one option per row. `index` picks the repetition, `scope` is a
- * caller label the slot sees, and `tag`/`portal` describe where the part goes.
- * Neither `index` nor `scope` is written on the element; both reach the slot
- * callbacks in the kernel as PartAddress.
+ * and a listbox one option per row. `index` picks the repetition, `id` is a
+ * stable repetition identity, `scope` is a caller label the slot sees, and
+ * `tag`/`portal` describe where the part goes. None of `index`, `id` or
+ * `scope` is written on the element; all reach the slot callbacks in the
+ * kernel as PartAddress.
  */
 export interface PartOptions {
   /** 0-based position among the parts with this name. */
   readonly index?: number | undefined;
+  /** A stable repetition identity the slot may use instead of position. */
+  readonly id?: string | undefined;
   /** A caller-defined label the slot may use to group repetitions. */
   readonly scope?: string | undefined;
   /** The tag to render instead of the one the primitive chose. */
@@ -730,14 +733,17 @@ export function usePart<State = Record<string, unknown>>(
 
   const address = (): number | PartAddress | undefined => {
     const options = readOptions();
-    const at: { index?: number; scope?: string } = {};
+    const at: { index?: number; id?: string; scope?: string } = {};
     if (options.index !== undefined) {
       at.index = options.index;
+    }
+    if (options.id !== undefined) {
+      at.id = options.id;
     }
     if (options.scope !== undefined) {
       at.scope = options.scope;
     }
-    return at.index === undefined && at.scope === undefined ? undefined : at;
+    return at.index === undefined && at.id === undefined && at.scope === undefined ? undefined : at;
   };
 
   const readPart = (): PrimitivePart | undefined => handle.part(name, address());
@@ -1127,6 +1133,7 @@ export function createParts<
         "render",
         "handle",
         "index",
+        "itemId",
         "scope",
         "tag",
         "portal",
@@ -1142,6 +1149,9 @@ export function createParts<
       const partOptions: PartOptions = {
         get index() {
           return typeof specials["index"] === "number" ? specials["index"] : undefined;
+        },
+        get id() {
+          return typeof specials["itemId"] === "string" ? specials["itemId"] : undefined;
         },
         get scope() {
           return typeof specials["scope"] === "string" ? specials["scope"] : undefined;

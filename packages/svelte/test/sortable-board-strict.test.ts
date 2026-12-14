@@ -117,7 +117,8 @@ describe("StrictSortableBoard on Svelte", () => {
 
   it("runs a cross-container keyboard drag and reports the committed board", () => {
     const onBoardChange = vi.fn();
-    const root = mountBoard({ onBoardChange });
+    const onBoardCommit = vi.fn();
+    const root = mountBoard({ onBoardChange, onBoardCommit });
     stubLayout(root);
     const active = row(root, "b");
 
@@ -132,6 +133,13 @@ describe("StrictSortableBoard on Svelte", () => {
       { id: "left", items: ["a"] },
       { id: "right", items: ["c", "b"] },
     ]);
+    expect(onBoardCommit).toHaveBeenCalledWith({
+      containers: [
+        { id: "left", items: ["a"] },
+        { id: "right", items: ["c", "b"] },
+      ],
+      activeIds: ["b"],
+    });
     expect(root.getAttribute("data-state")).not.toBe("dragging");
   });
 

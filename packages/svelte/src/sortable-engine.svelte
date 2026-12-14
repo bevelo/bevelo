@@ -113,9 +113,9 @@
   <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if instructions}<svelte:element this={instructions.tag} {...partProps(instructions)}></svelte:element>{/if}
     {#if announce === undefined && announcer}<svelte:element this={announcer.tag} {...partProps(announcer)}></svelte:element>{/if}
-    {#each items as rowId, index (rowId)}
-      {@const itemPart = handle.part("item", { index })}
-      {@const handlePart = handle.part("handle", { index })}
+    {#each items as rowId (rowId)}
+      {@const itemPart = handle.part("item", { id: rowId })}
+      {@const handlePart = handle.part("handle", { id: rowId })}
       {#if itemPart}
         <svelte:element this={itemPart.tag} {...partProps(itemPart)}>
           {#if handleProp === true && handlePart}

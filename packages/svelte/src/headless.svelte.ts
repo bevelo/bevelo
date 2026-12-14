@@ -157,10 +157,11 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
   const partSubscribers = new Map<string, () => void>();
 
   const trackPart = (name: string, address?: number | PartAddress): void => {
-    const key =
+    const key = JSON.stringify(
       typeof address === "number"
-        ? `${name}:${address}:`
-        : `${name}:${address?.index ?? ""}:${address?.scope ?? ""}`;
+        ? [name, address, null, null]
+        : [name, address?.index ?? null, address?.id ?? null, address?.scope ?? null],
+    );
     let subscribe = partSubscribers.get(key);
     if (subscribe === undefined) {
       subscribe = createSubscriber((update) =>
@@ -337,11 +338,12 @@ function normalizeAddress(address: number | PartAddress | undefined): PartAddres
   if (typeof address === "number") {
     return { index: address };
   }
-  if (address === undefined || (address.index === undefined && address.scope === undefined)) {
+  if (address === undefined || (address.index === undefined && address.id === undefined && address.scope === undefined)) {
     return undefined;
   }
   return {
     ...(address.index === undefined ? {} : { index: address.index }),
+    ...(address.id === undefined ? {} : { id: address.id }),
     ...(address.scope === undefined ? {} : { scope: address.scope }),
   };
 }
@@ -360,7 +362,7 @@ function attachmentFor(binding: PartBinding): PartAttachment {
     byPart = new Map();
     attachments.set(handle.instance, byPart);
   }
-  const id = `${name}:${address?.index ?? ""}:${address?.scope ?? ""}`;
+  const id = JSON.stringify([name, address?.index ?? null, address?.id ?? null, address?.scope ?? null]);
   let entry = byPart.get(id);
   if (entry === undefined) {
     entry = {

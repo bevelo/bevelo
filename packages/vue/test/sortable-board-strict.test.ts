@@ -47,6 +47,7 @@ function markup(handle = false) {
 
 function mountBoard(options: {
   onBoardChange?: (containers: readonly { readonly id: string; readonly items: readonly string[] }[]) => void;
+  onBoardCommit?: (change: { readonly containers: readonly { readonly id: string; readonly items: readonly string[] }[]; readonly activeIds: readonly string[] }) => void;
   multiSelect?: boolean;
   selectedIds?: readonly string[];
   handleOnly?: boolean;
@@ -57,6 +58,7 @@ function mountBoard(options: {
       label: "Board",
       id: "board",
       ...(options.onBoardChange === undefined ? {} : { onBoardChange: options.onBoardChange }),
+      ...(options.onBoardCommit === undefined ? {} : { onBoardCommit: options.onBoardCommit }),
       multiSelect: options.multiSelect === true,
       selectedIds: options.selectedIds ?? [],
       handleOnly: options.handleOnly === true,
@@ -136,7 +138,8 @@ describe("StrictSortableBoard on Vue", () => {
 
   it("runs a cross-container keyboard drag and emits the committed board", async () => {
     const onBoardChange = vi.fn();
-    const wrapper = mountBoard({ onBoardChange });
+    const onBoardCommit = vi.fn();
+    const wrapper = mountBoard({ onBoardChange, onBoardCommit });
     await nextTick();
     const root = wrapper.element as HTMLElement;
     stubLayout(root);
@@ -153,6 +156,13 @@ describe("StrictSortableBoard on Vue", () => {
       { id: "left", items: ["a"] },
       { id: "right", items: ["c", "b"] },
     ]);
+    expect(onBoardCommit).toHaveBeenCalledWith({
+      containers: [
+        { id: "left", items: ["a"] },
+        { id: "right", items: ["c", "b"] },
+      ],
+      activeIds: ["b"],
+    });
     expect(root.getAttribute("data-state")).not.toBe("dragging");
     wrapper.unmount();
   });

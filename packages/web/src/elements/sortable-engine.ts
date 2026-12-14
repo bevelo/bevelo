@@ -12,6 +12,7 @@ export const UiSortableEngineElement = defineStrictElement(sortableStrictPrimiti
   tag: "bevelo-sortable-engine",
   events: {
     onSortChange: "bevelo-sort-change",
+    onSortCommit: "bevelo-sort-commit",
     onSelectionChange: "bevelo-selection-change",
   },
   compose: ({ part, options }) => {

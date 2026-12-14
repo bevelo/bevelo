@@ -18,6 +18,7 @@
     name,
     as,
     index,
+    itemId,
     scope,
     children,
     ...rest
@@ -26,6 +27,7 @@
     name: string;
     as?: string;
     index?: number;
+    itemId?: string;
     scope?: string;
     children?: Snippet<[Record<string, unknown>]>;
     [key: string]: unknown;
@@ -41,10 +43,11 @@
   }
 
   const address = $derived.by(() => {
-    const out: { index?: number; scope?: string } = {};
+    const out: { index?: number; id?: string; scope?: string } = {};
     if (typeof index === "number") out.index = index;
+    if (typeof itemId === "string") out.id = itemId;
     if (typeof scope === "string") out.scope = scope;
-    return Object.keys(out).length === 0 ? undefined : out;
+    return out.index === undefined && out.id === undefined && out.scope === undefined ? undefined : out;
   });
   const part = $derived.by(() => {
     void handle.revision;

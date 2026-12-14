@@ -12,7 +12,7 @@ import type {
   PrimitiveSortableBoardApi,
   PrimitiveSortableBoardOptions,
   PrimitiveSortableBoardState } from "@bevelo/core/primitives/sortable-board-strict";
-import type { SettleStrategy } from "@bevelo/dnd/dom";
+import type { PreviewStrategy, SettleStrategy } from "@bevelo/dnd/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { RenderProp } from "./primitive";
@@ -32,10 +32,17 @@ const OPTION_NAMES = new Set([
   "containers",
   "defaultContainers",
   "onBoardChange",
+  "onBoardCommit",
   "multiSelect",
   "selectedIds",
   "onSelectionChange",
   "announcements",
+  "itemLabel",
+  "disabledIds",
+  "hysteresis",
+  "hitPoint",
+  "preview",
+  "containerFlow",
   "activationDistance",
   "settleDurationMs",
   "patienceMs",
@@ -75,7 +82,7 @@ function splitRootProps(props: SortableBoardRootProps): {
   return { options: options as PrimitiveSortableBoardOptions, host };
 }
 
-export type SortableBoardRootProps = Omit<PrimitiveSortableBoardOptions, "onBoardChange" | "onSelectionChange"> & {
+export type SortableBoardRootProps = Omit<PrimitiveSortableBoardOptions<PreviewStrategy>, "onBoardChange" | "onSelectionChange"> & {
   readonly onBoardChange?: ((containers: readonly { readonly id: string; readonly items: readonly string[] }[]) => void) | undefined;
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
   /** Edge scrolling while a pointer drag is active. */
@@ -128,22 +135,23 @@ interface PartProps {
 function useBoardPart(
   component: string,
   name: string,
-  props: PartProps & { readonly containerId?: string; readonly index?: number },
+  props: PartProps & { readonly containerId?: string | undefined; readonly index?: number | undefined; readonly itemId?: string | undefined },
   fallback?: ReactNode | ((state: { readonly text?: string }) => string),
 ): ReactNode {
   const handle = useBoard(component);
-  const { containerId, index, children, render, tag, ...host } = props;
+  const { containerId, index, itemId, children, render, tag, ...host } = props;
   const address = useMemo(() => ({
     ...(containerId === undefined ? {} : { scope: containerId }),
     ...(index === undefined ? {} : { index }),
+    ...(itemId === undefined ? {} : { id: itemId }),
     ...(tag === undefined ? {} : { tag }),
-  }), [containerId, index, tag]);
+  }), [containerId, index, itemId, tag]);
   return usePart(
     handle,
     name,
     { ...host, children: children ?? fallback ?? null },
     render,
-    containerId === undefined && index === undefined && tag === undefined ? undefined : address,
+    containerId === undefined && index === undefined && itemId === undefined && tag === undefined ? undefined : address,
   );
 }
 
@@ -173,21 +181,18 @@ export function SortableBoardEmpty(props: SortableBoardEmptyProps): ReactNode {
   return useBoardPart("SortableBoardEmpty", "empty", props);
 }
 
-export type SortableBoardHandleProps = PartProps & {
-  readonly containerId: string;
-  /** Position among the rows inside this container, matching the repeated primitive part. */
-  readonly index: number;
-};
+/** `itemId` keeps a card's identity stable while its position or container changes; `index` is the positional compatibility form. */
+type SortableBoardPositionProps =
+  | { readonly itemId: string; readonly index?: number }
+  | { readonly itemId?: undefined; readonly index: number };
+
+export type SortableBoardHandleProps = PartProps & { readonly containerId: string } & SortableBoardPositionProps;
 
 export function SortableBoardHandle(props: SortableBoardHandleProps): ReactNode {
   return useBoardPart("SortableBoardHandle", "handle", props);
 }
 
-export type SortableBoardItemProps = PartProps & {
-  readonly containerId: string;
-  /** Position among the rows inside this container, matching the repeated primitive part. */
-  readonly index: number;
-};
+export type SortableBoardItemProps = PartProps & { readonly containerId: string } & SortableBoardPositionProps;
 
 export function SortableBoardItem(props: SortableBoardItemProps): ReactNode {
   return useBoardPart("SortableBoardItem", "item", props);

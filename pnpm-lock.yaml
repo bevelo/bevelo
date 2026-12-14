@@ -844,6 +844,9 @@ importers:
       '@bevelo/core':
         specifier: workspace:^
         version: link:../core
+      '@bevelo/dnd':
+        specifier: workspace:^
+        version: link:../dnd
       '@bevelo/dom':
         specifier: workspace:^
         version: link:../dom

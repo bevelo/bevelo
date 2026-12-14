@@ -13,6 +13,7 @@ import { applyListDrop } from "@bevelo/dnd/apply";
 import { resultOf } from "@bevelo/dnd/state";
 import type { DragState } from "@bevelo/dnd/state";
 import { definePrimitive } from "../primitive";
+import type { PartAddress } from "../primitive";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
 import { bindSortableList } from "../bindings/sortable-list";
@@ -20,11 +21,22 @@ import { itemStyle } from "../bindings/sortable-dnd";
 
 export type PrimitiveSortableStrictOrientation = "vertical" | "horizontal";
 
-export type PrimitiveSortableStrictOptions = {
+export type PrimitiveSortableHitSlop = Partial<Record<"top" | "right" | "bottom" | "left", number>>;
+
+export type PrimitiveSortableStrictCommit = {
+  /** The row ids in the order the host should render. */
+  readonly ids: string[];
+  /** The rows carried by the drop, in payload order. */
+  readonly activeIds: readonly string[];
+};
+
+export type PrimitiveSortableStrictOptions<Preview = unknown> = {
   /** The row ids in rendered order; the host owns this order. */
   items?: readonly string[];
   /** Called once per drop that changes the order, with the order to render. */
   onSortChange?: (ids: string[]) => void;
+  /** Called once per drop that changes the order, with the committed order and the rows that moved. */
+  onSortCommit?: (change: PrimitiveSortableStrictCommit) => void;
   /** Enables selection-aware dragging. The host owns the selection; a lift carries it. */
   multiSelect?: boolean;
   /** The host's selected row ids. Selecting is host state; this is read as a plain fact. */
@@ -33,6 +45,18 @@ export type PrimitiveSortableStrictOptions = {
   onSelectionChange?: (ids: string[]) => void;
   /** Screen-reader copy, over @bevelo/dnd's English messages. */
   announcements?: Partial<DragMessages>;
+  /** Resolves a row's accessible name in announcements. Default: the row id. */
+  itemLabel?: (id: string) => string;
+  /** Rows that render and take part in geometry but cannot start a drag. */
+  disabledIds?: readonly string[];
+  /** Pointer overlap required before hit testing leaves the prior slot, in pixels. */
+  hysteresis?: number;
+  /** Pixels by which the list hit frame extends after scroll clipping. Does not move the rows. */
+  hitSlop?: PrimitiveSortableHitSlop;
+  /** The point projected onto the row track for pointer hit testing. Default: the preview centre. */
+  hitPoint?: "preview-center" | "pointer";
+  /** Adapter-specific strategy that chooses what follows the pointer. Default: the pressed row itself. */
+  preview?: Preview;
   /** Whether displaced rows animate between slots. */
   animateGaps?: boolean;
   /** Duration of displaced-row gap motion. */
@@ -68,6 +92,19 @@ export type PrimitiveSortableStrictRootPartState = {
   readonly order: readonly string[];
   readonly orientation: PrimitiveSortableStrictOrientation;
   readonly disabled: boolean;
+};
+
+/** One row part's state, as render functions and row snippets see it. */
+export type PrimitiveSortableStrictItemPartState = {
+  readonly id: string | undefined;
+  readonly index: number;
+  readonly phase: "idle" | "dragging" | "settling";
+  readonly dragging: boolean;
+  readonly travelling: boolean;
+  readonly selected: boolean;
+  readonly over: boolean;
+  readonly disabled: boolean;
+  readonly tabbable: boolean;
 };
 
 export type PrimitiveSortableStrictState = {
@@ -136,8 +173,18 @@ function instructionsIdOf(options: PrimitiveSortableStrictOptions): string {
   return generateId("strict-sortable-instructions", options.idSeed);
 }
 
-function itemAt(options: PrimitiveSortableStrictOptions, index: number | undefined): string | undefined {
-  return itemsOf(options)[index ?? 0];
+function itemAt(options: PrimitiveSortableStrictOptions, address: PartAddress): string | undefined {
+  const ids = itemsOf(options);
+  if (address.id !== undefined) return address.id;
+  return ids[address.index ?? 0];
+}
+
+function itemIndexAt(options: PrimitiveSortableStrictOptions, id: string | undefined, fallback: number | undefined): number {
+  if (id !== undefined) {
+    const index = itemsOf(options).indexOf(id);
+    if (index >= 0) return index;
+  }
+  return fallback ?? 0;
 }
 
 function rovingStop(ids: readonly string[], focused: string | undefined): string | undefined {
@@ -188,6 +235,7 @@ export const sortableStrictPrimitive = definePrimitive<
   options: {
     items: "list",
     onSortChange: "callback",
+    onSortCommit: "callback",
     multiSelect: "boolean",
     selectedIds: "list",
     onSelectionChange: "callback",
@@ -198,6 +246,12 @@ export const sortableStrictPrimitive = definePrimitive<
     patienceMs: "number",
     activationDelayMs: "number",
     activationDelayTolerance: "number",
+    itemLabel: "callback",
+    disabledIds: "list",
+    hysteresis: "number",
+    hitSlop: "value",
+    hitPoint: "string",
+    preview: "value",
     handleOnly: "boolean",
     animateGaps: "boolean",
     gapDurationMs: "number",
@@ -350,13 +404,16 @@ export const sortableStrictPrimitive = definePrimitive<
       },
       handle: {
         tag: "span",
-        when: (_current, opts, address) => itemAt(opts, address.index) !== undefined,
-        state: (_current, opts, address) => ({
-          id: itemAt(opts, address.index),
-          index: address.index ?? 0,
-        }),
+        when: (_current, opts, address) => itemAt(opts, address) !== undefined,
+        state: (_current, opts, address) => {
+          const id = itemAt(opts, address);
+          return {
+            id,
+            index: itemIndexAt(opts, id, address.index),
+          };
+        },
         attrs: (_current, opts, address): Record<string, AttrValue> => {
-          const id = itemAt(opts, address.index);
+          const id = itemAt(opts, address);
           if (id === undefined) return {};
           return {
             "data-part": "handle",
@@ -369,37 +426,44 @@ export const sortableStrictPrimitive = definePrimitive<
       item: {
         tag: "div",
         role: "listitem",
-        selects: (current, opts, address) => [
-          itemAt(opts, address.index ?? 0),
-          current.phase,
-          current.activeId,
-          current.overId,
-          current.focusedId,
-          current.draggingIds,
-          opts.selectedIds,
-          opts.disabled === true,
-        ],
-        when: (_current, opts, address) => itemAt(opts, address.index) !== undefined,
-        state: (current, opts, address) => {
+        selects: (current, opts, address) => {
+          const id = itemAt(opts, address);
+          return [
+            id,
+            itemIndexAt(opts, id, address.index),
+            current.phase,
+            current.activeId,
+            current.overId,
+            current.focusedId,
+            current.draggingIds,
+            opts.selectedIds,
+            opts.disabledIds,
+            opts.disabled === true,
+          ];
+        },
+        when: (_current, opts, address) => itemAt(opts, address) !== undefined,
+        state: (current, opts, address): PrimitiveSortableStrictItemPartState => {
           const index = address.index ?? 0;
-          const id = itemAt(opts, index);
+          const id = itemAt(opts, address);
+          const disabled = opts.disabled === true || (id !== undefined && opts.disabledIds?.includes(id) === true);
           return {
             id,
-            index,
+            index: itemIndexAt(opts, id, index),
             phase: current.phase,
             dragging: current.activeId === id,
             travelling: id !== undefined && current.draggingIds.includes(id),
             selected: id !== undefined && selectedOf(opts).includes(id),
             over: current.overId === id,
+            disabled,
             tabbable: opts.disabled !== true && id === rovingStop(itemsOf(opts), current.focusedId),
           };
         },
         attrs: (current, opts, address): Record<string, AttrValue> => {
-          const index = address.index ?? 0;
-          const id = itemAt(opts, index);
+          const id = itemAt(opts, address);
           if (id === undefined) return {};
           const travelling = current.draggingIds.includes(id);
           const dragging = current.phase === "dragging";
+          const disabled = opts.disabled === true || opts.disabledIds?.includes(id) === true;
           const gap = opts.gapDurationMs ?? 0;
           const glides = dragging && !travelling && opts.animateGaps !== false && opts.reducedMotion !== true && gap > 0;
           return {
@@ -411,6 +475,8 @@ export const sortableStrictPrimitive = definePrimitive<
             "data-dragging": travelling ? "" : undefined,
             "data-selected": selectedOf(opts).includes(id) ? "" : undefined,
             "data-over": current.overId === id ? "" : undefined,
+            "aria-disabled": disabled ? "true" : undefined,
+            "data-disabled": disabled ? "" : undefined,
             tabindex: opts.disabled === true ? undefined : id === rovingStop(itemsOf(opts), current.focusedId) ? 0 : -1,
             // The active row follows the pointer itself; the rest of the cargo hides while it travels.
             style: itemStyle(glides ? String(gap) + "ms ease-out" : undefined, dragging && travelling && current.activeId !== id),

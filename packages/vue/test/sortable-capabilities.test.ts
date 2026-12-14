@@ -13,6 +13,7 @@ import {
   SortableRootPart,
 } from "../src/sortable-parts";
 import { StrictSortableBoard } from "../src/sortable-board-strict";
+import { Sortable } from "../src/sortable";
 
 if (typeof globalThis.PointerEvent === "undefined") {
   class PointerEventPolyfill extends MouseEvent {
@@ -63,6 +64,63 @@ function pointer(type: string, target: Element, x: number, y: number, timeStamp:
   } as PointerEventInit));
 }
 
+describe("Sortable facade on Vue", () => {
+  it("renders rich row content, exposes handle props and announces item labels", async () => {
+    const richItems = [
+      { id: "a", label: "Alpha", detail: "first" },
+      { id: "b", label: "Beta", detail: "second" },
+    ];
+    const wrapper = mount(Sortable, {
+      attachTo: document.body,
+      props: {
+        items: richItems,
+        handleOnly: true,
+        reducedMotion: true,
+      },
+      slots: {
+        item: ({ item, state, handleProps }: {
+          readonly item: { readonly id: string; readonly label: string; readonly detail?: unknown };
+          readonly state: { readonly index: number };
+          readonly handleProps: Record<string, unknown>;
+        }) => [
+          h("span", { ...handleProps, class: "grip" }, "grip"),
+          h("span", `${item.label}:${String(item.detail)}:${state.index}`),
+        ],
+      },
+    });
+    await nextTick();
+    const root = wrapper.element as HTMLElement;
+    const a = row(root, "a");
+    const grip = a.querySelector<HTMLElement>('[data-part="handle"]');
+    expect(grip?.getAttribute("data-handle-for")).toBe("a");
+    expect(grip?.className).toBe("grip");
+    expect(a.textContent).toContain("Alpha:first:0");
+
+    key(a, " ");
+    await nextTick();
+    expect(root.querySelector('[data-part="announcer"]')?.textContent).toContain("Picked up Alpha");
+    key(a, "Escape");
+    wrapper.unmount();
+  });
+
+  it("applies itemClassName to generated rows", async () => {
+    const wrapper = mount(Sortable, {
+      attachTo: document.body,
+      props: {
+        items: [
+          { id: "a", label: "Alpha" },
+          { id: "b", label: "Beta" },
+        ],
+        itemClassName: (item: { readonly id: string }) => `row-${item.id}`,
+      },
+    });
+    await nextTick();
+    expect(row(wrapper.element as HTMLElement, "a").className).toContain("row-a");
+    expect(row(wrapper.element as HTMLElement, "b").className).toContain("row-b");
+    wrapper.unmount();
+  });
+});
+
 describe("Sortable composition on Vue", () => {
   it("capability(sortable-root.parts) composes instructions, live region, rows and handles with the list's ARIA and order", async () => {
     const onSortChange = vi.fn();
@@ -79,9 +137,9 @@ describe("Sortable composition on Vue", () => {
           default: () => [
             h(SortableInstructionsPart),
             h(SortableAnnouncerPart),
-            ...ITEMS.map((id, index) =>
-              h(SortableItemPart, { index, key: id, tag: "li" }, {
-                default: () => [h(SortableHandlePart, { index }, { default: () => "Grip" }), "Row " + id],
+            ...ITEMS.map((id) =>
+              h(SortableItemPart, { itemId: id, key: id, tag: "li" }, {
+                default: () => [h(SortableHandlePart, { itemId: id }, { default: () => "Grip" }), "Row " + id],
               }),
             ),
           ],

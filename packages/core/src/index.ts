@@ -2824,9 +2824,12 @@ export {
 } from "./primitives/slider";
 export {
   type PrimitiveSortableStrictOrientation,
+  type PrimitiveSortableStrictCommit,
+  type PrimitiveSortableHitSlop,
   type PrimitiveSortableStrictOptions,
   type PrimitiveSortableStrictState,
   type PrimitiveSortableStrictRootPartState,
+  type PrimitiveSortableStrictItemPartState,
   type PrimitiveSortableStrictKeyInput,
   type PrimitiveSortableStrictEffects,
   type PrimitiveSortableStrictApi,
@@ -2839,6 +2842,7 @@ export {
 } from "./primitives/sortable-board-strict";
 export type {
   PrimitiveSortableBoardApi,
+  PrimitiveSortableBoardCommit,
   PrimitiveSortableBoardContainerInput,
   PrimitiveSortableBoardKeyInput,
   PrimitiveSortableBoardEffects,

@@ -226,9 +226,10 @@ describe("Solid SortableBoardStrict composition", () => {
 
   it("drags across containers without changing host DOM order before commit", async () => {
     const onBoardChange = vi.fn();
+    const onBoardCommit = vi.fn();
     const [board, setBoard] = createSignal<BoardInput>(BOARD);
     const view = renderView(() => (
-      <SortableBoardStrictRoot containers={board()} label="Board" id="board" onBoardChange={onBoardChange}>
+      <SortableBoardStrictRoot containers={board()} label="Board" id="board" onBoardChange={onBoardChange} onBoardCommit={onBoardCommit}>
         <SortableBoardStrictInstructions />
         <For each={board()}>
           {(column) => (
@@ -265,6 +266,13 @@ describe("Solid SortableBoardStrict composition", () => {
       { id: "left", items: ["a"] },
       { id: "right", items: ["b", "c"] },
     ]);
+    expect(onBoardCommit).toHaveBeenCalledWith({
+      containers: [
+        { id: "left", items: ["a"] },
+        { id: "right", items: ["b", "c"] },
+      ],
+      activeIds: ["b"],
+    });
     expect(rootOf(view).getAttribute("data-state")).toBe("settling");
     expect(idsIn(view, "left")).toEqual(["a", "b"]);
     setBoard([

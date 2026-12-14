@@ -11,9 +11,9 @@
     {#snippet children(state)}{state["text"]}{/snippet}
   </PartsPart>
   <PartsPart factory={sortableStrictPrimitive} name="announcer" />
-  {#each items as id, index (id)}
-    <PartsPart factory={sortableStrictPrimitive} name="item" as="li" {index}>
-      <PartsPart factory={sortableStrictPrimitive} name="handle" {index}>Grip</PartsPart>
+  {#each items as id (id)}
+    <PartsPart factory={sortableStrictPrimitive} name="item" as="li" itemId={id}>
+      <PartsPart factory={sortableStrictPrimitive} name="handle" itemId={id}>Grip</PartsPart>
       Row {id}
     </PartsPart>
   {/each}
