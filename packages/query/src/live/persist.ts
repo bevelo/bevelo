@@ -94,7 +94,7 @@ export function persistQueryClient(options: PersistClientOptions): PersistClient
   let unsubQuery: (() => void) | undefined;
   let unsubMutation: (() => void) | undefined;
 
-  const saveNow = (): void => {
+  const saveNow = () => {
     if (disposed) return;
     const envelope: PersistedCacheEnvelope = {
       timestamp: env.clock.now(),
@@ -104,7 +104,7 @@ export function persistQueryClient(options: PersistClientOptions): PersistClient
     void Promise.resolve(persister.persistClient(envelope)).catch(() => undefined);
   };
 
-  const scheduleSave = (): void => {
+  const scheduleSave = () => {
     if (disposed) return;
     if (throttleMs <= 0) {
       saveNow();
@@ -117,7 +117,7 @@ export function persistQueryClient(options: PersistClientOptions): PersistClient
     }, throttleMs);
   };
 
-  const subscribe = (): void => {
+  const subscribe = () => {
     if (disposed) return;
     unsubQuery = queryClient.getQueryCache().subscribe(scheduleSave);
     unsubMutation = queryClient.getMutationCache().subscribe(scheduleSave);
@@ -141,7 +141,7 @@ export function persistQueryClient(options: PersistClientOptions): PersistClient
 
   return {
     restorePromise,
-    unsubscribe(): void {
+    unsubscribe() {
       disposed = true;
       if (pendingTimer !== undefined) {
         pendingTimer.cancel();

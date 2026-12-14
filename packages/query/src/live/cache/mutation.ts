@@ -25,7 +25,7 @@ export class MutationEntry<TData = unknown, TError = Error, TVariables = void, T
   readonly mutationHash: string | undefined;
   readonly #cache: MutationCache;
   #env: CacheRuntimeEnv;
-  #opts: MutationSpec<TData, TError, TVariables, TContext>;
+  #options: MutationSpec<TData, TError, TVariables, TContext>;
   #state: MutationEntryState<TData, TError, TVariables, TContext>;
   readonly #watchers = new Set<MutationObserverListener<TData, TError, TVariables, TContext>>();
   #runner: TaskRunner<TData> | undefined;
@@ -53,30 +53,30 @@ export class MutationEntry<TData = unknown, TError = Error, TVariables = void, T
       }
       this.#env = env;
       this.mutationId = mutationId;
-      this.#opts = options;
+      this.#options = options;
       this.#state = seededState ?? initialMutationState<TData, TError, TVariables, TContext>();
     } else {
       this.#cache = cacheOrConfig.mutationCache;
       this.#env = cacheOrConfig.mutationCache.getRuntimeEnv();
       this.mutationId = cacheOrConfig.mutationId;
-      this.#opts = cacheOrConfig.options;
+      this.#options = cacheOrConfig.options;
       this.#state = cacheOrConfig.state ?? initialMutationState<TData, TError, TVariables, TContext>();
     }
-    this.mutationHash = this.#opts.mutationKey !== undefined ? serializeKey(this.#opts.mutationKey) : undefined;
+    this.mutationHash = this.#options.mutationKey !== undefined ? serializeKey(this.#options.mutationKey) : undefined;
     this.syncMutatingCount();
   }
 
-  setRuntimeEnv(env: CacheRuntimeEnv): void {
+  setRuntimeEnv(env: CacheRuntimeEnv) {
     this.#env = env;
   }
 
   get options(): MutationSpec<TData, TError, TVariables, TContext> {
-    return this.#opts;
+    return this.#options;
   }
 
   /** Replaces mutation options, matching TanStack's `Mutation.setOptions` surface. */
-  setOptions(options: MutationSpec<TData, TError, TVariables, TContext>): void {
-    this.#opts = options;
+  setOptions(options: MutationSpec<TData, TError, TVariables, TContext>) {
+    this.#options = options;
   }
 
   get meta(): MutationMeta | undefined {
@@ -87,7 +87,7 @@ export class MutationEntry<TData = unknown, TError = Error, TVariables = void, T
     return this.#watchers.size;
   }
 
-  syncMutatingCount(forceFalse = false): void {
+  syncMutatingCount(forceFalse = false) {
     const pending = !forceFalse && this.#state.status === "pending";
     if (pending === this.#counted) return;
     this.#counted = pending;
@@ -98,7 +98,7 @@ export class MutationEntry<TData = unknown, TError = Error, TVariables = void, T
     return this.#state;
   }
 
-  addWatcher(listener: MutationObserverListener<TData, TError, TVariables, TContext>): void {
+  addWatcher(listener: MutationObserverListener<TData, TError, TVariables, TContext>) {
     this.#watchers.add(listener);
     if (this.#gcTimer !== undefined) {
       this.#gcTimer.cancel();
@@ -107,29 +107,29 @@ export class MutationEntry<TData = unknown, TError = Error, TVariables = void, T
   }
 
   /** Alias of `addWatcher` matching TanStack's `Mutation.addObserver` surface. */
-  addObserver(listener: MutationObserverListener<TData, TError, TVariables, TContext>): void {
+  addObserver(listener: MutationObserverListener<TData, TError, TVariables, TContext>) {
     this.addWatcher(listener);
   }
 
-  removeWatcher(listener: MutationObserverListener<TData, TError, TVariables, TContext>): void {
+  removeWatcher(listener: MutationObserverListener<TData, TError, TVariables, TContext>) {
     this.#watchers.delete(listener);
     this.scheduleGc();
   }
 
   /** Alias of `removeWatcher` matching TanStack's `Mutation.removeObserver` surface. */
-  removeObserver(listener: MutationObserverListener<TData, TError, TVariables, TContext>): void {
+  removeObserver(listener: MutationObserverListener<TData, TError, TVariables, TContext>) {
     this.removeWatcher(listener);
   }
 
   /** Clears the pending GC timer, matching TanStack's `Removable.destroy`. */
-  destroy(): void {
+  destroy() {
     if (this.#gcTimer !== undefined) {
       this.#gcTimer.cancel();
       this.#gcTimer = undefined;
     }
   }
 
-  scheduleGc(): void {
+  scheduleGc() {
     if (this.#gcTimer !== undefined) {
       this.#gcTimer.cancel();
       this.#gcTimer = undefined;
@@ -145,7 +145,7 @@ export class MutationEntry<TData = unknown, TError = Error, TVariables = void, T
     }, gcMs);
   }
 
-  #dispatch(action: MutationAction<TData, TError, TVariables, TContext>): void {
+  #dispatch(action: MutationAction<TData, TError, TVariables, TContext>) {
     this.#state = reduceMutationState(this.#state, action);
     this.syncMutatingCount();
     if (this.#watchers.size > 0 || this.#cache.hasListeners()) {
@@ -247,7 +247,7 @@ export class MutationCache {
   }
 
   /** Attaches the owning `QueryClient` runtime environment. */
-  bindRuntime(env: CacheRuntimeEnv): void {
+  bindRuntime(env: CacheRuntimeEnv) {
     this.#env = env;
     for (const m of this.#entries) m.setRuntimeEnv(env);
   }
@@ -266,21 +266,21 @@ export class MutationCache {
   }
 
   /** Alias of `emit` matching TanStack's `MutationCache.notify` surface. */
-  notify(event: MutationCacheEvent): void {
+  notify(event: MutationCacheEvent) {
     this.emit(event);
   }
 
   /** Subscribable hook invoked when a listener subscribes. */
-  protected onSubscribe(): void {}
+  protected onSubscribe() {}
 
   /** Subscribable hook invoked when a listener unsubscribes. */
-  protected onUnsubscribe(): void {}
+  protected onUnsubscribe() {}
 
-  adjustMutatingCount(delta: number): void {
+  adjustMutatingCount(delta: number) {
     this.#mutatingCount += delta;
   }
 
-  emit(event: MutationCacheEvent): void {
+  emit(event: MutationCacheEvent) {
     if (this.#listeners.size === 0) return;
     this.#env.scheduler.batch(() => notifyEach(this.#listeners, (l) => notifyManager.wrapNotify(() => l(event))));
   }
@@ -313,7 +313,7 @@ export class MutationCache {
   /** Adds an existing mutation entry, emitting TanStack's `added` event. */
   add<TData, TError, TVariables, TContext>(
     mutation: MutationEntry<TData, TError, TVariables, TContext>,
-  ): void {
+  ) {
     const erased = mutation as unknown as MutationEntry<unknown, unknown, unknown, unknown>;
     if (this.#entries.has(erased)) return;
     this.#entries.add(erased);
@@ -349,15 +349,15 @@ export class MutationCache {
     return Promise.resolve();
   }
 
-  remove(mutation: MutationEntry<unknown, unknown, unknown, unknown>): void {
+  remove(mutation: MutationEntry<unknown, unknown, unknown, unknown>) {
     if (!this.#entries.delete(mutation)) return;
     mutation.syncMutatingCount(true);
     this.emit({ type: "removed", mutation });
     this.#env.onActivity?.();
   }
 
-  clear(): void {
-    for (const m of Array.from(this.#entries)) this.remove(m);
+  clear() {
+    for (const m of this.#entries) this.remove(m);
   }
 
   getAll(): readonly MutationEntry<unknown, unknown, unknown, unknown>[] {
@@ -391,9 +391,12 @@ export class MutationCache {
     return out;
   }
 
-  async resumePausedMutations(): Promise<void> {
-    const paused = [...this.#entries].filter((m) => m.state.isPaused);
-    await Promise.all(paused.map((m) => m.continue()));
+  async resumePausedMutations() {
+    const pending: Promise<unknown>[] = [];
+    for (const m of this.#entries) {
+      if (m.state.isPaused) pending.push(m.continue());
+    }
+    if (pending.length > 0) await Promise.all(pending);
   }
 
   runInScope<T>(scopeId: string, fn: () => Promise<T>): Promise<T> {

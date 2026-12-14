@@ -44,7 +44,7 @@ interface CacheHub {
   cancelGc(entry: QueryEntry<unknown, unknown>): void;
 }
 
-const cacheHubs = new WeakMap<QueryCache, CacheHub>();
+const cacheHubs = /* @__PURE__ */ new WeakMap<QueryCache, CacheHub>();
 
 export interface FetchStrategy<
   TData = unknown,
@@ -87,7 +87,7 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
   readonly #cache: QueryCache;
   readonly #hub: CacheHub;
   #state: QueryEntryState<TData, TError>;
-  #opts: QueryEntryOptions<TData, TError, TQueryKey>;
+  #options: QueryEntryOptions<TData, TError, TQueryKey>;
   readonly #watchers = new Set<QueryWatcherRef>();
   #run:
     | {
@@ -97,7 +97,7 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
         readonly prevState: QueryEntryState<TData, TError>;
       }
     | undefined;
-  #gcMs: number | undefined;
+  #gcTimeMs: number | undefined;
   #counted = false;
   #active = false;
 
@@ -140,8 +140,8 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
     }
     this.#hub = cacheHubs.get(this.#cache)!;
     this.queryKey = nextOptions.queryKey;
-    this.#opts = nextOptions;
-    this.#gcMs = nextOptions.gcTime;
+    this.#options = nextOptions;
+    this.#gcTimeMs = nextOptions.gcTime;
     this.#state = seeded ?? this.#buildInitialState();
     this.#sync();
     this.scheduleGc();
@@ -152,7 +152,7 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
   }
 
   #buildInitialState(): QueryEntryState<TData, TError> {
-    const opts = this.#opts;
+    const opts = this.#options;
     const seed =
       typeof opts.initialData === "function"
         ? (opts.initialData as () => TData | undefined)()
@@ -173,15 +173,15 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
   }
 
   get options(): QuerySpec<TData, TError, unknown, QueryKey> {
-    return this.#opts;
+    return this.#options;
   }
 
   get meta(): QueryMeta | undefined {
-    return this.#opts.meta;
+    return this.#options.meta;
   }
 
   get staleTime(): StaleWindow<unknown, unknown> | undefined {
-    return this.#opts.staleTime as StaleWindow<unknown, unknown> | undefined;
+    return this.#options.staleTime as StaleWindow<unknown, unknown> | undefined;
   }
 
   get observerCount() {
@@ -223,21 +223,21 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
   }
 
   setOptions(options: QueryEntryOptions<TData, TError, TQueryKey>) {
-    if (shallowEqualRecord(this.#opts, options)) return;
-    this.#opts = { ...this.#opts, ...options };
+    if (shallowEqualRecord(this.#options, options)) return;
+    this.#options = { ...this.#options, ...options };
     this.updateGcTime(options.gcTime);
   }
 
   updateGcTime(newGcTime: number | undefined) {
     if (newGcTime !== undefined) {
-      this.#gcMs = this.#gcMs === undefined ? newGcTime : Math.max(this.#gcMs, newGcTime);
+      this.#gcTimeMs = this.#gcTimeMs === undefined ? newGcTime : Math.max(this.#gcTimeMs, newGcTime);
     }
   }
 
   scheduleGc() {
     const erased = this as unknown as QueryEntry<unknown, unknown>;
     if (this.#watchers.size > 0) this.#hub.cancelGc(erased);
-    else this.#hub.scheduleGc(erased, this.#gcMs ?? DEFAULT_GC_TIME_MS);
+    else this.#hub.scheduleGc(erased, this.#gcTimeMs ?? DEFAULT_GC_TIME_MS);
   }
 
   addObserver(observer: QueryWatcherRef) {
@@ -260,7 +260,7 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
   }
 
   isStale(staleTime?: StaleWindow<TData, TError>): boolean {
-    return isEntryStale(this.#state, staleTime ?? this.#opts.staleTime, this.#now(), this);
+    return isEntryStale(this.#state, staleTime ?? this.#options.staleTime, this.#now(), this);
   }
 
   isStaleByTime(staleTime = 0): boolean {
@@ -314,7 +314,7 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
       type: "setData",
       data: newData,
       updatedAt: updatedAt ?? this.#now(),
-      structuralSharing: this.#opts.structuralSharing ?? true,
+      structuralSharing: this.#options.structuralSharing ?? true,
     });
     return this.#state.data as TData;
   }
@@ -371,7 +371,7 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
       this.cancel({ silent: true, revert: true });
     }
 
-    const opts = this.#opts;
+    const opts = this.#options;
     const hub = this.#hub;
     const queryFn = opts.queryFn;
     const behavior = opts.fetchStrategy?.onFetch !== undefined ? opts.fetchStrategy : opts.behavior;

@@ -1,6 +1,6 @@
 // Injectable clock, focus, online, and batching drivers bridged to global managers by default.
 import { listen } from "@bevelo/runtime/events";
-import { notifyEach } from "@bevelo/runtime/store";
+import { notifyListeners } from "@bevelo/runtime/store";
 import { environmentManager } from "./manager/environment";
 import { focusManager } from "./manager/focus";
 import { notifyManager } from "./manager/notify";
@@ -107,7 +107,7 @@ export function createManualSignal<T>(initial: T): ManualSignalSource<T> {
     set(next: T) {
       if (Object.is(value, next)) return;
       value = next;
-      notifyEach(listeners, (l) => l());
+      notifyListeners(listeners);
     },
   };
 }
@@ -124,7 +124,7 @@ function createDomEventSignal(
   const setValue = (next: boolean) => {
     if (next === current) return;
     current = next;
-    notifyEach(listeners, (l) => l());
+    notifyListeners(listeners);
   };
   return {
     get: () => current,

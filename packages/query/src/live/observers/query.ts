@@ -501,48 +501,48 @@ export class QueryObserver<
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey,
 > {
-  readonly #w: QueryWatcherHandle<TQueryFnData, TError, TData, TQueryKey>;
+  readonly #watcher: QueryWatcherHandle<TQueryFnData, TError, TData, TQueryKey>;
   options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>;
 
   constructor(client: QueryClientCore, options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) {
     this.options = options;
-    this.#w = createQueryWatcher(client, options);
+    this.#watcher = createQueryWatcher(client, options);
   }
 
   subscribe = (listener: (result: QuerySnapshot<TData, TError>) => void) =>
-    this.#w.subscribe(() => listener(this.#w.get()));
+    this.#watcher.subscribe(() => listener(this.#watcher.get()));
 
   setOptions(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) {
     this.options = options;
-    this.#w.update(options);
+    this.#watcher.update(options);
   }
 
   /** Methods are arrow fields already; kept for TanStack Query parity. */
   bindMethods = () => undefined;
 
-  getCurrentResult = () => this.#w.get();
-  getOptimisticResult = (options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) => this.#w.getOptimistic(options);
+  getCurrentResult = () => this.#watcher.get();
+  getOptimisticResult = (options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) => this.#watcher.getOptimistic(options);
   createResult = (
     query: QueryEntry<TQueryFnData, TError, TQueryKey>,
     options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
-  ) => this.#w.createResult(query, options);
-  getCurrentQuery = () => this.#w.getCurrentQuery();
+  ) => this.#watcher.createResult(query, options);
+  getCurrentQuery = () => this.#watcher.getCurrentQuery();
   trackResult = (result: QuerySnapshot<TData, TError>, onPropTracked?: (key: string) => void) =>
-    this.#w.track(result, onPropTracked);
-  trackProp = (key: keyof QuerySnapshot<TData, TError>) => this.#w.trackProp(String(key));
-  hasListeners = () => this.#w.hasListeners();
-  onQueryUpdate = () => this.#w.updateResult();
+    this.#watcher.track(result, onPropTracked);
+  trackProp = (key: keyof QuerySnapshot<TData, TError>) => this.#watcher.trackProp(String(key));
+  hasListeners = () => this.#watcher.hasListeners();
+  onQueryUpdate = () => this.#watcher.updateResult();
   onSubscribe = () => undefined;
   onUnsubscribe = () => undefined;
-  updateResult = () => this.#w.updateResult();
-  shouldFetchOnReconnect = () => this.#w.shouldFetchOnReconnect();
-  shouldFetchOnWindowFocus = () => this.#w.shouldFetchOnWindowFocus();
+  updateResult = () => this.#watcher.updateResult();
+  shouldFetchOnReconnect = () => this.#watcher.shouldFetchOnReconnect();
+  shouldFetchOnWindowFocus = () => this.#watcher.shouldFetchOnWindowFocus();
   fetch = (options?: QueryRefetchOptions) =>
-    this.#w.refetch({ ...options, cancelRefetch: options?.cancelRefetch ?? true });
-  refetch = (options?: QueryRefetchOptions) => this.#w.refetch(options);
-  destroy = () => this.#w.dispose();
+    this.#watcher.refetch({ ...options, cancelRefetch: options?.cancelRefetch ?? true });
+  refetch = (options?: QueryRefetchOptions) => this.#watcher.refetch(options);
+  destroy = () => this.#watcher.dispose();
 
   fetchOptimistic(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) {
-    return this.#w.fetchOptimistic(options);
+    return this.#watcher.fetchOptimistic(options);
   }
 }

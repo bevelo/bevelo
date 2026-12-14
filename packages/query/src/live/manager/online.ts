@@ -18,25 +18,25 @@ const defaultOnlineSetup: OnlineSetup = (onOnline) => {
 
 export class OnlineManager {
   #online = true;
-  readonly #sub = createSignalSub<boolean>(defaultOnlineSetup, (online) => this.setOnline(online));
+  readonly #subscription = createSignalSub<boolean>(defaultOnlineSetup, (online) => this.setOnline(online));
 
   isOnline() {
-    return hasNav() && !this.#sub.hasActive() ? navigator.onLine : this.#online;
+    return hasNav() && !this.#subscription.hasActive() ? navigator.onLine : this.#online;
   }
 
   setOnline(online: boolean) {
     if (this.#online !== online) {
       this.#online = online;
-      this.#sub.emit(online);
+      this.#subscription.emit(online);
     }
   }
 
   setEventListener(setup: OnlineSetup) {
-    this.#sub.setEventListener(setup);
+    this.#subscription.setEventListener(setup);
   }
 
   subscribe(listener: (online: boolean) => void) {
-    return this.#sub.subscribe(listener, () => {
+    return this.#subscription.subscribe(listener, () => {
       if (hasNav()) this.#online = navigator.onLine;
     });
   }

@@ -11,7 +11,7 @@ const defaultFocusSetup: FocusSetup = (onFocus) => {
 
 export class FocusManager {
   #focused: boolean | undefined;
-  readonly #sub = createSignalSub<boolean, boolean | undefined>(defaultFocusSetup, (focused) => {
+  readonly #subscription = createSignalSub<boolean, boolean | undefined>(defaultFocusSetup, (focused) => {
     if (typeof focused === "boolean") this.setFocused(focused);
     else this.onFocus();
   });
@@ -30,15 +30,15 @@ export class FocusManager {
   }
 
   onFocus() {
-    this.#sub.emit(this.isFocused());
+    this.#subscription.emit(this.isFocused());
   }
 
   setEventListener(setup: FocusSetup) {
-    this.#sub.setEventListener(setup);
+    this.#subscription.setEventListener(setup);
   }
 
   subscribe(listener: (focused: boolean) => void) {
-    return this.#sub.subscribe(listener);
+    return this.#subscription.subscribe(listener);
   }
 }
 
