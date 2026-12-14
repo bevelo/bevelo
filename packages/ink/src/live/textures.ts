@@ -207,23 +207,10 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
     }
     if (kind === "wax") {
       // A wax impression is a small angular patch of layered strokes, not a circular cloud.
-      // Build it from uneven diagonal strips clipped by a low-sided irregular polygon.
-      const sides = 9;
-      let clearance = 1e9;
-      const px = u * 2, py = v * 2;
-      for (let side = 0; side < sides; side += 1) {
-        const a0 = (side / sides) * Math.PI * 2 + (hash01(seed, side, 31) - 0.5) * 0.12;
-        const a1 = ((side + 1) / sides) * Math.PI * 2 + (hash01(seed, side + 1, 31) - 0.5) * 0.12;
-        const r0 = 0.72 + hash01(seed, side, 32) * 0.22;
-        const r1 = 0.72 + hash01(seed, side + 1, 32) * 0.22;
-        const x0 = Math.cos(a0) * r0, y0 = Math.sin(a0) * r0;
-        const x1 = Math.cos(a1) * r1, y1 = Math.sin(a1) * r1;
-        clearance = Math.min(clearance, (x1 - x0) * (py - y0) - (y1 - y0) * (px - x0));
-      }
-      if (clearance < -0.02) return 0;
+      // Uneven diagonal strips define the silhouette itself, so the patch can break the texture edge.
       const along = u * 0.82 + v * 0.57;
       const across = -u * 0.57 + v * 0.82;
-      let coverage = smooth(clamp01((clearance + (rimAt(angle) - 0.5) * 0.1 + (fine[at]! - 0.5) * 0.07) / 0.055));
+      let coverage = 0;
       for (let strip = 0; strip < 6; strip += 1) {
         const position = -0.43 + strip * 0.17 + (hash01(seed, strip, 33) - 0.5) * 0.06;
         const width = 0.075 + hash01(seed, strip, 34) * 0.055;

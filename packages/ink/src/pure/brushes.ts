@@ -246,7 +246,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.4,
   },
   pencil: {
-    id: "pencil", label: "Pencil", sizes: [1, 2, 3, 5, 8], defaultSize: 3, widthScale: 1.2,
+    id: "pencil", label: "Pencil", sizes: [1, 2, 3, 5, 8], defaultSize: 3, widthScale: 2.4,
     paint: {
       kind: "stamped", texture: "graphite", spacing: 0,
       radiusSpacing: { base: 0.74, response: piecewise("velocity", [1, 8], [1, 0.1], [0, 1, 0, 1]) },
@@ -265,7 +265,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.35,
   },
   crayon: {
-    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1,
+    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 2,
     paint: {
       kind: "stamped", texture: "wax", spacing: 0.042,
       alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "travelRandom",
