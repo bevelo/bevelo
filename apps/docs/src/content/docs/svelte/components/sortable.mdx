@@ -38,7 +38,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Rich Rows
 
-The `item` snippet replaces a row's content without exposing the drag primitive. It receives the item, the row state and helpers; spread `helpers.handleProps` on the row's grip when `handleOnly` is set. The row keeps focus and keyboard interaction.
+The `item` snippet replaces a row's content without exposing the drag primitive. It receives the item, the row state and helpers; spread `helpers.handleProps` on the row's grip when `handleOnly` is set. `itemClassName` puts a fixed class, or one derived from the item, on the generated row element. The row keeps focus and keyboard interaction.
 
 ```svelte
 <Sortable label="Playlist" items={tracks} handleOnly={true} onReorder={reordered}>
@@ -50,7 +50,7 @@ The `item` snippet replaces a row's content without exposing the drag primitive.
 </Sortable>
 ```
 
-`state` reports facts such as `index`, `dragging`, `over` and `tabbable`. `tag` and `itemTag` choose the generated list and row elements, so a list can render as `ul` with `li` rows. Announcements use the row label by default; `itemLabel` overrides that name, `disabledIds` keeps rows measured but unable to lift, and `hysteresis` or `preview` tune pointer targeting and the drag preview.
+`state` reports facts such as `index`, `dragging`, `over` and `tabbable`. Announcements use the row label by default; `itemLabel` overrides that name, `disabledIds` keeps rows measured but unable to lift, and `hysteresis` or `preview` tune pointer targeting and the drag preview.
 
 ## Compose the List
 

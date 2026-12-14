@@ -217,10 +217,10 @@ describe("Sortable", () => {
     view.unmount();
   });
 
-  it("uses itemTag for generated rows", () => {
-    const view = render(<Sortable {...base()} itemTag="li" tag="ul" />);
-    expect(row(view.container, "a").tagName).toBe("LI");
-    expect(list(view.container).tagName).toBe("UL");
+  it("applies itemClassName to generated rows", () => {
+    const view = render(<Sortable {...base({ itemClassName: (item) => `row-${item.id}` })} />);
+    expect(row(view.container, "a").className).toContain("row-a");
+    expect(row(view.container, "b").className).toContain("row-b");
     view.unmount();
   });
 

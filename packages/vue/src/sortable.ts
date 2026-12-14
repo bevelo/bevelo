@@ -25,6 +25,11 @@ const NO_ITEMS: readonly SortableItem[] = [];
 /** One row part's state, as the `item` slot sees it. */
 export type SortableRowState = Omit<PrimitiveSortableStrictItemPartState, "id"> & { readonly id: string };
 
+/** The generated row element's class, fixed or derived from its item. */
+export type SortableItemClassName<Item extends SortableItem = SortableItem> =
+  | string
+  | ((item: Item) => string | undefined);
+
 /** Props the `item` slot receives. */
 export interface SortableItemSlotProps {
   readonly item: SortableItem & { readonly [key: string]: unknown };
@@ -51,10 +56,8 @@ export const Sortable = defineComponent({
     items: { type: Array as PropType<readonly SortableItem[]>, required: false },
     /** The rows, bound with `v-model`. */
     modelValue: { type: Array as PropType<readonly SortableItem[]>, required: false },
-    /** The generated list element. */
-    tag: { type: String, required: false },
-    /** The generated row element. */
-    itemTag: { type: String, required: false },
+    /** The generated row element's class. */
+    itemClassName: { type: [String, Function] as PropType<SortableItemClassName>, required: false },
   },
   emits: {
     ...schema.emits,
@@ -88,10 +91,11 @@ export const Sortable = defineComponent({
       const items = rows().map((item, index) => {
         const itemPart = handle.part("item", { id: item.id });
         const handleProps = handle.part("handle", { id: item.id })?.attrs ?? {};
+        const itemClass = typeof props.itemClassName === "function" ? props.itemClassName(item) : props.itemClassName;
         return renderPart(
           handle,
           "item",
-          { key: item.id, ...(typeof props.itemTag === "string" ? { tag: props.itemTag } : {}) },
+          { key: item.id, ...(itemClass === undefined ? {} : { class: itemClass }) },
           slots.item !== undefined && itemPart !== undefined
             ? slots.item({
                 item: item as SortableItem & { readonly [key: string]: unknown },
@@ -111,12 +115,7 @@ export const Sortable = defineComponent({
         typeof instructionsText === "string" ? instructionsText : undefined,
       );
       const announcer = renderPart(handle, "announcer", { key: "announcer" });
-      return renderPart(
-        handle,
-        "root",
-        { ...attrs, ...(typeof props.tag === "string" ? { tag: props.tag } : {}) },
-        [h(Fragment, null, [instructions, announcer, ...items])],
-      );
+      return renderPart(handle, "root", { ...attrs }, [h(Fragment, null, [instructions, announcer, ...items])]);
     };
   },
 });

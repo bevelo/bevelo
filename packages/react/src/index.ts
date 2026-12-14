@@ -688,6 +688,7 @@ export type {
   SortableBoardRootProps,
   SortableHandleProps,
   SortableInstructionsProps,
+  SortableItemClassName,
   SortableItemProps,
   SortableProps,
   SortableRenderItem,

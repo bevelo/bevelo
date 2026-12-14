@@ -207,7 +207,7 @@ export { default as Sheet, type SheetProps } from "./sheet.svelte";
 export { default as Sidebar, type SidebarProps } from "./sidebar.svelte";
 export { default as Skeleton, type SkeletonProps } from "./skeleton.svelte";
 export { default as Slider, type SliderProps } from "./slider.svelte";
-export { default as Sortable, type SortableRowItem, type SortableRowRenderContext, type SortableRowState, type SortableProps } from "./sortable.svelte";
+export { default as Sortable, type SortableItemClassName, type SortableRowItem, type SortableRowRenderContext, type SortableRowState, type SortableProps } from "./sortable.svelte";
 export {
   default as StrictSortableBoard,
   type StrictSortableBoardProps,

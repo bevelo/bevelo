@@ -17,6 +17,11 @@
     readonly handleProps: Readonly<Record<string, AttrValue>>;
   }
 
+  /** The generated row element's class, fixed or derived from its item. */
+  export type SortableItemClassName<Item extends SortableItem = SortableItem> =
+    | string
+    | ((item: Item) => string | undefined);
+
   /** Props for `Sortable`. `items` and `selectedIds` are bindable. */
   export interface SortableProps
     extends PrimitiveProps<
@@ -28,10 +33,8 @@
         onReorder?: ((ids: string[]) => void) | undefined;
         /** Renders a row's content inside its item part; the label text when left out. */
         item?: Snippet<[SortableRowItem, SortableRowState, SortableRowRenderContext]> | undefined;
-        /** The generated list element. */
-        tag?: string | undefined;
-        /** The generated row element. */
-        itemTag?: string | undefined;
+        /** The generated row element's class. */
+        itemClassName?: SortableItemClassName | undefined;
       },
       HTMLDivElement
     > {}
@@ -50,8 +53,7 @@
     selectedIds = $bindable(),
     onReorder,
     item: itemSnippet,
-    tag,
-    itemTag,
+    itemClassName,
     ...rest
   }: SortableProps = $props();
 
@@ -86,13 +88,14 @@
 </script>
 
 {#if root}
-  <svelte:element this={tag ?? root.tag} {...partProps(root, split.attrs)}>
+  <svelte:element this={root.tag} {...partProps(root, split.attrs)}>
     {#if instructions}<svelte:element this={instructions.tag} {...partProps(instructions)}>{(instructions.state as { text?: string }).text ?? ""}</svelte:element>{/if}
     {#if announcer}<svelte:element this={announcer.tag} {...partProps(announcer)}></svelte:element>{/if}
     {#each items as row (row.id)}
       {@const itemPart = handle.part("item", { id: row.id })}
       {@const handlePart = handle.part("handle", { id: row.id })}
-      {#if itemPart}<svelte:element this={itemTag ?? itemPart.tag} {...partProps(itemPart)}>{#if itemSnippet}{@render itemSnippet(row as SortableRowItem, itemPart.state as unknown as SortableRowState, { handleProps: handlePart?.attrs ?? {} })}{:else}{row.label}{/if}</svelte:element>{/if}
+      {@const itemClass = typeof itemClassName === "function" ? itemClassName(row) : itemClassName}
+      {#if itemPart}<svelte:element this={itemPart.tag} {...partProps(itemPart, itemClass === undefined ? {} : { class: itemClass })}>{#if itemSnippet}{@render itemSnippet(row as SortableRowItem, itemPart.state as unknown as SortableRowState, { handleProps: handlePart?.attrs ?? {} })}{:else}{row.label}{/if}</svelte:element>{/if}
     {/each}
   </svelte:element>
 {/if}

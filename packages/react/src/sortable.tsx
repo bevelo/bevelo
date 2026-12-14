@@ -53,6 +53,11 @@ export type SortableRenderItem<Item extends SortableItemData> = (
   context: SortableRowRenderContext,
 ) => ReactNode;
 
+/** The generated row element's class, fixed or derived from its item. */
+export type SortableItemClassName<Item extends SortableItemData = SortableItemData> =
+  | string
+  | ((item: Item) => string | undefined);
+
 /**
  * Props for `Sortable`.
  *
@@ -70,10 +75,8 @@ export type SortableProps<Item extends SortableItemData = SortableItemData> = Om
   onReorder?: (ids: string[]) => void;
   /** Renders rich row content inside the item part. */
   renderItem?: SortableRenderItem<Item>;
-  /** The generated list element. */
-  tag?: string;
-  /** The generated row element. */
-  itemTag?: string;
+  /** The generated row element's class. */
+  itemClassName?: SortableItemClassName<Item>;
   className?: string;
   style?: CSSProperties;
   /** Replace the list element; the attributes, listeners and behaviour stay the kit's. */
@@ -86,16 +89,19 @@ export type SortableProps<Item extends SortableItemData = SortableItemData> = Om
 
 function SortableFacadeRow<Item extends SortableItemData>({
   item,
-  itemTag,
+  itemClassName,
   renderItem,
 }: {
   readonly item: Item;
-  readonly itemTag?: string | undefined;
+  readonly itemClassName?: SortableItemClassName<Item> | undefined;
   readonly renderItem?: SortableRenderItem<Item> | undefined;
 }): ReactNode {
   const sortable = useSortableHandle();
   return (
-    <SortableItem<SortableRowState> itemId={item.id} {...(itemTag === undefined ? {} : { tag: itemTag })}>
+    <SortableItem<SortableRowState>
+      itemId={item.id}
+      className={typeof itemClassName === "function" ? itemClassName(item) : itemClassName}
+    >
       {(state) => {
         if (renderItem === undefined) return item.label;
         const handleProps = sortable.part("handle", { id: item.id })?.attrs ?? {};
@@ -110,7 +116,7 @@ function SortableFacadeRow<Item extends SortableItemData>({
  * with motion.
  */
 export function Sortable<Item extends SortableItemData = SortableItemData>(props: SortableProps<Item>): ReactNode {
-  const { items, onReorder, renderItem, itemTag, ...element } = props;
+  const { items, onReorder, renderItem, itemClassName, ...element } = props;
 
   const rows = items ?? [];
   const ids = rows.map((item) => item.id);
@@ -125,7 +131,7 @@ export function Sortable<Item extends SortableItemData = SortableItemData>(props
       <SortableFacadeRow
         key={item.id}
         item={item}
-        {...(itemTag === undefined ? {} : { itemTag })}
+        {...(itemClassName === undefined ? {} : { itemClassName })}
         {...(renderItem === undefined ? {} : { renderItem })}
       />
     )),

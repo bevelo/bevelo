@@ -43,7 +43,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Rich Rows
 
-`renderItem` replaces a row's content without exposing the drag primitive. It receives the item, the row state and `handleProps`; spread `handleProps` on the row's grip when `handleOnly` is set. The row keeps focus and keyboard interaction.
+`renderItem` replaces a row's content without exposing the drag primitive. It receives the item, the row state and `handleProps`; spread `handleProps` on the row's grip when `handleOnly` is set. `itemClassName` puts a fixed class, or one derived from the item, on the generated row element. The row keeps focus and keyboard interaction.
 
 ```tsx
 <Sortable
@@ -61,7 +61,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 />
 ```
 
-`state` reports facts such as `index`, `dragging`, `over` and `tabbable`. `tag` and `itemTag` choose the generated list and row elements, so a list can render as `ul` with `li` rows. Announcements use the row label by default; `itemLabel` overrides that name, `disabledIds` keeps rows measured but unable to lift, and `hysteresis` or `preview` tune pointer targeting and the drag preview.
+`state` reports facts such as `index`, `dragging`, `over` and `tabbable`. Announcements use the row label by default; `itemLabel` overrides that name, `disabledIds` keeps rows measured but unable to lift, and `hysteresis` or `preview` tune pointer targeting and the drag preview.
 
 ## Compose the List
 

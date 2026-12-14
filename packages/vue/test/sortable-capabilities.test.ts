@@ -75,8 +75,6 @@ describe("Sortable facade on Vue", () => {
       props: {
         items: richItems,
         handleOnly: true,
-        itemTag: "li",
-        tag: "ul",
         reducedMotion: true,
       },
       slots: {
@@ -92,9 +90,7 @@ describe("Sortable facade on Vue", () => {
     });
     await nextTick();
     const root = wrapper.element as HTMLElement;
-    expect(root.tagName).toBe("UL");
     const a = row(root, "a");
-    expect(a.tagName).toBe("LI");
     const grip = a.querySelector<HTMLElement>('[data-part="handle"]');
     expect(grip?.getAttribute("data-handle-for")).toBe("a");
     expect(grip?.className).toBe("grip");
@@ -104,6 +100,23 @@ describe("Sortable facade on Vue", () => {
     await nextTick();
     expect(root.querySelector('[data-part="announcer"]')?.textContent).toContain("Picked up Alpha");
     key(a, "Escape");
+    wrapper.unmount();
+  });
+
+  it("applies itemClassName to generated rows", async () => {
+    const wrapper = mount(Sortable, {
+      attachTo: document.body,
+      props: {
+        items: [
+          { id: "a", label: "Alpha" },
+          { id: "b", label: "Beta" },
+        ],
+        itemClassName: (item: { readonly id: string }) => `row-${item.id}`,
+      },
+    });
+    await nextTick();
+    expect(row(wrapper.element as HTMLElement, "a").className).toContain("row-a");
+    expect(row(wrapper.element as HTMLElement, "b").className).toContain("row-b");
     wrapper.unmount();
   });
 });
