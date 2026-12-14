@@ -178,8 +178,10 @@ export function paintCoverage(
               const particle = data[at]! / 255;
               if (particle <= 0) continue;
               const worldX = layer.x + (ox + px + 0.5) / scale;
-              const maskU = (stamp.x + (worldX - stamp.x) * layerConfig.mask.movement) / maskScale + stamp.maskX;
-              const maskV = (stamp.y + (worldY - stamp.y) * layerConfig.mask.movement) / maskScale + stamp.maskY;
+              const inverseMaskScale = 1 / maskScale;
+              const maskCenterScale = layerConfig.mask.movement * inverseMaskScale;
+              const maskU = stamp.x * maskCenterScale + (worldX - stamp.x) * inverseMaskScale + stamp.maskX - 0.5 * maskCenterScale;
+              const maskV = stamp.y * maskCenterScale + (worldY - stamp.y) * inverseMaskScale + stamp.maskY - 0.5 * maskCenterScale;
               const masked = 1 + (sampleMask(maskImage, maskU, maskV) - 1) * layerConfig.mask.depth;
               const value = particle * masked;
               const thresholded = value * smooth01((value - stamp.threshold) * 100);

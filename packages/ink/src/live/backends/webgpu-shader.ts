@@ -73,7 +73,9 @@ fn aspectU(u: f32, aspect: f32) -> f32 {
   let tileU = mix(max(in.uvRange.x, 0.0), in.uvRange.y, localU);
   let particleUv = vec2f((tileU + in.variant) / view.variants, in.uv.y);
   let particle = textureSample(atlas, atlasSampler, particleUv).a;
-  let maskUv = (in.center + (in.world - in.center) * view.mask.z) / max(view.mask.y, 1e-5) + in.maskOffset;
+  let inverseMaskScale = 1.0 / max(view.mask.y, 1e-5);
+  let maskCenterScale = view.mask.z * inverseMaskScale;
+  let maskUv = in.center * maskCenterScale + (in.world - in.center) * inverseMaskScale + in.maskOffset - vec2f(0.5 * maskCenterScale);
   let mask = mix(1.0, textureSample(particleMask, maskSampler, maskUv).a, view.mask.x);
   let value = particle * mask;
   let x = clamp((value - in.threshold) * 100.0, 0.0, 1.0);

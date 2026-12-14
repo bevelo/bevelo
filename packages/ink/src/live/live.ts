@@ -2,7 +2,7 @@ import { INK_BRUSHES } from "../pure/brushes";
 import { brushReach, samplesBounds } from "../pure/geometry";
 import { createStrokeBuilder } from "../pure/stroke";
 import type { InkStampWalker } from "../pure/stamps";
-import type { BrushId, InkInput, InkStroke, Rect } from "../pure/types";
+import type { BrushId, InkInput, InkSample, InkStroke, Rect } from "../pure/types";
 import type { InkGpu, InkGpuTarget } from "./gpu";
 import { blendOf, finishLayer, paintCoverage, prepareCoverage, walkerFor, type InkLayer } from "./paint";
 import { context2d, defaultCanvasFactory, type InkCanvas, type InkCanvasFactory, type InkContext } from "./surface";
@@ -66,7 +66,9 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   let tailed = false;
   let targetDisposed = false;
   let lastContact: InkInput | undefined;
+  let timeOrigin: number | undefined;
   const ingest = (input: InkInput): void => {
+    timeOrigin ??= input.time;
     if ((input.pressure ?? 0) > 0) lastContact = input;
     builder.add(input);
   };
@@ -130,6 +132,24 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   const contains = (outer: Rect, inner: Rect) =>
     inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
 
+  const clock = (): number => typeof performance === "undefined" ? Date.now() : performance.now();
+  const animationState = (samples: readonly InkSample[]) => {
+    const animation = brush.animation;
+    if (animation === undefined || timeOrigin === undefined) {
+      return { settledEnd: samples.length, animate: (sample: InkSample) => sample };
+    }
+    const duration = Math.max(1e-6, animation.duration * 1000);
+    const now = clock() - timeOrigin;
+    let settledEnd = samples.length;
+    while (settledEnd > 0 && samples[settledEnd - 1]!.time > now - duration) settledEnd -= 1;
+    const animate = (sample: InkSample) => {
+      const progress = Math.min(1, Math.max(0, (now - sample.time) / duration));
+      const factor = (1 + animation.sizeDelta) * (1 - progress) + progress;
+      return { ...sample, width: sample.width * factor, width2: (sample.width2 ?? sample.width) * factor };
+    };
+    return { settledEnd, animate };
+  };
+
   return {
     get bounds() { return samplesBounds([...builder.samples, ...builder.tail()], reach); },
     add(...inputs) {
@@ -138,25 +158,29 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
     draw(ctx) {
       const samples = builder.samples;
       if (samples.length === 0) return;
-      // The tail, led by the last settled sample so it joins the line where that ends.
-      const ahead = builder.tail();
-      const tail = ahead.length === 0 ? undefined : [samples.at(-1)!, ...ahead];
-      if (painted < samples.length || tail !== undefined) {
-        const box = samplesBounds([...samples.slice(Math.max(0, painted - 1)), ...ahead], reach);
-        if (area === undefined || !contains(area, box)) relayout(samplesBounds([...samples, ...ahead], reach));
+      const { settledEnd, animate } = animationState(samples);
+      const rebase = Math.max(0, settledEnd - 1);
+      // The transient tail starts at the last permanently settled sample. Samples inside the
+      // brush's width-animation window are repainted each frame rather than baked into coverage.
+      const ahead = builder.tail().map(animate);
+      const animating = samples.slice(rebase).map(animate);
+      const tail = ahead.length === 0 && settledEnd === samples.length ? undefined : [...animating, ...ahead];
+      if (painted < settledEnd || tail !== undefined) {
+        const box = samplesBounds([...samples.slice(Math.max(0, painted - 1), settledEnd), ...(tail ?? [])], reach);
+        if (area === undefined || !contains(area, box)) relayout(samplesBounds([...samples.slice(0, settledEnd), ...(tail ?? [])], reach));
       }
-      if (painted < samples.length) {
+      if (painted < settledEnd) {
         if (onGpu()) {
-          gpuTarget!.cover(look, samples, painted, samples.length, walker, false, false);
+          gpuTarget!.cover(look, samples, painted, settledEnd, walker, false, false);
         } else if (coverage !== undefined) {
-          paintCoverage(coverage, factory, look, samples, painted, samples.length, walker, false);
+          paintCoverage(coverage, factory, look, samples, painted, settledEnd, walker, false);
         }
-        painted = samples.length;
+        painted = settledEnd;
         dirty = true;
       }
       if (area === undefined) return;
       // The tail's dabs carry on from the settled ones without advancing them.
-      const tailWalker = () => walker?.fork(samples.length - 1);
+      const tailWalker = () => walker?.fork(rebase);
       if (onGpu()) {
         if (tail !== undefined) gpuTarget!.cover(look, tail, 1, tail.length, tailWalker(), true, true);
         // The output canvas is shared with every other target, so the colour pass runs each frame.

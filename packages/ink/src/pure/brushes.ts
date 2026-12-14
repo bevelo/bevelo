@@ -123,6 +123,8 @@ export interface InkBrush {
   readonly smoothing: number;
   /** Exact v2 smoothing windows: positions in world units and velocity in seconds. */
   readonly inputSmoothing?: { readonly stylus: number; readonly touch: number; readonly velocity: number };
+  /** Transient width growth after each input arrives: duration in seconds and final-relative size delta. */
+  readonly animation?: { readonly duration: number; readonly sizeDelta: number };
 }
 
 const round: InkNib = { kind: "round" };
@@ -306,6 +308,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     },
     baseAlpha: 1, blend: "multiply", defaultOpacity: 1,
     taper: { start: 0, end: 0 }, smoothing: 0.55, inputSmoothing: { stylus: 10.44608688354492, touch: 11.57304382324219, velocity: 0.02418478392064571 },
+    animation: { duration: 0.07336956262588501, sizeDelta: -0.09239131212234497 },
   },
   watercolor: {
     id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 1.15,
@@ -335,6 +338,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     },
     baseAlpha: 1, blend: "multiply", defaultOpacity: 0.9,
     taper: { start: 0, end: 0 }, smoothing: 0.25, inputSmoothing: { stylus: 0.12, touch: 0.16, velocity: 0.1072931289672852 },
+    animation: { duration: 0.1591865420341492, sizeDelta: -0.8415147066116333 },
   },
 };
 

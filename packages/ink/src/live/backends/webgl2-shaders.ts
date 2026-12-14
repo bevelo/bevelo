@@ -68,7 +68,9 @@ void main() {
   float tileU = mix(max(v_uvRange.x, 0.0), v_uvRange.y, localU);
   vec2 particleUv = vec2((tileU + v_variant) / u_variants, v_uv.y);
   float particle = texture(u_atlas, particleUv).a;
-  vec2 maskUv = (v_center + (v_world - v_center) * u_maskMovement) / max(u_maskScale, 1e-5) + v_maskOffset;
+  float inverseMaskScale = 1.0 / max(u_maskScale, 1e-5);
+  float maskCenterScale = u_maskMovement * inverseMaskScale;
+  vec2 maskUv = v_center * maskCenterScale + (v_world - v_center) * inverseMaskScale + v_maskOffset - vec2(0.5 * maskCenterScale);
   float mask = mix(1.0, texture(u_mask, maskUv).a, u_maskDepth);
   float value = particle * mask;
   float x = clamp((value - v_threshold) * 100.0, 0.0, 1.0);
