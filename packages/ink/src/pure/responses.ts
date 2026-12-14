@@ -47,7 +47,7 @@ export type InkResponse = InkBezierResponse | InkPiecewiseResponse;
 
 export interface InkResponseState {
   readonly force: number;
-  /** 0 is upright and 1 is flat, matching the altitude input used by stylus ink descriptors. */
+  /** Radians the stylus leans from upright; normalized Bézier responses rescale this domain. */
   readonly altitude: number;
   /** World units per second unless a response scales it. */
   readonly velocity: number;

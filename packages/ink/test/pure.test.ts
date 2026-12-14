@@ -86,6 +86,8 @@ describe("stroke builder", () => {
     const heavy = buildSamples(pencilInputs(0.8), INK_BRUSHES.pencil, 3).at(-1)!;
     expect(heavy.alpha).toBeGreaterThan(light.alpha);
     expect(light.edgeWidth ?? 0).toBe(0);
+    const tilted = buildSamples(pencilInputs(0.8).map((input) => ({ ...input, tilt: 1.2 })), INK_BRUSHES.pencil, 3).at(-1)!;
+    expect(tilted.edgeWidth ?? 0).toBeGreaterThan(0);
   });
 
   it("maps reed azimuth through one full turn at every width", () => {
