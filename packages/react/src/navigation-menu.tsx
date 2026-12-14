@@ -218,9 +218,9 @@ interface NavCompoundScope {
   readonly viewportExiting: boolean;
   readonly settleViewport: () => void;
 }
-const NavCompoundContext = createContext<NavCompoundScope | null>(null);
-const NavItemIndexContext = createContext<number | null>(null);
-const NavItemValueContext = createContext<string | undefined>(undefined);
+const NavCompoundContext = /* @__PURE__ */ createContext<NavCompoundScope | null>(null);
+const NavItemIndexContext = /* @__PURE__ */ createContext<number | null>(null);
+const NavItemValueContext = /* @__PURE__ */ createContext<string | undefined>(undefined);
 
 /** An item as the collection registry sees it. */
 interface NavEntry {
@@ -923,17 +923,19 @@ export function NavigationMenuLink({
   );
 }
 
-export function NavigationMenuLinkIcon({
-  mirror,
-  ...rest
-}: ComponentPropsWithoutRef<"span"> & {
-  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
-  readonly mirror?: boolean | undefined;
-}): ReactNode {
-  return renderMirrorIcon(mirror, rest as Record<string, unknown>, {
-    "data-slot": "navigation-menu-link-icon",
-  });
-}
+export const NavigationMenuLinkIcon = /* @__PURE__ */ asItemIcon(
+  function NavigationMenuLinkIcon({
+    mirror,
+    ...rest
+  }: ComponentPropsWithoutRef<"span"> & {
+    /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
+    readonly mirror?: boolean | undefined;
+  }): ReactNode {
+    return renderMirrorIcon(mirror, rest as Record<string, unknown>, {
+      "data-slot": "navigation-menu-link-icon",
+    });
+  },
+);
 
 /** Sits under the open trigger, or under the item marked as the current page while every panel is closed. */
 export function NavigationMenuIndicator({
@@ -1042,9 +1044,6 @@ function NavViewport(
     children: createElement(Fragment, null, ...panels),
   });
 }
-
-// Decoration, kept out of an item's label: see `asDecoration`.
-asItemIcon(NavigationMenuLinkIcon);
 
 // The compatibility names for this entry.
 export * from "./compat/navigation-menu";

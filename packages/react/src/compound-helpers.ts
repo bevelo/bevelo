@@ -17,6 +17,8 @@ import {
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { flushSync } from "react-dom";
 import { shallowEqualRecord } from "@bevelo/runtime/equal";
+import { listen } from "@bevelo/runtime/events";
+import { notifyListeners } from "@bevelo/runtime/store";
 import type { HeadlessHandle } from "./headless";
 import type { PrimitiveState } from "./primitive";
 import type { RegisterEntry } from "./compound-registry";
@@ -128,10 +130,6 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
   };
   const listeners = new Set<() => void>();
 
-  const notify = () => {
-    for (const fn of listeners) fn();
-  };
-
   const resolvePending = (
     reason: string,
     returnValue?: TReturn,
@@ -168,14 +166,12 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
         payload: options && "payload" in options ? options.payload : state.payload,
         anchor,
       };
-      notify();
+      notifyListeners(listeners);
       const promise = new Promise<OverlayResult<TReturn>>((resolve) => {
         pendingResolve = resolve;
       });
       if (signal !== undefined) {
-        const onAbort = () => close(undefined, "imperative");
-        signal.addEventListener("abort", onAbort, { once: true });
-        pendingAbort = () => signal.removeEventListener("abort", onAbort);
+        pendingAbort = listen(signal, "abort", () => close(undefined, "imperative"), { once: true });
       }
       if (api) api.open(options);
       else pending = { action: "open", options };
@@ -212,7 +208,7 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
         return;
       }
       state = next;
-      notify();
+      notifyListeners(listeners);
     },
     _subscribe(fn) {
       listeners.add(fn);
@@ -292,7 +288,9 @@ export function requireScope<T>(value: T | null, part: string, root: string): T 
 /** Returns a shallow copy of `source` omitting keys whose value is `undefined`. */
 export function definedProps(source: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(source)) {
+  for (const key in source) {
+    if (!Object.hasOwn(source, key)) continue;
+    const value = source[key];
     if (value !== undefined) out[key] = value;
   }
   return out;
@@ -301,7 +299,9 @@ export function definedProps(source: Record<string, unknown>): Record<string, un
 /** Normalizes host props (`data-*` booleans to `""`/omitted, `aria-*` booleans to `"true"`/`"false"`). */
 export function hostElementProps(props: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(props)) {
+  for (const name in props) {
+    if (!Object.hasOwn(props, name)) continue;
+    const value = props[name];
     if (value === undefined) continue;
     if (name.startsWith("data-")) {
       if (value === false) continue;
@@ -343,12 +343,9 @@ export function watchPointerBridge(
   if (!to.isConnected || !Number.isFinite(clientX)) return undefined;
   const check = inside(from.getBoundingClientRect(), to.getBoundingClientRect());
   if (!check(clientX, clientY)) return undefined;
-  const doc = to.ownerDocument;
-  const onMove = (move: PointerEvent): void => {
+  return listen(to.ownerDocument, "pointermove", (move) => {
     if (!check(move.clientX, move.clientY)) onLeave(move);
-  };
-  doc.addEventListener("pointermove", onMove);
-  return () => doc.removeEventListener("pointermove", onMove);
+  });
 }
 
 /** True when a single React child is an SVG or icon element rather than an interactive trigger element. */
@@ -418,6 +415,17 @@ function marked(type: unknown, key: symbol): boolean {
   );
 }
 
+declare const process: { readonly env: { readonly NODE_ENV?: string } };
+
+/** Whether this is a development build; checks `NODE_ENV !== "production"`. */
+export function isDevelopment(): boolean {
+  try {
+    return process.env.NODE_ENV !== "production";
+  } catch {
+    return false;
+  }
+}
+
 /** Marks a part component as decoration. Returns it, so it can wrap a declaration. */
 export function asDecoration<Part>(part: Part): Part {
   return mark(part, DECORATION);
@@ -467,7 +475,9 @@ export function nodeText(
     return String(node);
   }
   if (Array.isArray(node)) {
-    return node.map((child) => nodeText(child as ReactNode, skip)).join("");
+    let out = "";
+    for (const child of node) out += nodeText(child as ReactNode, skip);
+    return out;
   }
   if (isValidElement(node)) {
     if (skip?.(node) || marked(node.type, DECORATION)) return "";
@@ -480,7 +490,9 @@ export function nodeText(
 export function pickDOMAttrs(props: Record<string, unknown> | undefined): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (!props) return out;
-  for (const [key, value] of Object.entries(props)) {
+  for (const key in props) {
+    if (!Object.hasOwn(props, key)) continue;
+    const value = props[key];
     if (value !== undefined && (key.startsWith("data-") || key.startsWith("aria-"))) {
       out[key] = value;
     }
@@ -588,7 +600,7 @@ export function toggleGroupEntry(props: Readonly<Record<string, unknown>>, value
   return { value, label, ...(props["disabled"] === true ? { disabled: true } : {}) };
 }
 
-export const ToggleGroupScopeContext = createContext<ToggleGroupScope | null>(null);
+export const ToggleGroupScopeContext = /* @__PURE__ */ createContext<ToggleGroupScope | null>(null);
 
 /** The ids a panel's title and description parts render with. */
 export interface PanelLabelIds {

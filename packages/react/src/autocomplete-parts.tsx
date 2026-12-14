@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type AutocompleteRootPartProps = HeadlessRootPropsOf<typeof autocompletePrimitive>;
 
-const parts = createParts(autocompletePrimitive, {
+const parts = /* @__PURE__ */ createParts(autocompletePrimitive, {
   root: "div",
   label: "span",
   input: "input",

@@ -79,6 +79,7 @@ import type {
 } from "@bevelo/core/primitives/tooltip";
 import { Tooltip as TooltipSurface, createTooltipController as createTooltipSurfaceController } from "./tooltip-surface";
 import { announce } from "@bevelo/dom";
+import { listen } from "@bevelo/runtime/events";
 import { useShortcut, useShortcutHint } from "./shortcuts";
 import { resolveClassName } from "./state-class";
 import type { StateClassName } from "./state-class";
@@ -90,6 +91,7 @@ import {
   assignRef,
   createOverlayController,
   idlePartState,
+  isDevelopment,
   isIconOnlyChild,
   joinClassNames,
   nodeText,
@@ -247,17 +249,6 @@ function hasOwnName(el: HTMLElement, contentId: string): boolean {
     spokenText(el).trim() !== "" ||
     el.querySelector("img[alt]:not([alt=''])") !== null
   );
-}
-
-declare const process: { readonly env: { readonly NODE_ENV?: string } };
-
-/** Whether this is a development build; a bundler replaces the expression. */
-function isDevelopment(): boolean {
-  try {
-    return process.env.NODE_ENV !== "production";
-  } catch {
-    return false;
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -479,9 +470,9 @@ interface TooltipRoot {
   readonly setTriggerPayload: (element: HTMLElement, payload: unknown) => void;
 }
 
-const TooltipContext = createContext<TooltipRoot | null>(null);
+const TooltipContext = /* @__PURE__ */ createContext<TooltipRoot | null>(null);
 /** The keys a Shortcut part shows: the enclosing trigger's, or the tooltip's. */
-const TooltipShortcutContext = createContext<string>("");
+const TooltipShortcutContext = /* @__PURE__ */ createContext<string>("");
 
 /** A controller's shortcut, published by the tooltip it is connected to and read by its triggers. */
 interface ShortcutStore {
@@ -728,19 +719,16 @@ export function TooltipTrigger<TPayload = unknown>(
         closeFromController();
       }
     };
-    element.addEventListener("pointerenter", onEnter);
-    element.addEventListener("pointerleave", onLeave);
-    element.addEventListener("focusin", onFocus);
-    element.addEventListener("focusout", onBlur);
-    element.addEventListener("click", onClick);
-    element.addEventListener("keydown", onKeyDown);
+    const off = [
+      listen(element, "pointerenter", onEnter),
+      listen(element, "pointerleave", onLeave),
+      listen(element, "focusin", onFocus),
+      listen(element, "focusout", onBlur),
+      listen(element, "click", onClick),
+      listen(element, "keydown", onKeyDown),
+    ];
     return () => {
-      element.removeEventListener("pointerenter", onEnter);
-      element.removeEventListener("pointerleave", onLeave);
-      element.removeEventListener("focusin", onFocus);
-      element.removeEventListener("focusout", onBlur);
-      element.removeEventListener("click", onClick);
-      element.removeEventListener("keydown", onKeyDown);
+      for (const stop of off) stop();
     };
   }, [element]);
 
@@ -822,14 +810,12 @@ function TooltipBubble(props: BubbleProps): ReactElement {
       return;
     }
     gestures.setBubble(bubble);
-    const onEnter = (event: PointerEvent): void => gestures.enterBubble(event);
-    const onLeave = (event: PointerEvent): void => gestures.leaveBubble(event);
-    bubble.addEventListener("pointerenter", onEnter);
-    bubble.addEventListener("pointerleave", onLeave);
+    const offEnter = listen(bubble, "pointerenter", (event) => gestures.enterBubble(event));
+    const offLeave = listen(bubble, "pointerleave", (event) => gestures.leaveBubble(event));
     return () => {
       gestures.setBubble(null);
-      bubble.removeEventListener("pointerenter", onEnter);
-      bubble.removeEventListener("pointerleave", onLeave);
+      offEnter();
+      offLeave();
     };
   }, [bubble, gestures]);
 

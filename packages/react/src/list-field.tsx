@@ -55,7 +55,8 @@ import {
 import type { ChangeDetails, ListboxOption, Placement, PopupPlacementProps } from "@bevelo/core";
 import { announce } from "@bevelo/dom";
 import { shallowEqualArray } from "@bevelo/runtime/equal";
-import { countItems, useLoadMore } from "./load-more";
+import { listen } from "@bevelo/runtime/events";
+import { COUNT_ANNOUNCE_DELAY, countItems, defaultCountLabel, useLoadMore, useScrollLoadMore } from "./load-more";
 import { assignRef, buildMatchSegments, iconNode, isListItem, itemTextToMark, markSegments, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import { usePortalTarget } from "./portal-context";
@@ -67,6 +68,7 @@ type ListData = readonly ListDataItem[];
 // One reference for "no items", so a host that passes no `items` sends the same
 // array every render and the kernel's identity diff sees no change.
 const NO_ITEMS: ListData = [];
+const PANEL_STYLE = { position: "fixed", left: "0", top: "0" } as const;
 
 /** The match a field applies: on, off, a named rule, or the host's predicate. */
 export type ListFieldFilter =
@@ -123,15 +125,6 @@ interface Entry {
 type Modality = "keyboard" | "pointer";
 type Pending = "first" | "last" | "selected-first" | "selected-last" | "focus-first" | "focus-selected";
 
-/** How long typing must pause before the count of matches is announced. */
-export const COUNT_ANNOUNCE_DELAY = 500;
-/** How close to the end of the list, in pixels, a scroll asks for the next page. */
-export const LOAD_MORE_THRESHOLD = 8;
-
-export function defaultCountLabel(count: number): string {
-  return count === 1 ? "1 result" : `${count} results`;
-}
-
 export interface ListFieldProps extends PopupPlacementProps {
   readonly kind: ListFieldKind;
   readonly placement?: Placement | undefined;
@@ -185,7 +178,7 @@ export interface ListFieldProps extends PopupPlacementProps {
 }
 
 /** The hidden chips' count, which a chips row's overflow part shows. */
-const ChipsHiddenContext = createContext<number>(0);
+const ChipsHiddenContext = /* @__PURE__ */ createContext<number>(0);
 
 export interface ListFieldScope {
   readonly kind: ListFieldKind;
@@ -261,10 +254,10 @@ export interface ListFieldScope {
   readonly containerElement: HTMLElement | DocumentFragment | undefined;
 }
 
-export const ListFieldContext = createContext<ListFieldScope | null>(null);
-const GroupContext = createContext<{ readonly id: string; readonly labelId: string } | null>(null);
-const ItemContext = createContext<{ readonly label: string; readonly selected: boolean } | null>(null);
-const ChipContext = createContext<{ readonly value: string } | null>(null);
+export const ListFieldContext = /* @__PURE__ */ createContext<ListFieldScope | null>(null);
+const GroupContext = /* @__PURE__ */ createContext<{ readonly id: string; readonly labelId: string } | null>(null);
+const ItemContext = /* @__PURE__ */ createContext<{ readonly label: string; readonly selected: boolean } | null>(null);
+const ChipContext = /* @__PURE__ */ createContext<{ readonly value: string } | null>(null);
 
 export function useListField(): ListFieldScope | null {
   return useContext(ListFieldContext);
@@ -481,13 +474,17 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     if (isRowKey(key)) count += 1;
   }
   const trimmedDraft = isCombobox ? (draft ?? "").trim() : "";
-  const createText =
-    trimmedDraft !== "" &&
-    ![...entries.current].some(
-      ([key, entry]) => key !== CREATE_KEY && foldSearchText(entry.label) === foldSearchText(trimmedDraft),
-    )
-      ? trimmedDraft
-      : "";
+  const foldedDraft = trimmedDraft === "" ? "" : foldSearchText(trimmedDraft);
+  let draftMatched = false;
+  if (trimmedDraft !== "") {
+    for (const [key, entry] of entries.current) {
+      if (key !== CREATE_KEY && foldSearchText(entry.label) === foldedDraft) {
+        draftMatched = true;
+        break;
+      }
+    }
+  }
+  const createText = trimmedDraft !== "" && !draftMatched ? trimmedDraft : "";
 
   const emitValues = (next: string[], reason: string, event?: unknown): boolean => {
     const details = createDetails({ reason, ...(event === undefined ? {} : { event }) });
@@ -663,18 +660,21 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     if (reportedActive.current === active) return;
     reportedActive.current = active;
     const keys = navKeys(listRef.current);
-    report("onHighlight", active, { index: active === undefined ? -1 : keys.indexOf(active) });
-  });
+    latest.current.onHighlight?.(active, { index: active === undefined ? -1 : keys.indexOf(active) });
+  }, [active]);
 
   // A press outside the field and its list closes the list.
   useEffect(() => {
     if (!open || typeof document === "undefined") return;
-    const onPointerDown = (event: Event): void => {
-      if (contains(rootRef.current, event.target) || contains(contentRef.current, event.target)) return;
-      dismissRef.current("outside-press", event);
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+    return listen(
+      document,
+      "pointerdown",
+      (event) => {
+        if (contains(rootRef.current, event.target) || contains(contentRef.current, event.target)) return;
+        dismissRef.current("outside-press", event);
+      },
+      true,
+    );
   }, [open]);
   const dismissRef = useRef(dismiss);
   dismissRef.current = dismiss;
@@ -694,13 +694,21 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
       setQuery(defaultText);
     }
   };
+  const boundForm = useRef<{ readonly form: HTMLFormElement; readonly off: () => void } | null>(null);
   useEffect(() => {
-    const formEl = inputRef.current?.form;
-    if (!formEl) return;
-    const onReset = (): void => resetRef.current();
-    formEl.addEventListener("reset", onReset);
-    return () => formEl.removeEventListener("reset", onReset);
+    const formEl = inputRef.current?.form ?? null;
+    if (formEl === (boundForm.current?.form ?? null)) return;
+    boundForm.current?.off();
+    boundForm.current =
+      formEl === null ? null : { form: formEl, off: listen(formEl, "reset", () => resetRef.current()) };
   });
+  useEffect(
+    () => () => {
+      boundForm.current?.off();
+      boundForm.current = null;
+    },
+    [],
+  );
 
   const choose = (key: string, event?: unknown): void => {
     if (disabled || readOnly) return;
@@ -746,13 +754,15 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
   };
 
   /** The rows a select-all row covers: the enabled ones on show, in its group. */
-  const covered = (group: string | undefined): string[] =>
-    [...entries.current]
-      .filter(
-        ([key, entry]) =>
-          isRowKey(key) && entry.visible && !entry.disabled && (group === undefined || entry.group === group),
-      )
-      .map(([key]) => key);
+  const covered = (group: string | undefined): string[] => {
+    const rows: string[] = [];
+    for (const [key, entry] of entries.current) {
+      if (isRowKey(key) && entry.visible && !entry.disabled && (group === undefined || entry.group === group)) {
+        rows.push(key);
+      }
+    }
+    return rows;
+  };
 
   const selectAllState = (
     group?: string,
@@ -1348,17 +1358,7 @@ export function FieldContent({
   }, [open, placement.placement, placement.offset, placement.alignOffset]);
   // A scroll near the end of any list in the content asks for the next page.
   // Scroll does not bubble, so the listener is on the capture phase.
-  useIsomorphicLayoutEffect(() => {
-    const el = node.current;
-    if (!open || el === null) return;
-    const onScroll = (event: Event): void => {
-      const target = event.target as HTMLElement | null;
-      if (target === null || typeof target.scrollHeight !== "number") return;
-      if (target.scrollHeight - target.scrollTop - target.clientHeight <= LOAD_MORE_THRESHOLD) scope.requestMore();
-    };
-    el.addEventListener("scroll", onScroll, true);
-    return () => el.removeEventListener("scroll", onScroll, true);
-  }, [open, scope.requestMore]);
+  useScrollLoadMore(node, open, scope.requestMore);
   if (!open && !keepMounted) return null;
   const content = createElement(
     "div",
@@ -1369,7 +1369,7 @@ export function FieldContent({
       "data-modality": scope.modality,
       hidden: !open,
       ...rest,
-      style: { position: "fixed", left: 0, top: 0, ...style },
+      style: style === undefined ? PANEL_STYLE : { ...PANEL_STYLE, ...style },
       ref: (el: HTMLDivElement | null) => {
         node.current = el;
         scope.contentRef.current = el;

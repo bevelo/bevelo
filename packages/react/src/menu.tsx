@@ -80,6 +80,7 @@ import type {
   Ref,
 } from "react";
 import { createDetails } from "@bevelo/core";
+import { listen } from "@bevelo/runtime/events";
 import type {
   AttrValue,
   ChangeDetails,
@@ -109,6 +110,7 @@ import {
   assignRef,
   createOverlayController,
   idlePartState,
+  isDevelopment,
   nodeText,
   pickDOMAttrs,
   pickPlacement,
@@ -399,7 +401,7 @@ interface MenuRoot {
   readonly onChange: ((value: string) => void) | undefined;
 }
 
-const MenuContext = createContext<MenuRoot | null>(null);
+const MenuContext = /* @__PURE__ */ createContext<MenuRoot | null>(null);
 
 function useMenuRoot(part: string): MenuRoot {
   return requireScope(useContext(MenuContext), part, "Menu");
@@ -844,8 +846,8 @@ interface MenuPartRegistry {
   readonly changed: () => void;
 }
 
-const MenuPartRegistryContext = createContext<MenuPartRegistry | null>(null);
-const MenuPartParentContext = createContext<object | null>(null);
+const MenuPartRegistryContext = /* @__PURE__ */ createContext<MenuPartRegistry | null>(null);
+const MenuPartParentContext = /* @__PURE__ */ createContext<object | null>(null);
 
 /** The types whose children are parts, rebuilt from their registered descendants. */
 function isContainerPart(type: ElementType): boolean {
@@ -1001,7 +1003,7 @@ export function MenuItem(props: MenuItemProps): ReactNode {
   const iconOnly = onlyIcons(props.children) && !hasAriaLabel(props);
   const rootId = root?.triggerId;
   useIsomorphicLayoutEffect(() => {
-    if (iconOnly && rootId !== undefined && isDevelopmentBuild()) {
+    if (iconOnly && rootId !== undefined && isDevelopment()) {
       console.warn(
         `Menu #${rootId}: an item with only an icon has no accessible name. Give it an aria-label.`,
       );
@@ -1019,16 +1021,6 @@ function onlyIcons(children: ReactNode): boolean {
 
 function hasAriaLabel(props: object): boolean {
   return (props as Record<string, unknown>)["aria-label"] !== undefined;
-}
-
-declare const process: { readonly env: { readonly NODE_ENV?: string } };
-
-function isDevelopmentBuild(): boolean {
-  try {
-    return process.env.NODE_ENV !== "production";
-  } catch {
-    return false;
-  }
 }
 
 export function MenuCheckboxItem(props: MenuCheckboxItemProps): ReactNode {
@@ -1215,11 +1207,11 @@ const DRAG_SELECT_MS = 200;
  */
 function selectOnRelease(press: PointerEvent): () => void {
   const doc = (press.target as Node).ownerDocument ?? document;
-  const stop = (): void => {
-    doc.removeEventListener("pointerup", onUp, true);
-    doc.removeEventListener("pointercancel", stop, true);
+  const stop = () => {
+    offUp();
+    offCancel();
   };
-  const onUp = (event: PointerEvent): void => {
+  const onUp = (event: PointerEvent) => {
     if (event.pointerId !== press.pointerId) return;
     stop();
     const target = event.target;
@@ -1231,8 +1223,8 @@ function selectOnRelease(press: PointerEvent): () => void {
       row.click();
     }
   };
-  doc.addEventListener("pointerup", onUp, true);
-  doc.addEventListener("pointercancel", stop, true);
+  const offUp = listen(doc, "pointerup", onUp, true);
+  const offCancel = listen(doc, "pointercancel", stop, true);
   return stop;
 }
 
@@ -1240,8 +1232,7 @@ const SHEET_QUERY = "(pointer: coarse) and (max-width: 640px)";
 
 function subscribeSheet(listener: () => void): () => void {
   const query = window.matchMedia?.(SHEET_QUERY);
-  query?.addEventListener("change", listener);
-  return () => query?.removeEventListener("change", listener);
+  return query ? listen(query, "change", listener) : () => {};
 }
 
 /** Whether `"auto"` presents a sheet: a small screen used by touch. */

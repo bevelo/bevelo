@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type CalendarRootPartProps = HeadlessRootPropsOf<typeof calendarPrimitive>;
 
-const parts = createParts(calendarPrimitive, {
+const parts = /* @__PURE__ */ createParts(calendarPrimitive, {
   root: "div",
   grid: "div",
   previous: "button",

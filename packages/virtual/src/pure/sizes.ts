@@ -45,11 +45,8 @@ export function normalizeLength(value: number): number {
 
 /** Clamps an index into `[0, count - 1]`; a non-finite index becomes an edge. */
 export function clampIndex(value: number, count: number): number {
-  if (count <= 0) return 0;
-  if (Number.isNaN(value) || value <= 0) return 0;
-  if (value === Infinity) return count - 1;
-  if (value === -Infinity) return 0;
-  return Math.min(Math.floor(value), count - 1);
+  if (count <= 0 || !(value > 0)) return 0;
+  return value >= count - 1 ? count - 1 : Math.floor(value);
 }
 
 /**

@@ -5,7 +5,9 @@
 // @experimental — may change in any minor release.
 
 import { frameLoopOf } from "./document-runtime";
+import { listen } from "./events";
 import type { ItemTrack } from "./pure/geometry";
+import { notifyEach } from "./pure/store";
 import type { Point, Rect, Size } from "./types";
 
 export { canScroll, startAutoscroll } from "./autoscroll";
@@ -93,8 +95,7 @@ export function scrollerOf(target: Element | Window): Scroller {
 /** The scroll events of one target: one native listener pair, shared by every subscriber. */
 interface ScrollWatch {
   readonly listeners: Set<(offset: Point) => void>;
-  readonly onScrollEvent: () => void;
-  readonly onScrollEnd: () => void;
+  readonly detach: () => void;
   active: boolean;
   dirty: boolean;
   directPolling: boolean;
@@ -113,12 +114,12 @@ function watchOf(target: Element | Window): ScrollWatch {
   if (watch !== undefined) return watch;
   const doc = documentOf(target);
   const timers = doc.defaultView ?? globalThis;
-  const idle = (): void => {
+  const idle = () => {
     timers.clearTimeout(w.idleTimer);
     w.idleTimer = undefined;
     w.active = false;
   };
-  const onScrollEvent = (): void => {
+  const onScrollEvent = () => {
     idle();
     w.active = true;
     w.idleTimer = timers.setTimeout(idle, SCROLL_IDLE_MS);
@@ -126,18 +127,22 @@ function watchOf(target: Element | Window): ScrollWatch {
     w.dirty = true;
     frameLoopOf(doc).request();
   };
+  const unsubScroll = listen(target, "scroll", onScrollEvent, { passive: true });
+  const unsubEnd = listen(target, "scrollend", idle, { passive: true });
+  const detach = () => {
+    idle();
+    unsubScroll();
+    unsubEnd();
+  };
   const w: ScrollWatch = {
     listeners: new Set(),
-    onScrollEvent,
-    onScrollEnd: idle,
+    detach,
     active: false,
     dirty: false,
     directPolling: false,
     idleTimer: undefined,
     stopJob: null,
   };
-  target.addEventListener("scroll", onScrollEvent, { passive: true });
-  target.addEventListener("scrollend", idle, { passive: true });
   watches.set(target, (watch = w));
   return watch;
 }
@@ -150,7 +155,7 @@ export function onScroll(target: Element | Window, listener: (offset: Point) => 
   const watch = watchOf(target);
   const doc = documentOf(target);
   // A wrapper per subscription, so the same function subscribed twice is two subscriptions.
-  const record = (offset: Point): void => listener(offset);
+  const record = (offset: Point) => listener(offset);
   watch.listeners.add(record);
   watch.stopJob ??= frameLoopOf(doc).job({
     kind: "read",
@@ -160,7 +165,7 @@ export function onScroll(target: Element | Window, listener: (offset: Point) => 
       if (!watch.dirty) return;
       watch.dirty = false;
       const offset = scrollerOf(target).offset();
-      for (const next of Array.from(watch.listeners)) if (watch.listeners.has(next)) next(offset);
+      notifyEach(watch.listeners, (next) => next(offset));
     },
   });
   return () => {
@@ -169,12 +174,7 @@ export function onScroll(target: Element | Window, listener: (offset: Point) => 
     watch.stopJob = null;
     watch.dirty = false;
     if (!watch.directPolling) {
-      const timers = doc.defaultView ?? globalThis;
-      timers.clearTimeout(watch.idleTimer);
-      watch.idleTimer = undefined;
-      watch.active = false;
-      target.removeEventListener("scroll", watch.onScrollEvent);
-      target.removeEventListener("scrollend", watch.onScrollEnd);
+      watch.detach();
       watches.delete(target);
     }
   };
@@ -312,11 +312,10 @@ export function observeSize(
     frameLoopOf(doc).request();
   }
   subscribers.add(subscriber);
-  const own = subscribers;
   return () => {
-    if (!own.delete(subscriber)) return;
+    if (!subscribers.delete(subscriber)) return;
     hub.owed.delete(subscriber);
-    if (own.size > 0) return;
+    if (subscribers.size > 0) return;
     hub.subscribers.delete(el);
     hub.latest.delete(el);
     hub.observer.unobserve(el);

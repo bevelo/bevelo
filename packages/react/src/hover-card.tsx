@@ -27,6 +27,7 @@ import {
   useOpenChangeComplete,
 } from "./compound-helpers";
 import { bindFocusFlow, hoverCapability } from "@bevelo/dom";
+import { listen } from "@bevelo/runtime/events";
 import { trackKeyboardFocus } from "@bevelo/core";
 import type { HoverPopupChangeDetails } from "@bevelo/core/primitives/tooltip";
 import type {
@@ -172,7 +173,7 @@ interface HoverCardCompoundScope {
   readonly registerPart: () => () => void;
 }
 
-const HoverCardCompoundContext = createContext<HoverCardCompoundScope | null>(null);
+const HoverCardCompoundContext = /* @__PURE__ */ createContext<HoverCardCompoundScope | null>(null);
 
 /** A trigger's state, as its class name and render function read it. */
 function triggerState(open: boolean): PrimitiveState {
@@ -238,19 +239,14 @@ export function HoverCardTrigger({
       return;
     }
     trackKeyboardFocus(element.ownerDocument);
-    const enter = (event: PointerEvent): void => intent.enter(event, element);
-    const leave = (event: PointerEvent): void => intent.leave(event, element);
-    const focus = (event: FocusEvent): void => intent.focus(event, element);
-    const blur = (event: FocusEvent): void => intent.blur(event);
-    element.addEventListener("pointerenter", enter);
-    element.addEventListener("pointerleave", leave);
-    element.addEventListener("focusin", focus);
-    element.addEventListener("focusout", blur);
+    const off = [
+      listen(element, "pointerenter", (event) => intent.enter(event, element)),
+      listen(element, "pointerleave", (event) => intent.leave(event, element)),
+      listen(element, "focusin", (event) => intent.focus(event, element)),
+      listen(element, "focusout", (event) => intent.blur(event)),
+    ];
     return () => {
-      element.removeEventListener("pointerenter", enter);
-      element.removeEventListener("pointerleave", leave);
-      element.removeEventListener("focusin", focus);
-      element.removeEventListener("focusout", blur);
+      for (const stop of off) stop();
     };
   }, [element, intent]);
 
@@ -474,26 +470,21 @@ export function HoverCard(props: HoverCardProps): ReactElement {
 
   useLayoutEffect(() => {
     if (!card) return;
-    const enter = (event: PointerEvent): void => intent.enterPanel(event);
-    const leave = (event: PointerEvent): void => intent.leavePanel(event);
-    const blur = (event: FocusEvent): void => intent.blurPanel(event);
-    const keydown = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape") return;
-      const api = live.current.props.controller ?? controllerRef.current;
-      if (!api.isOpen()) return;
-      event.preventDefault();
-      live.current.anchorEl?.focus();
-      api.close({ reason: "escape-key", event });
-    };
-    card.addEventListener("pointerenter", enter);
-    card.addEventListener("pointerleave", leave);
-    card.addEventListener("focusout", blur);
-    card.addEventListener("keydown", keydown);
+    const off = [
+      listen(card, "pointerenter", (event) => intent.enterPanel(event)),
+      listen(card, "pointerleave", (event) => intent.leavePanel(event)),
+      listen(card, "focusout", (event) => intent.blurPanel(event)),
+      listen(card, "keydown", (event) => {
+        if (event.key !== "Escape") return;
+        const api = live.current.props.controller ?? controllerRef.current;
+        if (!api.isOpen()) return;
+        event.preventDefault();
+        live.current.anchorEl?.focus();
+        api.close({ reason: "escape-key", event });
+      }),
+    ];
     return () => {
-      card.removeEventListener("pointerenter", enter);
-      card.removeEventListener("pointerleave", leave);
-      card.removeEventListener("focusout", blur);
-      card.removeEventListener("keydown", keydown);
+      for (const stop of off) stop();
     };
   }, [card, intent]);
 
@@ -528,6 +519,8 @@ export function HoverCard(props: HoverCardProps): ReactElement {
     </HoverCardCompoundContext.Provider>
   );
 }
+
+HoverCard.displayName = "HoverCard";
 
 function HoverCardSurface(props: HoverCardProps): ReactElement {
   const {
@@ -610,8 +603,6 @@ function HoverCardSurface(props: HoverCardProps): ReactElement {
     </PortalTargetProvider>
   ) as ReactElement;
 }
-
-HoverCard.displayName = "HoverCard";
 
 /** A controller for a `HoverCard`: its `show()` and `close()`, once it is mounted. */
 export function createHoverCardController(): Controller<PrimitiveHoverCardApi> {

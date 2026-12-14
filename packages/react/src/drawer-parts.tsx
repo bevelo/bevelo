@@ -28,7 +28,7 @@ export type DrawerRootPartProps = HeadlessRootPropsOf<typeof drawerPrimitive> & 
   readonly children?: ReactNode;
 };
 
-const parts = createParts(drawerPrimitive, {
+const parts = /* @__PURE__ */ createParts(drawerPrimitive, {
   root: { portal: true },
   handle: "button",
   close: "button",

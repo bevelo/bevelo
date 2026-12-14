@@ -113,9 +113,13 @@ function isDescriptionContent(node: unknown): boolean {
   return typeof node === "object" && "tag" in (node as Record<string, unknown>);
 }
 
-export function DialogSurface(props: DialogSurfaceProps): ReactNode {
+export interface DialogSurfaceBaseProps extends DialogSurfaceProps {
+  readonly primitive: typeof dialogPrimitive;
+}
+
+export function DialogSurfaceBase(props: DialogSurfaceBaseProps): ReactNode {
   const options = props.options;
-  const handle = usePrimitive(props.alert ? alertDialogPrimitive : dialogPrimitive, definedProps({
+  const handle = usePrimitive(props.primitive, definedProps({
     open: options.open,
     defaultOpen: options.defaultOpen,
     modal: options.modal,
@@ -136,6 +140,13 @@ export function DialogSurface(props: DialogSurfaceProps): ReactNode {
     onCancel: options.onCancel,
   }) as Partial<PrimitiveDialogOptions>);
   return createElement(DialogSurfaceView, { ...props, handle });
+}
+
+export function DialogSurface(props: DialogSurfaceProps): ReactNode {
+  return createElement(DialogSurfaceBase, {
+    ...props,
+    primitive: props.alert ? alertDialogPrimitive : dialogPrimitive,
+  });
 }
 
 export function DialogSurfaceView(props: DialogSurfaceViewProps): ReactNode {

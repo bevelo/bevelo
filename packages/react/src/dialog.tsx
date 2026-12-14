@@ -54,6 +54,7 @@ import type {
 } from "react";
 import { createDetails } from "@bevelo/core";
 import { shallowEqualRecord } from "@bevelo/runtime/equal";
+import { listen } from "@bevelo/runtime/events";
 import type { ChangeDetails, DismissAttemptDetails } from "@bevelo/core";
 import type { PrimitiveDialogInitialFocus, PrimitiveDialogState } from "@bevelo/core/primitives/dialog";
 import { Dialog as DialogSurface } from "./dialog-surface";
@@ -346,8 +347,8 @@ interface NestedDialog {
   readonly stack: () => number | undefined;
 }
 
-const DialogContext = createContext<DialogRoot | null>(null);
-const DialogShortcutContext = createContext<string>("");
+const DialogContext = /* @__PURE__ */ createContext<DialogRoot | null>(null);
+const DialogShortcutContext = /* @__PURE__ */ createContext<string>("");
 
 function useDialogRoot(part: string): DialogRoot {
   return requireScope(useContext(DialogContext), part, "Dialog");
@@ -448,9 +449,7 @@ export function DialogTrigger<TPayload = unknown>(
 
   useLayoutEffect(() => {
     if (!element) return;
-    const handleClick = (event: MouseEvent): void => press("trigger-press", event);
-    element.addEventListener("click", handleClick, true);
-    return () => element.removeEventListener("click", handleClick, true);
+    return listen(element, "click", (event) => press("trigger-press", event), true);
   }, [element, press]);
 
   const withShortcut = (node: ReactElement): ReactElement =>

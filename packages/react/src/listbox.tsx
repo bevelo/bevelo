@@ -24,13 +24,13 @@ import type { PartElementProps, RenderProp } from "./primitive";
 import { asItemIcon, definedProps, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import {
+  buildIndexByValue,
   listOptionsOf,
+  mapChangeValue,
   normalizeListData,
   normalizeValueProp,
   optionKey,
   optionLabel,
-  originalValue,
-  originalValues,
 } from "./option-rows";
 import { useCollection, useCollectionItem } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
@@ -356,13 +356,7 @@ export function Listbox(props: ListboxProps): ReactNode {
     const handler = onChange;
     if (handler === undefined) return undefined;
     return (next, details) => {
-      const mapped =
-        next === null
-          ? null
-          : Array.isArray(next)
-            ? originalValues(next, originals)
-            : originalValue(next, originals);
-      (handler as (value: unknown, details: unknown) => void)(mapped, details);
+      (handler as (value: unknown, details: unknown) => void)(mapChangeValue(next, originals), details);
     };
   }, [onChange, originals]);
   const resolvedLabel =
@@ -406,15 +400,7 @@ export function Listbox(props: ListboxProps): ReactNode {
   // addresses a row its part doesn't have yet.
   const rows = handle.instance.options().options ?? EMPTY_OPTIONS;
   const sections = useMemo(() => groupOptionSections(indexOptions(rows)), [rows]);
-  const indexByValue = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const s of sections) {
-      for (const entry of s.options) {
-        map.set(entry.option.value, entry.index);
-      }
-    }
-    return map;
-  }, [sections]);
+  const indexByValue = useMemo(() => buildIndexByValue(sections), [sections]);
 
   const controllerApi = useMemo<ListboxApi>(
     () => ({

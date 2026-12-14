@@ -77,7 +77,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
 
   // base[i] is the estimate for i; measured[i] overrides it once set.
   const base: number[] = [];
-  const measured = Array.from<number | undefined>({ length: sizeCount });
+  const measured: (number | undefined)[] = [];
   let baseTotal = 0;
   for (let index = 0; index < sizeCount; index += 1) {
     const size = sanitizeSize(estimate(index));
@@ -87,7 +87,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
 
   // Fenwick tree, 1-based internally. Built in O(n) rather than n updates.
   const tree = new Float64Array(sizeCount + 1);
-  function buildTree(): void {
+  function buildTree() {
     for (let index = 1; index <= sizeCount; index += 1) {
       tree[index] = base[index - 1]!;
     }
@@ -103,14 +103,14 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
   const maxBit = sizeCount > 0 ? 1 << (31 - Math.clz32(sizeCount)) : 0;
 
   /** Adds `delta` to the size at `index`; touches only nodes covering it. */
-  function add(index: number, delta: number): void {
+  function add(index: number, delta: number) {
     for (let node = index + 1; node <= sizeCount; node += node & -node) {
       tree[node] = tree[node]! + delta;
     }
   }
 
   /** Sum of the first `length` items. */
-  function prefix(length: number): number {
+  function prefix(length: number) {
     let sum = 0;
     for (let node = length; node > 0; node -= node & -node) {
       sum += tree[node]!;
@@ -118,8 +118,29 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
     return sum;
   }
 
-  function inRange(index: number): boolean {
+  function inRange(index: number) {
     return Number.isInteger(index) && index >= 0 && index < sizeCount;
+  }
+
+  function lift(offset: number, strict: boolean) {
+    let index = 0;
+    let remaining = offset;
+    for (let bit = maxBit; bit > 0; bit >>>= 1) {
+      const next = index + bit;
+      if (next <= sizeCount) {
+        const value = tree[next]!;
+        if (strict ? value < remaining : value <= remaining) {
+          index = next;
+          remaining -= value;
+        }
+      }
+    }
+    return index;
+  }
+
+  function applyDelta(index: number, delta: number) {
+    add(index, delta);
+    runningTotal = Math.max(0, runningTotal + delta);
   }
 
   return {
@@ -133,10 +154,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       const previous = measured[index] ?? base[index]!;
       // Recorded even when it equals the estimate: the index is measured now.
       measured[index] = size;
-      if (previous === size) return;
-      const delta = size - previous;
-      add(index, delta);
-      runningTotal = Math.max(0, runningTotal + delta);
+      if (previous !== size) applyDelta(index, size - previous);
     },
 
     reset(index: number): void {
@@ -145,10 +163,7 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       if (previous === undefined) return;
       measured[index] = undefined;
       const delta = base[index]! - previous;
-      if (delta !== 0) {
-        add(index, delta);
-        runningTotal = Math.max(0, runningTotal + delta);
-      }
+      if (delta !== 0) applyDelta(index, delta);
     },
 
     sizeOf(index: number): number {
@@ -158,11 +173,11 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
     },
 
     total(): number {
-      return runningTotal > 0 ? runningTotal : 0;
+      return runningTotal;
     },
 
     clear(): void {
-      measured.fill(undefined);
+      measured.length = 0;
       buildTree();
       runningTotal = baseTotal;
     },
@@ -172,9 +187,8 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
     },
 
     offsetOf(index: number): number {
-      if (sizeCount === 0) return 0;
-      if (!(index > 0)) return 0;
-      if (index >= sizeCount) return runningTotal > 0 ? runningTotal : 0;
+      if (sizeCount === 0 || !(index > 0)) return 0;
+      if (index >= sizeCount) return runningTotal;
       const value = prefix(Math.floor(index));
       return value > 0 ? value : 0;
     },
@@ -185,48 +199,21 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       // At or past the end belongs to the last item; this also covers an
       // all-zero-size list, where no boundary is ever strictly after 0.
       if (offset === Number.POSITIVE_INFINITY || offset >= runningTotal) return sizeCount - 1;
-
       // Fenwick binary lifting: the largest index whose prefix is <= offset is
       // the item starting there (or containing it when it starts before).
-      let index = 0;
-      let remaining = offset;
-      for (let bit = maxBit; bit > 0; bit >>>= 1) {
-        const next = index + bit;
-        if (next <= sizeCount) {
-          const value = tree[next]!;
-          if (value <= remaining) {
-            index = next;
-            remaining -= value;
-          }
-        }
-      }
-      return Math.min(index, sizeCount - 1);
+      return Math.min(lift(offset, false), sizeCount - 1);
     },
 
     lowerBound(offset: number): number {
       if (sizeCount === 0 || !(offset > 0)) {
         return 0;
       }
-      const safeTotal = runningTotal > 0 ? runningTotal : 0;
-      if (offset === Number.POSITIVE_INFINITY || offset > safeTotal) {
+      if (offset === Number.POSITIVE_INFINITY || offset > runningTotal) {
         return sizeCount;
       }
-
       // Fenwick binary lifting: largest index whose prefix is strictly < offset,
       // so index + 1 is the smallest index with prefix >= offset.
-      let index = 0;
-      let remaining = offset;
-      for (let bit = maxBit; bit > 0; bit >>>= 1) {
-        const next = index + bit;
-        if (next <= sizeCount) {
-          const value = tree[next]!;
-          if (value < remaining) {
-            index = next;
-            remaining -= value;
-          }
-        }
-      }
-      return Math.min(index + 1, sizeCount);
+      return Math.min(lift(offset, true) + 1, sizeCount);
     },
   };
 }

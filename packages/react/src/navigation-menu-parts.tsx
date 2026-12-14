@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type NavigationMenuRootPartProps = HeadlessRootPropsOf<typeof navigationMenuPrimitive>;
 
-const parts = createParts(navigationMenuPrimitive, {
+const parts = /* @__PURE__ */ createParts(navigationMenuPrimitive, {
   root: "div",
   item: "li",
   viewport: "div",

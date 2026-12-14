@@ -43,6 +43,7 @@ export function listen(
   return () => {
     if (!active) return;
     active = false;
-    target.removeEventListener(type, listener as EventListener, capture);
+    if (capture) target.removeEventListener(type, listener as EventListener, true);
+    else target.removeEventListener(type, listener as EventListener);
   };
 }

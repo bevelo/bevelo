@@ -19,6 +19,8 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement, 
 import { createDetails } from "@bevelo/core";
 import type { ChangeDetails } from "@bevelo/core";
 import { daysInMonth, parseDateInput } from "@bevelo/date";
+import { listen } from "@bevelo/runtime/events";
+import { assignRef } from "./compound-helpers";
 import { FieldContext, FieldNameContext } from "./field-context";
 import { cachedDateTimeFormat, cachedDisplayNames } from "./intl-cache";
 
@@ -990,7 +992,7 @@ type SegmentContextValue = {
 };
 
 /** Lets a host's own layout render each segment through the input it sits in. */
-export const SegmentContext = createContext<SegmentContextValue | null>(null);
+export const SegmentContext = /* @__PURE__ */ createContext<SegmentContextValue | null>(null);
 
 /** The group of segments with its hidden input, and the api a controller holds. */
 export function useSegmentedInput(options: SegmentedInputOptions): {
@@ -1122,17 +1124,17 @@ export function useSegmentedInput(options: SegmentedInputOptions): {
           engine.adopt(type, el, event);
         }
       };
-      el.addEventListener("beforeinput", onBeforeInput);
-      el.addEventListener("input", onInput);
+      const stopBeforeInput = listen(el, "beforeinput", onBeforeInput);
+      const stopInput = listen(el, "input", onInput);
       // Browsers differ on whether an `input` follows the end of a composition.
-      el.addEventListener("compositionend", onInput);
-      el.addEventListener("focus", select);
+      const stopCompositionEnd = listen(el, "compositionend", onInput);
+      const stopFocus = listen(el, "focus", select);
       cleanups.push(() => {
         cancelAnimationFrame(frame);
-        el.removeEventListener("beforeinput", onBeforeInput);
-        el.removeEventListener("input", onInput);
-        el.removeEventListener("compositionend", onInput);
-        el.removeEventListener("focus", select);
+        stopBeforeInput();
+        stopInput();
+        stopCompositionEnd();
+        stopFocus();
       });
     });
     return () => cleanups.forEach((cleanup) => cleanup());
@@ -1145,22 +1147,17 @@ export function useSegmentedInput(options: SegmentedInputOptions): {
         engine.reset();
       }
     };
-    document.addEventListener("keydown", submitOnEnter);
-    document.addEventListener("reset", onReset, true);
+    const stopKeyDown = listen(document, "keydown", submitOnEnter);
+    const stopReset = listen(document, "reset", onReset, true);
     return () => {
-      document.removeEventListener("keydown", submitOnEnter);
-      document.removeEventListener("reset", onReset, true);
+      stopKeyDown();
+      stopReset();
     };
   }, [engine]);
 
-  const setRoot = (node: HTMLElement | null): void => {
+  const setRoot = (node: HTMLElement | null) => {
     root.current = node;
-    const { ref } = latest.current;
-    if (typeof ref === "function") {
-      ref(node);
-    } else if (ref !== null && ref !== undefined) {
-      (ref as { current: HTMLElement | null }).current = node;
-    }
+    assignRef(latest.current.ref as Ref<HTMLElement> | undefined, node);
   };
 
   const named =

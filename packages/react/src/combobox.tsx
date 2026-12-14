@@ -20,6 +20,7 @@ import type {
 } from "@bevelo/core";
 import { definedProps, renderMirrorIcon, useOpenChangeComplete } from "./compound-helpers";
 import {
+  mapChangeValue,
   normalizeListData,
   normalizeValueProp,
   optionKey,
@@ -315,14 +316,7 @@ function ComboboxCompound(props: ComboboxProps): ReactNode {
       | undefined;
     if (handler === undefined) return undefined;
     return (next, details) => {
-      const raw = next as unknown;
-      const mapped =
-        raw === null || raw === undefined
-          ? raw
-          : Array.isArray(raw)
-            ? originalValues(raw as string[], originals)
-            : originalValue(raw as string, originals);
-      handler(mapped, details);
+      handler(mapChangeValue(next, originals), details);
     };
   }, [onChangeProp, originals]);
   const scope = useListFieldRoot({
@@ -605,7 +599,7 @@ export function Combobox(props: ComboboxProps): ReactNode {
       },
       setQuery: (q) => api.typeText(q),
     }),
-    [api, handle, itemToValue, normalized.originals],
+    [api, itemToValue, normalized.originals],
   );
   useControllerAttach(controller, controllerApi);
 
@@ -880,31 +874,33 @@ export function ComboboxChipRemove(props: Omit<ComponentPropsWithoutRef<"button"
   return createElement(FieldChipRemove, { scope: useListField(), ...props });
 }
 
-export function ComboboxItem({
-  index: _index,
-  ...props
-}: Omit<ComponentPropsWithoutRef<"div">, "onSelect" | "children"> & {
-  readonly value: string;
-  readonly label?: string | undefined;
-  readonly keywords?: readonly string[] | undefined;
-  readonly index?: number | undefined;
-  readonly disabled?: boolean | undefined;
-  readonly render?: ReactElement | ((props: Record<string, unknown>, state: ItemState) => ReactNode) | undefined;
-  readonly onSelect?: ((value: string) => void) | undefined;
-  readonly children?: ReactNode | ((state: ItemState) => ReactNode);
-}): ReactNode {
-  const scope = useListField();
-  if (scope === null) {
-    const { value, label: _label, keywords: _keywords, disabled, render: _render, onSelect: _onSelect, children, ...rest } = props;
-    const state = { selected: false, highlighted: false, disabled: disabled === true, maxReached: false };
-    return createElement(
-      "div",
-      { role: "option", "data-part": "option", "data-value": value, ...rest },
-      typeof children === "function" ? children(state) : children,
-    );
-  }
-  return createElement(FieldItem, { scope, ...props });
-}
+export const ComboboxItem = /* @__PURE__ */ asListItem(
+  function ComboboxItem({
+    index: _index,
+    ...props
+  }: Omit<ComponentPropsWithoutRef<"div">, "onSelect" | "children"> & {
+    readonly value: string;
+    readonly label?: string | undefined;
+    readonly keywords?: readonly string[] | undefined;
+    readonly index?: number | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly render?: ReactElement | ((props: Record<string, unknown>, state: ItemState) => ReactNode) | undefined;
+    readonly onSelect?: ((value: string) => void) | undefined;
+    readonly children?: ReactNode | ((state: ItemState) => ReactNode);
+  }): ReactNode {
+    const scope = useListField();
+    if (scope === null) {
+      const { value, label: _label, keywords: _keywords, disabled, render: _render, onSelect: _onSelect, children, ...rest } = props;
+      const state = { selected: false, highlighted: false, disabled: disabled === true, maxReached: false };
+      return createElement(
+        "div",
+        { role: "option", "data-part": "option", "data-value": value, ...rest },
+        typeof children === "function" ? children(state) : children,
+      );
+    }
+    return createElement(FieldItem, { scope, ...props });
+  },
+);
 
 export function ComboboxItemText(
   props: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
@@ -916,38 +912,44 @@ export function ComboboxItemText(
   return createElement(FieldItemText, { scope: useListField(), ...props });
 }
 
-export function ComboboxItemIndicator(
-  props: ComponentPropsWithoutRef<"span"> & {
-    readonly keepMounted?: boolean | undefined;
-    readonly render?:
-      | ((props: Record<string, unknown>, state: { readonly selected: boolean }) => ReactNode)
-      | undefined;
+export const ComboboxItemIndicator = /* @__PURE__ */ asDecoration(
+  function ComboboxItemIndicator(
+    props: ComponentPropsWithoutRef<"span"> & {
+      readonly keepMounted?: boolean | undefined;
+      readonly render?:
+        | ((props: Record<string, unknown>, state: { readonly selected: boolean }) => ReactNode)
+        | undefined;
+    },
+  ): ReactNode {
+    return createElement(FieldItemIndicator, props);
   },
-): ReactNode {
-  return createElement(FieldItemIndicator, props);
-}
+);
 
-export function ComboboxItemIcon({
-  mirror,
-  ...rest
-}: ComponentPropsWithoutRef<"span"> & {
-  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
-  readonly mirror?: boolean | undefined;
-}): ReactNode {
-  return renderMirrorIcon(mirror, rest as Record<string, unknown>, { "data-part": "icon" });
-}
+export const ComboboxItemIcon = /* @__PURE__ */ asItemIcon(
+  function ComboboxItemIcon({
+    mirror,
+    ...rest
+  }: ComponentPropsWithoutRef<"span"> & {
+    /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
+    readonly mirror?: boolean | undefined;
+  }): ReactNode {
+    return renderMirrorIcon(mirror, rest as Record<string, unknown>, { "data-part": "icon" });
+  },
+);
 
 /** The chosen item's icon, beside the input. Empty while nothing is chosen. */
-export function ComboboxValueIcon({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
-  const scope = useListField();
-  const chosen = scope?.values[0];
-  const display = children ?? (chosen === undefined ? undefined : scope?.iconFor(chosen));
-  return createElement(
-    "span",
-    { "data-part": "value-icon", "data-slot": "combobox-value-icon", "aria-hidden": "true", ...rest },
-    display,
-  );
-}
+export const ComboboxValueIcon = /* @__PURE__ */ asDecoration(
+  function ComboboxValueIcon({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
+    const scope = useListField();
+    const chosen = scope?.values[0];
+    const display = children ?? (chosen === undefined ? undefined : scope?.iconFor(chosen));
+    return createElement(
+      "span",
+      { "data-part": "value-icon", "data-slot": "combobox-value-icon", "aria-hidden": "true", ...rest },
+      display,
+    );
+  },
+);
 
 export function ComboboxChipsOverflow({
   count: countProp,
@@ -1025,13 +1027,6 @@ export function ComboboxSelectAll(
   }
   return createElement(FieldSelectAll, { scope, ...props });
 }
-
-// Decoration, kept out of an item's label: see `asDecoration`.
-asDecoration(ComboboxItemIndicator);
-asItemIcon(ComboboxItemIcon);
-asDecoration(ComboboxValueIcon);
-
-asListItem(ComboboxItem);
 
 /** Renders this list's data with its own parts, for custom layouts. */
 export function ComboboxItems({ items }: { readonly items: readonly ListDataItem[] }) {

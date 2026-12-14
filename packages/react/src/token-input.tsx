@@ -324,13 +324,13 @@ function TokenInputCompound(props: TokenInputSegmentsProps): ReactElement {
   // The form value follows every change at once, so a submit right after an edit posts it.
   const formRef = useRef<HTMLInputElement | null>(null);
   useLayoutEffect(() => {
-    const write = (): void => {
+    const write = () => {
       const field = formRef.current;
       if (field !== null && field.value !== store.text()) field.value = store.text();
     };
     write();
     return store.subscribe(write);
-  });
+  }, [store]);
 
   const controllerApi = useMemo<TokenInputApi>(
     () => ({

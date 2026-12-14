@@ -45,9 +45,12 @@ import {
 } from "@bevelo/core";
 import { addMonths, compare, datePlaceholder, formatISODate, parseTypedDate, startOfMonth } from "@bevelo/date";
 import type { CivilDate } from "@bevelo/date";
+import { listen } from "@bevelo/runtime/events";
 import { Calendar } from "./calendar";
 import {
   CalendarCompoundContext,
+  civilDateKey,
+  civilDayCount,
   matchesDate,
   rangeHasUnavailable,
   toCivilDate,
@@ -58,7 +61,7 @@ import {
 } from "./calendar-context";
 import * as DatePickerParts from "./date-picker-parts";
 import { FieldContext, FieldNameContext } from "./field-context";
-import { definedProps } from "./compound-helpers";
+import { assignRef, definedProps } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import { elementRef } from "./host-channels";
 import type { Controller } from "./controller";
@@ -151,9 +154,38 @@ function DatePickerPresetRow(props: {
   return usePart(handle, "preset", { children: label }, undefined, { index });
 }
 
-function civilDateKey(input: CivilDate | string | null | undefined): string {
-  if (input === undefined || input === null) return "";
-  return typeof input === "string" ? input : `${input.year}-${input.month}-${input.day}`;
+function usePopupPosition(
+  active: boolean,
+  getAnchor: () => Element | null | undefined,
+  getPanel: () => HTMLElement | null,
+  options: PositionElementOptions,
+  extraDep?: unknown,
+): void {
+  const binding = useRef<PositionBinding | null>(null);
+  const refs = useRef({ getAnchor, getPanel, options });
+  refs.current = { getAnchor, getPanel, options };
+  useIsomorphicLayoutEffect(() => {
+    binding.current?.destroy();
+    binding.current = null;
+    const panel = refs.current.getPanel();
+    const anchor = refs.current.getAnchor();
+    if (!active || panel === null || anchor === null || anchor === undefined) return;
+    binding.current = positionElement(anchor, panel, refs.current.options);
+    return () => {
+      binding.current?.destroy();
+      binding.current = null;
+    };
+  }, [
+    active,
+    extraDep,
+    options.placement,
+    options.offset,
+    options.alignOffset,
+    options.padding,
+    options.boundary,
+    options.arrow,
+    options.arrowPadding,
+  ]);
 }
 
 function extractRangePair(input: DatePickerValueInput): {
@@ -261,7 +293,7 @@ interface DatePickerCompoundScope {
   readonly arrow: (() => HTMLElement | undefined) | undefined;
   readonly arrowPadding: number | undefined;
 }
-const DatePickerCompoundContext = createContext<DatePickerCompoundScope | null>(null);
+const DatePickerCompoundContext = /* @__PURE__ */ createContext<DatePickerCompoundScope | null>(null);
 
 function hasCompoundParts(node: ReactNode): boolean {
   if (Array.isArray(node)) return node.some((c) => hasCompoundParts(c as ReactNode));
@@ -486,38 +518,31 @@ export function DatePicker(props: DatePickerProps): ReactElement {
   const assignRootRef = useCallback(
     (node: HTMLElement | null) => {
       rootNode.current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref !== undefined && ref !== null && "current" in ref) {
-        (ref as { current: HTMLElement | null }).current = node;
-      }
+      assignRef(ref as Ref<HTMLElement> | undefined, node);
     },
     [ref],
   );
-  const binding = useRef<PositionBinding | null>(null);
 
   useEffect(() => {
     if (!panelOpen || !dismissible) return;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (rootNode.current?.contains(target) || panelNode.current?.contains(target)) return;
-      kernel.close("outside-press");
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+    return listen(
+      document,
+      "pointerdown",
+      (event) => {
+        const target = event.target;
+        if (!(target instanceof Node)) return;
+        if (rootNode.current?.contains(target) || panelNode.current?.contains(target)) return;
+        kernel.close("outside-press");
+      },
+      true,
+    );
   }, [panelOpen, dismissible, kernel]);
 
-  useIsomorphicLayoutEffect(() => {
-    if (isCompound) return;
-    const panel = panelNode.current;
-    const anchor = anchorEl.current ?? field.current ?? trigger.current;
-    if (!panelOpen || panel === null || anchor === null) {
-      binding.current?.destroy();
-      binding.current = null;
-      return;
-    }
-    binding.current?.destroy();
-    const options: PositionElementOptions = {
+  usePopupPosition(
+    !isCompound && panelOpen,
+    () => anchorEl.current ?? field.current ?? trigger.current,
+    () => panelNode.current,
+    {
       placement: resolved.placement,
       offset: resolved.offset,
       alignOffset,
@@ -525,23 +550,8 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       boundary: resolved.boundary,
       arrow,
       arrowPadding,
-    };
-    binding.current = positionElement(anchor, panel, options);
-    return () => {
-      binding.current?.destroy();
-      binding.current = null;
-    };
-  }, [
-    isCompound,
-    panelOpen,
-    resolved.placement,
-    resolved.offset,
-    alignOffset,
-    resolved.padding,
-    resolved.boundary,
-    arrow,
-    arrowPadding,
-  ]);
+    },
+  );
 
   const rangeRef = useRef({ effectiveRange, rangeKey, draft, onChange, valueInput });
   rangeRef.current = { effectiveRange, rangeKey, draft, onChange, valueInput };
@@ -585,8 +595,7 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       ) {
         return false;
       }
-      const daysCount =
-        Math.round((Date.parse(formatISODate(e)) - Date.parse(formatISODate(s))) / 86_400_000) + 1;
+      const daysCount = civilDayCount(s, e);
       if (minDays !== undefined && daysCount < minDays) return false;
       if (maxDays !== undefined && daysCount > maxDays) return false;
       return true;
@@ -830,12 +839,10 @@ export function DatePicker(props: DatePickerProps): ReactElement {
     if (mode !== "range") return;
     const form = field.current?.form;
     if (!form) return;
-    const onReset = () => {
+    return listen(form, "reset", () => {
       emitRange(initialPair.start, initialPair.end, "reset");
       setDraft(NO_DRAFT);
-    };
-    form.addEventListener("reset", onReset);
-    return () => form.removeEventListener("reset", onReset);
+    });
   }, [mode, emitRange, initialPair]);
 
   // Each open shows the selected date's month, wherever browsing left it, in
@@ -1276,7 +1283,6 @@ export function DatePickerContent({
     readonly container?: HTMLElement | DocumentFragment | undefined;
   }): ReactNode {
   const scope = useContext(DatePickerCompoundContext);
-  const binding = useRef<PositionBinding | null>(null);
   const resolvedPlacement = resolvePlacement({
     placement: scope?.placement,
     side,
@@ -1289,45 +1295,24 @@ export function DatePickerContent({
     defaultOffset: 4,
   });
 
-  useIsomorphicLayoutEffect(() => {
-    const panel = scope?.panelNode.current ?? null;
-    const anchor =
+  usePopupPosition(
+    Boolean(scope?.panelOpen),
+    () =>
       typeof anchorProp === "function"
         ? anchorProp()
-        : (anchorProp ?? scope?.field.current ?? scope?.trigger.current ?? null);
-    if (!scope?.panelOpen || panel === null || anchor === null || anchor === undefined) {
-      binding.current?.destroy();
-      binding.current = null;
-      return;
-    }
-    binding.current?.destroy();
-    binding.current = positionElement(anchor, panel, {
+        : (anchorProp ?? scope?.field.current ?? scope?.trigger.current ?? null),
+    () => scope?.panelNode.current ?? null,
+    {
       placement: resolvedPlacement.placement,
       offset: resolvedPlacement.offset,
-      alignOffset: alignOffset ?? scope.alignOffset,
+      alignOffset: alignOffset ?? scope?.alignOffset,
       padding: resolvedPlacement.padding,
       boundary: resolvedPlacement.boundary,
-      arrow: arrow ?? scope.arrow,
-      arrowPadding: arrowPadding ?? scope.arrowPadding,
-    });
-    return () => {
-      binding.current?.destroy();
-      binding.current = null;
-    };
-  }, [
-    scope?.panelOpen,
+      arrow: arrow ?? scope?.arrow,
+      arrowPadding: arrowPadding ?? scope?.arrowPadding,
+    },
     anchorProp,
-    resolvedPlacement.placement,
-    resolvedPlacement.offset,
-    alignOffset,
-    scope?.alignOffset,
-    resolvedPlacement.padding,
-    resolvedPlacement.boundary,
-    arrow,
-    arrowPadding,
-    scope?.arrow,
-    scope?.arrowPadding,
-  ]);
+  );
 
   if (scope === null) return null;
 

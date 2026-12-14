@@ -34,7 +34,7 @@
 
 import { Fragment, createElement } from "react";
 import { definedProps } from "./compound-helpers";
-import type { CSSProperties, ReactNode, Ref } from "react";
+import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type { Child, LayerPhase } from "@bevelo/core";
 import type { SheetDetent, SheetDirection } from "@bevelo/core/foundation/popups";
 import { sheetPrimitive } from "@bevelo/core/primitives/sheet";
@@ -211,6 +211,32 @@ export function Sheet(props: SheetProps): ReactNode {
 }
 
 Sheet.displayName = "Sheet";
+
+/**
+ * The props a sheet drawer takes: the sheet's own, with the edge narrowed to a
+ * side and the list of places replaced by the one place a drawer rests on.
+ */
+export type SheetDrawerProps = Omit<SheetProps, "side" | "detents"> & {
+  /** The edge it comes from. A drawer has no top/bottom reading. */
+  side?: "left" | "right" | undefined;
+  /** The one place it rests on. `"content"` is its own measured size. */
+  detent?: SheetDetent | undefined;
+};
+
+/**
+ * A sheet configured as a drawer: one side, one place.
+ *
+ * It is `<Sheet>` - the same primitive, the same layer, focus trap, drag and
+ * hand-off - and the two lines below are the whole difference. That is the
+ * point: a side panel is a sheet whose edge is fixed and whose list of places
+ * has one entry, so there is nothing to re-implement and nothing to keep in
+ * sync.
+ */
+export function SheetDrawer(props: SheetDrawerProps): ReactElement {
+  const { side = "right", detent = "content", ...rest } = props;
+  return createElement(Sheet, { ...rest, side, detents: [detent] });
+}
+SheetDrawer.displayName = "SheetDrawer";
 
 // The reason a sheet closed, widened with the gesture that is its own.
 export type { PrimitiveSheetDismissReason as SheetDismissReason } from "@bevelo/core/primitives/sheet";

@@ -90,12 +90,10 @@ interface FrameCore {
   readonly disposed: boolean;
   /** Runs one frame. Throws whatever a job throws. */
   runFrame(now: number): void;
-  /** The loop installs its scheduling hook here; it is called whenever demand appears. */
-  onDemand(listener: () => void): void;
   dispose(): void;
 }
 
-function createCore(readNow: () => number): FrameCore {
+function createCore(readNow: () => number, onDemand: () => void = NOOP): FrameCore {
   /** One sorted job list per kind, in pass order: read, compute, write. */
   const lists: JobRecord[][] = [[], [], []];
   /** Scheduler callbacks not yet run, by handle, with the removal of the job that runs each. */
@@ -106,15 +104,14 @@ function createCore(readNow: () => number): FrameCore {
   let requested = false;
   let inFrame = false;
   let disposed = false;
-  let demandListener: () => void = NOOP;
 
-  function ask(): void {
+  function ask() {
     requested = true;
-    demandListener();
+    onDemand();
   }
 
   /** Files a job under a kind and beat rank; returns its idempotent removal. */
-  function add(kind: number, beat: number, definition: FrameJob): () => void {
+  function add(kind: number, beat: number, definition: FrameJob) {
     const list = lists[kind]!;
     const record: JobRecord = { job: definition, beat };
     // Insertion keeps the list sorted, which keeps registration order inside a beat
@@ -135,22 +132,22 @@ function createCore(readNow: () => number): FrameCore {
     };
   }
 
-  function job(definition: FrameJob): () => void {
+  function job(definition: FrameJob) {
     if (disposed) return NOOP;
     const kind = rankIn(KINDS, definition.kind);
     return add(kind, rankIn(BEATS, definition.beat ?? DEFAULT_BEATS[kind]!), definition);
   }
 
-  function request(): void {
+  function request() {
     if (disposed) return;
     ask();
   }
 
-  function keepAlive(): () => void {
+  function keepAlive() {
     if (disposed) return NOOP;
     keepAlives += 1;
     // A held loop never runs out of demand, but it still has to start.
-    demandListener();
+    onDemand();
     let released = false;
     return () => {
       // Idempotent: releasing twice must not cancel a second caller's hold.
@@ -160,26 +157,11 @@ function createCore(readNow: () => number): FrameCore {
     };
   }
 
-  function wantsFrame(): boolean {
+  function wantsFrame() {
     return !disposed && (requested || keepAlives > 0);
   }
 
-  function runPass(records: readonly JobRecord[], now: number, kind: JobKind): void {
-    for (const record of records) {
-      // A job may throw: it propagates, because swallowing it would hide a broken
-      // animation behind a loop that looks healthy. A job may dispose the loop: the
-      // rest of the frame is abandoned rather than half-run.
-      if (disposed) return;
-      // The passes run in a fixed order, so the one thing left to assert is a job that
-      // changed its kind after it was filed.
-      if (DEV && record.job.kind !== kind) {
-        throw new Error("frame job \"" + record.job.name + "\" of kind \"" + record.job.kind + "\" ran in the \"" + kind + "\" pass");
-      }
-      record.job.run(now);
-    }
-  }
-
-  function runFrame(now: number): void {
+  function runFrame(now: number) {
     if (disposed) return;
     // Consume the demand this frame is paying for *before* any job runs: a job that
     // asks during the frame is asking for the next one, which is what lets a settled
@@ -189,11 +171,22 @@ function createCore(readNow: () => number): FrameCore {
     // One snapshot of all three lists at frame start: a job registered mid-frame
     // belongs to the next frame, and a job unsubscribed mid-frame still runs the frame
     // it was registered for -- its owner cannot make another job skip by unsubscribing.
-    const [frameReads, frameComputes, frameWrites] = lists.map((list) => list.slice());
+    const snapshot = lists.map((list) => list.slice());
     try {
-      runPass(frameReads!, now, "read");
-      runPass(frameComputes!, now, "compute");
-      runPass(frameWrites!, now, "write");
+      for (let i = 0; i < 3; i += 1) {
+        for (const record of snapshot[i]!) {
+          // A job may throw: it propagates, because swallowing it would hide a broken
+          // animation behind a loop that looks healthy. A job may dispose the loop: the
+          // rest of the frame is abandoned rather than half-run.
+          if (disposed) return;
+          // The passes run in a fixed order, so the one thing left to assert is a job that
+          // changed its kind after it was filed.
+          if (DEV && record.job.kind !== KINDS[i]) {
+            throw new Error(`frame job "${record.job.name}" of kind "${record.job.kind}" ran in the "${KINDS[i]}" pass`);
+          }
+          record.job.run(now);
+        }
+      }
     } finally {
       inFrame = false;
     }
@@ -234,12 +227,11 @@ function createCore(readNow: () => number): FrameCore {
     },
   };
 
-  function dispose(): void {
+  function dispose() {
     if (disposed) return;
     disposed = true;
     requested = false;
     keepAlives = 0;
-    demandListener = NOOP;
     for (const list of lists) list.length = 0;
     callbacks.clear();
   }
@@ -252,9 +244,6 @@ function createCore(readNow: () => number): FrameCore {
     wantsFrame,
     runFrame,
     dispose,
-    onDemand(listener: () => void): void {
-      demandListener = listener;
-    },
     get inFrame(): boolean {
       return inFrame;
     },
@@ -310,15 +299,15 @@ function scheduleFrame(view: FrameView | null, callback: (time: number) => void)
 /** Creates the browser frame loop. `doc` decides which window is watched. */
 export function createFrameLoop(doc?: Document): FrameLoop {
   const view = resolveView(doc);
-  const core = createCore(() => viewNow(view));
+  const core = createCore(() => viewNow(view), schedule);
   let pending: ScheduledFrame | null = null;
 
-  function schedule(): void {
+  function schedule() {
     if (core.disposed || pending !== null) return;
     pending = scheduleFrame(view, deliver);
   }
 
-  function deliver(time: number): void {
+  function deliver(time: number) {
     pending = null;
     try {
       core.runFrame(time);
@@ -329,8 +318,6 @@ export function createFrameLoop(doc?: Document): FrameLoop {
       if (!core.disposed && core.wantsFrame()) schedule();
     }
   }
-
-  core.onDemand(schedule);
 
   return {
     scheduler: core.scheduler,

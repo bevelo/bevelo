@@ -102,12 +102,14 @@ export function alignedOffset(
   const room = Math.max(0, view.size - padding.start - padding.end);
   const toStart = start - padding.start;
   const toEnd = start + size - (view.size - padding.end);
+  const viewStart = view.start + padding.start;
+  const viewEnd = view.start + view.size - padding.end;
   let target: number;
   if (align === "start") target = toStart;
   else if (align === "end") target = toEnd;
   else if (align === "center") target = start + size / 2 - padding.start - room / 2;
-  else if (start >= view.start + padding.start && start + size <= view.start + view.size - padding.end) target = view.start;
-  else target = start < view.start + padding.start || size > room ? toStart : toEnd;
+  else if (start >= viewStart && start + size <= viewEnd) target = view.start;
+  else target = start < viewStart || size > room ? toStart : toEnd;
   return clampStart(target, index, view);
 }
 

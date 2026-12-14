@@ -17,7 +17,6 @@ import {
 import type { ComponentPropsWithoutRef, CSSProperties, MouseEvent, ReactElement, ReactNode, Ref } from "react";
 import {
   comboboxValueText,
-  createDetails,
   lastPressWasScreenReader,
   resolvePlacement,
   selectPrimitive,
@@ -58,18 +57,21 @@ import {
 } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
 import {
+  buildIndexByValue,
+  listDataOptions,
+  mapChangeValue,
   normalizeValueProp,
   optionKey,
   optionLabel,
   originalValue,
   originalValues,
   renderOptionSections,
+  wrapOpenChange,
 } from "./option-rows";
 import { useAnnounce, useCollection, useCollectionItem, usePresence } from "./compound-registry";
 import type { RegisterEntry } from "./compound-registry";
 import type { ListData } from "./listbox";
-import { COUNT_ANNOUNCE_DELAY, LOAD_MORE_THRESHOLD, defaultCountLabel } from "./list-field";
-import { useLoadMore } from "./load-more";
+import { COUNT_ANNOUNCE_DELAY, defaultCountLabel, useLoadMore, useScrollLoadMore } from "./load-more";
 import type { LoadMore } from "./load-more";
 export type { ListData } from "./listbox";
 import * as SelectParts from "./select-parts";
@@ -265,20 +267,20 @@ interface SelectCompoundScope {
   readonly loadMore: LoadMore;
   readonly loadingMoreLabel: string;
 }
-const SelectCompoundContext = createContext<SelectCompoundScope | null>(null);
-const SelectItemStateContext = createContext<{ selected: boolean } | null>(null);
-const SelectExternalTriggerContext = createContext<boolean>(false);
+const SelectCompoundContext = /* @__PURE__ */ createContext<SelectCompoundScope | null>(null);
+const SelectItemStateContext = /* @__PURE__ */ createContext<{ selected: boolean } | null>(null);
+const SelectExternalTriggerContext = /* @__PURE__ */ createContext<boolean>(false);
 /** The label of the group an item sits in, as the walk reads it. */
-const SelectGroupLabelContext = createContext<string | undefined>(undefined);
+const SelectGroupLabelContext = /* @__PURE__ */ createContext<string | undefined>(undefined);
 /** The id a group's label takes, which names the group. */
-const SelectGroupIdContext = createContext<string | undefined>(undefined);
+const SelectGroupIdContext = /* @__PURE__ */ createContext<string | undefined>(undefined);
 /**
  * Whether the parts render only to make their items known: while the list is
  * closed, the content renders its children hidden, and each item renders a
  * marker that registers it, so the trigger has the labels and typing on it
  * reaches the items before the list has been on the page.
  */
-const SelectCollectingContext = createContext(false);
+const SelectCollectingContext = /* @__PURE__ */ createContext(false);
 
 function selectGroupLabel(label: unknown, children: ReactNode): string | undefined {
   if (typeof label === "string") return label;
@@ -315,45 +317,6 @@ function selectEntry(
     ...(props["disabled"] === true ? { disabled: true } : {}),
     ...(group ? { group } : {}),
   };
-}
-
-/** List data as the primitive's options: groups name their rows' `group`. */
-function dataOptions(
-  items: ListData,
-  itemToValue?: ((value: unknown) => string) | undefined,
-  itemToLabel?: ((value: unknown) => string) | undefined,
-  originals?: Map<string, unknown>,
-): ListboxOption[] {
-  const options: ListboxOption[] = [];
-  const add = (entry: ListDataItem, group: string | undefined): void => {
-    if (typeof entry === "string") {
-      if (originals !== undefined && !originals.has(entry)) originals.set(entry, entry);
-      options.push({ value: entry, label: entry, ...(group ? { group } : {}) });
-      return;
-    }
-    const record = entry as Record<string, unknown>;
-    if ("value" in record) {
-      const raw = record["value"];
-      const value = optionKey(raw, itemToValue);
-      const label = optionLabel(raw, record["label"], value, itemToLabel);
-      if (originals !== undefined && !originals.has(value)) originals.set(value, raw);
-      const { type: _type, ...option } = record;
-      const inGroup = group ?? record["group"];
-      options.push({
-        ...(option as unknown as ListboxOption),
-        value,
-        label,
-        ...(typeof inGroup === "string" ? { group: inGroup } : {}),
-      });
-      return;
-    }
-    if (record["type"] === "group" && "items" in record && Array.isArray(record["items"])) {
-      const label = typeof record["label"] === "string" ? record["label"] : undefined;
-      for (const child of record["items"] as readonly ListDataItem[]) add(child, label);
-    }
-  };
-  for (const entry of items) add(entry, undefined);
-  return options;
 }
 
 /** The rows on show as list data, grouped as the primitive groups them. */
@@ -534,11 +497,10 @@ function SelectCompound(props: SelectProps): ReactNode {
     () => walkSelect(children, data ?? NO_ITEMS, itemToValue, itemToLabel),
     [children, data, itemToValue, itemToLabel],
   );
-  const given = useMemo(() => {
-    if (data === undefined) return undefined;
-    const originals = new Map<string, unknown>();
-    return { options: dataOptions(data, itemToValue, itemToLabel, originals), originals };
-  }, [data, itemToValue, itemToLabel]);
+  const given = useMemo(
+    () => (data === undefined ? undefined : listDataOptions(data, itemToValue, itemToLabel)),
+    [data, itemToValue, itemToLabel],
+  );
   const collection = useCollection(given?.options ?? walked.options);
   const resolvedOptions = given?.options ?? collection.items;
   // Every key the host handed over maps back to its original value, so a
@@ -589,32 +551,16 @@ function SelectCompound(props: SelectProps): ReactNode {
     const handler = onChangeProp;
     if (handler === undefined) return undefined;
     return (next, details) => {
-      const mapped =
-        next === null
-          ? null
-          : Array.isArray(next)
-            ? originalValues(next, originals)
-            : originalValue(next, originals);
-      (handler as (value: unknown, details: unknown) => void)(mapped, details);
+      (handler as (value: unknown, details: unknown) => void)(mapChangeValue(next, originals), details);
     };
   }, [onChangeProp, originals]);
   // The sibling kit reads `details.reason` from an open report; the primitive
   // reports the transition without details, so the adapter supplies them to a
   // handler that declares a second parameter.
-  const reportOpenChange = useMemo(() => {
-    if (onOpenChange === undefined) return undefined;
-    const handler = onOpenChange as (
-      open: boolean,
-      details?: ChangeDetails<SelectChangeReason>,
-    ) => void;
-    return (next: boolean): void => {
-      if (handler.length >= 2) {
-        handler(next, createDetails<SelectChangeReason>({ reason: "imperative" }));
-      } else {
-        handler(next);
-      }
-    };
-  }, [onOpenChange]);
+  const reportOpenChange = useMemo(
+    () => wrapOpenChange(onOpenChange as ((open: boolean, details?: ChangeDetails<SelectChangeReason>) => void) | undefined),
+    [onOpenChange],
+  );
 
   const handle = usePrimitive(selectPrimitive, definedProps({
     value: primitiveValue,
@@ -717,23 +663,17 @@ function SelectCompound(props: SelectProps): ReactNode {
     // Only a move of the highlight asks; rows arriving do not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.activeValue]);
-  const indexByValue = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const s of sections) {
-      for (const entry of s.options) {
-        map.set(entry.option.value, entry.index);
-      }
-    }
-    return map;
-  }, [sections]);
+  const indexByValue = useMemo(() => buildIndexByValue(sections), [sections]);
   const labelByValue = useMemo(() => {
     const map = new Map<string, string>();
     for (const option of resolvedOptions) map.set(option.value, option.label);
-    for (const option of dataProp === undefined ? [] : dataOptions(dataProp as ListData, itemToValue, itemToLabel)) {
-      if (!map.has(option.value)) map.set(option.value, option.label);
+    if (showEmpty && emptyOptions !== undefined && dataProp !== undefined) {
+      for (const option of listDataOptions(dataProp as ListData, itemToValue, itemToLabel).options) {
+        if (!map.has(option.value)) map.set(option.value, option.label);
+      }
     }
     return map;
-  }, [resolvedOptions, dataProp, itemToValue, itemToLabel]);
+  }, [resolvedOptions, showEmpty, emptyOptions, dataProp, itemToValue, itemToLabel]);
   const contextItems = useMemo(() => sectionData(sections, originals), [sections, originals]);
   const resolvedContainer = typeof container === "function" ? container() : container;
   const containerElement = resolvedContainer === null ? undefined : resolvedContainer;
@@ -887,16 +827,13 @@ export function Select(props: SelectProps): ReactNode {
   } = props;
 
   const optionsProp = options;
-  const normalized = useMemo(() => {
-    if (optionsProp === undefined) {
-      return { options: EMPTY_OPTIONS as readonly ListboxOption[], originals: new Map<string, unknown>() };
-    }
-    const originals = new Map<string, unknown>();
-    return {
-      options: dataOptions(optionsProp as ListData, itemToValue, itemToLabel, originals),
-      originals,
-    };
-  }, [optionsProp, itemToValue, itemToLabel]);
+  const normalized = useMemo(
+    () =>
+      optionsProp === undefined
+        ? { options: EMPTY_OPTIONS as readonly ListboxOption[], originals: new Map<string, unknown>() }
+        : listDataOptions(optionsProp as ListData, itemToValue, itemToLabel),
+    [optionsProp, itemToValue, itemToLabel],
+  );
   const resolvedOptions = normalized.options;
   const primitiveValue = useMemo(
     () => normalizeValueProp(value, itemToValue) as string | readonly string[] | null | undefined,
@@ -913,29 +850,13 @@ export function Select(props: SelectProps): ReactNode {
     const handler = onChangeProp;
     if (handler === undefined) return undefined;
     return (next, details) => {
-      const mapped =
-        next === null
-          ? null
-          : Array.isArray(next)
-            ? originalValues(next, normalized.originals)
-            : originalValue(next, normalized.originals);
-      (handler as (value: unknown, details: unknown) => void)(mapped, details);
+      (handler as (value: unknown, details: unknown) => void)(mapChangeValue(next, normalized.originals), details);
     };
   }, [onChangeProp, normalized.originals]);
-  const reportOpenChange = useMemo(() => {
-    if (onOpenChange === undefined) return undefined;
-    const handler = onOpenChange as (
-      open: boolean,
-      details?: ChangeDetails<SelectChangeReason>,
-    ) => void;
-    return (next: boolean): void => {
-      if (handler.length >= 2) {
-        handler(next, createDetails<SelectChangeReason>({ reason: "imperative" }));
-      } else {
-        handler(next);
-      }
-    };
-  }, [onOpenChange]);
+  const reportOpenChange = useMemo(
+    () => wrapOpenChange(onOpenChange as ((open: boolean, details?: ChangeDetails<SelectChangeReason>) => void) | undefined),
+    [onOpenChange],
+  );
 
   const resolved = resolvePlacement({
     placement: placementProp,
@@ -1008,15 +929,15 @@ export function Select(props: SelectProps): ReactNode {
         api.select(optionKey(next, itemToValue));
       },
       getValue: () => {
-        const current = state.value;
-        if (current === null || current === undefined) return undefined;
-        return typeof current === "string"
-          ? originalValue(current, normalized.originals)
-          : originalValues(current, normalized.originals);
+        const current = api.value();
+        if (current === undefined) return undefined;
+        return Array.isArray(current)
+          ? originalValues(current, normalized.originals)
+          : originalValue(current, normalized.originals);
       },
       focus: () => triggerRef.current?.focus(),
     }),
-    [api, handle, itemToValue, normalized.originals],
+    [api, itemToValue, normalized.originals],
   );
   useControllerAttach(controller, controllerApi);
 
@@ -1349,17 +1270,7 @@ function ContentPart(props: {
   const node = useRef<HTMLElement | null>(null);
   const requestMore = scope.loadMore.request;
   // A scroll near the end of the list asks for the next page. Scroll does not bubble, so it is captured.
-  useIsomorphicLayoutEffect(() => {
-    const el = node.current;
-    if (el === null) return;
-    const onScroll = (event: Event): void => {
-      const target = event.target as HTMLElement | null;
-      if (target === null || typeof target.scrollHeight !== "number") return;
-      if (target.scrollHeight - target.scrollTop - target.clientHeight <= LOAD_MORE_THRESHOLD) requestMore();
-    };
-    el.addEventListener("scroll", onScroll, true);
-    return () => el.removeEventListener("scroll", onScroll, true);
-  }, [requestMore]);
+  useScrollLoadMore(node, true, requestMore);
   const loading = scope.loadMore.loading
     ? createElement("div", { "data-part": "loading", "data-slot": "select-loading" }, scope.loadingMoreLabel)
     : null;
@@ -1458,61 +1369,68 @@ function OptionPart(props: {
   return usePart(props.handle, "option", props.host, props.render, { index: props.index });
 }
 
-export function SelectItemIndicator({
-  render,
-  keepMounted = false,
-  children,
-  ...rest
-}: ComponentPropsWithoutRef<"span"> & {
-  readonly keepMounted?: boolean | undefined;
-  readonly render?: RenderProp<PartElementProps<{ readonly selected: boolean }>, { readonly selected: boolean }> | undefined;
-}): ReactNode {
-  const item = useContext(SelectItemStateContext);
-  const selected = Boolean(item?.selected);
-  if (render !== undefined) {
-    const props = {
-      "data-part": "indicator",
-      "aria-hidden": "true",
-      ...(selected ? { "data-selected": "" } : {}),
-      ...rest,
-    };
-    return typeof render === "function"
-      ? render(props as PartElementProps<{ readonly selected: boolean }>, { selected })
-      : render;
-  }
-  if (!selected && !keepMounted) return null;
-  return createElement(
-    "span",
-    {
-      "data-part": "indicator",
-      "aria-hidden": "true",
-      ...(selected ? { "data-selected": "" } : { hidden: true }),
-      ...rest,
-    },
+export const SelectItemIndicator = /* @__PURE__ */ asDecoration(
+  function SelectItemIndicator({
+    render,
+    keepMounted = false,
     children,
-  );
-}
+    ...rest
+  }: ComponentPropsWithoutRef<"span"> & {
+    readonly keepMounted?: boolean | undefined;
+    readonly render?: RenderProp<PartElementProps<{ readonly selected: boolean }>, { readonly selected: boolean }> | undefined;
+  }): ReactNode {
+    const item = useContext(SelectItemStateContext);
+    const selected = Boolean(item?.selected);
+    if (render !== undefined) {
+      const props = {
+        "data-part": "indicator",
+        "aria-hidden": "true",
+        ...(selected ? { "data-selected": "" } : {}),
+        ...rest,
+      };
+      return typeof render === "function"
+        ? render(props as PartElementProps<{ readonly selected: boolean }>, { selected })
+        : render;
+    }
+    if (!selected && !keepMounted) return null;
+    return createElement(
+      "span",
+      {
+        "data-part": "indicator",
+        "aria-hidden": "true",
+        ...(selected ? { "data-selected": "" } : { hidden: true }),
+        ...rest,
+      },
+      children,
+    );
+  },
+);
 
-export function SelectItemIcon({
-  mirror,
-  ...rest
-}: ComponentPropsWithoutRef<"span"> & {
-  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
-  readonly mirror?: boolean | undefined;
-}): ReactNode {
-  return renderMirrorIcon(mirror, rest as Record<string, unknown>, { "data-part": "icon" });
-}
+export const SelectItemIcon = /* @__PURE__ */ asItemIcon(
+  function SelectItemIcon({
+    mirror,
+    ...rest
+  }: ComponentPropsWithoutRef<"span"> & {
+    /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
+    readonly mirror?: boolean | undefined;
+  }): ReactNode {
+    return renderMirrorIcon(mirror, rest as Record<string, unknown>, { "data-part": "icon" });
+  },
+);
+
 /** The chosen option's icon, beside the trigger's value. Empty while none is chosen. */
-export function SelectValueIcon({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
-  const scope = useContext(SelectCompoundContext);
-  const chosen = scope?.state.values[0];
-  const display = children ?? (chosen === undefined ? undefined : scope?.iconByValue.get(chosen));
-  return createElement(
-    "span",
-    { "data-part": "value-icon", "data-slot": "select-value-icon", "aria-hidden": "true", ...rest },
-    display,
-  );
-}
+export const SelectValueIcon = /* @__PURE__ */ asDecoration(
+  function SelectValueIcon({ children, ...rest }: ComponentPropsWithoutRef<"span">): ReactNode {
+    const scope = useContext(SelectCompoundContext);
+    const chosen = scope?.state.values[0];
+    const display = children ?? (chosen === undefined ? undefined : scope?.iconByValue.get(chosen));
+    return createElement(
+      "span",
+      { "data-part": "value-icon", "data-slot": "select-value-icon", "aria-hidden": "true", ...rest },
+      display,
+    );
+  },
+);
 
 type MatchSegments = readonly { readonly text: string; readonly match: boolean }[];
 
@@ -1740,11 +1658,6 @@ export function SelectGroupLabel({ children, ...rest }: ComponentPropsWithoutRef
 export function SelectSeparator(props: ComponentPropsWithoutRef<"div">): ReactNode {
   return createElement("div", { role: "separator", "data-part": "separator", ...props });
 }
-
-// Decoration, kept out of an item's label: see `asDecoration`.
-asDecoration(SelectItemIndicator);
-asItemIcon(SelectItemIcon);
-asDecoration(SelectValueIcon);
 
 /** Renders this list's data with its own parts, for custom layouts. */
 export function SelectItems({ items }: { readonly items: readonly ListDataItem[] }) {

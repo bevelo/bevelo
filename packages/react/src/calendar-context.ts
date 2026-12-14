@@ -7,7 +7,7 @@
 
 import { createContext } from "react";
 import type { PrimitiveCalendarApi } from "@bevelo/core";
-import { addDays, compare, dayOfWeek, parseDate, type CivilDate } from "@bevelo/date";
+import { addDays, compare, dayOfWeek, differenceInDays, parseDate, type CivilDate } from "@bevelo/date";
 import type { HeadlessHandle } from "./headless";
 
 export type CalendarMode = "single" | "range" | "multiple";
@@ -140,9 +140,21 @@ export interface CalendarCompoundScope {
   readonly onSelectMonth?: ((year: number, month: number) => void) | undefined;
 }
 
-export const CalendarCompoundContext = createContext<CalendarCompoundScope | null>(null);
-export const CalendarGridContext = createContext<number>(0);
-export const CalendarDayIndexContext = createContext<{
+export function civilDateKey(input: CivilDate | string | null | undefined): string {
+  if (input === null || input === undefined) return "";
+  return typeof input === "string" ? input : `${input.year}-${input.month}-${input.day}`;
+}
+
+export function civilDayCount(start: CivilDate | string, end: CivilDate | string): number {
+  const s = typeof start === "string" ? parseDate(start) : start;
+  const e = typeof end === "string" ? parseDate(end) : end;
+  if (!s || !e) return NaN;
+  return Math.abs(differenceInDays(s, e)) + 1;
+}
+
+export const CalendarCompoundContext = /* @__PURE__ */ createContext<CalendarCompoundScope | null>(null);
+export const CalendarGridContext = /* @__PURE__ */ createContext<number>(0);
+export const CalendarDayIndexContext = /* @__PURE__ */ createContext<{
   readonly date: CivilDate;
   readonly index: number;
   readonly outside: boolean;

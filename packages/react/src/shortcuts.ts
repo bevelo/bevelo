@@ -38,7 +38,7 @@ function getShortcuts(): Shortcuts | null {
   return sharedShortcuts;
 }
 
-export const shortcuts: Shortcuts = new Proxy({} as Shortcuts, {
+export const shortcuts: Shortcuts = /* @__PURE__ */ new Proxy({} as Shortcuts, {
   get(_target, property) {
     const current = getShortcuts();
     if (current === null) {
